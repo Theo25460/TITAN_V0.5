@@ -29,7 +29,8 @@
 -- titan_coach_followup_row; drop function private.titan_coach_portal(text, jsonb); alter function
 -- private.titan_coach_portal_before_v2_contract_v1(text, jsonb) rename to titan_coach_portal; grant execute on function
 -- private.titan_coach_portal(text, jsonb) to authenticated; drop function private.titan_coach_assignment_for_v1(jsonb, uuid);
--- revoke select on public.coach_assignments from authenticated; grant select on public.coach_assignments to authenticated.
+-- revoke select on public.coach_assignments from authenticated; grant select on public.coach_assignments to authenticated (anon and PUBLIC
+-- have no grant in production).
 
 -- The projection of one proposal row (to_jsonb(coach_assignments)) for the caller: unchanged for the athlete; for the coach, the journal id
 -- and the history days only inside the contract of an active link.
@@ -65,7 +66,10 @@ begin
   select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols
     from information_schema.columns
    where table_schema = 'public' and table_name = 'coach_assignments' and column_name not in ('session_id', 'history');
-  revoke select on public.coach_assignments from authenticated;
+  -- From every API role and PUBLIC, table-level and column-level: a replica built on a Supabase stack gets ALL through the default
+  -- privileges of the schema (production has only authenticated SELECT, 20260913134828), and the guard below checks the result.
+  revoke select on public.coach_assignments from public, anon, authenticated;
+  revoke select (session_id, history) on public.coach_assignments from public, anon, authenticated;
   execute format('grant select (%s) on public.coach_assignments to authenticated', v_cols);
 end $$;
 
