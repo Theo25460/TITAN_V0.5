@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
+import { CoverageNote } from "../../components/CoverageNote";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -10,7 +11,8 @@ import { Section } from "../../components/Section";
 import { EmptyState } from "../../components/States";
 import { T } from "../../components/Text";
 import { Format, Insights, Sports, type RecordEntry } from "../../core";
-import { useLogs } from "../../data/hooks";
+import { recordStory } from "../../core/shareStory";
+import { useLogs, useProfile } from "../../data/hooks";
 import { recordHistory } from "../../lib/recordBook";
 import { colors, space, TOUCH } from "../../theme/tokens";
 
@@ -38,12 +40,13 @@ export function specific(context: string, used: Set<string>) {
 /** Records only between comparable values, always linked to the source session (same rules as the website). */
 export function RecordsScreen() {
   const navigation = useNavigation();
-  const { active } = useLogs();
+  const { active, coverage, isFetching } = useLogs();
   const [sport, setSport] = useState<string | null>(null);
-  const records = useMemo(() => Insights.records(active.filter((l) => l.syncStatus === "confirmed" || !l.syncStatus), "all", Date.now()), [active]);
+  const records = useMemo(() => Insights.records(active, "all", Date.now()), [active]);
   const sports = useMemo(() => [...new Set(records.map((r) => r.sport))], [records]);
   const history = useMemo(() => recordHistory(active), [active]);
   const [opened, setOpened] = useState<string | null>(null);
+  const username = useProfile().data?.username ?? null;
   const shown = records.filter((r) => !sport || r.sport === sport);
   const grouped = useMemo(() => {
     const m = new Map<string, RecordEntry[]>();
@@ -66,6 +69,8 @@ export function RecordsScreen() {
 
   return (
     <Screen>
+      {/* V1.6.6: records of a partial copy are the records of the sessions this phone holds; the note says so. */}
+      <CoverageNote coverage={coverage} loading={isFetching} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.s4 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.s4 }}>
         <Chip label="Tous" selected={!sport} onPress={() => setSport(null)} />
         {sports.map((s) => (
@@ -111,6 +116,22 @@ export function RecordsScreen() {
                   </Tap>
                 )
               ) : null}
+              {/* « Partager » (before V2): this record as a success card; the step before it comes from its own history. */}
+              <Tap
+                onPress={() => {
+                  const steps = history.get(r.id) ?? [];
+                  const previous = steps.length > 1 && steps[steps.length - 1]?.logId === r.log.id ? steps[steps.length - 2]?.value ?? null : null;
+                  navigation.navigate("ShareStory", { kind: "achievement", input: recordStory(r, { previous, name: username }) });
+                }}
+                accessibilityLabel={`Partager le record ${r.label}`}
+                testID={`record-share-${r.id}`}
+                style={styles.bookLink}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Icon name="share" size={16} color={colors.cy} />
+                  <T variant="caption" tone="accent">Partager</T>
+                </View>
+              </Tap>
             </Card>
           ))}
         </Section>

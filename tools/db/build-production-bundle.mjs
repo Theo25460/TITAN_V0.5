@@ -10,8 +10,9 @@
 // A failed guard or statement aborts that transaction only: nothing of that migration is kept and the same file can be replayed.
 // It also writes 00-check-before.sql and 99-check-after.sql (read-only) with the function fingerprints expected before and after,
 // measured on a replica built from this repository (tools/db/test-migrations.sh). Running the files in name order is the procedure.
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BUNDLES as CANONICAL, ALL as ALL_CANONICAL } from "./v2-canonical.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const args = process.argv.slice(2);
@@ -22,6 +23,28 @@ const opt = (name, fallback) => {
 // One entry per production bundle. `after` is the last version already in production's registry when the bundle starts,
 // `until` its last migration. `before` and `expected` are function fingerprints (FINGERPRINT_SQL) measured on a replica built from
 // this repository: production must show `before` when the bundle starts and `expected` once it has run.
+function v2Bundles() {
+  const file = join(ROOT, "tools/db/v2-fingerprints.json");
+  // tools/db/measure-v2-fingerprints.sh imports this module before the fingerprints exist
+  if (!existsSync(file) || process.env.TITAN_V2_MEASURING) return {};
+  const fp = JSON.parse(readFileSync(file, "utf8")).after;
+  const present = (m) => existsSync(join(ROOT, "supabase/migrations", m.file));
+  const out = {};
+  let after = "20261122090000";
+  for (const b of CANONICAL) {
+    const list = ALL_CANONICAL.filter((m) => m.bundle === b.name);
+    if (!list.every(present)) continue; // a chain not merged yet
+    const until = list.at(-1).version;
+    if (!fp[after] || !fp[until]) throw new Error(`release-${b.name}: fingerprints missing, run tools/db/measure-v2-fingerprints.sh`);
+    out[b.name] = {
+      out: `supabase/release-${b.name}`, after, until, before: fp[after], expected: fp[until],
+      beforeNote: `This is the state production reaches at the end of the previous package (registry head ${after}).`,
+      afterNote: "Then run tools/db/postflight-v11.sql, postflight-v13.sql and postflight-v131.sql: every row true.",
+    };
+    after = until;
+  }
+  return out;
+}
 export const BUNDLES = {
   // Applied to production on 16 November 2026: frozen. Production started with drift D1 (one body retyped by hand, repaired by
   // 20261114170000), hence a `before` that differs from a clean replica (private bodies 37dc682f45a7 there).
@@ -92,6 +115,11 @@ export const BUNDLES = {
     beforeNote: "This is the state production reaches at the end of the v18 bundle (v19, the coach-places decision of PR #155, is not part of this chain).",
     afterNote: "Then run tools/db/postflight-v11.sql, postflight-v13.sql and postflight-v131.sql: every row true.",
   },
+  // V2.0 (mission A2, 26 November 2026): the lot packages release-v21 to v26, release-v191 to v196 and release-partage reused
+  // the same versions and names and were each frozen on the v20 state. They are replaced by the canonical packages
+  // release-v2-01 to release-v2-NN of tools/db/v2-canonical.mjs, whose fingerprints are measured on a clean replica by
+  // tools/db/measure-v2-fingerprints.sh (tools/db/v2-fingerprints.json). NOT APPLIED: owner's approval required.
+  ...v2Bundles(),
 };
 const NAME = opt("--bundle", "v131");
 if (!BUNDLES[NAME]) throw new Error(`unknown bundle ${NAME}: ${Object.keys(BUNDLES).join(", ")}`);

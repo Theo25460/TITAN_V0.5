@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildContext, previewHeaders } from './lib/build-context.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
@@ -175,7 +176,7 @@ for (const entry of readdirSync(root)) {
 
 // Offline shell: every local asset the app pages load, plus the pages themselves.
 // Public help and its assets are available offline even before the first help visit.
-const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'carriere', 'objectifs', 'prevoir', 'adventure', 'profile', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service'];
+const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'carriere', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service'];
 const precache = new Set(['/', '/network-error.html', '/manifest.json', '/favicon.ico', '/image/logo-192.png', '/css/fonts/archivo-latin-variable.woff2', '/js/vendor/qrcode-generator-1.4.4.js']);
 // The GPX worker is started by code (js/app/seance.js), so no page names it. It is precached under the stamped address that code now
 // requests, together with what it loads itself (its importScripts, stamped above), so a GPX import also works offline.
@@ -216,12 +217,23 @@ writeFileSync(swPath, readFileSync(swPath, 'utf8')
 
 // Android (Trusted Web Activity): Digital Asset Links, only when the real signing fingerprints are provided
 // (Netlify environment TWA_SHA256_FINGERPRINTS, comma separated: upload key and Play App Signing key).
-const twaFingerprints = String(process.env.TWA_SHA256_FINGERPRINTS || '').split(',').map((f) => f.trim().toUpperCase()).filter((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f));
+const twaCandidates = String(process.env.TWA_SHA256_FINGERPRINTS || '').split(',').map((f) => f.trim().toUpperCase()).filter(Boolean);
+const twaFingerprints = twaCandidates.filter((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f));
+// Warnings only (the build output is unchanged): a missing or mistyped fingerprint used to fail silently, and Android then
+// refused to verify https://titan-app.fr/social (Play Console, version 1401: assetlinks.json answered 404).
+if (twaCandidates.length !== twaFingerprints.length) console.warn(`TWA_SHA256_FINGERPRINTS : ${twaCandidates.length - twaFingerprints.length} empreinte(s) ignorée(s), format attendu AA:BB:… (32 octets)`);
+if (!twaFingerprints.length && process.env.CONTEXT === 'production') console.warn('TWA_SHA256_FINGERPRINTS absent : /.well-known/assetlinks.json ne sera pas publié, les liens https://titan-app.fr/social ne seront pas vérifiés par Android');
 if (twaFingerprints.length) {
   mkdirSync(join(dist, '.well-known'), { recursive: true });
   writeFileSync(join(dist, '.well-known', 'assetlinks.json'), JSON.stringify([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: process.env.TWA_PACKAGE_ID || 'fr.titanapp.app', sha256_cert_fingerprints: twaFingerprints } }], null, 2));
 }
 
+// Provenance (/build-info.json) and the noindex of non-production Netlify contexts: see tools/lib/build-context.mjs.
+const build = buildContext(process.env, { cwd: root });
+writeFileSync(join(dist, 'build-info.json'), `${JSON.stringify(build, null, 2)}\n`);
+const noindexHeaders = previewHeaders(build);
+if (noindexHeaders) writeFileSync(join(dist, '_headers'), noindexHeaders);
+
 failIfBlocked();
 
-console.log(`TITAN public build ready: ${dist} (${precache.size} fichiers hors ligne)`);
+console.log(`TITAN public build ready: ${dist} (${precache.size} fichiers hors ligne, contexte ${build.context}${noindexHeaders ? ', noindex' : ''})`);

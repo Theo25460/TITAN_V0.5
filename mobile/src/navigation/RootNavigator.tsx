@@ -28,6 +28,8 @@ import { PendingScreen } from "../screens/session/PendingScreen";
 import { SessionDetailScreen } from "../screens/session/SessionDetailScreen";
 import { SessionEditScreen } from "../screens/session/SessionEditScreen";
 import { RouteDetailScreen, RoutesScreen } from "../screens/session/RoutesScreen";
+import { RoutePlannerScreen } from "../screens/session/RoutePlannerScreen";
+import { PlacesScreen } from "../screens/session/PlacesScreen";
 import { WebHubScreen } from "../screens/settings/WebHubScreen";
 import { SourcesScreen } from "../screens/settings/SourcesScreen";
 import { CareerScreen } from "../screens/progress/CareerScreen";
@@ -35,6 +37,7 @@ import { StepsScreen } from "../screens/steps/StepsScreen";
 import { GpsRecordScreen } from "../screens/session/GpsRecordScreen";
 import { SessionFormScreen } from "../screens/session/SessionFormScreen";
 import { SessionResultScreen } from "../screens/session/SessionResultScreen";
+import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
 import { AboutScreen } from "../screens/settings/AboutScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
@@ -107,12 +110,15 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Routes" component={RoutesScreen} options={{ title: "Mes parcours" }} />
       <Stack.Screen name="Route" component={RouteDetailScreen} options={{ title: "Parcours" }} />
+      <Stack.Screen name="RoutePlanner" component={RoutePlannerScreen} options={{ title: "Créer un parcours" }} />
+      <Stack.Screen name="Places" component={PlacesScreen} options={{ title: "Mes points" }} />
       <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: "Enregistrement GPS" }} />
       <Stack.Screen name="LiveSession" component={LiveSessionScreen} options={{ title: "Séance live" }} />
       <Stack.Screen name="Camp" component={CampScreen} options={{ title: "Camp de base" }} />
       <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: "Séance" }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
       <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: "Séance" }} />
+      <Stack.Screen name="ShareStory" component={ShareStoryScreen} options={{ title: "Partager", presentation: "modal" }} />
       <Stack.Screen name="SessionEdit" component={SessionEditScreen} options={{ title: "Corriger la séance", presentation: "modal" }} />
       <Stack.Screen name="Pending" component={PendingScreen} options={{ title: "Envois en attente" }} />
       <Stack.Screen name="Journal" component={JournalScreen} options={{ title: "Journal" }} />

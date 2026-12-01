@@ -183,6 +183,7 @@ test('release gate: passes a clean checkout and fails closed on anything it cann
 test('public build excludes hidden image editor files and directories while preserving real images and originals', () => {
   const files={
     'tools/build-public.mjs':readFileSync(new URL('../tools/build-public.mjs',import.meta.url),'utf8'),
+    'tools/lib/build-context.mjs':readFileSync(new URL('../tools/lib/build-context.mjs',import.meta.url),'utf8'),
     'index.html':'<h1>TITAN</h1>','sw.js':'const PRECACHE = [/* PRECACHE */];',
     'network-error.html':'offline','manifest.json':'{}','favicon.ico':'icon','image/logo-192.png':'logo',
     'css/fonts/archivo-latin-variable.woff2':'font',
@@ -191,7 +192,7 @@ test('public build excludes hidden image editor files and directories while pres
     'image/boss/guardian.webp':'real-image', 'image/boss/plain.png':'real-png',
     'image/boss/.guardian.png.editor-temp':'temporary-original', 'image/.draft/hidden.webp':'temporary-draft',
   };
-  for(const page of ['aujourdhui','training','journal','stats','records','carriere','objectifs','prevoir','adventure','profile','social','coaching','boutique','onboarding','login','service']) files[page+'.html']='<h1>Page</h1>';
+  for(const page of ['aujourdhui','training','journal','stats','records','carriere','objectifs','prevoir','sortie','adventure','profile','social','coaching','boutique','onboarding','login','service']) files[page+'.html']='<h1>Page</h1>';
   for(const asset of ['scout-s','ranger-s','keeper-s','artisan-s','navigator-s','sentinel-s','guardian-aube-s','guardian-marees-s','guardian-forge-s','guardian-aurores-s','valley-small','valley-xs','archipelago-xs','forge-xs','aurora-xs']) files['assets/renaissance/'+asset+'.webp']='image';
   for(const rank of ['eclaireur','explorateur','sentinelle','gardien','champion','titan','legende']) files['assets/ranks/'+rank+'-256.webp']='rank-badge';
   const dir=sandbox(files,{git:false});

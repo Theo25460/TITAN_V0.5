@@ -2332,7 +2332,8 @@ test("comparisons: real profile sync clears the prior account before history pag
     window.compareAccess = "free";
     window.titanMaybeSubmitCacheReconciliation = undefined;
     window.titanSyncAppearance = async () => {};
-    window.TitanTraining.paginate = () => new Promise(resolve => { window.finishHistory = () => resolve({ logs: [], total: 0 }); });
+    // V1.6.6: the history is read through TitanHistoryWindow.refresh (js/core/history-window.js).
+    window.TitanHistoryWindow.refresh = () => new Promise(resolve => { window.finishHistory = () => resolve({ rows: [], removed: [], coverage: { complete: true, count: 0, total: 0, oldest: null, newest: null, checkedAt: null, mode: "pages" }, stats: { mode: "pages" } }); });
     window.TitanQueue.migrate = async () => {};
     window.TitanQueue.refresh = async () => [];
     window.TitanQueue.saveHistory = async () => {};
@@ -3563,7 +3564,7 @@ test("assistance labels: every shell consumer bypasses the previous cached label
     for (const version of ['300.0', '300.2', '300.3']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
   }, shell);
   const consumers = readdirSync(ROOT).filter(name => name.endsWith('.html') && /src="\/js\/app\/shell\.js\?/.test(readFileSync(ROOT + '/' + name, 'utf8')));
-  assert.equal(consumers.length, 18, 'all current shell consumers are exercised');
+  assert.equal(consumers.length, 19, 'all current shell consumers are exercised (V1.7.7: sortie)');
   for (const filename of consumers) {
     const path = '/' + filename.replace(/\.html$/, '') + (filename === 'onboarding.html' ? '?again=1' : '');
     await page.goto(BASE + path, { waitUntil: 'load' });
@@ -3582,7 +3583,8 @@ test("assistance: Profile gives a direct visible entry on mobile and desktop", a
     assert.equal(await link.isVisible(), true);
     const box = await link.boundingBox();
     assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
-    await link.click();
+    // V2.0 (A2): the URL changes before the next page is parsed; read its heading once it has loaded (flaky on main as well).
+    await Promise.all([page.waitForURL(u => new URL(u).pathname === "/service", { waitUntil: "load" }), link.click()]);
     assert.equal(new URL(page.url()).pathname, "/service");
     assert.equal(await page.getByRole("heading", { name: "Assistance", exact: true }).count(), 1);
     assert.deepEqual(errors, []);
@@ -4793,11 +4795,12 @@ async function bootstrapPage(gate = null, fromGuest = false, emptyHistory = fals
         return Promise.resolve({ error: { code: "PGRST202" } });
       },
     };
-    window.TitanTraining.paginate = (_client, owner) => {
+    // V1.6.6: the history is read through TitanHistoryWindow.refresh (js/core/history-window.js), at the same step.
+    window.TitanHistoryWindow.refresh = (_client, owner) => {
       // RLS would return no A rows after authentication has moved to B. A request
       // begun before that switch may still complete later with A's own rows.
       const logs = !emptyHistory && owner === f.actor ? [{ id: "A-session", user_id: a, client_event_id: "A-event", sport: "running", category: "endurance", unit: "min", val: 30, date: new Date().toISOString(), details: { duration: 30 }, xp: 0 }] : [];
-      return step("history", { logs, total: logs.length });
+      return step("history", { rows: logs, removed: [], coverage: { complete: true, count: logs.length, total: logs.length, oldest: null, newest: null, checkedAt: null, mode: "pages" }, stats: { mode: "pages" } });
     };
     Object.assign(window.TitanQueue, {
       migrate: () => step("migrate"), refresh: () => step("refresh", []),

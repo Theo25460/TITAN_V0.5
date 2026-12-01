@@ -46,10 +46,42 @@ appId: fr.titanapp.app
 - extendedWaitUntil:
     visible: ".*Enregistrement en cours.*"
     timeout: 20000
+# V1.7.7: « Terminer » asks first (a tap in a pocket must not end an outing). « Continuer la sortie » keeps recording; « Oui, terminer » ends.
 - tapOn:
     id: "gps-finish"
+- extendedWaitUntil:
+    visible: "Oui, terminer"
+    timeout: 20000
+- tapOn: "Continuer la sortie"
+- extendedWaitUntil:
+    visible: ".*Enregistrement en cours.*"
+    timeout: 20000
+- tapOn:
+    id: "gps-finish"
+- extendedWaitUntil:
+    visible: "Oui, terminer"
+    timeout: 20000
+- tapOn: "Oui, terminer"
 - extendedWaitUntil:
     visible: ".*Séance terminée.*"
     timeout: 20000
 - takeScreenshot: 32-gps-termine
+# Abandoning deletes the trace only after an explicit confirmation (nothing reaches the server, the counts of verify-backend.sh stay exact).
+# The summary is long (map, time bar, rows): the button sits below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Abandonner cette séance"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+# A tap during the scroll's inertia can land on « Enregistrer la séance » (CI, A3): wait for the list to stop first.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: "Abandonner cette séance"
+- extendedWaitUntil:
+    visible: "Supprimer la trace"
+    timeout: 20000
+- tapOn: "Supprimer la trace"
+- extendedWaitUntil:
+    notVisible: ".*Séance terminée.*"
+    timeout: 20000
