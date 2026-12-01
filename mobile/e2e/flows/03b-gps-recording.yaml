@@ -67,6 +67,12 @@ appId: fr.titanapp.app
     timeout: 20000
 - takeScreenshot: 32-gps-termine
 # Abandoning deletes the trace only after an explicit confirmation (nothing reaches the server, the counts of verify-backend.sh stay exact).
+# The summary is long (map, time bar, rows): the button sits below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Abandonner cette séance"
+    direction: DOWN
+    timeout: 20000
 - tapOn: "Abandonner cette séance"
 - extendedWaitUntil:
     visible: "Supprimer la trace"
