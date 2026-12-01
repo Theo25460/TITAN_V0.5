@@ -158,10 +158,10 @@ test("the journal sheet of a session offers « Partager », which opens the same
     probe.id = "story-probe";
     probe.textContent = "Ouvrir";
     document.getElementById("journal").append(probe);
+    // The probe stands in for a journal row (the list itself is covered by the journal tests); the bottom bar may cover it, so it is
+    // activated directly — in the same task as its insertion: the journal may redraw its list in between (CI, A3) and drop it.
+    probe.click();
   }, LOG);
-  // The probe stands in for a journal row (the list itself is covered by the journal tests); the bottom bar may cover it, so it is
-  // activated directly.
-  await page.evaluate(() => document.getElementById("story-probe").click());
   const detail = page.locator("dialog[open] .jr-detail");
   await detail.waitFor();
   await detail.getByRole("button", { name: "Partager", exact: true }).click();
