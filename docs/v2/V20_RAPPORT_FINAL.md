@@ -24,7 +24,7 @@ aucune migration de production, aucun drapeau ouvert, aucune offre ni prix modif
 | **Prévu** | 31 lots + T1/T3/T4 ; T2 en arbitrage |
 | **Codé** | idem, + correctif A3 (v2-09) + test transversal + baseline |
 | **Testé automatiquement (local A3)** | voir § 3 |
-| **Testé en CI** | PR de consolidation : jobs « Tests et build public », « Parcours navigateur (Playwright) », « Migrations sur une réplique vide (Postgres 17.6) », « Bouclier SEO sur la Deploy Preview », Android « Types et tests unitaires », « APK et AAB release », « Parcours réel sur émulateur » — résultat consigné dans le compte rendu A3 |
+| **Testé en CI** | PR de consolidation [#167](https://github.com/Theo25460/TITAN_V0.5/pull/167), quatre passes (chaque échec analysé, corrigé, rejoué ; § 4 A3-14 à A3-20). Sur `6a73e50` : « Tests et build public » ✔ (verify, bouclier SEO P0 0/P1 0, history-scan 9 646 versions, release-check), « Migrations sur une réplique vide (Postgres **17.6**, `170006`) » ✔ (dont les deux tests A3), « Bouclier SEO sur la Deploy Preview » ✔, « Parcours navigateur (Playwright) » ✔ **1 257/1 257** ; Android : « Types et tests unitaires » ✔, « APK et AAB release » ✔ (clé jetable), « Parcours réel sur émulateur » ✔ **5/5 flux + catalogue + parcours social + contrôles serveur** sur les schémas **production et après migrations** (lancement manuel), ✖ une fois sur le run de PR (toucher pendant l’inertie de défilement, A3-18, ajusté dans le commit suivant). Résultat du SHA final : compte rendu A3 et PR |
 | **Testé sur appareil** | **non** — aucun téléphone accessible depuis le conteneur |
 | **Testé par des humains** | **non** — aucun participant |
 | **Fusionné dans main / publié** | **non** |

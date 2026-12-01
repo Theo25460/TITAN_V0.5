@@ -41,7 +41,7 @@ n’est présenté comme une validation humaine ni comme un essai sur téléphon
 
 ## 3. Suite Playwright locale (A3)
 
-Exécution locale sur Chromium 1243 (conteneur, en parallèle d’autres travaux), interrompue par la limite de durée après **772 parcours sur ≈ 1 257 : 767 réussis, 5 échoués**. Le passage complet est celui de la CI de la PR. Défauts trouvés et traités :
+Exécution locale sur Chromium 1243 (conteneur, en parallèle d’autres travaux), interrompue par la limite de durée après **772 parcours sur ≈ 1 257 : 767 réussis, 5 échoués**. Le passage complet est celui de la CI de la PR : **1 257/1 257 sur `6a73e50`** après correction de trois parcours instables (A3-17, A3-19, A3-20 du rapport final). Défauts trouvés et traités localement :
 
 | Parcours | Cause | Correctif | Résultat après correctif |
 |---|---|---|---|
@@ -56,5 +56,7 @@ métier. Total de la suite locale et résultat CI : compte rendu A3 et PR.
 
 Le workflow `android-native.yml` exécute sur la PR : types et Jest, APK et AAB release (clé jetable, publicités et achats éteints),
 puis le parcours Maestro sur émulateur Android 14 contre une réplique locale du backend (schéma de production ; un lancement manuel
-ajoute le schéma « après migrations »). Les captures et les contrôles serveur (séances, XP, aventure, isolation) sont dans
-l’artefact `titan-android-e2e-preuves-*`. **Émulateur ≠ appareil** : GPS, Santé Connect, batterie et TalkBack restent NON TESTÉS.
+ajoute le schéma « après migrations »). Sur `6a73e50`, schémas production **et** après migrations : **5/5 flux** (première séance,
+progression/aventure, hors ligne, changement de compte, enregistrement GPS V1.7.7 avec ses confirmations), catalogue à 320 et 800 dp,
+parcours social, contrôles serveur (compte A : 3 séances à `client_event_id` distincts, 1 050 XP au journal = 1 050 XP au profil,
+0 XP retenue). Captures dans l’artefact `titan-android-e2e-preuves-*` (non téléchargeable depuis le conteneur). **Émulateur ≠ appareil** : GPS, Santé Connect, batterie et TalkBack restent NON TESTÉS.
