@@ -176,7 +176,8 @@ test("drafts: created and edited through the sheets, « Annuler » writes nothin
     // All of this is draft: the block, the decisions, the typical week and every calendar are exactly as before.
     assert.equal(await active(page), programme);
     assert.deepEqual(await calendarIn(page, "2026-11-24"), calendar);
-    assert.match(await flat(card(page, id).locator('[data-row="conflicts"]')), /Chevauchements 4 3 1/);
+    // « fit » is not followed by settle(): the card is redrawn after the click, so wait for the row (CI read it once before the redraw).
+    assert.match(await until(card(page, id).locator('[data-row="conflicts"]'), /Chevauchements 4 3 1/), /Chevauchements 4 3 1/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

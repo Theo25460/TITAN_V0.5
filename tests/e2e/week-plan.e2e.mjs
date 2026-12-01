@@ -121,7 +121,8 @@ test("change of week: an edit of the typical week on Wednesday applies next Mond
     await settle(page);
     await page.locator(".asc-toast", { hasText: "S’applique à partir du lundi 23 novembre" }).waitFor();
     assert.match(await flat(row(page, "2026-11-16/1")), /Course à pied · mar\. 17/);
-    assert.match(await flat(section(page)), /Ta semaine type modifiée s’applique à partir du lundi 23 novembre/);
+    // The toast comes before the section is redrawn (the CI once read the section in between): wait for the redraw.
+    assert.match(await until(section(page), /Ta semaine type modifiée s’applique à partir du lundi 23 novembre/), /Ta semaine type modifiée s’applique à partir du lundi 23 novembre/);
     const s = await page.evaluate(() => window.state.user.schedule);
     assert.equal(s.tuesday.sport, "swimming");
     assert.equal(s.weeks["2026-11-16"].ref.days[1].sport, "running");
