@@ -139,7 +139,8 @@ test("club agenda: a member reads counts and never a name, answers once with a d
     assert.match(await box.innerText(), /Plan de repli activé : Si pluie/);
     await tap(page, box.locator("[data-agenda-history] summary"));
     const hist = await text(page, "[data-club-agenda=c2] [data-agenda-history]");
-    assert.match(hist, /Déplacé le \d+ \w+ : de \w+ \d+ \w+ à \d+\sh\s\d\d à \w+ \d+ \w+ à \d+\sh\s\d\d\./);
+    // Month and day names are letters, accented ones too (« décembre », « février », « août »): \w alone failed every December.
+    assert.match(hist, /Déplacé le \d+ \p{L}+ : de \p{L}+ \d+ \p{L}+ à \d+\sh\s\d\d à \p{L}+ \d+ \p{L}+ à \d+\sh\s\d\d\./u);
     assert.match(hist, /Passé au plan de repli le/);
     assert.ok(!/qa_|par /.test(hist), "the history never says who");
     await shot(page, "agenda-moved");

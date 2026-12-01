@@ -33,6 +33,9 @@ async function fixture({ width = 1280, as = "coach", stage = "start", flag = tru
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
+  // The fixtures were recorded on FX.generated_on: the page's calendar (« next Mondays », the current week) must be that day's,
+  // otherwise the recorded dates fall in the past and the journeys break as soon as the real calendar moves on (A3, 1 Dec 2026).
+  await page.clock.setFixedTime(new Date(`${FX.generated_on}T10:00:00+01:00`));
   const calls = [], errors = [];
   const state = { stage, created: 0, applied: 0, dropped: new Set() };
   page.on("pageerror", (e) => errors.push(e.message));
