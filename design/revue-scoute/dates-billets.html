@@ -7,110 +7,118 @@
 <meta name="description" content="Toutes les dates de la tournée de La Revue Scoute, les salles, les tarifs et la réservation en ligne ou par téléphone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400;700&family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="dates">
 <div id="entete"></div>
 
 <main>
-  <section class="page-tete band" style="padding-block:clamp(36px,5vw,72px)">
+  <section class="page-tete band" style="padding-block:clamp(28px,4vw,56px) 0">
     <div class="wrap">
       <p class="fil"><a href="index.html">Accueil</a> › Dates & billets</p>
       <h1>Dates & billets</h1>
-      <p>Édition 2027, de décembre à février, dans 5 villes d'Alsace. Choisissez une date, on s'occupe du reste.</p>
+      <div class="accroche"><p>Choisissez une date, on s'occupe du reste. Les vendredis, c'est 17 € pour les 25-30 ans.</p></div>
+      <div class="tram" id="tram" aria-label="La tournée, ville par ville"></div>
     </div>
   </section>
 
   <!-- Filtres + liste -->
   <section class="band" id="dates" aria-labelledby="t-tournee">
-    <div class="wrap tournee">
-      <aside class="filtres" aria-label="Filtrer les dates">
-        <h2 id="t-tournee" style="font-size:36px">La tournée</h2>
-        <div class="groupe-filtre"><span style="font-weight:700">Ville</span><div class="puces" id="filtre-ville" role="group" aria-label="Filtrer par ville"></div></div>
-        <div class="champ"><label for="filtre-mois">Mois</label><select id="filtre-mois"></select></div>
-        <details class="carte-alsace">
-          <summary>Carte de la tournée</summary>
-          <div id="carte"></div>
-          <p class="carte-note">Touchez une ville pour filtrer. Carte schématique.</p>
-        </details>
-      </aside>
-      <div>
-        <p class="compte" id="compte" aria-live="polite"></p>
-        <ul class="liste-dates" id="liste-dates"></ul>
+    <div class="wrap">
+      <div class="tete"><span class="num">01</span><h2 id="t-tournee">La tournée</h2><span class="label">Édition 2027 · décembre à février</span></div>
+      <div class="tournee">
+        <aside class="filtres" aria-label="Filtrer les dates">
+          <div class="groupe-filtre"><span>Ville</span><div class="puces" id="filtre-ville" role="group" aria-label="Filtrer par ville"></div></div>
+          <div class="champ"><label for="filtre-mois">Mois</label><select id="filtre-mois"></select></div>
+          <div class="groupe-filtre"><span>Offres</span><div class="puces"><button type="button" class="puce puce-17" id="filtre-17" aria-pressed="false">Dates à 17 € pour les 25-30 ans</button></div></div>
+          <details class="carte-alsace">
+            <summary>Carte de la tournée</summary>
+            <div id="carte"></div>
+            <p class="carte-note">Touchez une ville pour filtrer. Carte schématique.</p>
+          </details>
+        </aside>
+        <div>
+          <p class="compte" id="compte" aria-live="polite"></p>
+          <ul class="liste-dates" id="liste-dates"></ul>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Tarifs + réservation -->
   <section class="tarifs-band band" aria-labelledby="t-tarifs">
-    <div class="wrap tarifs-grille">
-      <div>
-        <div class="tete"><div><h2 id="t-tarifs">Les <span style="color:var(--rouge)">tarifs</span></h2><p>Les mêmes dans toutes les salles. Justificatif demandé à l'entrée pour les tarifs réduits.</p></div></div>
-        <div style="overflow-x:auto">
-          <table class="tableau">
-            <thead><tr><th scope="col">Tarif</th><th scope="col">Prix</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Plein tarif</strong></td><td class="prix">34 €</td></tr>
-              <tr><td><strong>Réduit et groupe</strong><span class="cond">Seniors, CE, groupes à partir de 10 personnes</span></td><td class="prix">31 €</td></tr>
-              <tr><td><strong>Adhérent</strong><span class="cond">Membres de l'association, sur présentation de la carte</span></td><td class="prix">27 €</td></tr>
-              <tr class="nouveau"><td><strong>25-30 ans</strong> <span class="badge">Nouveau</span><span class="cond">Sur toutes les dates, pièce d'identité demandée</span></td><td class="prix">17 €</td></tr>
-              <tr><td><strong>Duo</strong><span class="cond">2 places achetées ensemble</span></td><td class="prix">50 €</td></tr>
-              <tr><td><strong>Moins de 25 ans et demandeurs d'emploi</strong></td><td class="prix">11 €</td></tr>
-              <tr><td><strong>Moins de 18 ans</strong></td><td class="prix">7 €</td></tr>
-              <tr><td><strong>Carte Culture</strong><span class="cond">Étudiants des universités d'Alsace</span></td><td class="prix">6 €</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="colonne-resa">
-        <div class="reservation" id="reservation" aria-labelledby="t-resa">
-          <h3 id="t-resa">Votre réservation</h3>
-          <div class="recap" id="recap" aria-live="polite">Choisissez une date dans la liste.</div>
-          <div class="ligne-quantite">
-            <div class="champ"><label for="tarif">Tarif</label>
-              <select id="tarif">
-                <option data-prix="34">Plein tarif · 34 €</option>
-                <option data-prix="31">Réduit et groupe · 31 €</option>
-                <option data-prix="27">Adhérent · 27 €</option>
-                <option data-prix="17">25-30 ans · 17 €</option>
-                <option data-prix="50" data-duo="1">Duo · 2 places à 50 €</option>
-                <option data-prix="11">Moins de 25 ans, demandeurs d'emploi · 11 €</option>
-                <option data-prix="7">Moins de 18 ans · 7 €</option>
-                <option data-prix="6">Carte Culture · 6 €</option>
-              </select></div>
-            <div class="champ"><span style="font-weight:700" id="l-qte">Places</span>
-              <div class="stepper" role="group" aria-labelledby="l-qte"><button type="button" data-pas="-1" aria-label="Une place de moins">−</button><output id="qte" value="2">2</output><button type="button" data-pas="1" aria-label="Une place de plus">+</button></div></div>
+    <div class="wrap">
+      <div class="tete"><span class="num">02</span><h2 id="t-tarifs">Les tarifs</h2><span class="label">Les mêmes dans toutes les salles</span></div>
+      <div class="tarifs-grille">
+        <div>
+          <div style="overflow-x:auto">
+            <table class="tableau">
+              <thead><tr><th scope="col">Tarif</th><th scope="col">Prix</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Plein tarif</strong></td><td class="prix">34 €</td></tr>
+                <tr><td><strong>Réduit et groupe</strong><span class="cond">Seniors, comités d'entreprise, groupes à partir de 10 personnes</span></td><td class="prix">31 €</td></tr>
+                <tr><td><strong>Adhérent</strong><span class="cond">Membres de l'association, sur présentation de la carte</span></td><td class="prix">27 €</td></tr>
+                <tr class="nouveau"><td><strong>25-30 ans</strong> <span class="badge badge-orange">Nouveau</span><span class="cond">Tous les vendredis de la tournée, pièce d'identité demandée</span></td><td class="prix">17 €</td></tr>
+                <tr><td><strong>Duo</strong><span class="cond">2 places achetées ensemble, au lieu de 68 €</span></td><td class="prix">50 €</td></tr>
+                <tr><td><strong>Moins de 25 ans et demandeurs d'emploi</strong></td><td class="prix">11 €</td></tr>
+                <tr><td><strong>Moins de 18 ans</strong></td><td class="prix">7 €</td></tr>
+                <tr><td><strong>Carte Culture</strong><span class="cond">Étudiants des universités d'Alsace</span></td><td class="prix">6 €</td></tr>
+              </tbody>
+            </table>
           </div>
-          <form class="champ" id="form-promo">
-            <label for="code-promo">Code promo</label>
-            <div class="promo"><input id="code-promo" type="text" autocomplete="off" placeholder="Ex. : BRETZEL"><button class="btn btn-ligne" type="submit">Appliquer</button></div>
-            <p class="message-promo" id="promo-msg" role="status" hidden></p>
-          </form>
-          <fieldset>
-            <legend>Comment avez-vous connu la Revue&nbsp;?</legend>
-            <div class="connu">
-              <label><input type="radio" name="connu" value="tiktok"><span>TikTok</span></label>
-              <label><input type="radio" name="connu" value="instagram"><span>Instagram</span></label>
-              <label><input type="radio" name="connu" value="facebook"><span>Facebook</span></label>
-              <label><input type="radio" name="connu" value="affiche"><span>Une affiche</span></label>
-              <label><input type="radio" name="connu" value="presse"><span>Presse ou radio</span></label>
-              <label><input type="radio" name="connu" value="francetv"><span>france.tv</span></label>
-              <label><input type="radio" name="connu" value="proches"><span>Mes proches</span></label>
-              <label><input type="radio" name="connu" value="habitue"><span>Je viens chaque année</span></label>
-            </div>
-          </fieldset>
-          <div class="total"><span>Total</span><b id="total">68 €</b></div>
-          <button class="btn btn-grand" type="button" id="continuer" disabled>Continuer vers le paiement</button>
-          <p class="confirmation" id="confirmation-resa" role="status" hidden></p>
+          <p class="note-maquette" style="margin-top:12px">Justificatif demandé à l'entrée pour les tarifs réduits. Places dernière minute à prix réduit : suivez nos stories Instagram.</p>
         </div>
 
-        <aside class="telephone" aria-labelledby="t-tel">
-          <h3 id="t-tel">Vous préférez réserver par téléphone&nbsp;?</h3>
-          <a class="num" href="tel:+33388000000">03 88 00 00 00</a>
-          <p>Du mardi au vendredi, de 14 h à 18 h. Groupes, entreprises et personnes à mobilité réduite : nous trouvons les meilleures places avec vous.</p>
-        </aside>
+        <div class="colonne-resa">
+          <div class="reservation" id="reservation" aria-labelledby="t-resa">
+            <h3 id="t-resa">Votre réservation</h3>
+            <div class="recap" id="recap" aria-live="polite">Choisissez une date dans la liste.</div>
+            <div class="ligne-quantite">
+              <div class="champ"><label for="tarif">Tarif</label>
+                <select id="tarif">
+                  <option data-prix="34">Plein tarif · 34 €</option>
+                  <option data-prix="31">Réduit et groupe · 31 €</option>
+                  <option data-prix="27">Adhérent · 27 €</option>
+                  <option data-prix="17">25-30 ans · 17 €</option>
+                  <option data-prix="50" data-duo="1">Duo · 2 places à 50 €</option>
+                  <option data-prix="11">Moins de 25 ans, demandeurs d'emploi · 11 €</option>
+                  <option data-prix="7">Moins de 18 ans · 7 €</option>
+                  <option data-prix="6">Carte Culture · 6 €</option>
+                </select></div>
+              <div class="champ"><span style="font-weight:700" id="l-qte">Places</span>
+                <div class="stepper" role="group" aria-labelledby="l-qte"><button type="button" data-pas="-1" aria-label="Une place de moins">−</button><output id="qte" value="2">2</output><button type="button" data-pas="1" aria-label="Une place de plus">+</button></div></div>
+            </div>
+            <form class="champ" id="form-promo">
+              <label for="code-promo">Code promo</label>
+              <div class="promo"><input id="code-promo" type="text" autocomplete="off" placeholder="Ex. : BRETZELWILLER"><button class="btn btn-ligne" type="submit">Appliquer</button></div>
+              <p class="message-promo" id="promo-msg" role="status" hidden></p>
+            </form>
+            <fieldset>
+              <legend>Comment avez-vous connu la Revue&nbsp;?</legend>
+              <div class="connu">
+                <label><input type="radio" name="connu" value="tiktok"><span>TikTok</span></label>
+                <label><input type="radio" name="connu" value="instagram"><span>Instagram</span></label>
+                <label><input type="radio" name="connu" value="facebook"><span>Facebook</span></label>
+                <label><input type="radio" name="connu" value="createur"><span>Un créateur de contenu</span></label>
+                <label><input type="radio" name="connu" value="affiche"><span>Une affiche</span></label>
+                <label><input type="radio" name="connu" value="dna"><span>Les DNA, la radio</span></label>
+                <label><input type="radio" name="connu" value="francetv"><span>france.tv</span></label>
+                <label><input type="radio" name="connu" value="proches"><span>Mes proches</span></label>
+                <label><input type="radio" name="connu" value="habitue"><span>Je viens chaque année</span></label>
+              </div>
+            </fieldset>
+            <div class="total"><span>Total</span><b id="total">68 €</b></div>
+            <button class="btn btn-grand" type="button" id="continuer" disabled>Continuer vers le paiement</button>
+            <p class="confirmation" id="confirmation-resa" role="status" hidden></p>
+          </div>
+
+          <aside class="telephone" aria-labelledby="t-tel">
+            <h3 id="t-tel">Vous préférez réserver par téléphone&nbsp;?</h3>
+            <a class="num" href="tel:+33388000000">03 88 00 00 00</a>
+            <p>Du mardi au vendredi, de 14 h à 18 h, et au guichet des salles. Groupes, entreprises et personnes à mobilité réduite : nous trouvons les meilleures places avec vous.</p>
+          </aside>
+        </div>
       </div>
     </div>
   </section>
