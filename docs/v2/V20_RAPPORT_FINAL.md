@@ -62,6 +62,9 @@ aucune migration de production, aucun drapeau ouvert, aucune offre ni prix modif
 ### P2
 | Id | Anomalie | Statut |
 |---|---|---|
+| A3-14 | CI « Migrations sur une réplique vide (Postgres 17.6) » : la preuve Node ajoutée par V1.6.4 à `tools/db/test-migrations.sh` s’exécutait dans l’image PostgreSQL sans Node (`node: command not found`) — défaut hérité, invisible tant que la CI n’avait pas tourné sur les lots | **Corrigé** : `actions/setup-node@v4` (Node 22) dans le job ; `tests/ci-config.test.mjs` PASS |
+| A3-15 | Sur la réplique Supabase de l’émulateur (schéma « après migrations »), la garde de `20261130106200` a refusé le paquet : la pile Supabase donne ALL aux rôles API par les droits par défaut du schéma, que la révocation visant `authenticated` seul laissait à `anon`/PUBLIC | **Corrigé** : révocation table et colonnes pour PUBLIC, `anon`, `authenticated` ; reproduit et vérifié localement avec les droits de Supabase (la garde a joué son rôle : refus sans rien garder) |
+| A3-16 | Parcours Android sur émulateur : deux flux Maestro (V1.6.2) contenaient « \? » entre guillemets doubles, échappement YAML invalide → « Parsing Failed », aucun parcours joué (contrôle serveur : 0 séance) | **Corrigé** : guillemets simples ; tous les YAML de `mobile/e2e` se lisent ; le motif reconnaît toujours « Même séance ? À vérifier » |
 | A3-05 | 5 parcours Playwright dépendaient de la date réelle (`club-agenda` : mois accentués ; `coach-program`, `coach-review` ×3 : semaine courante) — échec garanti en décembre | **Corrigé** (tests seulement, aucune assertion métier assouplie) |
 | A3-06 | Pas absents du QG Web ; conditionnels sur Android | B1 |
 | A3-07 | Navigation secondaire divergente (Web « Plus » ; Android : Communauté par le QG, Atelier par le Profil, Coach sur le Web) ; espace coach absent d’Android | B1 (arbitrage produit) |
@@ -115,7 +118,8 @@ Couverture : 35 critères — 21 PASSÉS, 3 ÉCHOUÉS, 10 NON TESTÉS, 1 BLOQUÉ
    le **Supabase de production** : utiliser un compte de test dédié ; les fonctions V2 restent dégradées sans les paquets SQL et les
    drapeaux fermés. Décision à prendre : (a) appliquer les paquets en production avant la recette (avec sauvegarde), ou (b) un projet
    de recette isolé (coût Supabase : décision du propriétaire).
-2. **Mise à jour depuis Play** : lancer `android-native.yml` à la main avec `signing=upload`, `version_code` **> 1400** (par ex. 1401),
+2. **Mise à jour depuis Play** : lancer `android-native.yml` à la main avec `signing=upload`, `version_code` **> 1401** (Play Console a
+   déjà vu 1401, cité par le correctif assetlinks ; prendre par ex. 1402),
    `ads=test`, `billing=true` (compte testeur de licence), puis envoyer l’AAB en **test interne** Play (accord propriétaire requis).
 3. Dérouler `docs/V177_RECETTE_S23.md` (≈ 2 h 30 dehors + 30 min) et noter chaque ligne OK / écart / « non testé » ; joindre le GPX.
 4. Parcours humains sans consigne (au moins 3 personnes, téléphone et Web) : D (nouveau sportif), un coach (Web), une Cordée/club ;
