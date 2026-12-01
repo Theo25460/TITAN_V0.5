@@ -55,7 +55,7 @@ appId: fr.titanapp.app
     id: "session-save"
 - runFlow:
     when:
-      visible: ".*(déjà dans ton journal|Même séance \? À vérifier).*"
+      visible: '.*(déjà dans ton journal|Même séance \? À vérifier).*'
     commands:
       - tapOn: "Ce sont deux séances"
 - extendedWaitUntil:

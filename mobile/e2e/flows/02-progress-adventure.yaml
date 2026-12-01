@@ -81,7 +81,7 @@ appId: fr.titanapp.app
 # Both fixture runs are entered at the current time and can overlap.
 - runFlow:
     when:
-        visible: ".*(déjà dans ton journal|Même séance \? À vérifier).*"
+        visible: '.*(déjà dans ton journal|Même séance \? À vérifier).*'
     commands:
       - tapOn: "Ce sont deux séances"
 - extendedWaitUntil:
