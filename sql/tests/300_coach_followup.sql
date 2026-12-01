@@ -24,6 +24,11 @@ begin
   perform set_config('titan.cf_sat', t_sat::text, true); perform set_config('titan.cf_other', t_other::text, true); perform set_config('titan.cf_swim', t_swim::text, true); perform set_config('titan.cf_tb', t_b::text, true);
   create temporary table cf_journal on commit drop as select md5(string_agg(to_jsonb(l)::text, ';' order by l.id)) as h from public.training_logs l;
 end $$;
+-- A3 (20261130106200): API roles no longer read coach_assignments.session_id / history directly; the test reads it as the server does.
+create function public.zz_cf_session(p_id uuid) returns uuid language sql security definer set search_path = '' as $$ select session_id from public.coach_assignments where id = p_id $$;
+create function public.zz_cf_links_of(p_session uuid) returns bigint language sql security definer set search_path = '' as $$ select count(*) from public.coach_assignments where session_id = p_session $$;
+create function public.zz_cf_refused(p_link uuid) returns bigint language sql security definer set search_path = '' as $$ select count(*) from public.coach_assignments x, jsonb_array_elements(x.history) e where x.link_id = p_link and e->>'k' = 'link_refused' $$;
+create function public.zz_cf_last_k(p_id uuid) returns text language sql security definer set search_path = '' as $$ select history->-1->>'k' from public.coach_assignments where id = p_id $$;
 create function public.zz_cf_as(p_user uuid) returns void language sql as $$ select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true) $$;
 create function public.zz_cf(p_user uuid, p_action text, p_data jsonb default '{}') returns jsonb language plpgsql as $$
 begin perform public.zz_cf_as(p_user); return public.titan_coach_followup_v1(p_action, p_data); end $$;
@@ -84,7 +89,7 @@ begin
   assert public.zz_cf_err(a, 'link', jsonb_build_object('id', hill->>'id', 'revision', 2, 'session_id', t_sat)) = 'COACH_CONFLICT', 'a stale revision is refused';
   r := public.zz_cf(a, 'link', jsonb_build_object('id', hill->>'id', 'revision', 3, 'session_id', t_sat));
   assert (r->>'ok')::boolean and r->'row'->>'state' = 'linked' and r->'row'->>'done_date' = sat::text and (r->'row'->>'gap_days')::int = 2, 'linked: '||r::text;
-  assert (select session_id from public.coach_assignments where id = (hill->>'id')::uuid) = t_sat and (select status from public.coach_assignments where id = (hill->>'id')::uuid) = 'completed', 'same link as before';
+  assert public.zz_cf_session((hill->>'id')::uuid) = t_sat and (select status from public.coach_assignments where id = (hill->>'id')::uuid) = 'completed', 'same link as before';
   r := public.zz_cf(a, 'link', jsonb_build_object('id', hill->>'id', 'revision', 4, 'session_id', t_sat));
   assert (r->>'ok')::boolean and (r->>'already')::boolean, 'the same confirmation twice is harmless';
 
@@ -95,8 +100,8 @@ begin
   assert not (r->>'ok')::boolean and r->>'code' = 'ALREADY_LINKED' and r->'row'->'linked'->>'session_id' = t_sat::text, 'the link in place wins: '||r::text;
   r := public.zz_cf(a, 'link', jsonb_build_object('id', easy->>'id', 'revision', 2, 'session_id', t_sat));
   assert not (r->>'ok')::boolean and r->>'code' = 'SESSION_ALREADY_LINKED' and r->'row'->>'status' = 'accepted', 'one session, one proposal: '||r::text;
-  assert (select count(*) from public.coach_assignments where session_id = t_sat) = 1, 'a single coherent link';
-  assert (select count(*) from public.coach_assignments x, jsonb_array_elements(x.history) e where x.link_id = la and e->>'k' = 'link_refused') = 2, 'both refused attempts are in the history';
+  assert public.zz_cf_links_of(t_sat) = 1, 'a single coherent link';
+  assert public.zz_cf_refused(la) = 2, 'both refused attempts are in the history';
   ok := false; begin perform public.zz_cf_portal(a, 'assignment_status', jsonb_build_object('id', easy->>'id', 'revision', 2, 'status', 'completed', 'session_id', t_sat)); exception when others then ok := sqlerrm = 'SESSION_ALREADY_LINKED'; end;
   assert ok, 'the portal keeps its own guard';
 
@@ -144,7 +149,7 @@ begin
   assert (select count(*) from jsonb_array_elements(q->'rows') e where e->>'link_id' <> la::text) = 0, 'filter by athlete';
   assert public.zz_cf_err(c, 'queue', jsonb_build_object('action', 'all')) = 'INVALID_INPUT', 'known filters only';
   perform public.zz_cf_portal(c, 'cancel_assignment', jsonb_build_object('id', spare->>'id', 'revision', 3));
-  assert (select history->-1->>'k' from public.coach_assignments where id = (spare->>'id')::uuid) = 'cancelled', 'the portal''s cancellation is logged';
+  assert public.zz_cf_last_k((spare->>'id')::uuid) = 'cancelled', 'the portal''s cancellation is logged';
 
   -- The contract of the link decides what the coach reads of a linked session: Malo links a run, then shares cycling only.
   spare := public.zz_cf_portal(c, 'assign', jsonb_build_object('link_id', lb, 'title', 'Sortie tempo', 'sport', 'running', 'planned_date', current_date - 1, 'instructions', ''));

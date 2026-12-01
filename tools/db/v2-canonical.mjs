@@ -118,10 +118,12 @@ export const BUNDLES = [
       note: "Written by A2: exports the V1.6.4 import batches and the V1.6.5 source runs, revokes the default grant of the V1.6.5 trigger function, refuses the package if an export section or a grant is lost." }],
   },
   {
-    name: "v2-09", title: "Recette A3 : l'export du coach suit le contrat de partage V1.9.1",
+    name: "v2-09", title: "Recette A3 : chaque lecture du coach suit le contrat de partage V1.9.1",
     requires: "v2-08: it wraps the final export chain once more and keeps every section",
     migrations: [{ lot: "A3", old: null, version: "20261130106100", name: "v2_coach_export_privacy", oldPackage: null,
-      note: "Written by A3: in the coach's own export, a proposal never carries the athlete's journal id, and its history keeps the day done only while the link is active and the session inside the shared contract (as titan_coach_followup_v1)." }],
+      note: "Written by A3: in the coach's own export, a proposal never carries the athlete's journal id, and its history keeps the day done only while the link is active and the session inside the shared contract (as titan_coach_followup_v1)." },
+    { lot: "A3", old: null, version: "20261130106200", name: "v2_coach_contract_reads", oldPackage: null,
+      note: "Written by A3 after an independent re-read: the same rule on every other coach read — table columns session_id/history no longer readable by API roles, portal assignments/cancel_assignment projected, follow-up row without days once out of contract, export coachFeedback.session_day gated." }],
   },
 ];
 

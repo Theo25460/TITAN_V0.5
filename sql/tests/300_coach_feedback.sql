@@ -33,6 +33,8 @@ create function public.zz_fb_follow(p_user uuid, p_action text, p_data jsonb def
 begin perform public.zz_fb_as(p_user); return public.titan_coach_followup_v1(p_action, p_data); end $$;
 create function public.zz_fb_msgs(p_user uuid, p_link uuid) returns text language plpgsql as $$
 begin perform public.zz_fb_as(p_user); return public.titan_coach_messages_v1(p_link, null)::text; exception when others then return sqlerrm; end $$;
+-- A3 (20261130106200): API roles no longer read coach_assignments.history directly; the test reads it as the server does.
+create function public.zz_fb_last_k(p_id uuid) returns text language sql security definer set search_path = '' as $$ select history->-1->>'k' from public.coach_assignments where id = p_id $$;
 create function public.zz_fb_rev(p_id uuid) returns integer language sql security definer as $$ select revision from public.coach_assignments where id = p_id $$;
 create function public.zz_fb_lrev(p_id uuid) returns integer language sql security definer as $$ select revision from public.coach_links where id = p_id $$;
 -- The journal as a whole, and the athlete's session alone (security definer: the test role cannot read other rows itself).
@@ -215,7 +217,7 @@ begin
           'adjustment', jsonb_build_object('title', 'Gainage 20 min', 'sport', 'muscu_gym', 'planned_date', current_date + 6)));
   r := public.zz_fb(a, 'answer', jsonb_build_object('id', f3->>'id', 'revision', 1, 'accept', true));
   assert r->'row'->'adjustment'->'result'->>'status' = 'accepted' and r->'row'->'adjustment'->'result'->>'title' = 'Gainage 20 min' and (select count(*) from public.coach_assignments where link_id = la) = n + 1, 'new session accepted: '||r::text;
-  assert (select history->-1->>'k' from public.coach_assignments where id = (r->'row'->'adjustment'->'result'->>'id')::uuid) = 'from_feedback', 'its origin is in its history';
+  assert public.zz_fb_last_k((r->'row'->'adjustment'->'result'->>'id')::uuid) = 'from_feedback', 'its origin is in its history';
   -- Stale: the targeted proposal is cancelled before the answer.
   f4 := public.zz_fb(c, 'give', jsonb_build_object('id', done, 'session_key', k, 'observation', 'Mobilité utile.', 'adjustment', jsonb_build_object('target_id', mob, 'instructions', '15 min de mobilité')));
   perform public.zz_fb_portal(c, 'cancel_assignment', jsonb_build_object('id', mob, 'revision', public.zz_fb_rev(mob)));
