@@ -116,7 +116,12 @@ select 'export:sections added, internal functions closed', coalesce((
      and position('private.titan_export_extras_v1(v_uid) || private.titan_export_extras_v131_v1(v_uid)' in e.prosrc) > 0
      and has_function_privilege('authenticated', e.oid, 'EXECUTE') and not has_function_privilege('anon', e.oid, 'EXECUTE')
     from pg_proc f, pg_proc e
-   where f.oid = to_regprocedure('private.titan_export_extras_v131_v1(uuid)') and e.oid = to_regprocedure('public.export_own_data()')), false)
+   -- V2.0 A3 (20261130106100): the v131 layer may be wrapped (coach export privacy); its sections then live in the wrapped function,
+   -- and the wrapper must be closed too.
+   where f.oid = coalesce(to_regprocedure('private.titan_export_extras_v131_before_v2_coach_v1(uuid)'), to_regprocedure('private.titan_export_extras_v131_v1(uuid)'))
+     and e.oid = to_regprocedure('public.export_own_data()')
+     and not has_function_privilege('anon', 'private.titan_export_extras_v131_v1(uuid)', 'EXECUTE')
+     and not has_function_privilege('authenticated', 'private.titan_export_extras_v131_v1(uuid)', 'EXECUTE')), false)
 union all
 select 'bug reports:anonymous intake bounded by a restrictive policy', exists (
   select 1 from pg_policy p where p.polrelid = to_regclass('public.bug_reports') and p.polname = 'bug_reports_intake_bounds_v131'

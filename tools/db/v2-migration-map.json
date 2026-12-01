@@ -111,6 +111,15 @@
       "versions": [
         "20261130105900"
       ]
+    },
+    {
+      "name": "v2-09",
+      "title": "Recette A3 : l'export du coach suit le contrat de partage V1.9.1",
+      "requires": "v2-08: it wraps the final export chain once more and keeps every section",
+      "out": "supabase/release-v2-09",
+      "versions": [
+        "20261130106100"
+      ]
     }
   ],
   "migrations": [
@@ -710,6 +719,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by A2: exports the V1.6.4 import batches and the V1.6.5 source runs, revokes the default grant of the V1.6.5 trigger function, refuses the package if an export section or a grant is lost.",
+      "edit": null
+    },
+    {
+      "lot": "A3",
+      "bundle": "v2-09",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261130106100_v2_coach_export_privacy.sql",
+        "version": "20261130106100",
+        "package": "supabase/release-v2-09",
+        "present": true,
+        "sha256": "7632dca999d307db93cd30f8a69beb7a7808c1e69274fbb25c46fa36aa0c32d5"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by A3: in the coach's own export, a proposal never carries the athlete's journal id, and its history keeps the day done only while the link is active and the session inside the shared contract (as titan_coach_followup_v1).",
       "edit": null
     }
   ]

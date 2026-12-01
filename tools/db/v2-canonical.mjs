@@ -117,6 +117,12 @@ export const BUNDLES = [
     migrations: [{ lot: "A2", old: null, version: "20261130105900", name: "v2_consolidation", oldPackage: null,
       note: "Written by A2: exports the V1.6.4 import batches and the V1.6.5 source runs, revokes the default grant of the V1.6.5 trigger function, refuses the package if an export section or a grant is lost." }],
   },
+  {
+    name: "v2-09", title: "Recette A3 : l'export du coach suit le contrat de partage V1.9.1",
+    requires: "v2-08: it wraps the final export chain once more and keeps every section",
+    migrations: [{ lot: "A3", old: null, version: "20261130106100", name: "v2_coach_export_privacy", oldPackage: null,
+      note: "Written by A3: in the coach's own export, a proposal never carries the athlete's journal id, and its history keeps the day done only while the link is active and the session inside the shared contract (as titan_coach_followup_v1)." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
@@ -232,7 +238,7 @@ export function readmes() {
     const until = list.at(-1).version;
     const fmt = (v) => (fp[v] ? Object.entries(fp[v]).map(([k, [n, r, c]]) => `\`${k}\` ${n} fonctions, droits \`${r}\`, corps \`${c}\``).join(" ; ") : "à mesurer");
     const rows = list.map((m, i) => m.old ? `| \`${String(i + 1).padStart(2, "0")}-${m.file}\` | ${m.lot} | \`${m.old}\` (paquet ${m.oldPackage}) | \`${LOT[m.lot]}\` | ${m.edit ? "**modifiée** : " + m.edit : "identique octet pour octet"} |`
-      : `| \`${String(i + 1).padStart(2, "0")}-${m.file}\` | ${m.lot} | nouvelle migration écrite par A2 | — | ${m.note} |`);
+      : `| \`${String(i + 1).padStart(2, "0")}-${m.file}\` | ${m.lot} | nouvelle migration écrite par ${m.lot} | — | ${m.note} |`);
     const origins = list.filter((m) => m.old).map((m) => {
       const pkg = m.oldPackage.split(" ")[0];
       let text = "";
@@ -241,7 +247,7 @@ export function readmes() {
     });
     const md = `# Paquet canonique ${b.name} — ${b.title} — NON APPLIQUÉ
 
-> **Statut au 26/11/2026** : préparé par la mission A2 (fusion V2.0) sur la branche d'intégration. **Aucune application en production**
+> **Statut** : préparé par la mission ${list.some((m) => m.lot === "A3") ? "A3 (recette intégrée, 01/12/2026)" : "A2 (fusion V2.0, 26/11/2026)"} sur la branche d'intégration. **Aucune application en production**
 > sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.
 
 Généré par \`node tools/db/build-production-bundle.mjs --bundle ${b.name}\` depuis \`supabase/migrations/\` (fichiers SQL) et par
@@ -272,7 +278,7 @@ Les fonctions d'export \`private.titan_export_extras_v1\` sont des enveloppes su
 
 ## Notes d'origine des paquets remplacés
 
-${origins.join("\n") || "Aucun : ce paquet est écrit par la mission A2."}`;
+${origins.join("\n") || `Aucun : ce paquet est écrit par la mission ${list[0].lot}.`}`;
     writeFileSync(join(ROOT, `supabase/release-${b.name}/README.md`), md);
     after = until;
   }
