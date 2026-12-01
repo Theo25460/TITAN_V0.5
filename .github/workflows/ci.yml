@@ -139,6 +139,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer Python pour les contrats concurrents
         run: apt-get update && apt-get install -y --no-install-recommends python3
+      # V1.6.4 added a Node proof to tools/db/test-migrations.sh (tools/db/test-history-migration.mjs): the PostgreSQL image has no Node.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Rejouer les migrations en attente et les tests SQL
         run: bash tools/db/test-migrations.sh
       - name: Verifier le bundle historique et ses migrations correctives
