@@ -72,7 +72,11 @@ appId: fr.titanapp.app
     element:
       text: "Abandonner cette séance"
     direction: DOWN
+    centerElement: true
     timeout: 20000
+# A tap during the scroll's inertia can land on « Enregistrer la séance » (CI, A3): wait for the list to stop first.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: "Abandonner cette séance"
 - extendedWaitUntil:
     visible: "Supprimer la trace"
