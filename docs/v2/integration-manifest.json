@@ -4954,5 +4954,83 @@
       "one-aventure-live": "flaky, not fixed (P2)",
       "public card actions: bearer stays A": "not reproduced"
     }
+  },
+  "a3": {
+    "mission": "A3 — Recette intégrée (+ baseline UX/UI vers B1)",
+    "date": "2026-12-01",
+    "model": "claude-opus-5-5 (configured and served)",
+    "effort": "high (recommended: maximum for security/data anomalies — gap reported; independent re-read of the fix)",
+    "start_sha": "a4feab366ea57670a691a7fcfa662543e89d6e95",
+    "branch": "claude/nice-rubin-ea0jrw",
+    "heads_unchanged_since_registry": "35/35",
+    "lots_in_candidate": "31/31; transversals 3/4 (T2 pending owner decision)",
+    "fixes": [
+      {
+        "id": "A3-01",
+        "severity": "P1",
+        "kind": "privacy/data",
+        "what": "a coach could read the athlete journal id and the day of a linked session outside the V1.9.1 contract (after revocation, paused, out of sport/date scope, after unlink) through 5 paths: own account export coachAssignments (v131 layer), direct table read, portal assignments/cancel_assignment, follow-up row after unlink, export coachFeedback.session_day",
+        "found_by": "A3 cross-version test (path 1), independent re-read (paths 2-5)",
+        "fix": "package supabase/release-v2-09: 20261130106100_v2_coach_export_privacy.sql, 20261130106200_v2_coach_contract_reads.sql; postflight-v131 follows the wrapped layer",
+        "proof": "300_zz_v2_cross_version.sql and 300_zz_v2_coach_contract.sql fail before, pass after; test:db PASS; replica 100 checks 0 failure"
+      },
+      {
+        "id": "A3-05",
+        "severity": "P2",
+        "kind": "test",
+        "what": "5 Playwright journeys depended on the real calendar (accented month names, current week)",
+        "fix": "tests/e2e/club-agenda.e2e.mjs, coach-program.e2e.mjs, coach-review.e2e.mjs",
+        "proof": "15/15 after fix"
+      }
+    ],
+    "sql": {
+      "packages": 9,
+      "migrations": 28,
+      "new_package": "supabase/release-v2-09",
+      "new_migrations": [
+        "20261130106100_v2_coach_export_privacy.sql",
+        "20261130106200_v2_coach_contract_reads.sql"
+      ],
+      "new_tests": [
+        "sql/tests/300_zz_v2_cross_version.sql",
+        "sql/tests/300_zz_v2_coach_contract.sql"
+      ],
+      "lot_tests_adapted": [
+        "sql/tests/300_coach_followup.sql",
+        "sql/tests/300_coach_feedback.sql (direct reads of session_id/history done server-side)"
+      ]
+    },
+    "tests": {
+      "verify": "PASS 1305 Node tests",
+      "history_scan": "PASS",
+      "seo_guard_dist": "PASS 175 routes P0 0 P1 0 P2 10",
+      "seo_guard_production_readonly": "P0 0, P1 2 (netlify.app hosts indexable; fixed in candidate netlify.toml, effective on next publish), P2 5",
+      "test_db_pg16": "PASS on the A2 SHA and on the A3 candidate (28 migrations, 162 SQL files, 26 concurrency contracts)",
+      "release_300": "PASS",
+      "replica": "PASS 94 (8 packages) / 100 (9 packages) checks, 0 failure",
+      "mobile_tsc": "PASS",
+      "jest": "PASS 157 suites / 1406 tests",
+      "metro_bundle": "PASS 4.66 MB",
+      "playwright_local": "see A3 report (5 calendar failures fixed, 15/15)",
+      "github_ci": "see consolidation PR",
+      "device": "NOT TESTED (no device)",
+      "human": "NOT TESTED (no participants)"
+    },
+    "reports": [
+      "docs/v2/V20_ETAT_CLOTURE_V15_V19.md",
+      "docs/v2/V20_INVENTAIRE_COMPLET_BRANCHES_PR.md",
+      "docs/v2/V20_ARCHITECTURE_CONSOLIDEE.md",
+      "docs/v2/V20_MIGRATIONS_UNIFIEES.md",
+      "docs/v2/V20_MATRICE_NON_REGRESSION.md",
+      "docs/v2/V20_RAPPORT_FINAL.md",
+      "docs/v2/A3_BASELINE_UX_B1.md"
+    ],
+    "baseline": {
+      "tool": "tools/v2/a3-ux-baseline.mjs",
+      "data": "docs/v2/a3/web-baseline.json",
+      "web_captures": "docs/v2/a3/web/",
+      "android_captures": "docs/v2/a3/android/ (TITAN_PREVIEW web export, not a device)"
+    },
+    "handoff": "B1 may start on the A3 head (UX only); publication blocked by device + human acceptance (A3-02, A3-03) and Play access (A3-04)"
   }
 }
