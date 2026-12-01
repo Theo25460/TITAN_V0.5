@@ -214,7 +214,8 @@ test("apply « Une longue et une courte » from Monday 30 November: preview, « 
     assert.deepEqual(await calendarIn(page, "2026-11-24"), expected("3 —").calendar);
     const after = JSON.parse(await stored(page));
     assert.deepEqual(after.history, JSON.parse(before).history);
-    assert.match(await flat(card(page).locator("[data-scenario-status]")), /« Une longue et une courte » appliqué le mardi 24 novembre à partir du lundi 30 novembre/);
+    // The status line is redrawn after the action (the CI read it once before): wait for it, same expectation (A3).
+    assert.match(await until(card(page).locator("[data-scenario-status]"), /« Une longue et une courte » appliqué le mardi 24 novembre à partir du lundi 30 novembre/), /« Une longue et une courte » appliqué le mardi 24 novembre à partir du lundi 30 novembre/);
     // The planning reads it: Prévu et réalisé of the week of 30 November.
     const wk = await page.evaluate(() => window.TitanWeekPlan.snapshot(window.TitanData.weekPlan("2026-11-30")));
     assert.deepEqual(wk.reference.days, [null, "bouldering", "cycling", "badminton", null, "cycling", null]);
@@ -241,7 +242,7 @@ test("undo on Thursday 26 November: the plan before comes back, week by week, an
     assert.deepEqual(JSON.parse(await stored(page)).history, before.history);
     const weeks = await page.evaluate(() => ["2026-11-30", "2026-12-07"].map((w) => { const s = window.TitanWeekPlan.snapshot(window.TitanData.weekPlan(w)); return { days: s.reference.days, occurrences: s.occurrences, summary: s.summary }; }));
     assert.deepEqual(weeks, expected("4 bis").weeks.map((s) => ({ days: s.reference.days, occurrences: s.occurrences, summary: s.summary })));
-    assert.match(await flat(card(page).locator("[data-scenario-status]")), /annulé le jeudi 26 novembre : le programme d’avant est revenu à partir du lundi 30 novembre/);
+    assert.match(await until(card(page).locator("[data-scenario-status]"), /annulé le jeudi 26 novembre : le programme d’avant est revenu à partir du lundi 30 novembre/), /annulé le jeudi 26 novembre : le programme d’avant est revenu à partir du lundi 30 novembre/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -269,7 +270,7 @@ test("the state merged from the phone: an undo made on the phone is read on the 
   const res = state("11 —");
   const { context, page, errors } = await open("/prevoir", { now: NOON("2026-11-25"), history: res.journal, schedule: res.other.schedule });
   try {
-    assert.match(await flat(card(page).locator("[data-scenario-status]")), /annulé le mercredi 25 novembre/);
+    assert.match(await until(card(page).locator("[data-scenario-status]"), /annulé le mercredi 25 novembre/), /annulé le mercredi 25 novembre/);
     assert.deepEqual(await calendarIn(page, "2026-11-25"), expected("11 —").calendar);
     assert.deepEqual(await calendarIn(page, "2026-11-25"), expected("0 —").calendar);
     assert.deepEqual(errors, []);

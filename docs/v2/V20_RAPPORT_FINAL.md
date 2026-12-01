@@ -68,6 +68,7 @@ aucune migration de production, aucun drapeau ouvert, aucune offre ni prix modif
 | A3-17 | CI Playwright : 1 255/1 257 ; deux parcours instables lisaient l’écran avant son redessin (`block-scenario` « drafts… » après « fit », `week-plan` « change of week » après le toast) — reproduit localement 2 fois sur 3 | **Corrigé** : attente du redessin avec l’aide `until` déjà présente dans chaque fichier, même assertion ; 4/4 verts ensuite |
 | A3-18 | Parcours Android sur émulateur : `03b-gps-recording` (antérieur à V1.7.7) attendait « Séance terminée » derrière la nouvelle confirmation « Terminer la sortie ? » de V1.7.7 ; 4 flux sur 5 passaient sur les deux schémas | **Corrigé** : le flux vérifie « Continuer la sortie », puis « Oui, terminer », le bilan, et « Supprimer la trace » |
 | A3-19 | CI Playwright (2ᵉ passage) : 1 256/1 257 ; `share-story` cliquait une sonde insérée dans la liste du journal, que le journal pouvait redessiner entre l’insertion et le clic | **Corrigé** : insertion et clic dans la même tâche ; 3/3 verts |
+| A3-20 | CI Playwright (3ᵉ passage) : 1 254/1 257 — deux autres lectures avant redessin dans `block-scenario` (ligne d’état après « Appliquer » / « Annuler ») et l’instabilité héritée de `one-aventure-live` (opacité lue sur la scène remplacée) | **Corrigé** : attente du redessin, mêmes assertions ; `block-scenario` 4/4, `one-aventure-live` 3/3 en local |
 | A3-05 | 5 parcours Playwright dépendaient de la date réelle (`club-agenda` : mois accentués ; `coach-program`, `coach-review` ×3 : semaine courante) — échec garanti en décembre | **Corrigé** (tests seulement, aucune assertion métier assouplie) |
 | A3-06 | Pas absents du QG Web ; conditionnels sur Android | B1 |
 | A3-07 | Navigation secondaire divergente (Web « Plus » ; Android : Communauté par le QG, Atelier par le Profil, Coach sur le Web) ; espace coach absent d’Android | B1 (arbitrage produit) |
@@ -75,7 +76,7 @@ aucune migration de production, aucun drapeau ouvert, aucune offre ni prix modif
 | A3-09 | 23 à 26 cibles < 24 px sur les pages publiques (pied de page) | B1/B2 |
 | A3-10 | Dépendances de build Android : `cross-spawn` (critique, Windows seulement, hors bundle) + 4 modérées | à traiter par une mise à jour Expo contrôlée (pas en A3 : changement de chaîne de build) |
 | A3-11 | Production : hôtes `*.netlify.app` indexables (P1 SEO en production) | corrigé dans le candidat, à publier |
-| A2 (rappel) | `one-aventure-live` instable ; 10 titres SEO longs ; libellé Coach Pro / Coach Ultra ; commentaires de migrations citant les anciennes versions | ouverts |
+| A2 (rappel) | 10 titres SEO longs ; libellé Coach Pro / Coach Ultra ; commentaires de migrations citant les anciennes versions | ouverts |
 
 ### P3
 - A3-12 : une récompense retenue **déjà libérée** avant qu’un sportif réunisse une séance séparée reste acquise (règle V1.6.2 documentée,
