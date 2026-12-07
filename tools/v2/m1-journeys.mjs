@@ -42,7 +42,7 @@ const firstView = (page) => page.evaluate(() => {
     preview: !!document.querySelector("#essayer"),
     previewInView: !!document.querySelector("#essayer") && inView(document.querySelector("#essayer")),
     discoveryNoticeInView: [...document.querySelectorAll(".ob-guest,[data-discovery-status]")].some(inView),
-    consentBannerInView: [...document.querySelectorAll("[class*=consent],[id*=consent],[aria-label*=Statistiques]")].some(inView),
+    consentBannerInView: [...document.querySelectorAll(".titan-ga4-banner,[class*=consent],[id*=consent],[aria-label*=Statistiques]")].some(inView),
     overflow: document.documentElement.scrollWidth > innerWidth,
   };
 });
