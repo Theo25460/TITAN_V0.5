@@ -281,3 +281,18 @@ test("screen: a point added at my position reaches the account; it is renamed, t
   await waitFor(() => expect(srv.rows()).toEqual([]));
   expect(await listPlaces("o1")).toEqual([]);
 });
+
+test("C2: the « blocked » reason names the right settings on each platform", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const RN = require("react-native");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { LOCATE_FAILURES } = require("../src/lib/places");
+  expect(LOCATE_FAILURES.blocked).toMatch(/Réglages › TITAN › Position/);
+  const os = RN.Platform.OS;
+  RN.Platform.OS = "android";
+  try {
+    expect(LOCATE_FAILURES.blocked).toBe("La localisation est refusée pour TITAN dans les réglages d’Android. Autorise-la là-bas, ou saisis des coordonnées.");
+  } finally {
+    RN.Platform.OS = os;
+  }
+});

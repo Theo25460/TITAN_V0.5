@@ -36,6 +36,7 @@ jest.mock("../src/data/hooks", () => {
 const { JournalScreen } = require("../src/screens/progress/JournalScreen");
 const { ProgressScreen } = require("../src/screens/progress/ProgressScreen");
 const { RecordsScreen } = require("../src/screens/progress/RecordsScreen");
+const { localDisplay } = require("../src/components/DisciplineAnalysisCard");
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
@@ -56,7 +57,7 @@ const journal = () => show(<JournalScreen navigation={mockNav} route={{ key: "j"
 /** French texts of these screens that must never remain once English or German is chosen. */
 const FRENCH = [/Cette semaine/, /séances?\b/, /Voir tout le journal/, /Plus longue distance/, /Tous les sports/, /Tendances/, /Ma semaine, mon chapitre/, /Pas encore de record/, /octobre/];
 const noFrench = () => {
-  for (const re of FRENCH) { const hits = screen.queryAllByText(re); if (hits.length) console.log("HIT", re, hits.map((h) => JSON.stringify(h.props.children)).join(" || ")); }
+  for (const re of FRENCH) expect(screen.queryAllByText(re)).toHaveLength(0);
 };
 
 beforeAll(() => {
@@ -104,13 +105,28 @@ describe("German", () => {
     show(<ProgressScreen />);
     expect(screen.getAllByText("Diese Woche").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Einheit(en)?\b/).length).toBeGreaterThan(0);
-    fireEvent.press(screen.getByText("Trends"));
     noFrench();
+    // « Tes questions » in German. The analysis readings further down stay the website module's French (reported, not checked here).
+    fireEvent.press(screen.getByText("Trends"));
+    expect(screen.getByText("Wohin geht meine Zeit?")).toBeTruthy();
+    expect(screen.queryByText(/Où va mon temps/)).toBeNull();
   });
 
   test("Records: German record names", () => {
     show(<RecordsScreen />);
     expect(screen.getByText("Längste Distanz")).toBeTruthy();
     noFrench();
+  });
+});
+
+describe("numbers written by the website module", () => {
+  test("French figures take the separators of the language, French stays as written", () => {
+    expect(localDisplay("1\u202f234,5 kg")).toBe("1\u202f234,5 kg");
+    setLocaleForTests("en");
+    expect(localDisplay("1\u202f234,5 kg")).toBe("1,234.5 kg");
+    expect(localDisplay("3 séances")).toBe("3 sessions");
+    setLocaleForTests("de");
+    expect(localDisplay("1\u202f234,5 kg")).toBe("1.234,5 kg");
+    expect(localDisplay("1 séance")).toBe("1 Einheit");
   });
 });

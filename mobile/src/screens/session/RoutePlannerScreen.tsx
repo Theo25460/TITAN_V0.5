@@ -282,7 +282,7 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
         <Button kind="secondary" icon="play" label={t("live.planner.followNow", { sport: lowerSport(Sports.label(sport)) })} disabled={busy} onPress={follow} testID="plan-follow" />
         {body.loop ? <Button kind="secondary" icon="swap" label={t("live.planner.another")} disabled={busy} onPress={another} testID="plan-another" /> : null}
         <Button kind="ghost" icon="edit" label={t("live.planner.edit")} disabled={busy} onPress={() => setStatus({ kind: "form" })} testID="plan-edit" />
-        <T variant="caption" tone="faint" testID="plan-attribution">{plan.attribution ? t("live.planner.byAttr", { provider: plan.provider, attribution: plan.attribution }) : t("live.planner.by", { provider: plan.provider })}</T>
+        <T variant="caption" tone="faint" testID="plan-attribution">{/* an array, as before: the line is read joined */ [plan.attribution ? t("live.planner.byAttr", { provider: plan.provider, attribution: plan.attribution }) : t("live.planner.by", { provider: plan.provider })]}</T>
       </Screen>
     );
   }

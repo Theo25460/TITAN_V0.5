@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { DisciplineAnalysis, Sports, type AnalysisDiscipline, type AnalysisReference, type AnalysisRow, type AnalysisSide } from "../core";
 import type { TrainingLog } from "../core/types";
-import { formatDate, getLocale, t, useLocale } from "../i18n";
+import { formatDate, formatNumber, getLocale, t, useLocale } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { space } from "../theme/tokens";
 import { Button } from "./Button";
@@ -33,15 +33,28 @@ const ROW_LABELS: Record<string, string> = {
 // i18n-dynamic: "progress.analysis.row."
 const rowLabel = (label: string) => (getLocale() === "fr" || !ROW_LABELS[label] ? label : t(`progress.analysis.row.${ROW_LABELS[label]}` as MessageKey));
 
+/** A figure the module wrote in French: as-is in French; in English and German the session count and « non mesurée » come from the
+    catalogue, and French numbers (« 1 234,5 ») take the language's separators. Units (km, min, kg, %) are the same in the three languages. */
+export function localDisplay(display: string): string {
+  if (getLocale() === "fr") return display;
+  const count = /^(\d+) séances?$/.exec(display);
+  if (count) return t("common.sessions", { count: Number(count[1]) });
+  if (display === "non mesurée") return t("progress.analysis.unmeasured");
+  return display.replace(/\d{1,3}(?:[\u202f\u00a0 ]\d{3})+(?:,\d+)?|\d+,\d+/g, (n) => {
+    const [int, dec = ""] = n.split(",");
+    return formatNumber(Number(`${int!.replace(/[\u202f\u00a0 ]/g, "")}.${dec || "0"}`), dec.length);
+  });
+}
+
 function side(s: AnalysisSide | null) {
   if (!s) return "—";
-  return t("progress.analysis.side", { value: s.display, measured: s.measured, count: s.total });
+  return t("progress.analysis.side", { value: localDisplay(s.display), measured: s.measured, count: s.total });
 }
 
 function Row({ r, reference, rules, onOpen, label }: { r: AnalysisRow; reference: boolean; rules: boolean; onOpen: (id: string) => void; label: (id: string) => string }) {
   const verdict = dir(r.direction) || (r.reason === "short" ? t("progress.analysis.noVerdict") : "");
   return (
-    <View style={{ gap: 2 }} testID={`analysis-row-${r.id}`} accessibilityLabel={`${t("progress.analysis.rowA11y", { label: rowLabel(r.label), value: r.current.display })}${reference && r.reference ? `, ${t("progress.analysis.reference", { value: r.reference.display })}` : ""}${verdict ? `, ${verdict}` : ""}`}>
+    <View style={{ gap: 2 }} testID={`analysis-row-${r.id}`} accessibilityLabel={`${t("progress.analysis.rowA11y", { label: rowLabel(r.label), value: localDisplay(r.current.display) })}${reference && r.reference ? `, ${t("progress.analysis.reference", { value: localDisplay(r.reference.display) })}` : ""}${verdict ? `, ${verdict}` : ""}`}>
       <T variant="caption" tone="muted">{rowLabel(r.label)}</T>
       <T variant="small" testID={`analysis-value-${r.id}`}>{side(r.current)}{reference ? ` · ${t("progress.analysis.reference", { value: side(r.reference) })}` : ""}{verdict ? ` · ${verdict}` : ""}</T>
       {r.current.missing ? <T variant="caption" tone="faint">{r.current.missing}</T> : null}
@@ -120,8 +133,8 @@ export function DisciplineAnalysisCard({ logs, blocks = [], now = new Date(), on
         <View style={{ gap: 2 }} testID="analysis-series">
           <T variant="eyebrow">{t("progress.analysis.series")}</T>
           {v.series.map((p) => <View key={p.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s2 }}>
-            <Tap onPress={() => onOpen(p.id)} accessibilityRole="link" accessibilityLabel={t("progress.comparison.openRetained", { date: date(p.date), summary: p.display })} testID={`analysis-point-${p.id}`} style={{ minHeight: 44, justifyContent: "center", flex: 1 }}>
-              <T variant="small" tone={p.value === null ? "faint" : "default"}>{date(p.date)} · {p.display}{p.side === "reference" ? ` ${t("progress.analysis.referenceTag")}` : ""}</T>
+            <Tap onPress={() => onOpen(p.id)} accessibilityRole="link" accessibilityLabel={t("progress.comparison.openRetained", { date: date(p.date), summary: localDisplay(p.display) })} testID={`analysis-point-${p.id}`} style={{ minHeight: 44, justifyContent: "center", flex: 1 }}>
+              <T variant="small" tone={p.value === null ? "faint" : "default"}>{date(p.date)} · {localDisplay(p.display)}{p.side === "reference" ? ` ${t("progress.analysis.referenceTag")}` : ""}</T>
             </Tap>
             {p.side === "current" ? null : <Tap onPress={() => setRef(`session:${p.id}`)} accessibilityRole="button" accessibilityLabel={t("progress.analysis.compareA11y", { date: date(p.date) })} testID={`analysis-compare-${p.id}`} style={{ minHeight: 44, justifyContent: "center" }}>
               <T variant="caption" tone="muted">{t("progress.analysis.compare")}</T>

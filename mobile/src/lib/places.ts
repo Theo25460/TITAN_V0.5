@@ -2,6 +2,7 @@
    once the server knows them, on the athlete's account only (private.titan_places). They are never part of a share, a card or the
    adventure. Local first: a point added without a network exists at once and is sent later (`dirty`); a deleted point stays as a
    tombstone until the server has removed it. */
+import { Platform } from "react-native";
 import { ownerKey, readJSONStrict, writeJSON } from "./storage";
 import { getLocale, getLocaleTag, t } from "../i18n";
 
@@ -204,7 +205,8 @@ export const _resetPlacesSyncForTests = () => { syncing = new Map(); chain = Pro
 
 /* ---- One position, asked once, in the foreground ---- */
 export type Located = { ok: true; lat: number; lon: number; accuracyM: number | null; at: number } | { ok: false; reason: "denied" | "blocked" | "unavailable" | "timeout" };
-export const LOCATE_FAILURES: Record<Exclude<Located, { ok: true }>["reason"], string> = lazy(["denied", "blocked", "unavailable", "timeout"] as const, (k) => t(`live.places.locate.${k}`));
+export const LOCATE_FAILURES: Record<Exclude<Located, { ok: true }>["reason"], string> = lazy(["denied", "blocked", "unavailable", "timeout"] as const, (k) =>
+  k === "blocked" && Platform.OS === "ios" ? t("live.places.locate.blockedIos") : t(`live.places.locate.${k}`));
 type LocationModule = typeof import("expo-location");
 // Loaded when a position is asked, not when this file is imported: the stores above stay usable from any module and any test.
 // eslint-disable-next-line @typescript-eslint/no-require-imports

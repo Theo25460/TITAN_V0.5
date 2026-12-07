@@ -205,7 +205,21 @@ test("launch waits for the initial auth identity before deciding whether to paus
   expect(mockGuard).toHaveBeenLastCalledWith(null);
 });
 
-test("the recording notification is asked for at the first start only, and a refusal never blocks the recording", async () => {
+test("C2 iOS: no notification permission is asked at the start (no foreground-service notification on iOS)", async () => {
+  mockNotice.mockClear();
+  show();
+  fireEvent.press(await screen.findByTestId("gps-start"));
+  await screen.findByText(/Enregistrement en cours/);
+  expect(mockNotice).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("gps-no-notification")).toBeNull();
+});
+
+test("the recording notification is asked for at the first start only, and a refusal never blocks the recording (Android)", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const RN = require("react-native");
+  const os = RN.Platform.OS;
+  RN.Platform.OS = "android";
+  try {
   mockNotice.mockClear();
   mockNotice.mockResolvedValueOnce(false);
   show();
@@ -223,4 +237,7 @@ test("the recording notification is asked for at the first start only, and a ref
   fireEvent.press(screen.getByTestId("gps-toggle"));
   await screen.findByText(/Enregistrement en cours/);
   expect(mockNotice).toHaveBeenCalledTimes(1);
+  } finally {
+    RN.Platform.OS = os;
+  }
 });

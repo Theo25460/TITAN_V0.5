@@ -190,7 +190,9 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
     // The screen promises "a visible notification": on Android 13+ it needs its own permission, asked here, at the first start and not
     // earlier, with TITAN's explanation first. A refusal never blocks the recording: the screen then says the notification will not show.
     // Never in the end-to-end build: a second system dialog would sit over the buttons the flow taps.
-    if (first && !IS_E2E) {
+    // iOS (C2): no foreground-service notification there (expo-location ignores it; the system shows its blue location indicator),
+    // so nothing is asked and nothing is promised.
+    if (first && !IS_E2E && Platform.OS === "android") {
       const copy = noticeCopy();
       const shown = await ensureNotificationPermission(() => ask(copy.title, copy.message, { confirmLabel: copy.confirmLabel })).catch(() => true);
       if (!mounted.current) return;

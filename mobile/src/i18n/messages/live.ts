@@ -1155,6 +1155,7 @@ const lib = defineMessages({
     "live.places.localNote": "Enregistrés sur ce téléphone seulement pour l’instant",
     "live.places.locate.denied": "Position non autorisée. Tu peux saisir des coordonnées à la place.",
     "live.places.locate.blocked": "La localisation est refusée pour TITAN dans les réglages d’Android. Autorise-la là-bas, ou saisis des coordonnées.",
+    "live.places.locate.blockedIos": "La localisation est refusée pour TITAN. Ouvre Réglages › TITAN › Position pour l’autoriser, ou saisis des coordonnées.",
     "live.places.locate.unavailable": "La localisation du téléphone est coupée ou indisponible. Active-la, ou saisis des coordonnées.",
     "live.places.locate.timeout": "Pas de position obtenue. Mets-toi à ciel ouvert et réessaie, ou saisis des coordonnées.",
   },
@@ -1262,6 +1263,7 @@ const lib = defineMessages({
     "live.places.localNote": "Saved on this phone only for now",
     "live.places.locate.denied": "Location not allowed. You can enter coordinates instead.",
     "live.places.locate.blocked": "Location is turned off for TITAN in Android settings. Allow it there, or enter coordinates.",
+    "live.places.locate.blockedIos": "Location is turned off for TITAN. Open Settings › TITAN › Location to allow it, or enter coordinates.",
     "live.places.locate.unavailable": "The phone’s location is off or unavailable. Turn it on, or enter coordinates.",
     "live.places.locate.timeout": "No position found. Move out into the open and try again, or enter coordinates.",
   },
@@ -1369,6 +1371,7 @@ const lib = defineMessages({
     "live.places.localNote": "Vorerst nur auf diesem Handy gespeichert",
     "live.places.locate.denied": "Standort nicht erlaubt. Du kannst stattdessen Koordinaten eingeben.",
     "live.places.locate.blocked": "Der Standort ist für TITAN in den Android-Einstellungen abgelehnt. Erlaub ihn dort oder gib Koordinaten ein.",
+    "live.places.locate.blockedIos": "Der Standort ist für TITAN abgelehnt. Öffne Einstellungen › TITAN › Standort, um ihn zu erlauben, oder gib Koordinaten ein.",
     "live.places.locate.unavailable": "Die Ortung des Handys ist aus oder nicht verfügbar. Schalte sie ein oder gib Koordinaten ein.",
     "live.places.locate.timeout": "Keine Position erhalten. Geh ins Freie und versuch es noch mal oder gib Koordinaten ein.",
   },
@@ -2999,6 +3002,9 @@ const placesScreen = defineMessages({
 
 const routes = defineMessages({
   fr: {
+    "live.routes.goneTitle": "Ce parcours n’est plus sur ce téléphone",
+    "live.routes.goneText": "Sa copie a été supprimée ou remplacée. S’il est dans ta bibliothèque, tu le retrouveras dans Mes parcours.",
+    "live.routes.goneBack": "Retour à Mes parcours",
     "live.routes.recenter": "Recentrer sur le parcours",
     "live.routes.start": "● départ",
     "live.routes.finish": "● arrivée",
@@ -3163,6 +3169,9 @@ const routes = defineMessages({
     "live.routes.noOthers": "Aucun autre parcours dans ta bibliothèque.",
   },
   en: {
+    "live.routes.goneTitle": "This route is no longer on this phone",
+    "live.routes.goneText": "Its copy was deleted or replaced. If it’s in your library, you’ll find it in My routes.",
+    "live.routes.goneBack": "Back to My routes",
     "live.routes.recenter": "Recentre on the route",
     "live.routes.start": "● start",
     "live.routes.finish": "● finish",
@@ -3327,6 +3336,9 @@ const routes = defineMessages({
     "live.routes.noOthers": "No other routes in your library.",
   },
   de: {
+    "live.routes.goneTitle": "Diese Strecke ist nicht mehr auf diesem Handy",
+    "live.routes.goneText": "Ihre Kopie wurde gelöscht oder ersetzt. Wenn sie in deiner Bibliothek ist, findest du sie unter Meine Strecken.",
+    "live.routes.goneBack": "Zurück zu Meine Strecken",
     "live.routes.recenter": "Auf die Strecke zentrieren",
     "live.routes.start": "● Start",
     "live.routes.finish": "● Ziel",

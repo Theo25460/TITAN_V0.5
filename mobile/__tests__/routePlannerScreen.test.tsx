@@ -131,7 +131,8 @@ test("my position refused: the reason is said and the coordinates remain; a rout
   wrap();
   fireEvent.press(await screen.findByTestId("point-pick-0"));
   fireEvent.press(await screen.findByTestId("point-here"));
-  expect(await screen.findByText(/La localisation est refusée pour TITAN dans les réglages d’Android/)).toBeTruthy();
+  // Jest runs as iOS: the iPhone path is named (C2); Android keeps « dans les réglages d’Android » (LOCATE_FAILURES, places.ts).
+  expect(await screen.findByText(/La localisation est refusée pour TITAN\. Ouvre Réglages › TITAN › Position/)).toBeTruthy();
   fireEvent.press(await screen.findByTestId(`point-route-end-${R1}`));
   await waitFor(() => expect(screen.getByTestId("point-value-0").props.children).toBe("Arrivée de « Tour du lac »"));
   expect(screen.getByText("48.60000, 7.76000")).toBeTruthy();
