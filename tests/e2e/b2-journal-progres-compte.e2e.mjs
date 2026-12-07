@@ -264,6 +264,34 @@ test("profil (R-18): the redraws of the loading page keep the nodes that did not
   } finally { await context.close(); }
 });
 
+test("profil (SIM-15): eight categories one recognises, each opens its group; data export, recourse, help and the directory are reachable", async () => {
+  const { page, context, errors } = await connected("/profile", 390);
+  try {
+    await page.locator(".pf-categories").waitFor();
+    assert.deepEqual(await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.textContent.trim())),
+      ["Profil public", "Compte et données", "Confidentialité", "Sources", "Rappels", "Personnalisation", "Abonnement", "Aide"]);
+    assert.equal(await page.locator("[data-profile-category]").evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
+    // Every category leads to a real place of the page.
+    for (const id of await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.dataset.profileCategory))) assert.equal(await page.locator(`#profil #${id}`).count(), 1, `#${id}`);
+    assert.equal(await page.locator("[data-profile-group][open]").count(), 0);
+    await page.locator('[data-profile-category="compte"]').click();
+    assert.equal(await page.locator('[data-profile-group="account"]').getAttribute("open"), "");
+    await page.waitForFunction(() => { const r = document.getElementById("compte")?.getBoundingClientRect(); return r && r.top < innerHeight && r.bottom > 0; });
+    // « Données »: the full export, the journal export, the recourse, help next to what may block.
+    assert.match(await page.locator("#compte [data-export-json]").innerText(), /Exporter toutes mes données/);
+    assert.equal(await page.locator('#compte a[href="/recours"]').count(), 1);
+    assert.equal(await page.locator('#compte [data-profile-help="export"] a[href="/service"]').count(), 1);
+    assert.equal(await page.locator('.pf-danger-zone a[href="/service"]').count(), 1);
+    // The directory has an entry even with the navigation of B1 closed (it is closed in these production flags).
+    assert.equal(await page.evaluate(() => window.titanFlags.enabled("screens.nav_b1", false)), false);
+    await page.locator('[data-profile-category="aide"]').click();
+    assert.equal(await page.locator('[data-profile-group="preferences"]').getAttribute("open"), "");
+    assert.equal(await page.locator('#profil [data-profile-directory]').getAttribute("href"), "/fonctions");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 /* ---------- R-16, Web minors ---------- */
 const STEPS_OWNER = "00000000-0000-4000-8000-000000000561";
 test("QG (R-16 a): « Voir le détail des pas » opens the fold that holds the detail and moves the focus to it", async () => {

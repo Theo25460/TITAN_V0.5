@@ -542,6 +542,17 @@
   }
 
   const GROUP_ICONS = { identity: "user", sport: "run", account: "link", preferences: "settings" };
+  /* B2 SIM-15: the categories of the profile named as one looks for them, each a link that opens the group that holds it (onClick and
+     hashchange call revealSection). Nothing moves: the four groups stay, this is their table of contents. A visitor sees the
+     categories that exist for a visitor. */
+  function categoriesHtml() {
+    const list = [
+      ["public", "Profil public", "share", !guest()], ["compte", guest() ? "Garder mes séances" : "Compte et données", "download", true],
+      ["reglages", "Confidentialité", "shield", true], ["sources", "Sources", "link", true], ["notifications", "Rappels", "bell", true],
+      ["personnage", "Personnalisation", "sparkle", true], ["abonnement", "Abonnement", "star", !guest()], ["aide", "Aide", "help", true],
+    ].filter((c) => c[3]);
+    return `<nav class="pf-categories" aria-label="Rubriques du profil">${list.map(([id, label, glyph]) => `<a href="#${id}" data-profile-category="${id}">${icon(glyph)}<span>${label}</span></a>`).join("")}</nav>`;
+  }
   function profileGroup(id, title, subtitle, body, opened) {
     return `<details class="pf-passport-group" data-profile-group="${id}"${opened.has(id) ? " open" : ""}>
       <summary><i class="pf-group-icon" aria-hidden="true">${icon(GROUP_ICONS[id] || "dot")}</i><span><strong>${title}</strong><small>${subtitle}</small></span>${icon("chevron")}</summary>
@@ -550,7 +561,7 @@
 
   function publicHtml() {
     if (guest()) return "";
-    if (!card) return `<section class="asc-section" id="public"><div class="asc-section-head"><h2>Profil public</h2></div><p class="asc-small asc-muted">${cardUnavailable ? "La carte d’athlète publique est momentanément indisponible." : !navigator.onLine ? "Disponible avec le réseau." : cardFailed || !window.titanClient ? "Profil public indisponible pour le moment. Réessaie plus tard." : "Chargement…"}</p></section>`;
+    if (!card) return `<section class="asc-section" id="public"><div class="asc-section-head"><h2>Profil public</h2></div><p class="asc-small asc-muted">${cardUnavailable ? "La carte d’athlète publique est momentanément indisponible." : !navigator.onLine ? "Disponible avec le réseau." : cardFailed || !window.titanClient ? "Profil public indisponible pour le moment. Réessaie plus tard." : "Chargement…"}</p>${cardUnavailable || cardFailed || !window.titanClient ? `<p class="asc-small asc-faint" data-profile-help="public">Toujours indisponible ? <a href="/service">Contacte l’Assistance</a>.</p>` : ""}</section>`;
     const url = card.slug ? `https://titan-app.fr/u/${card.slug}` : "";
     let qr = "";
     if (card.enabled && url && !window.qrcode) window.TitanCard?.loadQr().then((q) => q && render());
@@ -759,29 +770,31 @@
       : "Accès non vérifié · consulter les offres";
     return `<section class="asc-section" id="compte"><div class="asc-section-head"><h2>${guest() ? "Garder tes séances" : "Compte et données"}</h2></div>
       ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai déjà un compte</a></div>` : `<div class="asc-list">
-        <a class="asc-row" href="${plus ? "/boutique" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
+        <a class="asc-row" id="abonnement" href="${plus ? "/boutique" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/recours"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Séances contrôlées et recours</span><span class="asc-row-sub">Voir une séance mise de côté et contester la décision.</span></span>${icon("chevron")}</a>
       </div>`}
       ${garminConnectHtml()}
       ${sourcesBlockHtml()}
       <div class="asc-list pf-data">
         <button type="button" class="asc-row" id="pf-export-json" data-export-json${exportTask ? " disabled" : ""}><span class="asc-row-icon">${icon("download")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter toutes mes données</span><span class="asc-row-sub">Fichier JSON : profil, séances, objectifs${guest() ? " (données de cet appareil)" : ""}</span></span></button>
-        <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub">Tableur CSV, lisible partout</span></span></button>
-      </div>${exportTask ? `<p class="asc-small asc-muted" role="status" data-export-progress>Préparation de l’export…</p>` : ""}</section>`;
+        <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub">Tableur CSV, lisible partout : toutes tes séances, archives comprises</span></span></button>
+      </div>${exportTask ? `<p class="asc-small asc-muted" role="status" data-export-progress>Préparation de l’export…</p>` : ""}
+      <p class="asc-small asc-faint" data-profile-help="export">Un export ou une séance contrôlée te bloque ? <a href="/service">L’Assistance</a> répond aux questions de compte et de données.</p></section>`;
   }
 
   /* The one irreversible action of the page stands alone at the end of its group, away from the exports a thumb reaches for. */
   function dangerHtml() {
     return guest() ? "" : `<section class="asc-section pf-danger-zone" aria-labelledby="pf-danger-title"><div class="asc-section-head"><h2 id="pf-danger-title">Quitter TITAN</h2></div>
       <div class="asc-list"><button type="button" class="asc-row pf-danger" data-delete><span class="asc-row-icon">${icon("trash")}</span><span class="asc-row-main"><span class="asc-row-title">Supprimer mon compte</span><span class="asc-row-sub">Définitif : séances, objectifs, progression</span></span></button></div>
-      <p class="asc-small asc-faint">Une confirmation écrite est demandée avant toute suppression. Exporte d’abord tes données si tu veux les garder.</p></section>`;
+      <p class="asc-small asc-faint">Une confirmation écrite est demandée avant toute suppression. Exporte d’abord tes données si tu veux les garder. Une question avant de partir ? <a href="/service" data-profile-help="delete">Assistance</a>.</p></section>`;
   }
 
   function preferencesHtml() {
     return `<section class="asc-section" id="preferences"><div class="asc-list">
-        <a class="asc-row" href="/prevoir"><span class="asc-row-icon">${icon("bell")}</span><span class="asc-row-main"><span class="asc-row-title">Planning et rappels</span><span class="asc-row-sub">Prévoir mes prochaines séances</span></span>${icon("chevron")}</a>
+        <a class="asc-row" id="notifications" href="/prevoir"><span class="asc-row-icon">${icon("bell")}</span><span class="asc-row-main"><span class="asc-row-title">Planning et rappels</span><span class="asc-row-sub">Prévoir mes prochaines séances. Les notifications du téléphone se règlent dans l’application Android.</span></span>${icon("chevron")}</a>
         <button type="button" class="asc-row" data-motion-toggle aria-pressed="${(() => { try { return localStorage.getItem("titan_motion_v1") === "reduced"; } catch { return false; } })()}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">Limite les mouvements dans TITAN (en plus du réglage de ton appareil)</span></span></button>
-        <a class="asc-row" href="/service"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Assistance</span><span class="asc-row-sub">Aide, problème technique, compte, données</span></span>${icon("chevron")}</a>
+        <a class="asc-row" id="aide" href="/service"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Assistance</span><span class="asc-row-sub">Aide, problème technique, compte, données</span></span>${icon("chevron")}</a>
+        <a class="asc-row" href="/fonctions" data-profile-directory><span class="asc-row-icon">${icon("search")}</span><span class="asc-row-main"><span class="asc-row-title">Toutes les fonctions</span><span class="asc-row-sub">Retrouver une fonction avec tes mots : « export », « amis », « records »…</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/legal_hub"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Informations légales</span></span>${icon("chevron")}</a>
         <button type="button" class="asc-row" data-clear-cache><span class="asc-row-icon">${icon("restore")}</span><span class="asc-row-main"><span class="asc-row-title">Vider le cache de cet appareil</span><span class="asc-row-sub">Les séances en attente sont conservées</span></span></button>
       </div></section>`;
@@ -855,11 +868,12 @@
       <div class="pf-body">${passportStatsHtml()}
       ${sportsHtml()}
       ${earnedHtml()}
+      ${categoriesHtml()}
       <div class="pf-groups">
-      ${profileGroup("identity", "Mon identité", "Personnage, titres, collection et jalons", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
+      ${profileGroup("identity", "Mon identité", "Personnage, titres, collection, jalons et profil public", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
       ${profileGroup("sport", "Mon sport", "Favoris, objectifs et historique", `<nav class="pf-sport-links" aria-label="Mon sport"><a class="asc-btn asc-btn-secondary" href="/objectifs">Mes objectifs</a><a class="asc-btn asc-btn-secondary" href="/journal">Mon historique</a></nav>${cadenceHtml()}${masteryHtml()}${dnaHtml()}`, opened)}
-      ${profileGroup("account", "Connexions &amp; compte", "Sources, confidentialité et abonnement", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
-      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage et assistance", preferencesHtml(), opened)}
+      ${profileGroup("account", "Connexions &amp; compte", "Sources, données et export, recours, abonnement, confidentialité", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
+      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage, assistance et toutes les fonctions", preferencesHtml(), opened)}
       </div>
       ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`));
     window.TitanJourneyPanel?.mount(root.querySelector("[data-profile-career]"), "career");
