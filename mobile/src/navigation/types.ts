@@ -76,6 +76,8 @@ export type RootParams = {
   About: undefined;
   /** B2: « Toutes les fonctions », the directory with synonyms. */
   Fonctions: undefined;
+  /** B2 P0-4: the minimal native coach space (read-only; decisions on the website). */
+  Coach: undefined;
   TitanPlus: undefined;
   DeleteAccount: undefined;
   Pending: undefined;

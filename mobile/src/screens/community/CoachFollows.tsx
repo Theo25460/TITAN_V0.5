@@ -13,6 +13,7 @@ import { space } from "../../theme/tokens";
 import { CoachCycles } from "./CoachCycles";
 import { CoachPrograms } from "./CoachPrograms";
 import { CoachProposals } from "./CoachProposals";
+import { isCoach, type CoachSnapshot } from "./CoachScreen";
 
 type Link = {
   id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string;
@@ -112,8 +113,9 @@ function JoinCoach({ owner, onJoined }: { owner: string; onJoined: () => void })
 }
 
 /** Read a fresh portal snapshot when the sheet opens. Revocable relationships never enter persistent storage. */
-export function CoachFollows({ owner, online }: { owner: string; online: boolean }) {
+export function CoachFollows({ owner, online, onCoach }: { owner: string; online: boolean; onCoach?: () => void }) {
   const [links, setLinks] = useState<Link[] | null>(null);
+  const [coach, setCoach] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState("");
@@ -123,11 +125,11 @@ export function CoachFollows({ owner, online }: { owner: string; online: boolean
     setLinks(null);
     setFailed(false);
     if (online && !owner.startsWith("guest_")) {
-      void portal<{ owner: string; links: Link[] }>(owner, "snapshot", {}, () => active)
+      void portal<CoachSnapshot>(owner, "snapshot", {}, () => active)
         .then((snapshot) => {
           if (snapshot.owner !== owner) throw new Error("AUTH_REQUIRED");
           const own = snapshot.links.filter((link) => link.coach_id === owner || link.athlete_id === owner);
-          if (active) setLinks(own);
+          if (active) { setLinks(own as Link[]); setCoach(isCoach(owner, snapshot)); }
         })
         .catch(() => { if (active) setFailed(true); });
     }
@@ -163,6 +165,8 @@ export function CoachFollows({ owner, online }: { owner: string; online: boolean
   return (
     <View style={{ gap: space.s4 }}>
       {notice ? <T variant="small" accessibilityLiveRegion="polite" testID="coach-notice">{notice}</T> : null}
+      {/* B2 P0-4: the coach space, only for an account with a Coach offer or an athlete followed. */}
+      {coach && onCoach ? <Button kind="secondary" icon="group" label="Mon espace coach" onPress={onCoach} testID="coach-open" /> : null}
       {!links.length ? <T>Aucun suivi partagé sur ce compte.</T> : links.map((link) => {
         const coaching = owner === link.coach_id;
         const name = (coaching ? link.athlete_name : link.coach_name) || "Compte TITAN";

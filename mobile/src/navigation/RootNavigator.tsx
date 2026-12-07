@@ -40,6 +40,7 @@ import { SessionResultScreen } from "../screens/session/SessionResultScreen";
 import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
 import { AboutScreen } from "../screens/settings/AboutScreen";
 import { FonctionsScreen } from "../screens/settings/FonctionsScreen";
+import { CoachScreen } from "../screens/community/CoachScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
 import { FeedbackScreen } from "../screens/settings/FeedbackScreen";
@@ -154,6 +155,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Legal" component={LegalScreen} options={{ title: "Informations légales" }} />
       <Stack.Screen name="About" component={AboutScreen} options={{ title: "À propos" }} />
       <Stack.Screen name="Fonctions" component={FonctionsScreen} options={{ title: "Toutes les fonctions" }} />
+      <Stack.Screen name="Coach" component={CoachScreen} options={{ title: "Espace coach" }} />
       <Stack.Screen name="TitanPlus" component={TitanPlusScreen} options={{ title: "TITAN+" }} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: "Supprimer mon compte" }} />
     </Stack.Navigator>

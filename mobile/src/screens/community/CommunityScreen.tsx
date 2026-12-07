@@ -44,7 +44,7 @@ const METRIC_LABEL: Record<api.Challenge["metric"], string> = { effort_minutes: 
 type Expedition = { id: string; title: string; story: string; guardian: string; starts_at: string; ends_at: string; status: "upcoming" | "active" | "ended"; collective_goal: number; collective_minutes: number; participants: number; daily_cap: number; personal_days: number; personal_minutes: number; reward_title: string; me: { joined: boolean; minutes?: number; days?: number; personal_done?: boolean } } | null;
 
 /** Community stays secondary: friends by consent, moments, friendly challenges without stakes, effort-based guild. */
-export function CommunityScreen({ route }: { route?: { params?: RootParams["Community"] } } = {}) {
+export function CommunityScreen({ route, navigation }: { route?: { params?: RootParams["Community"] }; navigation?: { navigate: (name: "Coach") => void } } = {}) {
   const owner = useOwner();
   const qc = useQueryClient();
   const q = useSocial();
@@ -342,7 +342,7 @@ export function CommunityScreen({ route }: { route?: { params?: RootParams["Comm
       </Screen>
       {peopleSheet ? (
         <Sheet visible title={peopleSheet === "invite" ? "Ajouter ou inviter un ami" : "Mes suivis de coaching"} onClose={() => setPeopleSheet(null)}>
-          {peopleSheet === "coach" ? <CoachFollows key={owner} owner={owner} online={online} /> : (
+          {peopleSheet === "coach" ? <CoachFollows key={owner} owner={owner} online={online} onCoach={navigation ? () => { setPeopleSheet(null); navigation.navigate("Coach"); } : undefined} /> : (
             <>
               <Card style={{ gap: space.s3 }}>
                 <T variant="bodyStrong">Ton code ami : {s.me.friend_code}</T>
