@@ -1,6 +1,7 @@
 /* AUD-23: « Quêtes et événements » on Android — the weekly and monthly quests (claim a keepsake), the common quest of the week,
    the season and the world goal (join on purpose). Every rule stays on the server: this screen reads, explains and asks. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -12,6 +13,7 @@ import { useToast } from "../../components/Toast";
 import { Format, PeriodicQuests, Sports, type QuestView } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { useServerFlags } from "../../data/flags";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { colors, space } from "../../theme/tokens";
@@ -20,9 +22,20 @@ export const eventsKey = (owner: string) => ["events", owner] as const;
 
 const shortDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
+/** FF-05: the common quest, the season and the world goal each sit behind their server flag (screens.commonquest, screens.seasons,
+    screens.worldgoal), closed by default as on the website (quete-commune.js, saison.js, objectif-mondial.js). A closed one is read as
+    absent by every screen that uses the events (this one, the QG teaser, what a session also counted for). */
 export function useEvents() {
   const owner = useOwner();
-  return useQuery({ queryKey: eventsKey(owner), queryFn: () => api.fetchEvents(owner), staleTime: 60_000 });
+  const on = useServerFlags();
+  const common = on("screens.commonquest");
+  const season = on("screens.seasons");
+  const goal = on("screens.worldgoal");
+  const select = useCallback(
+    (d: api.EventsState): api.EventsState => ({ ...d, common: common ? d.common : null, season: season ? d.season : null, goal: goal ? d.goal : null }),
+    [common, season, goal],
+  );
+  return useQuery({ queryKey: eventsKey(owner), queryFn: () => api.fetchEvents(owner), staleTime: 60_000, select });
 }
 
 /** Questions answered by the screen, in order: what can I claim now, what can I join, how far are we together. */

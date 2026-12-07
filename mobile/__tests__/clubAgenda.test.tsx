@@ -40,7 +40,7 @@ beforeEach(() => {
   state = { view: view(), flag: true, act: () => ({ data: null, error: null }) };
   mockRpc.mockImplementation((name: string, args: Record<string, unknown>) => {
     let out: Answer | Promise<Answer> = { data: null, error: null };
-    if (name === "titan_feature_flags_v1") out = { data: { flags: { "screens.club_agenda": state.flag } }, error: null };
+    if (name === "titan_feature_flags_v1") out = { data: { flags: { "screens.clubs": true, "screens.club_agenda": state.flag } }, error: null };
     if (name === "titan_club_my_v1") out = { data: [CLUB], error: null };
     if (name === "titan_club_agenda_v1") out = { data: state.view, error: null };
     if (name === "titan_club_agenda_act_v1") out = Promise.resolve(state.act(args)).then((a) => { if (!a.error && a.data) state.view = a.data as Record<string, unknown>; return a; });

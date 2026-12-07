@@ -23,6 +23,8 @@ function show(ui: React.ReactElement) {
 beforeEach(() => {
   calls.length = 0;
   data = {
+    // B2 FF-05: the common quest, the season and the world goal each sit behind their server flag (closed by default).
+    titan_feature_flags_v1: { flags: { "screens.commonquest": true, "screens.seasons": true, "screens.worldgoal": true } },
     titan_periodic_quests_v1: { version: 1, week: { scope: "week", kind: "constancy", target: { days: 3 }, progress: { days: 3 }, complete: true, claimed: false, focus: ["running"] }, month: { scope: "month", kind: "multisport", target: { sports: 2 }, progress: { sports: 1 }, complete: false, claimed: false }, souvenirs: { weeks: 2, months: 0 } },
     titan_common_quest_v1: { id: "q1", title: "Le relais du dimanche", detail: "Chaque jour compte.", weekStart: today, endsAt: new Date(Date.now() + 3 * 86400000).toISOString(), target: 1500, minutes: 420, members: 7, joined: false, mine: 0, state: "open" },
     titan_season_v1: { current: { id: "s1", name: "Saison de l’Aube", rules: "Quatre semaines.", startsOn: today, endsOn: today, state: "running", participants: 12, joined: false, myMinutes: 0, myDays: 0 }, archive: [] },
@@ -81,6 +83,37 @@ test("a held week is claimed once for 50 credits (AUD-25)", async () => {
   expect(await screen.findByText("3/3 jours actifs : bravo !")).toBeTruthy();
   fireEvent.press(screen.getByTestId("claim-held-2026-11-09"));
   await waitFor(() => expect(calls.some(([n, a]) => n === "titan_cadence_week_claim_v1" && (a as { p_week: string }).p_week === "2026-11-09")).toBe(true));
+});
+
+test("FF-05: with their flags closed (the default), the common quest, the season and the world goal are not shown", async () => {
+  data.titan_feature_flags_v1 = { flags: {} };
+  const view = show(<EventsScreen />);
+  expect(await screen.findByText("Garder ton rythme")).toBeTruthy();
+  expect(screen.queryByText("Le relais du dimanche")).toBeNull();
+  expect(screen.queryByTestId("season")).toBeNull();
+  expect(screen.queryByText("L’ascension de l’hiver")).toBeNull();
+  view.unmount();
+  // One flag open shows its card alone.
+  data.titan_feature_flags_v1 = { flags: { "screens.seasons": true } };
+  show(<EventsScreen />);
+  expect(await screen.findByTestId("season")).toBeTruthy();
+  expect(screen.queryByText("Le relais du dimanche")).toBeNull();
+  expect(screen.queryByText("L’ascension de l’hiver")).toBeNull();
+});
+
+test("FF-05: the QG teaser never announces a closed common quest or season", async () => {
+  data.titan_feature_flags_v1 = { flags: {} };
+  data.titan_cadence_week_status_v1 = null;
+  data.titan_periodic_quests_v1 = null;
+  const view = show(<EventsTeaser onPress={jest.fn()} />);
+  await waitFor(() => expect(calls.some(([n]) => n === "titan_feature_flags_v1")).toBe(true));
+  await waitFor(() => expect(calls.some(([n]) => n === "titan_common_quest_v1")).toBe(true));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByTestId("events-teaser")).toBeNull();
+  view.unmount();
+  data.titan_feature_flags_v1 = { flags: { "screens.commonquest": true } };
+  show(<EventsTeaser onPress={jest.fn()} />);
+  expect(await screen.findByText("Quête commune : Le relais du dimanche")).toBeTruthy();
 });
 
 test("the expeditions lived together stay in an archive (AUD-45)", async () => {

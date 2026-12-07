@@ -61,6 +61,8 @@ export function CommunityScreen({ route }: { route?: { params?: RootParams["Comm
   const [invitation, setInvitation] = useState<string | null>(invite.invitation);
   const [challengeLink, setChallengeLink] = useState<string | null>(invite.challenge);
   const linksOn = useServerFlag("screens.friendlinks");
+  // FF-05: an invitation link for one of my challenges is the website's « défis par lien » (duels.js), behind screens.duels.
+  const duelsOn = useServerFlag("screens.duels");
   const s = q.data;
 
   /* A link opened while the screen is already shown (AUD-12) fills the matching field and opens its tab. */
@@ -313,7 +315,7 @@ export function CommunityScreen({ route }: { route?: { params?: RootParams["Comm
                     </View>
                   ) : c.my_status === "joined" && c.status === "active" && !c.mine ? (
                     <Button small kind="ghost" label="Quitter le défi" onPress={() => act(`l-${c.id}`, () => api.challengeRespond(c.id, "leave"))} />
-                  ) : c.mine && c.status === "active" ? (
+                  ) : c.mine && c.status === "active" && duelsOn ? (
                     <Button small kind="secondary" icon="share" label="Inviter par lien" loading={busy === `k-${c.id}`} testID={`challenge-link-${c.id}`} onPress={() => act(`k-${c.id}`, async () => {
                       const r = await api.challengeLinkCreate(c.id);
                       await Share.share({ message: challengeInviteMessage(c.title, r.token) }).catch(() => {});

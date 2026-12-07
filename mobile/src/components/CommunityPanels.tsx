@@ -47,8 +47,13 @@ function useAct(invalidate: unknown[]) {
   });
 }
 
-/** C4: a ranking where everyone can win — the score weighs regularity and progress against oneself, not raw volume. */
+/** C4: a ranking where everyone can win — the score weighs regularity and progress against oneself, not raw volume.
+    FF-05: behind the server flag screens.ranking, closed by default as on the website (classement.js): closed, nothing is read. */
 export function RankingPanel() {
+  return useServerFlag("screens.ranking") ? <RankingPanelOpen /> : null;
+}
+
+function RankingPanelOpen() {
   const owner = useOwner();
   const key = ["ranking", owner];
   const q = useQuery({ queryKey: key, queryFn: () => api.fetchRanking(owner).catch(() => null), staleTime: 60_000 });
@@ -353,8 +358,14 @@ function ClubAgendaBlock({ owner, club }: { owner: string; club: string }) {
   );
 }
 
-/** C7: the clubs I belong to — a running club, a workplace, a group of friends — and joining one by its code. */
+/** C7: the clubs I belong to — a running club, a workplace, a group of friends — and joining one by its code.
+    FF-05: behind the server flag screens.clubs, closed by default as on the website (clubs.js): closed, nothing is read, and the club
+    season, meeting and agenda (each behind its own flag) go with it, as on the website. */
 export function ClubsPanel() {
+  return useServerFlag("screens.clubs") ? <ClubsPanelOpen /> : null;
+}
+
+function ClubsPanelOpen() {
   const owner = useOwner();
   const key = ["clubs", owner];
   const q = useQuery({ queryKey: key, queryFn: () => api.fetchClubs(owner).catch(() => null), staleTime: 60_000 });

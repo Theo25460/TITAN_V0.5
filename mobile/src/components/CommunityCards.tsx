@@ -7,6 +7,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import * as api from "../data/api";
 import { useOwner } from "../data/auth";
+import { useServerFlag } from "../data/flags";
 import { keys, useSocial } from "../data/hooks";
 import { dayKey } from "../lib/habits";
 import { errorMessage } from "../lib/errors";
@@ -88,8 +89,13 @@ export function FriendsFeedCard() {
   );
 }
 
-/** C5: today's intention (« Ce soir : 30 min de vélo »), shared with friends if wanted, and friends' intentions to encourage. */
+/** C5: today's intention (« Ce soir : 30 min de vélo »), shared with friends if wanted, and friends' intentions to encourage.
+    FF-05: behind the server flag screens.intents, closed by default as on the website (rendez-vous.js): closed, nothing is read. */
 export function IntentCard({ now = new Date() }: { now?: Date }) {
+  return useServerFlag("screens.intents") ? <IntentCardOpen now={now} /> : null;
+}
+
+function IntentCardOpen({ now }: { now: Date }) {
   const owner = useOwner();
   const qc = useQueryClient();
   const online = useOnline();
