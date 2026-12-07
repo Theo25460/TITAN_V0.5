@@ -115,7 +115,7 @@ describe("the sheet of a sport (B1 § 6.1), navigation A only", () => {
     expect(screen.queryByTestId("sport-sheet")).toBeNull();
   });
 
-  test("a GPS sport: Saisir, the GPS in direct, and the GPX import that opens the file chooser", () => {
+  test("a GPS sport: Saisir, the GPS in direct, the stopwatch without GPS (C2-11) and the GPX import that opens the file chooser", () => {
     mockNavB1 = true;
     show();
     fireEvent.press(screen.getByTestId("sport-running"));
@@ -124,7 +124,8 @@ describe("the sheet of a sport (B1 § 6.1), navigation A only", () => {
     expect(within(sheet).getByTestId("sheet-log").props.accessibilityLabel).toBe("Saisir ma séance");
     expect(within(sheet).getByTestId("sheet-gps").props.accessibilityLabel).toBe("Démarrer en direct avec le GPS");
     expect(within(sheet).getByTestId("sheet-gpx").props.accessibilityLabel).toBe("Importer un fichier GPX");
-    expect(within(sheet).queryByTestId("sheet-chrono")).toBeNull();
+    // C2-11: the GPS is never required: with screens.live closed the form's stopwatch is offered too, as on the website.
+    expect(within(sheet).getByTestId("sheet-chrono").props.accessibilityLabel).toBe("Démarrer en direct · chrono, sans GPS");
     expect(within(sheet).queryByTestId("sheet-live")).toBeNull(); // screens.live closed
     expect(screen.getByText(/Le GPS n’est jamais obligatoire/)).toBeTruthy();
     fireEvent.press(within(sheet).getByTestId("sheet-gps"));
@@ -136,6 +137,28 @@ describe("the sheet of a sport (B1 § 6.1), navigation A only", () => {
     fireEvent.press(screen.getByTestId("sport-running"));
     fireEvent.press(screen.getByTestId("sheet-log"));
     expect(mockNavigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running" });
+    fireEvent.press(screen.getByTestId("sport-running"));
+    fireEvent.press(screen.getByTestId("sheet-chrono"));
+    expect(mockNavigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running", chrono: true });
+  });
+
+  test("C2-11: a GPS sport with screens.live open offers GPS and LIVE; the stopwatch without GPS is disabled with the reason while an outing waits", () => {
+    mockNavB1 = true;
+    mockLive = true;
+    const view = show();
+    fireEvent.press(screen.getByTestId("sport-running"));
+    expect(screen.getByTestId("sheet-gps")).toBeTruthy();
+    expect(screen.getByTestId("sheet-live")).toBeTruthy();
+    view.unmount();
+    mockLive = false;
+    mockGps = { rec: { sport: "cycling", status: "ended", startedAt } };
+    show();
+    fireEvent.press(screen.getByTestId("sport-running"));
+    const chrono = screen.getByTestId("sheet-chrono");
+    expect(chrono.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(chrono.props.accessibilityHint).toMatch(/Une sortie GPS attend d’être enregistrée/);
+    fireEvent.press(chrono);
+    expect(mockNavigate).not.toHaveBeenCalledWith("SessionForm", { sport: "running", chrono: true });
   });
 
   test("a sport without GPS: the stopwatch in direct while screens.live is closed, LIVE — Séance en direct when it is open; no GPX", () => {

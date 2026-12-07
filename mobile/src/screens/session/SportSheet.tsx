@@ -1,7 +1,7 @@
-/* B2 (B1 § 6.1, navigation A): the sheet of a sport, with its three intentions. Saisir ; en direct (the GPS for a GPS sport,
-   otherwise LIVE — Séance en direct when screens.live is open, otherwise the form's stopwatch) ; import a GPX file, which opens the
-   file chooser at once (R-5). The GPS is never imposed. Every direct start is refused, with its reason, while a GPS outing waits on
-   this phone (B1 § 6.1); typing the session stays possible. */
+/* B2 (B1 § 6.1, navigation A): the sheet of a sport, with its three intentions. Saisir ; en direct (the GPS for a GPS sport, and
+   LIVE — Séance en direct when screens.live is open, otherwise the form's stopwatch, for a GPS sport too: C2-11) ; import a GPX
+   file, which opens the file chooser at once (R-5). The GPS is never imposed. Every direct start is refused, with its reason, while
+   a GPS outing waits on this phone (B1 § 6.1); typing the session stays possible. */
 import { View } from "react-native";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
@@ -57,9 +57,10 @@ export function SportSheet({ sport, onClose, onPick, liveEnabled, outing, liveOp
         ) : null}
         {liveEnabled ? (
           <Button kind="secondary" label="LIVE — Séance en direct" icon="play" disabled={!!liveBlocked} accessibilityHint={liveBlocked ?? undefined} onPress={() => pick({ screen: "LiveSession", params: { sport } })} testID="sheet-live" />
-        ) : !gps ? (
+        ) : (
+          // B2 C2-11: with LIVE closed the form's stopwatch is offered for every sport, a GPS one too (the website's « Chrono sans GPS »).
           <Button kind="secondary" label="Démarrer en direct · chrono, sans GPS" icon="timer" disabled={!!blocked} accessibilityHint={blocked ?? undefined} onPress={() => pick({ screen: "SessionForm", params: { sport, chrono: true } })} testID="sheet-chrono" />
-        ) : null}
+        )}
         {distance ? (
           <Button kind="secondary" label="Importer un fichier GPX" icon="upload" onPress={() => pick({ screen: "SessionForm", params: { sport, importGpx: true } })} testID="sheet-gpx" />
         ) : null}

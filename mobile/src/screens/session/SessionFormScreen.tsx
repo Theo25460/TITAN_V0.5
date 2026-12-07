@@ -320,14 +320,15 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     void importGpx();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsImport, form, drafts.ready]);
-  // « Démarrer en direct · chrono, sans GPS » (sheet of a sport): the stopwatch starts once the stored one is read, and only if it is
-  // idle. A stopwatch that already holds time is left as it is: the athlete sees it and decides.
+  // « Démarrer en direct · chrono, sans GPS » (sheet of a sport): once the stored stopwatch is read, it runs. B2 C2-11: as the form's
+  // own Démarrer / Reprendre button (and the website's chrono intent), a stopped stopwatch that holds time resumes from that time,
+  // never from zero; a running one is left running. Only « Remettre à zéro » clears it.
   const startedChrono = useRef(false);
   useEffect(() => {
     if (!wantsChrono || startedChrono.current || !drafts.ready) return;
     startedChrono.current = true;
     navigation.setParams?.({ chrono: undefined });
-    if (!timer.started && !timer.elapsed) setStopwatch(owner, { elapsed: 0, started: Date.now() });
+    if (!timer.started) setStopwatch(owner, { elapsed: timer.elapsed, started: Date.now() });
   }, [wantsChrono, drafts.ready, timer.started, timer.elapsed, owner, navigation]);
 
   async function exportGpx() {

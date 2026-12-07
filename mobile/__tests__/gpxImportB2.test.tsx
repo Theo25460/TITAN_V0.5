@@ -1,6 +1,6 @@
 /* B2 (SIM-09, R-5) — importing a GPX into a session on Android: opened from Séance, the file chooser opens at once; what was read is
    shown before the session is saved (sport, date, duration, distance); a GPX without times gets no duration; a file of another
-   format says which one TITAN reads. And « chrono » (sheet of a sport) starts an idle stopwatch, never one that holds time. */
+   format says which one TITAN reads. And « chrono » (sheet of a sport) starts the stopwatch, or resumes one that holds time (C2-11). */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as drafts from "../src/data/drafts";
@@ -184,12 +184,27 @@ test("« chrono » starts an idle stopwatch once the stored one is read", async 
   expect(await screen.findByText("Pause")).toBeTruthy(); // the stopwatch runs
 });
 
-test("« chrono » leaves a stopwatch that already holds time as it is", async () => {
+test("« chrono » resumes a stopped stopwatch that holds time from that time, as the form's Reprendre button does (C2-11)", async () => {
   drafts.setStopwatch("owner-a", { elapsed: 90_000, started: null });
   const set = jest.spyOn(drafts, "setStopwatch");
   spies.push(set);
   show({ sport: "muscu_gym", chrono: true });
   await waitFor(() => expect(nav.setParams).toHaveBeenCalledWith({ chrono: undefined }));
+  // C2-11: before, the stopwatch was left stopped (« Reprendre » shown); now it resumes, its 90 s kept, never set back to zero.
+  expect(set).toHaveBeenCalledTimes(1);
+  expect(set.mock.calls[0]![1]).toEqual({ elapsed: 90_000, started: expect.any(Number) });
+  expect(await screen.findByText("Pause")).toBeTruthy();
+  expect(screen.queryByText("Reprendre")).toBeNull();
+});
+
+test("« chrono » leaves a running stopwatch running, never restarted (C2-11)", async () => {
+  const started = Date.now() - 60_000;
+  drafts.setStopwatch("owner-a", { elapsed: 30_000, started });
+  const set = jest.spyOn(drafts, "setStopwatch");
+  spies.push(set);
+  show({ sport: "running", chrono: true });
+  await waitFor(() => expect(nav.setParams).toHaveBeenCalledWith({ chrono: undefined }));
   expect(set).not.toHaveBeenCalled();
-  expect(screen.getByText("Reprendre")).toBeTruthy();
+  expect(screen.getByText("Pause")).toBeTruthy();
+  drafts.setStopwatch("owner-a", { elapsed: 0, started: null });
 });
