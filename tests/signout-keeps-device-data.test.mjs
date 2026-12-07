@@ -56,3 +56,17 @@ test("explicit owner erasure removes only that owner's profile copies and circui
   for(const key of Object.keys(own))assert.equal(Object.hasOwn(store,key),false);
   for(const key of Object.keys(other))assert.equal(store[key],other[key]);
 });
+
+// B2 C2-13: the optional heading of /onboarding (« Plus tard », still offered) is remembered per account on this device; deleting the
+// account erases it with that owner's other keys, signing out clears it with the rest of the cache, and another account keeps its own.
+test("account erasure and sign-out remove the onboarding heading keys of that owner only", () => {
+  const own = { "titan_onboarding_cap_later_v1:user-a": "1764000000000", "titan_onboarding_cap_offer_v1:user-a": "1764000000000" };
+  const other = { "titan_onboarding_cap_later_v1:user-b": "1764000000000", "titan_onboarding_cap_offer_v1:user-b": "1764000000000" };
+  const erased = device({ ...own, ...other });
+  erased.window.titanForgetOwnerDrafts("user-a");
+  for (const key of Object.keys(own)) assert.equal(Object.hasOwn(erased.store, key), false, `${key} is erased with the account`);
+  for (const key of Object.keys(other)) assert.equal(erased.store[key], other[key], `${key} belongs to another account`);
+  const signedOut = device({ ...own });
+  signedOut.window.titanSafeClearCache();
+  for (const key of Object.keys(own)) assert.equal(Object.hasOwn(signedOut.store, key), false, `${key} is cleared at sign-out`);
+});
