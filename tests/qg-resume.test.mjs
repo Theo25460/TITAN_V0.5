@@ -65,3 +65,35 @@ test("the older draftSport field keeps working for clients not yet updated", () 
   assert.equal(P.nextAction({ now: NOW, draftSport: "yoga" }).cta.href, "/training?sport=yoga");
   assert.notEqual(P.nextAction({ now: NOW, outing: { sport: "running", status: "saved" } }).id, "outing-active", "a saved outing is not announced");
 });
+
+// B2 R-2 (P0-2, B1 § 6.1): the sport comes before a ready chapter on the QG; the chapter leads only when no sport action applies.
+const session = (date) => ({ id: date, sport: "running", unit: "km", val: 5, date, details: { duration: 30 }, xp: 300 });
+const ready = { campaigns: [{ id: "valley", chapter: 2, target: 2, evidence: { days: 2 } }] };
+
+test("today's plan comes before a ready chapter", () => {
+  const a = P.nextAction({ now: NOW, logs: [session("2026-11-27T08:00:00")], plan: { sport: "yoga" }, adventure: ready });
+  assert.equal(a.id, "plan-today");
+  assert.equal(a.cta.href, "/training?sport=yoga");
+});
+
+test("the active day missing to hold the week comes before a ready chapter", () => {
+  const a = P.nextAction({ now: NOW, logs: [session("2026-11-30T08:00:00")], cadenceTarget: 2, adventure: ready });
+  assert.equal(a.id, "cadence");
+});
+
+test("coming back after a pause comes before a ready chapter", () => {
+  assert.equal(P.nextAction({ now: NOW, logs: [session("2026-11-10T08:00:00")], cadenceTarget: 1, adventure: ready }).id, "return");
+});
+
+test("once the sport of the day is done and the week held, the ready chapter leads", () => {
+  const a = P.nextAction({ now: NOW, logs: [session("2026-11-30T08:00:00")], cadenceTarget: 1, adventure: ready });
+  assert.equal(a.id, "chapter-valley");
+  assert.equal(a.cta.href, "/adventure?world=valley");
+});
+
+test("an outing, a draft and a failed send still come before everything else", () => {
+  const ctx = { now: NOW, logs: [session("2026-11-27T08:00:00")], plan: { sport: "yoga" }, adventure: ready };
+  assert.equal(P.nextAction({ ...ctx, outing: { sport: "running", status: "ended" } }).id, "outing-unsaved");
+  assert.equal(P.nextAction({ ...ctx, draftSport: "yoga" }).id, "session-draft");
+  assert.equal(P.nextAction({ ...ctx, pending: [{ status: "error" }] }).id, "sync-error");
+});
