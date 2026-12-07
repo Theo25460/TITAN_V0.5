@@ -78,7 +78,8 @@ export function RootNavigator() {
   const { status, owner } = useAuth();
   const reduced = useReducedMotion();
   const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
-  // First opening on this phone: the guided visit comes before the welcome screen. The splash stays until both answers are known.
+  // First opening on this phone: the welcome screen comes first and offers the guided visit (B2 SIM-03); only a visit interrupted
+  // at a later stop resumes by itself. The splash stays until both answers are known.
   // A signed-in phone does not wait for that answer: the visit only matters on the signed-out side.
   const signedIn = status === "signedIn" && !!owner;
   const visit = useFirstVisit(signedIn);
