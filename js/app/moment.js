@@ -16,8 +16,13 @@
       once, as a quiet link (never a step to clear). « Plus tard » on that page is remembered per account on this device. */
   function capOffered() {
     const u = window.state?.user;
-    if (!u?.id || u.onboardedAt || u.onboardingComplete) return false;
-    try { if (localStorage.getItem(`titan_onboarding_cap_later_v1:${u.id}`)) return false; } catch {}
+    if (!u?.id || u.onboardingComplete) return false;
+    try {
+      // B2 C2-01: the first screen of /onboarding marks the account onboarded (onboardedAt) before the session; on that device the
+      // heading it skipped stays offered (titan_onboarding_cap_offer_v1) until it is kept or put off.
+      if (u.onboardedAt && !localStorage.getItem(`titan_onboarding_cap_offer_v1:${u.id}`)) return false;
+      if (localStorage.getItem(`titan_onboarding_cap_later_v1:${u.id}`)) return false;
+    } catch { return !u.onboardedAt; }
     return true;
   }
 

@@ -27,8 +27,13 @@
   let draftSaveFailed = false;
   const DRAFT_PREFIX = "titan_onboarding_draft_v1:";
   const DRAFT_AGE = 48 * 3600000;
-  // « Plus tard » on the optional heading: remembered on this device for this account only; nothing is sent.
+  // « Plus tard » on the optional heading: remembered on this device for this account only; nothing is sent. The account's
+  // preferences (js/state.js TITAN_PROFILE_PREFS) have no field for it, and a new one would need the server and Android to learn it:
+  // it stays on this device, erased with the account's other keys (js/training-store.js titanForgetOwnerDrafts, titanSafeClearCache).
   const LATER_PREFIX = "titan_onboarding_cap_later_v1:";
+  // B2 C2-01: the first screen marks the account onboarded (onboardedAt, which Android reads) before it opens the session. The
+  // optional heading, offered after a first session to whoever skipped the four steps, stays offered on this device until answered.
+  const OFFER_PREFIX = "titan_onboarding_cap_offer_v1:";
   // "start" (what do you want to do now), "flow" (the four steps), "cap" (optional heading after a first session).
   let mode = null;
   let capSport = null;
@@ -86,6 +91,13 @@
   function sayLater(owner) {
     try { localStorage.setItem(LATER_PREFIX + owner, String(Date.now())); } catch { /* the heading may be offered again: harmless */ }
   }
+  function capStillOffered(owner) {
+    try { return Boolean(localStorage.getItem(OFFER_PREFIX + owner)); } catch { return false; }
+  }
+  function offerCap(owner) {
+    try { localStorage.setItem(OFFER_PREFIX + owner, String(Date.now())); } catch { /* the heading is then not offered after the session */ }
+  }
+  const sportOf = (href) => { try { return new URL(href, location.origin).searchParams.get("sport"); } catch { return null; } };
 
   /** What a confirmation link put in the address when it could not be used (expired, already used, refused); the address is cleaned. */
   function readLinkError() {
@@ -250,9 +262,20 @@
     next.click();
   }
 
-  function finish() {
+  function finish(sport = null) {
     const u = window.state?.user;
     if (!u) return;
+    if (mode === "start") {
+      // B2 C2-01: the first useful action ends the first-run screen for the account, as the first action of Android does: onboardedAt,
+      // through the same save as the four steps, and the sport chosen joins the favourites (none dropped, five at most). Cadence and
+      // the statistics consent are not touched: nothing was asked about them. onboardingComplete stays unset: the optional heading
+      // remains offered on this device after the first session.
+      if (sport && window.SPORTS_CONFIG?.[sport] && !picked.includes(sport) && picked.length < 5) u.favoriteSports = [...picked, sport];
+      u.onboardedAt = new Date().toISOString();
+      offerCap(u.id);
+      consentSaveFailed = false;
+      return window.saveState?.({ forceCloud: true });
+    }
     // The optional heading puts its sport first among the favourites it keeps; it never touches the statistics consent.
     u.favoriteSports = mode === "cap" && capSport ? [capSport, ...picked.filter((s) => s !== capSport)].slice(0, 5) : picked.slice(0, 5);
     u.weeklyGoalSessions = target;
@@ -281,7 +304,7 @@
 
   async function complete(source) {
     if (operation || !current()) return;
-    const task = { view, source, href: source.getAttribute("href"), controls: new Map(), links: new Map(), busy: root.getAttribute("aria-busy") };
+    const task = { view, source, mode, href: source.getAttribute("href"), controls: new Map(), links: new Map(), busy: root.getAttribute("aria-busy") };
     task.cancelled = new Promise(resolve => { task.cancel = resolve; });
     operation = task;
     root.querySelectorAll(".ob-finish-error").forEach(el => el.remove());
@@ -289,7 +312,7 @@
       task.controls.set(control, control.disabled);
       control.disabled = true;
     });
-    root.querySelectorAll("[data-finish]").forEach(link => {
+    root.querySelectorAll("[data-finish], a[data-intent]").forEach(link => {
       task.links.set(link, ["aria-disabled", "tabindex"].map(name => [name, link.getAttribute(name)]));
       link.setAttribute("aria-disabled", "true");
       link.setAttribute("tabindex", "-1");
@@ -302,7 +325,7 @@
     root.after(notice); // Outside the busy live region so the wait can be announced now.
     task.notice = notice;
     try {
-      const saved = finish(); // Includes synchronous local writes, which can throw.
+      const saved = finish(sportOf(task.href)); // Includes synchronous local writes, which can throw.
       task.consentFailed = consentSaveFailed;
       // The local journey can continue after a cloud failure or the existing 2.5 s cap.
       await Promise.race([Promise.resolve(saved).catch(() => {}), task.cancelled, new Promise(resolve => { task.timer = setTimeout(resolve, 2500); })]);
@@ -320,6 +343,8 @@
         if (task.view === view && !current(task.view)) start();
         return;
       }
+      // The first screen never holds the session back: a device that refuses the write still opens what was chosen.
+      if (task.mode === "start") { location.href = task.href; return; }
       restore(task);
       const error = document.createElement("p");
       error.className = "asc-note ob-finish-error";
@@ -350,8 +375,10 @@
     SP().ensure(); // the catalogue tells a real session from a damaged one below
     // An expired or refused confirmation link lands here: say what happened and what to do, once, then clean the address.
     linkNotice = readLinkError() || linkNotice;
-    // Already set up (e.g. "Commencer" clicked again from the public site): straight to the QG.
-    if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !params.has("again") && !params.has("cap")) {
+    // Already set up (e.g. "Commencer" clicked again from the public site): straight to the QG. An account marked by the first screen
+    // of this device, whose optional heading is not answered yet, keeps this page as before (first screen, or the heading after a session).
+    const startedHere = Boolean(window.state.user.onboardedAt) && !window.state.user.onboardingComplete && capStillOffered(window.state.user.id);
+    if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !startedHere && !params.has("again") && !params.has("cap")) {
       forgetDraft({owner:window.state.user.id}); return location.replace("/aujourdhui");
     }
     // A first session already made and « Plus tard » already said on this device: the heading is not offered again by itself.
@@ -402,6 +429,18 @@
       if (e.target.closest("[data-later]")) {
         // « Plus tard »: nothing about the athlete is saved, only the wish not to be asked again by itself on this device.
         sayLater(view.owner);
+        return;
+      }
+      // B2 C2-01: a door of the first screen (a sport, start, import) marks the account onboarded first, then opens. A click that asks
+      // for a new tab or window keeps the browser's own behaviour; the mark is written all the same.
+      const door = mode === "start" && e.target.closest("a[data-intent][href]");
+      if (door) {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+          try { Promise.resolve(finish(sportOf(door.getAttribute("href")))).catch(() => {}); } catch { /* the page stays usable */ }
+          return;
+        }
+        e.preventDefault();
+        if (door.getAttribute("aria-disabled") !== "true") complete(door);
         return;
       }
       const fin = e.target.closest("[data-finish]");

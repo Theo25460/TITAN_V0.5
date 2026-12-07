@@ -182,6 +182,62 @@ for (const width of [390, 1440]) {
   });
 }
 
+test("arrival (C2-01): a door of the first screen marks the account onboarded through the usual save before the session; consent untouched; the heading stays offered", async () => {
+  const { page, context, errors } = await open(390);
+  try {
+    await page.goto(BASE + "/onboarding");
+    await page.locator(".ob-start").waitFor();
+    const before = await page.evaluate(() => ({ onboarded: window.state.user.onboardedAt ?? null, complete: window.state.user.onboardingComplete ?? null, consent: window.TitanAnalytics.consent() }));
+    assert.equal(before.onboarded, null, "a new visitor is not onboarded yet");
+    // The save of the four steps (saveState with forceCloud), observed across the navigation.
+    await page.evaluate(() => {
+      const real = window.saveState;
+      window.saveState = (options) => { sessionStorage.setItem("b2-save", JSON.stringify({ options, onboardedAt: window.state.user.onboardedAt ?? null, at: location.pathname })); return real(options); };
+    });
+    await Promise.all([page.waitForURL("**/training?sport=running"), page.locator('.ob-start a.seance-chip[href="/training?sport=running"]').click()]);
+    await page.locator('[data-k="durM"]').waitFor();
+    const save = await page.evaluate(() => JSON.parse(sessionStorage.getItem("b2-save") || "null"));
+    assert.equal(save?.at, "/onboarding", "saved before leaving the first screen");
+    assert.deepEqual(save.options, { forceCloud: true }, "the same save as the end of the four steps");
+    assert.ok(Date.parse(save.onboardedAt) > 0);
+    const after = await page.evaluate(() => ({ onboarded: window.state.user.onboardedAt, stored: JSON.parse(localStorage.getItem(window.STATE_KEY)).user.onboardedAt, fav: window.state.user.favoriteSports, complete: window.state.user.onboardingComplete ?? null, consent: window.TitanAnalytics.consent() }));
+    assert.equal(after.onboarded, save.onboardedAt, "the account carries onboardedAt on the session page");
+    assert.equal(after.stored, save.onboardedAt);
+    assert.deepEqual(after.fav, ["running"], "the sport chosen joins the favourites");
+    assert.equal(after.consent, before.consent, "the statistics consent is not decided here");
+    assert.equal(after.complete, before.complete, "the four steps are not marked done");
+    // The first session saved: the optional heading is still offered on this device, and /onboarding still offers it.
+    await page.locator('[data-k="distance"]').fill("5");
+    await page.locator('[data-k="durM"]').fill("30");
+    await page.locator('[data-act="save"]').click();
+    const cap = page.locator("dialog.moment-sheet[open] [data-moment-cap]");
+    await cap.waitFor();
+    assert.equal(await cap.getAttribute("href"), "/onboarding?cap=1");
+    await page.goto(BASE + "/onboarding");
+    await page.locator(".ob-cap").waitFor();
+    await Promise.all([page.waitForURL("**/aujourdhui"), page.locator(".ob-cap [data-later]").click()]);
+    await page.goto(BASE + "/onboarding");
+    await page.waitForURL("**/aujourdhui");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("arrival (C2-01): a save that fails or never answers does not hold the session back", async () => {
+  const { page, context, errors } = await open(390);
+  try {
+    await page.goto(BASE + "/onboarding");
+    await page.locator(".ob-start").waitFor();
+    await page.evaluate(() => { window.saveState = () => { throw new Error("synthetic storage refusal"); }; });
+    await Promise.all([page.waitForURL("**/training?sport=running"), page.locator('.ob-start a.seance-chip[href="/training?sport=running"]').click()]);
+    await page.goto(BASE + "/onboarding");
+    await page.locator(".ob-start").waitFor();
+    // Offline, the cloud may never answer: the existing 2.5 s cap lets the journey go on.
+    await page.evaluate(() => { window.saveState = () => new Promise(() => {}); });
+    await Promise.all([page.waitForURL("**/training", { timeout: 8000 }), page.locator('.ob-start [data-intent="start"]').click()]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("arrival: keeping the heading saves sport, cadence and the end of onboarding, never the statistics consent", async () => {
   const { page, context, errors } = await open(390);
   try {
