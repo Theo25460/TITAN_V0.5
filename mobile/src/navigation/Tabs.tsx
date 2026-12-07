@@ -18,6 +18,7 @@ import { ProgressScreen } from "../screens/progress/ProgressScreen";
 import { RecordScreen } from "../screens/session/RecordScreen";
 import { spaceOfRoute } from "../theme/space";
 import { colors, fonts, spaces } from "../theme/tokens";
+import { aliasB1, framed, withProfileButton } from "./TabTop";
 import type { TabParams } from "./types";
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -27,10 +28,25 @@ const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart"
 /** B2 navigation A (screens.nav_b1, closed by default): Accueil, Journal, Séance, Aventure, Communauté. Progrès and Profil stay
     registered as tabs without a button, so every link to them (titan://progres, titan://profil, the QG avatar) keeps working. */
 const HIDDEN_B1 = new Set<string>(["Progress", "Profile"]);
+/* R-14 / R-15 (TabTop.tsx): a title and the status-bar inset for Journal and Communauté, Progrès as Journal's second segment, and
+   Profil one tap away from every tab. Only with navigation A: the bar of today is untouched. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const JournalTabScreen = (props: any) => <JournalScreen {...props} />;
+export const JournalTabScreen = framed(JournalScreen as any, "Journal", "tab-journal-screen", "journal");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const CommunityTabScreen = (props: any) => <CommunityScreen {...props} />;
+export const ProgressTabScreen = framed(ProgressScreen as any, "Journal", "tab-progress-screen", "progres");
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const CommunityTabScreen = framed(CommunityScreen as any, "Communauté", "tab-community-screen");
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const RecordTabScreen = withProfileButton(RecordScreen as any, "tab-record-screen");
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const AdventureTabScreen = withProfileButton(AdventureScreen as any, "tab-adventure-screen");
+/** The Journal button reads as lit while Progrès is shown: a press then goes back to Journal (the bar would see it as already there). */
+export const journalFromProgress = ({ navigation }: { navigation: { getState: () => { index: number; routes: { name: string }[] }; navigate: (name: string) => void } }) => ({
+  tabPress: () => {
+    const s = navigation.getState();
+    if (s.routes[s.index]?.name === "Progress") navigation.navigate("JournalTab");
+  },
+});
 
 /** Reflow visible destinations at large text instead of shrinking the labels. */
 export function tabLayout(width: number, fontScale: number, bottomInset: number) {
@@ -85,7 +101,11 @@ export function Tabs() {
   return (
     <Tab.Navigator
       backBehavior="history"
-      tabBar={props => layout.columns < 5 ? <AccessibleTabBar {...props} width={width} fontScale={fontScale} hidden={b1 ? HIDDEN_B1 : undefined} /> : <BottomTabBar {...props} />}
+      tabBar={(raw) => {
+        // Navigation A: while Progrès is shown, Journal is the lit button (Progrès is its second segment).
+        const props = b1 ? { ...raw, state: aliasB1(raw.state) } : raw;
+        return layout.columns < 5 ? <AccessibleTabBar {...props} width={width} fontScale={fontScale} hidden={b1 ? HIDDEN_B1 : undefined} /> : <BottomTabBar {...props} />;
+      }}
       screenOptions={({ route }) => ({
         headerShown: false,
         // Each destination lights up in the colour of its space.
@@ -111,11 +131,11 @@ export function Tabs() {
       {b1 ? (
         <>
           <Tab.Screen name="QG" component={HomeScreen} options={{ title: "Accueil", tabBarAccessibilityLabel: "Accueil, ton QG", tabBarButtonTestID: "tab-qg" }} />
-          <Tab.Screen name="JournalTab" component={JournalTabScreen} options={{ title: "Journal", tabBarAccessibilityLabel: "Journal et progrès", tabBarButtonTestID: "tab-journal", ...pendingBadge }} />
-          <Tab.Screen name="Record" component={RecordScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
-          <Tab.Screen name="Adventure" component={AdventureScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
+          <Tab.Screen name="JournalTab" component={JournalTabScreen} listeners={journalFromProgress} options={{ title: "Journal", tabBarAccessibilityLabel: "Journal et progrès", tabBarButtonTestID: "tab-journal", ...pendingBadge }} />
+          <Tab.Screen name="Record" component={RecordTabScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
+          <Tab.Screen name="Adventure" component={AdventureTabScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
           <Tab.Screen name="CommunityTab" component={CommunityTabScreen} options={{ title: "Communauté", tabBarAccessibilityLabel: "Communauté : amis, défis, clubs", tabBarButtonTestID: "tab-community" }} />
-          <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: "Progrès", ...hiddenTab }} />
+          <Tab.Screen name="Progress" component={ProgressTabScreen} options={{ title: "Progrès", ...hiddenTab }} />
           <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", ...hiddenTab }} />
         </>
       ) : (
