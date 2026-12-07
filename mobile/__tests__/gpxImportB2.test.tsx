@@ -94,6 +94,57 @@ test("a GPX without times gets no duration: the preview says it is not in the fi
   expect(screen.getByTestId("duration-m").props.value).toBe("");
 });
 
+test("C2-10: « Lu dans le fichier » keeps what the file held when it was imported, whatever the fields say afterwards", async () => {
+  pickFile("sortie.gpx", gpx(true));
+  show({ sport: "running", importGpx: true });
+  await screen.findByTestId("gpx-preview");
+  const before = { distance: screen.getByTestId("gpx-preview-distance").props.accessibilityLabel, duration: screen.getByTestId("gpx-preview-duration").props.accessibilityLabel, date: screen.getByTestId("gpx-preview-date").props.accessibilityLabel };
+  expect(before.distance).toMatch(/^Distance : 1,1 km$/);
+  expect(screen.getByTestId("gpx-preview-kind").props.accessibilityLabel).toBe("Fichier : Trace enregistrée, horodatée"); // the website's words
+  // The athlete corrects the distance and the duration: the fields change, the preview of the file does not.
+  fireEvent.changeText(screen.getByTestId("distance"), "12");
+  fireEvent.changeText(screen.getByTestId("duration-m"), "42");
+  expect(screen.getByTestId("distance").props.value).toBe("12");
+  expect(screen.getByTestId("gpx-preview-distance").props.accessibilityLabel).toBe(before.distance);
+  expect(screen.getByTestId("gpx-preview-duration").props.accessibilityLabel).toBe(before.duration);
+  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toBe(before.date);
+  expect(JSON.stringify(screen.getByTestId("gpx-preview-distance").props.accessibilityLabel)).not.toMatch(/12/);
+  // The value read is kept in the draft on the phone, so a form opened again shows it too.
+  const key = require("../src/lib/storage").ownerKey("draft", "owner-a"); // eslint-disable-line @typescript-eslint/no-require-imports
+  await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem(key)) ?? "null")?.draft?.durM).toBe("42"));
+  const stored = JSON.parse((await AsyncStorage.getItem(key))!);
+  expect(stored.draft.distance).toBe("12");
+  expect(stored.draft.gpx.fileKm).toBeCloseTo(1.11, 1);
+  expect(stored.draft.gpx.kind).toBe("recorded");
+});
+
+test("C2-10: the kind of file is said for a track without times and for a planned route, as on the website", async () => {
+  pickFile("sans-temps.gpx", gpx(false));
+  const view = show({ sport: "running", importGpx: true });
+  await screen.findByTestId("gpx-preview");
+  expect(screen.getByTestId("gpx-preview-kind").props.accessibilityLabel).toBe("Fichier : Trace sans horodatage");
+  view.unmount();
+  spies.splice(0).forEach((s) => s.mockRestore());
+  await drafts.discardDraft("owner-a");
+  const points = Array.from({ length: 11 }, (_, i) => `<rtept lat="${45 + i * 0.001}" lon="6"></rtept>`).join("");
+  pickFile("itineraire.gpx", `<gpx><rte>${points}</rte></gpx>`);
+  show({ sport: "running", importGpx: true });
+  await screen.findByTestId("gpx-preview");
+  expect(screen.getByTestId("gpx-preview-kind").props.accessibilityLabel).toBe("Fichier : Itinéraire prévu, sans temps");
+});
+
+test("C2-10: a draft kept from before (no distance read) says « Distance saisie », not that the file held it; no kind is guessed", async () => {
+  const { gpxKindLabel } = require("../src/screens/session/SessionFormScreen"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { freshDraft } = require("../src/core/session"); // eslint-disable-line @typescript-eslint/no-require-imports
+  await drafts.saveDraft("owner-a", { ...freshDraft("running"), distance: "9,5", gpx: { movingMinutes: 50, elapsedMinutes: 52, ascent: null, descent: null, points: 200, timing: "complete", start: null } });
+  show({ sport: "running" });
+  const row = await screen.findByTestId("gpx-preview-distance");
+  expect(row.props.accessibilityLabel).toBe("Distance saisie : 9,5 km");
+  expect(screen.queryByTestId("gpx-preview-kind")).toBeNull();
+  expect(gpxKindLabel({})).toBeNull();
+  expect(gpxKindLabel({ kind: "incomplete" })).toBe("Trace à l’horodatage incomplet");
+});
+
 test.each(["sortie.fit", "activity.tcx", "trace.kml"])("a file of another format (%s) says which format TITAN reads, and is not read", async (name) => {
   const read = pickFile(name, "binary");
   show({ sport: "running", importGpx: true });

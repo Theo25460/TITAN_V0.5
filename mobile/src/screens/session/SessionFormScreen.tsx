@@ -44,19 +44,32 @@ export const refusedFormat = (name: string | null | undefined) => {
 };
 
 /** SIM-09: what was read in the file, before the session is saved: the sport it fills, the date, the duration and the distance.
-    A value the file does not hold is a dash, never a guess: a GPX without times gets no duration. */
+    A value the file does not hold is a dash, never a guess: a GPX without times gets no duration.
+    B2 C2-10: date, duration and distance are those kept from the file when it was imported (draft.gpx), never the fields the athlete
+    may have corrected since; the kind of file is said as on the website (seance.js gpxImportHtml) when the parser gave it. A draft
+    stored before the read distance was kept has only the Distance field: that line then says « Distance saisie », not « lu ». */
+export const gpxKindLabel = (gpx: Pick<NonNullable<SessionDraft["gpx"]>, "kind" | "routeType">) =>
+  gpx.kind === "recorded" ? "Trace enregistrée, horodatée" : gpx.kind === "route" ? (gpx.routeType === "planned_route" ? "Itinéraire prévu, sans temps" : "Trace sans horodatage") : gpx.kind === "incomplete" ? "Trace à l’horodatage incomplet" : null;
 function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string }) {
   const start = gpx.start ? new Date(gpx.start) : null;
   const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)} · ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
   const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
   const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
   const duration = moving ? `${Format.duration(moving)} en mouvement${total ? ` · ${Format.duration(total)} au total` : ""}` : "—";
-  const rows: [string, string, string][] = [["sport", "Sport", Sports.label(sport)], ["date", "Date", date], ["duration", "Durée", duration], ["distance", "Distance", distance.trim() ? `${distance.trim()} km` : "—"]];
+  const read = typeof gpx.fileKm === "number" && Number.isFinite(gpx.fileKm) ? gpx.fileKm : null;
+  const kind = gpxKindLabel(gpx);
+  const rows: [string, string, string][] = [
+    ["sport", "Sport", Sports.label(sport)],
+    ...(kind ? [["kind", "Fichier", kind] as [string, string, string]] : []),
+    ["date", "Date", date],
+    ["duration", "Durée", duration],
+    "fileKm" in gpx ? ["distance", "Distance", read !== null ? Format.distance(read) : "—"] : ["distance", "Distance saisie", distance.trim() ? `${distance.trim()} km` : "—"],
+  ];
   return (
     <Card tone="flat" testID="gpx-preview" style={{ gap: space.s1 }}>
       <T variant="eyebrow">Lu dans le fichier · à vérifier avant d’enregistrer</T>
       {rows.map(([key, label, value]) => (
-        <View key={key} style={styles.row} accessible accessibilityLabel={`${label} : ${value === "—" ? "non fourni par le fichier" : value}`} testID={`gpx-preview-${key}`}>
+        <View key={key} style={styles.row} accessible accessibilityLabel={`${label} : ${value === "—" ? (label === "Distance saisie" ? "non saisie" : "non fourni par le fichier") : value}`} testID={`gpx-preview-${key}`}>
           <T variant="small" tone="muted" style={{ width: 72 }}>{label}</T>
           <T variant="small" style={{ flex: 1 }}>{value}</T>
         </View>

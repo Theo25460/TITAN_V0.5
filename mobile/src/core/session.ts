@@ -11,7 +11,11 @@ export type ExerciseDraft = { name: string; variant: string; kind: "weighted" | 
 export type ClimbingDraft = { discipline: "Bloc" | "Voie"; location: "Salle" | "Extérieur"; system: string; belay: string; attempts: string; successes: string; best: string };
 
 type AnalysedGpx = Extract<GpxResult, { ok: true }>;
-type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start">>;
+/** B2 C2-10: `fileKm` is the distance read in the file (or measured by TITAN's GPS recording) when it was imported, kept apart from the
+    Distance field the athlete may correct; `kind` and `routeType` say what the file is (recorded track, track without times, planned
+    route), as the parser read it. Display only: none of them is sent with the session (gpxStats lists its own fields). Drafts stored
+    before them simply lack them. */
+type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType">> & { fileKm?: number | null };
 
 export type SessionDraft = {
   sport: string;
@@ -120,12 +124,13 @@ function gpxDate(start: string | null | undefined, now: Date) {
 
 /** Copy only measured values. Replacing a trace must not reuse its time or erase manual edits. */
 export function applyGpxImport(draft: SessionDraft, result: AnalysedGpx, now = new Date()): SessionDraft {
-  const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start } = result;
+  const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType } = result;
+  const fileKm = Number.isFinite(result.distanceKm) ? result.distanceKm : null;
   const next: SessionDraft = {
     ...draft,
     gpsRouteId: undefined,
     gps: undefined,
-    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start },
+    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, fileKm },
     distance: String(result.distanceKm).replace(".", ","),
   };
   if ((movingMinutes ?? 0) > 0 || hasDerivedDuration(draft)) {
