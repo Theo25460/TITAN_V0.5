@@ -1,3 +1,8 @@
+# NON PUBLIÉ. Ce fichier n'est pas servi par Netlify : le site publie dist/ (netlify.toml, publish = "dist") et
+# tools/build-public.mjs ne copie pas ce fichier ; le garde SEO signale en P1 un _redirects présent dans dist/.
+# Le routage réel vit dans netlify.toml, seule source. Cette copie périmée est gardée parce que tools/audit-public.mjs
+# la lit et que tests/seo-guard-defects.test.mjs s'en sert pour simuler une copie égarée : ne pas la recopier dans dist/,
+# ne pas y ajouter de règle, la mettre à jour ne change rien au site.
 /sql/* /404.html 404!
 /tools/* /404.html 404!
 /*.sql /404.html 404!
