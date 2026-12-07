@@ -104,7 +104,7 @@ Bilan : A gagne sur le journal, la communauté et la recherche ; perd un toucher
 
 Web (Chromium sans tête, `dist/` local, réseau coupé, horloge 30/11/2026, mêmes données qu'A3) :
 - avant : `docs/v2/a3/web/*` (106 fichiers) ;
-- après : `docs/v2/b2/web/` — 108 captures (18 pages × invité / 400 séances × 320 / 390 / 1440, pleine page + première vue) + 4 contextes de reprise du QG, `report*.json` (outil `tools/v2/b2-ux-capture.mjs`, refait sur la version finale : 0 erreur JS, 0 débordement, 0 violation axe) ;
+- après : `docs/v2/b2/web/` — 108 captures (18 pages × invité / 400 séances × 320 / 390 / 1440, pleine page + première vue) + 4 contextes de reprise du QG, `report*.json` (outil `tools/v2/b2-ux-capture.mjs`, **refait à la fin des vagues 2 à 4** : 0 erreur JS, 0 débordement, 0 violation axe) ; contraste et cibles : `B2_CONTRASTE.json` ; chargement : `B2_PERF.json` ;
 - navigation A / fermée, répertoire : `docs/v2/b2/web/b1nav-*.jpg` (outil `tools/v2/b2-nav-capture.mjs`).
 
 Android : **bloqué** — pas d'émulateur ni d'appareil (`adb` absent). Les états Android sont prouvés par tests Jest de rendu, pas par capture.
@@ -313,5 +313,17 @@ Six lots parallèles (chacun dans sa copie de travail, à partir de `bcb23ee`), 
 
 Régressions trouvées par la passe e2e complète et corrigées par l'intégrateur (tests inchangés) : le bouton « Exporter cette séance (CSV) » élargissait la fiche à 403 px (`routes-library`) ; le redessin de la pastille Communauté perdait le focus clavier (`shell-focus`, trouvé par bissection) ; le test `activation` cherchait le lien Profil à son ancienne place (sélecteur suivi, D-1).
 
-Chiffres de la passe finale : voir la ligne ci-dessous, complétée à la fin de l'exécution.
+Chiffres de la passe finale (sur le dernier code, avant ce commit de documentation) :
+
+| Vérification | Résultat |
+|---|---|
+| `pnpm test` (Web, unitaires) | **1 347 réussis, 0 échec** |
+| `pnpm run typecheck`, `pnpm run build` | réussis (220 fichiers hors ligne) |
+| e2e, **les 148 fichiers de `test:e2e`**, un seul passage, `--test-concurrency=1` | **1 322 réussis sur 1 324** ; les 2 échecs (« aventure : … a beacon is a 44 px target », smoke « public card actions: bearer stays A during SDK rollover ») passent seuls 3 fois sur 3 : instabilité, non vérifiée sur la base. Passage précédent (avant les corrections de la seconde critique) : 1 308 / 1 314, dont 2 régressions réelles corrigées (voir ci-dessus) |
+| Android `tsc --noEmit` | réussi |
+| Android Jest complet | **1 527 réussis, 174 suites, 0 échec** (machine au repos ; `coachCycles` échouait seulement sous charge parallèle) |
+| Captures Web (`b2-ux-capture`, 18 pages × invité / 400 séances × 320 / 390 / 1440) | 108 captures + 4 contextes : 0 erreur JS, 0 débordement, 0 violation axe ; dalle du QG en première vue 10 / 10 (bas à 690 / 646 / 762 et 680 / 652 / 800 px) |
+| Captures de navigation (`b2-nav-capture`) | refaites, 0 erreur |
+
+Rien de tout cela n'a été exécuté sur un téléphone, ni par un utilisateur.
 
