@@ -54,7 +54,7 @@ Aucune bibliothèque graphique, aucune 3D, aucune image générée, aucun connec
 | QG Web, pas du jour | absents du QG (A3 : `mentionsSteps=false` à toutes les largeurs) | ligne « Pas du jour » en première vue, tous états (invité, vide, ancien, aujourd'hui) | aucun |
 | QG Android, pas du jour | dans « Mon suivi personnel », replié | `TodayStrip` en première vue | aucun |
 | QG, reprise | faux brouillon dès le choix d'un sport (OBS-04) ; sortie GPS ignorée | ordre : sortie en cours / en pause → sortie arrêtée non enregistrée → brouillon **rempli** (sport, date, heure de modification, Reprendre / Écarter) → suite inchangée | aucun |
-| QG Web, ordre | rang, puis action | **inchangé** : rang, pas du jour, puis action (B1 § 6.1). Un essai « action avant le rang » a été annulé après la critique (J-1) | aucun |
+| QG Web, ordre | rang, puis action | rang, pas du jour, puis action (B1 § 6.1), **le tout en première vue** : peinture raccourcie (232 → 156 px sur téléphone, 400 → 320 px sur bureau) ; « Pourquoi mon niveau monte ? » et le lien Profil suivent la dalle (D-1) | aucun |
 | Navigation Web | QG · Progrès · Séance · Aventure · Profil ; Plus = Communauté, Coaching, Atelier, Assistance | **drapeau fermé : identique.** Drapeau ouvert : Accueil · Journal · Séance · Aventure · Communauté ; Profil = avatar ; loupe → `/fonctions` (masquée sous 360 px) ; Plus = Atelier — Personnalisation, Coaching, Assistance, Toutes les fonctions. Aucun raccourci à une touche | `screens.nav_b1` |
 | Navigation Android | QG · Progrès · Séance · Aventure · Profil | **drapeau fermé : identique.** Drapeau ouvert : Accueil · Journal · Séance · Aventure · Communauté ; Progrès et Profil restent des onglets **sans bouton** (liens conservés) | `screens.nav_b1` |
 | Répertoire | inexistant | `/fonctions` (Web, noindex, en cache hors ligne) ; écran `Fonctions` + `titan://fonctions` (Android) | entrées masquées si leur drapeau est fermé |
@@ -95,13 +95,13 @@ Android : **bloqué** — pas d'émulateur ni d'appareil (`adb` absent). Les ét
 | Mesure | A3 | B2 |
 |---|---|---|
 | Pas mentionnés au QG | non (A3 : `mentionsSteps=false` partout) | oui, en première vue : 6/6 cas (invité, 400 séances × 320/390/1440) + 4 contextes de reprise |
-| Dalle d'action entièrement en première vue | (A3) | **invité 390 et 1440 : oui ; 320 : non (bas à 818 px) ; 400 séances 320/390/1440 : non (807 / 777 / 932 px)** ; 4 contextes de reprise à 390 : oui (613 à 697 px) |
+| Dalle d'action entièrement en première vue (après D-1) | (A3) | **oui, 10/10 cas** : invité 320 / 390 / 1440 → bas à 690 / 646 / 762 px ; 400 séances → 680 / 652 / 800 px ; 4 contextes de reprise à 390 → 613 à 697 px (première vue : 776 px téléphone, 900 px bureau) |
 | Cibles < 44 px au QG | 1 à 2 | 0 |
 | Violations axe (108 captures, 18 pages) | 0 | 0 |
 | Erreurs JS / débordement horizontal (108 captures) | 0 / 0 | 0 / 0 |
 | Libellés tronqués à 320 px, navigation A (onglets et barre du haut) | — | 0 (e2e) |
 
-La dalle repasse sous la ligne de flottaison parce que l'ordre B1 § 6.1 (rang, pas, action) a été rétabli après la critique (J-1). B1 se contredit : § 6.1 fixe cet ordre, § 10.1 demande la dalle en première vue à 320 px. **Décision du propriétaire requise** (R-13).
+Avec l'ordre B1 § 6.1 rétabli (J-1), la dalle sortait de la première vue (bas à 807 / 777 / 932 px avec 400 séances). La décision D-1 tient les deux exigences de B1 (§ 6.1 l'ordre, § 10.1 la première vue) ; test e2e ajouté à 320 et 390 px.
 
 ## 8. Tests et exceptions justifiées
 
@@ -122,6 +122,8 @@ Relance `one-profil-atelier` + `smoke` après correction : tous réussis.
 
 Après les corrections de la critique (§ 12) : `qg-context`, `steps-card`, `qg-shortcuts`, `nav-b1` → **35 réussis, 0 échec** ; `nav-b1` couvre désormais l'absence de raccourci « / », les titres non tronqués à 320 px, le focus des raccourcis, l'import masqué drapeau fermé et le focus après « Écarter ». `pnpm test` 1 328/1 328 ; typecheck OK. Android : 1 420/1 420 (dont le verrou LIVE et la remise à zéro du chronomètre).
 
+Après D-1 : `qg-context`, `steps-card`, `qg-shortcuts`, `nav-b1`, `one-*`, `viewports` en un seul passage → **63 réussis, 1 échec** : « Profil at 1440 px » (`one-profil-atelier`). Cet échec est **préexistant** : sur la base `3e3bce8`, sans aucun changement B2, le même test échoue 4 fois sur 10 (mesuré dans une copie de travail à ce SHA) ; la page Profil se redessine une dizaine de fois au chargement et le test mesure parfois un nœud déjà remplacé. Test non modifié ; à stabiliser dans un lot dédié (R-18). Tous les autres tests de l'ensemble passent, (dont le nouveau test « première vue » à 320 et 390 px). Un sélecteur de `qg-context` suit le déplacement de l'explication du niveau (`.qg-ascent details` → `.qg-ascent-foot details`) ; ses trois assertions (même nœud, ouvert, focus) sont inchangées. `pnpm test` 1 328/1 328. Captures refaites : 108, 0 erreur JS, 0 débordement, 0 violation axe.
+
 Non exécutés dans ce lot : les autres fichiers e2e du dépôt (séance, social, aventure, coach, paiement), non touchés par B2 ; à rejouer avant toute fusion.
 
 ## 9. Journal d'arbitrage
@@ -133,7 +135,7 @@ Non exécutés dans ce lot : les autres fichiers e2e du dépôt (séance, social
 | J-3 | Sur le Web, une sortie vue depuis l'Accueil n'est jamais dite « en cours » | la page tient le GPS ; hors d'elle, rien ne mesure | non (vérité du texte) |
 | J-4 | « Accueil » uniquement sous `screens.nav_b1` ; « Ton QG » reste le titre de la page | consigne : Accueil fonctionnel, QG dans l'univers | oui (prompt) |
 | J-5 | Progrès et Profil Android cachés mais enregistrés | aucun lien profond ne casse | non |
-| J-6 | Raccourcis épinglés stockés sur l'appareil, par compte (`titan_pins_v1:<id>`), non synchronisés | pas de migration serveur dans ce lot | **non — à décider** |
+| J-6 | Raccourcis épinglés stockés sur l'appareil, par compte (`titan_pins_v1:<id>`), non synchronisés | pas de migration serveur dans ce lot | **tranché : D-2** |
 | J-7 | Raccourcis non livrés sur Android | temps ; Web d'abord | non |
 | J-8 | Raccourci « / » **retiré** (Web et page `/fonctions`) | WCAG 2.1.4 (niveau A) : raccourci à une touche sans moyen de le couper ; il faisait aussi quitter une sortie GPS en cours (C-02) | correctif |
 | J-12 | Barre du haut de `/fonctions` : « Fonctions » ; le titre de la page reste « Toutes les fonctions » ; loupe masquée sous 360 px | « Toutes les fonctions » ne tient pas en 100 px à 320 px (C-03) | non |
@@ -142,12 +144,20 @@ Non exécutés dans ce lot : les autres fichiers e2e du dépôt (séance, social
 | J-10 | Correction : les drapeaux en cache d'un visiteur n'étaient jamais relus (`flagsOwner` initial = `null` = visiteur) | défaut préexistant trouvé en testant | non (correctif) |
 | J-11 | « Neuf axes » interprétés comme les neuf destinations du prompt (Accueil, Journal, Séance, Aventure, Progrès, Communauté, Coaching, Profil, Réglages) | le prompt ne les liste pas ailleurs | **non — à confirmer** |
 
+### 9.1 Décisions déléguées par le propriétaire (« choisis le plus adapté »), 7 décembre 2026
+
+| # | Question | Décision | Raison |
+|---|---|---|---|
+| D-1 | R-13 : ordre du QG (B1 § 6.1) contre première vue (B1 § 10.1) | **Garder l'ordre B1 et tenir la première vue** : la peinture se raccourcit (232 → 156 px téléphone, 400 → 320 px bureau) ; « Pourquoi mon niveau monte ? » et « Profil » passent juste sous la dalle. Rien n'est retiré | SIM-04 de l'onglet : « L'illustration et le niveau s'adaptent à l'espace restant. » C'est la seule option qui respecte les deux paragraphes de B1. Mesuré : 10/10 cas en première vue |
+| D-2 | J-6 : raccourcis épinglés par appareil ou synchronisés | **Par appareil et par compte**, comme livré. La synchronisation est reportée à un lot qui aura une migration approuvée ; Android recevra les raccourcis sur le même modèle (R-8) | Trois raccourcis facultatifs ne justifient pas une migration de production, interdite sans accord explicite. Le stockage est isolé par compte, donc rien ne fuit d'un compte à l'autre |
+| D-3 | Ouverture de `screens.nav_b1` | **Reste fermé.** Conditions d'ouverture : R-14 à R-16 corrigés, passe sur appareil Android (R-1), puis ouverture sur un compte de test avant tout déploiement progressif | C-10 et C-11 touchent l'Android drapeau ouvert ; rien n'a été vu sur appareil ; ouvrir un drapeau de production reste une action à confirmer au moment de le faire |
+
 ## 10. Verdict par page et plateforme
 
 | Page | Web | Android |
 |---|---|---|
-| Accueil / QG | **Amélioré, testé auto** (pas en première vue, reprise réelle) ; dalle hors première vue à 320 px (R-13) | **Amélioré, testé auto** (pas, reprise, écarter) — non vu sur appareil |
-| Navigation | **Codée derrière drapeau fermé** ; ouverture déconseillée avant R-13 et R-16 | **Codée derrière drapeau fermé** ; ouverture déconseillée avant R-1, R-14, R-15 |
+| Accueil / QG | **Amélioré, testé auto** (rang, pas et dalle en première vue à 320, 390 et 1440 px ; reprise réelle) | **Amélioré, testé auto** (pas, reprise, écarter) — non vu sur appareil |
+| Navigation | **Codée derrière drapeau fermé** ; reste fermé (D-3) jusqu'à R-16 | **Codée derrière drapeau fermé** ; ouverture déconseillée avant R-1, R-14, R-15 |
 | Toutes les fonctions | **Nouveau, testé auto** | **Nouveau, testé auto** (sans raccourcis) |
 | Séance / recherche de sports | **Amélioré** (faute tolérée) | **Amélioré** |
 | Séance / saisie, GPS, LIVE, import | inchangé (non traité) | lien LIVE réparé et verrouillé par `screens.live` ; reste inchangé |
@@ -203,13 +213,14 @@ Critères B1 § 10 revendiqués mais non tenus, selon la critique : badge Commun
 | R-5 | Import GPX Android en deux étapes (CODE-10) | Ouvrir le sélecteur directement depuis la feuille du sport. |
 | R-6 | LIVE sans ventilation du temps ni précision (P1-5) ; pas d'`OfflineBanner` au GPS | SIM-08. |
 | R-7 | FF-05 à FF-09, FF-11 à FF-14 du registre | Traiter dans l'ordre de sévérité du registre § 5. |
-| R-8 | Raccourcis épinglés absents d'Android ; non synchronisés entre appareils | Décider J-6, puis porter. |
+| R-8 | Raccourcis épinglés absents d'Android | Porter sur le modèle D-2 (par appareil et par compte). |
 | R-9 | Android : la ligne de pas disparaît si la lecture échoue (`StepsCardView` renvoie `null`) ; le Web affiche « dernière valeur connue » | Aligner sur le Web. |
 | R-10 | Rail bureau : « Atelier — Personnalisation » passe sur deux lignes | Accepté pour la lisibilité ; à revoir avec le propriétaire. |
 | R-11 | Aucune mesure de performance (SIM-17) | Rejouer `tools/v2/a3-ux-baseline.mjs` complet et mesurer sur appareil. |
 | R-12 | Vagues 2 à 4 non traitées | Voir § 3 ; M1 non commencé, comme demandé. |
-| R-13 | QG : avec l'ordre B1 (rang, pas, action), la dalle sort de la première vue à 320 px et avec 400 séances | Décision du propriétaire : bande de rang compacte (une ligne de 40 px) ou action avant le rang ; puis mesurer à 320 × 568. |
+| R-13 | ~~QG : la dalle sortait de la première vue avec l'ordre B1~~ | **Résolu par D-1** ; reste à vérifier à 320 × 568 (petit téléphone) et sur Android. |
 | R-14 | Android, navigation A : onglets Journal et Communauté sans en-tête ni marge haute (C-10) | Ajouter l'en-tête de pile ou `SafeAreaView` aux enveloppes `JournalTab` / `CommunityTab` ; vérifier sur appareil. |
 | R-15 | Android, navigation A : Profil accessible depuis le QG seulement ; Progrès pas segment de Journal (C-11) | Avatar dans l'en-tête des onglets ; segment Journal / Progrès. |
 | R-16 | Mineurs de la critique : `aria-pressed` + libellé changeant ; « nom proche » non annoncé à TalkBack ; lien « détail des pas » vers un pli fermé ; écouteur `storage` du QG ; `titan://communaute` vers la pile ; « courrir » sans résultat ; limite 12 (B1 : 40) ; `/fonctions` accessible drapeau fermé ; avatar 40 px ; raccourcis d'un visiteur non repris à l'inscription | Un lot correctif, liste détaillée dans `B2_CRITIQUE_INDEPENDANTE.md`. |
-| R-17 | Critères B1 § 10.1, 10.3, 10.6 non tenus | Vague suivante. |
+| R-17 | Critères B1 § 10.3 et 10.6 non tenus (§ 10.1 couvert par D-1 et son test) | Vague suivante. |
+| R-18 | Test e2e « Profil at 1440 px » instable, déjà sur `3e3bce8` (4 échecs sur 10) : la page Profil se redessine ~10 fois au chargement | Rendre le rendu du Profil idempotent (ne pas remplacer `.pf-ways` si rien n'a changé), puis vérifier 20 passages. |
