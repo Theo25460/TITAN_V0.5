@@ -32,12 +32,21 @@ beforeEach(async () => {
 });
 
 describe("when it opens", () => {
-  test("a first install starts the visit; a phone that finished or skipped it goes straight to the welcome screen", async () => {
+  // B2 SIM-03 (changed on purpose): the visit no longer comes before the first useful action. A first install opens on the
+  // welcome screen, where the visit is one touch away; nothing is written for it, and an interrupted visit still resumes.
+  test("a first install opens on the welcome screen (the visit is offered there); a phone that finished or skipped it too", async () => {
     const first = renderHook(() => useFirstVisit(false));
-    await waitFor(() => expect(first.result.current).toEqual({ seen: false, step: 0 }));
+    await waitFor(() => expect(first.result.current).toEqual({ seen: true, step: 0 }));
+    expect(await stored()).toBeNull();
     await closeFirstVisit();
     const again = renderHook(() => useFirstVisit(false));
     await waitFor(() => expect(again.result.current).toEqual({ seen: true, step: 0 }));
+  });
+
+  test("a visit interrupted at a later stop still resumes by itself", async () => {
+    await AsyncStorage.setItem(FIRST_VISIT_KEY, JSON.stringify({ seen: false, step: 2 }));
+    const view = renderHook(() => useFirstVisit(false));
+    await waitFor(() => expect(view.result.current).toEqual({ seen: false, step: 2 }));
   });
 
   test("an existing user after an update is never walked through: being signed in closes the visit for this phone", async () => {

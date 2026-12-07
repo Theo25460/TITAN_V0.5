@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Icon, type IconName } from "../../components/Icon";
+import { ListRow } from "../../components/ListRow";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { SportGrid, SportSearch } from "../../components/SportPicker";
@@ -21,31 +22,57 @@ const PROMISES: [IconName, string, string][] = [
   ["download", "Tes données t’appartiennent.", "Export et suppression du compte à tout moment depuis les réglages."],
 ];
 
-/** First run: sports, optional weekly rhythm, and a preview before the real session. */
+type Intent = "session" | "start" | "import";
+
+/** First run. B2 SIM-03: it opens on what the person came to do — « J'ai fini une séance » (a sport, then the real form),
+    « Démarrer une séance » (the Séance tab: live, GPS, stopwatch), « Importer » (the history import). Each one ends the first-run
+    flow without asking anything else; favourites and rhythm are kept as they are and stay in Mes sports and Ma semaine type.
+    The former steps (sports, optional weekly rhythm, a preview before the real session) are one touch away, unchanged. */
 export function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const prefs = usePrefs();
   const save = useSavePrefs();
   const toast = useToast();
   const navigation = useNavigation();
+  const [intent, setIntent] = useState(true);
   const [step, setStep] = useState(0);
   const [previewBack, setPreviewBack] = useState(1);
   const [picked, setPicked] = useState<string[]>(prefs.favoriteSports.slice(0, 5));
   const [target, setTarget] = useState(prefs.weeklyGoalSessions);
   const [limitHit, setLimitHit] = useState(false);
-  const saving = useRef<"record" | "home" | null>(null);
+  const saving = useRef<"record" | "home" | Intent | null>(null);
   const firstSport = picked.find((id) => Sports.conf(id));
   const firstLabel = firstSport ? Sports.label(firstSport) : null;
 
   useEffect(() => {
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       if (saving.current) return true;
-      if (step === 0) return false;
+      if (intent) return false;
+      if (step === 0) {
+        setIntent(true);
+        return true;
+      }
       setStep(step === 2 ? previewBack : 0);
       return true;
     });
     return () => back.remove();
-  }, [step, previewBack]);
+  }, [intent, step, previewBack]);
+
+  /** The first useful action, at once: the first-run flow is marked done with the preferences as they are, then the action opens. */
+  async function go(kind: Intent, sport?: string) {
+    if (saving.current) return;
+    saving.current = kind;
+    try {
+      await save.mutateAsync({ prefs: { favoriteSports: prefs.favoriteSports.slice(0, 5), weeklyGoalSessions: prefs.weeklyGoalSessions, onboardedAt: new Date().toISOString() } });
+      if (kind === "session" && sport) navigation.reset({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport } }] });
+      else if (kind === "import") navigation.reset({ index: 1, routes: [{ name: "Tabs" }, { name: "HistoryImport" }] });
+      else navigation.reset({ index: 0, routes: [{ name: "Tabs", params: { screen: "Record" } }] });
+    } catch (e) {
+      toast({ kind: "err", title: "Préférences non enregistrées", message: errorMessage(e) });
+    } finally {
+      saving.current = null;
+    }
+  }
 
   const toggle = (id: string) => {
     setLimitHit(false);
@@ -77,6 +104,26 @@ export function OnboardingScreen() {
   }
 
   const popular = [...new Set([...picked, ...Sports.POPULAR])];
+  if (intent)
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+        <Screen>
+          <T variant="h1">Par quoi commences-tu ?</T>
+          <T tone="muted">Ta séance d’abord. Tes sports, ton rythme et le reste se règlent ensuite, quand tu veux.</T>
+          <View style={styles.intent}>
+            <T variant="h3" accessibilityRole="header">J’ai fini une séance</T>
+            <T variant="small">Choisis le sport : le formulaire s’ouvre, prêt à remplir.</T>
+            <SportSearch onPick={(id) => go("session", id)} />
+            <SportGrid ids={Sports.POPULAR.slice(0, 8)} onPick={(id) => go("session", id)} />
+          </View>
+          <View>
+            <ListRow icon="play" title="Démarrer une séance" subtitle="En direct, au GPS ou au chrono : choisis ton sport dans Séance." onPress={() => go("start")} testID="onboarding-intent-start" />
+            <ListRow icon="upload" title="Importer des séances" subtitle="Ton historique : un export TITAN, un CSV ou une archive Strava." onPress={() => go("import")} testID="onboarding-intent-import" last />
+          </View>
+          <Button label="Régler d’abord mes sports et mon rythme" kind="ghost" disabled={save.isPending} onPress={() => setIntent(false)} testID="onboarding-customize" />
+        </Screen>
+      </View>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <View style={styles.steps} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: 3, now: step + 1 }} accessibilityLabel={`Étape ${step + 1} sur 3`}>
@@ -175,6 +222,7 @@ const styles = StyleSheet.create({
   stepBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.bg4 },
   actions: { flexDirection: "row", gap: space.s3 },
   destinations: { gap: space.s2 },
+  intent: { gap: space.s3, paddingTop: space.s3, borderTopWidth: 2, borderTopColor: colors.tx },
   demo: { flexDirection: "row", alignItems: "flex-start", gap: space.s3 },
   demoCopy: { flex: 1, gap: space.s1 },
   targets: { flexDirection: "row", gap: 6 },

@@ -461,7 +461,10 @@ describe("with account data", () => {
     show(<S.Signup {...props()} />);
     fireEvent.press(screen.getByTestId("signup-submit"));
     expect(screen.getByText("Accepte les conditions pour créer ton compte.")).toBeTruthy();
+    // B2 SIM-03 (changed on purpose): onboarding opens on the first useful action; the sports step is one touch away.
     show(<S.Onboarding />);
+    expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("onboarding-customize"));
     expect(screen.getByText("Qu’est-ce que tu pratiques ?")).toBeTruthy();
   });
 });

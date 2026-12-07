@@ -95,7 +95,7 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
             />
           ) : null}
           {discoveryError ? <T variant="small" tone="warn" accessibilityRole="alert">{discoveryError}</T> : null}
-          <Button label="Revoir la visite guidée" kind="ghost" small testID="welcome-tour" onPress={() => navigation.navigate("Tour", { replay: true })} />
+          <Button label="La visite guidée (1 minute)" kind="ghost" small testID="welcome-tour" onPress={() => navigation.navigate("Tour", { replay: true })} />
           <T variant="caption" tone="faint" center>
             Le même compte que sur titan-app.fr : tes séances et ta progression te suivent.
           </T>

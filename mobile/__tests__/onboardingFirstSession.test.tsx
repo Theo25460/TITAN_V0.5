@@ -17,13 +17,90 @@ jest.mock("@react-navigation/native", () => ({
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-function start() {
+function open() {
   render(
     <SafeAreaProvider initialMetrics={metrics}>
       <ToastProvider><OnboardingScreen /></ToastProvider>
     </SafeAreaProvider>,
   );
 }
+// B2 SIM-03 (changed on purpose): the screen opens on « Par quoi commences-tu ? »; the former steps are one touch away.
+function start() {
+  open();
+  fireEvent.press(screen.getByTestId("onboarding-customize"));
+}
+
+describe("B2 SIM-03: the first screen is what the person came to do", () => {
+  test("it opens on the intents, without the steps of preferences", () => {
+    open();
+    expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
+    expect(screen.getByText("J’ai fini une séance")).toBeTruthy();
+    expect(screen.getByTestId("onboarding-intent-start")).toBeTruthy();
+    expect(screen.getByTestId("onboarding-intent-import")).toBeTruthy();
+    expect(screen.queryByText("Combien de jours actifs par semaine ?")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  test("a finished session: one sport, then the real form; favourites and rhythm are kept as they are", async () => {
+    open();
+    await act(async () => fireEvent.press(screen.getByTestId("sport-running")));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: [], weeklyGoalSessions: 3, onboardedAt: expect.any(String) } });
+    expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport: "running" } }] });
+  });
+
+  test("the search finds a sport and opens its form", async () => {
+    open();
+    fireEvent.changeText(screen.getByTestId("sport-search"), "padel");
+    await act(async () => fireEvent.press(screen.getByTestId("sport-result-padel")));
+    expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport: "padel" } }] });
+  });
+
+  test("start opens the Séance tab; import opens the history import", async () => {
+    open();
+    await act(async () => fireEvent.press(screen.getByTestId("onboarding-intent-start")));
+    expect(mockReset).toHaveBeenLastCalledWith({ index: 0, routes: [{ name: "Tabs", params: { screen: "Record" } }] });
+    await act(async () => fireEvent.press(screen.getByTestId("onboarding-intent-import")));
+    expect(mockReset).toHaveBeenLastCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "HistoryImport" }] });
+  });
+
+  test("two quick touches never start two destinations", async () => {
+    let release!: () => void;
+    mockSave.mockReturnValueOnce(new Promise<void>((resolve) => { release = resolve; }));
+    open();
+    act(() => {
+      fireEvent.press(screen.getByTestId("sport-running"));
+      fireEvent.press(screen.getByTestId("onboarding-intent-import"));
+    });
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    await act(async () => release());
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport: "running" } }] });
+  });
+
+  test("a failed save keeps the person on the screen with a message, nothing opens", async () => {
+    mockSave.mockRejectedValueOnce(new Error("Pas de réseau"));
+    open();
+    await act(async () => fireEvent.press(screen.getByTestId("sport-running")));
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(screen.getByText("Préférences non enregistrées")).toBeTruthy();
+    expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
+  });
+
+  test("Android back from the steps returns to the intents; on the intents it is left to the system", () => {
+    const back = jest.spyOn(BackHandler, "addEventListener");
+    try {
+      open();
+      act(() => { expect(back.mock.calls.at(-1)?.[1]({ type: "hardwareBackPress", timeStamp: Date.now() })).toBe(false); });
+      fireEvent.press(screen.getByTestId("onboarding-customize"));
+      expect(screen.getByText("Qu’est-ce que tu pratiques ?")).toBeTruthy();
+      act(() => { expect(back.mock.calls.at(-1)?.[1]({ type: "hardwareBackPress", timeStamp: Date.now() })).toBe(true); });
+      expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
+    } finally {
+      back.mockRestore();
+    }
+  });
+});
 
 beforeEach(() => {
   mockSave.mockReset().mockResolvedValue(undefined);
