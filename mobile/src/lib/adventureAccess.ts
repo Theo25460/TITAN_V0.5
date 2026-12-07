@@ -16,9 +16,10 @@ export const worldAccess = (snapshot: AccessSnapshot | null | undefined, worldId
    website, in French. Their identifiers never change; only their display is localised here, by stable keys indexed by those ids.
    A key absent from the catalogue keeps the website's French text (explicit fallback, listed in the C2 report). */
 
-/** The catalogue sentence for a dynamic key, or the website's French text when the key is not translated. */
+/** The catalogue sentence for a dynamic key, or the website's French text when the key is not translated. In French the
+    website's text itself is shown (it is the reference; the French catalogue values are copies of it). */
 export function storyText(key: string, french: string, params?: Record<string, string | number>): string {
-  return hasMessage(key) ? t(key as MessageKey, params) : french;
+  return getLocale() !== "fr" && hasMessage(key) ? t(key as MessageKey, params) : french;
 }
 
 const worldCache = new Map<string, World>();
