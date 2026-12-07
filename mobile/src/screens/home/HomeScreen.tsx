@@ -42,6 +42,8 @@ import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useSteps } from "../../data/steps";
 import { NAV_B1_FLAG, useServerFlag } from "../../data/flags";
+import { usePins } from "../../data/pins";
+import { openEntry } from "../settings/FonctionsScreen";
 import { dayOfYear, voiceLine } from "../../lib/voice";
 import { navigateHref } from "../../navigation/href";
 import { Program } from "../../core/program";
@@ -88,6 +90,7 @@ export function HomeScreen() {
   const visit = useLastVisit();
   const steps = useSteps();
   const navB1 = useServerFlag(NAV_B1_FLAG);
+  const pins = usePins();
   const { active } = logsQ;
 
   // V1.7.2: this week as planned on Monday with the athlete's moves and replacements (src/core/web/week-plan.js).
@@ -243,7 +246,9 @@ export function HomeScreen() {
           <EventsTeaser onPress={() => navigation.navigate("Events")} />
           <Access icon="flag" label="Quêtes et événements" hint="Ce qui se joue cette semaine" onPress={() => navigation.navigate("Events")} testID="qg-events" />
           <Access last={!navB1} icon="group" label="Ma communauté" hint="Amis, défis, clubs" onPress={() => navigation.navigate("Community")} testID="qg-community" />
-          {/* B2 navigation A (screens.nav_b1): the directory of every function, searchable with the player's own words. */}
+          {/* B2 navigation A (screens.nav_b1): the functions pinned on this phone (three at most, R-8 / D-2), then the directory of every
+              function, searchable with the player's own words — the same doors as the website's QG. */}
+          {navB1 ? pins.entries.map((e) => <Access key={e.id} icon="pin" label={e.label} hint={e.hint} onPress={() => openEntry(navigation, e)} testID={`qg-pin-${e.id}`} />) : null}
           {navB1 ? <Access last icon="search" label="Toutes les fonctions" hint="Tout TITAN, cherchable avec tes mots" onPress={() => navigation.navigate("Fonctions")} testID="qg-fonctions" /> : null}
         </View>
 
