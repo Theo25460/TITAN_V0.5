@@ -59,11 +59,12 @@
     const label = a.eyebrow || (a.tone === "err" || a.tone === "am" ? tone.eyebrow : "");
     return `<section class="asc-hero qg-hero ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
       ${label ? `<p class="asc-eyebrow qg-hero-label">${esc(label)}</p>` : ""}
-      <h2 id="qg-hero-title" class="qg-hero-title">${esc(a.title)}</h2>
+      <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${esc(a.title)}</h2>
       ${a.value ? `<p class="qg-hero-figure asc-num" aria-label="${esc(a.value)}">${esc(a.value)}</p>` : ""}
       <p class="asc-lead">${esc(a.text)}</p>
       <div class="asc-actions qg-hero-actions">
         <a id="qg-hero-cta" class="asc-btn asc-btn-primary" href="${esc(a.cta.href)}">${esc(a.cta.label)} ${icon("arrow")}</a>
+        ${a.secondary?.action === "discard-draft" ? `<button type="button" class="asc-btn asc-btn-ghost qg-hero-second" data-action="discard-draft">${esc(a.secondary.label)}</button>` : ""}
         ${a.why ? `<details class="qg-why"><summary>Pourquoi ce repère ?</summary><p>${esc(a.why)}</p></details>` : ""}
       </div>
     </section>`;
@@ -448,7 +449,7 @@
     const ctx = {
       logs: D().logs(), goals: goalsCache, now, cadenceTarget: settings.target, pauses: settings.pauses,
       adventure: online || guest ? window.TitanAdventure?.snapshot : null,
-      pending: D().pending(), plan: D().planToday?.(now), draftSport: D().sessionDraft()?.sport,
+      pending: D().pending(), plan: D().planToday?.(now), draft: D().sessionDraft(), outing: D().outing?.() || null,
       online, guest, historyAvailable: online || guest || list.length > 0,
     };
     const action = P().nextAction(ctx);
@@ -467,7 +468,7 @@
       ${list.length ? "" : `<p class="asc-lead" id="qg-lead">Ton journal de sport : chaque séance fait monter ton niveau et avancer ton aventure.</p>`}
       <div class="qg-status">
         ${list.length ? pulseHtml(cad, recapNow) : ""}
-        ${ascentHtml(D().progression())}
+        ${window.TitanStepsCard?.glance?.() || ""}
       </div>
       <div class="qg-cols">
         <div class="qg-col qg-col-main">
@@ -481,6 +482,7 @@
           ${shortcutsHtml(list)}
         </div>
         <div class="qg-col qg-col-side">
+          ${ascentHtml(D().progression())}
           <section class="asc-section asc-appear" aria-labelledby="qg-paths"><div class="asc-section-head"><h2 id="qg-paths">En cours</h2></div>
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>
@@ -546,6 +548,11 @@
 
   document.addEventListener("click", async (e) => {
     if (e.target.closest('[data-action="cadence"]')) cadenceSheet();
+    // « Écarter ce brouillon » says what it removes and asks once; the session form of this account only, never a GPS outing.
+    if (e.target.closest('[data-action="discard-draft"]')) {
+      const draft = D().sessionDraft();
+      if (draft) window.titanShell.confirm({ title: "Écarter ce brouillon ?", message: `Les mesures saisies pour ${window.TitanSports.label(draft.sport).toLowerCase()} seront effacées de cet appareil. Rien n’a encore été envoyé à ton journal.`, confirmLabel: "Écarter", danger: true, action: () => { D().discardSessionDraft(); queue(); document.getElementById("qg-hero-title")?.focus?.(); } });
+    }
     if (e.target.closest('[data-action="dismiss-month"]')) {
       try { localStorage.setItem(monthKey(new Date()), "1"); } catch { /* the prompt may come back on reload */ }
       queue();

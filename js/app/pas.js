@@ -165,7 +165,24 @@
     if (s.empty) return "";
     return s.today ? `${n(s.today.steps)} pas aujourd’hui` : "Pas encore de donnée aujourd’hui";
   }
-  window.TitanStepsCard = { html, brief, monthHtml, refresh, goal };
+  /** B2 (SIM-04, P0-1 of B1): today's steps in the first view of the QG, with their source and freshness, or the honest reason why
+      there is no number. One line, never a card; the full card stays in « Autour de ta pratique ». A day without data is never zero. */
+  function glance() {
+    sync();
+    const row = (value, sub, href, label) => `<a class="qg-glance asc-appear" data-steps-glance href="${href}" aria-label="${esc(label)}">${icon("gauge")}<span class="qg-glance-main"><span class="qg-glance-value">${value}</span><span class="qg-glance-sub">${sub}</span></span>${icon("chevron")}</a>`;
+    if (guest()) return row("Pas du jour", "Comptés par l’application Android, avec ton accord, une fois connecté.", "/profile#sources", "Pas du jour : comptés par l’application Android une fois connecté. Voir les sources.");
+    if (missing || !S()) return "";
+    if (!days) return row("Pas du jour", navigator.onLine ? "Lecture en cours…" : "Hors ligne : aucune valeur connue sur cet appareil.", "/profile#sources", "Pas du jour : en attente. Voir les sources.");
+    const s = S().summarize(days, { today: dayKey(), goal: goal() });
+    if (s.empty) return row("Pas du jour", "Aucun pas reçu. Relie Santé Connect ou le compteur TITAN dans l’application Android.", "/profile#sources", "Pas du jour : aucun pas reçu. Voir les sources.");
+    const stamp = when(s.lastUpdate || "");
+    const late = failure || !navigator.onLine ? " · dernière valeur connue" : "";
+    if (!s.today) return row("Pas du jour", `Pas encore de donnée aujourd’hui${stamp ? ` · dernière réception ${esc(stamp)}` : ""}${late}`, "/profile#sources", `Pas du jour : pas encore de donnée${stamp ? `, dernière réception ${stamp}` : ""}.`);
+    const source = S().sourceName(s.today.sources?.[0]);
+    const pct = s.goalPercent !== null ? ` · ${s.goalPercent} % de l’objectif` : "";
+    return row(`<strong class="asc-num">${n(s.today.steps)}</strong> pas aujourd’hui`, `${esc(source)}${stamp ? ` · ${esc(stamp)}` : ""}${pct}${late}`, "#qg-more-pas", `${n(s.today.steps)} pas aujourd’hui, source ${source}${stamp ? `, mis à jour ${stamp}` : ""}${pct}. Voir le détail des pas.`);
+  }
+  window.TitanStepsCard = { html, brief, glance, monthHtml, refresh, goal };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(() => refresh(), 0));
   else setTimeout(() => refresh(), 0);
 })();
