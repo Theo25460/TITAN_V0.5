@@ -56,9 +56,11 @@ vide ; exports de relecture `docs/i18n/review-en.csv`, `docs/i18n/review-de.csv`
 
 ### Texte métier Web non localisé (reste en français en EN/DE)
 
+L'action principale du QG et ses repères (`Progress.nextAction` / `insights`) sont reconstruits en EN/DE depuis leur
+identifiant (`src/lib/actionText.ts`, test `i18nQgAction`) ; un repère non reconstructible est masqué en EN/DE.
 Phrases fabriquées par les modules du site (`src/core/web/*`, interdits de modification) quand aucun identifiant ne permet de
 les reconstruire : récits des arcs de campagne des mondes 2–4 et de la piste « feux-côte » (280 textes ; le monde 1 est
-entièrement traduit), `Progress.nextAction` / `insights`, détails de `progression.js`, `discipline-analysis.js`,
+entièrement traduit), détails de `progression.js`, `discipline-analysis.js`,
 `training-block.js`, `block-scenario.js`, missions et événements `live-*`, erreurs `Gpx.analyse`, `Training.measureIssues`,
 libellés de records `Progress.newRecords`, `Ledger.changeText`, textes serveur (raisons de file, noms/avertissements
 d'itinéraire, objets de l'Atelier). Les champs de sport hors sports populaires (≈ 185 champs) s'affichent en français. Carte de
