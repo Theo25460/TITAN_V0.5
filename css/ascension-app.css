@@ -6934,3 +6934,15 @@ body.gps-on #sortie {
 .co-gr-variant .auth-check { margin: 0; }
 @media (max-width: 520px) { .co-gr-variant > li { grid-template-columns: 1fr 1fr; } .co-gr-variant > li .auth-check { grid-column: 1 / -1; } }
 .co-gr-open > .asc-between { flex-wrap: wrap; gap: var(--s2); }
+
+/* B2 — « Toutes les fonctions » (/fonctions): one ruled row per function, its pin button beside it (44 px). */
+.fn-main { max-width: 880px; }
+.fn-search { display: grid; gap: var(--s2); margin-bottom: var(--s5); }
+.fn-search #fn-count:empty { display: none; }
+.fn-list { list-style: none; margin: 0; padding: 0; }
+.fn-row { display: flex; align-items: center; gap: var(--s2); border-bottom: 1px solid var(--line-2); }
+.fn-row .fn-link { flex: 1; min-width: 0; border-bottom: 0; }
+.fn-row .fn-pin { flex: none; min-width: 44px; min-height: 44px; }
+.fn-row .fn-pin[aria-pressed="true"] { color: var(--accent, currentColor); }
+.fn-row .fn-pin[aria-disabled="true"] { opacity: .45; }
+.fn-empty { padding: var(--s5) 0; }

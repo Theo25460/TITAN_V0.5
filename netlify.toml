@@ -206,6 +206,18 @@ from = "/objectifs"
 to = "/objectifs.html"
 status = 200
 
+# B2: « Toutes les fonctions », the directory of what TITAN does (searchable, synonyms).
+[[redirects]]
+from = "/fonctions.html"
+to = "/fonctions"
+status = 301
+force = true
+
+[[redirects]]
+from = "/fonctions"
+to = "/fonctions.html"
+status = 200
+
 [[redirects]]
 from = "/carriere.html"
 to = "/carriere"
@@ -1127,6 +1139,16 @@ X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
 for = "/objectifs"
+[headers.values]
+X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+for = "/fonctions"
+[headers.values]
+X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+for = "/fonctions.html"
 [headers.values]
 X-Robots-Tag = "noindex, nofollow"
 
