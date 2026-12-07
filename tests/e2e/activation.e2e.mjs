@@ -66,7 +66,8 @@ for(const width of [360,1280]){
    await page.goto(BASE+'/aujourdhui');
    await page.getByRole('link',{name:/Commencer l’aventure/}).waitFor();
    assert.equal(await page.locator('.qg-hero .asc-btn-primary').getAttribute('href'),'/training','first QG action is recording');
-   assert.equal(await page.locator('.qg-ascent a[href="/profile"]').isVisible(),true,'progression remains a secondary path');
+   // B2 D-1: the Profil link follows the action tile (.qg-ascent-foot) so the tile stays in the first view; same assertion.
+   assert.equal(await page.locator('.qg-ascent-foot a[href="/profile"]').isVisible(),true,'progression remains a secondary path');
    assert.match(await page.getByRole('link',{name:/Commencer l’aventure/}).textContent(),/avant ta prochaine séance/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
    assert.deepEqual(errors,[]);
