@@ -64,6 +64,26 @@ describe("B2 SIM-03: the first screen is what the person came to do", () => {
     expect(mockReset).toHaveBeenLastCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "HistoryImport" }] });
   });
 
+  test("C2-01: « Démarrer une séance » writes onboardedAt before it opens Séance, with nothing else (no consent)", async () => {
+    open();
+    await act(async () => fireEvent.press(screen.getByTestId("onboarding-intent-start")));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(mockSave.mock.calls[0]![0]).toEqual({ prefs: { favoriteSports: [], weeklyGoalSessions: 3, onboardedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) } });
+    expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockSave.mock.invocationCallOrder[0]!).toBeLessThan(mockReset.mock.invocationCallOrder[0]!);
+  });
+
+  test("C2-01: the root asks for the first run only while game_state.user.onboardedAt is missing — the field the website writes", () => {
+    // RootNavigator: needsOnboarding = !prefsOf(profile.data).onboardedAt. A first start on the website (mode « start ») that writes
+    // onboardedAt is therefore not asked again on Android.
+    const { prefsOf } = jest.requireActual("../src/data/hooks");
+    expect(prefsOf({ game_state: { user: { onboardedAt: "2026-12-01T08:00:00.000Z" } } }).onboardedAt).toBe("2026-12-01T08:00:00.000Z");
+    expect(prefsOf({ game_state: { user: { onboardingComplete: true } } }).onboardedAt).toBe("legacy");
+    expect(prefsOf({ game_state: { user: {} } }).onboardedAt).toBeNull();
+    const source = require("fs").readFileSync(require("path").join(__dirname, "../src/navigation/RootNavigator.tsx"), "utf8"); // eslint-disable-line @typescript-eslint/no-require-imports
+    expect(source).toMatch(/needsOnboarding = profile\.data \? !prefsOf\(profile\.data\)\.onboardedAt : false;/);
+  });
+
   test("two quick touches never start two destinations", async () => {
     let release!: () => void;
     mockSave.mockReturnValueOnce(new Promise<void>((resolve) => { release = resolve; }));
