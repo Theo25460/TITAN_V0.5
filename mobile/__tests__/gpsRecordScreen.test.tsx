@@ -77,6 +77,8 @@ beforeEach(async () => {
 test("explains why the position is needed before asking, and keeps the manual path", async () => {
   show();
   expect(await screen.findByText(/Pourquoi TITAN te demande ta position/)).toBeTruthy();
+  // B2 (B1 § 6.1, P1-4): the reason is folded before the start and opens in one tap.
+  fireEvent.press(screen.getByTestId("gps-why"));
   expect(screen.getByText(/reste sur ce téléphone pendant l’enregistrement/)).toBeTruthy();
   fireEvent.press(screen.getByText("Saisir la séance à la main"));
   expect(nav.replace).toHaveBeenCalledWith("SessionForm", { sport: "running" });

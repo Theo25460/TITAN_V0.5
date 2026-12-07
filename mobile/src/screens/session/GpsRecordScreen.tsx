@@ -5,11 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ask } from "../../components/Dialog";
+import { Icon } from "../../components/Icon";
 import { GpsCells, GpsFigure, GpsFollowBanner, GpsGoalBanner, GpsSignalChip, GpsStateText, GpsStepBanner, gpsStateLine } from "../../components/GpsDashboard";
 import { GpsLiveMap } from "../../components/GpsLiveMap";
 import { EMPTY_PLAN_FORM, GpsBackSheet, GpsGoalSheet, GpsMoreSheet, GpsPlaceSheet, GpsPlanSheet, GpsSettingsSheet, type GpsSheetName, type PlanForm } from "../../components/GpsSheets";
 import { GpsBreakdown, GpsSummary } from "../../components/GpsSummary";
 import { ListRow } from "../../components/ListRow";
+import { OfflineBanner } from "../../components/OfflineBanner";
+import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
@@ -43,6 +46,9 @@ const NOTICE_COPY = {
   confirmLabel: "Continuer",
 } as const;
 
+export const GPS_START_MIN = 64;
+export const GPS_CONTROL_MIN = 72;
+
 const goalLabel = (g: GpsGoal) => (g.kind === "distance" ? `${String(g.km).replace(".", ",")} km` : g.kind === "time" ? GpsSession.span(g.minutes * 60) : `Être rentré pour ${GpsSession.hhmm(g.at)}`);
 type Followed = { id: string; route: NavRoute | null };
 
@@ -71,6 +77,8 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
   const [setup, setSetup] = useState<{ goal: GpsGoal | null; plan: { steps: GpsStep[]; alerts: boolean } | null; noFollow: boolean }>({ goal: null, plan: null, noFollow: false });
   const [planForm, setPlanForm] = useState<PlanForm>(EMPTY_PLAN_FORM);
   const [followed, setFollowed] = useState<Followed | null>(null);
+  // B2 (B1 § 6.1, P1-4): the reason for the position is folded before the start, open in one tap.
+  const [why, setWhy] = useState(false);
   const mounted = useRef(false);
   const inFlight = useRef(false);
 
@@ -352,13 +360,20 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
   /* ---- Before the start ---- */
   if (!rec)
     return (
-      <Screen footer={<Button label="Démarrer" icon="play" loading={busy} onPress={start} testID="gps-start" />}>
+      <Screen footer={<Button label="Démarrer" icon="play" loading={busy} onPress={start} style={styles.start} testID="gps-start" />}>
         <T variant="eyebrow" tone="accent">Enregistrement GPS</T>
         <T variant="h1">{Sports.label(sport)}</T>
         <Card>
-          <T variant="bodyStrong">Pourquoi TITAN te demande ta position</T>
-          <T tone="muted">Pour mesurer ta distance, ton allure ou ta vitesse et dessiner ta trace. Elle n’est utilisée que pendant une séance que tu démarres, avec une notification visible (Android te demandera de l’autoriser au démarrage). Elle reste sur ce téléphone pendant l’enregistrement, puis rejoint ta bibliothèque privée quand tu enregistres la séance.</T>
-          <T tone="muted">L’enregistrement continue écran verrouillé tant qu’il est en cours. Tu peux le mettre en pause ou le terminer à tout moment.</T>
+          <Tap onPress={() => setWhy(!why)} accessibilityRole="button" accessibilityState={{ expanded: why }} accessibilityLabel="Pourquoi TITAN te demande ta position" style={styles.why} testID="gps-why">
+            <T variant="bodyStrong" style={{ flex: 1 }}>Pourquoi TITAN te demande ta position</T>
+            <Icon name={why ? "close" : "chevronDown"} size={18} color={colors.tx3} />
+          </Tap>
+          {why ? (
+            <View style={{ gap: space.s2 }} testID="gps-why-text">
+              <T tone="muted">Pour mesurer ta distance, ton allure ou ta vitesse et dessiner ta trace. Elle n’est utilisée que pendant une séance que tu démarres, avec une notification visible (Android te demandera de l’autoriser au démarrage). Elle reste sur ce téléphone pendant l’enregistrement, puis rejoint ta bibliothèque privée quand tu enregistres la séance.</T>
+              <T tone="muted">L’enregistrement continue écran verrouillé tant qu’il est en cours. Tu peux le mettre en pause ou le terminer à tout moment.</T>
+            </View>
+          ) : null}
         </Card>
         {permissionNotice}
         <View style={styles.group}>
@@ -442,7 +457,12 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
         <View style={styles.head}>
           <View style={styles.headRow}>
             <T variant="eyebrow" tone="accent" style={{ flex: 1 }}>{live ? "Enregistrement en cours" : "En pause"} · {Sports.label(rec.sport)}</T>
-            {live && prefs.view === "dash" ? <GpsSignalChip signal={signal} /> : null}
+          </View>
+          {/* B2 (B1 § 6.1, P1-5): one state slot of fixed height. Its chips never wrap, so a lost signal, a pause or the network
+              going away never pushes the figures. The signal sits on the map in the map and mixed views. */}
+          <View style={styles.slot} testID="gps-status-slot">
+            {live ? (prefs.view === "dash" ? <GpsSignalChip signal={signal} /> : null) : <GpsStateText line={stateLine} />}
+            <OfflineBanner compact />
           </View>
           {permissionNotice}
           {noNotice ? (
@@ -497,9 +517,9 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
         )}
 
         <View style={[styles.foot, { paddingBottom: insets.bottom + space.s3 }]}>
-          <Button label={live ? "Pause" : "Reprendre"} kind="secondary" icon={live ? "pause" : "play"} loading={busy} onPress={toggle} style={{ flex: 1 }} testID="gps-toggle" />
-          <Button label="Terminer" icon="check" disabled={busy} onPress={finish} style={{ flex: 1 }} testID="gps-finish" />
-          <Button label="Plus" kind="secondary" icon="more" accessibilityHint="Retour au départ, point personnel, objectif, séance structurée, réglages" onPress={() => setSheet("more")} style={{ minWidth: TOUCH + 28 }} testID="gps-more" />
+          <Button label={live ? "Pause" : "Reprendre"} kind="secondary" icon={live ? "pause" : "play"} loading={busy} onPress={toggle} style={[styles.control, { flex: 1 }]} testID="gps-toggle" />
+          <Button label="Terminer" icon="check" disabled={busy} onPress={finish} style={[styles.control, { flex: 1 }]} testID="gps-finish" />
+          <Button label="Plus" kind="secondary" icon="more" accessibilityHint="Retour au départ, point personnel, objectif, séance structurée, réglages" onPress={() => setSheet("more")} style={[styles.control, { minWidth: TOUCH + 28 }]} testID="gps-more" />
         </View>
         <GpsMoreSheet visible={sheet === "more"} onClose={() => setSheet(null)} onPick={setSheet} backOn={!!rec.back} />
         <GpsBackSheet visible={sheet === "back"} onClose={() => setSheet(null)} rec={rec} analysis={a} onToggle={toggleBack} busy={busy} />
@@ -519,4 +539,9 @@ const styles = StyleSheet.create({
   strip: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", columnGap: space.s3 },
   foot: { flexDirection: "row", gap: space.s2, paddingHorizontal: space.s4, paddingTop: space.s3, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg },
   group: { backgroundColor: colors.bg2, borderRadius: 12, overflow: "hidden" },
+  // B1 § 6.1: « Démarrer » 64 dp; the controls of a running outing 72 dp, reachable with one hand, gloves included.
+  start: { minHeight: GPS_START_MIN },
+  control: { minHeight: GPS_CONTROL_MIN },
+  slot: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", gap: space.s2, minHeight: 32, overflow: "hidden" },
+  why: { flexDirection: "row", alignItems: "center", gap: space.s2, minHeight: TOUCH },
 });
