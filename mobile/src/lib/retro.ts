@@ -1,7 +1,8 @@
 /* AUD-26 / AUD-37: « TITAN Rétro » — a year or a month in story cards, computed on the phone from the journal (CareerRules,
    Questions). Nothing is sent, nothing is invented: a card without data is simply left out. Each Rétro compares itself with the
    period before: that comparison only exists where the history lives, which is what makes TITAN hard to replace. */
-import { CareerRules, Format, Progress, Questions, Sports, type Cadence } from "../core";
+import { CareerRules, EffortRules, Format, Progress, Questions, Sports, type Cadence } from "../core";
+import { rankName } from "./adventureAccess";
 import type { TrainingLog } from "../core/types";
 import type { ShareCardData } from "../components/ShareCard";
 import { formatDate, getLocale, t } from "../i18n";
@@ -115,7 +116,7 @@ export function buildRetro(logs: TrainingLog[], { year, month = null, cadence, r
   if (cadence || rank) {
     cards.push({
       eyebrow: t("progress.retro.regularity"),
-      title: rank ? t("progress.retro.rank", { name: rank.name, level: rank.level }) : t("progress.retro.weeksHeld"),
+      title: rank ? t("progress.retro.rank", { name: rankName(EffortRules.rank(rank.level).level, rank.name), level: rank.level }) : t("progress.retro.weeksHeld"),
       value: cadence ? t("progress.retro.weeksShort", { weeks: cadence.lifetimeHeld }) : t("progress.retro.levelShort", { level: rank!.level }),
       caption: cadence ? t("progress.retro.regularityCaption") : null,
       icon: "ascent",

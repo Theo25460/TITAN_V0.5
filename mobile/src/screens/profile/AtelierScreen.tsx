@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
@@ -33,7 +33,8 @@ function statusOf(item: api.AtelierItem, equipped: boolean) {
   if (item.owned) return t("adventure.atelier.owned");
   if (item.unlock === "credits") return t("adventure.atelier.price", { price: Format.number(item.price) });
   if (item.unlock === "rank") return t("adventure.atelier.rankReward", { level: item.min_level });
-  if (item.unlock === "plus") return t("adventure.atelier.plusSoon");
+  // iOS (C2): TITAN+ is not offered there (no purchase on iOS, decision A1), so it is never announced.
+  if (item.unlock === "plus") return Platform.OS === "ios" ? t("adventure.atelier.locked") : t("adventure.atelier.plusSoon");
   return t("adventure.atelier.locked");
 }
 

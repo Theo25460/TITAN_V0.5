@@ -1,4 +1,5 @@
 import { AdBanner } from "../../components/AdBanner";
+import { localWorld } from "../../lib/adventureAccess";
 import { DisciplinesCard, PeriodsCard } from "../../components/ProgressionCards";
 import { DisciplineAnalysisCard } from "../../components/DisciplineAnalysisCard";
 import { dayName, deviceZone, todayKey } from "../../lib/weekPlan";
@@ -100,7 +101,7 @@ function RecapCard({ recap, title, current = false, chapter, km, paused = false,
       {paused ? <T variant="bodyStrong">{t("progress.recap.paused")}</T> : null}
       <T variant="small">{chapter.sessions ? `${sessions} · ${t("progress.recap.activeDays", { count: chapter.activeDays })}.` : local ? t("progress.recap.noneLocal") : t("progress.recap.noneConfirmed")}</T>
       {comparison ? <T variant="small">{t(comparison.partial ? "progress.recap.comparisonPartial" : "progress.recap.comparison", { sport: Sports.label(comparison.sport), minutes: Format.duration(comparison.minutes), previous: Format.duration(comparison.previousMinutes) })}</T> : null}
-      {story && world ? <T variant="small" tone="accent">{t("progress.recap.chapter", { chapter: story.chapter, world: world.name })}</T> : null}
+      {story && world ? <T variant="small" tone="accent">{t("progress.recap.chapter", { chapter: story.chapter, world: localWorld(world).name })}</T> : null}
       {!recap.empty ? (
         <>
           <StatRow flat>
