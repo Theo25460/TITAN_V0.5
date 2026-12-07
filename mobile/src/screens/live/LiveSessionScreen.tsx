@@ -20,7 +20,8 @@ import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Sports } from "../../core";
+import { GpsEngine, GpsSession, Sports } from "../../core";
+import { GpsSignalChip } from "../../components/GpsDashboard";
 import { LiveEngine, LivePrepare, LiveVoies, LiveWorld, type Immersion, type Intent, type LiveConfig, type LiveCue, type LiveInput, type LiveOut, type LiveState, type LiveView, type PublicMission } from "../../core/live";
 import { freshDraft, type SessionDraft } from "../../core/session";
 import { useOwner } from "../../data/auth";
@@ -423,8 +424,8 @@ export function LiveSessionScreen({ navigation, route }: Props) {
   return (
     <Screen footer={
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <Button kind="secondary" icon={state.status === "active" ? "pause" : "play"} label={state.status === "active" ? "Pause" : "Reprendre"} disabled={isChanging} onPress={() => void changeSession("toggle")} style={{ flex: 1 }} testID="live-pause" />
-        <Button kind="primary" icon="stop" label="Terminer" disabled={isChanging} onPress={() => void changeSession("finish")} style={{ flex: 1 }} testID="live-finish" />
+        <Button kind="secondary" icon={state.status === "active" ? "pause" : "play"} label={state.status === "active" ? "Pause" : "Reprendre"} disabled={isChanging} onPress={() => void changeSession("toggle")} style={{ flex: 1, minHeight: LIVE_CONTROL_MIN }} testID="live-pause" />
+        <Button kind="primary" icon="stop" label="Terminer" disabled={isChanging} onPress={() => void changeSession("finish")} style={{ flex: 1, minHeight: LIVE_CONTROL_MIN }} testID="live-finish" />
       </View>
     }>
       <Segmented options={[{ value: "sport", label: "Vue sportive" }, { value: "aventure", label: "Vue aventure" }]} value={view} onChange={(next) => {
@@ -446,6 +447,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
         <T variant="display" accessibilityLabel={`Temps actif ${clock(v.activeS)}`}>{clock(v.activeS)}</T>
         {v.goal ? <View style={{ alignSelf: "stretch", gap: 4 }}><ProgressBar value={v.goal.ratio} accessibilityLabel="Progression de l’objectif" /><T variant="caption" tone="muted" center>Cap : {Math.round(v.goal.ratio * 100)} %</T></View> : null}
       </View>
+      {rec && rec.status !== "ended" ? <LiveGpsTime rec={rec} now={now} /> : null}
       <View style={view === "aventure" ? { display: "none" } : undefined}
         importantForAccessibility={view === "aventure" ? "no-hide-descendants" : "auto"}>
         <Panel view={v} config={config} send={send} known={suggested} referenceFor={(name) => LiveEngine.referenceFor(state, name)} />
@@ -506,6 +508,45 @@ export function LiveSessionScreen({ navigation, route }: Props) {
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** B1 § 6.1: the controls of a session in progress, 72 dp. */
+export const LIVE_CONTROL_MIN = 72;
+
+/** B2 (P1-5, R-6): for a GPS sport, where the time went and how precise the position is, read from the GPS recorder (the same
+    engine as the outing screen). The LIVE engine itself only knows its active time: a session without GPS shows no breakdown. */
+function LiveGpsTime({ rec, now: liveNow }: { rec: Recording; now: number }) {
+  // The session clock stops ticking in pause; the pause itself keeps growing here, as on the outing screen.
+  const [pausedNow, setPausedNow] = useState(Date.now());
+  const paused = rec.status === "paused";
+  useEffect(() => {
+    if (!paused) return;
+    setPausedNow(Date.now());
+    const id = setInterval(() => setPausedNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [paused]);
+  const now = paused ? Math.max(pausedNow, liveNow) : liveNow;
+  const a = recorder.analysis(rec, now);
+  const rows: [string, string, string][] = [
+    ["moving", "En mouvement", GpsSession.chrono(a.movingS)],
+    ["stopped", "À l’arrêt", GpsSession.chrono(a.stoppedS)],
+    ["paused", "En pause", GpsSession.chrono(a.pausedS + a.interruptedS)],
+  ];
+  return (
+    <View style={block} testID="live-gps-time">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
+        <T variant="caption" tone="muted" style={{ flex: 1 }}>Suivi GPS</T>
+        {rec.status === "recording" ? <GpsSignalChip signal={GpsEngine.signal(rec.live, now)} /> : null}
+      </View>
+      <View style={{ flexDirection: "row", gap: space.s3 }}>
+        {rows.map(([key, label, value]) => (
+          <View key={key} style={{ flex: 1, minWidth: 0 }} accessible accessibilityRole="text" accessibilityLabel={`${label} : ${value}`} testID={`live-gps-${key}`}>
+            <T variant="caption" tone="muted" numberOfLines={1}>{label}</T>
+            <T variant="num" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 22 }}>{value}</T>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 const block = { padding: space.s3, borderRadius: radius.r2, backgroundColor: colors.bg2, gap: space.s2 } as const;
 const strong = { fontFamily: fonts.textSemi } as const;
 
