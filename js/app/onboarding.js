@@ -1,5 +1,9 @@
 /* TITAN 300 — onboarding in under two minutes: your sports, your rhythm, your privacy, your first session.
-   Nothing here grants XP or credits; it only stores preferences on the athlete's own state. */
+   Nothing here grants XP or credits; it only stores preferences on the athlete's own state.
+   B2 (SIM-03): a first visit opens on what the person came to do (« J'ai fini une séance » → sport → the form, start a session,
+   import). Sports, rhythm and privacy are the same four steps as before, one touch away (« Régler d'abord… », and `?again`).
+   Once a first session exists, the page offers an optional heading instead (main sport, cadence 1–7, a dated goal) with « Plus
+   tard »; `?cap` asks for it explicitly. Nothing is removed: every step stays reachable. */
 (function () {
   "use strict";
   const esc = (s) => window.titanEsc(s);
@@ -23,6 +27,12 @@
   let draftSaveFailed = false;
   const DRAFT_PREFIX = "titan_onboarding_draft_v1:";
   const DRAFT_AGE = 48 * 3600000;
+  // « Plus tard » on the optional heading: remembered on this device for this account only; nothing is sent.
+  const LATER_PREFIX = "titan_onboarding_cap_later_v1:";
+  // "start" (what do you want to do now), "flow" (the four steps), "cap" (optional heading after a first session).
+  let mode = null;
+  let capSport = null;
+  let linkNotice = null;
 
   function current(context = view) {
     return !!context && context === view && context.owner === window.state?.user?.id
@@ -53,7 +63,8 @@
     }
   }
   function saveDraft() {
-    if (!current()) return;
+    // Only the four steps keep a draft: the first screen and the optional heading are answered in one go.
+    if (!current() || mode !== "flow") return;
     try {
       localStorage.setItem(DRAFT_PREFIX + view.owner, JSON.stringify({ version: 1, ownerId: view.owner,
         basis: view.basis, updatedAt: Date.now(), step, sports: picked, target, shortPath }));
@@ -66,6 +77,74 @@
   }
 
   const guest = () => String(window.state?.user?.id || "").startsWith("guest_");
+  const flag = (key) => window.titanFlags?.enabled?.(key, false) === true;
+  /** The sessions of the account that count as a first useful action (archived ones do not). Newest first, as the journal keeps them. */
+  const sessions = () => (Array.isArray(window.state?.history) ? window.state.history : []).filter((l) => l && !l.archived && window.SPORTS_CONFIG?.[l.sport]);
+  function saidLater(owner) {
+    try { return Boolean(localStorage.getItem(LATER_PREFIX + owner)); } catch { return false; }
+  }
+  function sayLater(owner) {
+    try { localStorage.setItem(LATER_PREFIX + owner, String(Date.now())); } catch { /* the heading may be offered again: harmless */ }
+  }
+
+  /** What a confirmation link put in the address when it could not be used (expired, already used, refused); the address is cleaned. */
+  function readLinkError() {
+    const q = new URLSearchParams(location.search);
+    const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const raw = [q.get("error"), q.get("error_code"), q.get("error_description"), h.get("error"), h.get("error_code"), h.get("error_description")].filter(Boolean).join(" ");
+    if (!raw) return null;
+    try {
+      ["error", "error_code", "error_description"].forEach((k) => q.delete(k));
+      const rest = q.toString();
+      history.replaceState(null, "", `${location.pathname}${rest ? `?${rest}` : ""}`);
+    } catch {}
+    return /expired|invalid|otp/i.test(raw)
+      ? "Ce lien de confirmation a expiré ou a déjà servi. Si ton compte n’est pas encore activé, connecte-toi avec ton e-mail : TITAN te proposera de renvoyer le lien."
+      : "Ce lien n’a pas pu être utilisé. Connecte-toi avec ton e-mail, ou crée ton compte à nouveau.";
+  }
+
+  /** B2 SIM-03 — the first screen: what the person came to do, at once. A finished session is one sport away from its form. */
+  function startView() {
+    const results = query ? SP().search(query, { limit: 8 }) : [];
+    const popular = SP().POPULAR.filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 8);
+    const chip = (id) => `<a class="seance-chip" href="/training?sport=${encodeURIComponent(id)}" data-intent="done">${icon(SP().iconOf(id))}${esc(SP().label(id))}</a>`;
+    const live = flag("screens.live"), hub = flag("screens.activityhub");
+    const row = (href, intent, ic, title, sub) => `<li><a class="asc-row ob-intent-row" href="${href}" data-intent="${intent}"><span class="asc-row-icon">${icon(ic)}</span><span class="asc-row-main"><span class="asc-row-title">${title}</span><span class="asc-row-sub">${sub}</span></span>${icon("chevron")}</a></li>`;
+    return `<h1>Par quoi commences-tu&#8239;?</h1>
+      <p class="asc-lead">Ta séance d’abord. Tes sports, ton rythme et le reste se règlent ensuite, quand tu veux.</p>
+      <section class="ob-intent" aria-labelledby="ob-done">
+        <h2 class="asc-h3" id="ob-done">J’ai fini une séance</h2>
+        <p class="asc-small asc-muted" id="ob-done-hint">Choisis le sport : le formulaire s’ouvre, prêt à remplir.</p>
+        <div class="seance-search"><label class="sr-only" for="ob-q">Rechercher un sport</label><span class="seance-search-icon">${icon("search")}</span><input id="ob-q" class="asc-input" type="search" autocomplete="off" aria-describedby="ob-done-hint" placeholder="Padel, natation, escalade…" value="${esc(query)}"></div>
+        ${query ? (results.length ? `<div class="seance-chips ob-results">${results.map((r) => chip(r.id)).join("")}</div>` : '<p class="asc-small asc-muted" role="status">Aucun sport ne correspond. Essaie un autre mot, ou parcours les 260 sports.</p>') : ""}
+        <div class="seance-chips">${popular.map(chip).join("")}</div>
+        <a class="asc-btn asc-btn-ghost asc-btn-sm ob-all" href="/training" data-intent="done">Parcourir les 260 sports</a>
+      </section>
+      <ul class="asc-list ob-intents">
+        ${row(live ? "/seance-live" : "/training", "start", "play", "Démarrer une séance", live ? "TITAN LIVE : chrono et expédition, tu vérifies à la fin." : "Choisis ton sport, puis lance le chrono du formulaire.")}
+        ${row(hub ? "/training?mode=import" : "/journal", "import", "upload", "Importer des séances", hub ? "Un fichier GPX ou une séance de ta montre." : "Ton historique (export TITAN, CSV, Strava) : en bas du journal.")}
+      </ul>
+      ${guest() ? '<p class="asc-small asc-muted ob-guest">Mode découverte : tes séances restent sur cet appareil et pourront rejoindre un compte plus tard. <a href="/login">J’ai déjà un compte</a></p>' : ""}
+      <button type="button" class="asc-btn asc-btn-ghost asc-btn-block" data-customize>Régler d’abord mes sports, mon rythme et ma confidentialité</button>`;
+  }
+
+  /** B1 § 6.1 — after a first session only: an optional heading (main sport, cadence 1–7, a dated goal), with « Plus tard ». */
+  function capView() {
+    const own = sessions().map((l) => l.sport);
+    const choices = [...new Set([...(capSport ? [capSport] : []), ...own, ...picked, ...SP().POPULAR])].filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 8);
+    return `<h1>Un cap pour la suite&#8239;?</h1>
+      <p class="asc-lead">Facultatif. ${own.length ? "Ta séance est enregistrée ; un" : "Un"} cap aide seulement à voir où tu vas. Tu pourras le changer dans ton profil.</p>
+      <h2 class="asc-h3" id="ob-cap-sport">Ton sport principal</h2>
+      <div class="seance-chips" role="group" aria-labelledby="ob-cap-sport">${choices.map((id) => `<button type="button" class="seance-chip" data-cap-sport="${esc(id)}" aria-pressed="${id === capSport}">${icon(SP().iconOf(id))}${esc(SP().label(id))}</button>`).join("")}</div>
+      <h2 class="asc-h3" id="ob-cap-target">Jours actifs par semaine</h2>
+      <div class="ob-target" role="radiogroup" aria-labelledby="ob-cap-target">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" role="radio" data-target="${n}" aria-checked="${target === n}" tabindex="${target === n ? 0 : -1}">${n}</button>`).join("")}</div>
+      <p class="asc-small asc-muted">Une semaine calme ne t’enlève rien.</p>
+      <div class="asc-stack-sm ob-go">
+        <a class="asc-btn asc-btn-primary asc-btn-block" data-finish href="/aujourdhui">Garder ce cap</a>
+        <a class="asc-btn asc-btn-secondary asc-btn-block" data-finish href="/objectifs">Garder ce cap et fixer un objectif daté</a>
+        <a class="asc-btn asc-btn-ghost asc-btn-block" data-later href="/aujourdhui">Plus tard</a>
+      </div>`;
+  }
 
   function progress() {
     return `<div class="ob-steps" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${step + 1}" aria-label="Étape ${step + 1} sur ${STEPS.length}">${STEPS.map((_, i) => `<span${i <= step ? ' data-on="true"' : ""}></span>`).join("")}</div>`;
@@ -129,9 +208,16 @@
   function render() {
     if (!root) return;
     const focusedTarget = root.contains(document.activeElement) ? document.activeElement.closest('[role="radio"][data-target]')?.dataset.target : null;
+    const notice = linkNotice ? `<p class="asc-note ob-link-notice" role="alert">${icon("info")}<span>${esc(linkNotice)} <a href="/login">Se connecter</a></span></p>` : "";
+    if (mode !== "flow") {
+      root.innerHTML = `${notice}<div class="ob-body ob-${mode}">${mode === "cap" ? capView() : startView()}</div>`;
+      root.querySelector("h1")?.setAttribute("tabindex", "-1");
+      if (focusedTarget && document.activeElement === document.body) root.querySelector(`[data-target="${focusedTarget}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     const body = [sportsStep, rhythmStep, privacyStep, goStep][step]();
     const hasShortcut = step === 0 && picked.length > 0;
-    root.innerHTML = `${progress()}${draftSaveFailed ? '<p class="asc-note" role="status">Tes choix restent sur cette page. Leur reprise sur cet appareil est indisponible.</p>' : ''}<div class="ob-body">${body}</div>
+    root.innerHTML = `${notice}${progress()}${draftSaveFailed ? '<p class="asc-note" role="status">Tes choix restent sur cette page. Leur reprise sur cet appareil est indisponible.</p>' : ''}<div class="ob-body">${body}</div>
       <div class="ob-nav">
         ${step > 0 ? `<button type="button" class="asc-btn asc-btn-ghost" data-back>${icon("chevronLeft")} Retour</button>` : '<span></span>'}
         ${step < LAST_STEP ? `<button type="button" class="asc-btn ${hasShortcut ? "asc-btn-secondary" : "asc-btn-primary"}" data-next>${step === 0 ? (hasShortcut ? "Régler mon rythme" : "Passer") : "Continuer"}</button>` : '<span></span>'}
@@ -167,11 +253,12 @@
   function finish() {
     const u = window.state?.user;
     if (!u) return;
-    u.favoriteSports = picked.slice(0, 5);
+    // The optional heading puts its sport first among the favourites it keeps; it never touches the statistics consent.
+    u.favoriteSports = mode === "cap" && capSport ? [capSport, ...picked.filter((s) => s !== capSport)].slice(0, 5) : picked.slice(0, 5);
     u.weeklyGoalSessions = target;
     u.onboardedAt = new Date().toISOString();
     u.onboardingComplete = true; // kept by every server version
-    consentSaveFailed = window.TitanAnalytics?.setConsent(analytics) !== true;
+    consentSaveFailed = mode === "cap" ? false : window.TitanAnalytics?.setConsent(analytics) !== true;
     const saved = window.saveState?.({ forceCloud: true });
     window.TitanAnalytics?.track("onboarding_completed", { count: picked.length });
     return saved;
@@ -259,9 +346,18 @@
     if (window.titanAccountTransition?.active) {
       root.innerHTML = '<p class="asc-note" role="status">Changement de compte en cours…</p>'; return;
     }
+    const params = new URLSearchParams(location.search);
+    SP().ensure(); // the catalogue tells a real session from a damaged one below
+    // An expired or refused confirmation link lands here: say what happened and what to do, once, then clean the address.
+    linkNotice = readLinkError() || linkNotice;
     // Already set up (e.g. "Commencer" clicked again from the public site): straight to the QG.
-    if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !new URLSearchParams(location.search).has("again")) {
+    if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !params.has("again") && !params.has("cap")) {
       forgetDraft({owner:window.state.user.id}); return location.replace("/aujourdhui");
+    }
+    // A first session already made and « Plus tard » already said on this device: the heading is not offered again by itself.
+    if (!params.has("again") && !params.has("cap") && !linkNotice && sessions().length && saidLater(window.state.user.id)
+        && !readDraft({ owner: window.state.user.id, basis: String(window.state.user.onboardedAt || "") })) {
+      return location.replace("/aujourdhui");
     }
     root.dataset.ready = "1";
     document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = window.titanMark?.() || ""));
@@ -276,6 +372,11 @@
     target = Math.min(7, Math.max(1, parseInt(u.weeklyGoalSessions, 10) || 3));
     if (draft) { picked = draft.sports; target = draft.target; }
     analytics = window.TitanAnalytics?.consent() === "granted";
+    // A draft or `?again` resumes the four steps (so does an account change while this page is already in them: the new
+    // account starts them afresh); `?cap`, or a first session already made, offers the optional heading; anything else opens
+    // on what the person came to do.
+    mode = params.has("cap") ? "cap" : draft || params.has("again") || mode === "flow" ? "flow" : sessions().length ? "cap" : "start";
+    capSport = sessions()[0]?.sport || picked[0] || null;
     render();
     if (root.dataset.bound) return;
     root.dataset.bound = '1';
@@ -298,6 +399,11 @@
     root.addEventListener("click", (e) => {
       if (!acceptEvent(e)) return;
       if (operation) { e.preventDefault(); return; }
+      if (e.target.closest("[data-later]")) {
+        // « Plus tard »: nothing about the athlete is saved, only the wish not to be asked again by itself on this device.
+        sayLater(view.owner);
+        return;
+      }
       const fin = e.target.closest("[data-finish]");
       if (fin) {
         e.preventDefault();
@@ -306,6 +412,15 @@
       }
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
+      if (b.hasAttribute("data-customize")) {
+        mode = "flow";
+        query = "";
+        return move(0);
+      }
+      if (b.dataset.capSport) {
+        capSport = b.dataset.capSport;
+        return render();
+      }
       if (b.dataset.pick) {
         const id = b.dataset.pick;
         limitHit = false;
@@ -332,6 +447,8 @@
       }
     });
   }
+  // The doors of the first screen follow the server's flags (TITAN LIVE, import) once they arrive.
+  window.addEventListener("titan:flags-updated", () => { if (root && mode === "start" && !operation && current() && !root.contains(document.activeElement)) render(); });
   window.addEventListener("titan:history-updated", () => setTimeout(start, 0));
   window.addEventListener("titan:account-changing", start);
   window.addEventListener("titan:account-changed", start);

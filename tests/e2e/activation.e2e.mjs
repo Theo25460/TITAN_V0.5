@@ -51,6 +51,8 @@ for(const width of [360,1280]){
   const {context,page,errors}=await fixture(width);
   try{
    await page.goto(BASE+'/onboarding');
+   // B2 SIM-03: the four steps are behind « Régler d'abord… » on the first screen (which opens on the session itself).
+   await page.locator('[data-customize]').click();
    for(let i=0;i<3;i++)await page.locator('[data-next]').click();
    assert.doesNotMatch(await page.locator('#onboarding h1').textContent(),/débloque.*balise/);
    assert.match(await page.locator('#onboarding').textContent(),/avant ta prochaine séance/);

@@ -170,3 +170,19 @@
 @media (min-width: 960px) {
   .auth-side::before { opacity: 0.85; background: linear-gradient(180deg, rgba(10, 15, 20, 0.25) 0%, rgba(10, 15, 20, 0.55) 55%, var(--bg-1) 96%), url(/assets/renaissance/valley.webp) center / cover no-repeat; }
 }
+
+/* ---------- B2 SIM-03 : the first screen of onboarding opens on what the person came to do ---------- */
+.ob-start, .ob-cap { grid-template-columns: minmax(0, 1fr); }
+.ob-start [data-customize] { white-space: normal; line-height: 1.35; text-align: center; padding-block: var(--s3); }
+.ob-intent { display: grid; gap: var(--s3); padding-top: var(--s3); border-top: 2px solid var(--tx); }
+.ob-intent h2 { margin: 0; }
+.ob-intent .ob-all { justify-self: start; min-height: 44px; }
+.ob-intents { margin: 0; }
+.ob-intent-row { min-height: 64px; color: var(--tx); text-decoration: none; }
+/* The line under a door is read, not cut: it wraps on a narrow phone. */
+.ob-intent-row .asc-row-sub { white-space: normal; }
+.ob-intent-row > .t-icon { color: var(--tx-3); flex: none; }
+.ob-guest a, .ob-link-notice a { color: var(--space); font-weight: 700; }
+.ob-cap .seance-chip[aria-pressed="true"] { background: var(--space); color: var(--space-ink); }
+.ob-cap .seance-chip[aria-pressed="true"] .t-icon { color: var(--space-ink); }
+.ob-cap h2 { margin: 0; }

@@ -14,12 +14,29 @@
     $("pw").type = $("pw2").type = show ? "text" : "password";
     reveal.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
   });
+  // B2 SIM-03: an expired or used link says what happened and gives the way out at once: a new link from the sign-in page.
+  const renew = document.createElement("a");
+  renew.className = "asc-btn asc-btn-secondary";
+  renew.id = "pw-renew";
+  renew.href = "/login?forgot=1";
+  renew.hidden = true;
+  renew.textContent = "Demander un nouveau lien";
+  $("pw-msg").after(renew);
   const say = (text, type = "err") => {
     const m = $("pw-msg");
     m.hidden = !text;
     m.textContent = text || "";
     m.dataset.kind = type;
+    renew.hidden = !/nouveau lien/.test(text || "");
   };
+  // What the recovery service put in the address when the link could not be used; the address is cleaned.
+  (() => {
+    const h = new URLSearchParams(location.hash.replace(/^#/, "")), q = new URLSearchParams(location.search);
+    const raw = [h.get("error"), h.get("error_code"), h.get("error_description"), q.get("error"), q.get("error_code"), q.get("error_description")].filter(Boolean).join(" ");
+    if (!raw) return;
+    try { history.replaceState(null, "", location.pathname); } catch {}
+    say(/expired|otp|invalid/i.test(raw) ? "Ce lien a expiré ou a déjà servi. Demande un nouveau lien depuis « Mot de passe oublié »." : "Ce lien n’a pas pu être utilisé. Demande un nouveau lien depuis « Mot de passe oublié ».");
+  })();
   function clearLocalError() {
     if (!localError) return;
     const field = localError.field;

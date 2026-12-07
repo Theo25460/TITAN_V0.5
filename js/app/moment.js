@@ -12,6 +12,14 @@
   const idOf = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
   const current = (log) => (window.state?.history || []).find((l) => idOf(l) === idOf(log)) || log;
   const isGuest = () => String(window.state?.user?.id || "").startsWith("guest_");
+  /** B2 SIM-03 (B1 § 6.1): after a first session of an athlete who skipped the first-launch steps, an optional heading is offered
+      once, as a quiet link (never a step to clear). « Plus tard » on that page is remembered per account on this device. */
+  function capOffered() {
+    const u = window.state?.user;
+    if (!u?.id || u.onboardedAt || u.onboardingComplete) return false;
+    try { if (localStorage.getItem(`titan_onboarding_cap_later_v1:${u.id}`)) return false; } catch {}
+    return true;
+  }
 
   function metrics(log) {
     const d = log.details || {};
@@ -273,6 +281,7 @@
       ${adventureHtml(log)}
       <h3 class="moment-label">Et ensuite ?</h3>
       <p class="moment-next">${esc(nextStep(log, rw))}</p>
+      ${capOffered() ? `<a class="asc-row moment-cap" href="/onboarding?cap=1" data-moment-cap><span class="asc-row-icon">${icon("target")}</span><span class="asc-row-main"><span class="asc-row-title">Te fixer un cap</span><span class="asc-row-sub">Facultatif : sport principal, jours par semaine, objectif daté.</span></span>${icon("chevron")}</a>` : ""}
       <div class="moment-actions">
         ${window.TitanStory && log.syncStatus !== "error" ? `<button type="button" class="asc-btn asc-btn-secondary moment-story" data-moment="story">${icon("share")} Partager</button>` : ""}
         ${window.TitanShare?.available() && !E().isHistorical(log.date) ? `<button type="button" class="asc-btn asc-btn-ghost moment-share" data-moment="share">${icon("send")} Partager avec mes amis</button>` : ""}
