@@ -17,8 +17,11 @@ import { useOwner } from "../../data/auth";
 import { useDraftSport } from "../../data/drafts";
 import { useQueue } from "../../data/queue";
 import { useLiveFlag, useSavedLive } from "../../data/live";
+import { NAV_B1_FLAG, useServerFlag } from "../../data/flags";
 import { Segmented } from "../../components/Segmented";
 import { gpsShortcutSport } from "../../lib/gpsTrack";
+import { useGpsRecording } from "../../lib/useGpsRecording";
+import { SportSheet, type SheetIntent } from "./SportSheet";
 import { colors, space, TOUCH } from "../../theme/tokens";
 
 /** One of the other ways to record: a full-width row with what it does in one line. */
@@ -49,6 +52,14 @@ export function RecordScreen() {
   const liveEnabled = useLiveFlag();
   const liveSaved = useSavedLive();
   const [mode, setMode] = useState<"log" | "live">("log");
+  // B2 (B1 § 10.6, FF-15): an outing kept on this phone (running, paused, or stopped and not saved) is said first, in the QG's words.
+  const gps = useGpsRecording();
+  const outing = gps?.rec && Sports.conf(gps.rec.sport) ? { sport: gps.rec.sport, status: gps.rec.status, startedAt: gps.rec.startedAt, live: gps.rec.status === "recording" } : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const outingAction = useMemo(() => (outing ? Progress.nextAction({ outing }) : null), [outing?.sport, outing?.status, outing?.startedAt]);
+  // Navigation A (screens.nav_b1, closed by default): a sport opens its sheet of three intentions. Closed: the form, as before.
+  const navB1 = useServerFlag(NAV_B1_FLAG);
+  const [sheetSport, setSheetSport] = useState<string | null>(null);
   const recent = useMemo(() => {
     const seen = new Map<string, string>();
     for (const l of active) if (!seen.has(l.sport) && Sports.conf(l.sport)) seen.set(l.sport, l.date);
@@ -59,7 +70,13 @@ export function RecordScreen() {
   const open = (sport: string) => {
     setChoosing(false);
     if (liveEnabled && mode === "live") navigation.navigate("LiveSession", { sport });
+    else if (navB1) setSheetSport(sport);
     else navigation.navigate("SessionForm", { sport });
+  };
+  const follow = (intent: SheetIntent) => {
+    if (intent.screen === "GpsRecord") navigation.navigate("GpsRecord", intent.params);
+    else if (intent.screen === "LiveSession") navigation.navigate("LiveSession", intent.params);
+    else navigation.navigate("SessionForm", intent.params);
   };
   const favorites = prefs.favoriteSports.filter((s) => Sports.conf(s));
   const popular = Sports.POPULAR.filter((s) => !favorites.includes(s) && !recent.some(([r]) => r === s));
@@ -79,6 +96,21 @@ export function RecordScreen() {
           </View>
         </SpaceField>
         <View style={styles.body}>
+        {outing && outingAction ? (
+          <Card tone="accent" testID="record-outing" style={{ gap: space.s2 }}>
+            <T variant="eyebrow" tone="accent">{outingAction.eyebrow}</T>
+            <T variant="h3">{outingAction.title}</T>
+            <T variant="small" tone="muted">{outingAction.text}</T>
+            <Button label={outingAction.cta.label} icon="route" onPress={() => navigation.navigate("GpsRecord", { sport: outing.sport })} testID="record-outing-open" />
+          </Card>
+        ) : null}
+        {liveEnabled && liveSaved ? (
+          <Card tone="accent" testID="record-live-saved" style={{ gap: space.s2 }}>
+            <T variant="eyebrow" tone="accent">LIVE — Séance en direct</T>
+            <T variant="small" tone="muted">{Sports.label(liveSaved.sport)} · {liveSaved.status === "ended" ? "terminée, à valider" : liveSaved.status === "paused" ? "en pause" : "ouverte"} · gardée sur ce téléphone</T>
+            <Button label={liveSaved.status === "ended" ? "Valider la séance terminée" : "Reprendre la séance live"} icon="play" onPress={() => navigation.navigate("LiveSession", { sport: liveSaved.sport })} accessibilityHint={`${Sports.label(liveSaved.sport)} · gardée sur ce téléphone`} testID="live-resume" />
+          </Card>
+        ) : null}
         {/* What is still on this phone is said first, in one line, with its way out. */}
         {waiting.length ? (
           <Card tone="flat" onPress={() => navigation.navigate("Pending")} testID="record-pending" style={styles.pending}
@@ -94,10 +126,7 @@ export function RecordScreen() {
         {liveEnabled ? (
           <Segmented options={[{ value: "log", label: "Saisir après" }, { value: "live", label: "Vivre en direct" }]} value={mode} onChange={setMode} accessibilityLabel="Mode de séance" />
         ) : null}
-        {liveEnabled && liveSaved ? (
-          <Button label={liveSaved.status === "ended" ? "Valider la séance terminée" : "Reprendre la séance live"} icon="play" onPress={() => navigation.navigate("LiveSession", { sport: liveSaved.sport })} accessibilityHint={`${Sports.label(liveSaved.sport)} · gardée sur ce téléphone`} testID="live-resume" />
-        ) : null}
-        {liveEnabled && mode === "live" ? <T variant="small" tone="muted">Choisis ton sport : TITAN prépare ta Voie, tes missions et ton accompagnement.</T> : null}
+        {liveEnabled && mode === "live" ? <T variant="small" tone="muted">LIVE — Séance en direct. Choisis ton sport : TITAN prépare ta Voie, tes missions et ton accompagnement.</T> : null}
         {!choosing ? <Section title="Accès rapide"><SportGrid ids={shortcuts} onPick={open} /></Section> : null}
         {!choosing && mode === "log" && repeats.length ? (
           <Section title="Refaire">
@@ -148,7 +177,8 @@ export function RecordScreen() {
           <Section title="Autres façons d’enregistrer">
             <Card tone="plain">
               <Way icon="route" title="Suivre ma sortie en GPS" text={`${Sports.label(gpsSport)} · distance, allure et dénivelé, écran verrouillé`} onPress={() => navigation.navigate("GpsRecord", { sport: gpsSport })} testID="gps-shortcut" />
-              <Way line icon="upload" title="Importer un fichier GPX" text={`Ouvre la séance de ${Sports.label(gpsSport).toLowerCase()} : le bouton d’import est sous les mesures.`} onPress={() => navigation.navigate("SessionForm", { sport: gpsSport })} testID="record-gpx" />
+              <Way line icon="upload" title="Importer un fichier GPX" text={`Choisis le fichier : il remplit une séance de ${Sports.label(gpsSport).toLowerCase()}, à vérifier avant d’enregistrer.`} onPress={() => navigation.navigate("SessionForm", { sport: gpsSport, importGpx: true })} testID="record-gpx" />
+              <Way line icon="pin" title="Mes parcours et points" text="Suivre un parcours, en créer un, tes points privés." onPress={() => navigation.navigate("Routes")} testID="record-routes" />
               <Way line icon="cloud" title="Depuis une montre ou un capteur" text="Garmin, Santé Connect : voir ce qui est connecté et ce qui arrive dans ton journal." onPress={() => navigation.navigate("Sources")} testID="record-sources" />
             </Card>
           </Section>
@@ -158,6 +188,7 @@ export function RecordScreen() {
         </T>
         </View>
       </Screen>
+      <SportSheet sport={sheetSport} onClose={() => setSheetSport(null)} onPick={follow} liveEnabled={liveEnabled} outing={outing} liveOpen={!!liveSaved && liveSaved.status !== "ended"} />
     </View>
   );
 }

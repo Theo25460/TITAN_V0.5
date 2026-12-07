@@ -11,6 +11,8 @@ jest.mock("../src/data/hooks", () => ({ useLogs: () => ({ active: mockLogs }), u
 jest.mock("../src/data/drafts", () => ({ useDraftSport: () => null }));
 // The session tab also reads the account's pending sends (V1.3.1): the account is the fixtures' owner.
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
+// B2: the session tab reads screens.nav_b1 (sheet of a sport); closed here, as in production.
+jest.mock("../src/data/flags", () => ({ NAV_B1_FLAG: "screens.nav_b1", useServerFlag: () => false }));
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 740 }, insets: { top: 24, bottom: 16, left: 0, right: 0 } };
 

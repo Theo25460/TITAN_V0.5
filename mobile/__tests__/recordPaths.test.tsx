@@ -10,6 +10,8 @@ jest.mock("../src/data/drafts", () => ({ useDraftSport: () => null }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "owner-a", items: mockItems }) }));
 jest.mock("../src/data/hooks", () => ({ usePrefs: () => ({ favoriteSports: ["running"] }), useLogs: () => ({ active: [] }) }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
+// B2: the session tab reads screens.nav_b1 (sheet of a sport); closed here, as in production.
+jest.mock("../src/data/flags", () => ({ NAV_B1_FLAG: "screens.nav_b1", useServerFlag: () => false }));
 
 import { RecordScreen } from "../src/screens/session/RecordScreen";
 
@@ -23,10 +25,10 @@ test("manual entry stays first, and GPS, GPX and watch each have a labelled entr
   expect(mockNavigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running" });
   fireEvent.press(screen.getByTestId("gps-shortcut"));
   expect(mockNavigate).toHaveBeenLastCalledWith("GpsRecord", { sport: "running" });
-  // The GPX import lives in the form of a distance sport: the entry says so and opens that form.
-  expect(screen.getByTestId("record-gpx").props.accessibilityLabel).toMatch(/Importer un fichier GPX.*bouton d’import/);
+  // B2 (R-5, CODE-10): the GPX import opens the form of a distance sport with the file chooser already open, and says so.
+  expect(screen.getByTestId("record-gpx").props.accessibilityLabel).toMatch(/Importer un fichier GPX.*Choisis le fichier.*course à pied.*à vérifier avant d’enregistrer/);
   fireEvent.press(screen.getByTestId("record-gpx"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running" });
+  expect(mockNavigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running", importGpx: true });
   fireEvent.press(screen.getByTestId("record-sources"));
   expect(mockNavigate).toHaveBeenLastCalledWith("Sources");
   // Nothing waits: no pending line.
