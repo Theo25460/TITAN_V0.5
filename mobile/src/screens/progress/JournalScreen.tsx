@@ -20,7 +20,7 @@ import { colors, space } from "../../theme/tokens";
 export function JournalScreen({ navigation, route }: NativeStackScreenProps<RootParams, "Journal">) {
   const q = useLogs();
   const [sport, setSport] = useState<string | null>(route.params?.sport ?? null);
-  const [showArchived, setShowArchived] = useState(false);
+  const [showArchived, setShowArchived] = useState(route.params?.archived === true);
   const source = showArchived ? q.archived : q.logs;
   const weekStart = route.params?.weekStart;
   // The same counted sessions as the weekly recap (V1.6.3 matrix, shared with the website).

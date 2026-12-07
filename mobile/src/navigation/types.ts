@@ -9,7 +9,7 @@ export type TabParams = {
   Adventure: undefined;
   Profile: undefined;
   /** B2 navigation A (screens.nav_b1): the Journal and the Communauté as tabs. */
-  JournalTab: { sport?: string; weekStart?: number } | undefined;
+  JournalTab: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
   CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
 };
 
@@ -44,7 +44,7 @@ export type RootParams = {
   /** « Partager » (before V2): the preview of a story card; the request holds only values the opening screen already shows. */
   ShareStory: StoryRequest;
   SessionEdit: { id: string };
-  Journal: { sport?: string; weekStart?: number } | undefined;
+  Journal: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
   Records: undefined;
   Career: undefined;
   Goals: undefined;

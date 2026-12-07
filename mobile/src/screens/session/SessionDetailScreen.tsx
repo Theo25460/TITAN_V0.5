@@ -8,7 +8,7 @@ import { Screen } from "../../components/Screen";
 import { Section, Stat, StatRow } from "../../components/Section";
 import { sessionHeadline } from "../../components/SessionRow";
 import { Icon } from "../../components/Icon";
-import { EmptyState } from "../../components/States";
+import { EmptyState, ErrorState, LoadingCards } from "../../components/States";
 import { ChangesCard } from "../../components/ChangesCard";
 import { ComparisonCard } from "../../components/ComparisonCard";
 import { MatchCard } from "../../components/MatchCard";
@@ -31,12 +31,34 @@ import { colors, space } from "../../theme/tokens";
 
 export function SessionDetailScreen(props: NativeStackScreenProps<RootParams, "SessionDetail">) {
   const { navigation, route } = props;
-  const { logs, archived } = useLogs();
+  const q = useLogs();
+  const { logs, archived } = q;
   const log = [...logs, ...archived].find((l) => l.id === route.params.id || l.client_event_id === route.params.id);
+  /* B2 (SIM-10, SIM-16): a link to a session this phone does not hold yet is not « introuvable » while the journal is still
+     loading, says what failed when it cannot load, and otherwise leads to the journal and to its archives. */
+  if (!log && q.data === undefined && q.isError)
+    return (
+      <Screen>
+        <ErrorState error={q.error} title="Séance indisponible pour l’instant" onRetry={() => void q.refetch()} />
+      </Screen>
+    );
+  if (!log && q.data === undefined)
+    return (
+      <Screen>
+        <LoadingCards count={2} label="Chargement de la séance" />
+      </Screen>
+    );
   if (!log)
     return (
       <Screen>
-        <EmptyState icon="journal" title="Séance introuvable" text="Elle a peut-être été archivée sur un autre appareil." action="Ouvrir le journal" onAction={() => navigation.replace("Journal")} />
+        <EmptyState
+          icon="journal"
+          title="Séance introuvable"
+          text="Elle a peut-être été archivée ou supprimée, ou n’est pas encore arrivée sur ce téléphone. Une séance archivée reste dans les archives du journal."
+          action="Ouvrir le journal"
+          onAction={() => navigation.replace("Journal")}
+        />
+        <Button label="Voir les archives" icon="archive" kind="ghost" onPress={() => navigation.replace("Journal", { archived: true })} testID="detail-missing-archives" />
       </Screen>
     );
   return <SessionSheet {...props} log={log} logs={logs} />;
@@ -67,7 +89,7 @@ function SessionSheet({ navigation, log, logs }: NativeStackScreenProps<RootPara
       toast({
         kind: "ok",
         title: toArchive ? "Séance archivée" : "Séance restaurée",
-        message: toArchive ? "Elle quitte ton journal et tes statistiques. L’XP déjà gagnée reste acquise." : undefined,
+        message: toArchive ? "Elle quitte ton journal et tes statistiques et reste dans les archives, restaurable à tout moment. L’XP déjà gagnée reste acquise." : "Elle revient dans ton journal, tes statistiques et tes records.",
         action: toArchive
           ? {
               label: "Annuler",
@@ -215,7 +237,7 @@ function SessionSheet({ navigation, log, logs }: NativeStackScreenProps<RootPara
         {!log.archived_at && log.syncStatus !== "error" ? <Button label="Partager" icon="share" kind="secondary" onPress={() => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) })} testID="detail-share" /> : null}
         <Button label="Refaire cette séance" icon="copy" kind="secondary" onPress={() => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: log.id })} />
         {confirmed ? <Button label="Corriger" icon="edit" kind="secondary" disabled={!online} onPress={() => navigation.navigate("SessionEdit", { id: log.id })} /> : null}
-        {confirmed ? <Button label={log.archived_at ? "Restaurer" : "Archiver"} icon={log.archived_at ? "restore" : "archive"} kind={log.archived_at ? "secondary" : "danger"} disabled={!online} loading={update.isPending} onPress={archive} /> : null}
+        {confirmed ? <Button label={log.archived_at ? "Restaurer dans le journal" : "Archiver"} icon={log.archived_at ? "restore" : "archive"} kind={log.archived_at ? "secondary" : "danger"} disabled={!online} loading={update.isPending} onPress={archive} /> : null}
         {!online && confirmed ? (
           <T variant="caption" tone="faint" center>
             Corriger ou archiver une séance déjà synchronisée demande une connexion.
