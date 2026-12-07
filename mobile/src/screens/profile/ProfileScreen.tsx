@@ -267,7 +267,8 @@ export function ProfileScreen() {
         <PassportGroup title="Mon sport" subtitle="Journal, favoris, objectifs et records">
           <ProfileRow icon="journal" title="Mon journal" subtitle={logs.data !== undefined ? `${Format.plural(dna.sessions, "séance enregistrée", "séances enregistrées")}` : undefined} onPress={() => navigation.navigate("Journal")} testID="profile-journal" />
           <ProfileRow icon="run" title="Mes sports favoris" subtitle={prefs.favoriteSports.length ? prefs.favoriteSports.map(sport => Sports.label(sport)).join(", ") : "Choisir mes disciplines"} onPress={() => navigation.navigate("Sports")} />
-          <ProfileRow icon="target" title="Mes objectifs" onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "goals" } })} />
+          {/* B2 FF-04: the Progress tab ignored `tab`, so « Mes objectifs » landed on the week: open the Goals screen itself. */}
+          <ProfileRow icon="target" title="Mes objectifs" onPress={() => navigation.navigate("Goals")} />
           <ProfileRow icon="trophy" title="Mes records" onPress={() => navigation.navigate("Records")} />
           <ProfileRow icon="group" title="Ma communauté" onPress={() => navigation.navigate("Community")} />
           <ProfileRow icon="send" title="Lettres à moi-même" onPress={() => navigation.navigate("Capsules")} />

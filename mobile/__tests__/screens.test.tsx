@@ -353,6 +353,12 @@ describe("with account data", () => {
     show(<S.World {...props({ id: "forge" })} />);
     expect(screen.getByText("Disponibilité à confirmer")).toBeTruthy();
   });
+  test("Profil : « Mes objectifs » ouvre les objectifs, pas la semaine (B2 FF-04)", () => {
+    show(<S.Profile />);
+    fireEvent.press(screen.getByLabelText("Mon sport"));
+    fireEvent.press(screen.getByText("Mes objectifs"));
+    expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
+  });
   test("Profil, Atelier, carte publique", () => {
     show(<S.Profile />);
     expect(screen.getByText(/TN-ABCD/)).toBeTruthy();
