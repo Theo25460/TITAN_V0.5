@@ -34,7 +34,8 @@ const { ToastProvider } = require("../src/components/Toast");
 const { LiveEngine, LiveVoies } = require("../src/core/live");
 const { sanitizeLiveJournal } = require("../src/core/liveJournal");
 const { buildSession, freshDraft, sanitizeDetails } = require("../src/core/session");
-const { LiveSessionScreen } = require("../src/screens/live/LiveSessionScreen");
+const { LiveSessionScreen, LiveSessionGate } = require("../src/screens/live/LiveSessionScreen");
+const { refreshLiveFlag } = require("../src/data/live");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -46,6 +47,19 @@ const show = (sport: string) => render(
 );
 
 beforeEach(() => { mockStore.clear(); mockDraft.mockClear(); nav.replace.mockClear(); });
+
+test("B2 (C-01): the public titan://seance-live link starts nothing while screens.live is unread, and leaves for Séance when closed", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })}>
+      <SafeAreaProvider initialMetrics={metrics}><ToastProvider><LiveSessionGate navigation={nav} route={{ params: { sport: "running" } }} /></ToastProvider></SafeAreaProvider>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByTestId("live-gate")).toBeTruthy();
+  expect(nav.replace).not.toHaveBeenCalled();
+  await act(async () => { await refreshLiveFlag("owner-a"); }); // offline here: read as closed for this account
+  await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("Tabs", { screen: "Record" }));
+  expect(screen.queryByText(/Vivre en direct|Démarrer/)).toBeNull();
+});
 
 test("the Android copies of the live modules are the website's, byte for byte", () => {
   for (const f of ["live-voies.js", "live-engine.js", "live-world.js", "live-prepare.js"])

@@ -61,13 +61,19 @@ export function saveDraft(owner: string, draft: SessionDraft, { release = false,
   });
 }
 
-/** The athlete explicitly gives up the stored draft (a pinned GPS recording included). */
-export function discardDraft(owner: string) {
+/** The athlete explicitly gives up the stored draft (a pinned GPS recording included). `resetTimer` (B2, QG « Écarter ») also
+    stops and zeroes the stopwatch, as the website's QG does: the confirmation says what was entered is erased. A form that
+    abandons another form's pinned recording keeps its own stopwatch. */
+export function discardDraft(owner: string, { resetTimer = false }: { resetTimer?: boolean } = {}) {
+  const zero: Stopwatch = { elapsed: 0, started: null };
   if (current.owner === owner) {
-    current = { ...current, stored: null };
+    current = { ...current, stored: null, ...(resetTimer ? { timer: zero } : {}) };
     emit();
   }
-  return serialize(owner, () => remove(ownerKey("draft", owner)));
+  return serialize(owner, async () => {
+    await remove(ownerKey("draft", owner));
+    if (resetTimer) await remove(ownerKey("draft-timer", owner));
+  });
 }
 
 /** Capture the stored draft before enqueue. After it succeeds, only remove that owner's matching copy. */

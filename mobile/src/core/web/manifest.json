@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "63cab4c50e31abdb9ad22585bd08c80e048eb879",
+  "sha": "3868f0ffeb2c98ff4e9d3bd6d5805039463199f8",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "0d089fdb88f819fae61b77f0e47ae7259efc2e9a70cf10d27602254d8425ccc5",
@@ -59,6 +59,6 @@
     "club-season.js": "569dfacd46bee72e8a9ecc3f29800bd74dde87e7fba41f5cb7d06b20e883f5dc",
     "club-match.js": "5fbb4feda108a977baeed7636d2c96139d55fd11307d8fa772f8538d08a37c0b",
     "share-story.js": "6648ca39006a11ca232771f249075d9cb632d03777edb5bdbd9f66d38460d254",
-    "directory.js": "eb9fabfe40e5ba92c5593c82f41e4bd7d82e9e5c01451637a65e6021e436278f"
+    "directory.js": "b9f4a1d3a5282d007dcedb83dc2c81f540259f46e00eb565afb015b236639f9d"
   }
 }

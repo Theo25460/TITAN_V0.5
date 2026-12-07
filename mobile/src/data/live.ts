@@ -149,6 +149,8 @@ export function LiveSync() {
 }
 
 export const useLiveFlag = () => useSyncExternalStore(subscribeFlag, () => flag.enabled);
+/** B2: whether the flag has been read for this account yet (online or not): a deep link must not decide on the initial « off ». */
+export const useLiveFlagKnown = (owner: string) => useSyncExternalStore(subscribeFlag, () => flag.owner === owner);
 /** The live session saved on this phone for the signed-in account, if any. */
 export const useSavedLive = () => useSyncExternalStore(subscribeFlag, () => (flag.owner && current.owner === flag.owner ? current.stored?.state ?? null : null));
 

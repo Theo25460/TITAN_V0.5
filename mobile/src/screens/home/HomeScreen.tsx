@@ -189,7 +189,7 @@ export function HomeScreen() {
                 ? "Sa distance et sa durée seront effacées de ce téléphone. La trace reste dans « Mes parcours »."
                 : "Ce qui a été saisi sera effacé de ce téléphone. Aucune séance de ton journal n’est touchée.", [
                 { text: "Garder", style: "cancel" },
-                { text: "Écarter", style: "destructive", onPress: () => void discardDraft(owner) },
+                { text: "Écarter", style: "destructive", onPress: () => void discardDraft(owner, { resetTimer: true }) },
               ])} accessibilityRole="button" accessibilityLabel={action.secondary.label} testID="qg-hero-discard" style={styles.second}>
                 <T variant="bodyStrong" color={action.tone === "err" ? colors.tx : spaces.qg.ink} style={{ textDecorationLine: "underline" }}>{action.secondary.label}</T>
               </Tap>

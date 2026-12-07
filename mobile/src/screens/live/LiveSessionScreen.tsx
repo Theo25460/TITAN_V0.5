@@ -26,7 +26,7 @@ import { freshDraft, type SessionDraft } from "../../core/session";
 import { useOwner } from "../../data/auth";
 import { saveDraft } from "../../data/drafts";
 import { useLogs } from "../../data/hooks";
-import { loadLive, saveLive, useLiveSession, useLiveWorld } from "../../data/live";
+import { loadLive, saveLive, useLiveFlag, useLiveFlagKnown, useLiveSession, useLiveWorld } from "../../data/live";
 import { routeLink, routeSave } from "../../data/api";
 import { ensureLocationPermission, getActiveOwner, recorder, setActiveOwner } from "../../lib/gpsNative";
 import { PERMISSION_COPY } from "../../lib/permissionCopy";
@@ -43,6 +43,20 @@ import { clock, PANELS } from "./LivePanels";
 type Props = NativeStackScreenProps<RootParams, "LiveSession">;
 const PERSIST_EVERY_MS = 10000;
 const uuid = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 0x3) | 0x8).toString(16); });
+
+/** B2 (critique C-01): titan://seance-live/<sport> is a public scheme, so the screen itself honours screens.live. Closed flag → the
+    Séance tab, as before the link existed; while the flag is unread, nothing is started. */
+export function LiveSessionGate(props: Props) {
+  const owner = useOwner();
+  const enabled = useLiveFlag();
+  const known = useLiveFlagKnown(owner);
+  const { navigation } = props;
+  useEffect(() => {
+    if (known && !enabled) navigation.replace("Tabs", { screen: "Record" });
+  }, [known, enabled, navigation]);
+  if (!enabled) return <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityLabel="Séance live en préparation" testID="live-gate" />;
+  return <LiveSessionScreen {...props} />;
+}
 
 export function LiveSessionScreen({ navigation, route }: Props) {
   const owner = useOwner();

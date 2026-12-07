@@ -54,7 +54,7 @@ import { SettingsScreen } from "../screens/settings/SettingsScreen";
 import { SportsScreen } from "../screens/settings/SportsScreen";
 import { TitanPlusScreen } from "../screens/settings/TitanPlusScreen";
 import { Tabs } from "./Tabs";
-import { LiveSessionScreen } from "../screens/live/LiveSessionScreen";
+import { LiveSessionGate } from "../screens/live/LiveSessionScreen";
 import { CampScreen } from "../screens/live/CampScreen";
 import { useReducedMotion } from "../lib/motion";
 import { TourScreen } from "../screens/auth/TourScreen";
@@ -114,7 +114,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="RoutePlanner" component={RoutePlannerScreen} options={{ title: "Créer un parcours" }} />
       <Stack.Screen name="Places" component={PlacesScreen} options={{ title: "Mes points" }} />
       <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: "Enregistrement GPS" }} />
-      <Stack.Screen name="LiveSession" component={LiveSessionScreen} options={{ title: "Séance live" }} />
+      <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: "Séance live" }} />
       <Stack.Screen name="Camp" component={CampScreen} options={{ title: "Camp de base" }} />
       <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: "Séance" }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
