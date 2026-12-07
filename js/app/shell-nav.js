@@ -262,7 +262,22 @@
   window.titanShellNav = { TERRITORIES, SECONDARY, TERRITORIES_B1, SECONDARY_B1, NAV_FLAG, b1, model, territory, AVATARS, mount, remember, forget, remembered, put, pendingCount, communityPending };
   window.addEventListener("titan:account-changing", forget);
   // The badge follows what the page learns: identical markup touches nothing (put), so a redraw without a change costs nothing.
-  ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, () => { if (last) mount(last[0], last[1]); }));
+  /* A redraw for the badge keeps the keyboard where it was, like every redraw of the shell (shell.js, retainNavigationFocus): if the
+     focused link or « Plus » of a region is replaced, the same destination of that region takes the focus back. */
+  function remount() {
+    if (!last) return;
+    const active = document.activeElement;
+    const region = active?.closest(".asc-rail, .asc-topbar, .asc-tabbar");
+    const regionClass = region ? ["asc-rail", "asc-topbar", "asc-tabbar"].find((c) => region.classList.contains(c)) : null;
+    const selector = active?.matches("a[href]") ? "a[href]" : active?.matches("[data-shell-more]") ? "[data-shell-more]" : null;
+    const href = active?.getAttribute("href");
+    const peers = () => [...(document.querySelector("." + regionClass)?.querySelectorAll(selector) || [])].filter((el) => el.getAttribute("href") === href);
+    const position = regionClass && selector ? peers().indexOf(active) : -1;
+    mount(last[0], last[1]);
+    if (position < 0 || active.isConnected || document.activeElement !== document.body || document.querySelector("dialog[open]")) return;
+    peers()[position]?.focus({ preventScroll: true });
+  }
+  ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
   // First frame: the remembered account (or the visitor). shell.js confirms it with the live one.
   mount(remembered(), null);
 })();
