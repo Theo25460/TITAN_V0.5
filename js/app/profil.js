@@ -806,6 +806,39 @@
     } catch (_) { return null; }
   }
 
+  /* B2 R-18: the profile is drawn again on every history, queue, adventure and account event (about ten times while it loads). The
+     redraw now changes only what differs from the page on screen: a node whose markup is identical stays the same node, so a link
+     being read, measured or focused is never swapped under the reader. A form control whose state differs from its markup (a switch
+     a failed save must put back) is still redrawn from the markup, as before. */
+  const CONTROL = "input, select, textarea";
+  function dirty(el) {
+    if (el.nodeType !== 1) return false;
+    const controls = el.matches(CONTROL) ? [el] : [...el.querySelectorAll(CONTROL)];
+    return controls.some((c) => c.tagName === "SELECT" ? [...c.options].some((o) => o.selected !== o.defaultSelected)
+      : c.type === "checkbox" || c.type === "radio" ? c.checked !== c.defaultChecked : c.value !== c.defaultValue);
+  }
+  function sameShell(a, b) {
+    if (a.nodeType !== 1 || b.nodeType !== 1 || a.tagName !== b.tagName || a.matches(CONTROL) || a.attributes.length !== b.attributes.length) return false;
+    for (const { name, value } of a.attributes) if (b.getAttribute(name) !== value) return false;
+    return true;
+  }
+  function patchChildren(current, next) {
+    const before = [...current.childNodes], after = [...next.childNodes];
+    if (before.length !== after.length) return current.replaceChildren(...after);
+    before.forEach((node, i) => {
+      const wanted = after[i];
+      if (node.isEqualNode(wanted) && !dirty(node)) return;
+      if (node.nodeType === 3 && wanted.nodeType === 3) { node.nodeValue = wanted.nodeValue; return; }
+      if (sameShell(node, wanted)) return patchChildren(node, wanted);
+      node.replaceWith(wanted);
+    });
+  }
+  function paint(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    patchChildren(root, template.content);
+  }
+
   function render() {
     if (!root) return;
     // Capture focus at render time so a late avatar response cannot reclaim it.
@@ -818,7 +851,7 @@
     const place = !attribute && root.contains(document.activeElement) && !document.activeElement.id ? focusPlace(document.activeElement) : null;
     // Short on purpose: identity, three figures, the programme, one line each for what was earned, then the groups. What Progrès
     // and Aventure already show is one tap away, not repeated; the career milestones live in « Mon identité ».
-    B().preserveFocus(() => { root.innerHTML = `${heroHtml()}
+    B().preserveFocus(() => paint(`${heroHtml()}
       <div class="pf-body">${passportStatsHtml()}
       ${sportsHtml()}
       ${earnedHtml()}
@@ -828,7 +861,7 @@
       ${profileGroup("account", "Connexions &amp; compte", "Sources, confidentialité et abonnement", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
       ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage et assistance", preferencesHtml(), opened)}
       </div>
-      ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`; });
+      ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`));
     window.TitanJourneyPanel?.mount(root.querySelector("[data-profile-career]"), "career");
     if (attribute && document.activeElement === document.body) {
       const next = [...root.querySelectorAll(`[role="radio"][${attribute}]`)].find(radio => radio.getAttribute(attribute) === value && radio.getAttribute("aria-disabled") !== "true");
