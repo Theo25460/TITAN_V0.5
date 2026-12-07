@@ -1,0 +1,224 @@
+{
+ "note": "Valeurs relatives : Chromium headless, conteneur partagé, sans bridage ; pas un téléphone. Comparer les labels entre eux.",
+ "tool": "tools/v2/b3-perf.mjs",
+ "avant_B2": {
+  "label": "avant_B2",
+  "commit": "16f38804b1958bb8ad7512563a183a2ff340a8d8",
+  "measuredAt": "2026-12-07T16:47:10.520Z",
+  "runs": 10,
+  "width": 390,
+  "sessions": 10000,
+  "queries": {
+   "course": {
+    "felt": {
+     "n": 10,
+     "median": 125,
+     "p95": 132,
+     "max": 132
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 6,
+     "max": 6
+    },
+    "feltMissing": 0
+   },
+   "vélo": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 126,
+     "max": 126
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "nat": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 128,
+     "max": 128
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "escalade": {
+    "felt": {
+     "n": 10,
+     "median": 140,
+     "p95": 148,
+     "max": 148
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "muscu": {
+    "felt": {
+     "n": 10,
+     "median": 125,
+     "p95": 126,
+     "max": 126
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "zzz-introuvable": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 125,
+     "max": 125
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   }
+  },
+  "errors": [],
+  "index": {
+   "buildMs": 9,
+   "size": 10000
+  },
+  "summary": {
+   "worstFeltP95": 148,
+   "worstFilterP95": 6,
+   "threshold": "recherche locale p95 ≤ 300 ms (cible U5)"
+  }
+ },
+ "apres_B3": {
+  "label": "apres_B3",
+  "commit": "e7b8f8c27b878cfc1941f2ffec8741f1a2f2c6e3",
+  "measuredAt": "2026-12-07T16:47:38.998Z",
+  "runs": 10,
+  "width": 390,
+  "sessions": 10000,
+  "queries": {
+   "course": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 131,
+     "max": 131
+    },
+    "filter": {
+     "n": 10,
+     "median": 1,
+     "p95": 4,
+     "max": 4
+    },
+    "feltMissing": 0
+   },
+   "vélo": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 126,
+     "max": 126
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "nat": {
+    "felt": {
+     "n": 10,
+     "median": 123,
+     "p95": 125,
+     "max": 125
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "escalade": {
+    "felt": {
+     "n": 10,
+     "median": 141,
+     "p95": 157,
+     "max": 157
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "muscu": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 125,
+     "max": 125
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 1,
+     "max": 1
+    },
+    "feltMissing": 0
+   },
+   "zzz-introuvable": {
+    "felt": {
+     "n": 10,
+     "median": 124,
+     "p95": 125,
+     "max": 125
+    },
+    "filter": {
+     "n": 10,
+     "median": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "feltMissing": 0
+   }
+  },
+  "errors": [],
+  "index": {
+   "buildMs": 7,
+   "size": 10000
+  },
+  "summary": {
+   "worstFeltP95": 157,
+   "worstFilterP95": 4,
+   "threshold": "recherche locale p95 ≤ 300 ms (cible U5)"
+  }
+ }
+}
