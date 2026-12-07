@@ -112,3 +112,18 @@ describe("sports: names translated, ids untouched", () => {
     expect(Sports.search("swim").map((s) => s.id)).toContain("swimming");
   });
 });
+
+describe("translated website pages", () => {
+  const { localizedWebUrl } = require("../src/lib/webHub");
+  afterEach(() => setLocaleForTests("fr"));
+  it("links help and legal pages to their EN/DE version and keeps the French address otherwise", () => {
+    setLocaleForTests("fr");
+    expect(localizedWebUrl("https://titan-app.fr/service")).toBe("https://titan-app.fr/service");
+    setLocaleForTests("en");
+    expect(localizedWebUrl("https://titan-app.fr/service")).toBe("https://titan-app.fr/en/support");
+    expect(localizedWebUrl("https://titan-app.fr/legal_cgu")).toBe("https://titan-app.fr/legal_cgu");
+    setLocaleForTests("de");
+    expect(localizedWebUrl("https://titan-app.fr/supprimer-mon-compte#etapes")).toBe("https://titan-app.fr/de/konto-loeschen#etapes");
+    expect(localizedWebUrl("https://titan-app.fr/legal_privacy")).toBe("https://titan-app.fr/de/datenschutz");
+  });
+});

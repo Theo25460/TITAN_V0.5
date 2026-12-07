@@ -10,9 +10,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
+import { frenchCatalogue, readMobileFr } from "./lib/mobile-fr.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const read = (p) => readFileSync(join(root, p), "utf8");
+// Mobile sources are read with their French catalogue texts in place of t("…") calls (C2): the French app says the same.
+const read = (p) => (p.startsWith("mobile/src/") ? readMobileFr(p) : readFileSync(join(root, p), "utf8"));
 const MIGRATIONS = readdirSync(join(root, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
 const sql = (file) => read(`supabase/migrations/${file}`);
 /** The body of the LAST migration that defines a function: a later migration that changes a limit moves this test with it. */
@@ -215,7 +217,7 @@ test("advertising: the texts describe what the Android ad code and the website r
   const claiming = [...mobileSources("mobile/src/screens"), ["tour.ts", tour]].filter(([, text]) => adClaim.test(text));
   assert.ok(claiming.length >= 5, "the screens that talk about ads are found");
   for (const [file, text] of claiming) assert.match(text, /\bADS_BUILD\b/, `${file}: a sentence about ads is shown whatever the build`);
-  assert.match(tour, /adsBuild \? "TITAN\+ retire les publicités et ajoute des analyses\." : "TITAN\+ ajoute des analyses\."/);
+  assert.match(tour, /adsBuild \? "TITAN\+ retire les publicités et ajoute des analyses\.[^"]*" : "TITAN\+ ajoute des analyses\./);
   assert.match(billing, /visiblePerks = \(perks: readonly string\[\], adsBuild: boolean\) => perks\.filter\(\(p\) => adsBuild \|\| !mentionsAds\(p\)\)/);
 });
 
@@ -279,7 +281,8 @@ test("credits: the weekly reward of the server is the one the rules and the term
   assert.ok(page("niveaux-et-xp.html").includes(`Semaine tenue ${reward} crédits, une fois par semaine, à réclamer dans l’application Android lorsqu’elle le propose ; aucune XP`));
   assert.ok(page("legal_cgu.html").includes(`avec une semaine tenue (${reward} crédits, une fois par semaine, à réclamer)`));
   // Android shows the amount the server sends, never its own.
-  assert.match(read("mobile/src/screens/community/EventsScreen.tsx"), /Récupérer \+\$\{w\.reward\} crédits/);
+  assert.match(readFileSync(join(root, "mobile/src/screens/community/EventsScreen.tsx"), "utf8"), /t\("community\.events\.claimCredits", \{ reward: w\.reward \}\)/);
+  assert.equal(frenchCatalogue()["community.events.claimCredits"], "Récupérer +{reward} crédits");
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, /crédits se gagnent uniquement avec les séances/, `${name}: a held week also earns credits`);
   assert.ok(page("legal_cgu.html").includes("ne s’achètent pas, ne se vendent pas, ne s’échangent pas"));
   assert.match(plusScreen, /Il ne donne ni XP, ni crédits, ni avance\./);

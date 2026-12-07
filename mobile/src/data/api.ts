@@ -1,5 +1,6 @@
 /* Every server call of the Android app. Same tables, RPCs and rules as the website (production schema v300):
    rewards, credits, possession and progression are only ever written by SECURITY DEFINER functions on the server. */
+import { Platform } from "react-native";
 import type { ClubAgendaAction, ClubAgendaSlot, ClubAgendaView } from "../core/clubAgenda";
 import type { ClubMatchView } from "../core/clubMatch";
 import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
@@ -11,6 +12,7 @@ import { HistoryWindow } from "../core";
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
 import { toAppError } from "../lib/errors";
+import { t } from "../i18n";
 
 const TIMEOUT_MS = 20000;
 
@@ -192,11 +194,11 @@ export async function saveGoal(owner: string, fields: Partial<GoalFields>, old?:
     : supabase.from("sport_goals").insert({ ...fields, user_id: owner });
   const { data, error } = await withTimeout(q.select().single());
   if (error) {
-    if (error.code === "PGRST116") throw Object.assign(new Error("Cet objectif a changé sur un autre appareil. Actualise puis réessaie."), { code: "CONFLICT" });
-    if (String(error.message).includes("GOAL_LIMIT")) throw new Error("Tu as déjà 50 objectifs actifs.");
+    if (error.code === "PGRST116") throw Object.assign(new Error(t("session.api.goalConflict")), { code: "CONFLICT" });
+    if (String(error.message).includes("GOAL_LIMIT")) throw new Error(t("session.api.goalLimit"));
     throw error;
   }
-  if (!data || data.user_id !== owner) throw new Error("La réponse de l’objectif n’a pas pu être vérifiée.");
+  if (!data || data.user_id !== owner) throw new Error(t("session.api.goalUnverified"));
   return data as Goal;
 }
 
@@ -244,7 +246,8 @@ export const fetchSocial = (owner: string) => ownerRpc<SocialOverview>(owner, "t
 export const friendRequest = (code: string) => rpc<{ status: string }>("titan_social_request", { p_code: code });
 export const friendRespond = (user: string, accept: boolean) => rpc<{ status: string }>("titan_social_respond", { p_user: user, p_accept: accept });
 export const friendRemove = (user: string) => rpc("titan_social_remove", { p_user: user });
-export const blockUser = (user: string) => rpc("titan_block_user", { p_blocked_id: user, p_reason: "android" });
+/* The reason records where the block was made (free text, server side): the platform, so an iPhone block is not filed as Android. */
+export const blockUser = (user: string) => rpc("titan_block_user", { p_blocked_id: user, p_reason: Platform.OS === "ios" ? "ios" : "android" });
 /* Social lot A: personal invitation links (one use, 7 days, revocable) and one's own blocks. */
 export type FriendLinkPreview = { valid: boolean; expiresAt?: string; own?: boolean; friends?: boolean; inviter?: { name: string; avatar: string } };
 export const friendLinkCreate = (owner: string) => ownerRpc<{ id: string; token: string; expiresAt: string }>(owner, "titan_friend_link_create_v1", {});
