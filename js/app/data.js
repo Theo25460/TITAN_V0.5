@@ -364,6 +364,7 @@
     if (isGuest(id)) throw new Error("ACCOUNT_REQUIRED");
     const list = await guestCandidates();
     const done = importedIds();
+    let queued = 0; // B3: the toast tells what really joined the queue, never a session skipped for want of an event id
     for (const l of list) {
       const eventId = l.client_event_id || l.details?.client_event_id || l.id;
       if (!/^[0-9a-f-]{36}$/i.test(eventId)) continue;
@@ -378,6 +379,7 @@
         queuedAt: new Date().toISOString(),
       });
       done.add(eventId);
+      queued++;
     }
     try {
       localStorage.setItem(IMPORTED_KEY, JSON.stringify({ account: id, at: new Date().toISOString(), ids: [...done].slice(-2000) }));
@@ -385,7 +387,7 @@
     await window.flushPendingTrainingLogs?.({ retry: true }).catch(() => {});
     await window.syncWithSupabase?.().catch?.(() => {});
     window.dispatchEvent(new CustomEvent("titan:history-updated"));
-    return list.length;
+    return queued;
   }
 
   window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
