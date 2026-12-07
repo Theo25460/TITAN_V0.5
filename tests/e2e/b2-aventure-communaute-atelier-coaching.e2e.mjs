@@ -203,9 +203,33 @@ test("communauté, navigation A: the Communauté tab wears the number of answers
     await p.waitForFunction(() => document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge')?.textContent === "4");
     assert.equal(await tab.getAttribute("aria-label"), "Communauté, 4 actions en attente");
     assert.equal(await tab.locator("span:last-child").innerText(), "Communauté");
+    // B2 C2-06: a keyboard is on the Séance tab; the count changes, only the badge changes, the focus and the nodes stay.
+    await p.evaluate(() => {
+      window.b2Nodes = { tabs: document.querySelector(".asc-tabbar"), seance: document.querySelector('.asc-tabbar a[href="/training"]'), social: document.querySelector('.asc-tabbar a[href="/social"]'), rail: document.querySelector('.asc-rail a[href="/social"]') };
+      window.b2Nodes.seance.focus();
+    });
     await p.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
     await p.waitForFunction(() => document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge')?.textContent === "3");
     assert.equal(await tab.getAttribute("aria-label"), "Communauté, 3 actions en attente");
+    // « À traiter » and the badge give the same number: one counting rule.
+    assert.equal(await p.locator("#a-traiter .cm-todo-count").innerText(), "3");
+    await p.evaluate(() => { window.b2Nodes.seance.focus(); window.dispatchEvent(new CustomEvent("titan:community-updated")); });
+    const kept = () => p.evaluate(() => document.querySelector('.asc-tabbar a[href="/training"]') === window.b2Nodes.seance
+      && document.querySelector('.asc-tabbar a[href="/social"]') === window.b2Nodes.social && document.querySelector('.asc-rail a[href="/social"]') === window.b2Nodes.rail);
+    assert.equal(await kept(), true, "no link of the navigation was redrawn");
+    // Down to nothing awaited, then back: the badge leaves and comes back in place, named in words, without redrawing the bar.
+    await p.evaluate(() => { window.b2Nodes.seance.focus(); window.TitanCommunityPending = () => 0; window.dispatchEvent(new CustomEvent("titan:community-updated")); });
+    await p.waitForFunction(() => !document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge'));
+    assert.equal(await tab.getAttribute("aria-label"), null);
+    assert.equal(await p.locator('.asc-rail a[href="/social"] .asc-nav-badge').count(), 0);
+    assert.equal(await p.evaluate(() => document.activeElement === window.b2Nodes.seance), true, "the focus stays on Séance");
+    await p.evaluate(() => { window.TitanCommunityPending = () => 12; window.dispatchEvent(new CustomEvent("titan:community-updated")); });
+    await p.waitForFunction(() => document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge')?.textContent === "9+");
+    assert.equal(await tab.getAttribute("aria-label"), "Communauté, 12 actions en attente");
+    assert.equal(await tab.evaluate((a) => a.querySelector(".asc-tab-badge").nextElementSibling?.textContent), "Communauté", "between the icon and the name, as drawn");
+    assert.equal(await p.locator('.asc-rail a[href="/social"] .asc-nav-badge').innerText(), "9+");
+    assert.equal(await kept(), true);
+    assert.equal(await p.evaluate(() => document.activeElement === window.b2Nodes.seance), true, "the focus is still on Séance");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
   // The closed flag: the former navigation, no badge anywhere.

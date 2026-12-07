@@ -431,6 +431,14 @@
   }
   function pendingCount() {
     if (status !== "ready" || !data) return null;
+    // B2 C2-06: one counting rule for « À traiter » and the badge of navigation A (js/app/shell-nav.js pendingCount), fed here with
+    // everything this page holds. Away from this page the badge holds only the Cordée and the Duo (friend requests and challenge
+    // invitations come with the overview of this page; the badge never fetches it).
+    const shared = window.titanShellNav?.pendingCount;
+    if (typeof shared === "function") {
+      const k = window.TitanCordeeView?.state?.() || null;
+      return shared({ requestsIn: (data.requests_in || []).length, invitation: invitationPending(), challenges: data.challenges || [], cordees: k?.on ? k.cordees || [] : [], buddy: window.TitanBuddy?.state?.() || null });
+    }
     return (data.requests_in || []).length + (invitationPending() ? 1 : 0) + sceneInvitations().count;
   }
   window.TitanCommunityPending = pendingCount;

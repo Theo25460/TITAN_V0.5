@@ -128,13 +128,17 @@
       return 0;
     }
   }
-  const badgeOf = (t) => (t.id === "communaute" && b1() ? communityPending() : 0);
-  const badgeHtml = (count, cls) => (count > 0 ? `<span class="${cls}" aria-hidden="true">${count > 9 ? "9+" : count}</span>` : "");
-  const badgeLabel = (t, count) => (count > 0 ? ` aria-label="${esc(t.label)}, ${count} action${count > 1 ? "s" : ""} en attente"` : "");
+  /* `count` is the number worn by the Communauté entry in this drawing (0 draws no badge): mount draws the navigation twice, with the
+     count and without it, so a change of the count alone is told apart from any other change (C2-06). */
+  const badgeOf = (t, count) => (t.id === "communaute" ? count : 0);
+  const badgeText = (count) => (count > 9 ? "9+" : String(count));
+  const badgeHtml = (count, cls) => (count > 0 ? `<span class="${cls}" aria-hidden="true">${badgeText(count)}</span>` : "");
+  const badgeName = (t, count) => `${t.label}, ${count} action${count > 1 ? "s" : ""} en attente`;
+  const badgeLabel = (t, count) => (count > 0 ? ` aria-label="${esc(badgeName(t, count))}"` : "");
 
-  function navLink(t, cls) {
+  function navLink(t, cls, pending) {
     const current = territory() === t.id ? ' aria-current="page"' : "";
-    const count = badgeOf(t);
+    const count = badgeOf(t, pending);
     return `<a class="${cls}${t.record && cls === "asc-rail-link" ? " asc-rail-record" : ""}" href="${t.href}"${current}${badgeLabel(t, count)}>${icon(t.icon)}<span>${t.record && cls === "asc-rail-link" ? "Nouvelle séance" : t.label}</span>${badgeHtml(count, "asc-nav-badge")}</a>`;
   }
 
@@ -143,6 +147,44 @@
     if (el.__shellHtml === html) return;
     el.__shellHtml = html;
     el.innerHTML = html;
+  }
+
+  /* B2 C2-06: when only the number of the Communauté changed, only its badge changes (text, and the name of the link): the rest of the
+     navigation, and the focus a keyboard or a screen reader holds in it, are left alone. `base` is the markup drawn without any badge;
+     when it differs from the last one, something else changed and the region is drawn again as before. */
+  function patchBadge(el, t, count, cls) {
+    if (typeof el.querySelectorAll !== "function") return false;
+    const links = [...el.querySelectorAll("a[href]")].filter((a) => a.getAttribute("href") === t.href);
+    if (!links.length) return false;
+    for (const link of links) {
+      let badge = link.querySelector("." + cls);
+      if (count > 0) {
+        link.setAttribute("aria-label", badgeName(t, count));
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = cls;
+          badge.setAttribute("aria-hidden", "true");
+          // The tab bar wears it between the icon and the name; the rail after the name (the markup of navLink and of the tabs).
+          const name = cls === "asc-tab-badge" ? link.querySelector(":scope > span:last-child") : null;
+          if (name) link.insertBefore(badge, name);
+          else link.append(badge);
+        }
+        badge.textContent = badgeText(count);
+      } else {
+        link.removeAttribute("aria-label");
+        badge?.remove();
+      }
+    }
+    return true;
+  }
+  function place(el, html, base, t, count, cls) {
+    if (el.__shellHtml === html) return;
+    if (t && el.__shellBase === base && el.__shellHtml !== undefined && patchBadge(el, t, count, cls)) {
+      el.__shellHtml = html;
+      return;
+    }
+    el.__shellBase = base;
+    put(el, html);
   }
 
   let last = null;
@@ -165,15 +207,19 @@
       rail.setAttribute("aria-label", "Navigation principale");
       root.prepend(rail);
     }
-    put(rail, `
+    // B2 C2-06: the count is read once per drawing; the badge is only worn with navigation A.
+    const pending = isB1 ? communityPending() : 0;
+    const community = [...primary, ...secondary].find((t) => t.id === "communaute") || null;
+    const railHtml = (n) => `
       <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, ${isB1 ? "Accueil" : "QG"}">${window.titanMark ? window.titanMark() : ""}TITAN</a>
       <div class="asc-rail-nav">
-        ${primary.filter((t) => !t.record).slice(0, 2).map((t) => navLink(t, "asc-rail-link")).join("")}
-        ${navLink(primary.find((t) => t.record), "asc-rail-link")}
-        ${primary.filter((t) => !t.record).slice(2).map((t) => navLink(t, "asc-rail-link")).join("")}
+        ${primary.filter((t) => !t.record).slice(0, 2).map((t) => navLink(t, "asc-rail-link", n)).join("")}
+        ${navLink(primary.find((t) => t.record), "asc-rail-link", n)}
+        ${primary.filter((t) => !t.record).slice(2).map((t) => navLink(t, "asc-rail-link", n)).join("")}
       </div>
-      <div class="asc-rail-sub">${secondary.map((t) => navLink(t, "asc-rail-link")).join("")}</div>
-      <a class="asc-rail-foot" href="/profile"${isB1 ? ` aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}"${territory() === "profil" ? ' aria-current="page"' : ""}` : ""}>${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`);
+      <div class="asc-rail-sub">${secondary.map((t) => navLink(t, "asc-rail-link", n)).join("")}</div>
+      <a class="asc-rail-foot" href="/profile"${isB1 ? ` aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}"${territory() === "profil" ? ' aria-current="page"' : ""}` : ""}>${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`;
+    place(rail, railHtml(pending), railHtml(0), community, pending, "asc-nav-badge");
 
     let top = document.querySelector(".asc-topbar");
     if (!top) {
@@ -200,13 +246,14 @@
       tabs.setAttribute("aria-label", "Navigation principale");
       root.append(tabs);
     }
-    put(tabs, primary.map((t) => {
+    const tabsHtml = (n) => primary.map((t) => {
       const current = territory() === t.id ? ' aria-current="page"' : "";
       if (t.record)
         return `<a class="asc-tab asc-tab-record" href="${t.href}"${current} aria-label="Enregistrer une séance"><span class="asc-tab-plus">${icon("plus")}</span><span>${t.label}</span></a>`;
-      const count = badgeOf(t);
+      const count = badgeOf(t, n);
       return `<a class="asc-tab" href="${t.href}"${current}${badgeLabel(t, count)}>${icon(t.icon)}${badgeHtml(count, "asc-tab-badge")}<span>${t.label}</span></a>`;
-    }).join(""));
+    }).join("");
+    place(tabs, tabsHtml(pending), tabsHtml(0), primary.includes(community) ? community : null, pending, "asc-tab-badge");
   }
 
   // TITAN's own « Animations réduites » applies from the first frame, page transition included (shell.js keeps it up to date).
