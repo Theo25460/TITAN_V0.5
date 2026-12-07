@@ -6981,3 +6981,94 @@ body.gps-on #sortie {
 .co-access .asc-h2 { margin: 0; }
 .co-access.is-paused a { white-space: nowrap; }
 .co-recipient { margin: 0; }
+
+/* ==========================================================================
+   B2 Séance (B1 § 6.1, § 10.5, § 10.6 ; SIM-05 à SIM-09, Web)
+   The outing kept on this device at the head of Séance, the three ways of a sport, the reference of a session done again, the
+   preview of a GPX import before it is saved, the decimal fields with their unit, and the GPS outing's own targets.
+   ========================================================================== */
+.seance-outing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin: 0 0 var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--cy-line);
+  border-radius: var(--r2);
+  background: var(--cy-soft);
+}
+.seance-outing > .t-icon { color: var(--cy); }
+.seance-outing p { display: grid; gap: 2px; margin: 0; line-height: 1.3; min-width: 0; }
+.seance-outing p strong { color: var(--tx); }
+.seance-outing p span { font-size: 13.5px; color: var(--tx-2); }
+.seance-outing .asc-btn { min-height: 44px; }
+@media (max-width: 479px) {
+  .seance-outing > .asc-btn { grid-column: 2 / -1; justify-self: start; }
+}
+
+.seance-intents {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s4) 0 0;
+}
+@media (min-width: 720px) {
+  .seance-intents { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: stretch; }
+}
+.seance-intent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s2) var(--s3);
+  min-height: 64px;
+  padding: var(--s3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--bg-2);
+  color: var(--tx);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+div.seance-intent { cursor: default; }
+button.seance-intent:hover,
+.seance-intent-file:hover { border-color: var(--space-line); }
+button.seance-intent:focus-visible,
+.seance-intent-file:focus-within { outline: 2px solid var(--space); outline-offset: 2px; }
+.seance-intent-icon { display: inline-flex; color: var(--space); }
+.seance-intent-text { display: grid; gap: 2px; min-width: 0; }
+.seance-intent-text small { color: var(--tx-2); font-size: 13px; line-height: 1.35; }
+.seance-intent-ways { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.seance-intent-ways .asc-btn { min-height: 44px; }
+.seance-intent[data-state="blocked"] { border-style: dashed; }
+.seance-intent-why { grid-column: 1 / -1; margin: 0; color: var(--tx-2); font-size: 13.5px; line-height: 1.35; }
+
+.seance-repeat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2) var(--s3);
+  margin: var(--s4) 0 0;
+  padding: var(--s3) var(--s4);
+  border-left: 3px solid var(--space);
+  border-radius: var(--r2);
+  background: var(--bg-2);
+}
+.seance-repeat > .t-icon { color: var(--space); }
+.seance-repeat p { display: grid; gap: 4px; margin: 0; line-height: 1.35; min-width: 0; }
+.seance-repeat p span { font-size: 13.5px; color: var(--tx-2); }
+.seance-repeat .seance-repeat-ref { color: var(--tx); font-weight: 700; }
+
+.seance-gpx-sum { display: grid; gap: var(--s2); }
+.seance-gpx-sum:focus-visible { outline: 2px solid var(--space); outline-offset: 4px; }
+.seance-gpx-sum .seance-label { margin: 0; }
+.seance-gpx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2) var(--s4); margin: 0; }
+.seance-gpx-facts div { display: grid; gap: 2px; min-width: 0; }
+.seance-gpx-facts dt { color: var(--tx-3); font-size: 12.5px; font-weight: 700; }
+.seance-gpx-facts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.seance-gpx-facts [data-missing="true"] dd { color: var(--tx-2); font-weight: 600; }
+.seance-gpx-notime { display: flex; gap: var(--s2); align-items: flex-start; margin: 0; color: var(--tx); }
+.seance-gpx-notime .t-icon { flex: none; color: var(--warn); }
+
+/* A decimal field and its unit stay together on one line; a short unit never wraps under its field. */
+.seance-form .seance-unit > .asc-input { min-width: 0; flex: 1 1 auto; }
+.seance-form .seance-unit > span { flex: none; white-space: nowrap; }

@@ -1,0 +1,281 @@
+// B2 — Séance on the website (SIM-05 to SIM-09, B1 § 6.1, § 10.5, § 10.6), in a discovery account on this device: the outing kept
+// by /sortie said at the head of Séance with the one way back, the three ways of a sport (typed, live, GPX import), decimals typed
+// with a comma, a faulty field inside a folded section, « Refaire » dated now with its reference apart, the GPX preview before saving,
+// and the GPS outing's folded privacy, 64 px start, time breakdown and 72 px actions. No production account; nothing leaves 127.0.0.1.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+
+const ROOT = new URL("../..", import.meta.url).pathname;
+let server, browser, BASE;
+before(async () => {
+  const port = await new Promise((resolve) => { const p = createServer(); p.listen(0, () => { const n = p.address().port; p.close(() => resolve(n)); }); });
+  BASE = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
+  let ready = false;
+  for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise((r) => setTimeout(r, 100)); }
+  assert.ok(ready, "local server started");
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.kill(); });
+
+/** Runs before the page's scripts: the flags the test wants, over whatever the page would answer; a geolocation the test drives. */
+function prelude(flags) {
+  let real;
+  Object.defineProperty(window, "titanFlags", { configurable: true, get: () => real, set(v) { const old = v.enabled; v.enabled = (k, f) => (k in flags ? flags[k] : old(k, f)); real = v; } });
+  const g = { ok: null, emit(f) { this.ok?.({ timestamp: Date.now(), coords: { latitude: f.lat, longitude: f.lon, accuracy: f.acc ?? 5, altitude: null, altitudeAccuracy: null, speed: f.spd ?? null, heading: null } }); } };
+  window.__gps = g;
+  Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition(ok) { g.ok = ok; return 1; }, clearWatch() { g.ok = null; }, getCurrentPosition() {} } });
+}
+async function open(path, { width = 390, height = 844, flags = {} } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  await context.addInitScript(prelude, flags);
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + path, { waitUntil: "load" });
+  await page.waitForFunction(() => window.state?.user && window.TitanData?.owner?.());
+  return { page, context, errors };
+}
+const lastLog = (page) => page.evaluate(() => { const h = window.state?.history || []; return h[h.length - 1] || null; });
+const mark = (page, status, sport = "running") => page.evaluate(({ status, sport }) => {
+  const id = window.TitanData.owner();
+  localStorage.setItem(window.TitanData.outingKey(), JSON.stringify({ owner: id, sport, status, startedAt: new Date("2026-11-30T07:12:00+01:00").getTime(), at: Date.now() }));
+  window.dispatchEvent(new StorageEvent("storage", { key: window.TitanData.outingKey() }));
+}, { status, sport });
+const unmark = (page) => page.evaluate(() => { localStorage.removeItem(window.TitanData.outingKey()); window.dispatchEvent(new StorageEvent("storage", { key: window.TitanData.outingKey() })); });
+const gpx = (timed) => `<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><name>Boucle</name><trkseg>${Array.from({ length: 40 }, (_, i) => `<trkpt lat="${(48.58 + i * 0.0009).toFixed(6)}" lon="7.750000"><ele>${140 + i}</ele>${timed ? `<time>${new Date(Date.UTC(2026, 10, 21, 8, 0, i * 30)).toISOString()}</time>` : ""}</trkpt>`).join("")}</trkseg></trk></gpx>`;
+
+test("B1 § 10.6: an outing kept on this device is said at the head of Séance, in its exact state, one tap from /sortie", async () => {
+  const { page, context, errors } = await open("/training");
+  try {
+    await page.locator("[data-pick-title]").waitFor();
+    assert.equal(await page.locator("[data-outing]").count(), 0, "nothing is said when no outing waits");
+    for (const [status, title] of [["paused", "Ta sortie de course à pied est en pause"], ["ended", "Ta sortie de course à pied est arrêtée, pas encore enregistrée"], ["recording", "Ta sortie de course à pied n’est pas terminée"]]) {
+      await mark(page, status);
+      const banner = page.locator(`[data-outing="${status}"]`);
+      await banner.waitFor();
+      assert.equal(await banner.locator("strong").innerText(), title);
+      assert.doesNotMatch(await banner.innerText(), /en cours/i, "the website never calls an outing « en cours » away from /sortie");
+      assert.equal(await banner.getByRole("link", { name: "Revenir à la sortie" }).getAttribute("href"), "/sortie?sport=running");
+      const top = await banner.boundingBox();
+      assert.ok(top.y + top.height <= 844, "the banner is in the first view");
+    }
+    // It stays on the form of a sport, and the live way is refused there with the reason.
+    await page.locator("#sport-q").fill("course");
+    await page.locator('#sport-results [data-sport="running"]').click();
+    await page.locator("[data-form-title]").waitFor();
+    assert.equal(await page.locator("[data-outing]").count(), 1);
+    const direct = page.locator('[data-intent="direct"]');
+    assert.equal(await direct.getAttribute("data-state"), "blocked");
+    assert.match(await direct.locator("[data-intent-why]").innerText(), /Une sortie GPS de course à pied attend déjà sur cet appareil/);
+    assert.equal(await direct.locator("a, button").count(), 0, "no live way while an outing waits");
+    // The form being typed is not redrawn when the outing leaves.
+    await page.locator('[data-k="distance"]').fill("7,5");
+    await unmark(page);
+    await page.waitForFunction(() => !document.querySelector("[data-outing]"));
+    assert.equal(await page.inputValue('[data-k="distance"]'), "7,5");
+    assert.equal(await page.locator('[data-intent="direct"]').getAttribute("data-state"), null, "the live way is offered again");
+    // Read at start-up too.
+    await mark(page, "paused", "cycling");
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-outing="paused"]').waitFor();
+    assert.equal(await page.locator("[data-outing-back]").getAttribute("href"), "/sortie?sport=cycling");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("B1 § 6.1: the sheet of a sport has three ways; GPS only for an outdoor sport with screens.gps, never imposed", async () => {
+  const { page, context, errors } = await open("/training?sport=running", { flags: { "screens.gps": true, "screens.live": false } });
+  try {
+    await page.locator("[data-form-title]").waitFor();
+    const ways = page.locator("[data-intents]");
+    assert.equal(await ways.getAttribute("aria-label"), "Façons d’enregistrer : Course à pied");
+    assert.equal(await ways.locator(":scope > .seance-intent").count(), 3);
+    assert.match(await ways.locator('[data-intent="manual"]').innerText(), /Saisir une séance terminée/);
+    assert.equal(await ways.locator('[data-intent-way="gps"]').getAttribute("href"), "/sortie?sport=running");
+    assert.match(await ways.locator('[data-intent-way="chrono"]').innerText(), /Chrono sans GPS/, "the GPS is never the only way");
+    assert.equal(await ways.locator('[data-intent-way="live"]').count(), 0, "LIVE follows its own flag");
+    // « Saisir » goes to the first field of the form.
+    await ways.locator('[data-intent="manual"]').click();
+    assert.equal(await page.evaluate(() => document.activeElement.closest(".seance-form") !== null), true);
+    // The import opens the file picker at once.
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), ways.locator('[data-intent="gpx"]').click()]);
+    assert.equal(chooser.isMultiple(), false);
+    // The chronometer starts from the way « direct » and keeps the form.
+    await page.locator('[data-k="distance"]').fill("3.2");
+    await ways.locator('[data-intent-way="chrono"]').click();
+    assert.equal(await page.locator(".seance-chrono").getAttribute("data-running"), "true");
+    assert.equal(await page.inputValue('[data-k="distance"]'), "3.2");
+    // Exactly one file field for the GPX on the form: the one of the ways.
+    assert.equal(await page.locator("[data-gpx]").count(), 1);
+    await page.locator('[data-act="chrono"]').click();
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  // An indoor sport: no GPS, no GPX import; LIVE named in full when its flag is on.
+  const yoga = await open("/training?sport=yoga", { flags: { "screens.gps": true, "screens.live": true } });
+  try {
+    await yoga.page.locator("[data-form-title]").waitFor();
+    const ways = yoga.page.locator("[data-intents]");
+    assert.equal(await ways.locator('[data-intent-way="gps"]').count(), 0, "GPS only when isGpsSport");
+    assert.equal(await ways.locator('[data-intent="gpx"]').count(), 0, "a GPX belongs to a distance sport");
+    const live = ways.locator('[data-intent-way="live"]');
+    assert.equal((await live.innerText()).trim(), "LIVE — Séance en direct");
+    assert.equal(await live.getAttribute("href"), "/seance-live?sport=yoga");
+    assert.equal((await ways.locator('[data-intent-way="chrono"]').innerText()).trim(), "Chrono");
+    assert.deepEqual(yoga.errors, []);
+  } finally { await yoga.context.close(); }
+  // The flags closed (production today): typed, chronometer and import remain.
+  const closed = await open("/training?sport=running", { flags: { "screens.gps": false, "screens.live": false } });
+  try {
+    await closed.page.locator("[data-form-title]").waitFor();
+    const ways = closed.page.locator("[data-intents]");
+    assert.equal(await ways.locator('[data-intent-way="gps"], [data-intent-way="live"]').count(), 0);
+    assert.equal(await ways.locator('[data-intent-way="chrono"]').count(), 1);
+    assert.equal(await ways.locator('[data-intent="gpx"]').count(), 1);
+    assert.deepEqual(closed.errors, []);
+  } finally { await closed.context.close(); }
+});
+
+test("SIM-06: a decimal typed with a comma is read as typed, an illegible value is refused, a faulty folded field is opened and focused", async () => {
+  const { page, context, errors } = await open("/training?sport=running");
+  try {
+    await page.locator("[data-form-title]").waitFor();
+    await page.locator('[data-k="distance"]').click();
+    await page.keyboard.type("5,2");
+    assert.equal(await page.inputValue('[data-k="distance"]'), "5,2", "the comma is kept (a number field turned « 5,2 » into 52)");
+    assert.match(await page.locator('.seance-unit:has([data-k="distance"])').innerText(), /km/, "the unit sits against the field");
+    await page.locator('[data-k="durM"]').fill("26");
+    await page.locator('[data-act="save"]').click();
+    await page.locator("dialog.asc-sheet[open]").waitFor();
+    const log = await lastLog(page);
+    assert.equal(Number(log.val), 5.2);
+    assert.equal(log.unit, "km");
+  } finally { await context.close(); }
+  const golf = await open("/training");
+  try {
+    await golf.page.evaluate(() => {
+      window.SPORTS_CONFIG.golf.extraFields = [
+        { id: "holes", type: "number", label: "Trous joués", priority: 1 }, { id: "strokes", type: "number", label: "Coups", priority: 2 },
+        { id: "putts", type: "number", label: "Putts", priority: 3 }, { id: "walk_km", type: "number", label: "Marche", unit: "km", priority: 4 },
+      ];
+    });
+    await golf.page.locator("#sport-q").fill("golf");
+    await golf.page.locator('#sport-results [data-sport="golf"]').click();
+    const more = golf.page.locator("details.seance-more");
+    await more.locator("summary").click();
+    await golf.page.locator('[data-k="extras.walk_km"]').fill("6,5,1");
+    assert.match(await more.locator('.seance-unit:has([data-k="extras.walk_km"])').innerText(), /km/, "the unit of a measure sits against it");
+    await more.locator("summary").click();
+    assert.equal(await more.evaluate((d) => d.open), false, "folded");
+    assert.equal(await golf.page.inputValue('[data-k="extras.walk_km"]'), "6,5,1", "folding keeps the value");
+    await golf.page.locator('[data-k="durM"]').fill("90");
+    await golf.page.locator('[data-act="save"]').click();
+    await golf.page.waitForFunction(() => document.querySelector("details.seance-more")?.open === true);
+    assert.equal(await golf.page.evaluate(() => document.activeElement.dataset.k), "extras.walk_km", "the faulty field has the focus");
+    assert.equal(await golf.page.getAttribute('[data-k="extras.walk_km"]', "aria-invalid"), "true");
+    assert.match(await golf.page.locator("#seance-status").innerText(), /« Marche » n’est pas un nombre lisible/);
+    assert.equal(await golf.page.locator("dialog.asc-sheet[open]").count(), 0, "nothing was saved");
+    // Corrected with a comma: saved with a point, as a number field would have.
+    await golf.page.locator('[data-k="extras.walk_km"]').fill("6,5");
+    await golf.page.locator('[data-act="save"]').click();
+    await golf.page.locator("dialog.asc-sheet[open]").waitFor();
+    assert.equal(Number((await lastLog(golf.page)).details.extras.walk_km), 6.5);
+    assert.deepEqual(golf.errors, []);
+  } finally { await golf.context.close(); }
+  const gym = await open("/training?sport=muscu_gym");
+  try {
+    await gym.page.locator("[data-form-title]").waitFor();
+    await gym.page.locator('[data-k="exercises.0.name"]').fill("Squat");
+    await gym.page.locator('[data-k="exercises.0.sets.0.weight"]').fill("62,5");
+    await gym.page.locator('[data-k="exercises.0.sets.0.reps"]').fill("5");
+    await gym.page.locator('[data-act="save"]').click();
+    await gym.page.locator("dialog.asc-sheet[open]").waitFor();
+    assert.equal((await lastLog(gym.page)).details.exercises[0].setRows[0].weight, 62.5, "a load with a comma is never read as 0");
+    assert.deepEqual(gym.errors, []);
+  } finally { await gym.context.close(); }
+});
+
+test("SIM-07: « Refaire » takes the measures dated now, shows the past session apart, and copies no id, trace, XP, note or time", async () => {
+  const { page, context, errors } = await open("/training");
+  try {
+    const past = await page.evaluate(() => {
+      const date = new Date(Date.now() - 3 * 86400000); date.setHours(6, 40, 0, 0);
+      const log = { id: "fixture-refaire", client_event_id: "fixture-refaire", user_id: window.state.user.id, sport: "running", val: 8.4, unit: "km", xp: 321, date: date.toISOString(),
+        details: { client_event_id: "fixture-refaire", duration: 45, elevation: 120, bio: { rpe: 6 }, note: "Note privée de la séance passée", hasGpx: true, gpxFingerprint: "fp-ancien",
+          gpxStats: { distanceKm: 8.4, movingMinutes: 45, source: "gpx_import", kind: "recorded" }, gps: { v: 1, distanceM: 8400 }, extras: {} } };
+      window.state.history = [...(window.state.history || []), log];
+      window.dispatchEvent(new Event("titan:history-updated"));
+      return log;
+    });
+    await page.locator('[data-repeat="fixture-refaire"]').click();
+    await page.locator("[data-form-title]").waitFor();
+    const ref = page.locator("[data-repeat-ref]");
+    assert.match(await ref.innerText(), /Refaite d’après ta séance du/);
+    assert.match(await ref.locator(".seance-repeat-ref").innerText(), /8,4 km · 45 min · D\+ 120 m · ressenti 6\/10/);
+    assert.match(await ref.innerText(), /Date et heure : celles d’aujourd’hui/);
+    assert.equal(await page.inputValue('[data-k="distance"]'), "8.4", "the measures are in the fields");
+    assert.equal(await page.getAttribute('[data-when="now"]', "aria-pressed"), "true", "dated now, not at 06:40 three days ago");
+    assert.equal(await page.locator('[data-k="note"]').inputValue(), "");
+    assert.equal(await page.locator("[data-gpx-preview], [data-gpx-summary]").count(), 0, "no trace carried over");
+    await page.locator('[data-k="distance"]').fill("9");
+    assert.match(await ref.locator(".seance-repeat-ref").innerText(), /8,4 km/, "the reference does not follow the fields");
+    await page.locator('[data-act="save"]').click();
+    await page.locator("dialog.asc-sheet[open]").waitFor();
+    const log = await lastLog(page);
+    assert.notEqual(log.client_event_id, past.client_event_id);
+    assert.equal(Number(log.val), 9);
+    assert.ok(Math.abs(new Date(log.date).getTime() - (Date.now() - 45 * 60000)) < 10 * 60000, "performed today, ending now");
+    assert.ok(!log.details.hasGpx && !log.details.gpxStats && !log.details.gps && !log.details.gpxFingerprint, "no GPS trace or fingerprint");
+    assert.ok(!log.details.note, "the note is not copied");
+    assert.ok(!("repeatOf" in log.details), "the reference is not sent");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("SIM-09: the GPX import shows a preview before saving; a file without time gets no invented duration; a wrong format names the right one", async () => {
+  const { page, context, errors } = await open("/training?sport=running");
+  try {
+    await page.locator("[data-form-title]").waitFor();
+    await page.locator('[data-intent="gpx"] input').setInputFiles({ name: "boucle.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx(true)) });
+    const sum = page.locator("[data-gpx-summary]");
+    await sum.waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.matches("[data-gpx-summary]")), true, "the preview takes the focus");
+    assert.equal(await sum.locator('[data-gpx-fact="sport"] dd').innerText(), "Course à pied");
+    assert.match(await sum.locator('[data-gpx-fact="kind"] dd').innerText(), /horodatée/);
+    assert.match(await sum.locator('[data-gpx-fact="date"] dd').innerText(), /samedi 21 novembre 2026/);
+    assert.match(await sum.locator('[data-gpx-fact="moving"] dd').innerText(), /min/);
+    assert.match(await sum.locator('[data-gpx-fact="distance"] dd').innerText(), /km/);
+    assert.equal(await sum.locator("[data-gpx-notime]").count(), 0);
+    assert.equal(await page.locator("dialog.asc-sheet[open]").count(), 0, "nothing is saved by the import");
+    assert.equal(await page.evaluate(() => (window.state.history || []).length), 0);
+  } finally { await context.close(); }
+  const untimed = await open("/training?sport=running");
+  try {
+    await untimed.page.locator("[data-form-title]").waitFor();
+    await untimed.page.locator("[data-gpx]").setInputFiles({ name: "itineraire.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx(false)) });
+    const sum = untimed.page.locator("[data-gpx-summary]");
+    await sum.waitFor();
+    for (const k of ["durH", "durM", "durS"]) assert.equal(await untimed.page.inputValue(`[data-k="${k}"]`), "", `${k} stays empty`);
+    assert.equal(await sum.locator('[data-gpx-fact="moving"]').getAttribute("data-missing"), "true");
+    assert.match(await sum.locator('[data-gpx-fact="moving"] dd').innerText(), /^Non fournie : pas d’horodatage/);
+    assert.match(await sum.locator('[data-gpx-fact="date"] dd').innerText(), /^Non fournie/);
+    assert.match(await sum.locator("[data-gpx-notime]").innerText(), /n’en tire ni durée ni date et ne remplit pas le champ Durée/);
+    assert.match(await untimed.page.locator("#seance-status").innerText(), /aucune durée dans le fichier/);
+    assert.deepEqual(untimed.errors, []);
+  } finally { await untimed.context.close(); }
+  const wrong = await open("/training?sport=running");
+  try {
+    await wrong.page.locator("[data-form-title]").waitFor();
+    await wrong.page.locator("[data-gpx]").setInputFiles({ name: "montre.fit", mimeType: "application/octet-stream", buffer: Buffer.from("not a gpx") });
+    await wrong.page.waitForFunction(() => /Format attendu/.test(document.querySelector("#seance-status")?.textContent || ""));
+    assert.match(await wrong.page.locator("#seance-status").innerText(), /^Format non pris en charge \(\.fit\)\. Format attendu : un fichier GPX \(\.gpx\)/);
+    await wrong.page.locator("[data-gpx]").setInputFiles({ name: "faux.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from("<html>pas un gpx</html>") });
+    await wrong.page.waitForFunction(() => /non pris en charge\..*Format attendu/.test(document.querySelector("#seance-status")?.textContent || ""));
+    assert.equal(await wrong.page.locator("[data-gpx-summary]").count(), 0);
+    assert.deepEqual(wrong.errors, []);
+  } finally { await wrong.context.close(); }
+});
