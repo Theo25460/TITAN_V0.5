@@ -35,8 +35,13 @@ test("a running or paused outing comes before a draft, a plan and the queue", ()
   const outing = { sport: "running", status: "recording", startedAt: NOW.getTime() - 600000 };
   const a = P.nextAction({ now: NOW, outing, draft: { ...empty, distance: "5" }, plan: { sport: "yoga" }, pending: [{ status: "pending" }] });
   assert.equal(a.id, "outing-active");
-  assert.equal(a.cta.href, "/sortie");
-  assert.match(a.title, /en cours/);
+  assert.equal(a.cta.href, "/sortie?sport=running");
+  // On the website the page holds the GPS: away from it, a « recording » outing is not measuring and is never called « en cours ».
+  assert.match(a.title, /n’est pas terminée/);
+  assert.doesNotMatch(a.text, /continue/);
+  const live = P.nextAction({ now: NOW, outing: { ...outing, live: true } });
+  assert.match(live.title, /en cours/);
+  assert.equal(live.cta.label, "Revenir à la sortie");
   assert.match(P.nextAction({ now: NOW, outing: { ...outing, status: "paused" } }).cta.label, /Reprendre/);
 });
 

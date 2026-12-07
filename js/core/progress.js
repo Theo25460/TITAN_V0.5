@@ -656,8 +656,12 @@
       const label = sportMeta(outing.sport).label.toLowerCase();
       const since = Number.isFinite(Number(outing.startedAt)) ? ` Commencée à ${F().time ? F().time(new Date(Number(outing.startedAt))) : ""}.` : "";
       if (outing.status === "ended")
-        return { id: "outing-unsaved", tone: "cy", eyebrow: "À enregistrer", title: `Ta sortie de ${label} attend d’être enregistrée`, text: `Elle est arrêtée et gardée sur cet appareil, pas encore dans ton journal.${since}`, cta: { label: "Vérifier et enregistrer", href: "/sortie" } };
-      return { id: "outing-active", tone: "cy", eyebrow: outing.status === "paused" ? "En pause" : "En cours", title: `Ta sortie de ${label} est ${outing.status === "paused" ? "en pause" : "en cours"}`, text: `L’enregistrement GPS continue sur cet appareil tant que la page reste ouverte.${since}`, cta: { label: outing.status === "paused" ? "Reprendre la sortie" : "Revenir à la sortie", href: "/sortie" } };
+        return { id: "outing-unsaved", tone: "cy", eyebrow: "À enregistrer", title: `Ta sortie de ${label} attend d’être enregistrée`, text: `Elle est arrêtée et gardée sur cet appareil, pas encore dans ton journal.${since}`, cta: { label: "Vérifier et enregistrer", href: `/sortie?sport=${encodeURIComponent(outing.sport)}` } };
+      // `live`: the recording really runs now (Android background service). On the website the page holds the GPS: away from it,
+      // a recording marked as running is not measuring, so it is never called « en cours » there.
+      const state = outing.status === "paused" ? "est en pause" : outing.live ? "est en cours" : "n’est pas terminée";
+      const text = outing.live && outing.status === "recording" ? `L’enregistrement GPS continue sur cet appareil.${since}` : `Elle est gardée sur cet appareil, pas encore dans ton journal.${since}`;
+      return { id: "outing-active", tone: "cy", eyebrow: outing.status === "paused" ? "En pause" : outing.live ? "En cours" : "À reprendre", title: `Ta sortie de ${label} ${state}`, text, cta: { label: outing.live && outing.status === "recording" ? "Revenir à la sortie" : "Reprendre la sortie", href: `/sortie?sport=${encodeURIComponent(outing.sport)}` } };
     }
     const draft = ctx.draft && typeof ctx.draft === "object" && ctx.draft.sport ? ctx.draft : draftSport ? { sport: draftSport } : null;
     if (draft) {
