@@ -10,7 +10,7 @@ export type TabParams = {
   Profile: undefined;
   /** B2 navigation A (screens.nav_b1): the Journal and the Communauté as tabs. */
   JournalTab: { sport?: string; weekStart?: number } | undefined;
-  CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; sheet?: "invite" } | undefined;
+  CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
 };
 
 export type RootParams = {
@@ -52,7 +52,7 @@ export type RootParams = {
   World: { id: string; focus?: "retour" | "indices" | "chroniques" };
   Sentiers: undefined;
   Atelier: undefined;
-  Community: { ami?: string; guilde?: string; invitation?: string; defi?: string; sheet?: "invite" } | undefined;
+  Community: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
   Events: undefined;
   Retro: { year?: number; month?: number } | undefined;
   SaveAccount: undefined;

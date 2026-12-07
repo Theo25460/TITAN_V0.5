@@ -311,7 +311,7 @@ function ClubAgendaSlotView({ slot, club, organizer, pending, run }: { slot: Clu
 }
 
 /** V1.8.6: the club's agenda. Answers, reminders, presence and one's own session; the organiser's fallback and cancellation. */
-function ClubAgendaBlock({ owner, club }: { owner: string; club: string }) {
+function ClubAgendaBlock({ owner, club, invited = null }: { owner: string; club: string; invited?: ClubAgendaSlot | null }) {
   const flag = useServerFlag("screens.club_agenda");
   const key = ["club-agenda", owner, club];
   const qc = useQueryClient();
@@ -344,11 +344,15 @@ function ClubAgendaBlock({ owner, club }: { owner: string; club: string }) {
     if (ask) Alert.alert(ask.title, ask.message, [{ text: "Retour", style: "cancel" }, { text: ask.confirm, style: "destructive", onPress: go }]);
     else go();
   };
-  const upcoming = view.upcoming ?? [], past = (view.past ?? []).filter((x) => x.can.length || x.report);
+  // FF-07: the meeting of an invitation link comes first (added as on the website when the agenda does not list it yet).
+  const listed = view.upcoming ?? [];
+  const upcoming = invited ? [listed.find((x) => x.id === invited.id) ?? invited, ...listed.filter((x) => x.id !== invited.id)] : listed;
+  const past = (view.past ?? []).filter((x) => x.can.length || x.report);
   return (
     <View style={{ gap: 4 }} testID={`club-agenda-${club}`}>
       <T variant="small" tone="ink">Agenda du club</T>
       <T variant="caption" tone="faint" testID={`club-agenda-role-${club}`}>{ClubAgenda.role(view)}</T>
+      {invited ? <T variant="caption" tone="accent" testID={`club-agenda-invited-${club}`}>Rendez-vous de ton lien d’invitation : à toi de répondre.</T> : null}
       {upcoming.length ? upcoming.map((s) => <ClubAgendaSlotView key={s.id} slot={s} club={club} organizer={organizer} pending={act.isPending} run={run(s.id)} />)
         : <T variant="caption" tone="faint">Pas de rendez-vous à venir.</T>}
       {past.length ? <T variant="caption" tone="muted">Rendez-vous passés</T> : null}
@@ -361,21 +365,42 @@ function ClubAgendaBlock({ owner, club }: { owner: string; club: string }) {
 /** C7: the clubs I belong to — a running club, a workplace, a group of friends — and joining one by its code.
     FF-05: behind the server flag screens.clubs, closed by default as on the website (clubs.js): closed, nothing is read, and the club
     season, meeting and agenda (each behind its own flag) go with it, as on the website. */
-export function ClubsPanel() {
-  return useServerFlag("screens.clubs") ? <ClubsPanelOpen /> : null;
+export function ClubsPanel({ invite }: { invite?: string | null } = {}) {
+  return useServerFlag("screens.clubs") ? <ClubsPanelOpen invite={invite ?? null} /> : null;
 }
 
-function ClubsPanelOpen() {
+/* The website's shared module has the invitation helpers (club-agenda.js code() and invite()); the typed wrapper lists the rest. */
+const AgendaLink = ClubAgenda as unknown as { code(raw: unknown): string; invite(answer: unknown): string | null };
+/** B2 FF-07: the code of a meeting's invitation link (/social?rdv=CODE), cleaned as the website does; "" when there is none. */
+export const rdvCode = (raw: unknown) => (typeof raw === "string" ? AgendaLink.code(raw) : "");
+
+/** B2 FF-07: a meeting's invitation link, read once, as on the website (clubs.js openInvite), behind screens.club_agenda: the meeting
+    is shown at the top of its club's agenda, or the link's status is said (never a title, a time or a place). Nothing is answered for the
+    player: « Je viens » stays their tap. */
+function useAgendaInvite(owner: string, code: string | null) {
+  const on = useServerFlag("screens.club_agenda");
+  const q = useQuery({ queryKey: ["club-agenda-invite", owner, code], queryFn: () => api.clubAgendaInvite(owner, code!), enabled: on && !!code, staleTime: Infinity, retry: false });
+  if (!on || !code) return { slot: null, club: null, notice: null };
+  if (q.error) return { slot: null, club: null, notice: ClubAgenda.message(q.error) ?? errorMessage(q.error) };
+  if (!q.isSuccess) return { slot: null, club: null, notice: null };
+  const text = AgendaLink.invite(q.data);
+  if (text) return { slot: null, club: null, notice: text };
+  return { slot: q.data?.slot ?? null, club: q.data?.club ?? null, notice: null };
+}
+
+function ClubsPanelOpen({ invite }: { invite: string | null }) {
   const owner = useOwner();
   const key = ["clubs", owner];
   const q = useQuery({ queryKey: key, queryFn: () => api.fetchClubs(owner).catch(() => null), staleTime: 60_000 });
   const act = useAct(key);
   const [code, setCode] = useState("");
+  const rdv = useAgendaInvite(owner, invite ? rdvCode(invite) || null : null);
   if (q.data === null) return null;
   const clubs = q.data ?? [];
   return (
     <View style={{ gap: space.s3 }} testID="clubs">
       <T variant="eyebrow" tone="accent">Mes clubs</T>
+      {rdv.notice ? <T variant="small" tone="warn" accessibilityRole="alert" testID="club-agenda-invite-notice">{rdv.notice}</T> : null}
       {clubs.map((c) => (
         <Card key={c.id} style={{ gap: 6 }}>
           <T variant="title">{c.name}</T>
@@ -384,7 +409,7 @@ function ClubsPanelOpen() {
           {(c.announcements ?? []).slice(0, 2).map((a) => <T key={a.id} variant="small" tone="muted">« {a.body} »</T>)}
           {(c.trophies ?? []).slice(0, 3).map((t) => <T key={t.id} variant="caption" tone="amber">Trophée : {t.title}</T>)}
           <ClubWeek owner={owner} club={c.id} />
-          <ClubAgendaBlock owner={owner} club={c.id} />
+          <ClubAgendaBlock owner={owner} club={c.id} invited={rdv.club === c.id ? rdv.slot : null} />
           <ClubSeasonBlock owner={owner} club={c.id} />
           <ClubMatchBlock owner={owner} club={c.id} />
         </Card>

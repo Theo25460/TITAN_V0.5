@@ -1,6 +1,6 @@
 /* Every server call of the Android app. Same tables, RPCs and rules as the website (production schema v300):
    rewards, credits, possession and progression are only ever written by SECURITY DEFINER functions on the server. */
-import type { ClubAgendaAction, ClubAgendaView } from "../core/clubAgenda";
+import type { ClubAgendaAction, ClubAgendaSlot, ClubAgendaView } from "../core/clubAgenda";
 import type { ClubMatchView } from "../core/clubMatch";
 import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
 import { supabase } from "../lib/supabase";
@@ -420,6 +420,10 @@ export const clubMatchAct = (owner: string, club: string, action: "join" | "leav
 /** V1.8.6: a club's agenda (meetings to come, cancelled ones included, and those finished in the last 30 days). A member reads counts of
     answers, never a name; the precise place only once they come, hesitate or wait; the group's totals from 3 linked sessions. */
 export const fetchClubAgenda = (owner: string, club: string) => ownerRpc<ClubAgendaView>(owner, "titan_club_agenda_v1", { p_club: club });
+/** B2 FF-07: what a meeting's invitation link (/social?rdv=CODE) opens, the same read as the website (clubs.js openInvite): the
+    meeting of one of my clubs, or a status (unavailable, expired) that never says a title, a time or a place. Writes nothing. */
+export type ClubAgendaInvite = { status?: string; club?: string; slot?: ClubAgendaSlot } | null;
+export const clubAgendaInvite = (owner: string, code: string) => ownerRpc<ClubAgendaInvite>(owner, "titan_club_agenda_invite_v1", { p_code: code });
 /** V1.8.6: answer, remind, attend, link or unlink one's own session (any member); fallback and cancel (administrators). Proposing,
     moving and managing a series are on the website. Nothing here ever writes a session. */
 export const clubAgendaAct = (owner: string, club: string, action: ClubAgendaAction, args: { slot: string; answer?: "yes" | "maybe" | "no" | null; on?: boolean | null; log?: string | null }) =>

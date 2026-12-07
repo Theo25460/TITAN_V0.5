@@ -34,7 +34,7 @@ import { CordeePanel } from "./CordeePanel";
 import { CoachFollows } from "./CoachFollows";
 import { CircleDigestCard } from "./CircleDigestCard";
 import { useServerFlag } from "../../data/flags";
-import { ClubsPanel, RankingPanel } from "../../components/CommunityPanels";
+import { ClubsPanel, RankingPanel, rdvCode } from "../../components/CommunityPanels";
 import { CHALLENGE_TEMPLATES, readAutoShare, writeAutoShare } from "../../lib/community";
 import { COMMUNITY_RULES_URL } from "../../lib/webHub";
 
@@ -63,6 +63,14 @@ export function CommunityScreen({ route }: { route?: { params?: RootParams["Comm
   const linksOn = useServerFlag("screens.friendlinks");
   // FF-05: an invitation link for one of my challenges is the website's « défis par lien » (duels.js), behind screens.duels.
   const duelsOn = useServerFlag("screens.duels");
+  // FF-07: a meeting's invitation link (/social?rdv=CODE) opens the clubs, under Guilde, only while clubs and their agenda are open.
+  const rdv = rdvCode(route?.params?.rdv) || null;
+  const clubsOn = useServerFlag("screens.clubs");
+  const agendaFlag = useServerFlag("screens.club_agenda");
+  const agendaOn = clubsOn && agendaFlag;
+  useEffect(() => {
+    if (rdv && agendaOn) setTab("guild");
+  }, [rdv, agendaOn]);
   const s = q.data;
 
   /* A link opened while the screen is already shown (AUD-12) fills the matching field and opens its tab. */
@@ -327,7 +335,7 @@ export function CommunityScreen({ route }: { route?: { params?: RootParams["Comm
           </>
         ) : (
           <>
-          <ClubsPanel />
+          <ClubsPanel invite={agendaOn ? rdv : null} />
           <GuildPanel overview={s} onAct={act} busy={busy} owner={owner} initialCode={invite.guild ?? ""} />
           </>
         )}
