@@ -1,6 +1,7 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { t } from "../i18n";
 import { healthConnect } from "../lib/healthConnect";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { localDay, shouldAutoSync, summarize, validGoal, type StepsView } from "../lib/steps";
@@ -93,7 +94,7 @@ export function useSteps() {
       update({ connected: ok });
       if (!flight.manual && !shouldAutoSync(last, Date.now(), ok)) return;
       if (!ok) {
-        if (flight.manual) update({ error: "Connecte Santé Connect pour recevoir tes pas." });
+        if (flight.manual) update({ error: t("settings.steps.needHc") });
         return;
       }
       update({ syncing: true, error: null });
@@ -110,7 +111,7 @@ export function useSteps() {
         if (current()) await writeJSON(lastKey, Date.now()).catch(() => {});
       }
     } catch {
-      if (current() && flight.manual) update({ error: "Actualisation impossible pour le moment. Les pas déjà reçus restent affichés." });
+      if (current() && flight.manual) update({ error: t("settings.steps.refreshFailed") });
     } finally {
       if (confirmed) invalidateAfterSteps(qc, owner);
       if (current()) {

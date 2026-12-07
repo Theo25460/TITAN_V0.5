@@ -2,6 +2,7 @@
    website). This binds it to the catalogue and to the journal's own minutes so both clients read the same lines. */
 import { Progress, Sports, type Family } from "./index";
 import type { TrainingLog } from "./types";
+import { formatDate, getLocale, t } from "../i18n";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require("./web/program-grid.js");
@@ -35,8 +36,26 @@ const bound = {
   labelOf: (s: string) => Sports.label(s),
 };
 
+/* C2 — the module names the days (« L », « lundi ») and describes the figure in French. French keeps its words; English and German
+   take the phone calendar's day names and the catalogue's sentence. */
+function localDays(grid: ProgramWeek): ProgramWeek {
+  if (getLocale() === "fr") return grid;
+  const days = grid.days.map((d) => {
+    const at = new Date(2024, 0, 1 + d.index, 12); // 1 January 2024 is a Monday, index 0 of the module.
+    return { ...d, letter: formatDate(at, { weekday: "narrow" }), name: formatDate(at, { weekday: "long" }) };
+  });
+  return { ...grid, days };
+}
+function describe(grid: ProgramWeek | ProgramSpan): string {
+  if (getLocale() === "fr") return raw.describe(grid);
+  if (!grid.rows.length && !grid.more) return t("progress.program.none");
+  const parts = grid.rows.map((r) => t("progress.program.row", { sport: r.label, sessions: t("common.sessions", { count: r.sessions }), minutes: r.minutes }));
+  if (grid.more) parts.push(t("progress.program.more", { count: grid.more.sports, minutes: Math.round(grid.more.minutes) }));
+  return parts.join(". ") + ".";
+}
+
 export const Program = {
-  week: (logs: TrainingLog[], options: { start?: Date; now?: Date; maxRows?: number; plan?: (string | null)[] | null } = {}) => raw.week(logs, { ...bound, ...options }),
+  week: (logs: TrainingLog[], options: { start?: Date; now?: Date; maxRows?: number; plan?: (string | null)[] | null } = {}) => localDays(raw.week(logs, { ...bound, ...options })),
   span: (logs: TrainingLog[], options: { weeks?: number; now?: Date; maxRows?: number } = {}) => raw.span(logs, { ...bound, ...options }),
-  describe: raw.describe,
+  describe,
 };

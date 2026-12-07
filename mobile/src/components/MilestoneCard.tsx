@@ -8,6 +8,7 @@ import { recentMilestone } from "../lib/milestones";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 export function MilestoneCard({ logs, cadence }: { logs: TrainingLog[]; cadence: Cadence }) {
   const milestone = useMemo(() => recentMilestone(logs, { cadence }), [logs, cadence]);
@@ -24,7 +25,7 @@ export function MilestoneCard({ logs, cadence }: { logs: TrainingLog[]; cadence:
         small
         kind="secondary"
         icon="share"
-        label="Partager ce moment"
+        label={t("home.milestone.share")}
         onPress={() =>
           navigation.navigate("ShareStory", {
             kind: "achievement",

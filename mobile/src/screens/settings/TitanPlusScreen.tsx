@@ -1,7 +1,7 @@
 import { ADS_BUILD } from "../../ads/adIds";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
@@ -10,13 +10,47 @@ import { T } from "../../components/Text";
 import { fetchMyPlan, fetchProfile } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
+import { t, useLocale } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
 import { BILLING_BUILD, BillingError, buy, FREE_PLAN, mentionsAds, visiblePerks, loadCurrentPlayProduct, loadOffers, manageInPlay, messageFor, PLANS, restore, type Offer } from "../../lib/playBilling";
 import { supabase } from "../../lib/supabase";
 import { colors } from "../../theme/tokens";
 
+/* C2: the offer texts of playBilling.ts (French, the reference wording, also used by mentionsAds) are shown through these keys, in
+   the same order: plan.perks[i] ↔ PERKS[plan][i]. */
+const PERKS: Record<string, MessageKey[]> = {
+  free: ["settings.plus.freePerk1", "settings.plus.freePerk2", "settings.plus.freePerk3", "settings.plus.freePerk4"],
+  titan_plus: ["settings.plus.plusPerk1", "settings.plus.plusPerk2", "settings.plus.noAds"],
+  coach: ["settings.plus.coachPerk1", "settings.plus.forYou", "settings.plus.noAds", "settings.plus.coachPerk4"],
+  coach_pro: ["settings.plus.proPerk1", "settings.plus.forYou", "settings.plus.noAds", "settings.plus.proPerk4"],
+};
+const TAGLINES: Record<string, MessageKey> = { titan_plus: "settings.plus.plusTagline", coach: "settings.plus.coachTagline", coach_pro: "settings.plus.proTagline" };
+/** The perks a build may show (visiblePerks on the French reference), in the app language. */
+const perksOf = (plan: string, perks: readonly string[]) => perks.map((p, i) => ({ p, i })).filter(({ p }) => visiblePerks([p], ADS_BUILD).length > 0).map(({ p, i }) => (PERKS[plan]?.[i] ? t(PERKS[plan][i]!) : p));
+
+/** C2 (iOS, decision A1, App Store rules 3.1.1 and 3.1.3(b)): the iPhone app sells nothing yet — no StoreKit purchase and no server check
+    of Apple transactions exist. On iPhone this page shows no price, no purchase button, no store name and no way to buy elsewhere: only
+    a neutral fact about the account. iOS builds never carry the billing flag (scripts/ios-preflight.mjs refuses it). */
+function IosPlanStatus({ active }: { active: boolean }) {
+  return (
+    <Screen>
+      <View style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}>
+        <Icon name="crown" size={44} color={colors.am} />
+        <T variant="h1" center>TITAN+</T>
+      </View>
+      <Card tone={active ? "accent" : "flat"} testID="plus-ios-status">
+        <T variant="bodyStrong">{active ? t("settings.plus.iosActive") : t("settings.plus.iosNone")}</T>
+      </Card>
+      {active ? null : <T variant="caption" tone="faint">{t("settings.plus.iosFree")}</T>}
+    </Screen>
+  );
+}
+
 /** TITAN+ and the Coach offers. Without the billing build flag this is the honest "coming soon" page (no price, no payment).
     With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase with Google. */
 export function TitanPlusScreen() {
+  useLocale();
+  const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
   const owner = useOwner();
   const qc = useQueryClient();
   const profile = useProfile().data;
@@ -67,7 +101,7 @@ export function TitanPlusScreen() {
         await refreshStorePlan();
         if (alive.current) setOffers(o);
       })
-      .catch(() => alive.current && (setOffers([]), setNote("Google Play n’est pas joignable pour le moment.")));
+      .catch(() => alive.current && (setOffers([]), setNote(t("settings.plus.playUnreachable"))));
   }, [refreshStorePlan]);
 
   function start(action: string) {
@@ -101,13 +135,13 @@ export function TitanPlusScreen() {
       if (!(await accessToken())) return;
       if (r.kind === "active" && r.verdict.active) {
         setNote(r.verdict.access_kind === "test"
-          ? "Accès de test actif. Cet achat de test ne prouve aucun paiement commercial."
-          : r.verdict.acknowledged ? `Ton offre ${o.name} est active. Un achat vérifié peut comporter un essai gratuit. Consulte ton reçu Google Play.` : `Ton offre ${o.name} est active. Google Play attend encore une confirmation, TITAN la lui renvoie automatiquement.`);
+          ? t("settings.plus.testActive")
+          : r.verdict.acknowledged ? t("settings.plus.activeAck", { plan: o.name }) : t("settings.plus.activePending", { plan: o.name }));
         refresh();
       } else if (r.kind === "active") {
-        setNote("Aucun accès actif n’a été confirmé. Consulte tes abonnements Google Play ou utilise « Restaurer mes achats ».");
+        setNote(t("settings.plus.noneConfirmed"));
         refresh();
-      } else if (r.kind === "pending") setNote("Paiement en attente chez Google Play : aucun accès n’est ouvert tant qu’il n’est pas confirmé. Dès sa confirmation, TITAN l’active à ta prochaine ouverture de l’application ; « Restaurer mes achats » le fait tout de suite.");
+      } else if (r.kind === "pending") setNote(t("settings.plus.paymentPending"));
       else if (r.kind === "error") {
         setNote(messageFor(r.error));
         // The server may have granted access although its answer was lost or late: read the profile and Play again instead of trusting the error.
@@ -125,7 +159,7 @@ export function TitanPlusScreen() {
     try {
       const r = await restore(accessToken);
       if (!alive.current) return;
-      setNote(r.active ? "Achats restaurés." : r.test ? messageFor(new BillingError("TEST_PURCHASE")) : r.checked ? "Aucun abonnement actif n’a pu être rattaché à ce compte." : "Google Play ne signale aucun abonnement.");
+      setNote(r.active ? t("settings.plus.restored") : r.test ? messageFor(new BillingError("TEST_PURCHASE")) : r.checked ? t("settings.plus.restoreNone") : t("settings.plus.restoreEmpty"));
       refresh();
       await refreshStorePlan();
     } catch (e) {
@@ -137,39 +171,38 @@ export function TitanPlusScreen() {
   const offerOf = (id: string) => offers?.find((o) => o.id === id);
   const canSubscribe = !!profile && !profile.is_suspended && currentPlayProduct === null && (profile.is_elite === false || plan?.own === false);
   const canChange = !!profile && !profile.is_suspended && typeof currentPlayProduct === "string";
-  const manage = () => manageInPlay(currentPlayProduct ?? undefined).catch(() => setNote("Ouvre Google Play > Paiements et abonnements."));
+  const manage = () => manageInPlay(currentPlayProduct ?? undefined).catch(() => setNote(t("settings.plus.openPlayFallback")));
+  if (iosNoStore) return <IosPlanStatus active={profile?.is_elite === true} />;
   return (
     <Screen>
       <View style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}>
         <Icon name="crown" size={44} color={colors.am} />
         <T variant="h1" center>
-          {live ? "TITAN+" : "TITAN+ — Bientôt disponible"}
+          {live ? "TITAN+" : t("settings.plus.titleSoon")}
         </T>
         {/* One description of the offer, the reference wording of docs/v131/vocabulaire.md: what it adds, and what it never gives. */}
         <T tone="muted" center>
-          TITAN+ ajoute des comparaisons de périodes, des bilans, des vues sauvegardées, plus de routines et un accès temporaire à quatre pièces de l’Atelier.{ADS_BUILD ? " Dans l’application, il retire aussi les publicités." : ""}
+          {ADS_BUILD ? t("settings.plus.descriptionAds") : t("settings.plus.description")}
         </T>
         <T variant="bodyStrong" center testID="plus-fairplay">
-          Il ne donne ni XP, ni crédits, ni avance.
+          {t("settings.plus.fairplay")}
         </T>
         <T variant="small" tone="muted" center>
-          {live ? "Le prix et les conditions sont ceux que Google Play affiche avant toute validation." : "Pas encore en vente : aucun paiement n’est possible aujourd’hui."}
+          {live ? t("settings.plus.priceNote") : t("settings.plus.notForSale")}
         </T>
       </View>
-      <T variant="caption" tone="faint">Les comparaisons et les bilans se consultent sur titan-app.fr, avec le même compte. Le journal, les analyses de base, la progression, les quatre campagnes, la Communauté et l’Atelier sont gratuits, sans limite de durée.</T>
+      <T variant="caption" tone="faint">{t("settings.plus.freeNote")}</T>
       {profile?.is_elite ? (
         <Card tone="accent">
-          <T variant="bodyStrong">{seatOnly ? "Ton TITAN+ est inclus par ton coach." : "Ton compte bénéficie déjà d’un accès TITAN+."}</T>
-          <T variant="small" tone="muted">{seatOnly
-            ? "Il dure tant que tu es rattaché à ton coach et que son offre est active. Tu peux aussi prendre ta propre offre ci-dessous."
-            : "Un accès offert, de test ou inclus par un coach ne prouve pas un abonnement payé. Pour un achat existant, consulte le prestataire indiqué sur ton reçu."}</T>
-          {BILLING_BUILD ? <Button small kind="secondary" label="Ouvrir mes abonnements Google Play" disabled={!!busy} onPress={manage} /> : null}
+          <T variant="bodyStrong">{seatOnly ? t("settings.plus.seatTitle") : t("settings.plus.activeTitle")}</T>
+          <T variant="small" tone="muted">{seatOnly ? t("settings.plus.seatBody") : t("settings.plus.activeBody")}</T>
+          {BILLING_BUILD ? <Button small kind="secondary" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} /> : null}
         </Card>
       ) : null}
       <Card style={{ gap: 6 }} testID="plan-free">
-        <T variant="h3">{FREE_PLAN.name}</T>
-        <T variant="caption" tone="faint">{FREE_PLAN.tagline}</T>
-        {visiblePerks(FREE_PLAN.perks, ADS_BUILD).map((p) => (
+        <T variant="h3">{t("settings.plus.freeName")}</T>
+        <T variant="caption" tone="faint">{t("settings.plus.freeTagline")}</T>
+        {perksOf("free", FREE_PLAN.perks).map((p) => (
           <T key={p} variant="small">• {p}</T>
         ))}
       </Card>
@@ -179,15 +212,15 @@ export function TitanPlusScreen() {
         return (
           <Card key={plan.id} tone={plan.kind === "coach" ? "amber" : "accent"} style={{ gap: 6 }} testID={`plan-${plan.plan}`}>
             <T variant="h3">{plan.name}</T>
-            {ADS_BUILD || !mentionsAds(plan.tagline) ? <T variant="caption" tone="faint">{plan.tagline}</T> : null}
-            <T variant="bodyStrong">{o ? o.price : live ? "Pas encore proposé" : "Bientôt disponible"}</T>
-            {visiblePerks(plan.perks, ADS_BUILD).map((p) => (
+            {ADS_BUILD || !mentionsAds(plan.tagline) ? <T variant="caption" tone="faint">{TAGLINES[plan.plan] ? t(TAGLINES[plan.plan]!) : plan.tagline}</T> : null}
+            <T variant="bodyStrong">{o ? o.price : live ? t("settings.plus.notOffered") : t("settings.plus.soon")}</T>
+            {perksOf(plan.plan, plan.perks).map((p) => (
               <T key={p} variant="small">• {p}</T>
             ))}
-            {plan.id === currentPlayProduct ? <T variant="caption" tone="muted">Offre détectée dans Google Play</T> : null}
+            {plan.id === currentPlayProduct ? <T variant="caption" tone="muted">{t("settings.plus.detected")}</T> : null}
             {o && (change || canSubscribe) ? (
               <Button
-                label={busy === o.id ? "Achat en cours…" : change ? `Passer à ${plan.name}` : `S’abonner à ${plan.name}`}
+                label={busy === o.id ? t("settings.plus.buying") : change ? t("settings.plus.switchTo", { plan: plan.name }) : t("settings.plus.subscribe", { plan: plan.name })}
                 loading={busy === o.id}
                 disabled={!!busy}
                 onPress={() => subscribe(o)}
@@ -197,10 +230,10 @@ export function TitanPlusScreen() {
           </Card>
         );
       })}
-      {live && !profile?.is_elite && currentPlayProduct !== null ? <Button kind="ghost" label="Ouvrir mes abonnements Google Play" disabled={!!busy} onPress={manage} /> : null}
-      {BILLING_BUILD ? <Button kind="ghost" label="Restaurer mes achats" loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" /> : null}
+      {live && !profile?.is_elite && currentPlayProduct !== null ? <Button kind="ghost" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} /> : null}
+      {BILLING_BUILD ? <Button kind="ghost" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" /> : null}
       {note ? <T variant="small" tone="muted" accessibilityRole="alert">{note}</T> : null}
-      {live ? <T variant="caption" tone="faint">Avant confirmation, Google Play indique le prix, la période facturée et les conditions de renouvellement. Un renouvellement automatique peut être arrêté dans tes abonnements Google Play. Les cosmétiques ne s’achètent jamais avec de l’argent.</T> : null}
+      {live ? <T variant="caption" tone="faint">{t("settings.plus.legal")}</T> : null}
     </Screen>
   );
 }

@@ -2,6 +2,7 @@
    history, the more personal the reference: this week is told against it (« déjà 2 h sur ta semaine type de 2 h 40 »). */
 import { Progress, Questions } from "../core";
 import type { TrainingLog } from "../core/types";
+import { t } from "../i18n";
 
 const median = (xs: number[]) => {
   if (!xs.length) return 0;
@@ -29,7 +30,7 @@ export function weeklyBaseline(logs: TrainingLog[], now = new Date()): Baseline 
 
 export function baselineLine(b: Baseline, duration: (m: number) => string): string {
   const ratio = b.minutes ? b.current.minutes / b.minutes : 0;
-  if (ratio >= 1.2) return `Déjà ${duration(b.current.minutes)} : au-dessus de ta semaine type (${duration(b.minutes)}).`;
-  if (ratio >= 1) return `Ta semaine type est atteinte : ${duration(b.current.minutes)} sur ${duration(b.minutes)}.`;
-  return `${duration(b.current.minutes)} sur ta semaine type de ${duration(b.minutes)} · ${b.current.activeDays}/${b.activeDays} jour${b.activeDays > 1 ? "s" : ""}.`;
+  if (ratio >= 1.2) return t("session.baseline.above", { current: duration(b.current.minutes), usual: duration(b.minutes) });
+  if (ratio >= 1) return t("session.baseline.reached", { current: duration(b.current.minutes), usual: duration(b.minutes) });
+  return t("session.baseline.progress", { current: duration(b.current.minutes), usual: duration(b.minutes), days: b.current.activeDays, count: b.activeDays });
 }

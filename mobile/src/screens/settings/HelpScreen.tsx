@@ -1,49 +1,56 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 import { Card } from "../../components/Card";
 import { Group, ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
 import { T } from "../../components/Text";
+import { t, useLocale } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
 import { SITE_URL, SUPPORT_EMAIL } from "../../lib/config";
+import { localizedWebUrl } from "../../lib/webHub";
 import type { RootParams } from "../../navigation/types";
 
-const FAQ: [string, string][] = [
-  ["Mes séances sont-elles sauvegardées hors ligne ?", "Oui. Une séance est d’abord enregistrée sur ton téléphone, puis envoyée dès que la connexion revient. Le badge orange de l’onglet Progrès indique les séances en attente."],
-  ["Comment est calculée l’XP ?", "Environ 10 XP par minute d’effort modéré, pondérée par ton ressenti (de 1 à 10). Plafonds : 1 800 XP par jour, 9 600 par semaine. Le serveur fait foi, avec les mêmes règles que le site."],
-  ["Pourquoi une séance ancienne ne rapporte pas d’XP ?", "Une séance datée de plus de 30 jours rejoint ton historique, sans XP ni crédits ni contribution à l’aventure."],
-  ["Je retrouve mon compte du site ?", "Oui : c’est le même compte. Tes séances, ton niveau, ton aventure et tes cosmétiques sont partagés entre l’application et titan-app.fr."],
-  ["Les crédits s’achètent-ils ?", "Non. Ils se gagnent uniquement avec tes séances (10 % de l’XP) et ne servent qu’à des cosmétiques, sans avantage sportif."],
+const FAQ: [MessageKey, MessageKey][] = [
+  ["settings.help.q1", "settings.help.a1"],
+  ["settings.help.q2", "settings.help.a2"],
+  ["settings.help.q3", "settings.help.a3"],
+  ["settings.help.q4", "settings.help.a4"],
+  ["settings.help.q5", "settings.help.a5"],
 ];
 
-function mail(subject: string) {
-  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`TITAN Android — ${subject}`)}`);
+/** The subject names the real system (P2-3): « TITAN Android — … » or « TITAN iOS — … ». */
+function mail(topic: string) {
+  const platform = Platform.OS === "ios" ? "iOS" : "Android";
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`TITAN ${platform} — ${topic}`)}`);
 }
 
 export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "Help">) {
+  useLocale();
+  const service = localizedWebUrl(`${SITE_URL}/service`);
   return (
     <Screen>
-      <Group title="Premiers pas">
-        <ListRow icon="compass" title="Revoir la visite guidée" subtitle="Les quatre espaces de TITAN en moins d’une minute" onPress={() => navigation.navigate("Tour", { replay: true })} testID="help-tour" />
-        <ListRow icon="play" title="Visite guidée de TITAN" subtitle="12 étapes courtes, facultatif, reprise possible" onPress={() => navigation.navigate("Guide")} />
-        <ListRow icon="edit" title="Envoyer un retour" subtitle="Un problème ou une idée" onPress={() => navigation.navigate("Feedback")} last />
+      <Group title={t("settings.help.firstSteps")}>
+        <ListRow icon="compass" title={t("settings.help.tour")} subtitle={t("settings.help.tourHint")} onPress={() => navigation.navigate("Tour", { replay: true })} testID="help-tour" />
+        <ListRow icon="play" title={t("settings.help.guide")} subtitle={t("settings.help.guideHint")} onPress={() => navigation.navigate("Guide")} />
+        <ListRow icon="edit" title={t("settings.help.feedback")} subtitle={t("settings.help.feedbackHint")} onPress={() => navigation.navigate("Feedback")} last />
       </Group>
-      <Section title="Questions fréquentes">
+      <Section title={t("settings.help.faq")}>
         {FAQ.map(([q, a]) => (
           <Card key={q} style={{ gap: 6 }}>
-            <T variant="bodyStrong">{q}</T>
-            <T variant="small">{a}</T>
+            <T variant="bodyStrong">{t(q)}</T>
+            <T variant="small">{t(a)}</T>
           </Card>
         ))}
       </Section>
-      <Group title="Contacter l’équipe">
-        <ListRow icon="alert" title="Signaler un bug" onPress={() => mail("Bug ou problème technique")} />
-        <ListRow icon="user" title="Compte et connexion" onPress={() => mail("Compte et connexion")} />
-        <ListRow icon="shield" title="Données personnelles" onPress={() => mail("Données personnelles")} />
-        <ListRow icon="globe" title="Centre d’aide complet" subtitle="titan-app.fr/service" onPress={() => Linking.openURL(`${SITE_URL}/service`)} last />
+      <Group title={t("settings.help.contact")}>
+        <ListRow icon="alert" title={t("settings.help.bug")} onPress={() => mail(t("settings.help.bugSubject"))} />
+        <ListRow icon="user" title={t("settings.help.account")} onPress={() => mail(t("settings.help.account"))} />
+        <ListRow icon="shield" title={t("settings.help.data")} onPress={() => mail(t("settings.help.data"))} />
+        <ListRow icon="globe" title={t("settings.help.center")} subtitle={service.replace(/^https:\/\//, "")} onPress={() => Linking.openURL(service)} last />
       </Group>
       <T variant="caption" tone="faint">
-        Réponse par e-mail à {SUPPORT_EMAIL}. N’envoie jamais ton mot de passe.
+        {t("settings.help.replyNote", { email: SUPPORT_EMAIL })}
       </T>
     </Screen>
   );

@@ -50,6 +50,9 @@ import { navigateHref } from "../../navigation/href";
 import { Program } from "../../core/program";
 import { effectiveSports, todayKey as weekDayKey, useWeekPlan } from "../../lib/weekPlan";
 import { colors, space, spaces, TOUCH } from "../../theme/tokens";
+import { hasMessage, t } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
+import { localEntry } from "../settings/FonctionsScreen";
 
 
 /** A door to a place the tab bar does not reach: its name, one line on what is behind it right now, in the colour of that place. */
@@ -130,9 +133,11 @@ export function HomeScreen() {
   const campaign = snap?.campaigns.find((c) => c.id === snap.selected_world && c.chapter > 0) ?? snap?.campaigns.find((c) => c.chapter > 0 && c.chapter < 10);
   const world = campaign ? Codex.worlds.find((w) => w.id === campaign.id) : null;
   const cp = campaign ? Progress.campaignProgress(campaign) : null;
-  const name = profile.data?.username || "Athlète";
+  const name = profile.data?.username || t("home.qg.athlete");
   const hour = new Date().getHours();
-  const hello = hour < 5 ? "Bonne nuit" : hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
+  const greeting = hour < 5 ? t("home.qg.helloNight", { name }) : hour < 12 ? t("home.qg.helloMorning", { name }) : hour < 18 ? t("home.qg.helloAfternoon", { name }) : t("home.qg.helloEvening", { name });
+  // i18n-dynamic: "common.rank." (rank ids of the effort rules: eclaireur … legende)
+  const rankName = hasMessage(`common.rank.${rank.id}`) ? t(`common.rank.${rank.id}` as MessageKey) : rank.name;
   const todayKey = new Date().toDateString();
   const sessionsToday = active.filter((l) => new Date(l.date).toDateString() === todayKey).length;
   const daysAway = visit.since ? Math.floor((Date.now() - visit.since) / 86_400_000) : null;
@@ -147,10 +152,10 @@ export function HomeScreen() {
     : null;
   // A newcomer reads what TITAN is before anything else; the narrative voice starts with the first session.
   const voice = newcomer
-    ? "TITAN enregistre tes séances de sport et les transforme en progression : niveau, records et aventure."
+    ? t("home.qg.newcomer")
     : ctx.historyAvailable
     ? voiceLine({ hour, dayOfYear: dayOfYear(new Date()), sessions: active.length, sessionsToday, weekDays: cadence.currentDays, weekTarget: cadence.currentPaused ? 0 : cadence.target, chapterReady: online && !!cp?.ready, worldName: world?.name ?? null, stepsRatio: null, daysAway })
-    : "Tu peux saisir une séance sur ce téléphone.";
+    : t("home.qg.noHistory");
   const loading = (logsQ.isLoading && !logsQ.data) || (profile.isLoading && !profile.data);
 
   const refresh = () => {
@@ -166,10 +171,10 @@ export function HomeScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen tab padded={false} refreshing={logsQ.isRefetching} onRefresh={refresh}>
         <QgBanner
-          greeting={`${hello}, ${name}`}
+          greeting={greeting}
           line={voice}
           level={snap || profile.data ? level : undefined}
-          rankName={rank.name}
+          rankName={rankName}
           xp={snap || profile.data ? xp : undefined}
           need={need}
           avatar={snap?.avatar}
@@ -184,18 +189,18 @@ export function HomeScreen() {
         {/* The one thing to do now: the only slab of colour on the page. */}
         <Reveal order={1}>
           <View style={[styles.slab, action.tone === "err" && styles.slabErr]}>
-            {action.eyebrow || action.tone === "err" ? <T variant="eyebrow" color={action.tone === "err" ? colors.err : spaces.qg.ink} style={action.tone === "err" ? undefined : { opacity: 0.72 }}>{action.eyebrow ?? "Attention"}</T> : null}
+            {action.eyebrow || action.tone === "err" ? <T variant="eyebrow" color={action.tone === "err" ? colors.err : spaces.qg.ink} style={action.tone === "err" ? undefined : { opacity: 0.72 }}>{action.eyebrow ?? t("home.qg.attention")}</T> : null}
             <T variant="h1" color={action.tone === "err" ? colors.tx : spaces.qg.ink}>{action.title}</T>
             <T color={action.tone === "err" ? colors.tx2 : spaces.qg.ink} style={action.tone === "err" ? undefined : { opacity: 0.84 }}>{action.text}</T>
             {/* The slab's title already says « Ta première séance »: its button keeps to one line on a narrow phone. */}
-            <Button kind={action.tone === "err" ? "primary" : "ink"} icon="chevron" label={action.id === "first" ? "Enregistrer ma séance" : action.cta.label} onPress={() => navigateHref(navigation, action.cta.href)} testID="qg-hero-cta" style={{ marginTop: space.s2 }} />
+            <Button kind={action.tone === "err" ? "primary" : "ink"} icon="chevron" label={action.id === "first" ? t("home.qg.recordFirst") : action.cta.label} onPress={() => navigateHref(navigation, action.cta.href)} testID="qg-hero-cta" style={{ marginTop: space.s2 }} />
             {/* B2 SIM-04: a draft found on the QG can be given up from here, after a confirmation that says what is lost. */}
             {action.secondary?.action === "discard-draft" ? (
-              <Tap onPress={() => Alert.alert("Écarter ce brouillon ?", draft?.draft.gpsRouteId
-                ? "Sa distance et sa durée seront effacées de ce téléphone. La trace reste dans « Mes parcours »."
-                : "Ce qui a été saisi sera effacé de ce téléphone. Aucune séance de ton journal n’est touchée.", [
-                { text: "Garder", style: "cancel" },
-                { text: "Écarter", style: "destructive", onPress: () => void discardDraft(owner, { resetTimer: true }) },
+              <Tap onPress={() => Alert.alert(t("home.qg.discardTitle"), draft?.draft.gpsRouteId
+                ? t("home.qg.discardGps")
+                : t("home.qg.discardPlain"), [
+                { text: t("home.qg.keep"), style: "cancel" },
+                { text: t("home.qg.discard"), style: "destructive", onPress: () => void discardDraft(owner, { resetTimer: true }) },
               ])} accessibilityRole="button" accessibilityLabel={action.secondary.label} testID="qg-hero-discard" style={styles.second}>
                 <T variant="bodyStrong" color={action.tone === "err" ? colors.tx : spaces.qg.ink} style={{ textDecorationLine: "underline" }}>{action.secondary.label}</T>
               </Tap>
@@ -207,15 +212,15 @@ export function HomeScreen() {
         {/* AUD-23/24: the tab bar already reaches Séance, Aventure and Progrès; the QG now surfaces what only it can — events and the circle. */}
         <DiscoveryBanner onPress={() => navigation.navigate("SaveAccount")} />
         {retroYear() && active.length ? (
-          <Card tone="amber" onPress={() => navigation.navigate("Retro", { year: retroYear()! })} accessibilityLabel={`TITAN Rétro ${retroYear()} : ton année en images`} testID="qg-retro">
-            <T variant="eyebrow" tone="amber">TITAN Rétro {retroYear()}</T>
-            <T variant="bodyStrong">Ton année en images est prête : à partager en story.</T>
+          <Card tone="amber" onPress={() => navigation.navigate("Retro", { year: retroYear()! })} accessibilityLabel={t("home.qg.retroYearA11y", { year: retroYear()! })} testID="qg-retro">
+            <T variant="eyebrow" tone="amber">{t("home.qg.retroYear", { year: retroYear()! })}</T>
+            <T variant="bodyStrong">{t("home.qg.retroYearText")}</T>
           </Card>
         ) : null}
         {!retroYear() && retroMonth() && active.length ? (
-          <Card tone="accent" onPress={() => navigation.navigate("Retro", retroMonth()!)} accessibilityLabel={`TITAN Rétro de ${periodBounds(retroMonth()!).label}`} testID="qg-retro-month">
-            <T variant="eyebrow" tone="accent">TITAN Rétro · {periodBounds(retroMonth()!).label}</T>
-            <T variant="bodyStrong">Ton mois en images, comparé au précédent.</T>
+          <Card tone="accent" onPress={() => navigation.navigate("Retro", retroMonth()!)} accessibilityLabel={t("home.qg.retroMonthA11y", { period: periodBounds(retroMonth()!).label })} testID="qg-retro-month">
+            <T variant="eyebrow" tone="accent">{t("home.qg.retroMonth", { period: periodBounds(retroMonth()!).label })}</T>
+            <T variant="bodyStrong">{t("home.qg.retroMonthText")}</T>
           </Card>
         ) : null}
         {loading ? (
@@ -247,23 +252,23 @@ export function HomeScreen() {
         {/* The two places the tab bar does not reach. They stay reachable while the page loads. */}
         <View style={styles.doors}>
           <EventsTeaser onPress={() => navigation.navigate("Events")} />
-          <Access icon="flag" label="Quêtes et événements" hint="Ce qui se joue cette semaine" onPress={() => navigation.navigate("Events")} testID="qg-events" />
-          <Access last={!navB1} icon="group" label="Ma communauté" hint="Amis, défis, clubs" onPress={() => navigation.navigate("Community")} testID="qg-community" />
+          <Access icon="flag" label={t("home.qg.events")} hint={t("home.qg.eventsHint")} onPress={() => navigation.navigate("Events")} testID="qg-events" />
+          <Access last={!navB1} icon="group" label={t("home.qg.community")} hint={t("home.qg.communityHint")} onPress={() => navigation.navigate("Community")} testID="qg-community" />
           {/* B2 navigation A (screens.nav_b1): the functions pinned on this phone (three at most, R-8 / D-2), then the directory of every
               function, searchable with the player's own words — the same doors as the website's QG. */}
-          {navB1 ? pins.entries.map((e) => <Access key={e.id} icon="pin" label={e.label} hint={e.hint} onPress={() => openEntry(navigation, e)} testID={`qg-pin-${e.id}`} />) : null}
-          {navB1 ? <Access last icon="search" label="Toutes les fonctions" hint="Tout TITAN, cherchable avec tes mots" onPress={() => navigation.navigate("Fonctions")} testID="qg-fonctions" /> : null}
+          {navB1 ? pins.entries.map((e) => { const shown = localEntry(e); return <Access key={e.id} icon="pin" label={shown.label} hint={shown.hint} onPress={() => openEntry(navigation, e)} testID={`qg-pin-${e.id}`} />; }) : null}
+          {navB1 ? <Access last icon="search" label={t("home.qg.fonctions")} hint={t("home.qg.fonctionsHint")} onPress={() => navigation.navigate("Fonctions")} testID="qg-fonctions" /> : null}
         </View>
 
         {loading || (online && logsQ.error && !logsQ.data) ? null : (
           <>
             <SinceCard key={String(visit.since)} logs={active} since={visit.since} onClose={visit.close} />
-            <Tap accessibilityState={{ expanded: showDetails }} accessibilityLabel="Mon suivi personnel"
+            <Tap accessibilityState={{ expanded: showDetails }} accessibilityLabel={t("home.qg.details")}
               onPress={() => setShowDetails((open) => !open)} testID="qg-details" style={styles.access}>
               <Icon name="journal" size={22} color={colors.cy} />
               <View style={{ flex: 1 }}>
-                <T variant="title">Mon suivi personnel</T>
-                <T variant="caption" tone="muted">Habitudes, dernières séances et repères</T>
+                <T variant="title">{t("home.qg.details")}</T>
+                <T variant="caption" tone="muted">{t("home.qg.detailsHint")}</T>
               </View>
               <Icon name={showDetails ? "minus" : "plus"} size={22} color={colors.tx2} />
             </Tap>
@@ -281,10 +286,10 @@ export function HomeScreen() {
 
             {/* AUD-24: the last eight weeks in notches. No streak to break: a held week is a fact, a calm week is not a fault. */}
             {active.length ? (
-              <Section title="Mes 8 dernières semaines">
+              <Section title={t("home.qg.eightWeeks")}>
                 <View style={{ gap: space.s2 }} testID="qg-cadence">
                   <CadenceNotches cadence={cadence} />
-                  <T variant="caption" tone="muted">{cadence.held}/{cadence.window} semaines tenues · {cadence.lifetimeHeld} depuis tes débuts</T>
+                  <T variant="caption" tone="muted">{t("home.qg.heldLine", { held: cadence.held, window: cadence.window, lifetime: cadence.lifetimeHeld })}</T>
                   {(() => {
                     const b = weeklyBaseline(active);
                     return b ? <T variant="small" testID="qg-baseline">{baselineLine(b, Format.duration)}</T> : null;
@@ -294,7 +299,7 @@ export function HomeScreen() {
             ) : null}
 
             {active.length ? (
-              <Section title="Dernières séances" action="Journal" onAction={() => navigation.navigate("Journal")}>
+              <Section title={t("home.qg.lastSessions")} action={t("home.qg.journal")} onAction={() => navigation.navigate("Journal")}>
                 <View>
                   {active.slice(0, 3).map((l) => (
                     <SessionRow key={l.id} log={l} onPress={() => navigation.navigate("SessionDetail", { id: l.id })} />
@@ -307,7 +312,7 @@ export function HomeScreen() {
             <TourCard />
 
             {insights.length ? (
-              <Section title="Repère">
+              <Section title={t("home.qg.marker")}>
                 {insights.slice(0, 1).map((i) => (
                   <Card key={i.id} tone="plain" onPress={i.cta ? () => navigateHref(navigation, i.cta!.href) : undefined} accessibilityLabel={i.cta ? `${i.title}. ${i.cta.label}` : undefined} style={{ gap: 6 }} testID="qg-insight">
                     <View style={styles.row}>

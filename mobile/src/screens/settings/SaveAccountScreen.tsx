@@ -7,10 +7,12 @@ import { Field } from "../../components/Field";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
 import { useAuth } from "../../data/auth";
+import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { EMAIL_RE } from "../auth/LoginScreen";
 
 export function SaveAccountScreen() {
+  useLocale();
   const { saveDiscovery, isDiscovery } = useAuth();
   const online = useOnline();
   const [name, setName] = useState("");
@@ -22,9 +24,9 @@ export function SaveAccountScreen() {
 
   async function submit() {
     const next: typeof errors = {};
-    if (name.trim().length < 2) next.name = "Choisis un nom d’au moins 2 caractères.";
-    if (!EMAIL_RE.test(email.trim())) next.email = "Indique une adresse e-mail valide.";
-    if (password.length < 8) next.password = "Choisis un mot de passe d’au moins 8 caractères.";
+    if (name.trim().length < 2) next.name = t("settings.save.nameShort");
+    if (!EMAIL_RE.test(email.trim())) next.email = t("settings.save.emailInvalid");
+    if (password.length < 8) next.password = t("settings.save.passwordShort");
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
@@ -42,25 +44,25 @@ export function SaveAccountScreen() {
     return (
       <Screen>
         <Card tone="accent" style={{ gap: 8 }}>
-          <T variant="h3">Presque fini</T>
-          <T>{sent ? `Confirme ton adresse depuis l’e-mail envoyé à ${sent}. Tu peux continuer à utiliser TITAN en attendant : tout est déjà sur ton compte.` : "Ton compte est sauvegardé. Tes séances et ta progression te suivent partout."}</T>
+          <T variant="h3">{t("settings.save.almostTitle")}</T>
+          <T>{sent ? t("settings.save.confirmEmail", { email: sent }) : t("settings.save.saved")}</T>
         </Card>
       </Screen>
     );
   if (!isDiscovery)
     return (
       <Screen>
-        <T>Ton compte est déjà sauvegardé.</T>
+        <T>{t("settings.save.already")}</T>
       </Screen>
     );
   return (
     <Screen>
-      <T tone="muted">Tes séances, ton niveau et ton aventure restent exactement là où ils sont : on ajoute seulement une adresse et un mot de passe pour les retrouver sur un autre appareil ou sur titan-app.fr.</T>
-      <Field label="Nom affiché" value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" testID="save-name" />
-      <Field label="E-mail" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" testID="save-email" />
-      <Field label="Mot de passe" value={password} onChangeText={setPassword} error={errors.password} hint="8 caractères minimum." secure autoComplete="new-password" testID="save-password" />
+      <T tone="muted">{t("settings.save.intro")}</T>
+      <Field label={t("settings.save.name")} value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" testID="save-name" />
+      <Field label={t("settings.save.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" testID="save-email" />
+      <Field label={t("settings.save.password")} value={password} onChangeText={setPassword} error={errors.password} hint={t("settings.save.passwordHint")} secure autoComplete="new-password" testID="save-password" />
       {errors.form ? <T variant="small" tone="err" accessibilityRole="alert">{errors.form}</T> : null}
-      <Button label="Sauvegarder mon compte" loading={busy} disabled={!online} onPress={submit} testID="save-submit" />
+      <Button label={t("settings.save.submit")} loading={busy} disabled={!online} onPress={submit} testID="save-submit" />
     </Screen>
   );
 }
@@ -70,10 +72,10 @@ export function DiscoveryBanner({ onPress }: { onPress: () => void }) {
   const { isDiscovery } = useAuth();
   if (!isDiscovery) return null;
   return (
-    <Card tone="amber" onPress={onPress} accessibilityLabel="Compte non sauvegardé. Sauvegarder mon compte." testID="discovery-banner">
-      <T variant="eyebrow" tone="amber">Compte d’essai</T>
-      <T variant="bodyStrong">Sauvegarde ton compte pour ne pas perdre tes séances.</T>
-      <T variant="small">Un e-mail et un mot de passe suffisent : tout ce que tu as fait est conservé.</T>
+    <Card tone="amber" onPress={onPress} accessibilityLabel={t("settings.save.bannerLabel")} testID="discovery-banner">
+      <T variant="eyebrow" tone="amber">{t("settings.save.bannerEyebrow")}</T>
+      <T variant="bodyStrong">{t("settings.save.bannerTitle")}</T>
+      <T variant="small">{t("settings.save.bannerBody")}</T>
     </Card>
   );
 }

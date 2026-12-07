@@ -2,6 +2,7 @@
    They read the journal (and the player's own preferences) to make the habit visible, planned, easy to start and easy to resume. */
 import { Progress, type Cadence } from "../core";
 import type { TrainingLog } from "../core/types";
+import { t } from "../i18n";
 
 const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -93,9 +94,9 @@ export function yearProjection(logs: TrainingLog[], now = new Date()): { hours: 
 
 /** H8: what today's energy suggests (1 = épuisé … 5 = en pleine forme), never a reproach. */
 export function energyAdvice(level: number): string {
-  if (level <= 1) return "Journée repos ou marche douce : récupérer fait partie de l’entraînement.";
-  if (level === 2) return "Une séance courte et facile suffit aujourd’hui (20 min, ressenti 3-4).";
-  if (level === 3) return "Une séance normale, à ton rythme.";
-  if (level === 4) return "Bonne énergie : c’est un bon jour pour ta séance clé de la semaine.";
-  return "Pleine forme : profite-en, sans dépasser ce que ta semaine demande.";
+  if (level <= 1) return t("home.habits.advice1");
+  if (level === 2) return t("home.habits.advice2");
+  if (level === 3) return t("home.habits.advice3");
+  if (level === 4) return t("home.habits.advice4");
+  return t("home.habits.advice5");
 }

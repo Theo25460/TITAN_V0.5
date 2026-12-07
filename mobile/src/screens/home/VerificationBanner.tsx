@@ -13,6 +13,7 @@ import { ownerRpc } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { webUrl, RECOURS_URL } from "../../lib/webHub";
 import { colors, space } from "../../theme/tokens";
+import { t } from "../../i18n";
 
 type Verification = { open?: number } | null;
 type Review = { account?: { suspended?: boolean; banned?: boolean } | null; excludedSessions?: { id: string; hasOpenAppeal?: boolean }[] | null } | null;
@@ -24,21 +25,20 @@ export function reviewNotice(verification: Verification, review: Review): Review
   if (open)
     return {
       kind: "verify",
-      text: `${open > 1 ? "Des vérifications te sont demandées" : "Une vérification t’est demandée"} par l’équipe TITAN. Aucune sanction automatique : lis la demande et réponds.`,
-      cta: "Lire et répondre",
+      text: t("home.review.verify", { count: open }),
+      cta: t("home.review.verifyCta"),
       url: RECOURS_URL,
     };
   const sessions = Array.isArray(review?.excludedSessions) ? review!.excludedSessions! : [];
   if (review?.account?.suspended) {
-    return { kind: "review", text: `Ton compte est actuellement ${review.account.banned ? "bloqué" : "suspendu"}. Si tu penses que c’est une erreur, tu peux le contester : une personne de l’équipe relit ta demande.`, cta: "Voir et contester", url: webUrl("/recours") };
+    return { kind: "review", text: review.account.banned ? t("home.review.banned") : t("home.review.suspended"), cta: t("home.review.contestCta"), url: webUrl("/recours") };
   }
   if (sessions.length) {
     const all = sessions.every((s) => s.hasOpenAppeal);
-    const what = sessions.length > 1 ? `${sessions.length} de tes séances sont mises à l’écart` : "Une de tes séances est mise à l’écart";
     return {
       kind: "review",
-      text: `${what} des classements et des défis le temps d’une vérification. Rien n’est supprimé. ${all ? "Recours en cours : une personne de l’équipe relit ta demande." : "Si tu penses que c’est une erreur, tu peux contester."}`,
-      cta: all ? "Voir mes recours" : "Voir et contester",
+      text: `${t("home.review.excluded", { count: sessions.length })} ${all ? t("home.review.appealOpen") : t("home.review.contestHint")}`,
+      cta: all ? t("home.review.appealsCta") : t("home.review.contestCta"),
       url: webUrl("/recours"),
     };
   }

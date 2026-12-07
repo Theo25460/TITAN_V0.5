@@ -12,6 +12,7 @@ import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { GpsSignalChip } from "./GpsDashboard";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 type Pt = { lat: number; lon: number };
 export type MapPlace = Pt & { id: string; name: string };
@@ -160,30 +161,30 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
         </Svg>
         {!view ? (
           <View style={styles.empty}>
-            <T tone="muted" center>La carte s’affichera dès la première position fiable.</T>
+            <T tone="muted" center>{t("live.map.empty")}</T>
           </View>
         ) : null}
       </View>
       {signal ? <View style={styles.topLeft} pointerEvents="none"><GpsSignalChip signal={signal} solid /></View> : null}
       {view ? (
         <View style={styles.right}>
-          <MapButton label="+" hint="Zoom avant" disabled={view.z >= MAX_ZOOM} onPress={() => zoomTo(1)} testID="gps-map-zoom-in" />
-          <MapButton label="−" hint="Zoom arrière" disabled={view.z <= MIN_ZOOM} onPress={() => zoomTo(-1)} testID="gps-map-zoom-out" />
+          <MapButton label="+" hint={t("live.map.zoomIn")} disabled={view.z >= MAX_ZOOM} onPress={() => zoomTo(1)} testID="gps-map-zoom-in" />
+          <MapButton label="−" hint={t("live.map.zoomOut")} disabled={view.z <= MIN_ZOOM} onPress={() => zoomTo(-1)} testID="gps-map-zoom-out" />
         </View>
       ) : null}
       {view && !following ? (
-        <Tap onPress={() => setFree(null)} accessibilityLabel={mode === "live" ? "Recentrer la carte sur ta position" : "Recentrer la carte sur la sortie"} style={styles.recenter} testID="gps-map-recenter">
-          <T variant="caption" color={colors.cyInk}>Recentrer</T>
+        <Tap onPress={() => setFree(null)} accessibilityLabel={mode === "live" ? t("live.map.recenterLive") : t("live.map.recenterOverview")} style={styles.recenter} testID="gps-map-recenter">
+          <T variant="caption" color={colors.cyInk}>{t("live.map.recenter")}</T>
         </Tap>
       ) : null}
       <View style={styles.bottomLeft} pointerEvents="none">
         {bar ? (
-          <View accessible accessibilityRole="text" accessibilityLabel={`Échelle : ${bar.label}`} testID="gps-map-scale">
+          <View accessible accessibilityRole="text" accessibilityLabel={t("live.map.scale", { label: bar.label })} testID="gps-map-scale">
             <T variant="caption" color={colors.tx}>{bar.label}</T>
             <View style={[styles.scale, { width: bar.px }]} />
           </View>
         ) : null}
-        <T variant="caption" tone="faint" style={styles.note}>{tiles ? TILES_ATTRIBUTION : "Fond neutre : trace et position seulement"}</T>
+        <T variant="caption" tone="faint" style={styles.note}>{tiles ? TILES_ATTRIBUTION : t("live.map.neutral")}</T>
       </View>
     </View>
   );

@@ -1,28 +1,35 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { t, useLocale } from "../i18n";
 import { colors, space } from "../theme/tokens";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
 
-/** The few words of the adventure, in the order a session meets them (V12-35). Short on purpose: a reminder under a tap, not a second tutorial. */
-export const ADVENTURE_WORDS: readonly { word: string; text: string }[] = [
-  { word: "Séance", text: "Tout part d’un effort réel que tu enregistres. Le serveur le confirme, rien n’est gagné avant." },
-  { word: "Chapitre", text: "Chaque chapitre a ses objectifs (jours de pratique, minutes…). Tes séances les font avancer toutes seules." },
-  { word: "Balise", text: "Objectifs atteints : tu allumes la balise du chapitre. Elle rejoint ta collection et ouvre la suite du chemin." },
-  { word: "Gardien", text: "Le dernier chapitre d’un monde est l’épreuve de son gardien." },
-  { word: "Repos", text: "Une semaine calme ne t’enlève rien : l’aventure t’attend." },
-];
+/** The few words of the adventure, in the order a session meets them (V12-35). Short on purpose: a reminder under a tap, not a second tutorial.
+    Each entry reads its text when it is used, so a language change applies (the list itself keeps its order and its length). */
+const WORD_KEYS = [
+  ["adventure.help.session", "adventure.help.sessionText"],
+  ["adventure.help.chapter", "adventure.help.chapterText"],
+  ["adventure.help.beacon", "adventure.help.beaconText"],
+  ["adventure.help.guardian", "adventure.help.guardianText"],
+  ["adventure.help.rest", "adventure.help.restText"],
+] as const;
+export const ADVENTURE_WORDS: readonly { readonly word: string; readonly text: string }[] = WORD_KEYS.map(([word, text]) => ({
+  get word() { return t(word); },
+  get text() { return t(text); },
+}));
 
 export function AdventureHelp() {
+  useLocale();
   const [open, setOpen] = useState(false);
   return (
     <Card tone="flat" style={{ gap: space.s3 }} testID="adventure-help">
-      <Tap onPress={() => setOpen((o) => !o)} accessibilityLabel="Comment ça marche ?" accessibilityState={{ expanded: open }} accessibilityHint="Affiche ou masque l’explication de l’aventure" style={styles.head} testID="adventure-help-toggle">
+      <Tap onPress={() => setOpen((o) => !o)} accessibilityLabel={t("adventure.help.title")} accessibilityState={{ expanded: open }} accessibilityHint={t("adventure.help.hint")} style={styles.head} testID="adventure-help-toggle">
         <Icon name="help" size={20} color={colors.cy} />
         <T variant="bodyStrong" style={{ flex: 1 }}>
-          Comment ça marche ?
+          {t("adventure.help.title")}
         </T>
         <Icon name={open ? "chevronDown" : "chevron"} size={18} color={colors.tx3} />
       </Tap>

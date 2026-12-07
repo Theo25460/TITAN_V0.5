@@ -24,21 +24,45 @@ import { keys, useLogs } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { space } from "../../theme/tokens";
+import { getLocale, getLocaleTag, hasMessage, t } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
 
-const PLAN = { add: "À ajouter", link: "Déjà au journal", review: "À vérifier", skip: "Ignorées" } as const;
-const STATUS = { open: "En cours", done: "Terminé", withdrawn: "Retiré" } as const;
-const OUTCOMES = [{ value: "", label: "Toutes" }, { value: "added", label: "Ajoutées" }, { value: "linked", label: "Associées" }, { value: "skipped", label: "Ignorées" }] as const;
+// i18n-dynamic: "settings.history.plan."
+// i18n-dynamic: "settings.history.status."
+// i18n-dynamic: "settings.history.withdraw."
+const PLAN = (plan: "add" | "link" | "review" | "skip") => t(`settings.history.plan.${plan}`);
+const STATUS = (status: "open" | "done" | "withdrawn") => t(`settings.history.status.${status}`);
+const OUTCOMES = () => [{ value: "", label: t("settings.history.filter.all") }, { value: "added", label: t("settings.history.filter.added") }, { value: "linked", label: t("settings.history.filter.linked") }, { value: "skipped", label: t("settings.history.filter.skipped") }] as const;
+/* The website reader (Migration.*) names formats, reasons and outcomes in French by code: the screen words them with its own keys,
+   and falls back to the website text for a code it does not know yet. */
+// i18n-dynamic: "settings.history.format."
+// i18n-dynamic: "settings.history.reason."
+// i18n-dynamic: "settings.history.outcome."
+const label = (prefix: string, code: string, web: string | undefined) => {
+  const key = `settings.history.${prefix}.${code}`;
+  return hasMessage(key) ? t(key as MessageKey) : web || code;
+};
+const formatLabel = (format: string) => label("format", format, (Migration.FORMATS as Record<string, string>)[format]);
+const reasonLabel = (reason: string) => label("reason", reason, Migration.REASONS[reason]);
+const outcomeLabel = (outcome: string) => label("outcome", outcome, (Migration.OUTCOMES as Record<string, string>)[outcome]);
+/** Same effects as Migration.withdrawText, worded in the athlete’s language. */
+const WITHDRAW_EFFECTS = ["remove", "detach", "kept_corrected", "kept_linked", "kept_split", "gone"] as const;
+const withdrawLines = (p: Record<string, unknown> | null | undefined): string[] => {
+  if (!p) return [];
+  const out = WITHDRAW_EFFECTS.filter((k) => Number(p[k]) || 0).map((k) => t(`settings.history.withdraw.${k}`, { count: Number(p[k]) || 0 }));
+  return out.length ? out : [t("settings.history.withdraw.nothing")];
+};
 const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"; } catch { return "Europe/Paris"; } };
 const n = (v: number) => Format.number(v);
-/** « 1 ajoutée », « 3 ajoutées »: the count and its word agree. */
-const pl = (v: number, one: string, many = `${one}s`) => `${n(v)} ${v > 1 ? many : one}`;
-const when = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
+const minutesText = (m: number) => (getLocale() === "fr" ? `${m} min` : Format.duration(m));
+const kmText = (km: number) => (getLocale() === "fr" ? `${km} km` : Format.distance(km));
+const when = (iso: string) => { const v = Date.parse(iso); return Number.isFinite(v) ? new Date(v).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"; };
 const serverMessage = (e: unknown) => {
   const m = String((e as { message?: string })?.message || "");
-  if (m === "RATE_LIMITED") return "Trop d’envois en peu de temps. Réessaie dans une heure : l’import reprendra où il s’est arrêté.";
-  if (m === "IMPORT_BATCH_TOO_MANY") return "Tu as déjà 5 imports en cours. Termine-les ou retire-les avant d’en commencer un autre.";
-  if ((e as { code?: string })?.code === "PGRST202") return "L’import d’historique n’est pas encore ouvert sur le serveur.";
-  return `${errorMessage(e)} Rien n’est perdu : l’import reprend à la ligne où il s’est arrêté.`;
+  if (m === "RATE_LIMITED") return t("settings.history.rateLimited");
+  if (m === "IMPORT_BATCH_TOO_MANY") return t("settings.history.tooMany");
+  if ((e as { code?: string })?.code === "PGRST202") return t("settings.history.notOpen");
+  return t("settings.history.nothingLost", { error: errorMessage(e) });
 };
 
 export function HistoryImportScreen() {
@@ -67,7 +91,7 @@ export function HistoryImportScreen() {
       return { parsed: Migration.parse(file.text, { name: file.name, tz: deviceTz(), sportMap }), parseError: "" };
     } catch (e) {
       // A layout the profile does not recognise: the website lets the athlete map the columns; here the message names them.
-      return { parsed: null, parseError: `${e instanceof Error ? e.message : "Ce fichier est illisible."} Utilise les noms de colonnes du profil « TITAN historique v1 », ou indique-les depuis le site (Journal › Importer un historique).` };
+      return { parsed: null, parseError: t("settings.history.parseHint", { error: e instanceof Error ? e.message : t("settings.history.unreadable") }) };
     }
   }, [file, sportMap]);
   const preview: MigrationPreview | null = useMemo(() => (parsed ? Migration.preview(parsed, logs.filter((l) => !l.archived_at)) : null), [parsed, logs]);
@@ -77,14 +101,14 @@ export function HistoryImportScreen() {
       const res = await DocumentPicker.getDocumentAsync({ type: ["text/csv", "text/comma-separated-values", "application/json", "text/plain", "application/octet-stream"], copyToCacheDirectory: true });
       if (res.canceled || !res.assets?.[0]) return;
       const asset = res.assets[0];
-      if ((asset.size ?? 0) > Migration.LIMITS.maxBytes) return toast({ kind: "warn", title: "Fichier trop lourd", message: "Le fichier doit faire moins de 20 Mo : découpe-le en plusieurs fichiers." });
+      if ((asset.size ?? 0) > Migration.LIMITS.maxBytes) return toast({ kind: "warn", title: t("settings.history.tooHeavyTitle"), message: t("settings.history.tooHeavyText") });
       setFile({ name: (asset.name || "historique.csv").slice(0, 120), text: await FileSystem.readAsStringAsync(asset.uri) });
       setSportMap({});
       setBatch(null);
       setReport(null);
       setPaused("");
     } catch (e) {
-      toast({ kind: "err", title: "Lecture impossible", message: errorMessage(e) });
+      toast({ kind: "err", title: t("settings.history.readFailed"), message: errorMessage(e) });
     }
   }
 
@@ -93,7 +117,7 @@ export function HistoryImportScreen() {
       setFilter(outcome);
       setReport(await api.importBatchReport(owner, id, outcome || null));
     } catch (e) {
-      toast({ kind: "err", title: "Rapport indisponible", message: serverMessage(e) });
+      toast({ kind: "err", title: t("settings.history.reportUnavailable"), message: serverMessage(e) });
     }
   }
 
@@ -119,10 +143,10 @@ export function HistoryImportScreen() {
       }
       if (b.status !== "open") {
         await openReport(b.id);
-        toast({ kind: "ok", title: "Historique importé", message: `${n(b.counts.added)} séances ajoutées, ${n(b.counts.linked)} déjà dans ton journal.` });
+        toast({ kind: "ok", title: t("settings.history.doneTitle"), message: t("settings.history.doneText", { count: b.counts.added, linked: n(b.counts.linked) }) });
       }
     } catch (e) {
-      toast({ kind: "err", title: "Import interrompu", message: serverMessage(e) });
+      toast({ kind: "err", title: t("settings.history.interrupted"), message: serverMessage(e) });
     } finally {
       setBusy(false);
       loadBatches();
@@ -134,14 +158,14 @@ export function HistoryImportScreen() {
     if (!report) return;
     try {
       const p = await api.importBatchWithdraw(owner, report.id, false);
-      const ok = await ask("Retirer ce lot ?", [...Migration.withdrawText(p.effects), "Tes séances déjà présentes et tes corrections restent telles quelles."].join("\n"), { confirmLabel: "Retirer", cancelLabel: "Annuler" });
+      const ok = await ask(t("settings.history.withdrawTitle"), [...withdrawLines(p.effects), t("settings.history.withdrawKeep")].join("\n"), { confirmLabel: t("settings.history.withdrawConfirm"), cancelLabel: t("common.cancel") });
       if (!ok) return;
       await api.importBatchWithdraw(owner, report.id, true);
       qc.invalidateQueries({ queryKey: keys.logs(owner) });
       loadBatches();
       await openReport(report.id);
     } catch (e) {
-      toast({ kind: "err", title: "Retrait impossible", message: serverMessage(e) });
+      toast({ kind: "err", title: t("settings.history.withdrawFailed"), message: serverMessage(e) });
     }
   }
 
@@ -150,26 +174,26 @@ export function HistoryImportScreen() {
   const done = batch ? batch.done_rows : 0;
   return (
     <Screen>
-      <T tone="muted">Fais entrer des années de pratique dans TITAN. Les séances de plus de 30 jours entrent comme historique : comptées dans tes totaux et tes records, sans XP ni crédit. Une séance déjà au journal n’est jamais doublée et tes corrections ne sont jamais remplacées.</T>
+      <T tone="muted">{t("settings.history.intro")}</T>
       <Card style={{ gap: space.s2 }}>
-        <T variant="bodyStrong">Fichiers acceptés</T>
-        <T variant="small">Export TITAN : le CSV du journal ou le JSON « toutes mes données ». CSV « TITAN historique v1 » : date, heure, sport, durée, distance, unité, ressenti, note, identifiant. Strava : activities.csv de l’archive de ton compte (strava.com › Paramètres › Mon compte › Télécharger ou supprimer votre compte).</T>
-        <Button kind="secondary" icon="upload" label="Choisir un fichier" onPress={pick} disabled={busy} testID="history-pick" />
+        <T variant="bodyStrong">{t("settings.history.acceptedTitle")}</T>
+        <T variant="small">{t("settings.history.acceptedText")}</T>
+        <Button kind="secondary" icon="upload" label={t("settings.history.pick")} onPress={pick} disabled={busy} testID="history-pick" />
         {parseError ? <T variant="small" tone="warn" testID="history-parse-error">{parseError}</T> : null}
       </Card>
 
       {parsed && preview && !report ? (
         <Card style={{ gap: 6 }} testID="history-summary">
-          <T variant="bodyStrong">{file?.name} · {Migration.FORMATS[parsed.format]} · {n(parsed.total)} lignes</T>
-          <T variant="small">{parsed.format === "csv_profile" ? `Heures lues dans le fuseau de ce téléphone (${deviceTz()}).` : parsed.format === "strava_csv" ? "Heures lues en UTC, comme Strava les exporte." : "Heures lues avec le fuseau écrit dans l’export."} Distances en m ou en miles converties.</T>
-          <T variant="small" testID="history-counts">{n(preview.counts.add)} à ajouter · {n(preview.counts.link)} déjà au journal · {n(preview.counts.review)} à vérifier · {pl(preview.counts.skip, "ignorée")}</T>
-          {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{n(v)} · {Migration.REASONS[k] || k}</T>)}
+          <T variant="bodyStrong">{t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
+          <T variant="small">{parsed.format === "csv_profile" ? t("settings.history.tzPhone", { tz: deviceTz() }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
+          <T variant="small" testID="history-counts">{t("settings.history.counts", { add: n(preview.counts.add), link: n(preview.counts.link), review: n(preview.counts.review), skip: t("settings.history.ignored", { count: preview.counts.skip }) })}</T>
+          {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{`${n(v)} · ${reasonLabel(k)}`}</T>)}
           {unknown.map(([raw, count]) => (
             <View key={raw} style={{ gap: 4 }} testID={`history-sport-${raw}`}>
-              <T variant="small">Sport à classer : « {raw} » · {n(count)} ligne{count > 1 ? "s" : ""}</T>
+              <T variant="small">{t("settings.history.sportToClassify", { raw, count })}</T>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {Sports.search(raw, { limit: 3 }).map((s) => <Chip key={s.id} label={s.label} onPress={() => setSportMap((m) => ({ ...m, [raw]: s.id }))} testID={`history-sport-${raw}-${s.id}`} />)}
-                <Chip label="Ignorer" onPress={() => setSportMap((m) => ({ ...m, [raw]: "skip" }))} testID={`history-sport-${raw}-skip`} />
+                <Chip label={t("settings.history.skipSport")} onPress={() => setSportMap((m) => ({ ...m, [raw]: "skip" }))} testID={`history-sport-${raw}-skip`} />
               </View>
             </View>
           ))}
@@ -178,13 +202,13 @@ export function HistoryImportScreen() {
             if (!rows.length) return null;
             return (
               <View key={plan} style={{ gap: 2 }} testID={`history-plan-${plan}`}>
-                <T variant="bodyStrong">{PLAN[plan]} · {n(rows.length)}</T>
+                <T variant="bodyStrong">{`${PLAN(plan)} · ${n(rows.length)}`}</T>
                 {rows.slice(0, 20).map((r) => (
                   <T key={r.row} variant="small" tone="muted">
-                    {r.item ? `Ligne ${r.row} · ${Sports.label(r.item.sport)} · ${when(r.item.startedAt)} · ${r.item.minutes} min${r.item.km ? ` · ${r.item.km} km` : ""}` : `Ligne ${r.row} · ${Migration.REASONS[r.reason || ""] || r.reason}`}
+                    {(r.item ? [t("settings.history.line", { row: r.row }), Sports.label(r.item.sport), when(r.item.startedAt), minutesText(r.item.minutes), ...(r.item.km ? [kmText(r.item.km)] : [])] : [t("settings.history.line", { row: r.row }), reasonLabel(r.reason || "")]).join(" · ")}
                   </T>
                 ))}
-                {rows.length > 20 ? <T variant="small" tone="muted">… et {n(rows.length - 20)} autres, toutes dans le rapport final.</T> : null}
+                {rows.length > 20 ? <T variant="small" tone="muted">{t("settings.history.more", { count: rows.length - 20 })}</T> : null}
               </View>
             );
           })}
@@ -193,40 +217,45 @@ export function HistoryImportScreen() {
 
       {parsed && !report ? (
         <Card style={{ gap: space.s2 }}>
-          {batch ? <ProgressBar value={done / Math.max(1, total)} accessibilityLabel="Import de l’historique" /> : null}
-          {batch ? <T variant="small" testID="history-progress">{n(done)} / {n(total)} lignes · {pl(batch.counts.added, "ajoutée")} · {pl(batch.counts.linked, "associée")} · {pl(batch.counts.duplicate, "déjà importée")} · {pl(batch.counts.skipped, "ignorée")}</T> : null}
-          {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">Limite du jour atteinte : 300 séances d’historique par jour. Reviens demain et choisis à nouveau ce fichier : l’import reprend à la ligne {n(batch.next_row)}, ici ou sur le site.</T> : null}
-          {paused === "busy" ? <T variant="small" tone="warn">Une séance de ton journal est en cours de modification. Reprends dans un instant.</T> : null}
-          <Button label={done ? "Reprendre l’import" : `Importer ${n(parsed.total)} lignes`} loading={busy} disabled={!online} onPress={run} testID="history-run" />
+          {batch ? <ProgressBar value={done / Math.max(1, total)} accessibilityLabel={t("settings.history.progressLabel")} /> : null}
+          {batch ? <T variant="small" testID="history-progress">{t("settings.history.progress", { done: n(done), total: n(total), added: t("settings.history.added", { count: batch.counts.added }), linked: t("settings.history.associated", { count: batch.counts.linked }), duplicate: t("settings.history.alreadyImported", { count: batch.counts.duplicate }), skipped: t("settings.history.ignored", { count: batch.counts.skipped }) })}</T> : null}
+          {paused === "limited" && batch ? <T variant="small" tone="warn" testID="history-paused">{t("settings.history.pausedLimited", { row: n(batch.next_row) })}</T> : null}
+          {paused === "busy" ? <T variant="small" tone="warn">{t("settings.history.pausedBusy")}</T> : null}
+          <Button label={done ? t("settings.history.resume") : t("settings.history.importN", { count: parsed.total })} loading={busy} disabled={!online} onPress={run} testID="history-run" />
         </Card>
       ) : null}
 
       {report ? (
         <Card style={{ gap: 6 }} testID="history-report">
-          <T variant="bodyStrong">{report.file_name || Migration.FORMATS[report.format]} · {STATUS[report.status]}</T>
-          <T variant="small" testID="history-report-counts">{pl(report.counts.added, "ajoutée")} · {pl(report.counts.linked, "associée")}{report.counts.review ? ` (dont ${n(report.counts.review)} à vérifier)` : ""} · {pl(report.counts.duplicate, "déjà importée")} · {pl(report.counts.skipped, "ignorée")}</T>
-          {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{n(m.explained)} / {n(m.total)} lignes importées ou expliquées ({m.rate} %)</T>; })()}
-          {report.status === "withdrawn" ? Migration.withdrawText(report.withdraw_report).map((t) => <T key={t} variant="small" testID="history-withdrawn">{t}</T>) : null}
-          <Segmented options={OUTCOMES.map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} accessibilityLabel="Lignes du rapport" />
+          <T variant="bodyStrong">{`${report.file_name || formatLabel(report.format)} · ${STATUS(report.status)}`}</T>
+          <T variant="small" testID="history-report-counts">{[
+            t("settings.history.added", { count: report.counts.added }),
+            report.counts.review ? t("settings.history.linkedReview", { linked: t("settings.history.associated", { count: report.counts.linked }), review: n(report.counts.review) }) : t("settings.history.associated", { count: report.counts.linked }),
+            t("settings.history.alreadyImported", { count: report.counts.duplicate }),
+            t("settings.history.ignored", { count: report.counts.skipped }),
+          ].join(" · ")}</T>
+          {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{t("settings.history.measure", { explained: n(m.explained), total: n(m.total), rate: m.rate })}</T>; })()}
+          {report.status === "withdrawn" ? withdrawLines(report.withdraw_report).map((line) => <T key={line} variant="small" testID="history-withdrawn">{line}</T>) : null}
+          <Segmented options={OUTCOMES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} accessibilityLabel={t("settings.history.reportRows")} />
           {report.rows.slice(0, 200).map((r) => (
             <T key={r.row} variant="small" tone="muted">
-              Ligne {r.row} · {Migration.OUTCOMES[r.outcome]}{r.session ? ` · ${Sports.label(r.session.sport)} · ${when(r.session.date)}` : ""}{r.reason ? ` · ${Migration.REASONS[r.reason] || r.reason}` : ""}
+              {[t("settings.history.line", { row: r.row }), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])].join(" · ")}
             </T>
           ))}
           <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Button kind="secondary" label="Mes imports" onPress={() => { setReport(null); setFile(null); setBatch(null); loadBatches(); }} testID="history-back" />
-            {report.status !== "withdrawn" ? <Button kind="danger" label="Retirer ce lot" onPress={withdraw} disabled={!online} testID="history-withdraw" /> : null}
+            <Button kind="secondary" label={t("settings.history.myImports")} onPress={() => { setReport(null); setFile(null); setBatch(null); loadBatches(); }} testID="history-back" />
+            {report.status !== "withdrawn" ? <Button kind="danger" label={t("settings.history.withdraw")} onPress={withdraw} disabled={!online} testID="history-withdraw" /> : null}
           </View>
         </Card>
       ) : null}
 
       {!file && !report ? (
         <Card style={{ gap: 6 }} testID="history-batches">
-          <T variant="bodyStrong">Mes imports</T>
-          {batches === null ? <T variant="small" tone="muted">Chargement…</T> : !batches.length ? <T variant="small" tone="muted">Aucun import pour le moment.</T> : batches.map((b) => (
+          <T variant="bodyStrong">{t("settings.history.myImports")}</T>
+          {batches === null ? <T variant="small" tone="muted">{t("common.loading")}</T> : !batches.length ? <T variant="small" tone="muted">{t("settings.history.noImports")}</T> : batches.map((b) => (
             <View key={b.id} style={{ gap: 4 }}>
-              <T variant="small">{b.file_name || Migration.FORMATS[b.format]} · {STATUS[b.status]}{b.status === "open" ? ` (${n(b.done_rows)}/${n(b.total_rows)} lignes) : choisis à nouveau ce fichier pour reprendre` : ""}</T>
-              <Button kind="ghost" small label="Rapport" onPress={() => openReport(b.id)} testID={`history-report-${b.id}`} />
+              <T variant="small">{b.status === "open" ? t("settings.history.openBatch", { name: b.file_name || formatLabel(b.format), status: STATUS(b.status), done: n(b.done_rows), total: n(b.total_rows) }) : `${b.file_name || formatLabel(b.format)} · ${STATUS(b.status)}`}</T>
+              <Button kind="ghost" small label={t("settings.history.report")} onPress={() => openReport(b.id)} testID={`history-report-${b.id}`} />
             </View>
           ))}
         </Card>

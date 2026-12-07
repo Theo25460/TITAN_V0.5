@@ -1,5 +1,7 @@
 /* Daily steps for the QG: pure arithmetic over what the server returns (one number per day: the highest source, never a sum of
    several sources) plus the optional personal goal. Steps never create a session, XP or a reward. */
+import { getLocale, getLocaleTag, t as i18n } from "../i18n";
+
 export type DayRow = { day: string; steps: number; sources?: string[]; updatedAt?: string };
 export const GOAL_MIN = 1000;
 export const GOAL_MAX = 50000;
@@ -60,16 +62,16 @@ export function summarize(rows: DayRow[], today: string, goal: number | null): S
 /** Automatic refresh when the QG opens: at most every 30 minutes, never without both the server consent and the Android permission. */
 export const shouldAutoSync = (lastSyncAt: number | null, now: number, allowed: boolean) => allowed && (lastSyncAt === null || now - lastSyncAt >= AUTO_SYNC_MS);
 
-export const stepsText = (n: number) => n.toLocaleString("fr-FR").replace(/ | /g, " ");
+export const stepsText = (n: number) => n.toLocaleString(getLocale() === "fr" ? "fr-FR" : getLocaleTag()).replace(/ | /g, " ");
 
 /** How old the shown numbers are, said plainly: never presented as live. Health Connect is read when the QG opens or on a tap, not continuously. */
 export type Freshness = { level: "fresh" | "old" | "stale" | "never"; label: string };
 export function freshness(lastUpdate: string | null, now: number): Freshness {
   const t = lastUpdate ? Date.parse(lastUpdate) : NaN;
-  if (!Number.isFinite(t)) return { level: "never", label: "Jamais mis à jour" };
+  if (!Number.isFinite(t)) return { level: "never", label: i18n("settings.steps.neverUpdated") };
   const hours = (now - t) / 3_600_000;
-  const when = new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  if (hours < 2) return { level: "fresh", label: `Mis à jour à l’ouverture · ${when}` };
-  if (hours < 24) return { level: "old", label: `Dernière mise à jour : ${when}. Ce n’est pas en temps réel : actualise pour recevoir les derniers pas.` };
-  return { level: "stale", label: `Données anciennes (${when}). Ouvre Santé Connect ou actualise : ces chiffres ne sont pas ceux d’aujourd’hui.` };
+  const when = new Date(t).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (hours < 2) return { level: "fresh", label: i18n("settings.steps.fresh", { when }) };
+  if (hours < 24) return { level: "old", label: i18n("settings.steps.old", { when }) };
+  return { level: "stale", label: i18n("settings.steps.stale", { when }) };
 }

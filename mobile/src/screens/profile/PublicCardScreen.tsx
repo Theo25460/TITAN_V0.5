@@ -17,17 +17,21 @@ import { SITE_URL } from "../../lib/config";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { space } from "../../theme/tokens";
+import { t, useLocale } from "../../i18n";
 
-const FIELDS: [string, string, string][] = [
-  ["name", "Nom affiché", "Ton nom TITAN"],
-  ["level", "Niveau et rang", "Ton niveau et ton rang actuels"],
-  ["totals", "Totaux", "Séances, heures et semaines tenues"],
-  ["sports", "Sports", "Tes disciplines principales"],
-  ["titles", "Titres", "Les insignes gagnés dans l’Aventure"],
+/** The keys are the server's field ids (never translated); the label and hint follow the app language. */
+const FIELDS = (): [string, string, string][] => [
+  ["name", t("progress.card.nameLabel"), t("progress.card.nameHint")],
+  ["level", t("progress.card.levelLabel"), t("progress.card.levelHint")],
+  ["totals", t("progress.card.totalsLabel"), t("progress.card.totalsHint")],
+  ["sports", t("progress.card.sportsLabel"), t("progress.card.sportsHint")],
+  ["titles", t("progress.card.titlesLabel"), t("progress.card.titlesHint")],
 ];
 
 /** Optional public card (/u/<link> on titan-app.fr): off by default, every field chosen by the user, link renewable. */
 export function PublicCardScreen() {
+  useLocale();
+  const fields = FIELDS();
   const owner = useOwner();
   const qc = useQueryClient();
   const q = useCardSettings();
@@ -42,7 +46,7 @@ export function PublicCardScreen() {
       const next = await saveCard(owner, enabled, show, newLink);
       qc.setQueryData<CardSettings>(keys.card(owner), next);
     } catch (e) {
-      toast({ kind: "err", title: "Carte non mise à jour", message: errorMessage(e) });
+      toast({ kind: "err", title: t("progress.card.notUpdated"), message: errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -54,15 +58,15 @@ export function PublicCardScreen() {
 
   return (
     <Screen>
-      <T tone="muted">Une page publique et facultative qui résume ton parcours. Rien d’autre (séances, notes, santé) n’y apparaît.</T>
+      <T tone="muted">{t("progress.card.intro")}</T>
       <Group>
-        <ToggleRow label="Activer ma carte publique" hint={c.enabled ? "Toute personne ayant le lien peut la voir." : "Désactivée : le lien ne montre rien."} value={c.enabled} disabled={busy || !online} onChange={(v) => update(v, c.show)} last />
+        <ToggleRow label={t("progress.card.enable")} hint={c.enabled ? t("progress.card.enabledHint") : t("progress.card.disabledHint")} value={c.enabled} disabled={busy || !online} onChange={(v) => update(v, c.show)} last />
       </Group>
       {c.enabled ? (
         <>
-          <Group title="Ce qui est visible">
-            {FIELDS.map(([key, label, hint], i) => (
-              <ToggleRow key={key} label={label} hint={hint} value={c.show[key] !== false} disabled={busy || !online} onChange={(v) => update(true, { ...c.show, [key]: v })} last={i === FIELDS.length - 1} />
+          <Group title={t("progress.card.visible")}>
+            {fields.map(([key, label, hint], i) => (
+              <ToggleRow key={key} label={label} hint={hint} value={c.show[key] !== false} disabled={busy || !online} onChange={(v) => update(true, { ...c.show, [key]: v })} last={i === fields.length - 1} />
             ))}
           </Group>
           {url ? (
@@ -71,13 +75,13 @@ export function PublicCardScreen() {
                 {url}
               </T>
               <View style={{ flexDirection: "row", gap: space.s2 }}>
-                <Button small label="Partager" icon="share" onPress={() => Share.share({ message: `Mon parcours TITAN : ${url}` }).catch(() => {})} style={{ flex: 1 }} />
+                <Button small label={t("progress.card.share")} icon="share" onPress={() => Share.share({ message: t("progress.card.shareMessage", { url }) }).catch(() => {})} style={{ flex: 1 }} />
                 <Button
                   small
                   kind="secondary"
-                  label="Nouveau lien"
+                  label={t("progress.card.newLink")}
                   disabled={!online || busy}
-                  onPress={() => Alert.alert("Créer un nouveau lien ?", "L’ancien lien cessera immédiatement de fonctionner.", [{ text: "Annuler", style: "cancel" }, { text: "Nouveau lien", onPress: () => update(true, c.show, true) }])}
+                  onPress={() => Alert.alert(t("progress.card.newLinkTitle"), t("progress.card.newLinkText"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("progress.card.newLink"), onPress: () => update(true, c.show, true) }])}
                   style={{ flex: 1 }}
                 />
               </View>
@@ -85,7 +89,7 @@ export function PublicCardScreen() {
           ) : null}
         </>
       ) : null}
-      {!online ? <T variant="caption" tone="warn">Hors ligne : la carte se règle avec une connexion.</T> : null}
+      {!online ? <T variant="caption" tone="warn">{t("progress.card.offline")}</T> : null}
     </Screen>
   );
 }

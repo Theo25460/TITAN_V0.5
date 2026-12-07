@@ -2,7 +2,7 @@
    server row), the last attempt and the action that recovers it. Same words as the website journal (src/core/web/sync-state.js). */
 import { useQueryClient } from "@tanstack/react-query";
 import { View } from "react-native";
-import { SyncState, type SyncActionId } from "../core";
+import { type SyncActionId } from "../core";
 import type { TrainingLog } from "../core/types";
 import { useOwner } from "../data/auth";
 import { syncNow } from "../data/hooks";
@@ -14,9 +14,13 @@ import { Card } from "./Card";
 import { Alert } from "./Dialog";
 import { T } from "./Text";
 import { useToast } from "./Toast";
+import { t } from "../i18n";
+import { describeSync } from "../data/history";
 
 const KIND: Record<SyncActionId, "secondary" | "primary" | "ghost" | "danger"> = { send: "secondary", correct: "primary", discard: "ghost", export: "ghost" };
 const ICON = { send: "upload", correct: "edit", discard: "trash", export: "download" } as const;
+
+export { describeSync, type LocalSyncView, type SyncFactId } from "../data/history";
 
 export function useSyncView(log: TrainingLog) {
   const queue = useQueue();
@@ -24,7 +28,7 @@ export function useSyncView(log: TrainingLog) {
   const owner = useOwner();
   const eventId = log.client_event_id || log.details?.client_event_id || log.id;
   const item: QueueItem | null = queue.owner === owner ? queue.items.find((i) => i.payload.details.client_event_id === eventId) ?? null : null;
-  return { view: SyncState.describe({ log, item, sending: queue.sending, online }), item, sending: queue.sending, online };
+  return { view: describeSync({ log, item, sending: queue.sending, online }), item, sending: queue.sending, online };
 }
 
 export function SyncCard({ log, onCorrect, onRemoved }: { log: TrainingLog; onCorrect: (item: QueueItem) => void; onRemoved: () => void }) {
@@ -36,21 +40,21 @@ export function SyncCard({ log, onCorrect, onRemoved }: { log: TrainingLog; onCo
   async function act(id: SyncActionId) {
     if (id === "correct" && item) return onCorrect(item);
     if (id === "discard" && item)
-      return Alert.alert("Retirer cette séance de ce téléphone ?", "Le serveur l’a refusée : elle n’est ni dans ton compte ni récompensée. Elle disparaîtra définitivement de ce téléphone.", [
-        { text: "Garder", style: "cancel" },
-        { text: "Retirer", style: "destructive", onPress: () => void discard(owner, item.key).then(onRemoved) },
+      return Alert.alert(t("session.syncCard.discardTitle"), t("session.syncCard.discardText"), [
+        { text: t("session.syncCard.keep"), style: "cancel" },
+        { text: t("session.syncCard.discard"), style: "destructive", onPress: () => void discard(owner, item.key).then(onRemoved) },
       ]);
     if (id === "send") {
       if (item?.status === "error") await retryItem(owner, item.key);
       const r = await syncNow(qc, owner).catch(() => null);
-      toast(r && !r.remaining ? { kind: "ok", title: "Séance confirmée dans ton compte", message: "Tu la retrouves sur le site et sur tes autres appareils." } : { kind: "warn", title: "Envoi incomplet", message: "Elle reste enregistrée sur ce téléphone et repartira automatiquement." });
+      toast(r && !r.remaining ? { kind: "ok", title: t("session.syncCard.sentTitle"), message: t("session.syncCard.sentText") } : { kind: "warn", title: t("session.syncCard.partialTitle"), message: t("session.syncCard.partialText") });
     }
   }
 
   return (
-    <Card tone="flat" style={{ gap: space.s2 }} testID="sync-card" accessibilityLabel={`Synchronisation : ${view.label}`}>
+    <Card tone="flat" style={{ gap: space.s2 }} testID="sync-card" accessibilityLabel={t("session.syncCard.a11y", { state: view.label })}>
       <T variant="eyebrow" tone="faint">
-        Synchronisation
+        {t("session.syncCard.title")}
       </T>
       <T variant="bodyStrong" tone={view.tone} testID="sync-state">
         {view.label}

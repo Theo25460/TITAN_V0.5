@@ -10,6 +10,7 @@ import { useToast } from "../../components/Toast";
 import { EffortRules, Progress } from "../../core";
 import { useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { useNavigation } from "@react-navigation/native";
+import { t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { buildRetro, periodBounds, retroYear } from "../../lib/retro";
 import { shareCardImage } from "../../lib/shareImage";
@@ -17,6 +18,7 @@ import { space } from "../../theme/tokens";
 
 export function RetroScreen({ route }: { route?: { params?: { year?: number; month?: number } } } = {}) {
   const { active } = useLogs();
+  const locale = useLocale();
   const navigation = useNavigation();
   const prefs = usePrefs();
   const profile = useProfile().data;
@@ -31,16 +33,16 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
     const level = Number(profile?.level) || 0;
     const rank = level ? { name: EffortRules.rank(level).name, level } : null;
     return buildRetro(active, { year, month, cadence, rank });
-  }, [active, prefs, profile?.level, year, month]);
+  }, [active, prefs, profile?.level, year, month, locale]);
   const refs = useMemo(() => cards.map(() => createRef<View>()), [cards]);
   const scale = Math.min(1, (width - space.s4 * 2) / SHARE_CARD_SIZE.width);
 
   async function share(i: number) {
     setBusy(i);
     try {
-      await shareCardImage(refs[i] as RefObject<unknown>, `TITAN Rétro ${label}`);
+      await shareCardImage(refs[i] as RefObject<unknown>, t("progress.retro.shareTitle", { period: label }));
     } catch (e) {
-      toast({ kind: "err", title: "Image impossible à partager", message: errorMessage(e) });
+      toast({ kind: "err", title: t("progress.retro.shareError"), message: errorMessage(e) });
     } finally {
       setBusy(null);
     }
@@ -49,13 +51,13 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
   if (!cards.length)
     return (
       <Screen>
-        <EmptyState icon="calendar" title={`Pas encore de Rétro ${label}`} text="Enregistre tes séances, ou importe ton historique Strava : ton année se raconte dès la première." action="Importer mon historique" onAction={() => navigation.navigate("HistoryImport")} />
+        <EmptyState icon="calendar" title={t("progress.retro.emptyTitle", { period: label })} text={t("progress.retro.emptyText")} action={t("progress.retro.import")} onAction={() => navigation.navigate("HistoryImport")} />
       </Screen>
     );
   return (
     <Screen>
-      <T variant="h1">{month == null ? `Mon année ${year}` : `Mon mois de ${label}`}</T>
-      <T tone="muted">Ton effort réel, tous sports confondus. Chaque carte se partage en story ; rien ne quitte ton téléphone sans toi.</T>
+      <T variant="h1">{month == null ? t("progress.retro.myYear", { year }) : t("progress.retro.myMonth", { period: label })}</T>
+      <T tone="muted">{t("progress.retro.intro")}</T>
       {cards.map((c, i) => (
         <View key={i} style={{ gap: space.s2, alignItems: "center" }} testID={`retro-card-${i}`}>
           <View style={{ width: SHARE_CARD_SIZE.width * scale, height: SHARE_CARD_SIZE.height * scale, overflow: "hidden", borderRadius: 12 }}>
@@ -63,7 +65,7 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
               <ShareCard data={c} />
             </View>
           </View>
-          <Button small kind="secondary" icon="share" label="Partager cette carte" loading={busy === i} onPress={() => share(i)} testID={`retro-share-${i}`} />
+          <Button small kind="secondary" icon="share" label={t("progress.retro.shareCard")} loading={busy === i} onPress={() => share(i)} testID={`retro-share-${i}`} />
         </View>
       ))}
       {/* Full-size copies, off-screen, are what gets captured at 1080×1920. */}

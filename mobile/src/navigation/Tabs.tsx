@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tap } from "../components/Pressable";
 import { Icon, type IconName } from "../components/Icon";
 import { useOwner } from "../data/auth";
+import { t } from "../i18n";
 import { NAV_B1_FLAG, useServerFlag } from "../data/flags";
 import { useQueue } from "../data/queue";
 import { haptic } from "../lib/haptics";
@@ -31,11 +32,11 @@ const HIDDEN_B1 = new Set<string>(["Progress", "Profile"]);
 /* R-14 / R-15 (TabTop.tsx): a title and the status-bar inset for Journal and Communauté, Progrès as Journal's second segment, and
    Profil one tap away from every tab. Only with navigation A: the bar of today is untouched. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const JournalTabScreen = framed(JournalScreen as any, "Journal", "tab-journal-screen", "journal");
+export const JournalTabScreen = framed(JournalScreen as any, () => t("common.tab.journal"), "tab-journal-screen", "journal");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ProgressTabScreen = framed(ProgressScreen as any, "Journal", "tab-progress-screen", "progres");
+export const ProgressTabScreen = framed(ProgressScreen as any, () => t("common.tab.journal"), "tab-progress-screen", "progres");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const CommunityTabScreen = framed(CommunityScreen as any, "Communauté", "tab-community-screen");
+export const CommunityTabScreen = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const RecordTabScreen = withProfileButton(RecordScreen as any, "tab-record-screen");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -67,7 +68,7 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
   }, []);
   const layout = tabLayout(width - insets.left - insets.right, fontScale, insets.bottom);
   if (keyboardVisible) return null;
-  return <View accessibilityRole="tablist" accessibilityLabel="Navigation principale" testID="accessible-tab-bar" style={[styles.adaptiveBar, { paddingBottom: insets.bottom + 6, paddingLeft: insets.left, paddingRight: insets.right }]}>
+  return <View accessibilityRole="tablist" accessibilityLabel={t("common.tab.main")} testID="accessible-tab-bar" style={[styles.adaptiveBar, { paddingBottom: insets.bottom + 6, paddingLeft: insets.left, paddingRight: insets.right }]}>
     {state.routes.map((route, index) => {
       if (hidden?.has(route.name)) return null;
       const { options } = descriptors[route.key]!;
@@ -75,7 +76,8 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
       const color = focused ? spaceOfRoute(route.name).accent : colors.tx3;
       const label = typeof options.tabBarLabel === "string" ? options.tabBarLabel : options.title ?? route.name;
       const badge = options.tabBarBadge;
-      const accessibilityLabel = `${options.tabBarAccessibilityLabel ?? label}${badge != null ? `, ${badge} séance${badge === 1 ? "" : "s"} en attente` : ""}`;
+      const base = options.tabBarAccessibilityLabel ?? label;
+      const accessibilityLabel = badge != null ? t("common.tab.pending", { label: base, count: Number(badge) }) : base;
       return <Tap key={route.key} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={accessibilityLabel} testID={options.tabBarButtonTestID} style={[styles.adaptiveTab, { width: `${100 / layout.columns}%`, minHeight: layout.itemHeight }]} onPress={() => {
         const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
         if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
@@ -130,21 +132,21 @@ export function Tabs() {
     >
       {b1 ? (
         <>
-          <Tab.Screen name="QG" component={HomeScreen} options={{ title: "Accueil", tabBarAccessibilityLabel: "Accueil, ton QG", tabBarButtonTestID: "tab-qg" }} />
-          <Tab.Screen name="JournalTab" component={JournalTabScreen} listeners={journalFromProgress} options={{ title: "Journal", tabBarAccessibilityLabel: "Journal et progrès", tabBarButtonTestID: "tab-journal", ...pendingBadge }} />
-          <Tab.Screen name="Record" component={RecordTabScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
-          <Tab.Screen name="Adventure" component={AdventureTabScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
-          <Tab.Screen name="CommunityTab" component={CommunityTabScreen} options={{ title: "Communauté", tabBarAccessibilityLabel: "Communauté : amis, défis, clubs", tabBarButtonTestID: "tab-community" }} />
-          <Tab.Screen name="Progress" component={ProgressTabScreen} options={{ title: "Progrès", ...hiddenTab }} />
-          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", ...hiddenTab }} />
+          <Tab.Screen name="QG" component={HomeScreen} options={{ title: t("common.tab.home"), tabBarAccessibilityLabel: t("common.tab.homeA11y"), tabBarButtonTestID: "tab-qg" }} />
+          <Tab.Screen name="JournalTab" component={JournalTabScreen} listeners={journalFromProgress} options={{ title: t("common.tab.journal"), tabBarAccessibilityLabel: t("common.tab.journalA11y"), tabBarButtonTestID: "tab-journal", ...pendingBadge }} />
+          <Tab.Screen name="Record" component={RecordTabScreen} options={{ title: t("common.tab.record"), tabBarAccessibilityLabel: t("common.tab.recordA11y"), tabBarButtonTestID: "tab-record" }} />
+          <Tab.Screen name="Adventure" component={AdventureTabScreen} options={{ title: t("common.tab.adventure"), tabBarAccessibilityLabel: t("common.tab.adventureA11y"), tabBarButtonTestID: "tab-adventure" }} />
+          <Tab.Screen name="CommunityTab" component={CommunityTabScreen} options={{ title: t("common.tab.community"), tabBarAccessibilityLabel: t("common.tab.communityA11y"), tabBarButtonTestID: "tab-community" }} />
+          <Tab.Screen name="Progress" component={ProgressTabScreen} options={{ title: t("common.tab.progress"), ...hiddenTab }} />
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: t("common.tab.profile"), ...hiddenTab }} />
         </>
       ) : (
         <>
-          <Tab.Screen name="QG" component={HomeScreen} options={{ title: "QG", tabBarAccessibilityLabel: "QG, accueil", tabBarButtonTestID: "tab-qg" }} />
-          <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: "Progrès", tabBarAccessibilityLabel: "Progrès et statistiques", tabBarButtonTestID: "tab-progress", ...pendingBadge }} />
-          <Tab.Screen name="Record" component={RecordScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
-          <Tab.Screen name="Adventure" component={AdventureScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
-          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", tabBarAccessibilityLabel: "Profil et compte", tabBarButtonTestID: "tab-profile" }} />
+          <Tab.Screen name="QG" component={HomeScreen} options={{ title: t("common.tab.qg"), tabBarAccessibilityLabel: t("common.tab.qgA11y"), tabBarButtonTestID: "tab-qg" }} />
+          <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: t("common.tab.progress"), tabBarAccessibilityLabel: t("common.tab.progressA11y"), tabBarButtonTestID: "tab-progress", ...pendingBadge }} />
+          <Tab.Screen name="Record" component={RecordScreen} options={{ title: t("common.tab.record"), tabBarAccessibilityLabel: t("common.tab.recordA11y"), tabBarButtonTestID: "tab-record" }} />
+          <Tab.Screen name="Adventure" component={AdventureScreen} options={{ title: t("common.tab.adventure"), tabBarAccessibilityLabel: t("common.tab.adventureA11y"), tabBarButtonTestID: "tab-adventure" }} />
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: t("common.tab.profile"), tabBarAccessibilityLabel: t("common.tab.profileA11y"), tabBarButtonTestID: "tab-profile" }} />
         </>
       )}
     </Tab.Navigator>

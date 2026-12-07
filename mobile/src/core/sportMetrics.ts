@@ -1,4 +1,6 @@
 import { SportContracts, Sports } from "./index";
+import { getLocale, hasMessage, t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
 
 export type MetricField = { id: string; label: string; type: "number" | "select" | "text" | "checkbox"; unit?: string; min?: number; max?: number; step?: number; priority?: number; eliteOnly?: boolean; options?: string[]; visibleWhen?: { field: string; equals?: unknown; in?: unknown[] } };
 export type MetricValues = Record<string, unknown>;
@@ -62,3 +64,24 @@ export function structuredMetricKeys(sport: string): string[] {
 export function entryMetricFields(sport: string, plus = false, values: MetricValues = {}, skip: string[] = structuredMetricKeys(sport)): MetricField[] {
   return SportContracts.entryFields(sport, metricFields(sport, plus), { values, skip }) as MetricField[];
 }
+
+/* C2 — display of the website catalogue's measure fields (src/core/web/sports-catalog.js, French, never modified). English and
+   German labels are indexed by the field id, options and units by a slug of their French value; the value stored and sent to the
+   server stays the French catalogue value. A field, option or unit without a translation shows its French catalogue text. */
+// i18n-dynamic: "session.field."
+// i18n-dynamic: "session.option."
+// i18n-dynamic: "session.unit."
+export const catalogSlug = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+function translated(prefix: string, id: string, fallback: string): string {
+  if (getLocale() === "fr") return fallback;
+  const key = `${prefix}${id}`;
+  return hasMessage(key) ? t(key as MessageKey) : fallback;
+}
+/** The label of a catalogue field in the app language (French: the catalogue's own label for this sport). */
+export const metricLabel = (field: Pick<MetricField, "id" | "label">) => translated("session.field.", field.id, field.label);
+/** An option of a select field, for display only: the stored value is the French option itself. */
+export const metricOptionLabel = (value: string) => translated("session.option.", catalogSlug(value), value);
+/** A unit of the catalogue (pas/min, points…), for display only. */
+export const metricUnitLabel = (unit: string | undefined) => (unit ? translated("session.unit.", catalogSlug(unit), unit) : "");
+/** The unit a session is stored with (km, m, min, reps, points…), for display only. */
+export const storedUnitLabel = (unit: string | undefined) => (unit === "reps" ? translated("session.unit.", "reps", unit) : metricUnitLabel(unit));

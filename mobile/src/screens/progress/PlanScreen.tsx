@@ -18,20 +18,15 @@ import { WeekPlanCard } from "../../components/WeekPlanCard";
 import { AdjustmentsCard, WeekReviewCard, dayLong } from "../../components/WeekReviewCard";
 import { TrainingBlockCard } from "../../components/TrainingBlockCard";
 import { ScenarioCard } from "../../components/ScenarioCard";
-import { deviceZone, todayKey, useWeekPlan, useWeekReview } from "../../lib/weekPlan";
+import { dayTitle, deviceZone, todayKey, useWeekPlan, useWeekReview } from "../../lib/weekPlan";
+import { formatDate, t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { colors, radius, space, spaces } from "../../theme/tokens";
 
-const DAYS: [string, string][] = [
-  ["monday", "Lundi"],
-  ["tuesday", "Mardi"],
-  ["wednesday", "Mercredi"],
-  ["thursday", "Jeudi"],
-  ["friday", "Vendredi"],
-  ["saturday", "Samedi"],
-  ["sunday", "Dimanche"],
-];
+const DAY_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+/** The schedule's day keys (never translated) with the day's name in the app language. */
+const DAYS = (): [string, string][] => DAY_KEYS.map((key, i) => [key, dayTitle(i)]);
 
 /** Weekly rhythm (cadence target, paused weeks) and planned week — the same preferences as the website QG/Prévoir.
     V1.7.2: the week as planned on its Monday, tied to the sessions really done, with the athlete's decisions (WeekPlanCard).
@@ -42,6 +37,8 @@ const DAYS: [string, string][] = [
     website, applied or undone here through a preview, and the decision read again for the week shown (ScenarioCard). */
 export function PlanScreen() {
   const navigation = useNavigation();
+  useLocale();
+  const days = DAYS();
   const prefs = usePrefs();
   const { logs } = useLogs();
   const [weekBack, setWeekBack] = useState(0);
@@ -62,7 +59,7 @@ export function PlanScreen() {
       toast({ kind: "ok", title: ok, message });
       return true;
     } catch (e) {
-      toast({ kind: "err", title: "Non enregistré", message: errorMessage(e) });
+      toast({ kind: "err", title: t("progress.week.notSaved"), message: errorMessage(e) });
       return false;
     }
   };
@@ -73,7 +70,7 @@ export function PlanScreen() {
     try {
       schedule = WeekPlan.decide((prefs.schedule ?? {}) as Schedule, occurrence, decision, { today: todayKey() });
     } catch {
-      toast({ kind: "err", title: "Choix impossible", message: "Une séance prévue se déplace dans sa semaine. Sinon, écarte-la." });
+      toast({ kind: "err", title: t("progress.week.choiceFailed"), message: t("progress.week.choiceFailedMove") });
       return false;
     }
     return persist({ schedule: schedule as Prefs["schedule"] }, done);
@@ -85,20 +82,20 @@ export function PlanScreen() {
     try {
       r = WeekReview.apply((prefs.schedule ?? {}) as Schedule, logs, { week, today: todayKey(), zone: deviceZone(), pauses: prefs.cadencePauses }, action);
     } catch {
-      toast({ kind: "err", title: "Choix impossible", message: "Ce choix n’est pas possible pour cette semaine." });
+      toast({ kind: "err", title: t("progress.week.choiceFailed"), message: t("progress.week.choiceFailedWeek") });
       return false;
     }
-    return persist({ schedule: r.schedule as Prefs["schedule"], cadencePauses: r.pauses }, "Ajustement enregistré", `Visible dans Ma semaine pour la semaine du ${dayLong(r.review.target)}. Tu peux l’annuler.`);
+    return persist({ schedule: r.schedule as Prefs["schedule"], cadencePauses: r.pauses }, t("progress.week.adjustSaved"), t("progress.week.adjustSavedText", { date: dayLong(r.review.target) }));
   };
   const undoReview = (week: string) => {
     let r;
     try {
       r = WeekReview.undo((prefs.schedule ?? {}) as Schedule, prefs.cadencePauses, { week, today: todayKey() });
     } catch {
-      toast({ kind: "err", title: "Annulation impossible", message: "La semaine concernée est terminée." });
+      toast({ kind: "err", title: t("progress.week.undoFailed"), message: t("progress.week.undoFailedText") });
       return false;
     }
-    return persist({ schedule: r.schedule as Prefs["schedule"], cadencePauses: r.pauses }, "Choix annulé", r.kept.length ? "Une modification faite ensuite à la main a été gardée." : "Le programme a repris sa forme d’avant.");
+    return persist({ schedule: r.schedule as Prefs["schedule"], cadencePauses: r.pauses }, t("progress.week.undone"), r.kept.length ? t("progress.week.undoneKept") : t("progress.week.undoneBack"));
   };
   // V1.7.4: a block change is a patch of the schedule (schedule.blocks); the sessions are never changed.
   const blockOpts = { today: todayKey(), zone: deviceZone(), pauses: prefs.cadencePauses };
@@ -118,21 +115,21 @@ export function PlanScreen() {
     const r = WeekPlan.editType((prefs.schedule ?? {}) as Schedule, key, sport ? { sport, minutes: m > 0 ? m : null, note: old.note || "" } : null, { today });
     setEditing(null);
     const later = r.appliesFrom !== WeekPlan.weekOf(today);
-    persist({ schedule: r.schedule as Prefs["schedule"] }, sport ? "Jour planifié" : "Jour libéré", later ? `S’applique à partir du ${new Date(`${r.appliesFrom}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}. Cette semaine garde son programme de départ.` : undefined);
+    persist({ schedule: r.schedule as Prefs["schedule"] }, sport ? t("progress.week.dayPlanned") : t("progress.week.dayFreed"), later ? t("progress.week.appliesFrom", { date: formatDate(new Date(`${r.appliesFrom}T12:00:00`), { weekday: "long", day: "numeric", month: "long" }) }) : undefined);
   }
 
   return (
     <Screen>
-      {!online ? <T variant="caption" tone="warn">Hors ligne : les réglages s’enregistrent avec une connexion.</T> : null}
+      {!online ? <T variant="caption" tone="warn">{t("progress.week.offline")}</T> : null}
       <View style={styles.weekNav}>
-        <Button small kind="ghost" icon="chevronLeft" label="Semaine précédente" disabled={weekBack >= WeekPlan.MAX_WEEKS - 1} onPress={() => setWeekBack((n) => Math.min(WeekPlan.MAX_WEEKS - 1, n + 1))} testID="week-previous" />
-        {weekBack ? <Button small kind="ghost" label="Cette semaine" onPress={() => setWeekBack(0)} testID="week-current" /> : null}
+        <Button small kind="ghost" icon="chevronLeft" label={t("progress.week.previous")} disabled={weekBack >= WeekPlan.MAX_WEEKS - 1} onPress={() => setWeekBack((n) => Math.min(WeekPlan.MAX_WEEKS - 1, n + 1))} testID="week-previous" />
+        {weekBack ? <Button small kind="ghost" label={t("progress.main.thisWeek")} onPress={() => setWeekBack(0)} testID="week-current" /> : null}
       </View>
       <WeekPlanCard
         view={view}
         logs={logs}
         busy={!online || save.isPending}
-        title={weekBack === 0 ? "Cette semaine · prévu et réalisé" : `Semaine du ${new Date(`${shownWeek}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} · prévu et réalisé`}
+        title={weekBack === 0 ? t("progress.week.planTitleNow") : t("progress.week.planTitle", { date: formatDate(new Date(`${shownWeek}T12:00:00`), { day: "numeric", month: "long" }) })}
         onDecide={decide}
         onOpen={(l) => navigation.navigate("SessionDetail", { id: l.id })}
       />
@@ -144,7 +141,7 @@ export function PlanScreen() {
         zone={deviceZone()}
         pauses={prefs.cadencePauses}
         busy={!online || save.isPending}
-        title={weekBack === 0 ? "Bilan de la semaine et ajustement" : "Bilan et ajustement"}
+        title={weekBack === 0 ? t("progress.week.reviewTitleNow") : t("progress.week.reviewTitle")}
         onApply={applyReview}
         onUndo={undoReview}
         onOpen={(l) => navigation.navigate("SessionDetail", { id: l.id })}
@@ -172,14 +169,14 @@ export function PlanScreen() {
         busy={!online || save.isPending}
         onSave={saveBlock}
       />
-      {weekBack === 0 ? <AdjustmentsCard list={adjustNow} title="Ajustement de cette semaine" today={todayKey()} busy={!online || save.isPending} onUndo={undoReview} /> : null}
-      {weekBack === 0 ? <AdjustmentsCard list={adjustNext} title="La semaine prochaine" today={todayKey()} busy={!online || save.isPending} onUndo={undoReview} /> : null}
-      <Section title="Ma cadence">
+      {weekBack === 0 ? <AdjustmentsCard list={adjustNow} title={t("progress.week.adjustNow")} today={todayKey()} busy={!online || save.isPending} onUndo={undoReview} /> : null}
+      {weekBack === 0 ? <AdjustmentsCard list={adjustNext} title={t("progress.week.adjustNext")} today={todayKey()} busy={!online || save.isPending} onUndo={undoReview} /> : null}
+      <Section title={t("progress.week.cadence")}>
         <Card style={{ gap: space.s3 }}>
-          <T>Combien de jours actifs par semaine ? Une semaine qui atteint ce nombre est une semaine tenue.</T>
+          <T>{t("progress.week.cadenceQ")}</T>
           <View style={styles.targets} accessibilityRole="radiogroup">
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <Tap key={n} disabled={!online || save.isPending} onPress={() => persist({ weeklyGoalSessions: n }, `Cadence : ${n} jour${n > 1 ? "s" : ""} par semaine`)} accessibilityRole="radio" accessibilityState={{ checked: prefs.weeklyGoalSessions === n }} accessibilityLabel={`${n} jours`} style={[styles.target, prefs.weeklyGoalSessions === n && styles.targetOn]}>
+              <Tap key={n} disabled={!online || save.isPending} onPress={() => persist({ weeklyGoalSessions: n }, t("progress.week.cadenceSet", { count: n }))} accessibilityRole="radio" accessibilityState={{ checked: prefs.weeklyGoalSessions === n }} accessibilityLabel={t("progress.week.daysA11y", { count: n })} style={[styles.target, prefs.weeklyGoalSessions === n && styles.targetOn]}>
                 <T variant="h3" color={prefs.weeklyGoalSessions === n ? spaces.progres.ink : colors.tx}>
                   {n}
                 </T>
@@ -188,33 +185,33 @@ export function PlanScreen() {
           </View>
         </Card>
         <Card tone="flat" style={{ gap: space.s2 }}>
-          <T variant="bodyStrong">{paused ? "Ta cadence est en pause" : "Une pause, si tu en as envie"}</T>
-          <T variant="small">La pause met de côté ton repère de jours actifs pour cette semaine. Ton journal et tes acquis restent accessibles. Tu peux reprendre quand tu veux.</T>
-          <Button small kind="secondary" label={paused ? "Reprendre la cadence" : "Mettre la cadence en pause"} disabled={!online || save.isPending} onPress={() => persist({ cadencePauses: paused ? prefs.cadencePauses.filter((p) => p !== thisWeek) : [...prefs.cadencePauses, thisWeek].slice(-52) }, paused ? "Cadence reprise" : "Cadence en pause pour cette semaine")} />
+          <T variant="bodyStrong">{paused ? t("progress.week.pausedTitle") : t("progress.week.pauseTitle")}</T>
+          <T variant="small">{t("progress.week.pauseText")}</T>
+          <Button small kind="secondary" label={paused ? t("progress.week.resume") : t("progress.week.pause")} disabled={!online || save.isPending} onPress={() => persist({ cadencePauses: paused ? prefs.cadencePauses.filter((p) => p !== thisWeek) : [...prefs.cadencePauses, thisWeek].slice(-52) }, paused ? t("progress.week.toastResumed") : t("progress.week.toastPaused"))} />
         </Card>
       </Section>
-      <Section title="Ma semaine type">
-        <T variant="small">Planifie tes créneaux : le QG te propose la séance du jour. Une modification faite en cours de semaine s’applique dès le lundi suivant ; pour cette semaine, déplace, remplace ou écarte une séance prévue.</T>
-        {DAYS.map(([key, label]) => {
+      <Section title={t("progress.week.typical")}>
+        <T variant="small">{t("progress.week.typicalText")}</T>
+        {days.map(([key, label]) => {
           const d = prefs.schedule?.[key];
           const sport = d?.sport && Sports.conf(d.sport) ? d.sport : null;
           return (
-            <Card key={key} onPress={() => { setMinutes(d?.minutes ? String(d.minutes) : ""); setEditing(key); }} accessibilityLabel={`${label} : ${sport ? Sports.label(sport) : "repos"}`} style={styles.day}>
+            <Card key={key} onPress={() => { setMinutes(d?.minutes ? String(d.minutes) : ""); setEditing(key); }} accessibilityLabel={t("progress.week.dayA11y", { day: label, plan: sport ? Sports.label(sport) : t("progress.week.rest") })} style={styles.day}>
               <T variant="bodyStrong" style={{ width: 92 }}>
                 {label}
               </T>
               <T variant="small" tone={sport ? "default" : "faint"} style={{ flex: 1 }}>
-                {sport ? `${Sports.label(sport)}${d?.minutes ? ` · ${Format.duration(d.minutes)}` : ""}` : "Repos ou libre"}
+                {sport ? `${Sports.label(sport)}${d?.minutes ? ` · ${Format.duration(d.minutes)}` : ""}` : t("progress.week.restOrFree")}
               </T>
             </Card>
           );
         })}
       </Section>
-      <Sheet visible={!!editing} onClose={() => setEditing(null)} title={DAYS.find(([k]) => k === editing)?.[1]}>
-        <Field label="Durée prévue (minutes, facultatif)" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
+      <Sheet visible={!!editing} onClose={() => setEditing(null)} title={days.find(([k]) => k === editing)?.[1]}>
+        <Field label={t("progress.week.plannedDuration")} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
         <SportSearch onPick={(s) => editing && setDay(editing, s)} />
         <SportGrid ids={[...new Set([...prefs.favoriteSports, ...Sports.POPULAR])].slice(0, 12)} onPick={(s) => editing && setDay(editing, s)} />
-        <Chip label="Repos ce jour-là" icon="leaf" onPress={() => editing && setDay(editing, null)} />
+        <Chip label={t("progress.week.restThatDay")} icon="leaf" onPress={() => editing && setDay(editing, null)} />
       </Sheet>
     </Screen>
   );

@@ -19,9 +19,10 @@ import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { ACCENT, CHANNELS, ensureChannels } from "../../lib/notificationChannels";
 import { space } from "../../theme/tokens";
+import { formatDate, t, useLocale } from "../../i18n";
 
 export const capsulesKey = (owner: string) => ["capsules", owner] as const;
-const longDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const longDate = (d: string) => formatDate(new Date(`${d.slice(0, 10)}T12:00:00`), { day: "numeric", month: "long", year: "numeric" });
 
 export function useCapsules() {
   const owner = useOwner();
@@ -35,7 +36,7 @@ async function notifyOn(deliverOn: string) {
     const at = new Date(`${deliverOn}T09:00:00`);
     if (at.getTime() <= Date.now()) return;
     await Notifications.scheduleNotificationAsync({
-      content: { title: "Une lettre de toi est arrivée", body: "Écrite il y a quelques mois, elle t’attend dans TITAN.", data: { url: "titan://capsules" }, color: ACCENT },
+      content: { title: t("progress.capsule.notifTitle"), body: t("progress.capsule.notifBody"), data: { url: "titan://capsules" }, color: ACCENT },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNELS.recap.id },
     });
   } catch {
@@ -46,10 +47,11 @@ async function notifyOn(deliverOn: string) {
 /** « then / now » in one honest line. */
 export function thenNow(then: api.Practice, now: api.Practice): string {
   const h = (m: number) => (m >= 90 ? `${Math.round(m / 60)} h` : `${m} min`);
-  return `À l’époque : ${then.days} jour${then.days > 1 ? "s" : ""} actif${then.days > 1 ? "s" : ""} et ${h(then.minutes)} d’effort sur 30 jours. Aujourd’hui : ${now.days} jour${now.days > 1 ? "s" : ""} et ${h(now.minutes)}.`;
+  return t("progress.capsule.thenNow", { then: t("progress.capsule.thenDays", { count: then.days }), thenTime: h(then.minutes), now: t("common.days", { count: now.days }), nowTime: h(now.minutes) });
 }
 
 export function CapsuleScreen() {
+  useLocale();
   const owner = useOwner();
   const q = useCapsules();
   const qc = useQueryClient();
@@ -60,16 +62,16 @@ export function CapsuleScreen() {
   const [openedNow, setOpenedNow] = useState<string | null>(null);
   const write = useMutation({
     mutationFn: async () => {
-      if (!online) throw new Error("Connexion requise pour confier ta lettre à TITAN.");
+      if (!online) throw new Error(t("progress.capsule.needOnline"));
       return api.capsuleCreate(owner, message.trim(), months);
     },
     onSuccess: async (r) => {
       setMessage("");
-      toast({ kind: "ok", title: "Lettre scellée", message: `Elle arrivera le ${longDate(r.deliverOn)}.` });
+      toast({ kind: "ok", title: t("progress.capsule.sealed"), message: t("progress.capsule.sealedText", { date: longDate(r.deliverOn) }) });
       await notifyOn(r.deliverOn);
       qc.invalidateQueries({ queryKey: capsulesKey(owner) });
     },
-    onError: (e) => toast({ kind: "err", title: "Lettre non envoyée", message: errorMessage(e) }),
+    onError: (e) => toast({ kind: "err", title: t("progress.capsule.notSent"), message: errorMessage(e) }),
   });
   const open = useMutation({
     mutationFn: (id: string) => api.capsuleOpen(owner, id),
@@ -83,58 +85,59 @@ export function CapsuleScreen() {
   const { delivered, waiting } = q.data;
   return (
     <Screen>
-      <T tone="muted">Écris à l’athlète que tu seras dans quelques mois : tes objectifs, ce que tu ressens, ce que tu veux te rappeler. TITAN garde ta lettre secrète jusqu’à sa date, puis te la remet avec ta pratique d’alors et d’aujourd’hui.</T>
+      <T tone="muted">{t("progress.capsule.intro")}</T>
       <Card style={{ gap: space.s3 }}>
-        <Field label="Ma lettre" value={message} onChangeText={(v) => setMessage(v.slice(0, 500))} multiline placeholder="Dans six mois, j’espère que…" style={{ minHeight: 110, textAlignVertical: "top" }} hint={`${message.length}/500`} testID="capsule-message" />
+        <Field label={t("progress.capsule.letter")} value={message} onChangeText={(v) => setMessage(v.slice(0, 500))} multiline placeholder={t("progress.capsule.placeholder")} style={{ minHeight: 110, textAlignVertical: "top" }} hint={`${message.length}/500`} testID="capsule-message" />
         <View style={{ flexDirection: "row", gap: 6 }}>
           {([3, 6, 12] as const).map((m) => (
-            <Chip key={m} label={m === 12 ? "Dans 1 an" : `Dans ${m} mois`} selected={months === m} onPress={() => setMonths(m)} />
+            <Chip key={m} label={m === 12 ? t("progress.capsule.inYear") : t("progress.capsule.inMonths", { months: m })} selected={months === m} onPress={() => setMonths(m)} />
           ))}
         </View>
-        <Button label="Sceller ma lettre" icon="send" loading={write.isPending} disabled={!message.trim() || !online} onPress={() => write.mutate()} testID="capsule-send" />
+        <Button label={t("progress.capsule.seal")} icon="send" loading={write.isPending} disabled={!message.trim() || !online} onPress={() => write.mutate()} testID="capsule-send" />
       </Card>
 
       {delivered.length ? (
-        <Section title="Lettres arrivées">
+        <Section title={t("progress.capsule.arrived")}>
           {delivered.map((c) => (
             <Card key={c.id} tone={c.opened ? undefined : "amber"} style={{ gap: space.s2 }} testID={`capsule-${c.id}`}>
-              <T variant="eyebrow" tone="amber">Écrite le {longDate(c.writtenOn)}</T>
+              <T variant="eyebrow" tone="amber">{t("progress.capsule.writtenOn", { date: longDate(c.writtenOn) })}</T>
               {c.opened || openedNow === c.id ? (
                 <>
-                  <T variant="body">« {c.message} »</T>
+                  <T variant="body">{t("progress.capsule.quote", { message: c.message })}</T>
                   <T variant="small" tone="muted">{thenNow(c.then, c.now)}</T>
                 </>
               ) : (
-                <Button label="Ouvrir ma lettre" kind="secondary" loading={open.isPending} onPress={() => open.mutate(c.id)} testID={`capsule-open-${c.id}`} />
+                <Button label={t("progress.capsule.open")} kind="secondary" loading={open.isPending} onPress={() => open.mutate(c.id)} testID={`capsule-open-${c.id}`} />
               )}
             </Card>
           ))}
         </Section>
       ) : null}
 
-      <Section title="En chemin">
+      <Section title={t("progress.capsule.onTheWay")}>
         {waiting.length ? (
           waiting.map((c) => (
-            <T key={c.id} variant="small">✉︎ Arrivera le {longDate(c.deliverOn)}</T>
+            <T key={c.id} variant="small">{t("progress.capsule.arrives", { date: longDate(c.deliverOn) })}</T>
           ))
         ) : (
-          <EmptyState icon="send" title="Aucune lettre en chemin" text="Une lettre écrite aujourd’hui, c’est un rendez-vous avec toi-même dans quelques mois." />
+          <EmptyState icon="send" title={t("progress.capsule.noneTitle")} text={t("progress.capsule.noneText")} />
         )}
       </Section>
-      <T variant="caption" tone="faint">Tes lettres sont privées : personne d’autre ne peut les lire. Elles sont incluses dans l’export de tes données et supprimées avec ton compte.</T>
+      <T variant="caption" tone="faint">{t("progress.capsule.privacy")}</T>
     </Screen>
   );
 }
 
 /** QG: a letter whose date has come and that is not opened yet. */
 export function CapsuleArrivedCard({ onPress }: { onPress: () => void }) {
+  useLocale();
   const q = useCapsules();
   const waiting = q.data?.delivered.filter((c) => !c.opened) ?? [];
   if (!waiting.length) return null;
   return (
-    <Card tone="amber" onPress={onPress} accessibilityLabel="Une lettre de toi est arrivée. L’ouvrir." testID="qg-capsule">
-      <T variant="eyebrow" tone="amber">Lettre à moi-même</T>
-      <T variant="bodyStrong">Une lettre écrite le {longDate(waiting[0].writtenOn)} t’attend.</T>
+    <Card tone="amber" onPress={onPress} accessibilityLabel={t("progress.capsule.arrivedA11y")} testID="qg-capsule">
+      <T variant="eyebrow" tone="amber">{t("progress.capsule.selfLetter")}</T>
+      <T variant="bodyStrong">{t("progress.capsule.waiting", { date: longDate(waiting[0].writtenOn) })}</T>
     </Card>
   );
 }

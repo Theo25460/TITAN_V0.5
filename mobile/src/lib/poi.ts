@@ -7,11 +7,18 @@ import { GpsNav, type NavRoute } from "../core";
 import { siteFunction } from "../data/api";
 import { isOnline } from "./network";
 import { ownerKey, readJSON, writeJSON } from "./storage";
-import { PLACE_KINDS, type PlaceKind } from "./places";
+import { fixedDecimal, PLACE_KINDS, type PlaceKind } from "./places";
+import { formatDate, formatTime, getLocale, t } from "../i18n";
+
+/** A table of words read when used (not when this file loads), so it follows the language chosen at that moment. */
+const lazy = <K extends string, V>(keys: readonly K[], make: (k: K) => V): Record<K, V> =>
+  Object.defineProperties({} as Record<K, V>, Object.fromEntries(keys.map((k) => [k, { get: () => make(k), enumerable: true }])));
+// i18n-dynamic: "live.poi.label."
+// i18n-dynamic: "live.poi.state."
 
 export const POI_KINDS = ["water", "toilets", "shelter", "bike_repair"] as const;
 export type PoiKind = (typeof POI_KINDS)[number];
-export const POI_LABELS: Record<PoiKind, string> = { water: "Eau", toilets: "Toilettes", shelter: "Abris", bike_repair: "Réparation vélo" };
+export const POI_LABELS: Record<PoiKind, string> = lazy(POI_KINDS, (k) => t(`live.poi.label.${k}`));
 export const POI_RADII = [500, 1000, 2000, 5000] as const;
 /** How far from the line a point still counts as « along the route ». */
 export const POI_ALONG_M = 250;
@@ -31,18 +38,18 @@ const validAt = (lat: unknown, lon: unknown): boolean => typeof lat === "number"
     Along a route: 60 points at most, rounded to 4 decimals (about 10 m), 50 to 500 m on each side (the server's own limits). */
 export function buildPoiRequest(q: PoiQuery): { ok: true; body: PoiBody } | { ok: false; error: string } {
   const kinds = POI_KINDS.filter((k) => q.kinds.includes(k));
-  if (!kinds.length) return { ok: false, error: "Choisis au moins un type de point." };
+  if (!kinds.length) return { ok: false, error: t("live.poi.err.kinds") };
   if (q.around && !q.along) {
-    if (!validAt(q.around.lat, q.around.lon)) return { ok: false, error: "Position inconnue." };
+    if (!validAt(q.around.lat, q.around.lon)) return { ok: false, error: t("live.poi.err.position") };
     return { ok: true, body: { kinds, around: { lat: round(q.around.lat, 1e3), lon: round(q.around.lon, 1e3), radiusM: Math.min(5000, Math.max(100, Math.round(q.around.radiusM) || 1000)) } } };
   }
   if (q.along && !q.around) {
     const points = q.along.points.filter((p) => validAt(p[0], p[1])).map((p) => [round(p[0], 1e4), round(p[1], 1e4)] as [number, number]);
-    if (points.length < 2) return { ok: false, error: "Ce parcours n’a pas assez de points." };
-    if (points.length > POI_ALONG_POINTS) return { ok: false, error: "Parcours trop détaillé pour cette recherche." };
+    if (points.length < 2) return { ok: false, error: t("live.poi.err.fewPoints") };
+    if (points.length > POI_ALONG_POINTS) return { ok: false, error: t("live.poi.err.tooDetailed") };
     return { ok: true, body: { kinds, along: { points, radiusM: Math.min(500, Math.max(50, Math.round(q.along.radiusM) || POI_ALONG_M)) } } };
   }
-  return { ok: false, error: "Recherche incomplète." };
+  return { ok: false, error: t("live.poi.err.incomplete") };
 }
 
 /** The route as at most `max` [lat, lon] pairs: shape first (Douglas–Peucker with a growing tolerance), ends always kept. */
@@ -113,26 +120,28 @@ const two = (n: number) => String(n).padStart(2, "0");
 export function poiSourceLine(a: Pick<PoiAnswer, "source" | "license" | "fetchedAt">): string {
   const d = new Date(a.fetchedAt);
   const source = !a.source || /osm|openstreetmap|overpass/i.test(a.source) ? "OpenStreetMap" : a.source;
-  const when = Number.isFinite(d.getTime()) ? `relevé du ${two(d.getDate())}/${two(d.getMonth() + 1)} à ${two(d.getHours())}:${two(d.getMinutes())}` : "date du relevé inconnue";
-  return `Source : ${source} (${a.license || "ODbL"}), ${when}`;
+  const fr = getLocale() === "fr";
+  const when = Number.isFinite(d.getTime())
+    ? t("live.poi.readOn", { date: fr ? `${two(d.getDate())}/${two(d.getMonth() + 1)}` : formatDate(d, { day: "2-digit", month: "2-digit" }), time: fr ? `${two(d.getHours())}:${two(d.getMinutes())}` : formatTime(d) })
+    : t("live.poi.readUnknown");
+  return t("live.poi.source", { source, license: a.license || "ODbL", when });
 }
 /** « fiche modifiée en 2024 », or « fraîcheur inconnue » when the source gives no date. */
 export function poiFreshness(p: Pick<Poi, "osmUpdatedAt">): string {
   const year = p.osmUpdatedAt ? new Date(p.osmUpdatedAt).getFullYear() : NaN;
-  return Number.isFinite(year) && year > 2000 ? `fiche modifiée en ${year}` : "fraîcheur inconnue";
+  return Number.isFinite(year) && year > 2000 ? t("live.poi.edited", { year: String(year) }) : t("live.poi.freshUnknown");
 }
 /** Opening hours exactly as the map gives them. TITAN does not interpret them: it never says a place is open. */
-export const poiHours = (p: Pick<Poi, "openingHours">): string | null => (p.openingHours ? `Horaires indiqués : ${p.openingHours} (non vérifiés)` : null);
+export const poiHours = (p: Pick<Poi, "openingHours">): string | null => (p.openingHours ? t("live.poi.hours", { hours: p.openingHours }) : null);
 /** Access and price as written on the map, when it says something. */
 export function poiExtras(p: Pick<Poi, "fee" | "access">): string | null {
   const parts = [
-    p.access ? `accès indiqué : ${p.access}` : null,
-    p.fee === true ? "indiqué payant" : p.fee === false ? "indiqué gratuit" : p.fee ? `tarif indiqué : ${p.fee}` : null,
+    p.access ? t("live.poi.access", { access: p.access }) : null,
+    p.fee === true ? t("live.poi.paid") : p.fee === false ? t("live.poi.free") : p.fee ? t("live.poi.fee", { fee: String(p.fee) }) : null,
   ].filter(Boolean);
-  return parts.length ? `${parts.join(" · ")} (non vérifié)` : null;
+  return parts.length ? t("live.poi.unverified", { text: parts.join(" · ") }) : null;
 }
-const KIND_NAMES: Record<string, string> = { ...PLACE_KINDS };
-export const poiKindLabel = (kind: string) => KIND_NAMES[kind] ?? "Point utile";
+export const poiKindLabel = (kind: string) => (kind in PLACE_KINDS ? PLACE_KINDS[kind as PlaceKind] : t("live.poi.kindDefault"));
 export const poiTitle = (p: Pick<Poi, "name" | "kind">) => p.name || poiKindLabel(p.kind);
 /** A point of the map as a personal point: the athlete's own copy, which no later reading of the map changes. */
 export function poiAsPlace(p: Poi, fetchedAt: string): { name: string; kind: PlaceKind; lat: number; lon: number; note: string } {
@@ -142,17 +151,13 @@ export function poiAsPlace(p: Poi, fetchedAt: string): { name: string; kind: Pla
 }
 /** The points within `maxM` of the route, in the order they are met, with the kilometre where each one is. */
 export function poisAlong<P extends { lat: number; lon: number }>(pois: P[], route: NavRoute, maxM = POI_ALONG_M): (P & { offM: number; alongM: number; km: string })[] {
-  return GpsNav.nearRoute(pois, route, maxM).map((p) => ({ ...p, km: (p.alongM / 1000).toFixed(1).replace(".", ",") }));
+  return GpsNav.nearRoute(pois, route, maxM).map((p) => ({ ...p, km: fixedDecimal(p.alongM / 1000, 1) }));
 }
 
 /** What the screen says for each failure: what happened, what still works, what is needed. */
-export const POI_STATES: Record<PoiFailure, { title: string; text: string; retry: boolean }> = {
-  POI_NOT_CONFIGURED: { title: "Points utiles : service pas encore en place", text: "Le serveur TITAN n’a pas encore de source de points utiles configurée. Ce n’est pas un réglage de ton téléphone : le service sera branché côté TITAN, sans rien à installer de ton côté. En attendant, tes propres points fonctionnent normalement.", retry: false },
-  OFFLINE: { title: "Pas de connexion", text: "Chercher des points utiles demande une connexion. Tes propres points et le dernier relevé gardé sur ce téléphone restent consultables.", retry: true },
-  AUTH_REQUIRED: { title: "Session expirée", text: "Reconnecte-toi pour chercher des points utiles.", retry: false },
-  BAD_REQUEST: { title: "Recherche refusée", text: "Le serveur n’a pas accepté cette recherche. Change le rayon ou les types de points, puis réessaie.", retry: true },
-  RATE_LIMITED: { title: "Trop de recherches", text: "Beaucoup de recherches en peu de temps. Patiente une minute, puis réessaie.", retry: true },
-  QUOTA_EXCEEDED: { title: "Quota atteint", text: "Le nombre de recherches possibles pour aujourd’hui est atteint. Réessaie demain ; tes propres points restent disponibles.", retry: false },
-  UPSTREAM_UNAVAILABLE: { title: "Source indisponible", text: "La source de points utiles ne répond pas pour le moment. Réessaie dans quelques minutes.", retry: true },
-  UNKNOWN: { title: "Recherche impossible", text: "La recherche n’a pas abouti. Réessaie dans un instant.", retry: true },
+const RETRY: Record<PoiFailure, boolean> = {
+  POI_NOT_CONFIGURED: false, OFFLINE: true, AUTH_REQUIRED: false, BAD_REQUEST: true, RATE_LIMITED: true, QUOTA_EXCEEDED: false, UPSTREAM_UNAVAILABLE: true, UNKNOWN: true,
 };
+export const POI_STATES: Record<PoiFailure, { title: string; text: string; retry: boolean }> = lazy(Object.keys(RETRY) as PoiFailure[], (k) => ({
+  title: t(`live.poi.state.${k}.title`), text: t(`live.poi.state.${k}.text`), retry: RETRY[k],
+}));

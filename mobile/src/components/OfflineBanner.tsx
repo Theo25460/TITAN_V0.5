@@ -3,8 +3,9 @@ import { useOnline } from "../lib/network";
 import { colors, radius } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { T } from "./Text";
+import { t } from "../i18n";
 
-const OFFLINE_TEXT = "Hors ligne : tes séances sont gardées sur ce téléphone et partiront au retour du réseau.";
+const offlineText = () => t("common.offlineBanner");
 
 /** `compact` (B2, GPS outing): one line that never wraps, for the fixed state slot of a screen whose figures must not move;
     a screen reader still hears the whole sentence. */
@@ -13,16 +14,16 @@ export function OfflineBanner({ compact = false }: { compact?: boolean } = {}) {
   if (online) return null;
   if (compact)
     return (
-      <View style={styles.chip} accessible accessibilityRole="alert" accessibilityLabel={OFFLINE_TEXT} accessibilityLiveRegion="polite" testID="offline-banner">
+      <View style={styles.chip} accessible accessibilityRole="alert" accessibilityLabel={offlineText()} accessibilityLiveRegion="polite" testID="offline-banner">
         <Icon name="offline" size={14} color={colors.warn} />
-        <T variant="caption" color={colors.warn} numberOfLines={1}>Hors ligne</T>
+        <T variant="caption" color={colors.warn} numberOfLines={1}>{t("common.offline")}</T>
       </View>
     );
   return (
     <View style={styles.bar} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="offline-banner">
       <Icon name="offline" size={16} color={colors.warn} />
       <T variant="caption" color={colors.warn} style={{ flex: 1 }}>
-        {OFFLINE_TEXT}
+        {offlineText()}
       </T>
     </View>
   );

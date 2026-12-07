@@ -3,10 +3,11 @@
 import * as Sharing from "expo-sharing";
 import type { RefObject } from "react";
 import { captureRef } from "react-native-view-shot";
+import { t } from "../i18n";
 
-export async function shareCardImage(ref: RefObject<unknown>, title = "Partager ma séance"): Promise<void> {
-  if (!ref.current) throw new Error("La carte n’est pas encore prête.");
-  if (!(await Sharing.isAvailableAsync())) throw new Error("Le partage d’image n’est pas disponible sur cet appareil.");
+export async function shareCardImage(ref: RefObject<unknown>, title = t("session.share.dialogSession")): Promise<void> {
+  if (!ref.current) throw new Error(t("session.export.notReadyShort"));
+  if (!(await Sharing.isAvailableAsync())) throw new Error(t("session.export.shareUnavailableShort"));
   const uri = await captureRef(ref, { format: "png", quality: 1, width: 1080, height: 1920, result: "tmpfile" });
   await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: title, UTI: "public.png" });
 }

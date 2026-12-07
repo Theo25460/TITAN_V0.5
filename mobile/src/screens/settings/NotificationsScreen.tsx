@@ -1,6 +1,6 @@
 import { DateTimePickerAndroid } from "../../components/Picker";
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Chip } from "../../components/Chip";
 import { Group } from "../../components/ListRow";
@@ -10,6 +10,7 @@ import { ToggleRow } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
 import { useOwner } from "../../data/auth";
 import { useLogs, useSavePrefs } from "../../data/hooks";
+import { t, useLocale } from "../../i18n";
 import { ask } from "../../components/Dialog";
 import { PERMISSION_COPY } from "../../lib/permissionCopy";
 import { applyReminders, DEFAULT_REMINDERS, ensurePermission, localDayOf, type ReminderSettings } from "../../lib/reminders";
@@ -17,10 +18,13 @@ import { usualHour } from "../../lib/habits";
 import { ownerKey, readJSON, writeJSON } from "../../lib/storage";
 import { space } from "../../theme/tokens";
 
-const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+/** Monday = 1 … Sunday = 7, as stored in the reminder settings. */
+const days = () => [t("settings.notifications.day1"), t("settings.notifications.day2"), t("settings.notifications.day3"), t("settings.notifications.day4"), t("settings.notifications.day5"), t("settings.notifications.day6"), t("settings.notifications.day7")];
 
 /** Reminders are off by default, personalised and never guilt-inducing (CDC: onboarding and notifications). */
 export function NotificationsScreen() {
+  useLocale();
+  const ios = Platform.OS === "ios";
   const owner = useOwner();
   const toast = useToast();
   const savePrefs = useSavePrefs();
@@ -44,16 +48,16 @@ export function NotificationsScreen() {
       await applyReminders(next, { activeDays: new Set(active.map((l) => localDayOf(l.date))) });
       savePrefs.mutate({ prefs: { notifications: { weeklyRecap: next.weeklyRecap, training: next.training, days: next.days, hour: next.hour, minute: next.minute } } });
     } catch {
-      toast({ kind: "err", title: "Rappels non programmés", message: "Android a refusé la programmation. Vérifie les autorisations de TITAN." });
+      toast({ kind: "err", title: t("settings.notifications.errorTitle"), message: ios ? t("settings.notifications.errorIos") : t("settings.notifications.errorAndroid") });
     }
   }
 
   return (
     <Screen>
-      <T tone="muted">Des rappels discrets, uniquement si tu les choisis. Ils restent sur ce téléphone : aucun envoi depuis un serveur.</T>
+      <T tone="muted">{t("settings.notifications.intro")}</T>
       <Group>
-        <ToggleRow label="Récap de la semaine" hint="Le lundi à 9 h : volume, records et prochaine étape." value={s.weeklyRecap} onChange={(v) => update({ ...s, weeklyRecap: v })} />
-        <ToggleRow label="Rappel d’entraînement" hint="Les jours et à l’heure de ton choix." value={s.training} onChange={(v) => update({ ...s, training: v })} last />
+        <ToggleRow label={t("settings.notifications.recap")} hint={t("settings.notifications.recapHint")} value={s.weeklyRecap} onChange={(v) => update({ ...s, weeklyRecap: v })} />
+        <ToggleRow label={t("settings.notifications.training")} hint={t("settings.notifications.trainingHint")} value={s.training} onChange={(v) => update({ ...s, training: v })} last />
       </Group>
       {(() => {
         // H3: the hour learned from the journal, offered as the reminder time (30 minutes before).
@@ -62,20 +66,20 @@ export function NotificationsScreen() {
         const at = { hour: h === 0 ? 23 : h - 1, minute: 30 };
         if (s.hour === at.hour && s.minute === at.minute) return null;
         return (
-          <Button small kind="secondary" icon="clock" label={`Tu t’entraînes souvent vers ${h} h : rappel à ${at.hour} h 30`} onPress={() => update({ ...s, ...at })} testID="usual-hour" />
+          <Button small kind="secondary" icon="clock" label={t("settings.notifications.usualHour", { hour: h, reminderHour: at.hour })} onPress={() => update({ ...s, ...at })} testID="usual-hour" />
         );
       })()}
       {s.training ? (
         <View style={{ gap: space.s3 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {DAYS.map((d, i) => (
-              <Chip key={d} label={d} selected={s.days.includes(i + 1)} onPress={() => update({ ...s, days: s.days.includes(i + 1) ? s.days.filter((x) => x !== i + 1) : [...s.days, i + 1].sort() })} />
+            {days().map((d, i) => (
+              <Chip key={i} label={d} selected={s.days.includes(i + 1)} onPress={() => update({ ...s, days: s.days.includes(i + 1) ? s.days.filter((x) => x !== i + 1) : [...s.days, i + 1].sort() })} />
             ))}
           </View>
           <Button
             kind="secondary"
             icon="clock"
-            label={`À ${String(s.hour).padStart(2, "0")}:${String(s.minute).padStart(2, "0")}`}
+            label={t("settings.notifications.at", { time: `${String(s.hour).padStart(2, "0")}:${String(s.minute).padStart(2, "0")}` })}
             onPress={() => {
               const value = new Date();
               value.setHours(s.hour, s.minute, 0, 0);
@@ -86,8 +90,8 @@ export function NotificationsScreen() {
       ) : null}
       {denied ? (
         <View style={{ gap: space.s2 }}>
-          <T variant="small" tone="warn">Les notifications de TITAN sont désactivées dans Android. Active-les dans les réglages du téléphone pour recevoir tes rappels.</T>
-          <Button small kind="secondary" label="Ouvrir les réglages Android" onPress={() => Linking.openSettings()} />
+          <T variant="small" tone="warn">{ios ? t("settings.notifications.deniedIos") : t("settings.notifications.deniedAndroid")}</T>
+          <Button small kind="secondary" label={ios ? t("settings.notifications.openIos") : t("settings.notifications.openAndroid")} onPress={() => Linking.openSettings()} />
         </View>
       ) : null}
     </Screen>

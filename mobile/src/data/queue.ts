@@ -10,6 +10,7 @@ import { queueRouteLink } from "../lib/routeSync";
 import { ownerKey, readJSONStrict as readJSON, writeJSON } from "../lib/storage";
 import type { TrainingLog, TrainingPayload } from "../core/types";
 import { assertOwner, submitSession, type SubmitReceipt } from "./api";
+import { t } from "../i18n";
 
 export type QueueItem = {
   key: string;
@@ -75,8 +76,8 @@ export async function loadQueue(owner: string | null) {
     may be on its way to the server (pending) is never replaced. */
 export function enqueue(owner: string, payload: TrainingPayload, gpsRouteId?: string, replaces?: string): Promise<QueueItem> {
   return serial(async () => {
-    if (state.owner !== owner) throw new Error("Le compte a changé. Rien n’a été enregistré.");
-    if (readyOwner !== owner) throw new Error("Ton journal local n’a pas pu être chargé. Réessaie avant d’enregistrer une nouvelle séance.");
+    if (state.owner !== owner) throw new Error(t("session.queue.accountChanged"));
+    if (readyOwner !== owner) throw new Error(t("session.queue.notLoaded"));
     const id = payload.details.client_event_id!;
     const replaced = replaces ? state.items.find((i) => i.key === replaces && i.ownerId === owner && i.status === "error") : undefined;
     const item: QueueItem = { key: `${owner}:${id}`, ownerId: owner, payload: JSON.parse(JSON.stringify(payload)), gpsRouteId: gpsRouteId ?? replaced?.gpsRouteId, status: "pending", queuedAt: new Date().toISOString(), attempts: 0 };

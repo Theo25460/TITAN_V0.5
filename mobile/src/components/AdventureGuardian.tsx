@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, Image, View } from "react-native";
 import { guardianImages } from "../core/images";
+import { t } from "../i18n";
 import { useReducedMotion } from "../lib/motion";
 import { space } from "../theme/tokens";
 import { AdventureMechanic, type MechanicAction } from "./AdventureMechanic";
@@ -46,8 +47,8 @@ export function AdventureGuardian({ view, busy, onClaim, onPrepare, onResolve, w
   if (view.state === "legacy" || view.state === "unknown") return <View testID="guardian-legacy" style={{ gap: space.s2 }}><T variant="h3">{view.title}</T><T variant="small">{view.text}</T></View>;
   const a = view.action, sc = view.scene!, r = view.resume!;
   return <View testID={`guardian-${view.state}`} style={{ gap: space.s2 }}>
-    <T variant="caption">{world === "aube" ? "Gardien de l’arc pilote" : "Gardien du premier arc"} · version {view.version}</T><T variant="h3">{view.title}</T><T>{view.intro}</T>
-    <View accessibilityLabel="Phases de la rencontre" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+    <T variant="caption">{world === "aube" ? t("adventure.guardian.pilot", { version: view.version ?? "" }) : t("adventure.guardian.firstArc", { version: view.version ?? "" })}</T><T variant="h3">{view.title}</T><T>{view.intro}</T>
+    <View accessibilityLabel={t("adventure.guardian.phases")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       {view.phases!.map(p => <T key={p.id} testID={`guardian-phase-${p.id}-${p.state}`} variant="caption" tone={p.state === "waiting" ? "faint" : "accent"}>{p.label}</T>)}
     </View>
     <View testID={`guardian-scene-${sc.pose}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -71,7 +72,7 @@ export function AdventureGuardian({ view, busy, onClaim, onPrepare, onResolve, w
     {a?.kind === "solve" && onSolve ? <AdventureMechanic action={a} busy={busy} online={online} onSolve={onSolve} resetKey={`${attempts}:${a.slots.map(x => x.last).join(",")}`} /> : null}
     {a?.kind === "resolve" ? <Button label={a.label} onPress={onResolve} disabled={!a.ready} loading={busy} /> : null}
     {view.outcome ? <View testID={`guardian-outcome-${view.outcome.id}`} accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-      <T variant="caption">Issue confirmée par le serveur</T><T variant="bodyStrong">{view.outcome.name}</T><T variant="small">{view.outcome.text}</T>
+      <T variant="caption">{t("adventure.guardian.outcome")}</T><T variant="bodyStrong">{view.outcome.name}</T><T variant="small">{view.outcome.text}</T>
       <T variant="small">{view.outcome.decisive}</T><T variant="small">{view.outcome.decision}</T></View> : null}
     <View testID="guardian-resume" style={{ gap: 4 }}><T variant="bodyStrong">{r.title}</T><T variant="caption">{r.acquiredTitle}</T>
       {r.acquired.map(x => <T key={x} variant="small">• {x}</T>)}

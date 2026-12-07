@@ -5,8 +5,10 @@
    Prévoir and Progrès › Semaine on the website. A session is never changed here. */
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { Sports, TrainingBlock, WeekPlan, type BlockContext, type BlockInput, type BlockPreview, type BlockView, type Schedule } from "../core";
+import { Format, Sports, TrainingBlock, WeekPlan, type BlockContext, type BlockInput, type BlockPreview, type BlockView, type Schedule } from "../core";
 import type { TrainingLog } from "../core/types";
+import { formatDate, getLocale, t, useLocale } from "../i18n";
+import { dayLongOf, dayTitle } from "../lib/weekPlan";
 import { space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Card } from "./Card";
@@ -19,18 +21,21 @@ import { T } from "./Text";
 
 const label = (s: string) => Sports.label(s);
 const at = (k: string) => new Date(`${k}T12:00:00`);
-const dayShort = (k: string) => (k ? at(k).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "");
-const dayLong = (k: string) => (k ? at(k).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "");
+const dayShort = (k: string) => (k ? formatDate(at(k), { day: "numeric", month: "short" }) : "");
+const dayLong = (k: string) => dayLongOf(k);
+/* The shared module (src/core/web/training-block.js) writes the block's goal, milestones, changes, previews and rules in French: they
+   are shown as the module writes them (C2 « texte métier Web »). The card's own words, days and durations follow the app language. */
 const words = { label, dayLong };
 const SHORT = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const ERRORS: Record<string, string> = {
-  TRAINING_BLOCK_OVERLAP: "Un autre bloc occupe déjà ces semaines.",
-  TRAINING_BLOCK_WEEK_STARTED: "Cette semaine a déjà commencé : elle garde son programme.",
-  TRAINING_BLOCK_TITLE_REQUIRED: "Donne un nom à ton bloc.",
-  TRAINING_BLOCK_BAD_GOAL: "L’objectif est incomplet : une échéance après le début du bloc et une valeur.",
-};
+const shortDay = (i: number) => (getLocale() === "fr" ? SHORT[i] : formatDate(new Date(2024, 0, 1 + i, 12), { weekday: "short" }));
+const ERRORS = (): Record<string, string> => ({
+  TRAINING_BLOCK_OVERLAP: t("progress.block.errorOverlap"),
+  TRAINING_BLOCK_WEEK_STARTED: t("progress.block.errorStarted"),
+  TRAINING_BLOCK_TITLE_REQUIRED: t("progress.block.errorTitle"),
+  TRAINING_BLOCK_BAD_GOAL: t("progress.block.errorGoal"),
+});
 const daysText = (days: (string | null)[], minutes: (number | null)[]) =>
-  days.map((s, i) => (s ? `${SHORT[i]} ${label(s)}${minutes[i] ? ` ${TrainingBlock.unitText("duration", minutes[i]!)}` : ""}` : null)).filter(Boolean).join(" · ") || "Rien de prévu";
+  days.map((s, i) => (s ? `${shortDay(i)} ${label(s)}${minutes[i] ? ` ${getLocale() === "fr" ? TrainingBlock.unitText("duration", minutes[i]!) : Format.duration(minutes[i]!)}` : ""}` : null)).filter(Boolean).join(" · ") || t("progress.block.nothingPlanned");
 
 type Action =
   | { kind: "create"; template: string; sport: string; start: string; weeks: number; title: string; goal: string; km: string; date: string; picked: boolean[] | null }
@@ -51,6 +56,7 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
   busy?: boolean;
   shownWeek: string;
 }) {
+  useLocale();
   const [action, setAction] = useState<Action | null>(null);
   const live = blocks.filter((v) => v.state === "active" || v.state === "upcoming");
   const v = (context && blocks.find((b) => b.id === context.id)) || (shownWeek >= WeekPlan.weekOf(today) ? live[0] : null) || null;
@@ -76,46 +82,46 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
       else if (v && action.kind === "copy") result = TrainingBlock.duplicateWeek(schedule, v.id, { from: action.from, to: action.to }, opts);
       else if (v && action.kind === "remove") result = TrainingBlock.remove(schedule, v.id, opts);
     } catch (e) {
-      error = ERRORS[(e as Error).message] || "Ce changement n’est pas possible pour ce bloc.";
+      error = ERRORS()[(e as Error).message] || t("progress.block.errorOther");
     }
   }
   const preview = result ? TrainingBlock.describePreview(result.preview, words) : null;
   const confirm = async () => {
     if (!result || !action) return;
-    const ok = await onSave(result.schedule, { create: "Bloc créé", shift: "Bloc décalé", copy: "Semaine copiée", remove: "Bloc retiré" }[action.kind], action.kind === "remove" ? "Tes séances restent au journal. Les semaines à venir reprennent ta semaine type." : `S’applique à partir du ${dayLong(result.preview.from)}.`);
+    const ok = await onSave(result.schedule, { create: t("progress.block.toastCreated"), shift: t("progress.block.toastShifted"), copy: t("progress.block.toastCopied"), remove: t("progress.block.toastRemoved") }[action.kind], action.kind === "remove" ? t("progress.block.toastRemovedText") : t("progress.block.toastFrom", { date: dayLong(result.preview.from) }));
     if (ok) setAction(null);
   };
   const declare = async (milestone: string, done: boolean) => {
     if (!v) return;
     let r;
     try { r = TrainingBlock.declare(schedule, v.id, { milestone, done }, opts); } catch { return; }
-    await onSave(r.schedule, done ? "Noté : c’est fait" : "Déclaration retirée", done ? `Jalon atteint le ${dayLong(today)}.` : undefined);
+    await onSave(r.schedule, done ? t("progress.block.toastDone") : t("progress.block.toastUndeclared"), done ? t("progress.block.toastReached", { date: dayLong(today) }) : undefined);
   };
 
   const firstOpen = TrainingBlock.firstOpen(schedule, today);
   const openWeeks = v ? v.weeks.filter((w) => w.week >= v.open) : [];
   const goal = v?.goal ? TrainingBlock.describeGoal(v.goal, words) : null;
-  const where = v ? (v.state === "active" && v.currentIndex >= 0 ? `${v.weeks[v.currentIndex].label} · ${v.currentIndex + 1}ᵉ semaine sur ${v.weeks.length}` : v.state === "upcoming" ? `Commence le ${dayLong(v.start)}` : v.state === "finished" ? "Terminé" : "Retiré") : "";
+  const where = v ? (v.state === "active" && v.currentIndex >= 0 ? t("progress.block.whereActive", { label: v.weeks[v.currentIndex].label, n: v.currentIndex + 1, total: v.weeks.length }) : v.state === "upcoming" ? t("progress.block.whereUpcoming", { date: dayLong(v.start) }) : v.state === "finished" ? t("progress.block.whereFinished") : t("progress.block.whereRemoved")) : "";
   const editable = !!v && (v.state === "active" || v.state === "upcoming");
-  const ctxWeek = context && context.label ? (context.before ? `Cette semaine fait partie du bloc mais lui est antérieure : elle a gardé son programme d’origine.` : `Cette semaine est « ${context.label} » (${(context.index ?? 0) + 1}ᵉ sur ${context.count}).`) : null;
+  const ctxWeek = context && context.label ? (context.before ? t("progress.block.contextBefore") : t("progress.block.context", { label: context.label, n: (context.index ?? 0) + 1, total: context.count })) : null;
   const changes = context ? context.changes.filter((x) => x.kind !== "create" || context.changes.length === 1) : [];
   const chipRow = { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6 };
 
   return (
-    <Section title="Bloc d’entraînement">
+    <Section title={t("progress.block.title")}>
       {v ? (
         <Card tone="flat" style={{ gap: space.s2 }} testID={`block-${v.id}`}>
-          <T variant="caption" tone="muted" testID="block-where">{where} · du {dayShort(v.start)} au {dayShort(v.end)}</T>
+          <T variant="caption" tone="muted" testID="block-where">{t("progress.block.whereDates", { where, from: dayShort(v.start), to: dayShort(v.end) })}</T>
           <T variant="h3">{v.title}</T>
           {v.intent ? <T variant="small">{v.intent}</T> : null}
           {goal ? (
             <View style={{ gap: 2 }} testID="block-goal">
-              <T variant="bodyStrong">Objectif : {goal.title}</T>
+              <T variant="bodyStrong">{t("progress.block.goal", { title: goal.title })}</T>
               <T variant="small">{goal.what} · {goal.date}</T>
               <T variant="small" testID="block-goal-state">{goal.state}</T>
             </View>
           ) : null}
-          {v.conflict ? <T variant="small" tone="warn">Ce bloc a été modifié sur deux appareils en même temps : vérifie son programme.</T> : null}
+          {v.conflict ? <T variant="small" tone="warn">{t("progress.block.conflict")}</T> : null}
           {ctxWeek ? <T variant="small" testID="block-context">{ctxWeek}</T> : null}
           {changes.map((c) => {
             const w = TrainingBlock.describeChange(c, words);
@@ -126,16 +132,16 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
               </View>
             );
           })}
-          <T variant="eyebrow">Semaines</T>
+          <T variant="eyebrow">{t("progress.block.weeks")}</T>
           {v.weeks.map((w) => (
             <View key={w.week} style={{ gap: 1 }} testID={`block-week-${w.index}`}>
               <T variant="small" tone={w.state === "current" ? "default" : "muted"}>
-                {w.label} · {dayShort(w.week)}{w.state === "current" ? " · en cours" : ""}{w.paused ? " · en pause" : ""}{w.before ? " · avant l’activation" : ""}
+                {w.label} · {dayShort(w.week)}{w.state === "current" ? ` · ${t("progress.block.current")}` : ""}{w.paused ? ` · ${t("progress.block.paused")}` : ""}{w.before ? ` · ${t("progress.block.beforeActivation")}` : ""}
               </T>
-              <T variant="caption" tone="faint">{daysText(w.days, w.minutes)}{w.summary ? ` · ${w.summary.done}/${w.summary.planned} faite${w.summary.done > 1 ? "s" : ""}, ${w.summary.gaps} écart${w.summary.gaps > 1 ? "s" : ""}` : ""}</T>
+              <T variant="caption" tone="faint">{daysText(w.days, w.minutes)}{w.summary ? ` · ${t("progress.block.weekSummary", { count: w.summary.done, planned: w.summary.planned, gaps: t("progress.review.gaps", { count: w.summary.gaps }) })}` : ""}</T>
             </View>
           ))}
-          <T variant="eyebrow">Jalons</T>
+          <T variant="eyebrow">{t("progress.block.milestones")}</T>
           {v.milestones.map((m) => {
             const w = TrainingBlock.describeMilestone(m, words);
             const s = m.session ? byId(m.session) : null;
@@ -149,16 +155,16 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
                     <T variant="small">{label(s.sport)} · {dayShort(WeekPlan.sessionDay(s) ?? "")}</T>
                   </Tap>
                 ) : null}
-                {editable && m.kind === "declared" ? <Button small kind={m.declared?.at ? "ghost" : "secondary"} label={m.declared?.at ? "Retirer la déclaration" : "C’est fait"} disabled={busy} onPress={() => declare(m.id, !m.declared?.at)} testID={`block-declare-${m.id}`} /> : null}
+                {editable && m.kind === "declared" ? <Button small kind={m.declared?.at ? "ghost" : "secondary"} label={m.declared?.at ? t("progress.block.undeclare") : t("progress.block.declare")} disabled={busy} onPress={() => declare(m.id, !m.declared?.at)} testID={`block-declare-${m.id}`} /> : null}
               </View>
             );
           })}
-          {!v.milestones.length ? <T variant="small" tone="muted">Aucun jalon pour l’instant.</T> : null}
+          {!v.milestones.length ? <T variant="small" tone="muted">{t("progress.block.noMilestones")}</T> : null}
           {editable ? (
             <View style={{ gap: space.s2 }}>
-              {openWeeks.length ? <Button kind="secondary" label="Décaler le bloc" disabled={busy} onPress={() => setAction({ kind: "shift", from: openWeeks[0].index, weeks: 1 })} testID="block-shift" /> : null}
-              {openWeeks.length ? <Button kind="secondary" label="Dupliquer une semaine" disabled={busy} onPress={() => setAction({ kind: "copy", from: Math.max(0, openWeeks[0].index - 1), to: openWeeks[0].index === 0 && openWeeks[1] ? openWeeks[1].index : openWeeks[0].index })} testID="block-copy" /> : null}
-              <Button kind="ghost" label="Retirer le bloc" disabled={busy} onPress={() => setAction({ kind: "remove" })} testID="block-remove" />
+              {openWeeks.length ? <Button kind="secondary" label={t("progress.block.shift")} disabled={busy} onPress={() => setAction({ kind: "shift", from: openWeeks[0].index, weeks: 1 })} testID="block-shift" /> : null}
+              {openWeeks.length ? <Button kind="secondary" label={t("progress.block.copy")} disabled={busy} onPress={() => setAction({ kind: "copy", from: Math.max(0, openWeeks[0].index - 1), to: openWeeks[0].index === 0 && openWeeks[1] ? openWeeks[1].index : openWeeks[0].index })} testID="block-copy" /> : null}
+              <Button kind="ghost" label={t("progress.block.remove")} disabled={busy} onPress={() => setAction({ kind: "remove" })} testID="block-remove" />
             </View>
           ) : null}
           <T variant="caption" tone="faint">{TrainingBlock.RULES.start} {TrainingBlock.RULES.event}</T>
@@ -166,54 +172,54 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
       ) : null}
       {!live.length && shownWeek >= WeekPlan.weekOf(today) ? (
         <Card tone="flat" style={{ gap: space.s2 }}>
-          <T variant="bodyStrong">Relie un objectif à plusieurs semaines</T>
-          <T variant="small">Choisis un modèle, ton échéance et tes jalons : chaque semaine du bloc devient ton programme, ici et sur le site.</T>
-          <Button label="Créer un bloc" disabled={busy} onPress={() => setAction({ kind: "create", template: "endurance", sport: sports[0] || "running", start: firstOpen, weeks: 6, title: "", goal: "", km: "", date: "", picked: null })} testID="block-create" />
+          <T variant="bodyStrong">{t("progress.block.introTitle")}</T>
+          <T variant="small">{t("progress.block.introText")}</T>
+          <Button label={t("progress.block.create")} disabled={busy} onPress={() => setAction({ kind: "create", template: "endurance", sport: sports[0] || "running", start: firstOpen, weeks: 6, title: "", goal: "", km: "", date: "", picked: null })} testID="block-create" />
         </Card>
       ) : null}
-      <Sheet visible={!!action} onClose={() => setAction(null)} title={action?.kind === "create" ? "Créer un bloc" : action?.kind === "shift" ? "Décaler le bloc" : action?.kind === "copy" ? "Dupliquer une semaine" : "Retirer le bloc"}>
+      <Sheet visible={!!action} onClose={() => setAction(null)} title={action?.kind === "create" ? t("progress.block.create") : action?.kind === "shift" ? t("progress.block.shift") : action?.kind === "copy" ? t("progress.block.copy") : t("progress.block.remove")}>
         {action ? (
           <View style={{ gap: space.s3 }} testID="block-sheet">
             {action.kind === "create" ? (
               <>
-                <T variant="eyebrow">Modèle</T>
-                <View style={chipRow}>{TrainingBlock.TEMPLATES.map((t) => <Chip key={t.id} label={t.title} selected={t.id === action.template} onPress={() => setAction({ ...action, template: t.id, weeks: t.weeks, picked: null })} testID={`block-tpl-${t.id}`} />)}</View>
-                <Field label="Nom du bloc" value={action.title} onChangeText={(x) => setAction({ ...action, title: x })} testID="block-title" />
-                <T variant="eyebrow">Discipline principale</T>
+                <T variant="eyebrow">{t("progress.block.template")}</T>
+                <View style={chipRow}>{TrainingBlock.TEMPLATES.map((tpl) => <Chip key={tpl.id} label={tpl.title} selected={tpl.id === action.template} onPress={() => setAction({ ...action, template: tpl.id, weeks: tpl.weeks, picked: null })} testID={`block-tpl-${tpl.id}`} />)}</View>
+                <Field label={t("progress.block.name")} value={action.title} onChangeText={(x) => setAction({ ...action, title: x })} testID="block-title" />
+                <T variant="eyebrow">{t("progress.block.mainDiscipline")}</T>
                 <View style={chipRow}>{sports.map((s) => <Chip key={s} label={label(s)} selected={s === action.sport} onPress={() => setAction({ ...action, sport: s, picked: null })} testID={`block-sport-${s}`} />)}</View>
-                <T variant="eyebrow">Début</T>
-                <View style={chipRow}>{[0, 7, 14].map((n) => { const k = WeekPlan.addDays(firstOpen, n); return <Chip key={k} label={`Lundi ${dayShort(k)}`} selected={k === action.start} onPress={() => setAction({ ...action, start: k })} testID={`block-start-${k}`} />; })}</View>
-                <T variant="eyebrow">Durée</T>
-                <View style={chipRow}>{[4, 6, 8].map((n) => <Chip key={n} label={`${n} semaines`} selected={n === action.weeks} onPress={() => setAction({ ...action, weeks: n, picked: null })} testID={`block-weeks-${n}`} />)}</View>
-                <Field label="Objectif (facultatif)" value={action.goal} onChangeText={(x) => setAction({ ...action, goal: x, picked: null })} testID="block-goal-title" />
-                <Field label="Distance de l’objectif en km (facultatif)" value={action.km} onChangeText={(x) => setAction({ ...action, km: x, picked: null })} keyboardType="decimal-pad" testID="block-goal-km" />
-                <Field label="Échéance (AAAA-MM-JJ, facultatif)" value={action.date} onChangeText={(x) => setAction({ ...action, date: x })} testID="block-goal-date" />
-                {suggestions.length ? <T variant="eyebrow">Jalons proposés · garde ceux que tu veux</T> : null}
+                <T variant="eyebrow">{t("progress.block.start")}</T>
+                <View style={chipRow}>{[0, 7, 14].map((n) => { const k = WeekPlan.addDays(firstOpen, n); return <Chip key={k} label={`${dayTitle(0)} ${dayShort(k)}`} selected={k === action.start} onPress={() => setAction({ ...action, start: k })} testID={`block-start-${k}`} />; })}</View>
+                <T variant="eyebrow">{t("progress.figure.duration")}</T>
+                <View style={chipRow}>{[4, 6, 8].map((n) => <Chip key={n} label={t("common.weeks", { count: n })} selected={n === action.weeks} onPress={() => setAction({ ...action, weeks: n, picked: null })} testID={`block-weeks-${n}`} />)}</View>
+                <Field label={t("progress.block.goalField")} value={action.goal} onChangeText={(x) => setAction({ ...action, goal: x, picked: null })} testID="block-goal-title" />
+                <Field label={t("progress.block.kmField")} value={action.km} onChangeText={(x) => setAction({ ...action, km: x, picked: null })} keyboardType="decimal-pad" testID="block-goal-km" />
+                <Field label={t("progress.block.dateField")} value={action.date} onChangeText={(x) => setAction({ ...action, date: x })} testID="block-goal-date" />
+                {suggestions.length ? <T variant="eyebrow">{t("progress.block.suggestions")}</T> : null}
                 <View style={chipRow}>
                   {suggestions.map((m, i) => {
                     const picked = action.picked || suggestions.map((_, j) => j < 2);
-                    return <Chip key={`${m.title}${i}`} label={`${m.title} · S${m.week + 1}`} selected={!!picked[i]} onPress={() => setAction({ ...action, picked: picked.map((p, j) => (j === i ? !p : p)) })} testID={`block-pick-${i}`} />;
+                    return <Chip key={`${m.title}${i}`} label={t("progress.block.suggestion", { title: m.title, n: m.week + 1 })} selected={!!picked[i]} onPress={() => setAction({ ...action, picked: picked.map((p, j) => (j === i ? !p : p)) })} testID={`block-pick-${i}`} />;
                   })}
                 </View>
               </>
             ) : null}
             {v && action.kind === "shift" ? (
               <>
-                <T variant="eyebrow">Décaler à partir de</T>
+                <T variant="eyebrow">{t("progress.block.shiftFrom")}</T>
                 <View style={chipRow}>{openWeeks.map((w) => <Chip key={w.index} label={`${w.label} · ${dayShort(w.week)}`} selected={w.index === action.from} onPress={() => setAction({ ...action, from: w.index })} testID={`block-from-${w.index}`} />)}</View>
-                <T variant="eyebrow">De combien de semaines</T>
-                <View style={chipRow}>{[1, 2, 3, 4].map((n) => <Chip key={n} label={`${n} semaine${n > 1 ? "s" : ""}`} selected={n === action.weeks} onPress={() => setAction({ ...action, weeks: n })} testID={`block-by-${n}`} />)}</View>
+                <T variant="eyebrow">{t("progress.block.shiftBy")}</T>
+                <View style={chipRow}>{[1, 2, 3, 4].map((n) => <Chip key={n} label={t("common.weeks", { count: n })} selected={n === action.weeks} onPress={() => setAction({ ...action, weeks: n })} testID={`block-by-${n}`} />)}</View>
               </>
             ) : null}
             {v && action.kind === "copy" ? (
               <>
-                <T variant="eyebrow">Copier la semaine</T>
+                <T variant="eyebrow">{t("progress.block.copyFrom")}</T>
                 <View style={chipRow}>{v.weeks.map((w) => <Chip key={w.index} label={`${w.label} · ${dayShort(w.week)}`} selected={w.index === action.from} onPress={() => setAction({ ...action, from: w.index })} testID={`block-copy-from-${w.index}`} />)}</View>
-                <T variant="eyebrow">Sur la semaine</T>
+                <T variant="eyebrow">{t("progress.block.copyTo")}</T>
                 <View style={chipRow}>{openWeeks.map((w) => <Chip key={w.index} label={`${w.label} · ${dayShort(w.week)}`} selected={w.index === action.to} onPress={() => setAction({ ...action, to: w.index })} testID={`block-copy-to-${w.index}`} />)}</View>
               </>
             ) : null}
-            <T variant="eyebrow">Aperçu</T>
+            <T variant="eyebrow">{t("progress.review.preview")}</T>
             {preview ? (
               <View style={{ gap: 2 }} testID="block-preview">
                 {preview.lines.map((x) => <T key={x} variant="small">{x}</T>)}
@@ -221,8 +227,8 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
                 <T variant="small" testID="block-where-applies">{preview.where}</T>
               </View>
             ) : error ? <T variant="small" tone="warn" testID="block-error">{error}</T> : null}
-            <Button label={action.kind === "remove" ? "Retirer le bloc" : "Confirmer"} disabled={busy || !result} onPress={confirm} testID="block-confirm" />
-            <Button kind="ghost" label="Annuler" onPress={() => setAction(null)} testID="block-cancel" />
+            <Button label={action.kind === "remove" ? t("progress.block.remove") : t("common.confirm")} disabled={busy || !result} onPress={confirm} testID="block-confirm" />
+            <Button kind="ghost" label={t("common.cancel")} onPress={() => setAction(null)} testID="block-cancel" />
           </View>
         ) : null}
       </Sheet>

@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useQuestAction, useQuests, type QuestAction } from "../data/adventureQuests";
+import { getLocale, t, useLocale } from "../i18n";
+import { WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
 import { onReconnect, useOnline } from "../lib/network";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
@@ -24,18 +26,20 @@ export type ChainView = {
     select?: { id: string; label: string }[]; confirm?: { id: string; title: string; body: string; label: string; back: string } | null } | null;
 };
 type ClueView = { id: string; chain: string; state: string; stateLabel: string; name: string; text: string; origin: string; destination: string; destinationWorld: string; go: string };
-export const quests = require("../core/web/adventure-quests.js") as {
+// i18n-dynamic: "adventure.web.quests." (table registered for the app language)
+export const quests = require("../core/web/adventure-quests.js") as WebStrings & {
   notebook: (payload: unknown, locale?: string, selected?: Record<string, string>) => { title: string; intro: string; empty: string; count: string; clues: ClueView[]; chains: ChainView[]; rules: string; privacy: string };
-  mapEntries: (payload: unknown, world: string) => { label: string; count: string; clues: number; open: number; here: { id: string; state: string; direction: string; label: string; stateLabel: string }[] };
-  conflict: (requested: string | null, item: unknown) => string; errorText: (code?: string) => string;
+  mapEntries: (payload: unknown, world: string, locale?: string) => { label: string; count: string; clues: number; open: number; here: { id: string; state: string; direction: string; label: string; stateLabel: string }[] };
+  conflict: (requested: string | null, item: unknown, locale?: string) => string; errorText: (code?: string, locale?: string) => string;
 };
 
 /** The access from the map of a world: one tap opens the notebook. Nothing without the V1.5.4 server or for a guest. */
 export function QuestMapButton({ owner, world, onOpen }: { owner: string; world: string; onOpen: () => void }) {
+  useLocale();
   const q = useQuests(owner);
   const data = q.data?.owner === owner ? q.data : null;
   if (!data?.chains.length) return null;
-  const m = quests.mapEntries(data, world);
+  const m = quests.mapEntries(data, world, webLocale(quests, WEB_PREFIX.quests));
   const label = [m.label, m.count, ...m.here.map((x) => `${x.label} (${x.stateLabel})`)].join(". ");
   return <Button kind="secondary" small icon="journal" label={`${m.label} · ${m.count}`} accessibilityHint={label} onPress={onOpen} testID="quest-map" />;
 }
@@ -108,6 +112,8 @@ function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (
 
 /** The notebook of clues. onGo opens the World screen of a clue's destination on its notebook. */
 export function AdventureQuests({ owner, onGo }: { owner: string; onGo?: (world: string) => void }) {
+  useLocale();
+  const locale = webLocale(quests, WEB_PREFIX.quests);
   const q = useQuests(owner);
   const act = useQuestAction(owner);
   const online = useOnline();
@@ -118,16 +124,16 @@ export function AdventureQuests({ owner, onGo }: { owner: string; onGo?: (world:
   useEffect(() => { const stop = onReconnect(() => { setNotice({}); void q.refetch(); }); return () => { stop(); }; }, [q]);
   const data = q.data?.owner === owner ? q.data : null;
   if (!data?.chains.length) return null;
-  const n = quests.notebook(data, "fr", selected);
+  const n = quests.notebook(data, locale, selected);
   const keep = (chain: string, manner: string | null) => setSelected((x) => { const y = { ...x }; if (manner) y[chain] = manner; else delete y[chain]; return y; });
   // A tap on a manner clears the previous notice; a server answer or an error keeps its own notice.
   const select = (chain: string, manner: string | null) => { setNotice((x) => ({ ...x, [chain]: "" })); keep(chain, manner); };
   const send = (chain: string, action: QuestAction, answer: string[] | null = null, manner: string | null = null) => {
-    if (!online) { setNotice((x) => ({ ...x, [chain]: quests.errorText("RPG_OFFLINE") })); keep(chain, null); return; }
+    if (!online) { setNotice((x) => ({ ...x, [chain]: quests.errorText("RPG_OFFLINE", getLocale()) })); keep(chain, null); return; }
     setNotice((x) => ({ ...x, [chain]: "" }));
     act.mutate({ chain, action, answer, manner }, {
-      onSuccess: (d) => { keep(chain, null); if (action === "choose") setNotice((x) => ({ ...x, [chain]: quests.conflict(manner, d.chains.find((c) => c.id === chain)) })); },
-      onError: (e) => { keep(chain, null); setNotice((x) => ({ ...x, [chain]: quests.errorText((e as Error)?.message) || "Le carnet est indisponible pour le moment. Tes indices sont conservés." })); },
+      onSuccess: (d) => { keep(chain, null); if (action === "choose") setNotice((x) => ({ ...x, [chain]: quests.conflict(manner, d.chains.find((c) => c.id === chain), getLocale()) })); },
+      onError: (e) => { keep(chain, null); setNotice((x) => ({ ...x, [chain]: quests.errorText((e as Error)?.message, getLocale()) || t("adventure.quests.unavailable") })); },
     });
   };
   return (

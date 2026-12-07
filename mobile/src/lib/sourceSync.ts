@@ -7,6 +7,7 @@
 import { Sources, type ReplayWindow, type SourceRunOutcome } from "../core";
 import type { Access, Exclusion, SessionCandidate, WindowRead } from "./healthConnect";
 import { isNetworkError } from "./errors";
+import { t } from "../i18n";
 
 export type ImportAnswer = { status: "imported" | "linked" | "duplicate"; needs_review?: boolean };
 export type SyncDeps = {
@@ -100,11 +101,11 @@ export function summaryText(s: ImportSummary): string {
   const n = (k: string) => s.counts[k] ?? 0;
   const added = n("imported"), linked = n("linked"), dup = n("duplicate"), ex = n("excluded"), failed = n("failed");
   const parts = [
-    added ? `${added} séance${added > 1 ? "s" : ""} ajoutée${added > 1 ? "s" : ""}` : null,
-    linked ? `${linked} rattachée${linked > 1 ? "s" : ""} à une séance déjà saisie` : null,
-    dup ? `${dup} déjà dans ton journal, pas importée${dup > 1 ? "s" : ""} de nouveau` : null,
-    ex ? `${ex} exclue${ex > 1 ? "s" : ""}` : null,
-    failed ? `${failed} non confirmée${failed > 1 ? "s" : ""} : reprends la même période` : null,
+    added ? t("settings.sync.added", { count: added }) : null,
+    linked ? t("settings.sync.linked", { count: linked }) : null,
+    dup ? t("settings.sync.duplicate", { count: dup }) : null,
+    ex ? t("settings.sync.excluded", { count: ex }) : null,
+    failed ? t("settings.sync.failed", { count: failed }) : null,
   ].filter(Boolean);
-  return parts.length ? `${parts.join(", ")}.` : "Aucune séance dans cette période.";
+  return parts.length ? `${parts.join(", ")}.` : t("settings.sync.none");
 }

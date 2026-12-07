@@ -34,6 +34,9 @@ import { haptic } from "../../lib/haptics";
 import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
 import { colors, familyColors, fonts, radius, space, spaces } from "../../theme/tokens";
+import { getLocale, t } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
+import { localWorld, rankName } from "../../lib/adventureAccess";
 
 const INK = spaces.seance.ink;
 import { LiveSettleCard } from "../../components/LiveSettleCard";
@@ -51,24 +54,42 @@ export function resultNextStep(i: {
   chapter?: { number: number; worldName: string; ready: boolean; objectives: Objective[] } | null;
   week: { paused: boolean; remaining: number };
 }): string {
-  if (i.status === "error") return "Ouvre les envois en attente : tu peux corriger cette séance ou la renvoyer. Rien n’est perdu.";
-  if (i.status === "pending") return "Rien à faire : la séance part toute seule dès que le réseau revient. L’XP s’affichera une fois confirmée par le serveur.";
-  if (i.held) return "Rien à faire : la récompense arrive d’elle-même à la fin du contrôle. Tu peux enregistrer d’autres séances normalement.";
-  if (i.historical) return "Cette séance nourrit tes statistiques, tes records et ta maîtrise. Les séances saisies dans les 30 jours rapportent aussi de l’XP.";
+  if (i.status === "error") return t("session.result.next.error");
+  if (i.status === "pending") return t("session.result.next.pending");
+  if (i.held) return t("session.result.next.held");
+  if (i.historical) return t("session.result.next.historical");
   if (i.chapterKnown && i.chapter) {
     const { number, worldName, ready, objectives } = i.chapter;
-    if (ready) return `La balise du chapitre ${number} est prête : va l’allumer dans ${worldName}.`;
+    if (ready) return t("session.result.next.ready", { number, world: worldName });
     const days = objectives.find((o) => o.id === "days")?.remaining ?? 0;
     const effort = Math.round(objectives.find((o) => o.id === "effort")?.remaining ?? 0);
-    const parts = [days > 0 ? `${days} jour${days > 1 ? "s" : ""} actif${days > 1 ? "s" : ""}` : null, effort > 0 ? `${effort} min d’effort` : null].filter(Boolean);
-    if (parts.length) return `Encore ${parts.join(" et ")} pour allumer la balise du chapitre ${number}. Un seul jour actif compte par jour, quel que soit le sport.`;
+    if (days > 0 && effort > 0) return t("session.result.next.daysEffort", { count: days, effort, number });
+    if (days > 0) return t("session.result.next.days", { count: days, number });
+    if (effort > 0) return t("session.result.next.effort", { effort, number });
   }
-  if (i.chapterKnown && !i.chapter) return "Choisis un monde dans Aventure : tes prochaines séances y allumeront des balises.";
-  if (i.week.paused) return "Ta cadence est en pause : reprends quand tu veux, ta séance est dans ton journal.";
-  return i.week.remaining > 0
-    ? `Encore ${i.week.remaining} jour${i.week.remaining > 1 ? "s" : ""} actif${i.week.remaining > 1 ? "s" : ""} pour tenir ta semaine.`
-    : "Semaine tenue. Le repos compte aussi : la suite t’attend quand tu veux.";
+  if (i.chapterKnown && !i.chapter) return t("session.result.next.chooseWorld");
+  if (i.week.paused) return t("session.result.next.paused");
+  return i.week.remaining > 0 ? t("session.result.next.week", { count: i.week.remaining }) : t("session.result.next.weekDone");
 }
+
+type Impact = { state: string; text: string; campaignId?: string };
+type ImpactCampaign = { id: string; chapter: number; target: number; evidence?: { days?: number } };
+/** The website's adventure line for this session (AdventureRules.sessionImpact, French), rebuilt from its state in English and German. */
+export function impactText(impact: Impact, i: { rewardHeld: boolean; campaigns: ImpactCampaign[] }): string {
+  if (getLocale() === "fr") return impact.text;
+  if (impact.state === "historical") return t("session.result.impact.historical");
+  if (impact.state === "pending") return i.rewardHeld ? t("session.result.impact.pendingHeld") : t("session.result.impact.pending");
+  const c = impact.campaignId ? i.campaigns.find((x) => x.id === impact.campaignId) : undefined;
+  if (c) {
+    const days = Math.max(0, Math.min(Number(c.evidence?.days) || 0, Number(c.target) || 0));
+    return t("session.result.impact.counts", { chapter: c.chapter, days, count: Number(c.target) || 0 });
+  }
+  if (!i.campaigns.some((x) => x.chapter > 0 && x.chapter <= 9)) return t("session.result.impact.noWorld");
+  return t("session.result.impact.noAdvance");
+}
+
+// i18n-dynamic: "progress.mastery.level."
+const masteryName = (level: number, fr: string) => (getLocale() === "fr" || level < 1 || level > 10 ? fr : t(`progress.mastery.level.${level}` as MessageKey));
 
 /** The moment after a session, in four beats: what was done, what the server confirmed, what it moved in the adventure, what to do next. */
 /** Receipts whose cinematic already played in this run: coming back to the screen never replays a celebration. */
@@ -140,18 +161,20 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   if (!log)
     return (
       <View style={[styles.root, { paddingTop: insets.top + space.s6, paddingHorizontal: space.s4, gap: space.s4 }]}>
-        <T variant="h2">{receipt ? "Séance confirmée" : "Séance introuvable"}</T>
-        <Button label="Retour au QG" onPress={() => navigation.navigate("Tabs", { screen: "QG" })} />
+        <T variant="h2">{receipt ? t("session.reveal.confirmed") : t("session.detail.notFound")}</T>
+        <Button label={t("session.result.backHome")} onPress={() => navigation.navigate("Tabs", { screen: "QG" })} />
       </View>
     );
 
   const historical = Boolean(log.details?.historical);
   const held = Boolean(receipt?.reward_held);
   const cp = campaign && campaign.chapter > 0 && campaign.chapter <= 9 ? Progress.campaignProgress(campaign) : null;
+  const place = world ? localWorld(world) : undefined;
+  const impactLine = impactText(impact, { rewardHeld: Boolean(receipt?.reward_held), campaigns: (adventure?.campaigns ?? []) as ImpactCampaign[] });
   const next = resultNextStep({
     status, held, historical,
     chapterKnown: impact.state === "confirmed",
-    chapter: campaign && world && cp ? { number: campaign.chapter, worldName: world.name, ready: cp.ready, objectives: cp.objectives } : null,
+    chapter: campaign && place && cp ? { number: campaign.chapter, worldName: place.name, ready: cp.ready, objectives: cp.objectives } : null,
     week: { paused: Boolean(cadence.currentPaused), remaining: cadence.remaining },
   });
   const effort = Progress.effortOf(log);
@@ -163,6 +186,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const level = receipt?.level_after ?? adventure?.level ?? profile?.level ?? 1;
   const levelXp = receipt?.xp_after ?? adventure?.xp ?? profile?.xp ?? 0;
   const need = EffortRules.levelRequirement(level);
+  const rank = EffortRules.rank(level) as { level: number; name: string };
+  const rankLabel = rankName(rank.level, rank.name);
   const leveledUp = Number(receipt?.leveled_up) > 0;
   // Where the bar was before this session: the gain itself is what fills.
   const before = receipt && !leveledUp ? Math.max(0, levelXp - receipt.xp) / need : 0;
@@ -177,16 +202,16 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     try {
       await momentShare({
         kind: rec ? "record" : "session",
-        title: rec ? `${Sports.label(log.sport)} : ${rec.label.toLowerCase()} ${recordText(rec)}` : `${Sports.label(log.sport)} · ${metrics.filter(([k]) => k !== "Ressenti").slice(0, 3).map(([, v]) => v).join(" · ")}`,
-        detail: rec?.previous ? `avant : ${recordText(rec, rec.previous.value)}` : null,
+        title: rec ? t("session.result.shareRecordTitle", { sport: Sports.label(log.sport), record: rec.label.toLowerCase(), value: recordText(rec) }) : `${Sports.label(log.sport)} · ${metrics.filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(" · ")}`,
+        detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
         sport: log.sport,
         logId,
         visibility: "friends",
       });
       setShared(true);
-      toast({ kind: "ok", title: "Moment partagé avec tes amis" });
+      toast({ kind: "ok", title: t("session.result.shared") });
     } catch (e) {
-      toast({ kind: "err", title: "Partage impossible", message: errorMessage(e) });
+      toast({ kind: "err", title: t("session.result.shareFailed"), message: errorMessage(e) });
     } finally {
       setSharing(false);
     }
@@ -213,7 +238,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
             <Icon name={Sports.iconOf(log.sport)} size={28} color={INK} />
             <View style={{ flex: 1 }}>
               <T variant="caption" color={INK} style={{ opacity: 0.78 }}>
-                {status === "error" ? "Envoi à corriger" : status === "pending" ? "Gardée sur ce téléphone" : historical ? "Ajoutée à ton historique" : "Séance enregistrée"} · {Format.relativeDay(log.date)}
+                {status === "error" ? t("session.result.head.error") : status === "pending" ? t("session.result.head.kept") : historical ? t("session.result.head.historical") : t("session.result.head.saved")} · {Format.relativeDay(log.date)}
               </T>
               <T variant="h2" color={INK} numberOfLines={2}>
                 {Sports.label(log.sport)}
@@ -225,7 +250,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
               <T style={styles.hero} numberOfLines={1} adjustsFontSizeToFit>{headline[1]}</T>
               <T variant="caption" color={INK} style={{ opacity: 0.78 }}>
                 {headline[0]}
-                {effort.effortMinutes > 0 ? ` · ${Math.round(effort.effortMinutes)} min d’effort${effort.estimated ? " (durée estimée)" : ""}` : ""}
+                {effort.effortMinutes > 0 ? ` · ${t(effort.estimated ? "session.result.effortEstimated" : "session.result.effort", { minutes: Math.round(effort.effortMinutes) })}` : ""}
               </T>
             </View>
           ) : null}
@@ -250,22 +275,21 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
               pending send never borrow them. */}
           <Card tone={status === "confirmed" && !held ? "accent" : "flat"} style={{ gap: space.s3 }} testID="result-reward">
             <T variant="eyebrow" tone={status === "error" ? "err" : status === "confirmed" && !held ? "accent" : "warn"}>
-              {status === "error" ? "Envoi refusé" : status !== "confirmed" ? "Confirmation en attente" : held ? "Séance enregistrée · récompense en attente" : "TITAN a confirmé"}
+              {status === "error" ? t("session.result.refused") : status !== "confirmed" ? t("session.result.awaiting") : held ? t("session.result.heldEyebrow") : t("session.result.confirmedBy")}
             </T>
             {status === "confirmed" && receipt?.reward_held ? (
               <View style={{ flexDirection: "row", gap: space.s3, alignItems: "center" }}>
                 <Icon name="clock" size={22} color={colors.warn} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="bodyStrong" accessibilityLiveRegion="polite">
-                    Récompense en vérification
+                    {t("session.result.heldTitle")}
                   </T>
                   {(receipt.held_xp ?? 0) > 0 || (receipt.held_credits ?? 0) > 0 ? (
                     <T variant="small">
-                      Ta séance est bien enregistrée. Tes {Format.number(receipt.held_xp ?? 0)} XP et {Format.number(receipt.held_credits ?? 0)} crédits arrivent d’eux-mêmes d’ici{" "}
-                      {Math.max(1, Math.ceil((new Date(receipt.release_at ?? Date.now()).getTime() - Date.now()) / 3600000)) || 24} h, après une vérification de routine.
+                      {t("session.result.heldText", { xp: Format.number(receipt.held_xp ?? 0), credits: Format.number(receipt.held_credits ?? 0), hours: Math.max(1, Math.ceil((new Date(receipt.release_at ?? Date.now()).getTime() - Date.now()) / 3600000)) || 24 })}
                     </T>
                   ) : (
-                    <T variant="small">Ta séance est bien enregistrée. Vérification de routine (24 h au plus) : elle comptera dans les objectifs collectifs une fois confirmée.</T>
+                    <T variant="small">{t("session.result.heldTextShort")}</T>
                   )}
                 </View>
               </View>
@@ -281,7 +305,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                     <View style={styles.credits}>
                       <Icon name="star" size={14} color={colors.am} />
                       <T variant="caption" tone="amber">
-                        +{Format.number(credits)} crédits
+                        {t("session.result.credits", { credits: Format.number(credits) })}
                       </T>
                     </View>
                   ) : null}
@@ -289,28 +313,28 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 <T variant="small" accessibilityLiveRegion="polite">
                   {capped
                     ? xp > 0
-                      ? `Plafond de fair-play atteint : ${Format.number(xp)} XP comptés sur ${Format.number(receipt!.requested_xp)}.`
-                      : "Plafond de fair-play du jour ou de la semaine atteint : la séance compte pour tes statistiques, pas pour l’XP."
-                    : "Bien joué : ton effort est compté."}
+                      ? t("session.result.capPartial", { xp: Format.number(xp), requested: Format.number(receipt!.requested_xp) })
+                      : t("session.result.capNone")
+                    : t("session.result.wellDone")}
                 </T>
                 {leveledUp ? (
                   <View style={styles.levelUp}>
                     <Icon name="ascent" size={20} color={colors.am} />
                     <T variant="bodyStrong" tone="amber">
-                      Niveau {level} atteint · {EffortRules.rank(level).name}
+                      {t("session.result.levelReached", { level, rank: rankLabel })}
                     </T>
                   </View>
                 ) : null}
                 <View style={{ gap: 6 }}>
                   <View style={styles.between}>
                     <T variant="caption" tone="muted">
-                      Niveau {level} · {EffortRules.rank(level).name}
+                      {t("common.levelRank", { level, rank: rankLabel })}
                     </T>
                     <T variant="caption" tone="faint">
                       {Format.number(levelXp)} / {Format.number(need)} XP
                     </T>
                   </View>
-                  <ProgressBar value={levelXp / need} from={before} delay={500} accessibilityLabel="Progression vers le niveau suivant" />
+                  <ProgressBar value={levelXp / need} from={before} delay={500} accessibilityLabel={t("session.result.levelProgress")} />
                 </View>
               </>
             ) : (
@@ -318,14 +342,14 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 <Icon name={status === "confirmed" ? "journal" : status === "error" ? "alert" : "offline"} size={22} color={status === "confirmed" ? colors.cy : status === "error" ? colors.err : colors.warn} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <T variant="bodyStrong" accessibilityLiveRegion="polite">
-                    {status === "confirmed" ? "Ajoutée à ton historique" : status === "error" ? "Cette séance n’a pas pu être enregistrée" : online && queue.sending ? "Envoi en cours…" : "Gardée sur ce téléphone"}
+                    {status === "confirmed" ? t("session.result.head.historical") : status === "error" ? t("session.result.notSaved") : online && queue.sending ? t("session.pending.sending") : t("session.result.head.kept")}
                   </T>
                   <T variant="small">
                     {status === "confirmed"
-                      ? "Elle compte pour tes statistiques et tes records. Sans XP : seules les séances des 30 derniers jours en rapportent."
+                      ? t("session.result.historicalText")
                       : status === "error"
-                        ? queued?.reason || "Retrouve les options de reprise dans les envois en attente."
-                        : "Elle sera renvoyée automatiquement. Tu peux aussi vérifier son état dans les envois en attente."}
+                        ? queued?.reason || t("session.result.errorText")
+                        : t("session.result.pendingText")}
                   </T>
                 </View>
               </View>
@@ -338,7 +362,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
             <Card tone="amber" style={{ gap: space.s3 }}>
               <View style={styles.between}>
                 <T variant="eyebrow" tone="amber">
-                  {records.every((r) => r.first) ? (records.length > 1 ? "Premiers repères" : "Premier repère") : records.length > 1 ? "Records" : "Nouveau record"}
+                  {records.every((r) => r.first) ? (records.length > 1 ? t("session.result.firstMarks") : t("session.result.firstMark")) : records.length > 1 ? t("session.result.records") : t("session.result.newRecord")}
                 </T>
                 <Icon name="trophy" size={20} color={colors.am} />
               </View>
@@ -352,7 +376,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                       {recordText(r)}
                     </T>
                     <T variant="caption" tone="faint">
-                      {r.previous ? `avant : ${recordText(r, r.previous.value)}` : "ta référence pour la suite"}
+                      {r.previous ? t("session.result.before", { value: recordText(r, r.previous.value) }) : t("session.result.reference")}
                     </T>
                   </View>
                 </View>
@@ -366,9 +390,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           <Reveal order={3}>
             <View style={styles.block}>
               <View style={styles.between}>
-                <T variant="eyebrow">Ta semaine</T>
+                <T variant="eyebrow">{t("session.result.week")}</T>
                 <T variant="caption" tone="muted">
-                  {cadence.currentPaused ? "Cadence en pause" : `${cadence.currentDays}/${cadence.target} jours actifs`}
+                  {cadence.currentPaused ? t("session.result.cadencePaused") : t("session.result.weekDays", { done: cadence.currentDays, goal: cadence.target })}
                 </T>
               </View>
               {!cadence.currentPaused ? <View style={styles.days} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -377,76 +401,76 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 ))}
               </View> : null}
               <T variant="small">
-                {cadence.currentPaused ? "Ta séance reste dans ton journal." : cadence.currentDays >= cadence.target
+                {cadence.currentPaused ? t("session.result.pausedText") : cadence.currentDays >= cadence.target
                   ? cadence.currentDays === cadence.target
-                    ? "Semaine tenue. Tout ce qui suit est du bonus, pas une obligation."
-                    : `Semaine tenue, ${cadence.currentDays} jours actifs.`
-                  : `Encore ${cadence.remaining} jour${cadence.remaining > 1 ? "s" : ""} actif${cadence.remaining > 1 ? "s" : ""} pour tenir ta semaine.`}
+                    ? t("session.result.weekHeld")
+                    : t("session.result.weekHeldDays", { days: cadence.currentDays })
+                  : t("session.result.next.week", { count: cadence.remaining })}
               </T>
             </View>
           </Reveal>
         ) : null}
 
-        {mastery ? <Tap accessibilityLabel={`Ma maîtrise ${mastery.label}`} accessibilityState={{ expanded: detailsExpanded }} onPress={() => setDetailsExpanded(!detailsExpanded)} style={styles.between}>
-          <T variant="bodyStrong">Ma maîtrise · {mastery.label}</T><Icon name="chevron" size={18} color={colors.tx4} />
+        {mastery ? <Tap accessibilityLabel={t("session.result.masteryA11y", { sport: Sports.label(mastery.sport) })} accessibilityState={{ expanded: detailsExpanded }} onPress={() => setDetailsExpanded(!detailsExpanded)} style={styles.between}>
+          <T variant="bodyStrong">{t("session.result.masteryTitle", { sport: Sports.label(mastery.sport) })}</T><Icon name="chevron" size={18} color={colors.tx4} />
         </Tap> : null}
         {detailsExpanded && mastery ? (
           <Reveal order={4}>
             <View style={styles.block}>
               <View style={styles.between}>
-                <T variant="eyebrow">Maîtrise · {mastery.label}</T>
+                <T variant="eyebrow">{t("session.result.masteryEyebrow", { sport: Sports.label(mastery.sport) })}</T>
                 <T variant="caption" color={tint}>
-                  {mastery.name}
+                  {masteryName(mastery.level, mastery.name)}
                 </T>
               </View>
-              <ProgressBar value={mastery.progress} color={tint} height={6} delay={700} accessibilityLabel={`Maîtrise ${mastery.label}`} />
+              <ProgressBar value={mastery.progress} color={tint} height={6} delay={700} accessibilityLabel={t("session.result.masteryBar", { sport: Sports.label(mastery.sport) })} />
               <T variant="small">
                 {mastery.next
-                  ? `${Math.round(mastery.progress * 100)} % vers ${mastery.next.name} · ${Format.duration(mastery.minutes)} sur ${Format.number(mastery.weeks)} semaine${mastery.weeks > 1 ? "s" : ""}`
-                  : "Niveau Référence : le sommet de cette discipline."}
+                  ? t("session.result.masteryNext", { percent: Math.round(mastery.progress * 100), next: masteryName(mastery.next.level, mastery.next.name), duration: Format.duration(mastery.minutes), count: mastery.weeks })
+                  : t("session.result.masteryTop")}
               </T>
             </View>
           </Reveal>
         ) : null}
 
-        {campaign && world && !historical ? (
+        {campaign && world && place && !historical ? (
           <Reveal order={5}>
-            <T variant="eyebrow">Dans ton aventure</T>
-            <Tap onPress={() => navigation.navigate("World", { id: world.id })} accessibilityLabel={`${world.name}, ${world.chapters[campaign.chapter - 1]?.name}. ${impact.text} Voir la prochaine étape.`} style={styles.quest}>
+            <T variant="eyebrow">{t("session.result.adventure")}</T>
+            <Tap onPress={() => navigation.navigate("World", { id: world.id })} accessibilityLabel={t("session.result.questA11y", { world: place.name, chapter: place.chapters[campaign.chapter - 1]?.name ?? "", impact: impactLine })} style={styles.quest}>
               <Image source={worldImages[world.image]} style={styles.questImg} />
               <View style={{ flex: 1, gap: 4 }}>
                 <T variant="caption" color={world.color}>
-                  {world.name} · chapitre {campaign.chapter}
+                  {t("session.result.worldChapter", { world: place.name, chapter: campaign.chapter })}
                 </T>
                 <T variant="bodyStrong" numberOfLines={2}>
-                  {world.chapters[campaign.chapter - 1]?.name}
+                  {place.chapters[campaign.chapter - 1]?.name}
                 </T>
-                {impact.campaignId ? <ProgressBar value={chapterDays / Math.max(1, campaign.target)} color={world.color} height={5} delay={800} accessibilityLabel="Avancée du chapitre confirmée" /> : null}
-                <T variant="caption" tone="faint" accessibilityLiveRegion="polite">{impact.text}</T>
-                <T variant="caption">Voir la prochaine étape</T>
+                {impact.campaignId ? <ProgressBar value={chapterDays / Math.max(1, campaign.target)} color={world.color} height={5} delay={800} accessibilityLabel={t("session.result.chapterBar")} /> : null}
+                <T variant="caption" tone="faint" accessibilityLiveRegion="polite">{impactLine}</T>
+                <T variant="caption">{t("session.result.nextStep")}</T>
               </View>
               <Icon name="chevron" size={18} color={colors.tx4} />
             </Tap>
           </Reveal>
-        ) : !historical ? <Reveal order={5}><Card style={{ gap: space.s3 }}><T variant="eyebrow">Dans ton aventure</T><T accessibilityLiveRegion="polite">{impact.text}</T><Button label="Découvrir les mondes" kind="secondary" onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} /></Card></Reveal> : null}
+        ) : !historical ? <Reveal order={5}><Card style={{ gap: space.s3 }}><T variant="eyebrow">{t("session.result.adventure")}</T><T accessibilityLiveRegion="polite">{impactLine}</T><Button label={t("session.result.discoverWorlds")} kind="secondary" onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} /></Card></Reveal> : null}
         {counts.length ? (
           <Reveal order={6}>
             <Card style={{ gap: 4 }} testID="result-contributions">
-              <T variant="eyebrow" tone="accent">Ta séance compte aussi pour</T>
+              <T variant="eyebrow" tone="accent">{t("session.result.countsFor")}</T>
               {counts.map((c) => <T key={c} variant="small">· {c}</T>)}
             </Card>
           </Reveal>
         ) : null}
 
         <View style={styles.block} testID="result-next">
-          <T variant="eyebrow">Et maintenant</T>
+          <T variant="eyebrow">{t("session.result.whatNext")}</T>
           <T accessibilityLiveRegion="polite">{next}</T>
         </View>
         {/* Whole buttons, each label on one line: those that do not fit side by side go to the next line and share its width. */}
         <View style={styles.secondary}>
-          {status !== "error" ? <Button small label="Partager" kind="secondary" icon="share" onPress={openStory} style={styles.secondaryButton} testID="share-image" accessibilityHint="Ouvre l’aperçu de l’image avant tout partage" /> : null}
-          {status === "confirmed" && !shared && !historical ? <Button small label="Aux amis" kind="secondary" icon="send" loading={sharing} disabled={!online} onPress={share} style={styles.secondaryButton} /> : null}
-          <Button small label="Voir le journal" kind="secondary" icon="journal" onPress={() => navigation.navigate("Journal")} style={styles.secondaryButton} />
+          {status !== "error" ? <Button small label={t("session.detail.share")} kind="secondary" icon="share" onPress={openStory} style={styles.secondaryButton} testID="share-image" accessibilityHint={t("session.result.shareHint")} /> : null}
+          {status === "confirmed" && !shared && !historical ? <Button small label={t("session.result.toFriends")} kind="secondary" icon="send" loading={sharing} disabled={!online} onPress={share} style={styles.secondaryButton} /> : null}
+          <Button small label={t("session.result.seeJournal")} kind="secondary" icon="journal" onPress={() => navigation.navigate("Journal")} style={styles.secondaryButton} />
         </View>
         </View>
       </ScrollView>
@@ -462,9 +486,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
       ) : null}
       {status === "confirmed" ? <View style={{ paddingHorizontal: space.s4 }}><DiscoveryBanner onPress={() => navigation.navigate("SaveAccount")} /></View> : null}
       <View style={[styles.actions, { paddingBottom: insets.bottom + space.s4 }]}>
-        {status !== "confirmed" ? <Button small label="Voir les envois en attente" kind="secondary" onPress={() => navigation.replace("Pending")} /> : null}
+        {status !== "confirmed" ? <Button small label={t("session.detail.seePending")} kind="secondary" onPress={() => navigation.replace("Pending")} /> : null}
         <Button
-          label="Terminer"
+          label={t("session.result.done")}
           onPress={() => {
             const newRecord = records.some((r) => !r.first);
             const confirmedSessions = logs.filter((l) => l.syncStatus === "confirmed" || !l.syncStatus).length;

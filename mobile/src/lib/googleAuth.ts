@@ -4,12 +4,15 @@
    Nothing is shown unless the build says the provider is ready (EXPO_PUBLIC_TITAN_GOOGLE=1): the provider and the redirect address must first be
    switched on in the Supabase dashboard and the Google console, which is an external step. TITAN receives the name and the e-mail address only. */
 import { createClient, type Session } from "@supabase/supabase-js";
-import { AppState, Linking } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
+import { t } from "../i18n";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config";
 import { secureSessionStorage } from "./secureStorage";
 
 export const REDIRECT = "titan://auth-callback";
 export const googleEnabled = () => process.env.EXPO_PUBLIC_TITAN_GOOGLE === "1";
+/** Google sign-in is offered on Android only (C1 decision A2): never on iOS, whatever the build flag says. The sign-in screens ask this one. */
+export const googleOffered = () => Platform.OS !== "ios" && googleEnabled();
 
 type KeyValueStore = { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> };
 
@@ -46,12 +49,12 @@ export function parseCallback(url: string | null | undefined): { code: string } 
   const error = params.get("error_description") || params.get("error") || fragment.get("error_description") || fragment.get("error");
   if (error) return { error: error.slice(0, 200) };
   const code = params.get("code");
-  return code && /^[A-Za-z0-9._~-]{8,256}$/.test(code) ? { code } : { error: "Réponse de connexion incomplète." };
+  return code && /^[A-Za-z0-9._~-]{8,256}$/.test(code) ? { code } : { error: t("auth.google.incomplete") };
 }
 
 export async function startGoogle(): Promise<void> {
   const { data, error } = await pkce().auth.signInWithOAuth({ provider: "google", options: { redirectTo: REDIRECT, skipBrowserRedirect: true } });
-  if (error || !data?.url) throw new Error(error?.message || "Google n’est pas disponible pour le moment.");
+  if (error || !data?.url) throw new Error(error?.message || t("auth.google.unavailable"));
   await Linking.openURL(data.url);
 }
 
@@ -59,7 +62,7 @@ export async function exchange(code: string): Promise<Pick<Session, "access_toke
   const { data, error } = await pkce().auth.exchangeCodeForSession(code);
   if (error || !data?.session) {
     pkceStorage.wipeMemory();
-    throw new Error(error?.message || "La connexion avec Google n’a pas abouti.");
+    throw new Error(error?.message || t("auth.google.failed"));
   }
   const tokens = { access_token: data.session.access_token, refresh_token: data.session.refresh_token };
   pkceStorage.wipeMemory();
@@ -69,6 +72,8 @@ export async function exchange(code: string): Promise<Pick<Session, "access_toke
 /** What the player is told when the browser came back to TITAN without the titan://auth-callback answer (V12-03): typically a Redirect URL
  *  that Supabase does not accept, so the sign-in ended on the website. Honest and actionable; it never claims the account is signed in. */
 export const GOOGLE_NO_RETURN = "La connexion Google n’a pas été terminée dans l’application. Si tu as vu le site TITAN s’ouvrir, reviens ici et réessaie, ou connecte-toi avec ton e-mail : rien n’a été créé ni modifié.";
+/** The same message in the app language (C2): GOOGLE_NO_RETURN stays the French reference. */
+export const googleNoReturn = () => t("auth.google.noReturn");
 
 /** Watches one Google attempt: started when the browser opens; if the app is foregrounded again and no callback arrives within `graceMs`,
  *  `onMissing` fires once. A callback (or a new attempt) cancels it. The timers are injected for tests. */

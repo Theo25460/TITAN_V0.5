@@ -4,7 +4,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { GpsEngine, GpsNav, GpsSession, type GpsAnalysis, type GpsFieldKey, type GpsGoal, type GpsStep, type GpsStepInput } from "../core";
+import { getLocale, t } from "../i18n";
 import { fieldsFor, type GpsPrefs } from "../lib/gpsPrefs";
+import { GpsText } from "./GpsDashboard";
 import { backtrackOf, type Recording } from "../lib/gpsRecorder";
 import { PLACE_KINDS, type PlaceKind } from "../lib/places";
 import { tilesConfigured } from "../lib/tiles";
@@ -26,21 +28,18 @@ const num = (s: string) => {
   const n = Number(String(s).replace(",", ".").trim());
   return String(s).trim() !== "" && Number.isFinite(n) ? n : null;
 };
-const minutesRange = (lowS: number, highS: number) => {
-  const lo = Math.max(1, Math.round(lowS / 60)), hi = Math.max(lo, Math.round(highS / 60));
-  return hi >= 100 ? `${GpsSession.span(lowS)} à ${GpsSession.span(highS)}` : lo === hi ? `${lo} min` : `${lo}–${hi} min`;
-};
+const minutesRange = (lowS: number, highS: number) => GpsText.range(lowS, highS);
 
 /* ---- Plus ---- */
 export function GpsMoreSheet({ visible, onClose, onPick, backOn }: SheetProps & { onPick: (s: GpsSheetName) => void; backOn: boolean }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="Plus">
+    <Sheet visible={visible} onClose={onClose} title={t("live.rec.more")}>
       <View style={group}>
-        <ListRow icon="flag" title="Retour au départ" subtitle={backOn ? "Retour par le même chemin en cours" : "Par le même chemin, ou la direction à vol d’oiseau"} onPress={() => onPick("back")} testID="gps-more-back" />
-        <ListRow icon="pin" title="Ajouter un point ici" subtitle="Point d’eau, abri, réparation… pour toi seul" onPress={() => onPick("place")} testID="gps-more-place" />
-        <ListRow icon="target" title="Objectif" subtitle="Distance, durée ou heure de retour" onPress={() => onPick("goal")} testID="gps-more-goal" />
-        <ListRow icon="timer" title="Séance structurée" subtitle="Échauffement, répétitions, retour au calme" onPress={() => onPick("plan")} testID="gps-more-plan" />
-        <ListRow icon="settings" title="Réglages" subtitle="Pause automatique, chiffres affichés, carte, voix" onPress={() => onPick("settings")} testID="gps-more-settings" last />
+        <ListRow icon="flag" title={t("live.gps.follow.back")} subtitle={backOn ? t("live.sheet.backOn") : t("live.sheet.backOff")} onPress={() => onPick("back")} testID="gps-more-back" />
+        <ListRow icon="pin" title={t("live.sheet.addPlace")} subtitle={t("live.sheet.addPlaceSub")} onPress={() => onPick("place")} testID="gps-more-place" />
+        <ListRow icon="target" title={t("live.rec.goal")} subtitle={t("live.sheet.goalSub")} onPress={() => onPick("goal")} testID="gps-more-goal" />
+        <ListRow icon="timer" title={t("live.rec.plan")} subtitle={t("live.sheet.planSub")} onPress={() => onPick("plan")} testID="gps-more-plan" />
+        <ListRow icon="settings" title={t("live.rec.settings")} subtitle={t("live.sheet.settingsSub")} onPress={() => onPick("settings")} testID="gps-more-settings" last />
       </View>
     </Sheet>
   );
@@ -59,27 +58,27 @@ export function GpsBackSheet({ visible, onClose, rec, analysis, onToggle, busy }
   const eta = way ? GpsNav.eta(way.route.distanceM, analysis) : null;
   const on = !!rec.back;
   return (
-    <Sheet visible={visible} onClose={onClose} title="Retour au départ">
+    <Sheet visible={visible} onClose={onClose} title={t("live.gps.follow.back")}>
       <View style={block} testID="gps-back-same">
-        <T variant="title">Par le même chemin</T>
-        <T tone="muted">TITAN te fait suivre, à l’envers, la trace que tu viens d’enregistrer : le chemin que tu as réellement pris, pas une route calculée.</T>
+        <T variant="title">{t("live.sheet.sameWay")}</T>
+        <T tone="muted">{t("live.sheet.sameWayText")}</T>
         {way ? (
           <>
-            <T>Distance par ce chemin : {GpsSession.km(way.route.distanceM)} km</T>
-            <T tone="muted">{eta ? `Temps estimé : ${minutesRange(eta.lowS, eta.highS)}, à ton rythme en mouvement, hors arrêts ; le relief n’est pas pris en compte.` : "Temps estimé disponible après 5 min de mouvement."}</T>
-            {way.holes > 0 ? <T variant="small" tone="warn">{way.holes} trou{way.holes > 1 ? "s" : ""} non enregistré{way.holes > 1 ? "s" : ""} (pause ou signal perdu), environ {GpsSession.km(way.holesStraightM)} km à vol d’oiseau : le chemin entre les tronçons n’est pas connu et n’est pas dessiné.</T> : null}
-            <Button label={on ? "Arrêter le retour guidé" : "Suivre ce chemin"} kind={on ? "secondary" : "primary"} icon={on ? "close" : "flag"} disabled={busy} onPress={() => onToggle(!on)} testID={on ? "gps-back-off" : "gps-back-on"} />
+            <T>{t("live.sheet.wayDistance", { km: GpsText.km(way.route.distanceM) })}</T>
+            <T tone="muted">{eta ? t("live.sheet.wayEta", { range: minutesRange(eta.lowS, eta.highS) }) : t("live.sheet.wayEtaLater")}</T>
+            {way.holes > 0 ? <T variant="small" tone="warn">{t("live.sheet.holes", { count: way.holes, km: GpsText.km(way.holesStraightM) })}</T> : null}
+            <Button label={on ? t("live.sheet.backStop") : t("live.sheet.backFollow")} kind={on ? "secondary" : "primary"} icon={on ? "close" : "flag"} disabled={busy} onPress={() => onToggle(!on)} testID={on ? "gps-back-off" : "gps-back-on"} />
           </>
         ) : (
-          <T tone="muted">Pas encore assez de trace enregistrée pour revenir sur tes pas.</T>
+          <T tone="muted">{t("live.sheet.notEnough")}</T>
         )}
       </View>
       <View style={block} testID="gps-back-routed">
-        <T variant="title">Itinéraire calculé</T>
-        <T tone="muted">Calcul d’itinéraire indisponible ici : il demande une connexion et un service de routage configuré.</T>
+        <T variant="title">{t("live.sheet.routed")}</T>
+        <T tone="muted">{t("live.sheet.routedText")}</T>
       </View>
-      {straight ? <T tone="muted" testID="gps-back-straight">Départ à {straight.distanceM < 1000 ? `${straight.distanceM} m` : `${GpsSession.km(straight.distanceM)} km`} à vol d’oiseau, direction {straight.cardinal} — indication, pas un chemin.</T> : <T tone="muted">Le point de départ sera connu dès la première position fiable.</T>}
-      <T variant="small" tone="faint">Indication seulement : TITAN ne garantit ni l’état ni la sécurité du chemin.</T>
+      {straight ? <T tone="muted" testID="gps-back-straight">{t("live.sheet.straight", { distance: straight.distanceM < 1000 ? `${straight.distanceM} m` : `${GpsText.km(straight.distanceM)} km`, direction: GpsText.cardinal(straight.cardinal) })}</T> : <T tone="muted">{t("live.sheet.startUnknown")}</T>}
+      <T variant="small" tone="faint">{t("live.sheet.indication")}</T>
     </Sheet>
   );
 }
@@ -96,19 +95,19 @@ export function GpsPlaceSheet({ visible, onClose, position, onAdd, busy }: Sheet
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Ajouter un point ici"
-      footer={<Button label="Ajouter ce point" icon="pin" disabled={!clean || !position || busy} onPress={() => onAdd(clean, kind)} testID="gps-place-add" />}
+      title={t("live.sheet.addPlace")}
+      footer={<Button label={t("live.sheet.addThis")} icon="pin" disabled={!clean || !position || busy} onPress={() => onAdd(clean, kind)} testID="gps-place-add" />}
     >
       {position ? (
-        <T tone="muted">Le point est posé sur ta dernière position fiable{position.acc !== null ? ` (± ${Math.round(position.acc)} m)` : ""}.</T>
+        <T tone="muted">{position.acc !== null ? t("live.sheet.placeAtAcc", { acc: Math.round(position.acc) }) : t("live.sheet.placeAt")}</T>
       ) : (
-        <T tone="warn" accessibilityRole="alert">Aucune position fiable pour l’instant : attends que le GPS te situe pour poser un point.</T>
+        <T tone="warn" accessibilityRole="alert">{t("live.sheet.placeNoFix")}</T>
       )}
-      <Field label="Nom du point" value={name} onChangeText={setName} maxLength={60} placeholder="Fontaine du col" testID="gps-place-name" />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }} accessibilityRole="radiogroup" accessibilityLabel="Type de point">
+      <Field label={t("live.sheet.placeName")} value={name} onChangeText={setName} maxLength={60} placeholder={t("live.sheet.placeNameHint")} testID="gps-place-name" />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }} accessibilityRole="radiogroup" accessibilityLabel={t("live.sheet.placeKind")}>
         {(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => <Chip key={k} label={PLACE_KINDS[k]} selected={kind === k} onPress={() => setKind(k)} testID={`gps-place-kind-${k}`} />)}
       </View>
-      <T variant="small" tone="faint">Privé : ce point reste sur ton téléphone et ton compte. Il n’est jamais partagé.</T>
+      <T variant="small" tone="faint">{t("live.sheet.placePrivate")}</T>
     </Sheet>
   );
 }
@@ -121,14 +120,14 @@ export function goalFromInput(kind: GoalKind, v: { km: string; hours: string; mi
   if (kind === "none") return { goal: null, error: null };
   if (kind === "distance") {
     const goal = GpsSession.goalOf({ kind, km: num(v.km) });
-    return goal ? { goal, error: null } : { goal: null, error: "Indique une distance entre 0,1 et 1 000 km." };
+    return goal ? { goal, error: null } : { goal: null, error: t("live.sheet.errKm") };
   }
   if (kind === "time") {
     const goal = GpsSession.goalOf({ kind, minutes: (num(v.hours) ?? 0) * 60 + (num(v.minutes) ?? 0) });
-    return goal ? { goal, error: null } : { goal: null, error: "Indique une durée entre 1 min et 24 h." };
+    return goal ? { goal, error: null } : { goal: null, error: t("live.sheet.errTime") };
   }
   const h = num(v.hh), m = num(v.mm) ?? 0;
-  if (h === null || !Number.isInteger(h) || h < 0 || h > 23 || !Number.isInteger(m) || m < 0 || m > 59) return { goal: null, error: "Indique une heure valide, par exemple 18 h 30." };
+  if (h === null || !Number.isInteger(h) || h < 0 || h > 23 || !Number.isInteger(m) || m < 0 || m > 59) return { goal: null, error: t("live.sheet.errHour") };
   const at = new Date(now);
   at.setHours(h, m, 0, 0);
   if (at.getTime() <= now) at.setDate(at.getDate() + 1);
@@ -145,7 +144,7 @@ export function GpsGoalSheet({ visible, onClose, goal, onChange, planned }: Shee
     setKind(goal?.kind ?? "none");
     const at = goal?.kind === "return" ? new Date(goal.at) : null;
     setV({
-      km: goal?.kind === "distance" ? String(goal.km).replace(".", ",") : "",
+      km: goal?.kind === "distance" ? (getLocale() === "en" ? String(goal.km) : String(goal.km).replace(".", ",")) : "",
       hours: goal?.kind === "time" && goal.minutes >= 60 ? String(Math.floor(goal.minutes / 60)) : "",
       minutes: goal?.kind === "time" ? String(goal.minutes % 60) : "",
       hh: at ? String(at.getHours()) : "",
@@ -160,33 +159,33 @@ export function GpsGoalSheet({ visible, onClose, goal, onChange, planned }: Shee
     onClose();
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title="Objectif" footer={<Button label={kind === "none" ? "Sortie sans objectif" : "Valider l’objectif"} icon="check" onPress={apply} testID="gps-goal-apply" />}>
-      <T tone="muted">Facultatif. Un objectif ne change rien à l’enregistrement : il affiche où tu en es.</T>
+    <Sheet visible={visible} onClose={onClose} title={t("live.rec.goal")} footer={<Button label={kind === "none" ? t("live.sheet.goalNoneApply") : t("live.sheet.goalApply")} icon="check" onPress={apply} testID="gps-goal-apply" />}>
+      <T tone="muted">{t("live.sheet.goalIntro")}</T>
       {planned ? (
         <View style={block}>
-          <T variant="bodyStrong">{planned.label}</T>
-          <T variant="small" tone="muted">D’après ta semaine planifiée, pour ce sport.</T>
-          <Button small kind="secondary" label="Utiliser comme objectif" onPress={() => { onChange(planned.goal); onClose(); }} testID="gps-goal-planned" />
+          <T variant="bodyStrong">{GpsText.planned(planned)}</T>
+          <T variant="small" tone="muted">{t("live.sheet.plannedFrom")}</T>
+          <Button small kind="secondary" label={t("live.sheet.plannedUse")} onPress={() => { onChange(planned.goal); onClose(); }} testID="gps-goal-planned" />
         </View>
       ) : null}
-      <Segmented<GoalKind> accessibilityLabel="Type d’objectif" value={kind} onChange={setKind} options={[{ value: "none", label: "Aucun" }, { value: "distance", label: "Distance" }, { value: "time", label: "Durée" }, { value: "return", label: "Retour" }]} />
-      {kind === "distance" ? <Field label="Distance visée" value={v.km} onChangeText={(km) => setV({ ...v, km })} keyboardType="decimal-pad" suffix="km" placeholder="20" testID="gps-goal-km" /> : null}
+      <Segmented<GoalKind> accessibilityLabel={t("live.session.goalKindA11y")} value={kind} onChange={setKind} options={[{ value: "none", label: t("live.session.goalNone") }, { value: "distance", label: t("live.session.goalDistance") }, { value: "time", label: t("live.session.goalTime") }, { value: "return", label: t("live.sheet.goalReturn") }]} />
+      {kind === "distance" ? <Field label={t("live.sheet.goalKm")} value={v.km} onChangeText={(km) => setV({ ...v, km })} keyboardType="decimal-pad" suffix="km" placeholder="20" testID="gps-goal-km" /> : null}
       {kind === "time" ? (
         <>
           <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Field compact label="Heures" value={v.hours} onChangeText={(hours) => setV({ ...v, hours })} keyboardType="number-pad" suffix="h" placeholder="1" testID="gps-goal-hours" />
-            <Field compact label="Minutes" value={v.minutes} onChangeText={(minutes) => setV({ ...v, minutes })} keyboardType="number-pad" suffix="min" placeholder="30" testID="gps-goal-minutes" />
+            <Field compact label={t("live.sheet.hours")} value={v.hours} onChangeText={(hours) => setV({ ...v, hours })} keyboardType="number-pad" suffix={t("live.sheet.unitH")} placeholder="1" testID="gps-goal-hours" />
+            <Field compact label={t("live.sheet.minutes")} value={v.minutes} onChangeText={(minutes) => setV({ ...v, minutes })} keyboardType="number-pad" suffix={t("live.session.unitMin")} placeholder="30" testID="gps-goal-minutes" />
           </View>
-          <T variant="small" tone="faint">Compté sur le temps en mouvement (ou avec les arrêts si la pause automatique est désactivée).</T>
+          <T variant="small" tone="faint">{t("live.sheet.timeNote")}</T>
         </>
       ) : null}
       {kind === "return" ? (
         <>
           <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Field compact label="Être rentré pour" value={v.hh} onChangeText={(hh) => setV({ ...v, hh })} keyboardType="number-pad" suffix="h" placeholder="18" testID="gps-goal-hh" />
-            <Field compact label="Minutes" value={v.mm} onChangeText={(mm) => setV({ ...v, mm })} keyboardType="number-pad" suffix="min" placeholder="30" testID="gps-goal-mm" />
+            <Field compact label={t("live.sheet.backBy")} value={v.hh} onChangeText={(hh) => setV({ ...v, hh })} keyboardType="number-pad" suffix={t("live.sheet.unitH")} placeholder="18" testID="gps-goal-hh" />
+            <Field compact label={t("live.sheet.minutes")} value={v.mm} onChangeText={(mm) => setV({ ...v, mm })} keyboardType="number-pad" suffix={t("live.session.unitMin")} placeholder="30" testID="gps-goal-mm" />
           </View>
-          <T variant="small" tone="faint">{parsed.goal?.kind === "return" ? `Retour visé : ${new Date(parsed.goal.at).toDateString() === new Date().toDateString() ? "aujourd’hui" : "demain"} à ${GpsSession.hhmm(parsed.goal.at)}. ` : ""}TITAN compare le temps qu’il reste au retour par le même chemin, à ton rythme : une estimation, garde une marge.</T>
+          <T variant="small" tone="faint">{parsed.goal?.kind === "return" ? t(new Date(parsed.goal.at).toDateString() === new Date().toDateString() ? "live.sheet.returnToday" : "live.sheet.returnTomorrow", { time: GpsText.hhmm(parsed.goal.at) }) : t("live.sheet.returnNote")}</T>
         </>
       ) : null}
       {tried && parsed.error ? <T tone="err" accessibilityRole="alert">{parsed.error}</T> : null}
@@ -207,11 +206,11 @@ export function parsePart(p: PlanPart): { input: GpsStepInput | null; error: str
   if (p.by === "time") {
     const m = /^(\d{1,3})(?::([0-5]?\d))?$/.exec(raw.replace(/\s*min$/, ""));
     const value = m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : NaN;
-    return value >= 5 && value <= 21600 ? { input: { by: "time", value }, error: null } : { input: null, error: "Durée en min:s, de 0:05 à 360:00 (6 h)." };
+    return value >= 5 && value <= 21600 ? { input: { by: "time", value }, error: null } : { input: null, error: t("live.sheet.errPartTime") };
   }
   const m = /^(\d+(?:[.,]\d+)?)\s*(km|m)?$/.exec(raw);
   const value = m ? Math.round(Number(m[1]!.replace(",", ".")) * (m[2] === "km" ? 1000 : 1)) : NaN;
-  return value >= 50 && value <= 200000 ? { input: { by: "distance", value }, error: null } : { input: null, error: "Distance de 50 m à 200 km, par exemple « 400 » ou « 1,5 km »." };
+  return value >= 50 && value <= 200000 ? { input: { by: "distance", value }, error: null } : { input: null, error: t("live.sheet.errPartDistance") };
 }
 /** The steps the form describes (the engine builds them), and whether a typed value could not be read. */
 export function stepsOfForm(f: PlanForm): { steps: GpsStep[]; invalid: boolean } {
@@ -228,10 +227,10 @@ function PartEditor({ id, label, part, onChange }: { id: string; label: string; 
   return (
     <View style={{ gap: space.s2 }} testID={`gps-plan-${id}`}>
       <T variant="bodyStrong">{label}</T>
-      <Segmented<PlanPart["by"]> accessibilityLabel={`${label} : mesurée par`} value={part.by} onChange={(by) => onChange({ by, text: by === part.by ? part.text : "" })} options={[{ value: "none", label: "Aucun" }, { value: "time", label: "Temps" }, { value: "distance", label: "Distance" }, { value: "manual", label: "Au signal" }]} />
-      {part.by === "time" ? <Field value={part.text} onChangeText={(text) => onChange({ ...part, text })} keyboardType="numbers-and-punctuation" suffix="min:s" placeholder="5:00" accessibilityLabel={`${label}, durée en minutes et secondes`} error={part.text && parsed.error ? parsed.error : null} testID={`gps-plan-${id}-value`} /> : null}
-      {part.by === "distance" ? <Field value={part.text} onChangeText={(text) => onChange({ ...part, text })} suffix="m ou km" placeholder="400" accessibilityLabel={`${label}, distance en mètres ou en kilomètres`} error={part.text && parsed.error ? parsed.error : null} testID={`gps-plan-${id}-value`} /> : null}
-      {part.by === "manual" ? <T variant="small" tone="faint">Sans durée fixée : tu passes à la suite avec « Étape suivante ».</T> : null}
+      <Segmented<PlanPart["by"]> accessibilityLabel={t("live.sheet.partBy", { label })} value={part.by} onChange={(by) => onChange({ by, text: by === part.by ? part.text : "" })} options={[{ value: "none", label: t("live.session.goalNone") }, { value: "time", label: t("live.sheet.byTime") }, { value: "distance", label: t("live.session.goalDistance") }, { value: "manual", label: t("live.sheet.byManual") }]} />
+      {part.by === "time" ? <Field value={part.text} onChangeText={(text) => onChange({ ...part, text })} keyboardType="numbers-and-punctuation" suffix="min:s" placeholder="5:00" accessibilityLabel={t("live.sheet.partTimeA11y", { label })} error={part.text && parsed.error ? parsed.error : null} testID={`gps-plan-${id}-value`} /> : null}
+      {part.by === "distance" ? <Field value={part.text} onChangeText={(text) => onChange({ ...part, text })} suffix={t("live.sheet.mOrKm")} placeholder="400" accessibilityLabel={t("live.sheet.partDistanceA11y", { label })} error={part.text && parsed.error ? parsed.error : null} testID={`gps-plan-${id}-value`} /> : null}
+      {part.by === "manual" ? <T variant="small" tone="faint">{t("live.sheet.manualNote")}</T> : null}
     </View>
   );
 }
@@ -243,37 +242,37 @@ export function GpsPlanSheet({ visible, onClose, form, onForm, current, onApply,
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Séance structurée"
+      title={t("live.rec.plan")}
       footer={
         <View style={{ gap: space.s2 }}>
-          <Button label={current ? "Remplacer par cette séance" : "Valider la séance"} icon="check" disabled={!built.steps.length || built.invalid} onPress={() => { onApply({ steps: built.steps, alerts: form.alerts }); onClose(); }} testID="gps-plan-apply" />
-          {current ? <Button kind="ghost" label="Retirer la séance structurée" onPress={() => { onRemove(); onClose(); }} testID="gps-plan-remove" /> : null}
+          <Button label={current ? t("live.sheet.planReplace") : t("live.sheet.planApply")} icon="check" disabled={!built.steps.length || built.invalid} onPress={() => { onApply({ steps: built.steps, alerts: form.alerts }); onClose(); }} testID="gps-plan-apply" />
+          {current ? <Button kind="ghost" label={t("live.sheet.planRemove")} onPress={() => { onRemove(); onClose(); }} testID="gps-plan-remove" /> : null}
         </View>
       }
     >
-      <T tone="muted">Tes durées et tes distances, enchaînées pour toi. TITAN signale le changement d’étape ; il ne prescrit aucune intensité.</T>
+      <T tone="muted">{t("live.sheet.planIntro")}</T>
       {current ? (
         <View style={block} testID="gps-plan-current">
-          <T variant="bodyStrong">Séance en cours · étape {current.position || "–"}</T>
-          {current.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsSession.describeStep(s)}</T>)}
+          <T variant="bodyStrong">{t("live.sheet.planCurrent", { pos: current.position || "–" })}</T>
+          {current.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsText.describeStep(s)}</T>)}
         </View>
       ) : null}
-      <PartEditor id="warmup" label="Échauffement" part={form.warmup} onChange={(warmup) => set({ warmup })} />
-      <PartEditor id="work" label="Effort" part={form.work} onChange={(work) => set({ work })} />
+      <PartEditor id="warmup" label={t("live.gps.step.warmup")} part={form.warmup} onChange={(warmup) => set({ warmup })} />
+      <PartEditor id="work" label={t("live.gps.step.work")} part={form.work} onChange={(work) => set({ work })} />
       {form.work.by !== "none" ? (
         <>
-          <Field label="Répétitions" value={form.reps} onChangeText={(reps) => set({ reps })} keyboardType="number-pad" suffix="×" placeholder="1" hint="De 1 à 30" testID="gps-plan-reps" />
-          <PartEditor id="recover" label="Récupération entre les efforts" part={form.recover} onChange={(recover) => set({ recover })} />
+          <Field label={t("live.sheet.reps")} value={form.reps} onChangeText={(reps) => set({ reps })} keyboardType="number-pad" suffix="×" placeholder="1" hint={t("live.sheet.repsHint")} testID="gps-plan-reps" />
+          <PartEditor id="recover" label={t("live.sheet.recoverBetween")} part={form.recover} onChange={(recover) => set({ recover })} />
         </>
       ) : null}
-      <PartEditor id="cooldown" label="Retour au calme" part={form.cooldown} onChange={(cooldown) => set({ cooldown })} />
+      <PartEditor id="cooldown" label={t("live.gps.step.cooldown")} part={form.cooldown} onChange={(cooldown) => set({ cooldown })} />
       <View style={block} testID="gps-plan-preview">
-        <T variant="bodyStrong">{built.steps.length ? `${built.steps.length} étape${built.steps.length > 1 ? "s" : ""}` : "Aucune étape pour l’instant"}</T>
-        {built.steps.length ? built.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsSession.describeStep(s)}</T>) : <T variant="small" tone="muted">Choisis au moins une partie mesurée par le temps, la distance ou au signal.</T>}
-        {built.invalid ? <T variant="small" tone="warn">Une valeur n’est pas lisible : corrige-la pour valider.</T> : null}
+        <T variant="bodyStrong">{built.steps.length ? t("live.rec.planSteps", { count: built.steps.length }) : t("live.sheet.planEmpty")}</T>
+        {built.steps.length ? built.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsText.describeStep(s)}</T>) : <T variant="small" tone="muted">{t("live.sheet.planEmptyHint")}</T>}
+        {built.invalid ? <T variant="small" tone="warn">{t("live.sheet.planInvalid")}</T> : null}
       </View>
       <View style={group}>
-        <ToggleRow label="Alerte par vibration à chaque étape" hint="Deux vibrations courtes au changement d’étape. Aucun son, aucune voix." value={form.alerts} onChange={(alerts) => set({ alerts })} last testID="gps-plan-alerts" />
+        <ToggleRow label={t("live.sheet.alerts")} hint={t("live.sheet.alertsHint")} value={form.alerts} onChange={(alerts) => set({ alerts })} last testID="gps-plan-alerts" />
       </View>
     </Sheet>
   );
@@ -284,40 +283,40 @@ export function GpsSettingsSheet({ visible, onClose, sport, prefs, onPrefs, base
   const family = GpsEngine.familyOf(sport);
   const lay = GpsSession.layout(sport, fieldsFor(prefs, sport));
   const own = fieldsFor(prefs, sport);
-  const label = (k: GpsFieldKey) => (lay.pace && k === "speed" ? "Allure" : lay.pace && k === "avgMoving" ? "Allure moy. en mouvement" : lay.pace && k === "avgOverall" ? "Allure moy. globale" : GpsSession.FIELDS[k].label);
+  const label = (k: GpsFieldKey) => GpsText.fieldLabel(k, lay.pace);
   const toggle = (k: GpsFieldKey) => {
     const cur = lay.more;
     const next = cur.includes(k) ? cur.filter((x) => x !== k) : cur.length < 4 ? [...cur, k] : cur;
     onPrefs({ fields: { ...prefs.fields, [family]: next.length ? next : undefined } });
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title="Réglages de la sortie">
+    <Sheet visible={visible} onClose={onClose} title={t("live.sheet.settingsTitle")}>
       <View style={group}>
         <ToggleRow
-          label="Pause automatique"
-          hint={prefs.autoPause ? "Activée : la durée de la séance est ton temps en mouvement. Les arrêts détectés sont mesurés à part." : "Désactivée : les arrêts détectés restent dans la durée de la séance."}
+          label={t("live.sheet.autoPause")}
+          hint={prefs.autoPause ? t("live.sheet.autoPauseOn") : t("live.sheet.autoPauseOff")}
           value={prefs.autoPause}
           onChange={(autoPause) => onPrefs({ autoPause })}
           testID="gps-auto-pause"
         />
-        <ToggleRow label="Vibration hors parcours" hint="Une vibration longue quand tu quittes le parcours suivi." value={prefs.offRouteAlert} onChange={(offRouteAlert) => onPrefs({ offRouteAlert })} testID="gps-off-alert" />
-        <ToggleRow label="Voix à chaque kilomètre" hint="Annonce vocale du temps et de l’allure à chaque kilomètre." value={voice} onChange={onVoice} last testID="gps-voice" />
+        <ToggleRow label={t("live.sheet.offAlert")} hint={t("live.sheet.offAlertHint")} value={prefs.offRouteAlert} onChange={(offRouteAlert) => onPrefs({ offRouteAlert })} testID="gps-off-alert" />
+        <ToggleRow label={t("live.sheet.voice")} hint={t("live.sheet.voiceHint")} value={voice} onChange={onVoice} last testID="gps-voice" />
       </View>
-      <T variant="small" tone="faint">Dans tous les cas, les pauses que tu demandes, les interruptions et les périodes sans position ne comptent jamais dans la durée. La distance et les arrêts mesurés ne changent pas.</T>
+      <T variant="small" tone="faint">{t("live.sheet.durationNote")}</T>
       <View style={{ gap: space.s2 }}>
-        <T variant="bodyStrong">Chiffres secondaires du compteur</T>
-        <T variant="small" tone="muted">{own ? `${lay.more.length} sur 4 choisis` : "Sélection du sport"} · 4 au maximum. Les deux grands chiffres dépendent du sport.</T>
+        <T variant="bodyStrong">{t("live.sheet.fields")}</T>
+        <T variant="small" tone="muted">{own ? t("live.sheet.fieldsOwn", { n: lay.more.length }) : t("live.sheet.fieldsSport")}</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
           {lay.options.map((k) => <Chip key={k} label={label(k)} selected={lay.more.includes(k)} onPress={() => toggle(k)} testID={`gps-field-${k}`} />)}
         </View>
-        {own ? <Button small kind="ghost" label="Revenir à la sélection du sport" onPress={() => onPrefs({ fields: { ...prefs.fields, [family]: undefined } })} testID="gps-fields-reset" /> : null}
+        {own ? <Button small kind="ghost" label={t("live.sheet.fieldsReset")} onPress={() => onPrefs({ fields: { ...prefs.fields, [family]: undefined } })} testID="gps-fields-reset" /> : null}
       </View>
       {tilesConfigured() ? (
         <View style={group}>
-          <ToggleRow label="Fond de carte" hint="Affiche une carte sous ta trace. Le fournisseur de tuiles voit alors la zone regardée." value={basemap} onChange={onBasemap} last testID="gps-basemap" />
+          <ToggleRow label={t("live.sheet.basemap")} hint={t("live.sheet.basemapHint")} value={basemap} onChange={onBasemap} last testID="gps-basemap" />
         </View>
       ) : (
-        <T variant="small" tone="muted" testID="gps-basemap-off">Fond de carte non configuré dans cette version : la carte montre ta trace sur fond neutre.</T>
+        <T variant="small" tone="muted" testID="gps-basemap-off">{t("live.sheet.basemapOff")}</T>
       )}
     </Sheet>
   );

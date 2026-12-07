@@ -3,7 +3,9 @@
    val/val1/val2/duration fields, same exercise rows, same bounds. The server recomputes effort and rewards. */
 import { Insights, SessionMatch, Sports, Training, type GpxResult, type SportForm } from "./index";
 import type { Exercise, SessionDetails, TrainingLog, TrainingPayload } from "./types";
-import { metricFields, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
+import { catalogSlug, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
+import { formatNumber, getLocale, hasMessage, t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
 import { sanitizeLiveJournal, type LiveJournal } from "./liveJournal";
 
 export type SetDraft = { weight: string; reps: string; rir: string; seconds: string };
@@ -57,9 +59,26 @@ export const GRADE_LADDER: Record<string, string[]> = {
   "V-scale bloc": ["VB", "V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12"],
   "Français voie": ["4b", "4c", "5a", "5b", "5c", "6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+", "8b"],
 };
-export const RPE_TEXT: Record<number, string> = { 1: "Très facile", 2: "Très facile", 3: "Facile", 4: "Facile", 5: "Modéré", 6: "Modéré", 7: "Difficile", 8: "Difficile", 9: "Très difficile", 10: "Maximal" };
+/** The words of a perceived effort from 1 to 10 (display only: the session stores the number). */
+// i18n-dynamic: "session.rpe."
+export const rpeText = (n: number): string | undefined => (Number.isInteger(n) && n >= 1 && n <= 10 ? t(`session.rpe.${n}` as MessageKey) : undefined);
 export const COMMON_EXERCISES = ["Développé couché", "Squat", "Soulevé de terre", "Développé militaire", "Rowing barre", "Tractions", "Dips", "Fentes", "Presse à cuisses", "Hip thrust", "Tirage vertical", "Tirage horizontal", "Curl biceps", "Extension triceps", "Élévations latérales", "Leg curl", "Leg extension", "Mollets", "Pompes", "Gainage"];
 export const COMMON_MOVES = ["Pompes", "Tractions", "Dips", "Squats", "Fentes", "Gainage (planche)", "Planche latérale", "Burpees", "Relevés de jambes", "Muscle-up", "Pistol squat", "L-sit", "Front lever", "Handstand"];
+
+/* C2 — the suggested exercise names, the climbing grade systems, belays, disciplines and places are STORED values (sent to the
+   server; exercise names also key the records through exerciseKey). The canonical French value is always the one stored; only its
+   display follows the language, from a table indexed by the French value. A name typed freely is never translated. */
+// i18n-dynamic: "session.exercise."
+// i18n-dynamic: "session.climb."
+function storedLabel(prefix: string, value: string): string {
+  if (getLocale() === "fr" || !value) return value;
+  const key = `${prefix}${catalogSlug(value)}`;
+  return hasMessage(key) ? t(key as MessageKey) : value;
+}
+/** A suggested exercise or move, as shown on its chip (the French name is what the session keeps). */
+export const exerciseLabel = (name: string) => storedLabel("session.exercise.", name);
+/** Bloc, Voie, Salle, Extérieur, a grade system or a belay, as shown (the French value is what the session keeps). */
+export const climbLabel = (value: string) => storedLabel("session.climb.", value);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const localDateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -208,8 +227,9 @@ export function lastPerformance(logs: TrainingLog[], name: string): LastPerforma
     if (ex.kind === "hold") summary = `${n} × ${Math.max(...rows.map((r) => r.seconds || 0))} s`;
     else {
       const top = rows.reduce((best, r) => ((r.weight || 0) > (best.weight || 0) || ((r.weight || 0) === (best.weight || 0) && (r.reps || 0) > (best.reps || 0)) ? r : best), rows[0]);
-      const load = top.weight ? `${String(top.weight).replace(".", ",")} kg × ${top.reps || 0}` : `${top.reps || 0} répét.`;
-      summary = `${n} série${n > 1 ? "s" : ""} · ${load}`;
+      const weight = getLocale() === "fr" ? String(top.weight).replace(".", ",") : formatNumber(Number(top.weight), 2);
+      const load = top.weight ? `${weight} kg × ${top.reps || 0}` : t("session.last.reps", { reps: top.reps || 0 });
+      summary = t("session.last.sets", { count: n, load });
     }
     return { date: log.date, sets, summary };
   }
@@ -222,10 +242,19 @@ export function exerciseDraftError(exercises: ExerciseDraft[]): string | null {
     for (const [raw, min, max, integer] of values) {
       if (raw === "") continue;
       const n = num(raw);
-      if (n === null || n < Number(min) || n > Number(max) || (integer && !Number.isInteger(n))) return e.kind === "hold" ? "Un maintien dure de 1 à 3 600 secondes entières ; la charge va de 0 à 1 000 kg." : "Vérifie les séries : 1 à 500 répétitions entières, 0 à 1 000 kg et RIR de 0 à 10.";
+      if (n === null || n < Number(min) || n > Number(max) || (integer && !Number.isInteger(n))) return e.kind === "hold" ? t("session.error.holdRange") : t("session.error.setRange");
     }
   }
   return null;
+}
+
+/** « Vérifie « label » (min à max unit). »: the bounds of a catalogue number field, in the app language. */
+export function metricCheck(field: { id: string; label: string; type: string; min?: number; max?: number; unit?: string }): string {
+  const label = metricLabel(field);
+  if (field.type !== "number") return t("session.error.metric", { label });
+  const n = (v: number) => (getLocale() === "fr" ? String(v) : formatNumber(v, 2));
+  const range = { label, min: n(field.min ?? 0), max: n(field.max ?? 1000000) };
+  return field.unit ? t("session.error.metricRangeUnit", { ...range, unit: metricUnitLabel(field.unit) }) : t("session.error.metricRange", range);
 }
 
 export type BuildResult = { details: SessionDetails; errors: { message: string; field: string | null }[]; unit: string; val: number; at: Date | null; form: SportForm };
@@ -243,13 +272,13 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   if (exerciseError) fail(exerciseError, "exercises");
   for (const field of metricFields(sport, true)) {
     const value = d.extras?.[field.id];
-    if (value !== undefined && value !== null && value !== "" && metricVisible(field, d.extras || {}) && metricValue(field, value) === undefined) fail(`Vérifie « ${field.label} »${field.type === "number" ? ` (${field.min ?? 0} à ${field.max ?? 1000000}${field.unit ? ` ${field.unit}` : ""})` : ""}.`, `extras.${field.id}`);
+    if (value !== undefined && value !== null && value !== "" && metricVisible(field, d.extras || {}) && metricValue(field, value) === undefined) fail(metricCheck(field), `extras.${field.id}`);
   }
-  if (!at) fail("Choisis une date valide.", "date");
-  else if (at.getTime() > now.getTime() + 60000) fail("La date ne peut pas être dans le futur.", d.when === "other" ? "date" : "time");
+  if (!at) fail(t("session.error.date"), "date");
+  else if (at.getTime() > now.getTime() + 60000) fail(t("session.error.future"), d.when === "other" ? "date" : "time");
   else data.performedAt = at.toISOString();
   if (dur !== null) {
-    if (dur > 1440) fail("Une séance dure au maximum 24 h.", "duration");
+    if (dur > 1440) fail(t("session.error.maxDuration"), "duration");
     data.val2 = Math.round(dur * 100) / 100;
     data.duration = data.val2;
   }
@@ -262,7 +291,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
       data.val1 = dur;
       (data.extras as Record<string, unknown>).distance_unknown = true;
     } else {
-      if (!(km !== null && km > 0)) fail("Indique la distance, ou au moins la durée.", "distance");
+      if (!(km !== null && km > 0)) fail(t("session.error.distance"), "distance");
       // Shared bounds (js/training-store.js), aligned on the server trigger: 1000 km, duration beyond 300 km, plausible speed.
       else for (const issue of Training.measureIssues({ km, minutes: dur })) fail(issue.message, issue.field);
       data.val1 = km ?? undefined;
@@ -271,7 +300,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     if (elev !== null) data.elevation = Math.min(12000, Math.max(0, elev));
     if (d.gpx) {
       const { movingMinutes, elapsedMinutes, ascent, descent, points } = d.gpx;
-      if (!(movingMinutes !== null && movingMinutes > 0)) fail("Ce GPX ne fournit pas de durée sportive exploitable. Repars en saisie manuelle pour déclarer ton activité.", "duration");
+      if (!(movingMinutes !== null && movingMinutes > 0)) fail(t("session.error.gpxDuration"), "duration");
       data.hasGpx = true;
       data.gpxStats = { movingMinutes, elapsedMinutes, ascent, descent, points };
       // V1.6.2: the same file imported again is recognised as such (shared with the website, src/core/web/session-match.js).
@@ -283,14 +312,14 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     }
   } else if (form === "swim") {
     const m = num(d.meters);
-    if (!(m !== null && m > 0)) fail("Indique la distance nagée.", "meters");
+    if (!(m !== null && m > 0)) fail(t("session.error.meters"), "meters");
     else for (const issue of Training.measureIssues({ meters: m })) fail(issue.message, issue.field);
     data.val1 = m ?? undefined;
     (data.extras as Record<string, unknown>).pool = d.pool;
   } else if (form === "strength") {
     data.exercises = exerciseDraftPayload(d.exercises);
     for (const issue of Training.measureIssues({ exercises: data.exercises })) fail(issue.message, "exercises");
-    if (!data.exercises.length && dur === null) fail("Ajoute au moins une série complète (exercice et répétitions), ou une durée.", "exercises");
+    if (!data.exercises.length && dur === null) fail(t("session.error.strength"), "exercises");
     if (!data.exercises.length && dur !== null) {
       data.unitOverride = "min";
       data.val1 = dur;
@@ -311,11 +340,11 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     } else {
       const seconds = data.exercises.reduce((n, e) => n + e.setRows.reduce((sum, s) => sum + (s.seconds || 0), 0), 0);
       if (seconds > 0) { data.val1 = Math.round(seconds / 60 * 100) / 100; data.unitOverride = "min"; }
-      else fail("Ajoute des répétitions, des maintiens avec une durée, ou une durée.", "exercises");
+      else fail(t("session.error.bodyweight"), "exercises");
     }
   } else if (form === "climbing") {
     const c = d.climbing;
-    if (dur === null) fail("Indique la durée de la séance.", "duration");
+    if (dur === null) fail(t("session.error.duration"), "duration");
     data.unitOverride = "min";
     data.val1 = dur ?? undefined;
     const extras: Record<string, unknown> = { climbing_discipline: c.discipline, location: c.location, grade_system: c.system };
@@ -324,24 +353,24 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     const successes = num(c.successes);
     if (attempts !== null) extras.attempts = Math.round(attempts);
     if (successes !== null) extras.successful_routes = Math.round(successes);
-    if (successes !== null && attempts !== null && successes > attempts) fail("Les réussites ne peuvent pas dépasser les essais.", "climbing.successes");
+    if (successes !== null && attempts !== null && successes > attempts) fail(t("session.error.successes"), "climbing.successes");
     if (c.best.trim()) {
       // The same grade reader as records and the website: a « V5 » typed under Fontainebleau would never count as a record.
-      if (!Insights.grade(c.best.trim(), c.system)) fail(`Cotation « ${c.best.trim()} » non reconnue pour ${c.system}.`, "climbing.best");
+      if (!Insights.grade(c.best.trim(), c.system)) fail(t("session.error.grade", { grade: c.best.trim(), system: climbLabel(c.system) }), "climbing.best");
       else extras.max_done = c.best.trim();
     }
     data.extras = extras;
   } else {
     if (!["min", "h"].includes(unit)) {
       const v = num(d.value);
-      if (!(v !== null && v > 0) && dur === null) fail("Indique une valeur ou une durée.", "value");
+      if (!(v !== null && v > 0) && dur === null) fail(t("session.error.value"), "value");
       if (v !== null && v > 0) data.val1 = v;
       else {
         data.unitOverride = "min";
         data.val1 = dur ?? undefined;
       }
     } else {
-      if (dur === null) fail("Indique la durée de la séance.", "duration");
+      if (dur === null) fail(t("session.error.duration"), "duration");
       data.val1 = dur ?? undefined;
       if (unit === "h" && dur) data.unitOverride = "min";
     }
@@ -514,7 +543,7 @@ export function toPayload(build: BuildResult, sport: string, clientEventId: stri
   const weighted = (details.exercises || []).reduce((n, e) => n + (Number(e.volume) || 0), 0);
   const reps = (details.exercises || []).reduce((n, e) => n + (Number(e.totalReps) || 0), 0);
   const value = Number(details.val1) || (weighted > 0 ? weighted : reps);
-  if (!Number.isFinite(value) || value <= 0) throw new Error("Renseigne une valeur supérieure à zéro.");
+  if (!Number.isFinite(value) || value <= 0) throw new Error(t("session.error.positive"));
   details.client_event_id = clientEventId;
   details.schemaVersion = 2;
   details.timezone = timezone;

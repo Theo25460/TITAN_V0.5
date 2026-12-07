@@ -8,6 +8,7 @@ import { Button } from "./Button";
 import { BeaconEmblem } from "./Crest";
 import { Embers } from "./Embers";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 export type RevealContent = { color: string; eyebrow: string; title: string; insignia: string; text: string; next?: string | null };
 
@@ -34,7 +35,7 @@ export function RewardReveal({ content, onClose }: { content: RevealContent | nu
   const c = content.color;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fermer">
+      <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.close")}>
         <Pressable style={styles.panel} accessibilityViewIsModal onPress={() => {}}>
           <View style={styles.stage}>
             <Embers seed={7} count={26} palette={[c, "#FFFFFF", colors.am]} />
@@ -51,7 +52,7 @@ export function RewardReveal({ content, onClose }: { content: RevealContent | nu
           </T>
           <View style={[styles.insignia, { borderColor: `${c}66` }]}>
             <T variant="caption" tone="faint" center>
-              Insigne obtenu
+              {t("session.rewardReveal.insignia")}
             </T>
             <T variant="h3" center color={c}>
               {content.insignia}
@@ -62,10 +63,10 @@ export function RewardReveal({ content, onClose }: { content: RevealContent | nu
           </T>
           {content.next ? (
             <T variant="caption" tone="muted" center>
-              Prochaine étape : {content.next}
+              {t("session.rewardReveal.next", { next: content.next })}
             </T>
           ) : null}
-          <Button label="Continuer l’aventure" onPress={onClose} style={{ alignSelf: "stretch" }} />
+          <Button label={t("session.rewardReveal.continue")} onPress={onClose} style={{ alignSelf: "stretch" }} />
         </Pressable>
       </Pressable>
     </Modal>

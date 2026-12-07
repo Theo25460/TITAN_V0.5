@@ -5,7 +5,7 @@
 import { forwardRef, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Svg, { G, Path, Polyline, Rect } from "react-native-svg";
-import { ShareStory, type StoryCardModel, type StoryOp, type StoryStyle } from "../core/shareStory";
+import { storyLayout, type StoryCardModel, type StoryOp, type StoryStyle } from "../core/shareStory";
 import { fonts } from "../theme/tokens";
 import { Icon, type IconName } from "./Icon";
 import { ICONS } from "../core/icons.generated";
@@ -56,7 +56,7 @@ const isShape = (op: StoryOp) => op.t === "rect" || op.t === "line" || op.t === 
 export type StoryCardProps = { model: StoryCardModel; style: StoryStyle; width: number };
 
 export const StoryCard = forwardRef<View, StoryCardProps>(function StoryCard({ model, style, width }, ref) {
-  const plan = ShareStory.layout(model, style);
+  const plan = storyLayout(model, style);
   const k = width / plan.width;
   const px = (n: number) => n * k;
   const fill = plan.ops.find((o) => o.t === "fill");

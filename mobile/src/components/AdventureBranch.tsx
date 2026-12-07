@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { getLocale, t } from "../i18n";
 import { space } from "../theme/tokens";
 import { Button } from "./Button";
 import { T } from "./Text";
@@ -12,29 +13,32 @@ export type BranchView = {
   routes?: Route[]; route?: string | null; enter?: string; enterNote?: string; ready?: boolean; notReady?: string; followed?: string; closed?: string[];
   current?: Step | null; clue?: { id: string; state: string; name: string; label: string; text: string } | null; readyText?: string; pendingNote?: string;
 };
-type Branches = { t: (key: string, vars?: Record<string, unknown>) => string };
+type Branches = { t: (key: string, vars?: Record<string, unknown>, locale?: string) => string };
 
 export function AdventureBranch({ view, branches, atChoice, stepOrdinal, selected, onSelect, onEnter, onConfirm, onClaim, busy, online }: {
   view: BranchView; branches: Branches; atChoice: boolean; stepOrdinal: number | null; selected: string | null; busy: boolean; online: boolean;
   onSelect: (route: string | null) => void; onEnter: () => void; onConfirm: (route: string) => void; onClaim: (ordinal: number) => void;
 }) {
+  // The pilot texts of the website module (keys "pilot.…"), in the app language: named pilotText so it is never taken for the
+  // app's own t(). The locale table is registered by AdventureEncounters (lib/adventureAccess webLocale).
+  const pilotText = (key: string, vars?: Record<string, unknown>) => branches.t(key, vars ?? {}, getLocale());
   if (view.state === "legacy" || view.state === "unknown") return <View testID="branch-legacy" style={{ gap: space.s2 }}><T variant="h3">{view.title}</T><T variant="small">{view.text}</T></View>;
   if (view.state === "available" && !atChoice) return null;
   const chosen = view.routes?.find(r => r.id === selected) ?? null;
   const routes = <View style={{ gap: space.s2 }}>{view.routes!.map(r => <View key={r.id} testID={`branch-route-${r.id}`} style={{ gap: 4, opacity: r.closed ? 0.72 : 1 }}>
     <T variant="bodyStrong" tone={r.followed ? "accent" : "default"}>{r.label}</T><T variant="small">{r.reveals}</T>
-    {view.state === "entered" && !chosen ? <Button label={branches.t("pilot.choose", { route: r.name })} kind="secondary" onPress={() => onSelect(r.id)} disabled={busy} /> : null}
+    {view.state === "entered" && !chosen ? <Button label={pilotText("pilot.choose", { route: r.name })} kind="secondary" onPress={() => onSelect(r.id)} disabled={busy} /> : null}
   </View>)}</View>;
-  const head = <><T variant="caption">Arc pilote · {view.pilot} · version {view.version}</T><T variant="h3">{view.title}</T></>;
+  const head = <><T variant="caption">{t("adventure.branch.head", { pilot: view.pilot ?? "", version: view.version ?? "" })}</T><T variant="h3">{view.title}</T></>;
   if (view.state === "available") return <View testID="branch-available" style={{ gap: space.s2 }}>{head}<T>{view.intro}</T>{routes}<T variant="small">{view.equal}</T><T variant="caption">{view.enterNote}</T>
     <Button label={view.enter!} onPress={onEnter} loading={busy} /></View>;
   if (view.state === "entered") return <View testID="branch-entered" style={{ gap: space.s2 }}>{head}<T>{view.intro}</T>{routes}<T variant="small">{view.equal}</T>
     {!view.ready ? <T variant="small">{view.notReady}</T> : null}
     {chosen ? <View accessibilityRole="summary" testID="branch-confirm" style={{ gap: space.s2 }}>
-      <T variant="bodyStrong">{branches.t("pilot.confirmTitle", { route: chosen.name })}</T><T variant="small">{branches.t("pilot.confirmBody")}</T>
-      {!online ? <T variant="small" tone="err">{branches.t("pilot.offline")}</T> : null}
-      <Button label={branches.t("pilot.confirm", { route: chosen.name })} onPress={() => onConfirm(chosen.id)} disabled={!view.ready || !online} loading={busy} />
-      <Button label={branches.t("pilot.back")} kind="secondary" onPress={() => onSelect(null)} disabled={busy} />
+      <T variant="bodyStrong">{pilotText("pilot.confirmTitle", { route: chosen.name })}</T><T variant="small">{pilotText("pilot.confirmBody")}</T>
+      {!online ? <T variant="small" tone="err">{pilotText("pilot.offline")}</T> : null}
+      <Button label={pilotText("pilot.confirm", { route: chosen.name })} onPress={() => onConfirm(chosen.id)} disabled={!view.ready || !online} loading={busy} />
+      <Button label={pilotText("pilot.back")} kind="secondary" onPress={() => onSelect(null)} disabled={busy} />
     </View> : null}
   </View>;
   const step = view.current && view.current.ordinal === stepOrdinal ? view.current : null;

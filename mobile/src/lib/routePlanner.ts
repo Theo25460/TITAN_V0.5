@@ -5,13 +5,21 @@
 import { GpsEngine, GpsNav, type NavRoute } from "../core";
 import { siteFunction } from "../data/api";
 import { isOnline } from "./network";
+import { getLocale, getLocaleTag, t } from "../i18n";
 
-export const PLAN_PROFILES = { road: "Vélo de route", bike: "Vélo", gravel: "Gravel", mtb: "VTT", run: "Course à pied", walk: "Marche", hike: "Randonnée" } as const;
+/** A table of words read when used (not when this file loads), so it follows the language chosen at that moment. */
+const lazy = <K extends string, V>(keys: readonly K[], make: (k: K) => V): Record<K, V> =>
+  Object.defineProperties({} as Record<K, V>, Object.fromEntries(keys.map((k) => [k, { get: () => make(k), enumerable: true }])));
+// i18n-dynamic: "live.plan.profile."
+// i18n-dynamic: "live.plan.state."
+
+const PROFILES = ["road", "bike", "gravel", "mtb", "run", "walk", "hike"] as const;
+export const PLAN_PROFILES = lazy(PROFILES, (k) => t(`live.plan.profile.${k}`));
 export type PlanProfile = keyof typeof PLAN_PROFILES;
 export const PLAN_PROFILE_IDS = Object.keys(PLAN_PROFILES) as PlanProfile[];
 export const MAX_PLAN_POINTS = 25;
-export const NO_ADDRESS_SEARCH = "Recherche d’adresse non disponible : choisis un point enregistré ou saisis des coordonnées";
-export const PLAN_INDICATIVE = "Itinéraire indicatif : TITAN ne connaît ni l’état des chemins, ni la circulation, ni les fermetures. Vérifie sur place et adapte-toi.";
+export const NO_ADDRESS_SEARCH = () => t("live.plan.noAddress");
+export const PLAN_INDICATIVE = () => t("live.plan.indicative");
 
 const BY_SPORT: Record<string, PlanProfile> = {
   running: "run", race_walking: "run", trail: "hike", fell_running: "hike", orienteering: "hike",
@@ -41,23 +49,23 @@ const at = (p: PlanPoint): [number, number] => [Math.round(p.lat * 1e5) / 1e5, M
 const valid = (p: PlanPoint | null): p is PlanPoint => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
 /** The body of the request, or the sentence that says what is missing. Positions are sent with 5 decimals (about 1 m). */
 export function buildPlanRequest(input: PlanInput): { ok: true; body: PlanBody } | { ok: false; error: string } {
-  if (!PLAN_PROFILE_IDS.includes(input.profile)) return { ok: false, error: "Choisis un profil." };
+  if (!PLAN_PROFILE_IDS.includes(input.profile)) return { ok: false, error: t("live.plan.err.profile") };
   if (input.mode === "ab") {
-    if (input.points.length < 2) return { ok: false, error: "Il faut un départ et une arrivée." };
-    if (input.points.length > MAX_PLAN_POINTS) return { ok: false, error: `${MAX_PLAN_POINTS} points au plus, départ et arrivée compris.` };
-    if (!valid(input.points[0] ?? null)) return { ok: false, error: "Choisis le point de départ." };
-    if (!valid(input.points[input.points.length - 1] ?? null)) return { ok: false, error: "Choisis le point d’arrivée." };
-    if (!input.points.every(valid)) return { ok: false, error: "Une étape n’a pas de position : choisis-la ou retire-la." };
+    if (input.points.length < 2) return { ok: false, error: t("live.plan.err.twoPoints") };
+    if (input.points.length > MAX_PLAN_POINTS) return { ok: false, error: t("live.plan.err.tooMany", { n: MAX_PLAN_POINTS }) };
+    if (!valid(input.points[0] ?? null)) return { ok: false, error: t("live.plan.err.start") };
+    if (!valid(input.points[input.points.length - 1] ?? null)) return { ok: false, error: t("live.plan.err.end") };
+    if (!input.points.every(valid)) return { ok: false, error: t("live.plan.err.via") };
     const points = (input.points as PlanPoint[]).map(at);
     for (let i = 1; i < points.length; i++) {
-      if (GpsEngine.haversine({ lat: points[i - 1]![0], lon: points[i - 1]![1] }, { lat: points[i]![0], lon: points[i]![1] }) < 10) return { ok: false, error: "Deux points qui se suivent sont au même endroit." };
+      if (GpsEngine.haversine({ lat: points[i - 1]![0], lon: points[i - 1]![1] }, { lat: points[i]![0], lon: points[i]![1] }) < 10) return { ok: false, error: t("live.plan.err.same") };
     }
     return { ok: true, body: { profile: input.profile, points } };
   }
-  if (!valid(input.start)) return { ok: false, error: "Choisis le point de départ de la boucle." };
+  if (!valid(input.start)) return { ok: false, error: t("live.plan.err.loopStart") };
   const km = typeof input.distanceKm === "number" ? input.distanceKm : Number(String(input.distanceKm).trim().replace(",", "."));
-  if (!Number.isFinite(km) || km <= 0) return { ok: false, error: "Indique la distance souhaitée en kilomètres." };
-  if (km < 1 || km > 300) return { ok: false, error: "La distance d’une boucle va de 1 à 300 km." };
+  if (!Number.isFinite(km) || km <= 0) return { ok: false, error: t("live.plan.err.loopKm") };
+  if (km < 1 || km > 300) return { ok: false, error: t("live.plan.err.loopRange") };
   const prefer: NonNullable<PlanBody["prefer"]> = {};
   if (input.prefs?.flat) prefer.flat = true;
   if (input.prefs?.quiet) {
@@ -104,7 +112,7 @@ export function readPlan(body: Record<string, unknown>, fallbackProfile: PlanPro
   return {
     route,
     plan: {
-      provider: str(body.provider, 60) ?? "fournisseur d’itinéraires", attribution: str(body.attribution, 200) ?? "", profile, profileNote: str(body.profileNote, 300),
+      provider: str(body.provider, 60) ?? t("live.plan.providerDefault"), attribution: str(body.attribution, 200) ?? "", profile, profileNote: str(body.profileNote, 300),
       distanceM: num(body.distanceM) ?? route.distanceM, durationS: num(body.durationS), ascentM: num(body.ascentM), descentM: num(body.descentM),
       surface: shares(body.surface), waytype: shares(body.waytype),
       warnings: (Array.isArray(body.warnings) ? body.warnings : []).flatMap((w) => (str(w, 300) ? [str(w, 300)!] : [])).slice(0, 8),
@@ -155,42 +163,33 @@ export async function probePlanner(owner: string, deps: PlanDeps = {}): Promise<
 }
 
 /** What the screen says for each failure. */
-export const PLAN_STATES: Record<PlanFailure, { title: string; text: string; retry: boolean }> = {
-  ROUTING_NOT_CONFIGURED: { title: "La planification n’est pas encore disponible", text: "Aucun service d’itinéraire n’est configuré sur le serveur TITAN.", retry: false },
-  OFFLINE: { title: "Pas de connexion", text: "Le calcul d’itinéraire demande une connexion. Tes parcours enregistrés restent utilisables.", retry: true },
-  AUTH_REQUIRED: { title: "Session expirée", text: "Reconnecte-toi pour calculer un itinéraire.", retry: false },
-  BAD_REQUEST: { title: "Demande refusée", text: "Le serveur n’a pas accepté ces points ou ce profil. Vérifie les positions, puis réessaie.", retry: false },
-  RATE_LIMITED: { title: "Trop de calculs", text: "Beaucoup de calculs en peu de temps. Patiente une minute, puis réessaie.", retry: true },
-  NO_ROUTE: { title: "Aucun itinéraire trouvé", text: "Le service n’a pas trouvé de chemin entre ces points avec ce profil. Rapproche les points d’une route ou d’un chemin, change de profil ou, pour une boucle, change la distance.", retry: false },
-  QUOTA_EXCEEDED: { title: "Quota atteint", text: "Le nombre de calculs possibles pour aujourd’hui est atteint. Réessaie demain ; l’import d’un GPX et tes parcours enregistrés restent disponibles.", retry: false },
-  UPSTREAM_UNAVAILABLE: { title: "Service d’itinéraire indisponible", text: "Le service d’itinéraire ne répond pas pour le moment. Réessaie dans quelques minutes.", retry: true },
-  UNKNOWN: { title: "Calcul impossible", text: "Le calcul n’a pas abouti, ou sa réponse n’était pas lisible. Réessaie dans un instant.", retry: true },
+const RETRY: Record<PlanFailure, boolean> = {
+  ROUTING_NOT_CONFIGURED: false, OFFLINE: true, AUTH_REQUIRED: false, BAD_REQUEST: false, RATE_LIMITED: true, NO_ROUTE: false,
+  QUOTA_EXCEEDED: false, UPSTREAM_UNAVAILABLE: true, UNKNOWN: true,
 };
+export const PLAN_STATES: Record<PlanFailure, { title: string; text: string; retry: boolean }> = lazy(Object.keys(RETRY) as PlanFailure[], (k) => ({
+  title: t(`live.plan.state.${k}.title`), text: t(`live.plan.state.${k}.text`), retry: RETRY[k],
+}));
 /** The full explanation shown while no routing provider exists: what is needed, and what works without it. */
 export const PLAN_NOT_CONFIGURED = {
-  needs: [
-    "Calculer un itinéraire demande un service de routage : un compte chez un fournisseur d’itinéraires, configuré sur le serveur TITAN.",
-    "Ce n’est pas un réglage de ton téléphone : le service sera branché côté TITAN, sans rien à installer de ton côté.",
-  ],
-  meanwhile: [
-    "Importer un GPX créé dans n’importe quel planificateur, puis le suivre.",
-    "Suivre un parcours déjà enregistré dans Mes parcours.",
-    "Pendant une sortie GPS, revenir par le même chemin.",
-  ],
-} as const;
+  get needs() { return [t("live.plan.needs1"), t("live.plan.needs2")] as const; },
+  get meanwhile() { return [t("live.plan.meanwhile1"), t("live.plan.meanwhile2"), t("live.plan.meanwhile3")] as const; },
+};
 
-const km = (m: number) => `${(m / 1000).toFixed(m < 100000 ? 1 : 0).replace(".", ",")} km`;
+const fixed = (v: number, digits: number) => (getLocale() === "fr" ? v.toFixed(digits).replace(".", ",") : new Intl.NumberFormat(getLocaleTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v));
+const km = (m: number) => `${fixed(m / 1000, m < 100000 ? 1 : 0)} km`;
 /** For a loop: what was asked against what was obtained. A preference is stated as such — it is not a guarantee. */
 export function loopReading(plan: Pick<PlanResult, "distanceM" | "ascentM" | "requested">, body: PlanBody): { distance: string; relief: string | null } | null {
   if (!body.loop) return null;
   const echoed = plan.requested?.loop as { distanceM?: unknown } | undefined;
   const asked = num(echoed?.distanceM) ?? body.loop.distanceM;
   const gap = asked > 0 ? Math.round(((plan.distanceM - asked) / asked) * 100) : 0;
-  const distance = `Distance demandée : ${km(asked)} · obtenue : ${km(plan.distanceM)}${gap ? ` (${gap > 0 ? "+" : "−"}${Math.abs(gap)} %)` : ""}`;
+  const asked_ = km(asked), got = km(plan.distanceM);
+  const distance = gap ? t("live.plan.loopDistanceGap", { asked: asked_, got, gap: `${gap > 0 ? "+" : "−"}${Math.abs(gap)}` }) : t("live.plan.loopDistance", { asked: asked_, got });
   // No climb ceiling can be asked (the server takes « plutôt plat » as a preference only): what was wished is said next to what came back.
   let relief: string | null = null;
-  if (body.prefer?.flat) relief = plan.ascentM === null ? "Tu as demandé plutôt plat : le dénivelé obtenu n’est pas fourni (préférence, pas garantie)" : `Tu as demandé plutôt plat · D+ obtenu : ${Math.round(plan.ascentM)} m (préférence, pas garantie)`;
+  if (body.prefer?.flat) relief = plan.ascentM === null ? t("live.plan.flatUnknown") : t("live.plan.flatGot", { m: Math.round(plan.ascentM) });
   return { distance, relief };
 }
 /** « 1 h 12 », « 48 min ». */
-export const planDuration = (s: number) => { const m = Math.max(1, Math.round(s / 60)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
+export const planDuration = (s: number) => { const m = Math.max(1, Math.round(s / 60)); return m >= 60 ? t("live.plan.durationHM", { h: Math.floor(m / 60), m: String(m % 60).padStart(2, "0") }) : t("live.plan.durationM", { m }); };

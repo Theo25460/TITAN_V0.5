@@ -21,18 +21,20 @@ import { useOwner } from "../../data/auth";
 import { keys, useAdventure, useAtelier } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
+import { t, useLocale } from "../../i18n";
 import { colors, radius, space } from "../../theme/tokens";
 
 type Slot = "frame" | "map" | "card";
-const SLOT_LABEL: Record<Slot, string> = { frame: "Cadres", map: "Ambiances", card: "Cartes" };
+const SLOTS: Slot[] = ["frame", "map", "card"];
+const slotLabel = (slot: Slot) => (slot === "frame" ? t("adventure.atelier.frames") : slot === "map" ? t("adventure.atelier.maps") : t("adventure.atelier.cards"));
 
 function statusOf(item: api.AtelierItem, equipped: boolean) {
-  if (equipped) return "Équipé";
-  if (item.owned) return "Dans ta collection";
-  if (item.unlock === "credits") return `${Format.number(item.price)} crédits`;
-  if (item.unlock === "rank") return `Récompense du niveau ${item.min_level}`;
-  if (item.unlock === "plus") return "TITAN+ · bientôt";
-  return "À débloquer";
+  if (equipped) return t("adventure.atelier.equipped");
+  if (item.owned) return t("adventure.atelier.owned");
+  if (item.unlock === "credits") return t("adventure.atelier.price", { price: Format.number(item.price) });
+  if (item.unlock === "rank") return t("adventure.atelier.rankReward", { level: item.min_level });
+  if (item.unlock === "plus") return t("adventure.atelier.plusSoon");
+  return t("adventure.atelier.locked");
 }
 
 function Piece({ item, avatar, level, large = false }: { item: api.AtelierItem; avatar?: string | null; level: number; large?: boolean }) {
@@ -46,7 +48,7 @@ function Piece({ item, avatar, level, large = false }: { item: api.AtelierItem; 
           <View style={[StyleSheet.absoluteFill, { backgroundColor: overlay?.color, opacity: overlay?.opacity ?? 0 }]} />
         </View> : <View style={[styles.cardPrev, large && { width: "85%", height: 128, padding: 16 }, { backgroundColor: card?.bg, borderColor: card?.line }]}>
           <T variant="caption" color={card?.ac}>TITAN</T>
-          <T variant={large ? "h2" : "bodyStrong"} color={card?.tx}>Niv. {level}</T>
+          <T variant={large ? "h2" : "bodyStrong"} color={card?.tx}>{t("adventure.atelier.level", { level })}</T>
         </View>}
     </View>
   );
@@ -54,6 +56,7 @@ function Piece({ item, avatar, level, large = false }: { item: api.AtelierItem; 
 
 /** Cosmetics only, bought with credits earned by training; possession and appearance are decided by the server. */
 export function AtelierScreen() {
+  useLocale();
   const owner = useOwner();
   const qc = useQueryClient();
   const q = useAtelier();
@@ -74,19 +77,19 @@ export function AtelierScreen() {
     try {
       await api.setAppearance(owner, item.slot, item.id);
       await refresh();
-      toast({ kind: "ok", title: `${item.name} équipé` });
+      toast({ kind: "ok", title: t("adventure.atelier.equippedToast", { name: item.name }) });
     } catch (e) {
-      toast({ kind: "err", title: "Impossible d’équiper", message: errorMessage(e) });
+      toast({ kind: "err", title: t("adventure.atelier.equipFailed"), message: errorMessage(e) });
     } finally {
       setBusy(null);
     }
   }
 
   function buy(item: api.AtelierItem) {
-    Alert.alert(`Obtenir « ${item.name} » ?`, `${Format.number(item.price)} crédits pour ajouter cette pièce à ta collection et l’équiper. Purement visuel : aucun avantage sportif ni de classement.`, [
-      { text: "Annuler", style: "cancel" },
+    Alert.alert(t("adventure.atelier.buyTitle", { name: item.name }), t("adventure.atelier.buyMessage", { price: Format.number(item.price) }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: `Échanger ${item.price} crédits`,
+        text: t("adventure.atelier.buyConfirm", { price: item.price }),
         onPress: async () => {
           setBusy(item.id);
           try {
@@ -96,10 +99,10 @@ export function AtelierScreen() {
             const worn = await api.setAppearance(owner, item.slot, item.id).then(() => true, () => false);
             await refresh();
             toast(worn
-              ? { kind: "ok", title: `${item.name} ajouté et équipé` }
-              : { kind: "ok", title: `${item.name} ajouté à ta collection`, message: "Il n’a pas pu être équipé : touche « Équiper » sur sa carte." });
+              ? { kind: "ok", title: t("adventure.atelier.addedEquipped", { name: item.name }) }
+              : { kind: "ok", title: t("adventure.atelier.added", { name: item.name }), message: t("adventure.atelier.notWorn") });
           } catch (e) {
-            toast({ kind: "err", title: "Échange impossible", message: errorMessage(e) });
+            toast({ kind: "err", title: t("adventure.atelier.buyFailed"), message: errorMessage(e) });
             await refresh();
           } finally {
             setBusy(null);
@@ -121,29 +124,29 @@ export function AtelierScreen() {
     <Screen refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
       <Card tone="amber" style={{ gap: 6 }}>
         <T variant="eyebrow" tone="amber">
-          Mes crédits
+          {t("adventure.atelier.credits")}
         </T>
         <T variant="numLarge" tone="amber">
           {Format.number(a.credits)}
         </T>
-        <T variant="small">Gagnés uniquement par tes séances validées : 10 % de l’XP. Ils ne s’achètent pas.</T>
+        <T variant="small">{t("adventure.atelier.creditsNote")}</T>
         <View style={{ gap: 4 }}>
           <T variant="caption" tone="faint">
-            Cette semaine : {Format.number(a.week_credits)} / {Format.number(a.week_credit_cap)} crédits
+            {t("adventure.atelier.week", { credits: Format.number(a.week_credits), cap: Format.number(a.week_credit_cap) })}
           </T>
-          <ProgressBar value={a.week_credits / Math.max(1, a.week_credit_cap)} color={colors.am} height={5} accessibilityLabel="Crédits gagnés cette semaine" />
+          <ProgressBar value={a.week_credits / Math.max(1, a.week_credit_cap)} color={colors.am} height={5} accessibilityLabel={t("adventure.atelier.weekA11y")} />
         </View>
       </Card>
-      <Segmented value={slot} onChange={setSlot} options={(Object.keys(SLOT_LABEL) as Slot[]).map((s) => ({ value: s, label: SLOT_LABEL[s] }))} accessibilityLabel="Catégorie" />
-      {!online ? <T variant="caption" tone="warn">Hors ligne : les échanges et changements d’apparence demandent une connexion.</T> : null}
-      <Section title={SLOT_LABEL[slot]}>
+      <Segmented value={slot} onChange={setSlot} options={SLOTS.map((s) => ({ value: s, label: slotLabel(s) }))} accessibilityLabel={t("adventure.atelier.category")} />
+      {!online ? <T variant="caption" tone="warn">{t("adventure.atelier.offline")}</T> : null}
+      <Section title={slotLabel(slot)}>
         <View style={styles.grid}>
           {items.map((item) => {
             const isOn = equipped === item.cosmetic;
             const status = statusOf(item, isOn);
             return (
               <Card key={item.id} style={styles.item} onPress={() => setSelected(item.id)}
-                testID={`atelier-preview-${item.id}`} accessibilityLabel={`${item.name}. ${status}. Voir l’aperçu`}>
+                testID={`atelier-preview-${item.id}`} accessibilityLabel={t("adventure.atelier.itemA11y", { name: item.name, status })}>
                 <Piece item={item} avatar={adventure?.avatar} level={level} />
                 <T variant="bodyStrong">{item.name}</T>
                 <T variant="caption" tone={isOn ? "accent" : "muted"}>{status}</T>
@@ -153,22 +156,22 @@ export function AtelierScreen() {
         </View>
       </Section>
       <T variant="caption" tone="faint">
-        Catalogue permanent, sans rotation ni compte à rebours. Les cadres de rang se gagnent en progressant.
+        {t("adventure.atelier.catalogueNote")}
       </T>
       {piece ? (
         <Sheet visible onClose={() => setSelected(null)} title={piece.name}>
           <Piece item={piece} avatar={adventure?.avatar} level={level} large />
           <T variant="bodyStrong">{statusOf(piece, equipped === piece.cosmetic)}</T>
           {piece.description ? <T variant="small">{piece.description}</T> : null}
-          {!online ? <T tone="warn">Connecte-toi pour modifier ta collection.</T> : null}
+          {!online ? <T tone="warn">{t("adventure.atelier.connect")}</T> : null}
           {equipped !== piece.cosmetic && (piece.owned ? (
-            <Button label="Équiper" disabled={!online || !!busy} loading={busy === piece.id} onPress={() => void equip(piece)} />
+            <Button label={t("adventure.atelier.equip")} disabled={!online || !!busy} loading={busy === piece.id} onPress={() => void equip(piece)} />
           ) : piece.unlock === "credits" ? (
             <>
               <T variant="small">{a.credits < piece.price
-                ? `Encore ${Format.number(piece.price - a.credits)} crédits à gagner en séance.`
-                : `Solde après échange · ${Format.number(a.credits - piece.price)} crédits`}</T>
-              <Button kind="amber" label={`Obtenir pour ${Format.number(piece.price)} crédits`} disabled={!online || !!busy || a.credits < piece.price}
+                ? t("adventure.atelier.missing", { credits: Format.number(piece.price - a.credits) })
+                : t("adventure.atelier.balanceAfter", { credits: Format.number(a.credits - piece.price) })}</T>
+              <Button kind="amber" label={t("adventure.atelier.buy", { price: Format.number(piece.price) })} disabled={!online || !!busy || a.credits < piece.price}
                 onPress={() => { setSelected(null); buy(piece); }} />
             </>
           ) : null)}

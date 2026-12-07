@@ -3,6 +3,7 @@
    The base map choice is the one of « Mes parcours » (same key): turning it on tells the tile provider which area is looked at. */
 import { GpsEngine, GpsSession, type GpsFamily, type GpsFieldKey } from "../core";
 import { ownerKey, readJSON, writeJSON } from "./storage";
+import { t } from "../i18n";
 
 export type GpsView = "map" | "dash" | "mixed";
 export type GpsPrefs = {
@@ -16,10 +17,11 @@ export type GpsPrefs = {
   fields: Partial<Record<GpsFamily, GpsFieldKey[]>>;
 };
 export const DEFAULT_GPS_PREFS: GpsPrefs = { view: "dash", autoPause: true, offRouteAlert: true, stepAlerts: true, fields: {} };
-export const GPS_VIEWS: { value: GpsView; label: string }[] = [
-  { value: "map", label: "Carte" },
-  { value: "dash", label: "Compteur" },
-  { value: "mixed", label: "Mixte" },
+/** The three views, named in the current language (read at render). */
+export const gpsViews = (): { value: GpsView; label: string }[] => [
+  { value: "map", label: t("live.views.map") },
+  { value: "dash", label: t("live.views.dash") },
+  { value: "mixed", label: t("live.views.mixed") },
 ];
 
 const KEY = (owner: string) => ownerKey("gps-prefs", owner);
@@ -37,7 +39,7 @@ export function cleanGpsPrefs(raw: unknown): GpsPrefs {
     }
   }
   return {
-    view: GPS_VIEWS.some((v) => v.value === p.view) ? (p.view as GpsView) : DEFAULT_GPS_PREFS.view,
+    view: (["map", "dash", "mixed"] as string[]).includes(String(p.view)) ? (p.view as GpsView) : DEFAULT_GPS_PREFS.view,
     autoPause: p.autoPause !== false,
     offRouteAlert: p.offRouteAlert !== false,
     stepAlerts: p.stepAlerts !== false,

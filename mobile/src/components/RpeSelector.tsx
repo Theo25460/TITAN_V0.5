@@ -1,5 +1,6 @@
 import { useWindowDimensions, StyleSheet, View } from "react-native";
-import { RPE_TEXT } from "../core/session";
+import { rpeText } from "../core/session";
+import { t } from "../i18n";
 import { colors, radius, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -25,7 +26,7 @@ export function RpeSelector({ value, onChange }: { value: number | null; onChang
   const rows = Array.from({ length: Math.ceil(OPTIONS.length / columns) }, (_, i) => OPTIONS.slice(i * columns, (i + 1) * columns));
 
   return (
-    <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Effort perçu de 1 à 10">
+    <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={t("session.rpe.a11y")}>
       {rows.map((row, i) => (
         <View key={i} style={styles.row}>
           {row.map((n) => (
@@ -34,7 +35,7 @@ export function RpeSelector({ value, onChange }: { value: number | null; onChang
               onPress={() => onChange(value === n ? null : n)}
               accessibilityRole="radio"
               accessibilityState={{ checked: value === n }}
-              accessibilityLabel={`${n}, ${RPE_TEXT[n]}`}
+              accessibilityLabel={`${n}, ${rpeText(n)}`}
               style={[styles.option, value === n && styles.selected, value !== null && n < value && { backgroundColor: colors.bg4 }]}
             >
               <T variant="bodyStrong" color={value === n ? colors.bg : colors.tx}>{n}</T>

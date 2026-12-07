@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { JourneyPreview } from "../../components/JourneyCard";
 import { useOwner } from "../../data/auth";
 import { useLiveFlag } from "../../data/live";
-import { worldAccess } from "../../lib/adventureAccess";
+import { localWorld, unitText, worldAccess } from "../../lib/adventureAccess";
 import { AdventureHelp } from "../../components/AdventureHelp";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -17,7 +17,8 @@ import { Shade } from "../../components/Shade";
 import { Section } from "../../components/Section";
 import { ErrorState, LoadingCards } from "../../components/States";
 import { T } from "../../components/Text";
-import { AdventureRules, Codex, Format, Progress } from "../../core";
+import { AdventureRules, Codex, Format, Progress, Sports } from "../../core";
+import { getLocale, t, useLocale } from "../../i18n";
 import { heroImage, worldImages } from "../../core/images";
 import { useAdventure, useLogs, usePrefs } from "../../data/hooks";
 import { useOnline } from "../../lib/network";
@@ -27,7 +28,24 @@ import { colors, radius, space, TOUCH } from "../../theme/tokens";
 /** Aventure: « where am I in my world ». The world being walked through is the header; then ONE chapter (what it asks, what it
     gives, one action), the four worlds, and what is optional (trails, quests, collection). The character lives in Profil and the
     figures in Progrès: neither is repeated here. Everything earned comes from the server snapshot. */
+type WeeklyQuest = ReturnType<typeof AdventureRules.weeklyQuestPaths>["main"] & { sport?: string };
+/** The weekly paths of the website (renaissance-engine.js) rebuilt from their ids, in the app language. */
+function localQuest(q: WeeklyQuest): WeeklyQuest {
+  if (q.id === "sport-rhythm" && q.sport) {
+    const sport = Sports.label(q.sport);
+    return { ...q, name: t("adventure.weekly.sportRhythm.name", { sport }), text: t("adventure.weekly.sportRhythm.text", { count: q.target ?? 1, sport }) };
+  }
+  const known: Record<string, [string, string]> = {
+    perspective: [t("adventure.weekly.perspective.name"), t("adventure.weekly.perspective.text")],
+    context: [t("adventure.weekly.context.name"), t("adventure.weekly.context.text")],
+    return: [t("adventure.weekly.return.name"), t("adventure.weekly.return.text")],
+    rest: [t("adventure.weekly.rest.name"), t("adventure.weekly.rest.text")],
+  };
+  return known[q.id] ? { ...q, name: known[q.id][0], text: known[q.id][1] } : q;
+}
+
 export function AdventureScreen() {
+  useLocale();
   const insets = useSafeAreaInsets();
   const owner = useOwner();
   const navigation = useNavigation();
@@ -50,12 +68,16 @@ export function AdventureScreen() {
   // The chapter to follow: the selected world when it is running, otherwise any running world. Never guessed past the snapshot.
   const running = (c: { chapter: number }) => c.chapter > 0 && c.chapter < 10;
   const c = s ? s.campaigns.find((x) => x.id === s.selected_world && running(x)) ?? s.campaigns.find(running) : undefined;
-  const w = c ? Codex.worlds.find((x) => x.id === c.id) ?? null : null;
+  const found = c ? Codex.worlds.find((x) => x.id === c.id) : undefined;
+  const w = found ? localWorld(found) : null;
   const cp = c && w ? Progress.campaignProgress(c) : null;
   const ch = c && w ? w.chapters[c.chapter - 1] : undefined;
   const ready = !!cp?.ready;
-  const first = s && !(c && w) ? Codex.worlds.find((x) => worldAccess(s, x.id).state === "open" && !((s.campaigns.find((k) => k.id === x.id)?.chapter ?? 0) >= 10)) : undefined;
+  const firstWorld = s && !(c && w) ? Codex.worlds.find((x) => worldAccess(s, x.id).state === "open" && !((s.campaigns.find((k) => k.id === x.id)?.chapter ?? 0) >= 10)) : undefined;
+  const first = firstWorld ? localWorld(firstWorld) : undefined;
   const done = !!s?.campaigns.some((x) => x.chapter >= 10);
+  const why = quests.main.id === "perspective" ? t("adventure.weekly.whyPaused") : quests.main.id === "sport-rhythm" ? t("adventure.weekly.whyFavorite") : quests.main.id === "return" ? t("adventure.weekly.whyDefault") : quests.why;
+  const lower = (text: string) => (getLocale() === "de" ? text : text.toLowerCase()); // German nouns keep their capital
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -65,15 +87,15 @@ export function AdventureScreen() {
         <View style={[styles.hero, { paddingTop: insets.top + space.s3 }]} testID="adventure-hero">
           <Image source={w ? worldImages[w.image] : heroImage} style={styles.heroArt} resizeMode="cover" accessibilityIgnoresInvertColors />
           <Shade from={0.2} start={0.3} to={1} />
-          <T variant="h3" accessibilityRole="header">Aventure</T>
+          <T variant="h3" accessibilityRole="header">{t("adventure.main.title")}</T>
           <View style={{ gap: space.s1 }}>
             {c && w ? (
               <>
-                <T variant="title" color={w.color}>{w.name} · chapitre {c.chapter}/9</T>
-                <T variant="display">{ch?.name ?? "Chapitre en cours"}</T>
+                <T variant="title" color={w.color}>{t("adventure.main.heroChapter", { world: w.name, chapter: c.chapter })}</T>
+                <T variant="display">{ch?.name ?? t("adventure.main.chapterFallback")}</T>
               </>
             ) : s ? (
-              <T variant="display">{done ? "Choisis ton prochain monde" : "Choisis ton premier monde"}</T>
+              <T variant="display">{done ? t("adventure.main.chooseNext") : t("adventure.main.chooseFirst")}</T>
             ) : null}
           </View>
         </View>
@@ -82,41 +104,41 @@ export function AdventureScreen() {
           <View style={styles.main}>
             {!(c && w && cp) ? (
               <>
-                <T tone="muted">Un monde, c’est une histoire en 9 chapitres. Tes séances, quel que soit le sport, allument ses balises une à une. Rien à acheter, aucune échéance.</T>
-                {first ? <Button label={`Découvrir ${first.name}`} icon="compass" onPress={() => navigation.navigate("World", { id: first.id })} testID="adventure-main-cta" /> : null}
+                <T tone="muted">{t("adventure.main.intro")}</T>
+                {first ? <Button label={t("adventure.main.discover", { world: first.name })} icon="compass" onPress={() => navigation.navigate("World", { id: first.id })} testID="adventure-main-cta" /> : null}
               </>
             ) : (
               <>
                 {ready ? (
                   <T variant="title" tone="accent" accessibilityLiveRegion="polite">
-                    {online ? "Tout est réuni : la balise de ce chapitre est prête à être allumée." : "Tout est réuni. Il faut une connexion pour allumer la balise."}
+                    {online ? t("adventure.main.readyOnline") : t("adventure.main.readyOffline")}
                   </T>
                 ) : (
-                  <T variant="small" tone="muted">Ce que ce chapitre demande, tous sports confondus :</T>
+                  <T variant="small" tone="muted">{t("adventure.main.asks")}</T>
                 )}
                 {cp.objectives.map((o) => (
                   <View key={o.id} style={{ gap: 6 }}>
                     <View style={styles.between}>
-                      <T variant="bodyStrong" style={{ flex: 1 }}>{o.label.charAt(0).toUpperCase() + o.label.slice(1)}</T>
+                      <T variant="bodyStrong" style={{ flex: 1 }}>{unitText(o.label).charAt(0).toUpperCase() + unitText(o.label).slice(1)}</T>
                       <T variant="numLarge" color={o.ratio >= 1 ? colors.mousse : colors.tx}>
                         {Format.number(Math.round(o.value))}
                         <T variant="num" tone="faint"> /{Format.number(o.target)}</T>
                       </T>
                     </View>
-                    <ProgressBar value={o.ratio} color={w.color} height={4} accessibilityLabel={`${o.label} : ${Math.round(o.value)} sur ${o.target}`} />
+                    <ProgressBar value={o.ratio} color={w.color} height={4} accessibilityLabel={t("adventure.main.objectiveA11y", { label: unitText(o.label), value: Math.round(o.value), goal: o.target })} />
                   </View>
                 ))}
                 <T variant="caption" tone="muted">
-                  {ch?.boss ? "À la clé : l’insigne du gardien et la fin de ce monde." : `À la clé : un insigne et le titre « ${ch?.title ?? "du chapitre"} ».`} L’XP et les crédits viennent de tes séances, pas de la balise.
+                  {ch?.boss ? t("adventure.main.rewardBoss") : t("adventure.main.rewardTitle", { title: ch?.title ?? t("adventure.main.rewardTitleFallback") })}
                 </T>
                 <Button
-                  label={ready ? "Allumer la balise" : "Enregistrer une séance"}
+                  label={ready ? t("adventure.main.light") : t("adventure.main.record")}
                   icon={ready ? "check" : "plus"}
                   onPress={() => (ready ? navigation.navigate("World", { id: w.id }) : navigation.navigate("Tabs", { screen: "Record" }))}
                   testID="adventure-main-cta"
                 />
-                <Tap onPress={() => navigation.navigate("World", { id: w.id })} accessibilityLabel={`Voir le chemin de ${w.name}`} style={styles.mainLink}>
-                  <T variant="small" tone="accent">Voir le chemin et l’histoire de ce monde</T>
+                <Tap onPress={() => navigation.navigate("World", { id: w.id })} accessibilityLabel={t("adventure.main.seePathA11y", { world: w.name })} style={styles.mainLink}>
+                  <T variant="small" tone="accent">{t("adventure.main.seePath")}</T>
                   <Icon name="chevron" size={16} color={colors.mousse} />
                 </Tap>
               </>
@@ -129,36 +151,39 @@ export function AdventureScreen() {
         {q.isLoading && !s ? (
           <LoadingCards />
         ) : !s ? (
-          <ErrorState error={q.error} onRetry={() => q.refetch()} title="Aventure indisponible" />
+          <ErrorState error={q.error} onRetry={() => q.refetch()} title={t("adventure.main.unavailable")} />
         ) : (
           <>
             {liveEnabled ? (
-              <Card tone="ruled" onPress={() => navigation.navigate("Camp")} accessibilityLabel="Le Camp de base : bâtiments, Marches et Cordée" testID="camp-entry">
+              <Card tone="ruled" onPress={() => navigation.navigate("Camp")} accessibilityLabel={t("adventure.main.campA11y")} testID="camp-entry">
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.s3 }}>
                   <Icon name="home" size={22} color={colors.mousse} />
                   <View style={{ flex: 1 }}>
-                    <T variant="title">Le Camp de base</T>
-                    <T variant="small">Bâtiments, Marches et chroniques nourris par tes séances live</T>
+                    <T variant="title">{t("adventure.main.campTitle")}</T>
+                    <T variant="small">{t("adventure.main.campText")}</T>
                   </View>
                   <Icon name="chevron" color={colors.tx3} />
                 </View>
               </Card>
             ) : null}
 
-            <Section title="Les quatre mondes">
+            <Section title={t("adventure.main.worldsTitle")}>
               {/* The painted worlds are TITAN's imagery: a 2 × 2 grid keeps them in view. Fixed order, so each world keeps its place;
                   the one in progress is underlined in its own colour. */}
               <View style={styles.worlds}>
-                {Codex.worlds.map((world) => {
+                {Codex.worlds.map(localWorld).map((world) => {
                   const camp = s.campaigns.find((x) => x.id === world.id);
                   const unconfirmed = worldAccess(s, world.id).state !== "open";
                   const progress = camp ? Progress.campaignProgress(camp) : null;
                   const chapter = camp?.chapter ?? 0;
                   const current = chapter > 0 && chapter < 10 && world.id === s.selected_world;
-                  const status = chapter >= 10 ? "Monde terminé" : chapter ? `Chapitre ${chapter}/9${progress?.ready ? " · balise prête" : ""}` : unconfirmed ? "Disponibilité à confirmer" : "Pas encore commencé";
+                  const status = chapter >= 10 ? t("adventure.main.worldDone") : chapter ? (progress?.ready ? t("adventure.main.tileChapterReady", { chapter }) : t("adventure.main.tileChapter", { chapter })) : unconfirmed ? t("adventure.main.unconfirmed") : t("adventure.main.notStarted");
+                  const spoken = chapter >= 10 ? t("adventure.main.worldDone") : chapter
+                    ? t(progress?.ready ? (current ? "adventure.main.a11yChapterReadyCurrent" : "adventure.main.a11yChapterReady") : current ? "adventure.main.a11yChapterCurrent" : "adventure.main.a11yChapter", { chapter })
+                    : unconfirmed ? t("adventure.main.unconfirmed") : t("adventure.main.notStarted");
                   return (
                     <Tap key={world.id} testID={`world-${world.id}`} onPress={() => navigation.navigate("World", { id: world.id })}
-                      accessibilityLabel={`${world.name}, ${world.subtitle.toLowerCase()}. ${chapter >= 10 ? "Monde terminé" : chapter ? `Chapitre ${chapter} sur 9${progress?.ready ? ", balise prête à allumer" : ""}${current ? ", monde en cours" : ""}` : unconfirmed ? "Disponibilité à confirmer" : "Pas encore commencé"}.`}
+                      accessibilityLabel={`${world.name}, ${lower(world.subtitle)}. ${spoken}.`}
                       style={[styles.worldTile, wide && styles.worldTileWide]}>
                       <Image source={worldImages[world.image]} style={[styles.worldImg, unconfirmed && { opacity: 0.35 }]} resizeMode="cover" accessibilityIgnoresInvertColors />
                       {unconfirmed ? <View style={styles.worldLock}><Icon name="lock" size={16} color={colors.tx2} /></View> : null}
@@ -170,7 +195,7 @@ export function AdventureScreen() {
                         <T variant="caption" tone={unconfirmed ? "muted" : "default"} color={progress?.ready ? colors.mousse : undefined}>
                           {status}
                         </T>
-                        {chapter > 0 && chapter < 10 ? <ProgressBar value={(chapter - 1 + (progress?.percent ?? 0) / 100) / 9} color={world.color} height={3} track="rgba(238,243,247,0.2)" accessibilityLabel={`Progression dans ${world.name}`} /> : null}
+                        {chapter > 0 && chapter < 10 ? <ProgressBar value={(chapter - 1 + (progress?.percent ?? 0) / 100) / 9} color={world.color} height={3} track="rgba(238,243,247,0.2)" accessibilityLabel={t("adventure.main.progressA11y", { world: world.name })} /> : null}
                       </View>
                       {current ? <View style={[styles.worldCurrent, { backgroundColor: world.color }]} /> : null}
                     </Tap>
@@ -182,17 +207,17 @@ export function AdventureScreen() {
             <AdventureHelp />
             <JourneyPreview owner={owner} />
 
-            <Section title="Quêtes de la semaine">
-              <T variant="small">{quests.why}</T>
+            <Section title={t("adventure.main.questsTitle")}>
+              <T variant="small">{why}</T>
               <View>
-                {[quests.main, ...quests.alternatives].map((qq, i) => {
+                {[quests.main, ...quests.alternatives].map((raw, i) => {
+                  const qq = localQuest(raw);
                   const count = Math.min(qq.value ?? 0, qq.target ?? 0);
                   const progress = qq.target ? count / qq.target : null;
                   const finished = progress === 1;
-                  const status = progress == null ? "" : ` · ${count}/${qq.target}`;
-                  const kind = i === 0 ? "Piste proposée" : "Alternative facultative";
+                  const kind = i === 0 ? t("adventure.main.questMain") : t("adventure.main.questAlt");
                   return (
-                    <Tap key={qq.id} onPress={() => navigateHref(navigation, qq.href)} accessibilityLabel={`${kind} · ${qq.name}${status}`} style={styles.quest}>
+                    <Tap key={qq.id} onPress={() => navigateHref(navigation, qq.href)} accessibilityLabel={`${kind} · ${qq.name}${progress == null ? "" : ` · ${count}/${qq.target}`}`} style={styles.quest}>
                       <Icon name={finished ? "check" : "flag"} size={20} color={finished ? colors.mousse : i === 0 ? colors.tx : colors.tx3} />
                       <View style={{ flex: 1, gap: 2 }}>
                         <T variant="caption" tone={i === 0 ? "accent" : "faint"}>{kind}</T>
@@ -205,22 +230,22 @@ export function AdventureScreen() {
                 })}
               </View>
               <T variant="caption" tone="faint">
-                Ces pistes restent libres et n’ajoutent ni XP ni crédits.
+                {t("adventure.main.questsNote")}
               </T>
             </Section>
 
-            <Section title="Collection">
+            <Section title={t("adventure.main.collectionTitle")}>
               <View style={{ gap: space.s4 }}>
                 <View style={styles.between}>
                   <T variant="bodyStrong">
-                    {s.rewards.length} insigne{s.rewards.length > 1 ? "s" : ""} sur {Codex.worlds.length * 9}
+                    {t("adventure.main.badges", { count: s.rewards.length, total: Codex.worlds.length * 9 })}
                   </T>
                   <Icon name="medal" size={20} color={colors.am} />
                 </View>
-                {Codex.worlds.map((world) => {
+                {Codex.worlds.map(localWorld).map((world) => {
                   const got = new Set(s.rewards.filter((r) => r.world === world.id).map((r) => r.chapter));
                   return (
-                    <View key={world.id} style={{ gap: 6 }} accessible accessibilityLabel={`${world.name} : ${got.size} insigne${got.size > 1 ? "s" : ""} sur 9`}>
+                    <View key={world.id} style={{ gap: 6 }} accessible accessibilityLabel={t("adventure.main.worldBadgesA11y", { world: world.name, count: got.size })}>
                       <T variant="caption" tone={got.size ? "default" : "faint"}>
                         {world.name}
                       </T>
@@ -234,7 +259,7 @@ export function AdventureScreen() {
                     </View>
                   );
                 })}
-                {!s.rewards.length ? <T variant="small">Chaque chapitre validé t’offre un insigne et un titre. Le premier ne demande qu’un jour actif.</T> : null}
+                {!s.rewards.length ? <T variant="small">{t("adventure.main.collectionEmpty")}</T> : null}
               </View>
             </Section>
           </>

@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
@@ -16,6 +16,7 @@ import { useToast } from "../../components/Toast";
 import { Format, GpsNav, Sports, type NavEncoded, type NavRoute } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { getLocale, t } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { listPlaces, LOCATE_FAILURES, locateOnce, parseCoordinates, PLACE_KINDS, type Place } from "../../lib/places";
 import { addToLibrary, listOfflineRoutes, loadRouteForFollow, routeToTrack, saveRouteOffline } from "../../lib/routeLibrary";
@@ -28,14 +29,17 @@ import type { RootParams } from "../../navigation/types";
 import { colors, radius, space } from "../../theme/tokens";
 import { libraryKey, loadLibrary, RouteMap, savedToast, sendLibrary } from "./RoutesScreen";
 
-/* Before Android asks: what is read, once, and where it goes (the same pattern as the other permissions, lib/permissionCopy.ts). */
-const LOCATE_COPY = {
-  title: "Utiliser ta position",
-  message: "TITAN lit ta position une seule fois, maintenant, pour placer ce point. Aucun suivi n’est lancé. Comme tout point de l’itinéraire, il sera envoyé au serveur TITAN au moment du calcul.\n\nAndroid va te demander l’autorisation de localisation.",
-  confirmLabel: "Continuer",
-};
+/* Before the system asks: what is read, once, and where it goes (the same pattern as the other permissions, lib/permissionCopy.ts).
+   The last sentence names the system that asks (Android, or iOS). */
+const locateCopy = () => ({
+  title: t("live.planner.locateTitle"),
+  message: t(Platform.OS === "ios" ? "live.planner.locateMessageIos" : "live.planner.locateMessage"),
+  confirmLabel: t("live.rec.noticeConfirm"),
+});
 const km = (m: number) => Format.distance(m / 1000);
 const coords = (p: { lat: number; lon: number }) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+/** A sport's name inside a sentence: French and English lower it; German nouns keep their capital. */
+const lowerSport = (name: string) => (getLocale() === "de" ? name : name.toLowerCase());
 type Status = { kind: "form" } | { kind: "loading" } | { kind: "failed"; code: PlanFailure } | { kind: "done"; plan: PlanResult; route: NavRoute; body: PlanBody };
 type RouteChoice = { id: string; title: string; distanceM: number };
 
@@ -43,13 +47,13 @@ type RouteChoice = { id: string; title: string; distanceM: number };
 function ShareBars({ title, rows, missing }: { title: string; rows: PlanShare[] | null; missing: string }) {
   if (!rows) return <T variant="small" tone="muted">{missing}</T>;
   return (
-    <View style={{ gap: 6 }} accessibilityLabel={`${title} : ${rows.map((r) => `${r.label} ${Math.round(r.share * 100)} %`).join(", ")}`}>
+    <View style={{ gap: 6 }} accessibilityLabel={t("live.gps.cellA11y", { label: title, value: rows.map((r) => t("live.planner.share", { label: r.label, pct: Math.round(r.share * 100) })).join(", ") })}>
       <T variant="caption" tone="muted">{title}</T>
       {rows.map((r) => (
         <View key={r.key} style={{ gap: 2 }}>
           <View style={{ flexDirection: "row" }}>
             <T variant="small" style={{ flex: 1 }}>{r.label}</T>
-            <T variant="small" tone="muted">{r.share < 0.01 ? "< 1 %" : `${Math.round(r.share * 100)} %`}</T>
+            <T variant="small" tone="muted">{r.share < 0.01 ? t("live.planner.shareTiny") : t("live.planner.sharePct", { pct: Math.round(r.share * 100) })}</T>
           </View>
           <View style={{ height: 6, borderRadius: radius.r1, backgroundColor: colors.bg4, overflow: "hidden" }}>
             <View style={{ height: 6, width: `${Math.max(1, Math.round(r.share * 100))}%`, backgroundColor: r.key === "unknown" ? colors.tx3 : colors.cy }} />
@@ -106,7 +110,7 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
     // The library when it answers; otherwise the routes copied on this phone.
     qc.fetchQuery({ queryKey: libraryKey(owner), queryFn: () => loadLibrary(owner), staleTime: 60_000 })
       .then((lib) => lib.routes.map((r) => ({ id: r.id, title: r.title, distanceM: r.distanceM })))
-      .catch(async () => (await listOfflineRoutes(owner)).map((c) => ({ id: c.id, title: c.name || (c.sport ? Sports.label(c.sport) : "Parcours"), distanceM: c.distanceM })))
+      .catch(async () => (await listOfflineRoutes(owner)).map((c) => ({ id: c.id, title: c.name || (c.sport ? Sports.label(c.sport) : t("live.gps.follow.route")), distanceM: c.distanceM })))
       .then((list) => { if (mounted.current) setRoutes(list.slice(0, 40)); })
       .catch(() => {});
   };
@@ -118,15 +122,16 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
   };
   const pickHere = async () => {
     setLocating(true);
-    const got = await locateOnce(() => ask(LOCATE_COPY.title, LOCATE_COPY.message, { confirmLabel: LOCATE_COPY.confirmLabel }));
+    const copy = locateCopy();
+    const got = await locateOnce(() => ask(copy.title, copy.message, { confirmLabel: copy.confirmLabel }));
     if (!mounted.current) return;
     setLocating(false);
     if (!got.ok) return setPickError(LOCATE_FAILURES[got.reason]);
-    place({ lat: got.lat, lon: got.lon, label: "Ma position" });
+    place({ lat: got.lat, lon: got.lon, label: t("live.planner.myPosition") });
   };
   const pickTyped = () => {
     const at = parseCoordinates(typed);
-    if (!at) return setPickError("Coordonnées non reconnues. Exemple : 48.5839, 7.7455 (latitude, puis longitude).");
+    if (!at) return setPickError(t("live.planner.coordsBad"));
     place({ ...at, label: coords(at) });
   };
   const pickRouteEnd = async (choice: RouteChoice, end: "start" | "end") => {
@@ -140,9 +145,9 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
       const flatPoints = r?.segs.flat() ?? [];
       const p = end === "start" ? flatPoints[0] : flatPoints[flatPoints.length - 1];
       if (!p) throw new Error("EMPTY");
-      place({ lat: p.lat, lon: p.lon, label: `${end === "start" ? "Départ" : "Arrivée"} de « ${choice.title} »` });
+      place({ lat: p.lat, lon: p.lon, label: t(end === "start" ? "live.planner.startOf" : "live.planner.endOf", { name: choice.title }) });
     } catch {
-      setPickError("Ce parcours n’a pas pu être lu (pas de connexion, et pas de copie sur ce téléphone). Choisis un autre point.");
+      setPickError(t("live.planner.routeUnreadable"));
     }
   };
 
@@ -160,7 +165,7 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
       if (answer.code === "ROUTING_NOT_CONFIGURED") setService("unavailable");
       return setStatus({ kind: "failed", code: answer.code });
     }
-    setName(`${built.body.loop ? "Boucle" : "Itinéraire"} ${km(answer.plan.distanceM)} · ${PLAN_PROFILES[answer.plan.profile]}`);
+    setName(t(built.body.loop ? "live.planner.nameLoop" : "live.planner.nameRoute", { km: km(answer.plan.distanceM), profile: PLAN_PROFILES[answer.plan.profile] }));
     setStatus({ kind: "done", plan: answer.plan, route: answer.route, body: built.body });
   };
   const another = () => {
@@ -173,12 +178,12 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
     if (status.kind !== "done" || busy) return;
     setBusy(true);
     try {
-      await addToLibrary(owner, status.route, { name: name.trim() || `Parcours ${km(status.plan.distanceM)}`, sport, origin: "planned" });
+      await addToLibrary(owner, status.route, { name: name.trim() || t("live.planner.nameDefault", { km: km(status.plan.distanceM) }), sport, origin: "planned" });
       toast(savedToast(await sendLibrary(owner, qc)));
       navigation.navigate("Routes");
     } catch (e) {
       const code = String((e as Error)?.message);
-      toast({ kind: "err", title: "Parcours non enregistré", message: code === "ROUTE_OUTBOX_FULL" ? "Trop de parcours attendent déjà d’être envoyés. Connecte-toi à Internet, puis réessaie." : "Le parcours n’a pas pu être enregistré sur ce téléphone. Réessaie." });
+      toast({ kind: "err", title: t("live.planner.saveFailed"), message: code === "ROUTE_OUTBOX_FULL" ? t("live.planner.saveOutbox") : t("live.planner.saveRetry") });
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -189,10 +194,10 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
     try {
       // Followed without entering the library: the outing reads this copy from the phone.
       const id = newRouteId();
-      await saveRouteOffline(owner, id, { ...GpsNav.fit(status.route), name: name.trim() || "Parcours planifié", sport, origin: "planned" });
+      await saveRouteOffline(owner, id, { ...GpsNav.fit(status.route), name: name.trim() || t("live.planner.namePlanned"), sport, origin: "planned" });
       navigation.navigate("GpsRecord", { sport, follow: id });
     } catch {
-      toast({ kind: "err", title: "Copie impossible", message: "Le parcours n’a pas pu être copié sur ce téléphone : il ne peut pas être suivi pour l’instant." });
+      toast({ kind: "err", title: t("live.planner.copyFailed"), message: t("live.planner.copyFailedMessage") });
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -203,10 +208,10 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
         <View style={{ flex: 1 }}>
           <T variant="caption" tone="muted">{label}</T>
-          <T variant="bodyStrong" tone={value ? "default" : "faint"} testID={`point-value-${target}`}>{value ? value.label ?? coords(value) : "À choisir"}</T>
+          <T variant="bodyStrong" tone={value ? "default" : "faint"} testID={`point-value-${target}`}>{value ? value.label ?? coords(value) : t("live.planner.toChoose")}</T>
           {value?.label && value.label !== coords(value) ? <T variant="caption" tone="faint">{coords(value)}</T> : null}
         </View>
-        <Button small kind="secondary" icon="pin" label={value ? "Changer" : "Choisir"} onPress={() => openPicker(target)} testID={`point-pick-${target}`} />
+        <Button small kind="secondary" icon="pin" label={value ? t("live.planner.change") : t("live.planner.choose")} onPress={() => openPicker(target)} testID={`point-pick-${target}`} />
       </View>
       {extra}
     </Card>
@@ -222,22 +227,22 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
     <Card tone="amber" style={{ gap: space.s3 }} testID="planner-not-configured" accessibilityRole="alert">
       <T variant="h3">{PLAN_STATES.ROUTING_NOT_CONFIGURED.title}</T>
       <View style={{ gap: 4 }}>
-        <T variant="bodyStrong">Ce qu’il faut</T>
+        <T variant="bodyStrong">{t("live.planner.needs")}</T>
         {PLAN_NOT_CONFIGURED.needs.map((line) => <T key={line} variant="small" tone="muted">{line}</T>)}
       </View>
       <View style={{ gap: 4 }}>
-        <T variant="bodyStrong">Ce qui marche en attendant</T>
+        <T variant="bodyStrong">{t("live.planner.meanwhile")}</T>
         {PLAN_NOT_CONFIGURED.meanwhile.map((line) => <T key={line} variant="small" tone="muted">• {line}</T>)}
       </View>
-      <Button icon="upload" label="Importer un GPX" onPress={() => navigation.navigate("Routes", { importGpx: true })} testID="planner-import" />
-      <Button kind="secondary" icon="route" label="Ouvrir Mes parcours" onPress={() => navigation.navigate("Routes")} testID="planner-library" />
-      <Button kind="ghost" icon="restore" label="Vérifier de nouveau" onPress={probe} testID="planner-recheck" />
+      <Button icon="upload" label={t("live.planner.importGpx")} onPress={() => navigation.navigate("Routes", { importGpx: true })} testID="planner-import" />
+      <Button kind="secondary" icon="route" label={t("live.planner.openLibrary")} onPress={() => navigation.navigate("Routes")} testID="planner-library" />
+      <Button kind="ghost" icon="restore" label={t("live.planner.recheck")} onPress={probe} testID="planner-recheck" />
     </Card>
   );
 
   if (service === "unavailable") return (
     <Screen space="seance">
-      <T variant="eyebrow" tone="accent">Créer un parcours</T>
+      <T variant="eyebrow" tone="accent">{t("live.planner.title")}</T>
       {notConfigured}
     </Screen>
   );
@@ -247,17 +252,17 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
     const loop = loopReading(plan, body);
     return (
       <Screen space="seance" keyboard>
-        <T variant="eyebrow" tone="accent">{body.loop ? "Boucle proposée" : "Itinéraire proposé"} · {PLAN_PROFILES[plan.profile]}</T>
-        <RouteMap track={routeToTrack(line)} height={220} accessibilityLabel={`Aperçu de l’itinéraire, ${km(plan.distanceM)}`} />
+        <T variant="eyebrow" tone="accent">{t(body.loop ? "live.planner.loopProposed" : "live.planner.routeProposed", { profile: PLAN_PROFILES[plan.profile] })}</T>
+        <RouteMap track={routeToTrack(line)} height={220} accessibilityLabel={t("live.planner.previewA11y", { km: km(plan.distanceM) })} />
         <Card style={{ gap: 6 }} testID="plan-result">
           <View style={{ flexDirection: "row", gap: space.s4 }}>
-            <View style={{ flex: 1 }}><T variant="h2">{km(plan.distanceM)}</T><T variant="caption" tone="faint">Distance</T></View>
+            <View style={{ flex: 1 }}><T variant="h2">{km(plan.distanceM)}</T><T variant="caption" tone="faint">{t("live.session.goalDistance")}</T></View>
             <View style={{ flex: 1 }}>
               <T variant="h2">{plan.ascentM === null ? "–" : `${Math.round(plan.ascentM)} m`}</T>
-              <T variant="caption" tone="faint">{plan.ascentM === null ? "D+ non fourni" : `D+${plan.descentM === null ? "" : ` · D− ${Math.round(plan.descentM)} m`}`}</T>
+              <T variant="caption" tone="faint">{plan.ascentM === null ? t("live.planner.ascentNone") : plan.descentM === null ? t("live.planner.ascent") : t("live.planner.ascentDescent", { m: Math.round(plan.descentM) })}</T>
             </View>
           </View>
-          <T variant="small" tone="muted" testID="plan-duration">{plan.durationS === null ? "Durée : non fournie par le fournisseur pour ce profil." : `Durée estimée par le fournisseur : ${planDuration(plan.durationS)}. C’est son calcul, pas ton allure.`}</T>
+          <T variant="small" tone="muted" testID="plan-duration">{plan.durationS === null ? t("live.planner.durationNone") : t("live.planner.duration", { time: planDuration(plan.durationS) })}</T>
           {loop ? <T variant="small" testID="plan-loop">{loop.distance}</T> : null}
           {loop?.relief ? <T variant="small" tone="muted" testID="plan-relief">{loop.relief}</T> : null}
         </Card>
@@ -268,16 +273,16 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
           </Card>
         ) : null}
         <Card tone="flat" style={{ gap: space.s3 }}>
-          <ShareBars title="Revêtement" rows={plan.surface} missing="Revêtement : donnée non fournie" />
-          <ShareBars title="Type de voie" rows={plan.waytype} missing="Type de voie : donnée non fournie" />
+          <ShareBars title={t("live.planner.surface")} rows={plan.surface} missing={t("live.planner.surfaceNone")} />
+          <ShareBars title={t("live.planner.waytype")} rows={plan.waytype} missing={t("live.planner.waytypeNone")} />
         </Card>
-        <T variant="caption" tone="faint">{PLAN_INDICATIVE}</T>
-        <Field label="Nom du parcours" value={name} onChangeText={setName} maxLength={80} testID="plan-name" />
-        <Button icon="check" label="Enregistrer dans Mes parcours" loading={busy} onPress={save} testID="plan-save" />
-        <Button kind="secondary" icon="play" label={`Suivre maintenant (${Sports.label(sport).toLowerCase()})`} disabled={busy} onPress={follow} testID="plan-follow" />
-        {body.loop ? <Button kind="secondary" icon="swap" label="Autre proposition" disabled={busy} onPress={another} testID="plan-another" /> : null}
-        <Button kind="ghost" icon="edit" label="Modifier" disabled={busy} onPress={() => setStatus({ kind: "form" })} testID="plan-edit" />
-        <T variant="caption" tone="faint" testID="plan-attribution">Calculé par {plan.provider}{plan.attribution ? ` · ${plan.attribution}` : ""}</T>
+        <T variant="caption" tone="faint">{PLAN_INDICATIVE()}</T>
+        <Field label={t("live.planner.name")} value={name} onChangeText={setName} maxLength={80} testID="plan-name" />
+        <Button icon="check" label={t("live.planner.save")} loading={busy} onPress={save} testID="plan-save" />
+        <Button kind="secondary" icon="play" label={t("live.planner.followNow", { sport: lowerSport(Sports.label(sport)) })} disabled={busy} onPress={follow} testID="plan-follow" />
+        {body.loop ? <Button kind="secondary" icon="swap" label={t("live.planner.another")} disabled={busy} onPress={another} testID="plan-another" /> : null}
+        <Button kind="ghost" icon="edit" label={t("live.planner.edit")} disabled={busy} onPress={() => setStatus({ kind: "form" })} testID="plan-edit" />
+        <T variant="caption" tone="faint" testID="plan-attribution">{plan.attribution ? t("live.planner.byAttr", { provider: plan.provider, attribution: plan.attribution }) : t("live.planner.by", { provider: plan.provider })}</T>
       </Screen>
     );
   }
@@ -285,78 +290,78 @@ export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreen
   const failed = status.kind === "failed" ? PLAN_STATES[status.code] : null;
   return (
     <Screen space="seance" keyboard>
-      <T variant="eyebrow" tone="accent">Créer un parcours</T>
-      <T tone="muted">Un itinéraire calculé par un service de routage à partir de tes points. Indicatif : c’est à toi de vérifier sur place.</T>
+      <T variant="eyebrow" tone="accent">{t("live.planner.title")}</T>
+      <T tone="muted">{t("live.planner.intro")}</T>
       {!online || service === "offline" ? (
         <Card tone="amber" style={{ gap: 4 }} testID="planner-offline" accessibilityRole="alert">
           <T variant="bodyStrong">{PLAN_STATES.OFFLINE.title}</T>
           <T variant="small" tone="muted">{PLAN_STATES.OFFLINE.text}</T>
-          <Button small kind="secondary" icon="route" label="Ouvrir Mes parcours" onPress={() => navigation.navigate("Routes")} />
+          <Button small kind="secondary" icon="route" label={t("live.planner.openLibrary")} onPress={() => navigation.navigate("Routes")} />
         </Card>
       ) : null}
       {failed && status.kind === "failed" ? (
         <Card tone="amber" style={{ gap: 4 }} testID={`planner-state-${status.code}`} accessibilityRole="alert">
           <T variant="bodyStrong">{failed.title}</T>
           <T variant="small" tone="muted">{failed.text}</T>
-          {failed.retry ? <Button small kind="secondary" icon="restore" label="Réessayer" onPress={() => compute()} testID="planner-retry" /> : null}
+          {failed.retry ? <Button small kind="secondary" icon="restore" label={t("live.rec.retry")} onPress={() => compute()} testID="planner-retry" /> : null}
         </Card>
       ) : null}
 
       <View style={{ gap: space.s2 }}>
-        <T variant="caption" tone="muted">Profil{chosenSport ? ` (proposé pour ${Sports.label(chosenSport).toLowerCase()})` : ""}</T>
+        <T variant="caption" tone="muted">{chosenSport ? t("live.planner.profileFor", { sport: lowerSport(Sports.label(chosenSport)) }) : t("live.planner.profile")}</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
           {PLAN_PROFILE_IDS.map((id) => <Chip key={id} label={PLAN_PROFILES[id]} selected={profile === id} onPress={() => setProfile(id)} testID={`profile-${id}`} />)}
         </View>
-        {chosenSport && !first.fits ? <T variant="small" tone="warn">Aucun profil d’itinéraire n’existe pour ce sport : choisis le plus proche, en sachant que le tracé sera pensé pour un autre usage.</T> : null}
+        {chosenSport && !first.fits ? <T variant="small" tone="warn">{t("live.planner.noProfile")}</T> : null}
       </View>
-      <Segmented value={mode} onChange={(v) => { setMode(v); setFormError(null); }} options={[{ value: "ab", label: "Point à point" }, { value: "loop", label: "Boucle" }]} accessibilityLabel="Type de parcours" />
+      <Segmented value={mode} onChange={(v) => { setMode(v); setFormError(null); }} options={[{ value: "ab", label: t("live.planner.ab") }, { value: "loop", label: t("live.planner.loop") }]} accessibilityLabel={t("live.planner.modeA11y")} />
 
       {mode === "ab" ? (
         <View style={{ gap: space.s2 }}>
-          {points.map((p, i) => slot(i === 0 ? "Départ" : i === points.length - 1 ? "Arrivée" : `Étape ${i}`, p, i, (
+          {points.map((p, i) => slot(i === 0 ? t("live.planner.start") : i === points.length - 1 ? t("live.planner.end") : t("live.planner.via", { i }), p, i, (
             <View style={{ flexDirection: "row", gap: space.s2 }}>
-              <Button small kind="ghost" icon="up" label="Monter" disabled={i === 0} onPress={() => move(i, -1)} testID={`point-up-${i}`} />
-              <Button small kind="ghost" icon="down" label="Descendre" disabled={i === points.length - 1} onPress={() => move(i, 1)} testID={`point-down-${i}`} />
-              {points.length > 2 ? <Button small kind="ghost" icon="trash" label="Retirer" onPress={() => setPoints((cur) => cur.filter((_, j) => j !== i))} testID={`point-remove-${i}`} /> : null}
+              <Button small kind="ghost" icon="up" label={t("live.planner.up")} disabled={i === 0} onPress={() => move(i, -1)} testID={`point-up-${i}`} />
+              <Button small kind="ghost" icon="down" label={t("live.planner.down")} disabled={i === points.length - 1} onPress={() => move(i, 1)} testID={`point-down-${i}`} />
+              {points.length > 2 ? <Button small kind="ghost" icon="trash" label={t("live.planner.remove")} onPress={() => setPoints((cur) => cur.filter((_, j) => j !== i))} testID={`point-remove-${i}`} /> : null}
             </View>
           )))}
           {points.length < MAX_PLAN_POINTS
-            ? <Button small kind="secondary" icon="plus" label="Ajouter une étape" onPress={() => setPoints((cur) => [...cur.slice(0, -1), null, cur[cur.length - 1] ?? null])} testID="point-add" />
-            : <T variant="small" tone="muted">{MAX_PLAN_POINTS} points au plus, départ et arrivée compris.</T>}
+            ? <Button small kind="secondary" icon="plus" label={t("live.planner.addVia")} onPress={() => setPoints((cur) => [...cur.slice(0, -1), null, cur[cur.length - 1] ?? null])} testID="point-add" />
+            : <T variant="small" tone="muted">{t("live.plan.err.tooMany", { n: MAX_PLAN_POINTS })}</T>}
         </View>
       ) : (
         <View style={{ gap: space.s2 }}>
-          {slot("Départ et retour", loopStart, "loop")}
-          <Field label="Distance souhaitée" value={distanceKm} onChangeText={(v) => { setDistanceKm(v); setFormError(null); }} keyboardType="decimal-pad" suffix="km" testID="loop-distance" />
-          <ToggleRow label="Plutôt plat" hint="Une préférence transmise au service, pas une garantie : selon le profil, il peut ne pas en tenir compte (il le dit alors)." value={flat} onChange={setFlat} testID="loop-flat" />
-          <ToggleRow label="Voies calmes ou chemins" hint="Même principe : une préférence. TITAN ne sait pas quelles voies sont réellement calmes." value={quiet} onChange={setQuiet} last testID="loop-quiet" />
+          {slot(t("live.planner.loopStart"), loopStart, "loop")}
+          <Field label={t("live.planner.loopKm")} value={distanceKm} onChangeText={(v) => { setDistanceKm(v); setFormError(null); }} keyboardType="decimal-pad" suffix="km" testID="loop-distance" />
+          <ToggleRow label={t("live.planner.flat")} hint={t("live.planner.flatHint")} value={flat} onChange={setFlat} testID="loop-flat" />
+          <ToggleRow label={t("live.planner.quiet")} hint={t("live.planner.quietHint")} value={quiet} onChange={setQuiet} last testID="loop-quiet" />
         </View>
       )}
       {formError ? <T variant="small" tone="err" accessibilityRole="alert" testID="planner-form-error">{formError}</T> : null}
-      <Button icon="route" label={status.kind === "loading" ? "Calcul en cours…" : "Calculer l’itinéraire"} loading={status.kind === "loading"} onPress={() => compute()} testID="planner-compute" />
-      {status.kind === "loading" ? <T variant="caption" tone="faint" accessibilityLiveRegion="polite">Le serveur interroge le service d’itinéraire : 25 secondes au plus, puis une réponse ou un message clair.</T> : null}
-      <T variant="caption" tone="faint">Les points choisis sont envoyés au serveur TITAN pour le calcul. {NO_ADDRESS_SEARCH}.</T>
+      <Button icon="route" label={status.kind === "loading" ? t("live.planner.computing") : t("live.planner.compute")} loading={status.kind === "loading"} onPress={() => compute()} testID="planner-compute" />
+      {status.kind === "loading" ? <T variant="caption" tone="faint" accessibilityLiveRegion="polite">{t("live.planner.computingNote")}</T> : null}
+      <T variant="caption" tone="faint">{t("live.planner.sentNote", { noAddress: NO_ADDRESS_SEARCH() })}</T>
 
-      <Sheet visible={picker !== null} onClose={() => setPicker(null)} title="Choisir un point">
-        <T variant="small" tone="muted" testID="no-address">{NO_ADDRESS_SEARCH}</T>
-        <Button kind="secondary" icon="pin" label={locating ? "Lecture de la position…" : "Ma position"} loading={locating} onPress={pickHere} testID="point-here" />
-        <Field label="Coordonnées (latitude, longitude)" value={typed} onChangeText={(v) => { setTyped(v); setPickError(null); }} placeholder="48.5839, 7.7455" autoCapitalize="none" autoCorrect={false} testID="point-coords" />
-        <Button small kind="secondary" label="Utiliser ces coordonnées" onPress={pickTyped} testID="point-coords-use" />
+      <Sheet visible={picker !== null} onClose={() => setPicker(null)} title={t("live.planner.pickTitle")}>
+        <T variant="small" tone="muted" testID="no-address">{NO_ADDRESS_SEARCH()}</T>
+        <Button kind="secondary" icon="pin" label={locating ? t("live.planner.locating") : t("live.planner.myPosition")} loading={locating} onPress={pickHere} testID="point-here" />
+        <Field label={t("live.planner.coords")} value={typed} onChangeText={(v) => { setTyped(v); setPickError(null); }} placeholder="48.5839, 7.7455" autoCapitalize="none" autoCorrect={false} testID="point-coords" />
+        <Button small kind="secondary" label={t("live.planner.coordsUse")} onPress={pickTyped} testID="point-coords-use" />
         {pickError ? <T variant="small" tone="err" accessibilityRole="alert" testID="point-error">{pickError}</T> : null}
-        <T variant="eyebrow">Mes points</T>
-        {places.length === 0 ? <T variant="small" tone="muted">Aucun point enregistré. Tu peux en ajouter depuis Mes parcours → Mes points.</T> : places.map((p) => (
-          <Card key={p.id} tone="flat" onPress={() => place({ lat: p.lat, lon: p.lon, label: p.name })} accessibilityLabel={`${p.name}, ${PLACE_KINDS[p.kind]}`} testID={`point-place-${p.id}`} style={{ gap: 2 }}>
+        <T variant="eyebrow">{t("live.planner.myPlaces")}</T>
+        {places.length === 0 ? <T variant="small" tone="muted">{t("live.planner.noPlaces")}</T> : places.map((p) => (
+          <Card key={p.id} tone="flat" onPress={() => place({ lat: p.lat, lon: p.lon, label: p.name })} accessibilityLabel={t("live.planner.placeA11y", { name: p.name, kind: PLACE_KINDS[p.kind] })} testID={`point-place-${p.id}`} style={{ gap: 2 }}>
             <T variant="bodyStrong">{p.name}</T>
             <T variant="small" tone="muted">{PLACE_KINDS[p.kind]}</T>
           </Card>
         ))}
-        <T variant="eyebrow">Départ ou arrivée d’un parcours</T>
-        {routes.length === 0 ? <T variant="small" tone="muted">Aucun parcours disponible.</T> : routes.map((r) => (
+        <T variant="eyebrow">{t("live.planner.routeEnds")}</T>
+        {routes.length === 0 ? <T variant="small" tone="muted">{t("live.planner.noRoutes")}</T> : routes.map((r) => (
           <Card key={r.id} tone="flat" style={{ gap: space.s2 }}>
             <T variant="bodyStrong">{r.title}</T>
             <View style={{ flexDirection: "row", gap: space.s2 }}>
-              <Button small kind="secondary" label="Son départ" onPress={() => pickRouteEnd(r, "start")} testID={`point-route-start-${r.id}`} />
-              <Button small kind="secondary" label="Son arrivée" onPress={() => pickRouteEnd(r, "end")} testID={`point-route-end-${r.id}`} />
+              <Button small kind="secondary" label={t("live.planner.itsStart")} onPress={() => pickRouteEnd(r, "start")} testID={`point-route-start-${r.id}`} />
+              <Button small kind="secondary" label={t("live.planner.itsEnd")} onPress={() => pickRouteEnd(r, "end")} testID={`point-route-end-${r.id}`} />
             </View>
           </Card>
         ))}

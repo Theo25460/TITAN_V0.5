@@ -7,9 +7,14 @@ import { BarChart, ShareBar } from "../../components/Charts";
 import { T } from "../../components/Text";
 import { Format, Progress, Questions, Sports, type Cadence } from "../../core";
 import type { TrainingLog } from "../../core/types";
+import { formatDate, getLocale, t, useLocale } from "../../i18n";
 import { colors, familyColors, radius, space } from "../../theme/tokens";
 
 const pace = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+/** The module's month label (« nov ») in French; the calendar's short month in English and German. */
+const monthLabel = (x: { month: string; label: string }) => (getLocale() === "fr" ? x.label : formatDate(new Date(`${x.month}-15T12:00:00`), { month: "short" }).replace(".", ""));
+/** A word inside a sentence: lower-case in French and English, as written in German (nouns keep their capital). */
+const inSentence = (s: string) => (getLocale() === "de" ? s : s.toLowerCase());
 
 function QuestionCard({ q, lead, answer, children, basis }: { q: string; lead?: string; answer: string; children?: ReactNode; basis?: string }) {
   return (
@@ -32,24 +37,24 @@ function QuestionCard({ q, lead, answer, children, basis }: { q: string; lead?: 
 function Volume({ logs }: { logs: TrainingLog[] }) {
   const series = Questions.weeklySeries(logs, { weeks: 12 });
   if (!series.some((w) => w.sessions)) return null;
-  const t = Questions.volumeTrend(series);
-  const [lead, answer] = !t
-    ? ["", "Encore quelques semaines et la tendance sera fiable : il en faut huit complètes."]
-    : t.direction === "up"
-      ? ["Oui.", `${Format.duration(t.recent)} par semaine sur le dernier mois, contre ${Format.duration(t.before)} le mois d’avant.`]
-      : t.direction === "down"
-        ? ["Un peu moins.", `${Format.duration(t.recent)} par semaine sur le dernier mois, contre ${Format.duration(t.before)} avant. Une baisse peut être voulue : récupération, saison, vie.`]
-        : t.direction === "new"
-          ? ["", "Tu as repris récemment : la comparaison démarre."]
-          : ["Au même niveau.", `Autour de ${Format.duration(t.recent)} par semaine depuis deux mois.`];
+  const trend = Questions.volumeTrend(series);
+  const [lead, answer] = !trend
+    ? ["", t("progress.questions.volumeWait")]
+    : trend.direction === "up"
+      ? [t("progress.questions.yes"), t("progress.questions.volumeUp", { recent: Format.duration(trend.recent), before: Format.duration(trend.before) })]
+      : trend.direction === "down"
+        ? [t("progress.questions.volumeDownLead"), t("progress.questions.volumeDown", { recent: Format.duration(trend.recent), before: Format.duration(trend.before) })]
+        : trend.direction === "new"
+          ? ["", t("progress.questions.volumeNew")]
+          : [t("progress.questions.volumeSameLead"), t("progress.questions.volumeSame", { recent: Format.duration(trend.recent) })];
   return (
-    <QuestionCard q="Est-ce que je m’entraîne plus qu’avant ?" lead={lead} answer={answer} basis="Temps par semaine sur 12 semaines ; la dernière colonne est la semaine en cours.">
+    <QuestionCard q={t("progress.questions.volumeQ")} lead={lead} answer={answer} basis={t("progress.questions.volumeBasis")}>
       <BarChart
-        data={series.map((w) => ({ label: w.current ? "Sem." : w.start.toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" }), detail: w.current ? "Cette semaine" : `Semaine du ${w.start.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`, value: w.minutes, highlight: w.current }))}
+        data={series.map((w) => ({ label: w.current ? t("progress.main.weekShort") : formatDate(w.start, { day: "numeric", month: "numeric" }), detail: w.current ? t("progress.main.thisWeek") : t("progress.journal.weekOf", { date: formatDate(w.start, { day: "numeric", month: "long" }) }), value: w.minutes, highlight: w.current }))}
         format={(v) => Format.duration(v)}
         average
         height={140}
-        accessibilityLabel="Temps de pratique par semaine"
+        accessibilityLabel={t("progress.questions.volumeChart")}
       />
     </QuestionCard>
   );
@@ -62,20 +67,20 @@ function Share({ logs }: { logs: TrainingLog[] }) {
   const label = (id: string) => Sports.FAMILY_LABEL[id as keyof typeof Sports.FAMILY_LABEL] ?? id;
   return (
     <QuestionCard
-      q="Où va mon temps ?"
+      q={t("progress.questions.shareQ")}
       lead={label(first.id)}
-      answer={`occupe ${Math.round(first.share * 100)} % de ton temps sur 12 semaines${second ? `, puis ${label(second.id).toLowerCase()} (${Math.round(second.share * 100)} %)` : ""}.`}
-      basis="Temps déclaré ou estimé par famille de sports, 12 dernières semaines."
+      answer={second ? t("progress.questions.shareAnswerSecond", { pct: Math.round(first.share * 100), second: inSentence(label(second.id)), pct2: Math.round(second.share * 100) }) : t("progress.questions.shareAnswer", { pct: Math.round(first.share * 100) })}
+      basis={t("progress.questions.shareBasis")}
     >
       <ShareBar parts={f.families.map((x) => ({ id: x.id, label: `${label(x.id)} · ${Format.duration(x.minutes)}`, share: x.share, color: familyColors[x.id] ?? colors.tx3 }))} />
       <View style={{ gap: 6 }}>
         {f.sports.map((s) => (
           <View key={s.sport} style={styles.line}>
             <T variant="small" tone="default" style={{ flex: 1 }} numberOfLines={1}>
-              {s.label}
+              {Sports.label(s.sport)}
             </T>
             <T variant="small">
-              {Format.plural(s.sessions, "séance", "séances")} · {Format.duration(s.minutes)}
+              {t("common.sessions", { count: s.sessions })} · {Format.duration(s.minutes)}
             </T>
           </View>
         ))}
@@ -87,25 +92,25 @@ function Share({ logs }: { logs: TrainingLog[] }) {
 function Pace({ logs }: { logs: TrainingLog[] }) {
   const p = Questions.paceTrend(logs);
   if (!p || !p.points.length) return null;
-  const q = `Est-ce que j’avance en ${Sports.label(p.sport).toLowerCase()} ?`;
-  const basis = "Allure médiane par mois, séances de 3 km et plus. Une barre plus haute est plus rapide.";
-  if (!p.enough || !p.first || !p.last || p.delta === undefined) return <QuestionCard q={q} answer="Il faut au moins deux mois avec deux sorties de 3 km ou plus pour répondre sans se tromper." basis={basis} />;
+  const q = t("progress.questions.paceQ", { sport: inSentence(Sports.label(p.sport)) });
+  const basis = t("progress.questions.paceBasis");
+  if (!p.enough || !p.first || !p.last || p.delta === undefined) return <QuestionCard q={q} answer={t("progress.questions.paceWait")} basis={basis} />;
   const d = p.delta;
   const [lead, answer] =
     Math.abs(d) < 3
-      ? ["Stable :", `allure médiane autour de ${pace(p.last.pace)} /km.`]
+      ? [t("progress.questions.paceStableLead"), t("progress.questions.paceStable", { pace: pace(p.last.pace) })]
       : d < 0
-        ? ["Oui.", `Ton allure médiane passe de ${pace(p.first.pace)} à ${pace(p.last.pace)} /km (${p.first.label} → ${p.last.label}).`]
-        : ["Allure plus lente :", `${pace(p.first.pace)} → ${pace(p.last.pace)} /km. Sorties plus longues, plus de dénivelé ou plus faciles ? Le contexte compte.`];
+        ? [t("progress.questions.yes"), t("progress.questions.paceFaster", { from: pace(p.first.pace), to: pace(p.last.pace), fromMonth: monthLabel(p.first), toMonth: monthLabel(p.last) })]
+        : [t("progress.questions.paceSlowerLead"), t("progress.questions.paceSlower", { from: pace(p.first.pace), to: pace(p.last.pace) })];
   const max = Math.max(...p.points.map((x) => x.pace));
   const min = Math.min(...p.points.map((x) => x.pace));
   return (
     <QuestionCard q={q} lead={lead} answer={answer} basis={basis}>
       <BarChart
-        data={p.points.map((x, i) => ({ label: x.label, detail: `${x.label} · ${Format.plural(x.sessions, "sortie", "sorties")}`, display: `${pace(x.pace)} /km`, value: max === min ? 1 : 0.25 + (0.75 * (max - x.pace)) / (max - min), highlight: i === p.points.length - 1 }))}
+        data={p.points.map((x, i) => ({ label: monthLabel(x), detail: `${monthLabel(x)} · ${t("progress.questions.outings", { count: x.sessions })}`, display: `${pace(x.pace)} /km`, value: max === min ? 1 : 0.25 + (0.75 * (max - x.pace)) / (max - min), highlight: i === p.points.length - 1 }))}
         scale={false}
         height={120}
-        accessibilityLabel="Allure médiane par mois"
+        accessibilityLabel={t("progress.questions.paceChart")}
       />
     </QuestionCard>
   );
@@ -117,15 +122,15 @@ function Strength({ logs }: { logs: TrainingLog[] }) {
   const firstW = s.points[0].weight;
   const lastW = s.points[s.points.length - 1].weight;
   const [lead, answer] = !s.enough
-    ? ["", `Ton exercice le plus pratiqué est ${s.name}. Encore un mois de données pour voir l’évolution.`]
+    ? ["", t("progress.questions.strengthWait", { name: s.name })]
     : (s.delta ?? 0) > 0
-      ? ["Oui.", `${s.name} : charge maximale de ${Format.number(firstW)} à ${Format.number(lastW)} kg.`]
+      ? [t("progress.questions.yes"), t("progress.questions.strengthUp", { name: s.name, from: Format.number(firstW), to: Format.number(lastW) })]
       : s.delta === 0
-        ? ["Stable", `sur ${s.name} : ${Format.number(firstW)} kg. Répétitions et volume peuvent progresser sans changer la charge.`]
-        : ["", `${s.name} : charge maximale en baisse (${Format.number(firstW)} → ${Format.number(lastW)} kg). Cycle plus léger ou reprise ?`];
+        ? [t("progress.questions.strengthStableLead"), t("progress.questions.strengthStable", { name: s.name, weight: Format.number(firstW) })]
+        : ["", t("progress.questions.strengthDown", { name: s.name, from: Format.number(firstW), to: Format.number(lastW) })];
   return (
-    <QuestionCard q="Est-ce que je deviens plus fort ?" lead={lead} answer={answer} basis={`Charge la plus lourde déclarée par mois sur ${s.name}${s.variant ? ` (${s.variant})` : ""}. Ce n’est pas un 1RM estimé.`}>
-      <BarChart data={s.points.map((x, i) => ({ label: x.label, value: x.weight, highlight: i === s.points.length - 1 }))} format={(v) => `${Format.number(v)} kg`} height={120} accessibilityLabel={`Charge maximale par mois, ${s.name}`} />
+    <QuestionCard q={t("progress.questions.strengthQ")} lead={lead} answer={answer} basis={s.variant ? t("progress.questions.strengthBasisVariant", { name: s.name, variant: s.variant }) : t("progress.questions.strengthBasis", { name: s.name })}>
+      <BarChart data={s.points.map((x, i) => ({ label: monthLabel(x), value: x.weight, highlight: i === s.points.length - 1 }))} format={(v) => `${Format.number(v)} kg`} height={120} accessibilityLabel={t("progress.questions.strengthChart", { name: s.name })} />
     </QuestionCard>
   );
 }
@@ -134,14 +139,14 @@ function Climb({ logs }: { logs: TrainingLog[] }) {
   const c = Questions.climbingTrend(logs);
   if (!c || !c.points.length) return null;
   const last = c.points[c.points.length - 1];
-  const [lead, answer] = !c.enough ? ["Meilleure réussite récente :", `${last.grade} (${c.system}).`] : c.up ? ["Oui.", `De ${c.points[0].grade} à ${last.grade} en ${c.system}.`] : ["", `Meilleure réussite stable autour de ${last.grade} (${c.system}).`];
+  const [lead, answer] = !c.enough ? [t("progress.questions.climbRecentLead"), t("progress.questions.climbRecent", { grade: last.grade, system: c.system })] : c.up ? [t("progress.questions.yes"), t("progress.questions.climbUp", { from: c.points[0].grade, to: last.grade, system: c.system })] : ["", t("progress.questions.climbStable", { grade: last.grade, system: c.system })];
   return (
-    <QuestionCard q="Est-ce que je grimpe plus dur ?" lead={lead} answer={answer} basis="Meilleure cotation réussie par mois, comparée dans un seul système.">
+    <QuestionCard q={t("progress.questions.climbQ")} lead={lead} answer={answer} basis={t("progress.questions.climbBasis")}>
       <View style={styles.grades}>
         {c.points.map((p, i) => (
           <View key={p.month} style={[styles.grade, i === c.points.length - 1 && styles.gradeLast]}>
             <T variant="caption" tone="faint">
-              {p.label}
+              {monthLabel(p)}
             </T>
             <T variant="num" tone={i === c.points.length - 1 ? "amber" : "default"}>
               {p.grade}
@@ -155,13 +160,13 @@ function Climb({ logs }: { logs: TrainingLog[] }) {
 
 function Load({ logs }: { logs: TrainingLog[] }) {
   const l = Questions.load(logs);
-  const q = "Ma semaine est-elle plus chargée que d’habitude ?";
-  if (!l.enough) return <QuestionCard q={q} answer="Renseigne ton ressenti sur la plupart de tes séances : TITAN pourra comparer ta charge avec tes semaines habituelles." basis="Charge = durée × ressenti. Il faut un ressenti sur au moins 60 % des séances." />;
+  const q = t("progress.questions.loadQ");
+  if (!l.enough) return <QuestionCard q={q} answer={t("progress.questions.loadWait")} basis={t("progress.questions.loadWaitBasis")} />;
   const pct = Math.round(l.ratio * 100);
-  const [lead, answer] = l.level === "high" ? ["Oui, nettement :", `${pct} % de ta charge habituelle. Si la fatigue s’accumule, une journée plus calme aide à absorber le travail.`] : l.level === "low" ? ["Plus légère :", `${pct} % de ta charge habituelle.`] : ["Dans ta zone habituelle :", `${pct} % de ta moyenne des 4 semaines précédentes.`];
+  const [lead, answer] = l.level === "high" ? [t("progress.questions.loadHighLead"), t("progress.questions.loadHigh", { pct })] : l.level === "low" ? [t("progress.questions.loadLowLead"), t("progress.questions.loadLow", { pct })] : [t("progress.questions.loadUsualLead"), t("progress.questions.loadUsual", { pct })];
   return (
-    <QuestionCard q={q} lead={lead} answer={answer} basis="Durée × ressenti de la semaine en cours, comparée à la moyenne des 4 semaines précédentes. Repère d’entraînement, pas un avis médical.">
-      <View style={styles.gauge} accessible accessibilityLabel={`${pct} % de la charge habituelle`}>
+    <QuestionCard q={q} lead={lead} answer={answer} basis={t("progress.questions.loadBasis")}>
+      <View style={styles.gauge} accessible accessibilityLabel={t("progress.questions.loadA11y", { pct })}>
         <View style={[styles.gaugeFill, { width: `${Math.min(100, Math.round((l.ratio / 2) * 100))}%`, backgroundColor: l.level === "high" ? colors.am : colors.cy }]} />
         <View style={styles.gaugeMark} />
       </View>
@@ -172,13 +177,14 @@ function Load({ logs }: { logs: TrainingLog[] }) {
 function Held({ cadence, target }: { cadence: Cadence; target: number }) {
   if (!cadence.lifetimeHeld && !cadence.currentDays) return null;
   return (
-    <QuestionCard q="Combien de semaines ai-je tenues ?" lead={`${cadence.held} sur ${cadence.window}`} answer={`ces 8 dernières semaines, ${cadence.lifetimeHeld} depuis le début.`} basis={`Une semaine est tenue avec ${Format.plural(target, "jour actif", "jours actifs")}. Les semaines en pause ne comptent pas.`}>
+    <QuestionCard q={t("progress.questions.heldQ")} lead={t("progress.questions.heldLead", { held: cadence.held, window: cadence.window })} answer={t("progress.questions.heldAnswer", { lifetime: cadence.lifetimeHeld })} basis={t("progress.questions.heldBasis", { days: t("progress.recap.activeDays", { count: target }) })}>
       <CadenceNotches cadence={cadence} />
     </QuestionCard>
   );
 }
 
 export function SportQuestions({ logs, cadenceTarget, pauses }: { logs: TrainingLog[]; cadenceTarget: number; pauses: string[] }) {
+  useLocale();
   const cadence = Progress.cadence(logs, { target: cadenceTarget, pauses });
   return (
     <View style={{ gap: space.s3 }}>

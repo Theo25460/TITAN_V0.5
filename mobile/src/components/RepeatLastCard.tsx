@@ -7,6 +7,7 @@ import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { sessionHeadline } from "./SessionRow";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /** The session worth offering again: the most recent one whose sport the catalogue still knows. */
 export function lastSessionToRepeat(active: TrainingLog[]): TrainingLog | null {
@@ -28,7 +29,7 @@ export function lastSessionsToRepeat(active: TrainingLog[], max = 3): TrainingLo
 
 /** "Refaire ma dernière séance" (V12-13/32/33): one tap opens the normal form pre-filled with the previous values.
     The date and the draft are never reused silently and nothing is recorded until the player validates the form. */
-export function RepeatLastCard({ log, compact = false, title = "Refaire ma dernière séance", testID = "repeat-last" }: { log: TrainingLog; compact?: boolean; title?: string; testID?: string }) {
+export function RepeatLastCard({ log, compact = false, title = t("home.repeat.title"), testID = "repeat-last" }: { log: TrainingLog; compact?: boolean; title?: string; testID?: string }) {
   const navigation = useNavigation();
   const fam = Sports.familyOf(log.sport);
   const minutes = Progress.minutesOf(log).minutes;
@@ -37,7 +38,7 @@ export function RepeatLastCard({ log, compact = false, title = "Refaire ma derni
     <Card
       tone="ruled"
       onPress={() => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: log.id })}
-      accessibilityLabel={`${title} : ${Sports.label(log.sport)}, ${summary}. Les valeurs sont préremplies, tu les vérifies avant d’enregistrer.`}
+      accessibilityLabel={t("home.repeat.a11y", { title, sport: Sports.label(log.sport), summary })}
       testID={testID}
     >
       <View style={styles.row}>
@@ -51,7 +52,7 @@ export function RepeatLastCard({ log, compact = false, title = "Refaire ma derni
           </T>
           {compact ? null : (
             <T variant="caption" tone="faint">
-              Valeurs préremplies, tu vérifies avant d’enregistrer.
+              {t("home.repeat.hint")}
             </T>
           )}
         </View>

@@ -8,6 +8,7 @@ import * as Sharing from "expo-sharing";
 import type { RefObject } from "react";
 import { captureRef } from "react-native-view-shot";
 import { ShareStory } from "../core/shareStory";
+import { t } from "../i18n";
 
 export const STORY_MIME = "image/png";
 const SAVE_DIR_KEY = "titan.story.saveDir";
@@ -20,17 +21,17 @@ export class StoryExportError extends Error {
 
 /** Renders the card to a PNG file of exactly 1080 × 1920 in the app cache and returns its file:// URI. */
 export async function captureStory(ref: RefObject<unknown>): Promise<string> {
-  if (!ref.current) throw new StoryExportError("not_ready", "La carte n’est pas encore prête. Réessaie dans un instant.");
+  if (!ref.current) throw new StoryExportError("not_ready", t("session.export.notReady"));
   try {
     return await captureRef(ref as RefObject<never>, { format: "png", quality: 1, width: ShareStory.SIZE.width, height: ShareStory.SIZE.height, result: "tmpfile", fileName: "titan-story" });
   } catch {
-    throw new StoryExportError("capture", "L’image n’a pas pu être créée. Réessaie.");
+    throw new StoryExportError("capture", t("session.export.capture"));
   }
 }
 
 /** Opens the Android share sheet with the picture. Resolves when the sheet closes, whatever the person chose there. */
 export async function shareStoryFile(uri: string, title: string): Promise<void> {
-  if (!(await Sharing.isAvailableAsync())) throw new StoryExportError("unavailable", "Le partage d’image n’est pas disponible sur cet appareil. Utilise « Enregistrer ».");
+  if (!(await Sharing.isAvailableAsync())) throw new StoryExportError("unavailable", t("session.export.shareUnavailable"));
   await Sharing.shareAsync(uri, { mimeType: STORY_MIME, dialogTitle: title, UTI: "public.png" });
 }
 
@@ -40,7 +41,7 @@ type Store = { get(key: string): Promise<string | null>; set(key: string, value:
     no longer writable the picker opens again. Returns null when the person closes the picker without choosing. */
 export async function saveStoryFile(uri: string, fileName: string, store: Store): Promise<string | null> {
   const SAF = FileSystem.StorageAccessFramework;
-  if (!SAF) throw new StoryExportError("unavailable", "L’enregistrement n’est pas disponible sur cet appareil. Utilise « Partager » puis l’application de ton choix.");
+  if (!SAF) throw new StoryExportError("unavailable", t("session.export.saveUnavailable"));
   const data = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
   const base = fileName.replace(/\.png$/i, "");
   const write = async (dir: string) => {
@@ -63,6 +64,6 @@ export async function saveStoryFile(uri: string, fileName: string, store: Store)
     await store.set(SAVE_DIR_KEY, granted.directoryUri).catch(() => {});
     return target;
   } catch {
-    throw new StoryExportError("save", "L’image n’a pas pu être enregistrée dans ce dossier. Choisis-en un autre ou utilise « Partager ».");
+    throw new StoryExportError("save", t("session.export.saveFailed"));
   }
 }

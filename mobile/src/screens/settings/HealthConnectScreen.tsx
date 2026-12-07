@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Field } from "../../components/Field";
@@ -16,9 +16,10 @@ import { invalidateAfterSteps } from "../../data/steps";
 import { errorMessage } from "../../lib/errors";
 import { healthConnect, type Access, type Availability, type DaySteps, type SessionCandidate } from "../../lib/healthConnect";
 import { useOnline } from "../../lib/network";
+import { formatNumber, getLocaleTag, t } from "../../i18n";
 
-const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-const timeLabel = (iso: string) => new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const dayLabel = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(getLocaleTag(), { weekday: "short", day: "numeric", month: "short" });
+const timeLabel = (iso: string) => new Date(iso).toLocaleString(getLocaleTag(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 type Row = SessionCandidate & { minutesText: string; state: "idle" | "busy" | "imported" | "linked" | "duplicate" | "error" };
 
 /** Android Health Connect: explicit consent, a reading only when the user taps, the last seven days, steps and exercise sessions only. Steps never create a session or a reward. */
@@ -81,9 +82,9 @@ export function HealthConnectScreen() {
     const granted = await hc.request();
     if (!active()) return;
     setAccess(granted);
-    if (!granted.steps && !granted.exercise) { setNotice("Aucune autorisation donnée dans Santé Connect : rien n’est lu."); return; }
+    if (!granted.steps && !granted.exercise) { setNotice(t("settings.healthConnect.noneGranted")); return; }
     await api.sourceConsent(asked, "health_connect", true, active);
-    if (active()) { setConsent(true); toast({ kind: "ok", title: "Santé Connect autorisé", message: "Tes pas sont relus à l’ouverture de TITAN et quand tu actualises. Tu peux retirer l’accès à tout moment." }); }
+    if (active()) { setConsent(true); toast({ kind: "ok", title: t("settings.healthConnect.authorizedTitle"), message: t("settings.healthConnect.authorizedText") }); }
   });
 
   const syncSteps = () => run(async (asked, active) => {
@@ -99,7 +100,7 @@ export function HealthConnectScreen() {
         await api.importDailySteps(asked, d.day, d.steps, active);
         sent++;
       }
-      if (active()) toast({ kind: "ok", title: sent ? `${sent} jour${sent > 1 ? "s" : ""} de pas enregistré${sent > 1 ? "s" : ""}` : "Aucun pas trouvé", message: "Les pas ne créent ni séance, ni XP, ni récompense." });
+      if (active()) toast({ kind: "ok", title: sent ? t("settings.healthConnect.daysSaved", { count: sent }) : t("settings.healthConnect.noSteps"), message: t("settings.healthConnect.stepsNoReward") });
     } finally {
       if (sent > 0) invalidateAfterSteps(qc, asked);
     }
@@ -139,70 +140,72 @@ export function HealthConnectScreen() {
     try { await hc.revoke(); } catch { /* the system screen stays available below */ }
     if (!active()) return;
     setConsent(false); setAccess({ steps: false, exercise: false }); setSteps(null); setRows(null);
-    toast({ kind: "ok", title: "Synchronisation arrêtée", message: "Tes séances déjà importées restent dans le journal : tu peux les archiver ci-dessous." });
+    toast({ kind: "ok", title: t("settings.healthConnect.stoppedTitle"), message: t("settings.healthConnect.stoppedText") });
   });
 
   const archive = () => run(async (asked, active) => {
     const n = await api.archiveImported(asked, "health_connect", active);
     if (!active()) return;
     invalidateAfterSession(qc, asked);
-    toast({ kind: "ok", title: `${Number(n) || 0} séance${Number(n) > 1 ? "s" : ""} archivée${Number(n) > 1 ? "s" : ""}` });
+    toast({ kind: "ok", title: t("settings.healthConnect.archived", { count: Number(n) || 0 }) });
   });
 
-  if (availability === null) return <Screen><T tone="muted">Vérification de Santé Connect…</T></Screen>;
-  if (availability === "unsupported") return <Screen><T>Santé Connect n’est disponible que dans l’application Android.</T></Screen>;
-  if (availability === "unavailable") return <Screen><Card style={{ gap: 8 }}><T variant="bodyStrong">Santé Connect n’est pas disponible sur ce téléphone</T><T variant="small">Il faut Android 9 ou plus avec l’application Santé Connect. Tu peux continuer à saisir tes séances à la main.</T></Card></Screen>;
-  if (availability === "update_required") return <Screen><Card style={{ gap: 8 }}><T variant="bodyStrong">Mets à jour Santé Connect</T><T variant="small">TITAN a besoin d’une version plus récente de Santé Connect.</T><Button label="Ouvrir Santé Connect" kind="secondary" onPress={() => hc.openSettings()} /></Card></Screen>;
+  if (availability === null) return <Screen><T tone="muted">{t("settings.healthConnect.checking")}</T></Screen>;
+  // iPhone: Health Connect does not exist there and TITAN reads no other health app yet. Said plainly, with no date and no button.
+  if (availability === "unsupported" && Platform.OS === "ios") return <Screen><Card style={{ gap: 8 }} testID="hc-ios"><T variant="bodyStrong">{t("settings.healthConnect.unsupportedIosTitle")}</T><T variant="small">{t("settings.healthConnect.unsupported")}</T><T variant="small">{t("settings.healthConnect.unsupportedIos")}</T></Card></Screen>;
+  if (availability === "unsupported") return <Screen><T>{t("settings.healthConnect.unsupported")}</T></Screen>;
+  if (availability === "unavailable") return <Screen><Card style={{ gap: 8 }}><T variant="bodyStrong">{t("settings.healthConnect.unavailableTitle")}</T><T variant="small">{t("settings.healthConnect.unavailableText")}</T></Card></Screen>;
+  if (availability === "update_required") return <Screen><Card style={{ gap: 8 }}><T variant="bodyStrong">{t("settings.healthConnect.updateTitle")}</T><T variant="small">{t("settings.healthConnect.updateText")}</T><Button label={t("settings.healthConnect.open")} kind="secondary" onPress={() => hc.openSettings()} /></Card></Screen>;
 
   const connected = consent === true && (access.steps || access.exercise);
   return (
     <Screen>
       <Card style={{ gap: 8 }}>
-        <T variant="bodyStrong">Ce que TITAN lit, seulement avec ton accord</T>
-        <T variant="small">Tes pas et tes séances d’exercice des 7 derniers jours. Une fois autorisés, tes pas sont relus à l’ouverture de TITAN (au plus toutes les 30 minutes) et quand tu appuies sur Actualiser ; tes séances, seulement quand tu les importes. Rien en arrière-plan, ni fréquence cardiaque, sommeil, poids, calories ou position. Rien n’est envoyé aux statistiques ni à la publicité.</T>
-        <T variant="small">Les pas s’affichent, sans jamais créer de séance, d’XP ni de récompense. Une séance importée passe par les mêmes règles que celles saisies à la main : aucune récompense en plus.</T>
+        <T variant="bodyStrong">{t("settings.healthConnect.readsTitle")}</T>
+        <T variant="small">{t("settings.healthConnect.readsText")}</T>
+        <T variant="small">{t("settings.healthConnect.rulesText")}</T>
       </Card>
       {!connected ? (
         <>
-          <Button label="Autoriser la lecture dans Santé Connect" onPress={authorize} loading={busy} disabled={!online} testID="hc-authorize" accessibilityHint="Android te demande ensuite ton accord pour les pas et les séances" />
+          <Button label={t("settings.healthConnect.authorize")} onPress={authorize} loading={busy} disabled={!online} testID="hc-authorize" accessibilityHint={t("settings.healthConnect.authorizeHint")} />
           {/* Archiving what was imported needs no Health Connect access: after « Arrêter » or a permission withdrawn in Android
               settings, the toast promised this button, which used to disappear with the connection. */}
-          {consent === false ? <Button label="Archiver les séances importées" kind="ghost" onPress={archive} loading={busy} disabled={!online} testID="hc-archive" accessibilityHint="Les retire du journal sans les supprimer" /> : null}
+          {consent === false ? <Button label={t("settings.healthConnect.archive")} kind="ghost" onPress={archive} loading={busy} disabled={!online} testID="hc-archive" accessibilityHint={t("settings.healthConnect.archiveHint")} /> : null}
         </>
       ) : (
         <>
-          <Section title="Mes pas">
-            <Button label="Synchroniser mes pas (7 jours)" kind="secondary" onPress={syncSteps} loading={busy} disabled={!access.steps || !online} testID="hc-steps" />
-            {!access.steps ? <T variant="caption" tone="warn">L’accès aux pas n’est pas accordé dans Santé Connect.</T> : null}
-            {steps ? (steps.length ? steps.map((d) => <T key={d.day} variant="small">{`${dayLabel(d.day)} · ${d.steps.toLocaleString("fr-FR")} pas`}</T>) : <T variant="small" tone="muted">Aucun pas trouvé sur les 7 derniers jours.</T>) : null}
+          <Section title={t("settings.healthConnect.mySteps")}>
+            <Button label={t("settings.healthConnect.syncSteps")} kind="secondary" onPress={syncSteps} loading={busy} disabled={!access.steps || !online} testID="hc-steps" />
+            {!access.steps ? <T variant="caption" tone="warn">{t("settings.healthConnect.noStepsAccess")}</T> : null}
+            {steps ? (steps.length ? steps.map((d) => <T key={d.day} variant="small">{t("settings.healthConnect.dayLine", { day: dayLabel(d.day), steps: formatNumber(d.steps) })}</T>) : <T variant="small" tone="muted">{t("settings.healthConnect.noStepsWeek")}</T>) : null}
           </Section>
-          <Section title="Mes séances">
-            <Button label="Chercher mes séances (7 jours)" kind="secondary" onPress={findSessions} loading={busy} disabled={!access.exercise || !online} testID="hc-sessions" />
-            {!access.exercise ? <T variant="caption" tone="warn">L’accès aux séances n’est pas accordé dans Santé Connect.</T> : null}
+          <Section title={t("settings.healthConnect.mySessions")}>
+            <Button label={t("settings.healthConnect.findSessions")} kind="secondary" onPress={findSessions} loading={busy} disabled={!access.exercise || !online} testID="hc-sessions" />
+            {!access.exercise ? <T variant="caption" tone="warn">{t("settings.healthConnect.noSessionsAccess")}</T> : null}
             {rows ? (rows.length ? rows.map((r) => (
               <Card key={r.externalId} style={{ gap: 8 }} testID={`hc-row-${r.externalId}`}>
                 <T variant="bodyStrong">{`${Sports.label(r.sport)}${r.title ? ` · ${r.title}` : ""}`}</T>
                 <T variant="small">{timeLabel(r.startedAt)}</T>
                 {r.state === "imported" || r.state === "linked" || r.state === "duplicate" ? (
-                  <T variant="small" tone="ok">{r.state === "imported" ? "Importée dans ton journal." : r.state === "linked" ? "Déjà dans ton journal : rapprochée, comptée une seule fois." : "Déjà importée."}</T>
+                  <T variant="small" tone="ok">{r.state === "imported" ? t("settings.healthConnect.imported") : r.state === "linked" ? t("settings.healthConnect.linked") : t("settings.healthConnect.duplicate")}</T>
                 ) : (
                   <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-end" }}>
-                    <Field compact label="Durée (min)" keyboardType="numeric" value={r.minutesText} onChangeText={(v) => setRows((rs) => rs && rs.map((x) => (x.externalId === r.externalId ? { ...x, minutesText: v, state: "idle" } : x)))} error={r.state === "error" ? "Entre 1 et 1 440 minutes" : null} testID={`hc-minutes-${r.externalId}`} />
-                    <Button label="Importer" small onPress={() => importRow(r.externalId)} loading={r.state === "busy"} disabled={!online} testID={`hc-import-${r.externalId}`} />
+                    <Field compact label={t("settings.healthConnect.duration")} keyboardType="numeric" value={r.minutesText} onChangeText={(v) => setRows((rs) => rs && rs.map((x) => (x.externalId === r.externalId ? { ...x, minutesText: v, state: "idle" } : x)))} error={r.state === "error" ? t("settings.healthConnect.durationError") : null} testID={`hc-minutes-${r.externalId}`} />
+                    <Button label={t("settings.healthConnect.import")} small onPress={() => importRow(r.externalId)} loading={r.state === "busy"} disabled={!online} testID={`hc-import-${r.externalId}`} />
                   </View>
                 )}
               </Card>
-            )) : <T variant="small" tone="muted">Aucune séance reconnue sur les 7 derniers jours. Les types ambigus pour Android (arts martiaux, ski, pagaie, frisbee, « autre ») ne sont pas importés : enregistre-les ici.</T>) : null}
+            )) : <T variant="small" tone="muted">{t("settings.healthConnect.noSessions")}</T>) : null}
           </Section>
-          <Section title="Arrêter">
-            <Button label="Arrêter la synchronisation" kind="danger" onPress={stop} loading={busy} testID="hc-stop" />
-            <Button label="Archiver les séances importées" kind="ghost" onPress={archive} loading={busy} testID="hc-archive" accessibilityHint="Les retire du journal sans les supprimer" />
+          <Section title={t("settings.healthConnect.stopTitle")}>
+            <Button label={t("settings.healthConnect.stop")} kind="danger" onPress={stop} loading={busy} testID="hc-stop" />
+            <Button label={t("settings.healthConnect.archive")} kind="ghost" onPress={archive} loading={busy} testID="hc-archive" accessibilityHint={t("settings.healthConnect.archiveHint")} />
           </Section>
         </>
       )}
-      {consent === false || !connected ? null : <Button label="Gérer dans Santé Connect" kind="ghost" small onPress={() => hc.openSettings()} />}
+      {consent === false || !connected ? null : <Button label={t("settings.healthConnect.manage")} kind="ghost" small onPress={() => hc.openSettings()} />}
       {notice ? <T variant="small" tone="warn" testID="hc-notice">{notice}</T> : null}
-      {!online ? <T variant="caption" tone="warn">Hors ligne : la synchronisation se fait avec une connexion.</T> : null}
+      {!online ? <T variant="caption" tone="warn">{t("settings.healthConnect.offline")}</T> : null}
     </Screen>
   );
 }

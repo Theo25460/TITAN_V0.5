@@ -7,9 +7,12 @@ import { Directory, type DirectoryEntry } from "../core";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { useOwner } from "./auth";
 import { useServerFlags } from "./flags";
+import { t } from "../i18n";
 
 export const MAX_PINS = 3;
 export const PINS_FULL = "Trois raccourcis au plus : retire-en un pour en épingler un autre.";
+/** C2: the same notice in the app language (PINS_FULL stays the French reference read by tests). */
+export const pinsFullText = () => t("home.pins.full");
 export const pinsKey = (owner: string) => ownerKey("pins", owner);
 
 /** The stored ids, cleaned: strings only, no repeat, at most three, and only the ones `known` still lists. */

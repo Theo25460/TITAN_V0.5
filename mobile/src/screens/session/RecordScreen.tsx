@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Icon, type IconName } from "../../components/Icon";
@@ -23,6 +23,7 @@ import { gpsShortcutSport } from "../../lib/gpsTrack";
 import { useGpsRecording } from "../../lib/useGpsRecording";
 import { SportSheet, type SheetIntent } from "./SportSheet";
 import { colors, space, TOUCH } from "../../theme/tokens";
+import { getLocale, t } from "../../i18n";
 
 /** One of the other ways to record: a full-width row with what it does in one line. */
 function Way({ icon, title, text, onPress, testID, line }: { icon: IconName; title: string; text: string; onPress: () => void; testID?: string; line?: boolean }) {
@@ -87,12 +88,12 @@ export function RecordScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen tab padded={false}>
         {/* The lime field: one question and the way to answer it. Recording starts here, whatever else the page offers below. */}
-        <SpaceField id="seance" title="Qu’as-tu fait ?" lead="Choisis ton sport et note l’essentiel : une minute suffit." testID="record-field">
+        <SpaceField id="seance" title={t("session.record.title")} lead={t("session.record.lead")} testID="record-field">
           <View style={{ gap: space.s2 }}>
             {draft ? (
-              <Button kind="ink" label="Reprendre le brouillon" icon="edit" onPress={() => navigation.navigate("SessionForm", { sport: draft.sport })} accessibilityHint={`${Sports.label(draft.sport)} · gardé sur ce téléphone`} />
+              <Button kind="ink" label={t("session.record.resumeDraft")} icon="edit" onPress={() => navigation.navigate("SessionForm", { sport: draft.sport })} accessibilityHint={t("session.record.draftHint", { sport: Sports.label(draft.sport) })} />
             ) : null}
-            <Button kind="ink" label={choosing ? "Masquer les sports" : "Choisir un sport"} icon={choosing ? "close" : "search"} onPress={() => setChoosing(!choosing)} testID="record-choose-sport" />
+            <Button kind="ink" label={choosing ? t("session.record.hideSports") : t("session.record.chooseSport")} icon={choosing ? "close" : "search"} onPress={() => setChoosing(!choosing)} testID="record-choose-sport" />
           </View>
         </SpaceField>
         <View style={styles.body}>
@@ -106,33 +107,33 @@ export function RecordScreen() {
         ) : null}
         {liveEnabled && liveSaved ? (
           <Card tone="accent" testID="record-live-saved" style={{ gap: space.s2 }}>
-            <T variant="eyebrow" tone="accent">LIVE — Séance en direct</T>
-            <T variant="small" tone="muted">{Sports.label(liveSaved.sport)} · {liveSaved.status === "ended" ? "terminée, à valider" : liveSaved.status === "paused" ? "en pause" : "ouverte"} · gardée sur ce téléphone</T>
-            <Button label={liveSaved.status === "ended" ? "Valider la séance terminée" : "Reprendre la séance live"} icon="play" onPress={() => navigation.navigate("LiveSession", { sport: liveSaved.sport })} accessibilityHint={`${Sports.label(liveSaved.sport)} · gardée sur ce téléphone`} testID="live-resume" />
+            <T variant="eyebrow" tone="accent">{t("session.sheet.live")}</T>
+            <T variant="small" tone="muted">{t(liveSaved.status === "ended" ? "session.record.liveEnded" : liveSaved.status === "paused" ? "session.record.livePaused" : "session.record.liveOpen", { sport: Sports.label(liveSaved.sport) })}</T>
+            <Button label={liveSaved.status === "ended" ? t("session.record.liveValidate") : t("session.record.liveResume")} icon="play" onPress={() => navigation.navigate("LiveSession", { sport: liveSaved.sport })} accessibilityHint={t("session.record.liveHint", { sport: Sports.label(liveSaved.sport) })} testID="live-resume" />
           </Card>
         ) : null}
         {/* What is still on this phone is said first, in one line, with its way out. */}
         {waiting.length ? (
           <Card tone="flat" onPress={() => navigation.navigate("Pending")} testID="record-pending" style={styles.pending}
-            accessibilityLabel={refused ? `${Format.plural(refused, "séance refusée", "séances refusées")} par le serveur. Ouvrir les envois en attente pour corriger ou renvoyer.` : `${Format.plural(waiting.length, "séance en attente", "séances en attente")} d’envoi, sur ce téléphone. Ouvrir les envois en attente.`}>
+            accessibilityLabel={refused ? t("session.record.refusedA11y", { count: refused }) : t("session.record.waitingA11y", { count: waiting.length })}>
             <Icon name={refused ? "alert" : "offline"} size={22} color={refused ? colors.err : colors.warn} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T variant="bodyStrong">{refused ? `${Format.plural(refused, "séance refusée", "séances refusées")} par le serveur` : `${Format.plural(waiting.length, "séance en attente", "séances en attente")} d’envoi`}</T>
-              <T variant="small">{refused ? "Ouvre les envois en attente pour corriger ou renvoyer." : "Sur ce téléphone, envoi dès que possible. Aucune XP avant la confirmation."}</T>
+              <T variant="bodyStrong">{refused ? t("session.record.refused", { count: refused }) : t("session.record.waiting", { count: waiting.length })}</T>
+              <T variant="small">{refused ? t("session.record.refusedText") : t("session.record.waitingText")}</T>
             </View>
             <Icon name="chevron" size={18} color={colors.tx3} />
           </Card>
         ) : null}
         {liveEnabled ? (
-          <Segmented options={[{ value: "log", label: "Saisir après" }, { value: "live", label: "Vivre en direct" }]} value={mode} onChange={setMode} accessibilityLabel="Mode de séance" />
+          <Segmented options={[{ value: "log", label: t("session.record.modeLog") }, { value: "live", label: t("session.record.modeLive") }]} value={mode} onChange={setMode} accessibilityLabel={t("session.record.modeA11y")} />
         ) : null}
-        {liveEnabled && mode === "live" ? <T variant="small" tone="muted">LIVE — Séance en direct. Choisis ton sport : TITAN prépare ta Voie, tes missions et ton accompagnement.</T> : null}
-        {!choosing ? <Section title="Accès rapide"><SportGrid ids={shortcuts} onPick={open} /></Section> : null}
+        {liveEnabled && mode === "live" ? <T variant="small" tone="muted">{t("session.record.liveIntro")}</T> : null}
+        {!choosing ? <Section title={t("session.record.quick")}><SportGrid ids={shortcuts} onPick={open} /></Section> : null}
         {!choosing && mode === "log" && repeats.length ? (
-          <Section title="Refaire">
+          <Section title={t("session.record.repeat")}>
             <View style={{ gap: space.s2 }}>
               {repeats.map((log, i) =>
-                i === 0 ? <RepeatLastCard key={log.id} log={log} compact /> : <RepeatLastCard key={log.id} log={log} compact title={`Refaire · ${Sports.label(log.sport)}`} testID={`repeat-${log.sport}`} />,
+                i === 0 ? <RepeatLastCard key={log.id} log={log} compact /> : <RepeatLastCard key={log.id} log={log} compact title={t("session.record.repeatSport", { sport: Sports.label(log.sport) })} testID={`repeat-${log.sport}`} />,
               )}
             </View>
           </Section>
@@ -141,15 +142,15 @@ export function RecordScreen() {
           <>
             <SportSearch onPick={open} />
             {favorites.length ? (
-              <Section title="Mes sports">
+              <Section title={t("session.record.mySports")}>
                 <SportGrid ids={favorites} onPick={open} />
               </Section>
             ) : null}
             {recent.length ? (
-              <Section title="Récemment">
+              <Section title={t("session.record.recent")}>
                 <View style={{ gap: space.s2 }}>
                   {recent.map(([sport, date]) => (
-                    <Tap key={sport} onPress={() => open(sport)} accessibilityLabel={`${Sports.label(sport)}, dernière séance ${Format.relativeDay(date)}`} style={{ borderRadius: 8 }}>
+                    <Tap key={sport} onPress={() => open(sport)} accessibilityLabel={t("session.record.recentA11y", { sport: Sports.label(sport), day: Format.relativeDay(date) })} style={{ borderRadius: 8 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: space.s3, padding: space.s3, borderRadius: 8, backgroundColor: colors.bg2 }}>
                         <Icon name={Sports.iconOf(sport)} size={22} color={colors.cy} />
                         <View style={{ flex: 1 }}>
@@ -165,8 +166,8 @@ export function RecordScreen() {
                 </View>
               </Section>
             ) : null}
-            <Section title="Par famille"><SportFamilyPicker onPick={open} /></Section>
-            <Section title="Populaires">
+            <Section title={t("session.record.byFamily")}><SportFamilyPicker onPick={open} /></Section>
+            <Section title={t("session.record.popular")}>
               <SportGrid ids={popular} onPick={open} />
             </Section>
           </>
@@ -174,17 +175,17 @@ export function RecordScreen() {
         {/* The GPS used to be reachable only from inside a running/cycling form (V12-10), the GPX import and the watch from nowhere on
             this screen: the three other ways now sit together, each with what it does. */}
         {!choosing ? (
-          <Section title="Autres façons d’enregistrer">
+          <Section title={t("session.record.otherWays")}>
             <Card tone="plain">
-              <Way icon="route" title="Suivre ma sortie en GPS" text={`${Sports.label(gpsSport)} · distance, allure et dénivelé, écran verrouillé`} onPress={() => navigation.navigate("GpsRecord", { sport: gpsSport })} testID="gps-shortcut" />
-              <Way line icon="upload" title="Importer un fichier GPX" text={`Choisis le fichier : il remplit une séance de ${Sports.label(gpsSport).toLowerCase()}, à vérifier avant d’enregistrer.`} onPress={() => navigation.navigate("SessionForm", { sport: gpsSport, importGpx: true })} testID="record-gpx" />
-              <Way line icon="pin" title="Mes parcours et points" text="Suivre un parcours, en créer un, tes points privés." onPress={() => navigation.navigate("Routes")} testID="record-routes" />
-              <Way line icon="cloud" title="Depuis une montre ou un capteur" text="Garmin, Santé Connect : voir ce qui est connecté et ce qui arrive dans ton journal." onPress={() => navigation.navigate("Sources")} testID="record-sources" />
+              <Way icon="route" title={t("session.record.gpsTitle")} text={t("session.record.gpsText", { sport: Sports.label(gpsSport) })} onPress={() => navigation.navigate("GpsRecord", { sport: gpsSport })} testID="gps-shortcut" />
+              <Way line icon="upload" title={t("session.sheet.gpx")} text={t("session.record.gpxText", { sport: getLocale() === "de" ? Sports.label(gpsSport) : Sports.label(gpsSport).toLowerCase() })} onPress={() => navigation.navigate("SessionForm", { sport: gpsSport, importGpx: true })} testID="record-gpx" />
+              <Way line icon="pin" title={t("session.record.routesTitle")} text={t("session.record.routesText")} onPress={() => navigation.navigate("Routes")} testID="record-routes" />
+              <Way line icon="cloud" title={t("session.record.sourcesTitle")} text={Platform.OS === "ios" ? t("session.record.sourcesTextIos") : t("session.record.sourcesText")} onPress={() => navigation.navigate("Sources")} testID="record-sources" />
             </Card>
           </Section>
         ) : null}
         <T variant="caption" tone="faint">
-          Hors ligne aussi : la séance est gardée sur ce téléphone puis envoyée automatiquement.
+          {t("session.record.offlineNote")}
         </T>
         </View>
       </Screen>

@@ -9,8 +9,9 @@ import { EmptyState } from "../../components/States";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Format, Sports, Training } from "../../core";
-import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, num, type ExerciseDraft } from "../../core/session";
-import { metricFields, metricPatch, metricValue, metricVisible } from "../../core/sportMetrics";
+import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
+import { metricFields, metricPatch, metricValue, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
+import { t } from "../../i18n";
 import type { SessionPatch } from "../../data/api";
 import { useLogs, useProfile, useUpdateSession } from "../../data/hooks";
 import { toAppError } from "../../lib/errors";
@@ -47,10 +48,10 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
   );
   const [extras, setExtras] = useState<Record<string, unknown>>({ ...d.extras });
   const [error, setError] = useState<string | null>(null);
-  if (!log) return <Screen><EmptyState title="Séance introuvable" /></Screen>;
+  if (!log) return <Screen><EmptyState title={t("session.detail.notFound")} /></Screen>;
 
   const unit = log.unit;
-  const valueLabel = unit === "km" ? "Distance (km)" : unit === "m" ? "Distance (m)" : unit === "min" ? "Durée (min)" : `Valeur (${unit})`;
+  const valueLabel = unit === "km" ? t("session.edit.distanceKm") : unit === "m" ? t("session.edit.distanceM") : unit === "min" ? t("session.edit.durationMin") : t("session.form.valueUnit", { unit: storedUnitLabel(unit) });
 
   function pick(mode: "date" | "time") {
     DateTimePickerAndroid.open({
@@ -70,30 +71,30 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
 
   async function save() {
     if (!log || update.isPending) return;
-    if (!online) return setError("Une connexion est nécessaire pour corriger une séance synchronisée.");
+    if (!online) return setError(t("session.edit.needsConnection"));
     setError(null);
     const patch: SessionPatch = {};
     if (Math.abs(date.getTime() - new Date(log.date).getTime()) > 30000) {
-      if (date.getTime() > Date.now() + 60000) return setError("La date ne peut pas être dans le futur.");
+      if (date.getTime() > Date.now() + 60000) return setError(t("session.error.future"));
       patch.date = date.toISOString();
     }
     if (!hasExercises && unit !== "min") {
       const v = num(value);
-      if (!(v && v > 0)) return setError("Indique une valeur supérieure à zéro.");
+      if (!(v && v > 0)) return setError(t("session.edit.positive"));
       if (v !== Number(log.val)) patch.val = v;
     }
     const dm = num(durM);
     if (unit === "min" && !hasExercises) {
-      if (!(dm && dm > 0 && dm <= 1440)) return setError("La durée va de 1 minute à 24 heures.");
+      if (!(dm && dm > 0 && dm <= 1440)) return setError(t("session.edit.durationRange"));
       if (dm !== Number(log.val)) patch.val = dm;
     } else if ((dm ?? 0) !== initialDur) {
-      if (dm !== null && (dm <= 0 || dm > 1440)) return setError("La durée va de 1 minute à 24 heures.");
+      if (dm !== null && (dm <= 0 || dm > 1440)) return setError(t("session.edit.durationRange"));
       patch.duration = dm;
     }
     if (note.trim() !== String(d.note || "")) patch.note = note.trim();
     if (unit === "km" && Sports.hasElevation(log.sport)) {
       const e = elev.trim() === "" ? null : num(elev);
-      if (elev.trim() !== "" && !(e !== null && e >= 0 && e <= 12000)) return setError("Le dénivelé va de 0 à 12 000 m.");
+      if (elev.trim() !== "" && !(e !== null && e >= 0 && e <= 12000)) return setError(t("session.edit.elevationRange"));
       const next = e === null ? null : Math.round(e);
       if (next !== initialElev) patch.elevation = next;
     }
@@ -101,10 +102,10 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       const exerciseError = exerciseDraftError(exercises);
       if (exerciseError) return setError(exerciseError);
       const clean = exerciseDraftPayload(exercises);
-      if (!clean.length) return setError("Garde au moins un exercice avec une série complète.");
+      if (!clean.length) return setError(t("session.edit.keepExercise"));
       if (JSON.stringify(clean) !== JSON.stringify(exerciseDraftPayload(exerciseDrafts(d.exercises)))) patch.exercises = clean;
     }
-    for (const f of metricFields(log.sport, plus)) if (extras[f.id] !== "" && extras[f.id] != null && metricVisible(f, extras) && metricValue(f, extras[f.id]) === undefined) return setError(`Vérifie « ${f.label} ».`);
+    for (const f of metricFields(log.sport, plus)) if (extras[f.id] !== "" && extras[f.id] != null && metricVisible(f, extras) && metricValue(f, extras[f.id]) === undefined) return setError(metricCheck({ ...f, type: "text" }));
     const changedExtras = metricPatch(log.sport, d.extras || {}, extras, plus);
     if (Object.keys(changedExtras).length) patch.extras = changedExtras;
     if (!Object.keys(patch).length) return navigation.goBack();
@@ -119,13 +120,13 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     try {
       await update.mutateAsync({ log, patch });
       if (currentOwner.current !== owner) return;
-      toast({ kind: "ok", title: "Séance corrigée" });
+      toast({ kind: "ok", title: t("session.edit.done") });
       navigation.goBack();
     } catch (e) {
       if (currentOwner.current !== owner) return;
       const err = toAppError(e);
       // The shared message is written for a queued session (frozen payload); here the values are still open for correction.
-      setError(err.code === "TRAINING_REJECTED" ? "Le serveur refuse ces valeurs : l’une d’elles sort des limites acceptées (distance, durée, vitesse ou date). Corrige-la, puis réessaie." : err.message);
+      setError(err.code === "TRAINING_REJECTED" ? t("session.edit.rejected") : err.message);
     }
   }
 
@@ -135,7 +136,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       footer={
         <View style={{ gap: 6 }}>
           {error ? <T variant="small" tone="err" accessibilityRole="alert">{error}</T> : null}
-          <Button label="Enregistrer la correction" disabled={!online} loading={update.isPending} onPress={save} />
+          <Button label={t("session.edit.save")} disabled={!online} loading={update.isPending} onPress={save} />
         </View>
       }
     >
@@ -145,13 +146,13 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
         <Button kind="secondary" icon="clock" label={Format.time(date)} onPress={() => pick("time")} style={{ flex: 1 }} />
       </View>
       {!hasExercises && unit !== "min" ? <Field label={valueLabel} value={value} onChangeText={setValue} keyboardType="decimal-pad" /> : null}
-      <Field label={unit === "min" ? "Durée (minutes)" : "Durée en minutes (facultatif)"} value={durM} onChangeText={setDurM} keyboardType="decimal-pad" />
-      {unit === "km" && Sports.hasElevation(log.sport) ? <Field label="Dénivelé positif en m (facultatif)" value={elev} onChangeText={setElev} keyboardType="number-pad" suffix="m" testID="edit-elevation" /> : null}
+      <Field label={unit === "min" ? t("session.edit.durationMinutes") : t("session.edit.durationOptional")} value={durM} onChangeText={setDurM} keyboardType="decimal-pad" />
+      {unit === "km" && Sports.hasElevation(log.sport) ? <Field label={t("session.edit.elevation")} value={elev} onChangeText={setElev} keyboardType="number-pad" suffix="m" testID="edit-elevation" /> : null}
       {hasExercises ? <ExerciseEditor exercises={exercises} onChange={setExercises} bodyweight={Sports.formOf(log.sport) === "bodyweight"} /> : null}
       <SportMetricsEditor sport={log.sport} values={extras} onChange={setExtras} plus={plus} skip={[]} />
-      <Field label="Note" value={note} onChangeText={setNote} multiline style={{ minHeight: 84, textAlignVertical: "top" }} />
+      <Field label={t("session.edit.note")} value={note} onChangeText={setNote} multiline style={{ minHeight: 84, textAlignVertical: "top" }} />
       <T variant="caption" tone="faint">
-        La correction ne modifie jamais l’XP ni les crédits déjà accordés.
+        {t("session.edit.noRewardChange")}
       </T>
     </Screen>
   );

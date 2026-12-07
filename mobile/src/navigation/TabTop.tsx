@@ -14,6 +14,7 @@ import { Segmented } from "../components/Segmented";
 import { T } from "../components/Text";
 import { SpaceProvider } from "../theme/space";
 import { colors, space, TOUCH } from "../theme/tokens";
+import { t } from "../i18n";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nav = { navigate: (...args: any[]) => void };
@@ -23,7 +24,7 @@ type TabProps = { navigation: Nav } & Record<string, any>;
 /** Profil, one tap away from every tab (the website's avatar in its header). */
 export function ProfileButton({ navigation, onField = false }: { navigation: Nav; onField?: boolean }) {
   return (
-    <Tap onPress={() => navigation.navigate("Profile")} accessibilityRole="button" accessibilityLabel="Profil et compte" testID="tab-profile-button" style={styles.profile}>
+    <Tap onPress={() => navigation.navigate("Profile")} accessibilityRole="button" accessibilityLabel={t("common.tab.profileA11y")} testID="tab-profile-button" style={styles.profile}>
       <View style={[styles.avatar, onField && styles.avatarOnField]}>
         <Icon name="user" size={20} color={colors.tx} />
       </View>
@@ -48,8 +49,8 @@ function TabFrame({ title, navigation, segment, children, testID }: { title: str
               <Segmented<Segment>
                 value={segment}
                 onChange={(v) => { if (v !== segment) navigation.navigate(v === "progres" ? "Progress" : "JournalTab"); }}
-                options={[{ value: "journal", label: "Journal" }, { value: "progres", label: "Progrès" }]}
-                accessibilityLabel="Journal ou progrès"
+                options={[{ value: "journal", label: t("common.tab.journal") }, { value: "progres", label: t("common.tab.progress") }]}
+                accessibilityLabel={t("common.tab.journalOrProgress")}
               />
             </SpaceProvider>
           </View>
@@ -61,9 +62,10 @@ function TabFrame({ title, navigation, segment, children, testID }: { title: str
 }
 
 /** The tab screens of navigation A, built once (a stable component per tab). */
-export function framed(Screen: ComponentType<TabProps>, title: string, testID: string, segment?: Segment) {
+/** `title` may be a function, read at each render, so the header follows the app language (C2). */
+export function framed(Screen: ComponentType<TabProps>, title: string | (() => string), testID: string, segment?: Segment) {
   function Framed(props: TabProps) {
-    return <TabFrame title={title} navigation={props.navigation} segment={segment} testID={testID}><Screen {...props} /></TabFrame>;
+    return <TabFrame title={typeof title === "function" ? title() : title} navigation={props.navigation} segment={segment} testID={testID}><Screen {...props} /></TabFrame>;
   }
   Framed.displayName = `Framed(${testID})`;
   return Framed;

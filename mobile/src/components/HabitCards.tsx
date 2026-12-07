@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { Format, Sports, type Cadence } from "../core";
 import type { TrainingLog } from "../core/types";
 import { useOwner } from "../data/auth";
+import { t } from "../i18n";
 import { dayKey, energyAdvice, heldRecent, yearGrid, yearProjection } from "../lib/habits";
 import { readIntention, writeIntention } from "../lib/intention";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
@@ -37,20 +38,20 @@ export function HabitStrip({ logs, cadence, favorite }: { logs: TrainingLog[]; c
     <Card tone="ruled" style={{ gap: space.s2 }} testID="qg-habits">
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
         <View style={{ flex: 1 }}>
-          <T variant="title">Mon créneau</T>
-          <T variant="bodyStrong">{intention ?? "Quand est-ce que tu bouges ?"}</T>
+          <T variant="title">{t("home.habits.slot")}</T>
+          <T variant="bodyStrong">{intention ?? t("home.habits.slotEmpty")}</T>
         </View>
-        <Button small kind="ghost" label={intention ? "Modifier" : "Le choisir"} onPress={() => { setText(intention ?? ""); setEditing(!editing); }} testID="habit-intention-edit" />
+        <Button small kind="ghost" label={intention ? t("common.edit") : t("home.habits.choose")} onPress={() => { setText(intention ?? ""); setEditing(!editing); }} testID="habit-intention-edit" />
       </View>
       {editing ? (
         <View style={{ gap: 6 }}>
-          <Field value={text} onChangeText={setText} maxLength={80} placeholder="Après le travail, je cours 20 minutes" testID="habit-intention" />
-          <Button small label="Enregistrer mon créneau" onPress={async () => { touched.current = true; await writeIntention(owner, text); setIntention(text.trim() || null); setEditing(false); }} testID="habit-intention-save" />
-          <T variant="caption" tone="faint">Lier ta séance à un moment précis de ta journée est la façon la plus sûre d’en faire une habitude. TITAN te le rappellera.</T>
+          <Field value={text} onChangeText={setText} maxLength={80} placeholder={t("home.habits.placeholder")} testID="habit-intention" />
+          <Button small label={t("home.habits.save")} onPress={async () => { touched.current = true; await writeIntention(owner, text); setIntention(text.trim() || null); setEditing(false); }} testID="habit-intention-save" />
+          <T variant="caption" tone="faint">{t("home.habits.slotHint")}</T>
         </View>
       ) : null}
-      <Button kind="secondary" icon="timer" label={`Juste 10 minutes · ${Sports.label(sport)}`} onPress={() => navigation.navigate("SessionForm", { sport, quickMinutes: 10 })} testID="habit-quick" />
-      {held >= 2 ? <T variant="small" testID="habit-streak">{held} semaines tenues sur les 8 dernières. Une semaine calme ou une pause ne t’enlève rien.</T> : null}
+      <Button kind="secondary" icon="timer" label={t("home.habits.quick", { sport: Sports.label(sport) })} onPress={() => navigation.navigate("SessionForm", { sport, quickMinutes: 10 })} testID="habit-quick" />
+      {held >= 2 ? <T variant="small" testID="habit-streak">{t("home.habits.streak", { held })}</T> : null}
     </Card>
   );
 }
@@ -60,19 +61,19 @@ export function SundayRitualCard({ now = new Date() }: { now?: Date }) {
   const navigation = useNavigation();
   if (now.getDay() !== 0) return null;
   return (
-    <Card tone="accent" onPress={() => navigation.navigate("Plan")} accessibilityLabel="Prépare ta semaine en 30 secondes" testID="qg-sunday">
-      <T variant="eyebrow" tone="accent">Rituel du dimanche</T>
-      <T variant="bodyStrong">Prépare ta semaine en 30 secondes : tes jours, tes sports.</T>
+    <Card tone="accent" onPress={() => navigation.navigate("Plan")} accessibilityLabel={t("home.habits.sundayA11y")} testID="qg-sunday">
+      <T variant="eyebrow" tone="accent">{t("home.habits.sundayEyebrow")}</T>
+      <T variant="bodyStrong">{t("home.habits.sundayText")}</T>
     </Card>
   );
 }
 
-const LEVELS = [
-  { v: 1, label: "Épuisé" },
-  { v: 2, label: "Fatigué" },
-  { v: 3, label: "Correct" },
-  { v: 4, label: "En forme" },
-  { v: 5, label: "Au top" },
+const levels = () => [
+  { v: 1, label: t("home.habits.energy1") },
+  { v: 2, label: t("home.habits.energy2") },
+  { v: 3, label: t("home.habits.energy3") },
+  { v: 4, label: t("home.habits.energy4") },
+  { v: 5, label: t("home.habits.energy5") },
 ];
 
 /** H8: a 5-second daily check-in on the QG; the answer turns into a suggestion for today. Kept on the phone. */
@@ -86,9 +87,9 @@ export function EnergyCheckIn({ now = new Date() }: { now?: Date }) {
   }, [key, today]);
   return (
     <Card tone="ruled" style={{ gap: space.s2 }} testID="qg-energy">
-      <T variant="title">Ton énergie aujourd’hui</T>
+      <T variant="title">{t("home.habits.energyTitle")}</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {LEVELS.map((l) => (
+        {levels().map((l) => (
           <Chip key={l.v} label={l.label} selected={level === l.v} onPress={() => { setLevel(l.v); void writeJSON(key, { day: today, level: l.v }); }} />
         ))}
       </View>
@@ -104,7 +105,7 @@ export function YearSquares({ logs, now = new Date() }: { logs: TrainingLog[]; n
   const shade = (m: number) => (m <= 0 ? colors.bg4 : m < 30 ? "#1F5E66" : m < 60 ? "#2A8F99" : m < 90 ? "#33B8C4" : colors.cy);
   return (
     <Card tone="ruled" style={{ gap: space.s2 }} testID="year-squares">
-      <T variant="title">Mon année en carrés</T>
+      <T variant="title">{t("home.habits.yearTitle")}</T>
       <View style={styles.grid} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {grid.weeks.map((w, i) => (
           <View key={i} style={styles.col}>
@@ -114,8 +115,8 @@ export function YearSquares({ logs, now = new Date() }: { logs: TrainingLog[]; n
           </View>
         ))}
       </View>
-      <T variant="small">{Format.number(grid.activeDays)} jour{grid.activeDays > 1 ? "s" : ""} actif{grid.activeDays > 1 ? "s" : ""} sur les 12 derniers mois.</T>
-      {proj ? <T variant="small" tone="muted" testID="year-projection">{proj.year} : {Format.number(proj.hours)} h d’effort. À ce rythme, {Format.number(proj.projected)} h au 31 décembre.</T> : null}
+      <T variant="small">{t("home.habits.yearActive", { count: grid.activeDays })}</T>
+      {proj ? <T variant="small" tone="muted" testID="year-projection">{t("home.habits.yearProjection", { year: proj.year, hours: Format.number(proj.hours), projected: Format.number(proj.projected) })}</T> : null}
     </Card>
   );
 }

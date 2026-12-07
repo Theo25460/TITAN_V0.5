@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /* The winding path of a world: nine chapters laid out as three arcs of three, on a vertical sinuous track. Pure layout from the REAL
    progress (which chapters are validated, which one is current): nothing is invented, no fight or monster is drawn that the server did not grant. */
 export type PathNode = { index: number; x: number; y: number; arc: 1 | 2 | 3; boss: boolean; state: "done" | "current" | "locked" };
@@ -35,4 +36,5 @@ export function layoutPath(width: number, height: number, chapter: number, done:
   }
   return { nodes, d: move(nodes[0]!) + segments.map(segment => segment.curve).join(""), segments };
 }
-export const ARC_LABEL = ["Arc I", "Arc II", "Arc III"] as const;
+/** "Arc I", "Arc II", "Arc III" in the app language (evaluated at render, so a language change applies). */
+export const arcLabel = (arc: 1 | 2 | 3): string => (arc === 1 ? t("adventure.path.arc1") : arc === 2 ? t("adventure.path.arc2") : t("adventure.path.arc3"));

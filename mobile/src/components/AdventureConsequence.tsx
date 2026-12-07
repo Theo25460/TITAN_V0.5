@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useConsequenceAction, useConsequences } from "../data/adventureConsequence";
 import type { AdventureWorld } from "../data/adventureRpg";
+import { t, useLocale } from "../i18n";
+import { WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
 import { onReconnect, useOnline } from "../lib/network";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
@@ -20,13 +22,16 @@ export type ConsequenceView = {
   access?: { text: string; from: string; to: string; action: string; visits: number; visitsText: string; vignette: string } | null;
   rules?: string; privacy?: string;
 };
-export const consequences = require("../core/web/adventure-consequence.js") as {
+// i18n-dynamic: "adventure.web.consequence." (table registered for the app language)
+export const consequences = require("../core/web/adventure-consequence.js") as WebStrings & {
   view: (item: unknown, locale?: string, selected?: string | null) => ConsequenceView | null;
   campEntries: (payload: unknown) => { eyebrow: string; title: string; text: string; cta: string; href: string; world: string; state: string; outcome: string }[];
-  itemFor: (payload: unknown, world: string) => unknown; errorText: (code?: string) => string;
+  itemFor: (payload: unknown, world: string) => unknown; errorText: (code?: string, locale?: string) => string;
 };
 
 export function AdventureConsequence({ owner, world }: { owner: string; world: AdventureWorld }) {
+  useLocale();
+  const locale = webLocale(consequences, WEB_PREFIX.consequence);
   const q = useConsequences(owner);
   const act = useConsequenceAction(owner);
   const online = useOnline();
@@ -37,15 +42,15 @@ export function AdventureConsequence({ owner, world }: { owner: string; world: A
   useEffect(() => { const stop = onReconnect(() => { setNotice(""); void q.refetch(); }); return () => { stop(); }; }, [q]);
   const data = q.data?.owner === owner ? q.data : null;
   const item = data ? consequences.itemFor(data, world) : null;
-  const v = item ? consequences.view(item, "fr", selected) : null;
+  const v = item ? consequences.view(item, locale, selected) : null;
   if (!v) return null;
   if (v.state === "unknown") return <Card testID="consequence"><T>{v.text}</T></Card>;
   const send = (action: "discover" | "visit", marks: string[] | null = null) => {
-    if (!online) { setNotice(consequences.errorText("RPG_OFFLINE")); setSelected(null); return; }
+    if (!online) { setNotice(consequences.errorText("RPG_OFFLINE", locale)); setSelected(null); return; }
     setNotice("");
     act.mutate({ world, action, marks }, {
       onSuccess: () => setSelected(null),
-      onError: (e) => { setSelected(null); setNotice(consequences.errorText((e as Error)?.message) || "L’accès est indisponible pour le moment. Ta découverte est conservée."); },
+      onError: (e) => { setSelected(null); setNotice(consequences.errorText((e as Error)?.message, locale) || t("adventure.consequence.unavailable")); },
     });
   };
   const open = v.state === "open";
@@ -53,7 +58,7 @@ export function AdventureConsequence({ owner, world }: { owner: string; world: A
   return (
     <Card testID="consequence">
       <View style={{ gap: space.s2 }}>
-        <T variant="eyebrow" tone="accent">{`${v.camp?.eyebrow} · conséquence de ta victoire`}</T>
+        <T variant="eyebrow" tone="accent">{t("adventure.consequence.eyebrow", { place: v.camp?.eyebrow ?? "" })}</T>
         <T variant="h2" accessibilityRole="header">{v.title}</T>
         <T>{open ? v.access?.text : v.intro}</T>
         <View style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderStyle: "dashed", borderColor: colors.bg3, gap: 2 }}>
@@ -81,7 +86,7 @@ export function AdventureConsequence({ owner, world }: { owner: string; world: A
           </View>
         ) : (
           <View style={{ gap: space.s2 }} testID="consequence-access">
-            <T variant="bodyStrong" accessibilityLabel={`${v.access?.from} relié à ${v.access?.to}`}>{`${v.access?.from} ⇄ ${v.access?.to}`}</T>
+            <T variant="bodyStrong" accessibilityLabel={t("adventure.consequence.linkA11y", { from: v.access?.from ?? "", to: v.access?.to ?? "" })}>{`${v.access?.from} ⇄ ${v.access?.to}`}</T>
             <Button label={v.access?.action ?? ""} onPress={() => send("visit")} loading={act.isPending} testID="consequence-visit" />
             {v.access?.vignette ? <T testID="consequence-vignette" accessibilityLiveRegion="polite">{v.access.vignette}</T> : null}
             <T variant="small" tone="muted" testID="consequence-visits">{v.access?.visitsText}</T>

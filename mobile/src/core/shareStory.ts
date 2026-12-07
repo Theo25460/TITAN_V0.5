@@ -2,7 +2,10 @@
    types, and the inputs the app builds from what its own screens already show. Nothing here writes: a card is a picture of known
    values, and the route is loaded separately (lib/storyRoute.ts) as a shape without coordinates. */
 import { Format, Sports, type RecordEntry } from ".";
-import { recordText, sessionMetrics, sessionRecords } from "./moment";
+import { getLocale, getLocaleTag, t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
+import { METRIC_FR, metricName, recordText, sessionMetrics, sessionRecords, type MetricId } from "./moment";
+import { metricLabel, metricOptionLabel } from "./sportMetrics";
 import { Program } from "./program";
 import type { TrainingLog } from "./types";
 
@@ -62,6 +65,8 @@ export type StoryCardModel = {
   date: string | null;
   name: string | null;
   url: string;
+  /** The input's own date (ISO), kept so the card can write it in the app language. Never drawn as such. */
+  sourceDate?: string | null;
 };
 
 /** One drawing operation of the shared layout, on the 1080 × 1920 grid. */
@@ -100,8 +105,93 @@ export const ShareStory = g.TitanShareStory as {
 
 const SportContracts = g.TitanSportContracts as { entryFields(sport: string, fields: unknown[], o: { values: Record<string, unknown> }): unknown[] } | undefined;
 
-export const buildStory = (req: StoryRequest, options?: Partial<StoryOptions>): StoryCardModel =>
-  req.kind === "session" ? ShareStory.session(req.input, options) : ShareStory.achievement(req.input, options);
+export const buildStory = (req: StoryRequest, options?: Partial<StoryOptions>): StoryCardModel => ({
+  ...(req.kind === "session" ? ShareStory.session(req.input, options) : ShareStory.achievement(req.input, options)),
+  sourceDate: req.input.date ?? null,
+});
+
+/* ---------------------------------------------------------------- the card in the app language
+   The shared rules and layout name things in French and some of their choices compare those names (« Nouveau record »,
+   « Distance »): the model stays French, and only the text the layout draws is put in the app language afterwards. */
+// i18n-dynamic: "session.story."
+export const storyStyleLabel = (style: StoryStyle): string => (getLocale() === "fr" ? ShareStory.STYLE_LABELS[style] : t(`session.story.style.${style}` as MessageKey));
+export const storyOptionLabel = (option: StoryOption): string => (getLocale() === "fr" ? ShareStory.OPTION_LABELS[option] : t(`session.story.option.${option}` as MessageKey));
+export const storyOptionHint = (option: StoryOption): string | undefined =>
+  !ShareStory.OPTION_HINTS[option] || getLocale() === "fr" ? ShareStory.OPTION_HINTS[option] : t(`session.story.hint.${option}` as MessageKey);
+
+const STORY_WORDS: Record<string, MessageKey> = {
+  "Ma semaine": "session.story.week",
+  "Nouveau record": "session.story.newRecord",
+  "Séance": "session.story.session",
+  "Record personnel": "session.story.personalRecord",
+  "Jalon atteint": "session.story.milestoneReached",
+  "Jalon": "session.story.milestone",
+  "Premier repère": "session.story.firstMark",
+  "Record": "session.story.record",
+  "Atteint": "session.story.reached",
+  "Mesure": "session.story.measure",
+  "Feuille de record": "session.story.recordSheet",
+  "Feuille de séance": "session.story.sessionSheet",
+  "Score": "session.story.score",
+  "Sets": "session.story.sets",
+  "Jeux": "session.story.games",
+  "Points": "session.story.points",
+  "Victoires – défaites": "session.story.winsLosses",
+  "Tous tes sports. Une seule progression.": "session.story.tagline",
+};
+
+/** One line the shared layout draws, in the app language: known words and sentence shapes, the discipline's own field names and
+    options, the date. Anything else (a sport's name, a measured value, a record's own name) is drawn as given. */
+function storyText(text: string, model: StoryCardModel, fields: Map<string, string>): string {
+  if (STORY_WORDS[text]) return t(STORY_WORDS[text]);
+  const metric = (Object.keys(METRIC_FR) as MetricId[]).find((id) => METRIC_FR[id] === text);
+  if (metric) return metricName(metric);
+  if (fields.has(text)) return fields.get(text)!;
+  if (model.date && text === model.date && model.sourceDate) {
+    const d = new Date(model.sourceDate);
+    if (!Number.isNaN(d.getTime())) {
+      const s = d.toLocaleDateString(getLocaleTag(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+  }
+  let m = /^Record · (.+) — (.+) \(avant (.+)\)$/.exec(text);
+  if (m) return t("session.story.recordLineBefore", { label: m[1]!, value: m[2]!, previous: m[3]! });
+  m = /^Record · (.+) — (.+)$/.exec(text);
+  if (m) return t("session.story.recordLine", { label: m[1]!, value: m[2]! });
+  m = /^Record personnel · (.+)$/.exec(text);
+  if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
+  m = /^Record · (.+)$/.exec(text);
+  if (m) return t("session.story.recordLabel", { label: m[1]! });
+  m = /^(.+) {2}· {2}avant (.+)$/.exec(text);
+  if (m) return t("session.story.valueBefore", { value: m[1]!, previous: m[2]! });
+  m = /^avant : (.+)$/.exec(text);
+  if (m) return t("session.story.beforeColon", { value: m[1]! });
+  m = /^avant (.+)$/.exec(text);
+  if (m) return t("session.story.before", { value: m[1]! });
+  const parts = text.split(" · ");
+  if (parts.length > 1 && STORY_WORDS[parts[0]!]) return [t(STORY_WORDS[parts[0]!]), ...parts.slice(1)].join(" · ");
+  return text;
+}
+
+/** The layout of the card (ShareStory.layout), its text in the app language. In French it is the website's layout as is. */
+export function storyLayout(model: StoryCardModel, style: StoryStyle): ReturnType<typeof ShareStory.layout> {
+  if (getLocale() === "fr") return ShareStory.layout(model, style);
+  const week = model.week as { letters?: string[] } | null;
+  const letters = t("session.story.dayLetters").split(",");
+  const local = week && Array.isArray(week.letters) && letters.length === 7 ? { ...model, week: { ...week, letters } } : model;
+  const plan = ShareStory.layout(local, style);
+  const fields = new Map<string, string>();
+  const conf = model.sportId ? (Sports.conf(model.sportId) as { extraFields?: { id: string; label: string; unit?: string; options?: unknown[] }[] } | null) : null;
+  for (const f of conf?.extraFields ?? []) {
+    if (f.label) fields.set(f.label, metricLabel(f as Parameters<typeof metricLabel>[0]));
+    for (const o of f.options ?? []) {
+      const value = o && typeof o === "object" ? (o as { value?: string }).value : (o as string);
+      const label = o && typeof o === "object" ? (o as { label?: string }).label : (o as string);
+      if (typeof value === "string" && typeof label === "string" && !fields.has(label)) fields.set(label, metricOptionLabel(value));
+    }
+  }
+  return { ...plan, ops: plan.ops.map((op) => (op.t === "text" ? { ...op, text: storyText(op.text, model, fields) } : op)) };
+}
 
 /** The week of a session as « le programme » draws it, its day and its sport's line marked. */
 export function storyWeek(log: TrainingLog, logs: TrainingLog[]): WeekInput | null {
@@ -126,7 +216,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
   return {
     sport: Sports.label(log.sport),
     sportId: log.sport,
-    metrics: sessionMetrics(log),
+    metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
     record: record ? { label: record.label, value: recordText(record), previous: record.previous ? recordText(record, record.previous.value) : null } : null,
     week: storyWeek(log, logs),

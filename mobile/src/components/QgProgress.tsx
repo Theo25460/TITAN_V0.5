@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { ProgramGrid } from "./ProgramGrid";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 type Cadence = { currentDays: number; target: number; currentPaused?: boolean };
 
@@ -42,22 +43,22 @@ export function QgProgress({ cadence, sessions, weekXp, weekMinutes, showWeek, c
   onChapter: () => void;
 }) {
   const reached = !cadence.currentPaused && cadence.target > 0 && cadence.currentDays >= cadence.target;
-  const days = `${cadence.currentDays} jour${cadence.currentDays > 1 ? "s" : ""} actif${cadence.currentDays > 1 ? "s" : ""}`;
-  const weekLine = cadence.currentPaused ? `${days} · cadence en pause` : `${days} sur ${cadence.target}`;
-  const sessionsText = `${sessions} séance${sessions > 1 ? "s" : ""}`;
+  const days = t("home.week.days", { count: cadence.currentDays });
+  const weekLine = cadence.currentPaused ? t("home.week.paused", { days }) : t("home.week.of", { days, goal: cadence.target });
+  const sessionsText = t("common.sessions", { count: sessions });
   const chapterLine = !chapter
-    ? "Choisis un monde : tes séances y feront avancer une histoire."
+    ? t("home.chapter.noWorld")
     : chapter.status === "complete"
-      ? "Monde terminé. Un autre monde t’attend."
+      ? t("home.chapter.complete")
       : chapter.status === "ready"
-        ? online ? "Balise prête : tu peux l’allumer." : "Balise prête. Connexion nécessaire pour l’allumer."
-        : `Pour allumer la balise : ${chapter.objectives}`;
+        ? online ? t("home.chapter.ready") : t("home.chapter.readyOffline")
+        : t("home.chapter.objectives", { objectives: chapter.objectives });
   return (
     <View style={{ gap: space.s4 }} testID="qg-progress">
       {showWeek ? (
-        <Tap onPress={onWeek} testID="week-tile" style={styles.week} accessibilityLabel={`Ma semaine : ${weekLine}, ${sessionsText}${weekXp > 0 ? `, ${Format.number(weekXp)} XP confirmés` : ""}. Ouvrir Progrès.`}>
+        <Tap onPress={onWeek} testID="week-tile" style={styles.week} accessibilityLabel={weekXp > 0 ? t("home.week.a11yXp", { week: weekLine, sessions: sessionsText, xp: Format.number(weekXp) }) : t("home.week.a11y", { week: weekLine, sessions: sessionsText })}>
           <View style={styles.head}>
-            <T variant="h3" style={{ flex: 1 }}>Ma semaine</T>
+            <T variant="h3" style={{ flex: 1 }}>{t("home.week.title")}</T>
             <Icon name="chevron" size={18} color={colors.tx3} />
           </View>
           <View style={styles.figures}>
@@ -66,33 +67,33 @@ export function QgProgress({ cadence, sessions, weekXp, weekMinutes, showWeek, c
                 {cadence.currentDays}
                 {cadence.currentPaused ? null : <T variant="num" tone="faint"> /{cadence.target}</T>}
               </T>
-              <T variant="caption" tone="muted" style={styles.caption}>{cadence.currentPaused ? "jours actifs · en\u00a0pause" : reached ? "jours actifs · semaine\u00a0tenue" : "jours actifs"}</T>
+              <T variant="caption" tone="muted" style={styles.caption}>{cadence.currentPaused ? t("home.week.daysCaptionPaused") : reached ? t("home.week.daysCaptionHeld") : t("home.week.daysCaption")}</T>
             </View>
             <View style={styles.figure}>
               <T variant="figure">{sessions}</T>
-              <T variant="caption" tone="muted" style={styles.caption}>{sessions > 1 ? "séances" : "séance"}{weekMinutes ? ` · ${unbreakable(Format.duration(weekMinutes))}` : ""}</T>
+              <T variant="caption" tone="muted" style={styles.caption}>{t("home.week.sessionsWord", { count: sessions })}{weekMinutes ? ` · ${unbreakable(Format.duration(weekMinutes))}` : ""}</T>
             </View>
             {weekXp > 0 ? (
               <View style={styles.figure}>
                 <T variant="figure" color={colors.cy}>+{Format.number(weekXp)}</T>
-                <T variant="caption" tone="muted" style={styles.caption}>XP{"\u00a0"}confirmés</T>
+                <T variant="caption" tone="muted" style={styles.caption}>{t("home.week.xpConfirmed")}</T>
               </View>
             ) : null}
           </View>
           {grid ? <ProgramGrid grid={grid} testID="qg-program" /> : null}
           {grid && previous && grid.totals.sessions === 0 && previous.totals.sessions > 0 ? (
             <View style={styles.previous}>
-              <T variant="caption" tone="faint">La semaine dernière</T>
+              <T variant="caption" tone="faint">{t("home.week.lastWeek")}</T>
               <ProgramGrid grid={previous} testID="qg-program-previous" />
             </View>
           ) : null}
         </Tap>
       ) : null}
-      <Tap onPress={onChapter} testID="qg-chapter" style={[styles.chapter, showWeek && styles.line]} accessibilityLabel={chapter ? `${chapter.worldName}, chapitre ${chapter.chapter} sur 9${chapter.chapterName ? `, ${chapter.chapterName}` : ""}. ${chapterLine} Ouvrir le monde.` : `Aventure. ${chapterLine}`}>
+      <Tap onPress={onChapter} testID="qg-chapter" style={[styles.chapter, showWeek && styles.line]} accessibilityLabel={chapter ? (chapter.chapterName ? t("home.chapter.a11yNamed", { world: chapter.worldName, chapter: chapter.chapter, name: chapter.chapterName, line: chapterLine }) : t("home.chapter.a11y", { world: chapter.worldName, chapter: chapter.chapter, line: chapterLine })) : t("home.chapter.adventureA11y", { line: chapterLine })}>
         {chapter ? <Image source={chapter.image} style={styles.thumb} accessibilityIgnoresInvertColors /> : <View style={styles.disc}><Icon name="compass" size={24} color={colors.mousse} /></View>}
         <View style={styles.text}>
           <T variant="caption" color={chapter?.color ?? colors.tx3}>
-            {chapter ? `${chapter.worldName} · chapitre\u00a0${chapter.chapter}/9` : "Aventure"}
+            {chapter ? t("home.chapter.caption", { world: chapter.worldName, chapter: chapter.chapter }) : t("common.tab.adventure")}
           </T>
           {chapter?.chapterName ? <T variant="title">{chapter.chapterName}</T> : null}
           <T variant={chapter ? "caption" : "small"} color={chapter?.status === "ready" && online ? colors.mousse : colors.tx2}>

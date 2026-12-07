@@ -7,6 +7,8 @@ import { Field } from "../../components/Field";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
 import { useAuth } from "../../data/auth";
+import { t } from "../../i18n";
+import { googleOffered } from "../../lib/googleAuth";
 import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
 import { space } from "../../theme/tokens";
@@ -26,14 +28,14 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<RootPa
   async function submit() {
     if (busy) return;
     const next: typeof errors = {};
-    if (!EMAIL_RE.test(email.trim())) next.email = "Indique une adresse e-mail valide.";
-    if (!password) next.password = "Indique ton mot de passe.";
+    if (!EMAIL_RE.test(email.trim())) next.email = t("auth.field.emailInvalid");
+    if (!password) next.password = t("auth.login.passwordMissing");
     setErrors(next);
     if (next.email || next.password) {
       (next.email ? emailRef : passwordRef).current?.focus();
       return;
     }
-    if (!online) return setErrors({ form: "La connexion demande Internet. Vérifie ton réseau puis réessaie." });
+    if (!online) return setErrors({ form: t("auth.login.offline") });
     setBusy(true);
     clearNotice();
     try {
@@ -47,23 +49,24 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<RootPa
   return (
     <Screen keyboard>
       <View style={{ gap: space.s2 }}>
-        <T variant="h1">Bon retour</T>
+        <T variant="h1">{t("auth.login.title")}</T>
         <T variant="body" tone="muted">
-          Connecte-toi avec ton compte TITAN.
+          {t("auth.login.subtitle")}
         </T>
       </View>
       {notice ? <T tone="warn" variant="small">{notice}</T> : null}
-      <Field ref={emailRef} label="E-mail" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="login-email" />
-      <Field ref={passwordRef} label="Mot de passe" value={password} onChangeText={setPassword} error={errors.password} secure autoComplete="current-password" returnKeyType="go" onSubmitEditing={submit} testID="login-password" />
+      <Field ref={emailRef} label={t("auth.field.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="login-email" />
+      <Field ref={passwordRef} label={t("auth.field.password")} value={password} onChangeText={setPassword} error={errors.password} secure autoComplete="current-password" returnKeyType="go" onSubmitEditing={submit} testID="login-password" />
       {errors.form ? (
         <T variant="small" tone="err" accessibilityRole="alert" accessibilityLiveRegion="assertive">
           {errors.form}
         </T>
       ) : null}
-      <Button label={busy ? "Connexion…" : "Se connecter"} loading={busy} onPress={submit} testID="login-submit" />
-      <GoogleButton onError={(form) => setErrors({ form })} />
-      <Button label="Mot de passe oublié ?" kind="ghost" onPress={() => navigation.navigate("Forgot", { email })} />
-      <Button label="Créer un compte" kind="secondary" onPress={() => navigation.replace("Signup")} />
+      <Button label={busy ? t("auth.login.busy") : t("auth.login.submit")} loading={busy} onPress={submit} testID="login-submit" />
+      {/* Android only (C1 A2): no Google sign-in is offered on iOS. */}
+      {googleOffered() ? <GoogleButton onError={(form) => setErrors({ form })} /> : null}
+      <Button label={t("auth.login.forgot")} kind="ghost" onPress={() => navigation.navigate("Forgot", { email })} />
+      <Button label={t("auth.login.createAccount")} kind="secondary" onPress={() => navigation.replace("Signup")} />
     </Screen>
   );
 }

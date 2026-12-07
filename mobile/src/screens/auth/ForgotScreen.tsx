@@ -5,6 +5,7 @@ import { Field } from "../../components/Field";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
 import { useAuth } from "../../data/auth";
+import { rich, t } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
 import { EMAIL_RE } from "./LoginScreen";
@@ -18,8 +19,8 @@ export function ForgotScreen({ navigation, route }: NativeStackScreenProps<RootP
   const [sent, setSent] = useState(false);
 
   async function submit() {
-    if (!EMAIL_RE.test(email.trim())) return setError("Indique une adresse e-mail valide.");
-    if (!online) return setError("L’envoi du lien demande Internet.");
+    if (!EMAIL_RE.test(email.trim())) return setError(t("auth.field.emailInvalid"));
+    if (!online) return setError(t("auth.forgot.offline"));
     setBusy(true);
     setError(null);
     try {
@@ -36,18 +37,18 @@ export function ForgotScreen({ navigation, route }: NativeStackScreenProps<RootP
     <Screen keyboard>
       {sent ? (
         <>
-          <T variant="h1">Lien envoyé</T>
+          <T variant="h1">{t("auth.forgot.sentTitle")}</T>
           <T>
-            Si un compte existe pour <T variant="bodyStrong">{email.trim().toLowerCase()}</T>, un e-mail t’attend. Le lien ouvre la page sécurisée de titan-app.fr pour choisir un nouveau mot de passe ; il fonctionnera ensuite dans l’application.
+            {rich("auth.forgot.sentBody", { email: <T variant="bodyStrong">{email.trim().toLowerCase()}</T> })}
           </T>
-          <Button label="Retour à la connexion" onPress={() => navigation.replace("Login", { email })} />
+          <Button label={t("auth.forgot.backToLogin")} onPress={() => navigation.replace("Login", { email })} />
         </>
       ) : (
         <>
-          <T variant="h1">Mot de passe oublié</T>
-          <T tone="muted">Indique l’e-mail de ton compte : nous t’envoyons un lien pour en choisir un nouveau.</T>
-          <Field label="E-mail" value={email} onChangeText={setEmail} error={error} autoCapitalize="none" keyboardType="email-address" autoComplete="email" onSubmitEditing={submit} />
-          <Button label="Envoyer le lien" loading={busy} onPress={submit} />
+          <T variant="h1">{t("auth.forgot.title")}</T>
+          <T tone="muted">{t("auth.forgot.intro")}</T>
+          <Field label={t("auth.field.email")} value={email} onChangeText={setEmail} error={error} autoCapitalize="none" keyboardType="email-address" autoComplete="email" onSubmitEditing={submit} />
+          <Button label={t("auth.forgot.send")} loading={busy} onPress={submit} />
         </>
       )}
     </Screen>

@@ -5,6 +5,7 @@ import { bannerParts } from "../ads/sdk";
 import { useAdContext, useAdsStart, verdictFor } from "../ads/useAds";
 import { colors, radius, space } from "../theme/tokens";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /** A discreet, clearly labelled, inline adaptive banner. Nothing is rendered unless the whole policy allows it (free account,
     consent given, SDK ready, online, no effort in progress). Space is reserved only while the ad is loading (6 s at most) and
@@ -36,7 +37,7 @@ export const AdBanner = memo(function AdBanner({ placement }: { placement: Place
   return (
     <View
       accessible
-      accessibilityLabel="Publicité"
+      accessibilityLabel={t("common.ad")}
       importantForAccessibility="yes"
       style={{ minHeight: state === "loading" ? 60 : h + 22, borderRadius: radius.r3, backgroundColor: colors.bg2, paddingHorizontal: space.s2, paddingBottom: space.s2, overflow: "hidden", alignItems: "center" }}
       testID={`ad-${placement}`}

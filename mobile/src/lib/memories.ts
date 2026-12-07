@@ -2,6 +2,7 @@
    (or more), and « Toi contre toi » compares the last 30 days with the same 30 days a year earlier. Pure, local, nothing sent. */
 import { Progress } from "../core";
 import type { TrainingLog } from "../core/types";
+import { t } from "../i18n";
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const localKey = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dayKey(new Date(date)));
@@ -20,12 +21,12 @@ export function memoryOfTheDay(logs: TrainingLog[], now = new Date()): Memory | 
     const d = new Date(now.getFullYear() - years, now.getMonth(), now.getDate());
     if (d.getDate() !== now.getDate()) continue; // 29 February
     const found = byDay.get(dayKey(d));
-    if (found?.length) return { log: pickLongest(found), label: years === 1 ? "Il y a un an, jour pour jour" : `Il y a ${years} ans, jour pour jour`, yearsAgo: years, monthsAgo: years * 12 };
+    if (found?.length) return { log: pickLongest(found), label: years === 1 ? t("home.memory.oneYear") : t("home.memory.years", { years }), yearsAgo: years, monthsAgo: years * 12 };
   }
   const m = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
   if (m.getDate() === now.getDate()) {
     const found = byDay.get(dayKey(m));
-    if (found?.length) return { log: pickLongest(found), label: "Il y a un mois, jour pour jour", yearsAgo: 0, monthsAgo: 1 };
+    if (found?.length) return { log: pickLongest(found), label: t("home.memory.oneMonth"), yearsAgo: 0, monthsAgo: 1 };
   }
   return null;
 }

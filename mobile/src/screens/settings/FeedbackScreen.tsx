@@ -9,23 +9,37 @@ import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
 import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
+import { t, useLocale } from "../../i18n";
 import { SUPPORT_EMAIL } from "../../lib/config";
-import { composeMail, FEEDBACK_MAX, problemWith, type FeedbackKind } from "../../lib/feedback";
+import { composeMail, FEEDBACK_MAX, problemWith, type FeedbackKind, type PlatformName, type TechnicalInfo } from "../../lib/feedback";
+
+/** The technical lines, from the real system (P2-3): Android's release and API level and the phone model, or the iOS version and
+    the kind of Apple device (iOS gives no model name without another library). */
+function technicalInfo(): { platform: PlatformName; info: TechnicalInfo } {
+  const app = `${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`;
+  if (Platform.OS === "ios") {
+    const c = (Platform.constants ?? {}) as { interfaceIdiom?: string };
+    const device = c.interfaceIdiom === "pad" ? "iPad" : c.interfaceIdiom === "phone" ? "iPhone" : t("settings.feedback.unknownDevice");
+    return { platform: "iOS", info: { app, android: String(Platform.Version ?? "?"), device } };
+  }
+  const native = (Platform.OS === "android" ? Platform.constants : {}) as { Manufacturer?: string; Model?: string; Release?: string };
+  return { platform: "Android", info: { app, android: `${native.Release ?? "?"} (API ${String(Platform.Version)})`, device: [native.Manufacturer, native.Model].filter(Boolean).join(" ") || t("settings.feedback.unknownDevice") } };
+}
 
 /** V11-79: a problem or an idea, written in the application and sent by the user from their mail app. No server ticket, no confirmation made up. */
 export function FeedbackScreen() {
+  useLocale();
   const [kind, setKind] = useState<FeedbackKind>("problem");
   const [text, setText] = useState("");
   const [withInfo, setWithInfo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [opened, setOpened] = useState<boolean | null>(null);
-  const native = (Platform.OS === "android" ? Platform.constants : {}) as { Manufacturer?: string; Model?: string; Release?: string };
-  const info = { app: `${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`, android: `${native.Release ?? "?"} (API ${String(Platform.Version)})`, device: [native.Manufacturer, native.Model].filter(Boolean).join(" ") || "inconnu" };
+  const { platform, info } = technicalInfo();
   async function send() {
     const problem = problemWith(text);
     setError(problem);
     if (problem) return;
-    const mail = composeMail(kind, text, withInfo ? info : null);
+    const mail = composeMail(kind, text, withInfo ? info : null, platform);
     try {
       await Linking.openURL(mail.url);
       setOpened(true);
@@ -35,16 +49,16 @@ export function FeedbackScreen() {
   }
   return (
     <Screen keyboard>
-      <Section title="Ton retour">
+      <Section title={t("settings.feedback.title")}>
         <Segmented
-          accessibilityLabel="Type de retour"
+          accessibilityLabel={t("settings.feedback.kind")}
           value={kind}
           onChange={setKind}
-          options={[{ value: "problem", label: "Un problème" }, { value: "idea", label: "Une idée" }]}
+          options={[{ value: "problem", label: t("settings.feedback.problem") }, { value: "idea", label: t("settings.feedback.idea") }]}
         />
         <Field
-          label={kind === "problem" ? "Que s’est-il passé ?" : "Quelle idée ?"}
-          hint={`Entre 10 et ${FEEDBACK_MAX} caractères. N’écris jamais ton mot de passe.`}
+          label={kind === "problem" ? t("settings.feedback.whatHappened") : t("settings.feedback.whatIdea")}
+          hint={t("settings.feedback.hint", { max: String(FEEDBACK_MAX) })}
           value={text}
           onChangeText={(v) => { setText(v); if (error) setError(null); }}
           multiline
@@ -54,23 +68,23 @@ export function FeedbackScreen() {
           error={error}
           testID="feedback-text"
         />
-        <Checkbox checked={withInfo} onChange={setWithInfo} accessibilityLabel="Ajouter des informations techniques">
-          <T variant="small">Ajouter la version de l’application, d’Android et le modèle du téléphone (facultatif)</T>
+        <Checkbox checked={withInfo} onChange={setWithInfo} accessibilityLabel={t("settings.feedback.addInfo")}>
+          <T variant="small">{platform === "iOS" ? t("settings.feedback.addInfoIos") : t("settings.feedback.addInfoAndroid")}</T>
         </Checkbox>
         {withInfo ? (
           <Card style={{ gap: 4 }}>
-            <T variant="caption" tone="muted">Ce qui sera ajouté au message</T>
-            <T variant="small">{`Application : ${info.app}`}</T>
-            <T variant="small">{`Android : ${info.android}`}</T>
-            <T variant="small">{`Téléphone : ${info.device}`}</T>
+            <T variant="caption" tone="muted">{t("settings.feedback.added")}</T>
+            <T variant="small">{t("settings.feedback.lineApp", { value: info.app })}</T>
+            <T variant="small">{t("settings.feedback.lineSystem", { platform, value: info.android })}</T>
+            <T variant="small">{t("settings.feedback.lineDevice", { value: info.device })}</T>
           </Card>
         ) : null}
-        <Button label="Écrire l’e-mail" icon="send" onPress={send} testID="feedback-send" accessibilityHint="Ouvre ton application e-mail avec le message prêt à envoyer" />
-        {opened === true ? <T variant="small" tone="muted" testID="feedback-opened">Ton application e-mail s’est ouverte : relis le message puis envoie-le. Rien n’est envoyé tant que tu ne l’as pas fait.</T> : null}
-        {opened === false ? <T variant="small" tone="warn" testID="feedback-failed">Aucune application e-mail n’a pu s’ouvrir. Écris-nous à {SUPPORT_EMAIL}.</T> : null}
+        <Button label={t("settings.feedback.write")} icon="send" onPress={send} testID="feedback-send" accessibilityHint={t("settings.feedback.writeHint")} />
+        {opened === true ? <T variant="small" tone="muted" testID="feedback-opened">{t("settings.feedback.opened")}</T> : null}
+        {opened === false ? <T variant="small" tone="warn" testID="feedback-failed">{t("settings.feedback.failed", { email: SUPPORT_EMAIL })}</T> : null}
       </Section>
       <T variant="caption" tone="faint">
-        TITAN n’envoie rien lui-même et ne crée aucun ticket : c’est toi qui envoies le message depuis ton e-mail. Ni ton compte, ni ton adresse, ni tes séances ne sont ajoutés.
+        {t("settings.feedback.note")}
       </T>
     </Screen>
   );

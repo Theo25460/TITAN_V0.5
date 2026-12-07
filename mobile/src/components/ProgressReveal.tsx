@@ -10,9 +10,11 @@ import { useReducedMotion } from "../lib/motion";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
 import { RANK_ACCENT, RankCrest, rankIdOf } from "./Crest";
+import { rankName as localRankName } from "../lib/adventureAccess";
 import { Embers } from "./Embers";
 import { Icon } from "./Icon";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -91,14 +93,15 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
   if (reduced) return null;
 
   const accent = RANK_ACCENT[plan.rank];
-  const rankName = EffortRules.RANKS.find((x: { id: string }) => x.id === plan.rank)?.name ?? "";
+  const rankDef = EffortRules.RANKS.find((x: { id: string }) => x.id === plan.rank) as { level: number; name: string } | undefined;
+  const rankName = rankDef ? localRankName(rankDef.level, rankDef.name) : "";
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.layer, { opacity: out }]} testID="progress-reveal">
-      <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Passer l’animation et continuer">
+      <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t("session.reveal.skip")}>
         <View style={styles.center}>
           <Embers key={burst} seed={burst * 17} count={plan.holds ? 34 : 22} palette={plan.holds ? [accent, "#FFFFFF", colors.am] : [colors.cy, colors.cy2, "#FFFFFF"]} />
           <T variant="eyebrow" tone="accent" style={{ marginBottom: space.s4 }}>
-            Séance confirmée
+            {t("session.reveal.confirmed")}
           </T>
           <Animated.View style={{ transform: [{ scale: intro.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }], opacity: intro }}>
             <View style={{ width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" }}>
@@ -128,10 +131,10 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
           {plan.holds ? (
             <Animated.View style={{ alignItems: "center", gap: 4, marginTop: space.s4, opacity: crest }}>
               <T variant="eyebrow" color={accent}>
-                {plan.newRank ? "Nouveau rang" : "Niveau supérieur"}
+                {plan.newRank ? t("session.reveal.newRank") : t("session.reveal.levelUp")}
               </T>
               <T variant="h1" center>
-                Niveau {input.level}
+                {t("session.reveal.level", { level: input.level })}
               </T>
               <T variant="body" tone="muted">
                 {rankName}
@@ -140,11 +143,11 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
           ) : (
             <View style={{ alignItems: "center", gap: 4, marginTop: space.s4 }}>
               <T variant="bodyStrong">
-                Niveau {input.level} · {rankName}
+                {t("session.reveal.levelRank", { level: input.level, rank: rankName })}
               </T>
               {input.credits > 0 ? (
                 <T variant="small" tone="muted">
-                  +{Format.number(input.credits)} crédit{input.credits > 1 ? "s" : ""}
+                  {t("session.reveal.credits", { count: input.credits })}
                 </T>
               ) : null}
             </View>
@@ -154,7 +157,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
             <View style={styles.record} testID="reveal-record">
               <Icon name="trophy" size={18} color={colors.am} />
               <T variant="bodyStrong" color={colors.am} numberOfLines={2} style={{ flexShrink: 1 }}>
-                Record battu · {input.record}
+                {t("session.reveal.record", { record: input.record })}
               </T>
             </View>
           ) : null}
@@ -163,7 +166,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
             <Button label="Continuer" onPress={close} style={{ marginTop: space.s5, alignSelf: "stretch" }} testID="reveal-continue" />
           ) : (
             <T variant="caption" tone="faint" style={{ marginTop: space.s5 }}>
-              Toucher pour continuer
+              {t("session.reveal.tap")}
             </T>
           )}
         </View>

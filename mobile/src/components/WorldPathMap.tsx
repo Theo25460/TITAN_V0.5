@@ -1,6 +1,7 @@
 import { useWindowDimensions, View } from "react-native";
 import Svg, { Circle, G, Path, Text as SvgText } from "react-native-svg";
-import { layoutPath, worldPathHeight, ARC_LABEL } from "../lib/worldPath";
+import { t } from "../i18n";
+import { arcLabel, layoutPath, worldPathHeight } from "../lib/worldPath";
 import { colors, fonts, radius, space } from "../theme/tokens";
 import { T } from "./Text";
 
@@ -11,7 +12,8 @@ export function WorldPathMap({ chapter, earned, color, worldName, finished }: { 
   const { nodes, d, segments } = layoutPath(W, H, finished ? 10 : chapter, earned);
   const doneCount = nodes.filter((n) => n.state === "done").length;
   const current = nodes.find((n) => n.state === "current");
-  const summary = `Chemin de ${worldName} : ${doneCount} chapitre${doneCount > 1 ? "s" : ""} validé${doneCount > 1 ? "s" : ""} sur 9${current ? `, chapitre ${current.index} en cours, ${ARC_LABEL[current.arc - 1]}` : finished ? ", monde terminé" : ", pas encore commencé"}.`;
+  const summary = current ? t("adventure.path.summaryCurrent", { count: doneCount, world: worldName, current: current.index, arc: arcLabel(current.arc) })
+    : finished ? t("adventure.path.summaryDone", { count: doneCount, world: worldName }) : t("adventure.path.summaryNew", { count: doneCount, world: worldName });
   return (
     <View style={{ borderRadius: radius.r3, borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.bg1, padding: space.s2 }} accessible accessibilityRole="image" accessibilityLabel={summary} testID="world-path-map">
       <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
@@ -22,7 +24,7 @@ export function WorldPathMap({ chapter, earned, color, worldName, finished }: { 
           // The app's own family, as a static instance (no synthetic weight): without it the label falls back to the system font.
           return (
             <SvgText key={a} x={first.x < W / 2 ? W - 62 : 8} y={first.y + 4} fill={colors.tx3} fontSize={11} fontFamily={fonts.textSemi}>
-              {ARC_LABEL[a - 1]}
+              {arcLabel(a as 1 | 2 | 3)}
             </SvgText>
           );
         })}
@@ -35,7 +37,7 @@ export function WorldPathMap({ chapter, earned, color, worldName, finished }: { 
         ))}
       </Svg>
       <T variant="caption" tone="faint" style={{ paddingHorizontal: space.s2, paddingBottom: space.s1 }}>
-        Trois arcs de trois chapitres ; le sceau en bouclier représente le gardien. Un chapitre se valide avec plusieurs jours de pratique, jamais en une séance.
+        {t("adventure.path.caption")}
       </T>
     </View>
   );

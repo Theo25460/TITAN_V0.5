@@ -12,14 +12,15 @@ import { T } from "../../components/Text";
 import { heroImage, worldImages } from "../../core/images";
 import { useAuth } from "../../data/auth";
 import { fetchPublicFlags } from "../../data/api";
+import { t } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { colors, radius, space } from "../../theme/tokens";
 
-/** TITAN's loop, shown rather than told: a real session becomes progress, and progress moves an adventure. */
-const LOOP: { icon?: IconName; image?: number; color: string; title: string; text: string }[] = [
-  { icon: "run", color: colors.signal, title: "Ta séance", text: "Course, muscu, escalade… 260 sports, saisis en moins d’une minute, même hors ligne." },
-  { icon: "ascent", color: colors.azur, title: "Ta progression", text: "XP calculée sur ton effort réel, records et maîtrise de chaque sport." },
-  { image: worldImages.valley, color: colors.mousse, title: "Ton aventure", text: "Tes jours actifs allument les balises de quatre mondes illustrés." },
+/** TITAN's loop, shown rather than told: a real session becomes progress, and progress moves an adventure. Read at render (C2). */
+const loop = (): { key: string; icon?: IconName; image?: number; color: string; title: string; text: string }[] => [
+  { key: "session", icon: "run", color: colors.signal, title: t("auth.welcome.loopSessionTitle"), text: t("auth.welcome.loopSessionText") },
+  { key: "progress", icon: "ascent", color: colors.azur, title: t("auth.welcome.loopProgressTitle"), text: t("auth.welcome.loopProgressText") },
+  { key: "adventure", image: worldImages.valley, color: colors.mousse, title: t("auth.welcome.loopAdventureTitle"), text: t("auth.welcome.loopAdventureText") },
 ];
 
 export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams, "Welcome">) {
@@ -45,15 +46,15 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
       <ScrollView contentContainerStyle={styles.content}>
         <Brand size={40} />
         <Reveal style={{ gap: space.s3 }}>
-          <T variant="display">Tes efforts deviennent une aventure.</T>
+          <T variant="display">{t("auth.welcome.title")}</T>
           <T variant="body" tone="muted">
-            {ADS_BUILD ? "Gratuit. Des publicités, jamais pendant une séance ; aucune avec TITAN+." : "Gratuit, sans publicité, sans achat pour progresser."}
+            {ADS_BUILD ? t("auth.welcome.pitchAds") : t("auth.welcome.pitchNoAds")}
           </T>
         </Reveal>
         {/* The loop in three ruled lines, each in the colour of the space it leads to: record, measure, adventure. */}
         <View accessibilityRole="list" style={styles.loop}>
-          {LOOP.map((step, i) => (
-            <Reveal key={step.title} order={1 + i} style={styles.step}>
+          {loop().map((step, i) => (
+            <Reveal key={step.key} order={1 + i} style={styles.step}>
               <View style={[styles.swatch, { backgroundColor: step.color }]} />
               <View style={styles.stepText} accessible accessibilityLabel={`${i + 1}. ${step.title}. ${step.text}`}>
                 <T variant="title">{step.title}</T>
@@ -72,11 +73,11 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
           </View>
         ) : null}
         <View style={{ gap: space.s3 }}>
-          <Button label="Créer mon compte" testID="welcome-signup" onPress={() => { clearNotice(); navigation.navigate("Signup"); }} />
-          <Button label="J’ai déjà un compte" kind="secondary" testID="welcome-login" onPress={() => { clearNotice(); navigation.navigate("Login"); }} />
+          <Button label={t("auth.action.createMyAccount")} testID="welcome-signup" onPress={() => { clearNotice(); navigation.navigate("Signup"); }} />
+          <Button label={t("auth.action.haveAccount")} kind="secondary" testID="welcome-login" onPress={() => { clearNotice(); navigation.navigate("Login"); }} />
           {discovery ? (
             <Button
-              label="Essayer sans compte"
+              label={t("auth.welcome.discovery")}
               kind="ghost"
               testID="welcome-discovery"
               loading={starting}
@@ -95,9 +96,9 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
             />
           ) : null}
           {discoveryError ? <T variant="small" tone="warn" accessibilityRole="alert">{discoveryError}</T> : null}
-          <Button label="La visite guidée (1 minute)" kind="ghost" small testID="welcome-tour" onPress={() => navigation.navigate("Tour", { replay: true })} />
+          <Button label={t("auth.welcome.tour")} kind="ghost" small testID="welcome-tour" onPress={() => navigation.navigate("Tour", { replay: true })} />
           <T variant="caption" tone="faint" center>
-            Le même compte que sur titan-app.fr : tes séances et ta progression te suivent.
+            {t("auth.welcome.sameAccount")}
           </T>
         </View>
       </ScrollView>

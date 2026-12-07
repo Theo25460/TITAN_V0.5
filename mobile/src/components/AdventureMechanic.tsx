@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { t } from "../i18n";
 import { colors, spaces, space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Tap } from "./Pressable";
@@ -12,11 +13,11 @@ export type MechanicAction = {
   kind: "solve"; primitive: "chart" | "sequence" | "link"; distinct: boolean; submit: string; note: string; incomplete: string; usedLabel: string;
   slots: { id: string; index: number; label: string; last: string | null; options: { id: string; label: string }[] }[];
 };
-const TITLE: Record<string, string> = { chart: "Carte des courants", sequence: "Ordre de montage", link: "Balises reliées" };
+const title = (primitive: string) => (primitive === "chart" ? t("adventure.mechanic.chart") : primitive === "sequence" ? t("adventure.mechanic.sequence") : t("adventure.mechanic.link"));
 
 export function boardText(a: MechanicAction, list: (string | null)[]) {
   const name = (i: number) => a.slots[i].options.find(o => o.id === list[i])?.label ?? "—";
-  if (a.primitive === "chart") return a.slots.map((s, i) => `${s.label} : ${name(i)}`).join(" · ");
+  if (a.primitive === "chart") return a.slots.map((s, i) => t("adventure.mechanic.chartSlot", { slot: s.label, token: name(i) })).join(" · ");
   return a.slots.map((_, i) => a.primitive === "sequence" ? `${i + 1}. ${name(i)}` : name(i)).join(a.primitive === "link" ? " — " : " → ");
 }
 
@@ -47,7 +48,7 @@ export function AdventureMechanic({ action, busy, online, onSolve, resetKey }: {
         })}
       </View>
     </View>)}
-    <T testID="mechanic-board" accessibilityLiveRegion="polite" variant="small">{TITLE[action.primitive]} · {boardText(action, list)}</T>
+    <T testID="mechanic-board" accessibilityLiveRegion="polite" variant="small">{title(action.primitive)} · {boardText(action, list)}</T>
     {hint ? <T testID="mechanic-incomplete" accessibilityRole="alert" tone="warn">{hint}</T> : null}
     <Button label={action.submit} onPress={submit} disabled={!online} loading={busy} />
     <T variant="caption">{action.note}</T>

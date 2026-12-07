@@ -10,6 +10,7 @@
 import { GpsEngine, GpsNav, type NavEffort, type NavEncoded, type NavRoute } from "../core";
 import type { Track } from "./gpsTrack";
 import { ownerKey, readJSON, readJSONStrict, remove, writeJSON } from "./storage";
+import { t } from "../i18n";
 
 export type OfflineRouteMeta = { id: string; name: string; sport: string | null; origin: NavRoute["origin"]; distanceM: number; ascentM: number | null; savedAt: number; bytes: number };
 const INDEX = (owner: string) => ownerKey("route-offline-index", owner);
@@ -230,7 +231,9 @@ export const _resetLibraryForTests = () => { flushing = new Map(); chain = Promi
 export type CompareMeta = { id: string; sport: string; startedAt: string; distanceM: number; durationS: number; ascentM: number | null; origin: string | null; name?: string | null; summary: { movingS?: number; elapsedS?: number; missingS?: number; distanceM?: number } | null };
 /** At most this many other routes have their trace loaded and compared for one question. */
 export const COMPARE_MAX = 25;
+/** French reference (kept for the tests); screens use `approxTimeNote()`, in the current language. */
 export const APPROX_TIME_NOTE = "temps actif, arrêts compris";
+export const approxTimeNote = () => t("live.compare.approx");
 /** The routes worth loading: recorded outings (a planned or imported line has no time) of the same sport family whose distance is
     within 10 % of the reference, most recent first, 25 at most. */
 export function compareCandidates(ref: CompareMeta, all: CompareMeta[]): CompareMeta[] {

@@ -3,6 +3,7 @@
    day or a streak, and says nothing at all when nothing happened. The time of the last visit stays on the phone, per account. */
 import type { TrainingLog } from "../core/types";
 import { ownerKey, readJSON, writeJSON } from "./storage";
+import { t } from "../i18n";
 
 export const MIN_AWAY_MS = 18 * 3_600_000;
 
@@ -20,7 +21,7 @@ export function sinceLastVisit(logs: TrainingLog[], since: number | null, now: n
     sessions: fresh.length,
     xp: fresh.reduce((n, l) => n + (Number(l.xp) > 0 ? Number(l.xp) : 0), 0),
     minutes: Math.round(fresh.reduce((n, l) => n + (Number((l.details as { duration?: number } | undefined)?.duration) || 0), 0)),
-    away: days >= 2 ? `${days} jours` : "hier",
+    away: days >= 2 ? t("common.days", { count: days }) : t("home.since.yesterday"),
   };
 }
 

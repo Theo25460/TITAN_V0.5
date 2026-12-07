@@ -4,6 +4,7 @@ import { colors, fonts, radius, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 type Props = TextInputProps & { label?: string; hint?: string; error?: string | null; suffix?: string; secure?: boolean; compact?: boolean };
 
@@ -43,7 +44,7 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, hint, 
           </T>
         ) : null}
         {secure ? (
-          <Tap onPress={() => setHidden((h) => !h)} accessibilityLabel={hidden ? "Afficher le mot de passe" : "Masquer le mot de passe"} style={styles.eye} haptics={false}>
+          <Tap onPress={() => setHidden((h) => !h)} accessibilityLabel={hidden ? t("common.field.showPassword") : t("common.field.hidePassword")} style={styles.eye} haptics={false}>
             <Icon name="eye" size={20} color={colors.tx3} />
           </Tap>
         ) : null}

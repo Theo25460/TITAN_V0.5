@@ -16,6 +16,7 @@ import { saveLogsCache } from "./logsCache";
 import { enqueue, flushQueue, provisionalLogs, useQueue } from "./queue";
 import { protectPreferences } from "./profileCopies";
 import { rememberReceipt } from "./receipts";
+import { t } from "../i18n";
 
 export const keys = {
   profile: (o: string) => ["profile", o] as const,
@@ -207,8 +208,8 @@ export function useUpdateSession() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ log, patch }: { log: TrainingLog; patch: api.SessionPatch }) => {
-      if (log.syncStatus && log.syncStatus !== "confirmed") throw new Error("Cette séance attend encore la synchronisation. Tu pourras la corriger une fois envoyée.");
-      if (log.user_id && log.user_id !== owner) throw new Error("Le compte a changé. Rouvre la séance depuis le journal.");
+      if (log.syncStatus && log.syncStatus !== "confirmed") throw new Error(t("common.error.notSynced"));
+      if (log.user_id && log.user_id !== owner) throw new Error(t("common.error.accountChanged"));
       return api.updateSession(log, patch);
     },
     onSuccess: (row) => {

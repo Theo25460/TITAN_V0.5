@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Alert, ask } from "../../components/Dialog";
 import { PERMISSION_COPY } from "../../lib/permissionCopy";
 import { Button } from "../../components/Button";
@@ -20,10 +20,14 @@ import { useSteps } from "../../data/steps";
 import { approxKm } from "../../lib/stepLedger";
 import { GOAL_MAX, GOAL_MIN, GOAL_PRESETS, stepsText } from "../../lib/steps";
 import { colors, space } from "../../theme/tokens";
+import { Format } from "../../core";
+import { formatDate, getLocale, getLocaleTag, t } from "../../i18n";
 
-const DAY = ["Di", "Lu", "Ma", "Me", "Je", "Ve", "Sa"];
-const dayName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const km = (steps: number) => String(approxKm(steps)).replace(".", ",");
+// i18n-dynamic: "settings.steps.day."
+const DAY = (index: number) => t(`settings.steps.day.${index as 0 | 1 | 2 | 3 | 4 | 5 | 6}`);
+const dayName = (day: string) => formatDate(new Date(`${day}T12:00:00`), { weekday: "long", day: "numeric", month: "long" });
+/** « ≈ 3,2 km »: French keeps its historical wording; other languages use the shared distance format. */
+const distance = (steps: number) => `≈ ${getLocale() === "fr" ? `${String(approxKm(steps)).replace(".", ",")} km` : Format.distance(approxKm(steps))}`;
 
 /** The steps, in one place (V12-01): today's ring, the goal, the week, and where the numbers come from. TITAN's own counter is the
     default way to count; Santé Connect stays available for people who already use it. */
@@ -33,29 +37,32 @@ export function StepsScreen() {
   const toast = useToast();
   const { width, fontScale } = useWindowDimensions();
   const [editing, setEditing] = useState(false);
-  if (s.loading && !s.hasAny) return <Screen><LoadingCards count={1} label="Chargement des pas" /></Screen>;
+  if (s.loading && !s.hasAny) return <Screen><LoadingCards count={1} label={t("settings.steps.loading")} /></Screen>;
+  // iPhone (C1 P1-5): no step sensor module and no Health Connect. Nothing is counted, so nothing is shown or offered as if it were.
+  const noSourceHere = Platform.OS === "ios" && !s.own.supported && s.connected !== true;
+  const empty = noSourceHere && !s.hasAny;
   const v = s.view;
   const status = stepsStatus(s, Date.now());
   const done = v.ratio !== null && v.ratio >= 1;
   const outsideRing = width < 360 || fontScale > 1.3;
   const reading = <View style={styles.reading}>
     {v.today !== null ? (
-      <T variant="display" numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={`${stepsText(v.today)} pas aujourd’hui`}>
+      <T variant="display" numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={t("settings.steps.todayA11y", { steps: stepsText(v.today) })}>
         {stepsText(v.today)}
       </T>
-    ) : <T tone="muted" center>{s.failed ? "Pas indisponibles" : "Pas de chiffre"}</T>}
-    <T variant="caption" tone="faint" center>{v.goal ? `sur ${stepsText(v.goal)}` : "pas aujourd’hui"}</T>
+    ) : <T tone="muted" center>{s.failed ? t("settings.steps.unavailable") : t("settings.steps.noNumber")}</T>}
+    <T variant="caption" tone="faint" center>{v.goal ? t("settings.steps.ofGoal", { goal: stepsText(v.goal) }) : t("settings.steps.today")}</T>
   </View>;
-  const trend = v.trend === "up" ? "En hausse sur la semaine" : v.trend === "down" ? "En baisse sur la semaine" : v.trend === "flat" ? "Stable sur la semaine" : null;
+  const trend = v.trend === "up" ? t("settings.steps.trendUp") : v.trend === "down" ? t("settings.steps.trendDown") : v.trend === "flat" ? t("settings.steps.trendFlat") : null;
 
   const toggleOwn = async (on: boolean) => {
     if (on) {
       const r = await s.own.enable(() => ask(PERMISSION_COPY.steps.title, PERMISSION_COPY.steps.message, { confirmLabel: PERMISSION_COPY.steps.confirmLabel }));
       if (r === "cancelled") return;
-      if (r === "unsupported") toast({ kind: "warn", title: "Pas de capteur de pas", message: "Ce téléphone n’a pas de compteur de pas matériel." });
-      else if (r === "blocked") toast({ kind: "warn", title: "Autorisation refusée", message: "Réactive « activité physique » pour TITAN dans les réglages d’Android." });
-      else if (r === "denied") toast({ kind: "warn", title: "Autorisation nécessaire", message: "Android demande « activité physique » pour lire le capteur." });
-      else toast({ kind: "ok", title: "Compteur activé", message: "TITAN compte tes pas pendant qu’il est ouvert et rattrape ceux faits en veille." });
+      if (r === "unsupported") toast({ kind: "warn", title: t("settings.steps.noSensorTitle"), message: t("settings.steps.noSensorText") });
+      else if (r === "blocked") toast({ kind: "warn", title: t("settings.steps.blockedTitle"), message: t("settings.steps.blockedText") });
+      else if (r === "denied") toast({ kind: "warn", title: t("settings.steps.deniedTitle"), message: t("settings.steps.deniedText") });
+      else toast({ kind: "ok", title: t("settings.steps.enabledTitle"), message: t("settings.steps.enabledText") });
     } else await s.own.disable();
   };
 
@@ -68,30 +75,30 @@ export function StepsScreen() {
         {outsideRing || v.today === null || !v.goal ? reading : null}
         {v.today !== null ? (
           <T variant="small" center>
-            {done ? "Objectif atteint. " : v.goal ? `Encore ${stepsText(Math.max(0, v.goal - v.today))} pas. ` : ""}≈ {km(v.today)} km
+            {done ? t("settings.steps.goalReached", { distance: distance(v.today) }) : v.goal ? t("settings.steps.remaining", { steps: stepsText(Math.max(0, v.goal - v.today)), distance: distance(v.today) }) : distance(v.today)}
           </T>
         ) : null}
         <View style={styles.status}>
           {status.live ? <View style={styles.dot} /> : null}
           <T variant="caption" tone={status.level === "fresh" ? "accent" : "warn"} center style={styles.statusText} testID="steps-freshness">
-            {status.live ? `En direct · ${status.text}` : status.text}
+            {status.live ? t("settings.steps.live", { status: status.text }) : status.text}
           </T>
         </View>
         {s.own.partialFirstDay && s.source === "titan" && s.own.startedAt ? (
           <T variant="caption" tone="faint" center>
-            Compté depuis {new Date(s.own.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} : les pas d’avant ne sont pas devinés.
+            {t("settings.steps.countedSince", { time: new Date(s.own.startedAt).toLocaleTimeString(getLocaleTag(), { hour: "2-digit", minute: "2-digit" }) })}
           </T>
         ) : null}
         {s.own.estimatedToday > 0 ? (
           <T variant="caption" tone="faint" center>
-            Dont environ {stepsText(s.own.estimatedToday)} pas répartis après une longue absence.
+            {t("settings.steps.estimated", { steps: stepsText(s.own.estimatedToday) })}
           </T>
         ) : null}
       </Card>
 
-      <Button kind="secondary" icon="compass" label="Explorer les Sentiers du Titan" onPress={() => navigation.navigate("Sentiers")} />
+      <Button kind="secondary" icon="compass" label={t("settings.steps.explore")} onPress={() => navigation.navigate("Sentiers")} />
 
-      <Group title="Objectif">
+      {empty ? null : <Group title={t("settings.steps.goal")}>
         <View style={styles.goal}>
           <View style={styles.chips}>
             {GOAL_PRESETS.map((g) => (
@@ -101,50 +108,55 @@ export function StepsScreen() {
           {v.goal ? (
             editing ? (
               <View style={styles.chips}>
-                <Chip label="−1 000" onPress={() => s.setGoal(Math.max(GOAL_MIN, v.goal! - 1000))} />
-                <Chip label="+1 000" onPress={() => s.setGoal(Math.min(GOAL_MAX, v.goal! + 1000))} />
-                <Chip label="Sans objectif" onPress={() => { s.setGoal(null); setEditing(false); }} />
+                <Chip label={`−${stepsText(1000)}`} onPress={() => s.setGoal(Math.max(GOAL_MIN, v.goal! - 1000))} />
+                <Chip label={`+${stepsText(1000)}`} onPress={() => s.setGoal(Math.min(GOAL_MAX, v.goal! + 1000))} />
+                <Chip label={t("settings.steps.noGoal")} onPress={() => { s.setGoal(null); setEditing(false); }} />
               </View>
             ) : (
-              <Button small kind="ghost" label="Ajuster finement" onPress={() => setEditing(true)} style={{ alignSelf: "flex-start" }} />
+              <Button small kind="ghost" label={t("settings.steps.fineTune")} onPress={() => setEditing(true)} style={{ alignSelf: "flex-start" }} />
             )
           ) : (
             <T variant="caption" tone="faint">
-              Choisis un objectif pour voir l’anneau se remplir. Il reste sur ton téléphone.
+              {t("settings.steps.goalHint")}
             </T>
           )}
         </View>
-      </Group>
+      </Group>}
 
-      <Group title="Cette semaine">
+      {empty ? null : <Group title={t("settings.steps.thisWeek")}>
         <View style={{ padding: space.s4, gap: space.s2 }}>
           <BarChart
-            data={v.week.map((w, i) => ({ label: DAY[new Date(`${w.day}T12:00:00`).getDay()]!, value: w.steps ?? 0, highlight: i === 6, display: w.steps === null ? "–" : stepsText(w.steps), detail: `${dayName(w.day)}${w.steps === null ? " · pas de chiffre" : ""}` }))}
+            data={v.week.map((w, i) => ({ label: DAY(new Date(`${w.day}T12:00:00`).getDay()), value: w.steps ?? 0, highlight: i === 6, display: w.steps === null ? "–" : stepsText(w.steps), detail: w.steps === null ? t("settings.steps.noNumberDay", { day: dayName(w.day) }) : dayName(w.day) }))}
             height={120}
             scale={false}
-            accessibilityLabel={`Pas des sept derniers jours${v.weekAverage ? `, moyenne ${stepsText(v.weekAverage)}` : ""}`}
+            accessibilityLabel={v.weekAverage ? t("settings.steps.weekA11yAverage", { average: stepsText(v.weekAverage) }) : t("settings.steps.weekA11y")}
           />
           <T variant="caption" tone="faint">
             {trend ? `${trend} · ` : ""}
-            {v.month.average ? `30 jours : ${stepsText(v.month.average)} par jour en moyenne (${v.month.days} jour${v.month.days > 1 ? "s" : ""} avec chiffre)` : "Pas encore d’historique sur 30 jours"}
+            {v.month.average ? t("settings.steps.month", { average: stepsText(v.month.average), count: v.month.days }) : t("settings.steps.noMonth")}
           </T>
         </View>
-      </Group>
+      </Group>}
 
-      <Group title="D’où viennent les pas">
+      {noSourceHere ? (
+        <Card style={{ gap: 6 }} testID="steps-ios">
+          <T variant="bodyStrong">{t("settings.steps.iosTitle")}</T>
+          <T variant="small">{t("settings.steps.iosText")}</T>
+        </Card>
+      ) : <Group title={t("settings.steps.sources")}>
         <ToggleRow
-          label="Compteur TITAN"
-          hint={s.own.supported ? "Le capteur de pas de ton téléphone, sans compte tiers. Compte pendant que TITAN est ouvert et rattrape les pas faits en veille." : "Ce téléphone n’a pas de capteur de pas."}
+          label={t("settings.steps.titanCounter")}
+          hint={s.own.supported ? t("settings.steps.sensorHint") : t("settings.steps.noSensorHint")}
           value={s.own.enabled}
           disabled={!s.own.supported}
           onChange={toggleOwn}
           testID="steps-own-toggle"
         />
-        <ListRow icon="heart" title="Santé Connect" subtitle={s.connected ? "Connecté · les pas de ta montre ou de ton téléphone" : "Facultatif : pour les pas de ta montre"} onPress={() => navigation.navigate("HealthConnect")} last />
-      </Group>
+        <ListRow icon="heart" title={t("settings.sources.healthConnect")} subtitle={s.connected ? t("settings.steps.hcConnected") : t("settings.steps.hcOptional")} onPress={() => navigation.navigate("HealthConnect")} last />
+      </Group>}
 
       {s.connected ? (
-        <Button kind="secondary" icon="restore" label={s.syncing ? "Actualisation…" : "Actualiser depuis Santé Connect"} disabled={s.syncing} onPress={() => s.refresh(false)} testID="steps-refresh" />
+        <Button kind="secondary" icon="restore" label={s.syncing ? t("settings.steps.refreshing") : t("settings.steps.refresh")} disabled={s.syncing} onPress={() => s.refresh(false)} testID="steps-refresh" />
       ) : null}
       {s.error ? (
         <T variant="caption" tone="warn" accessibilityRole="alert">
@@ -152,30 +164,30 @@ export function StepsScreen() {
         </T>
       ) : null}
 
-      <Card tone="flat" style={{ gap: 6 }}>
+      {noSourceHere && !s.own.startedAt ? null : <Card tone="flat" style={{ gap: 6 }}>
         <View style={styles.status}>
           <Icon name="shield" size={18} color={colors.cy} />
-          <T variant="bodyStrong">Honnête et privé</T>
+          <T variant="bodyStrong">{t("settings.steps.honestTitle")}</T>
         </View>
         <T variant="small">
-          Si deux sources comptent la même journée, TITAN garde la plus élevée sans les additionner. Les pas ne créent ni séance ni récompense. Le compteur TITAN reste sur ce téléphone.
+          {t("settings.steps.honestText")}
         </T>
         {s.own.startedAt ? (
           <Button
             small
             kind="ghost"
-            label="Effacer les pas comptés par TITAN"
+            label={t("settings.steps.clear")}
             onPress={() =>
-              Alert.alert("Effacer les pas TITAN ?", "Le compteur s’arrête et les pas comptés sur ce téléphone sont effacés. Santé Connect n’est pas touché.", [
-                { text: "Annuler", style: "cancel" },
-                { text: "Effacer", style: "destructive", onPress: () => s.own.clear() },
+              Alert.alert(t("settings.steps.clearTitle"), t("settings.steps.clearText"), [
+                { text: t("common.cancel"), style: "cancel" },
+                { text: t("settings.steps.clearConfirm"), style: "destructive", onPress: () => s.own.clear() },
               ])
             }
             style={{ alignSelf: "flex-start" }}
             testID="steps-clear"
           />
         ) : null}
-      </Card>
+      </Card>}
     </Screen>
   );
 }

@@ -7,13 +7,14 @@ import { Ledger, type SessionChangeEntry } from "../core";
 import type { TrainingLog } from "../core/types";
 import * as api from "../data/api";
 import { useOwner } from "../data/auth";
+import { getLocaleTag, t } from "../i18n";
 import { useOnline } from "../lib/network";
 import { space } from "../theme/tokens";
 import { Card } from "./Card";
 import { T } from "./Text";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString(getLocaleTag(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function ChangesCard({ log }: { log: TrainingLog }) {
   const owner = useOwner();
@@ -29,9 +30,9 @@ export function ChangesCard({ log }: { log: TrainingLog }) {
   const entries: SessionChangeEntry[] = Array.isArray(q.data) ? q.data : [];
   if (!enabled || !entries.length) return null;
   return (
-    <Card tone="flat" style={{ gap: space.s2 }} testID="changes-card" accessibilityLabel="Modifications de la séance">
+    <Card tone="flat" style={{ gap: space.s2 }} testID="changes-card" accessibilityLabel={t("common.changes.a11y")}>
       <T variant="eyebrow" tone="faint">
-        Modifications
+        {t("common.changes.title")}
       </T>
       <View style={{ gap: 4 }}>
         {entries.map((e) => (
@@ -41,7 +42,7 @@ export function ChangesCard({ log }: { log: TrainingLog }) {
         ))}
       </View>
       <T variant="caption" tone="faint">
-        Référence {Ledger.reference(log)}, la même sur tes autres appareils. Les récompenses restent celles de la séance initiale.
+        {t("common.changes.reference", { reference: Ledger.reference(log) })}
       </T>
     </Card>
   );

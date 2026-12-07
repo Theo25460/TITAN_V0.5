@@ -3,8 +3,20 @@
    adventure. Local first: a point added without a network exists at once and is sent later (`dirty`); a deleted point stays as a
    tombstone until the server has removed it. */
 import { ownerKey, readJSONStrict, writeJSON } from "./storage";
+import { getLocale, getLocaleTag, t } from "../i18n";
 
-export const PLACE_KINDS = { water: "Point d’eau", toilets: "Toilettes", shelter: "Abri", bike_repair: "Réparation vélo", food: "Ravitaillement", viewpoint: "Point de vue", parking: "Stationnement", other: "Autre" } as const;
+/** A table of words read when used (not when this file loads), so it follows the language chosen at that moment. */
+const lazy = <K extends string, V>(keys: readonly K[], make: (k: K) => V): Record<K, V> =>
+  Object.defineProperties({} as Record<K, V>, Object.fromEntries(keys.map((k) => [k, { get: () => make(k), enumerable: true }])));
+// i18n-dynamic: "live.places.kind."
+// i18n-dynamic: "live.places.locate."
+/** A decimal with a fixed number of digits: the French text of before, the device's own format otherwise. */
+export const fixedDecimal = (v: number, digits: number) =>
+  getLocale() === "fr" ? v.toFixed(digits).replace(".", ",") : new Intl.NumberFormat(getLocaleTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+
+const KINDS = ["water", "toilets", "shelter", "bike_repair", "food", "viewpoint", "parking", "other"] as const;
+/** Kind ids are stored and sent as they are; only their names follow the language. */
+export const PLACE_KINDS = lazy(KINDS, (k) => t(`live.places.kind.${k}`));
 export type PlaceKind = keyof typeof PLACE_KINDS;
 /** `seen`: the server's `updatedAt` of the version this row was last aligned with (absent until the first synchronisation). */
 export type Place = { id: string; name: string; kind: PlaceKind; lat: number; lon: number; note: string; updatedAt: number; dirty?: boolean; deleted?: boolean; serverId?: string; seen?: string };
@@ -76,7 +88,9 @@ export type PlacesRemote = {
 /** "synced": the phone and the account hold the same points. "local": the server cannot keep points yet, they stay on this phone.
     "pending": something could not be sent (no network, a refusal): it stays here and is sent again next time. */
 export type PlacesSync = { state: "synced" | "local" | "pending"; pushed: number; pulled: number; removed: number; waiting: number };
+/** French reference (kept for the tests); screens use `placesLocalNote()`, in the current language. */
 export const PLACES_LOCAL_NOTE = "Enregistrés sur ce téléphone seulement pour l’instant";
+export const placesLocalNote = () => t("live.places.localNote");
 
 const stamp = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? t : 0; };
 const fromServer = (s: NonNullable<Awaited<ReturnType<PlacesRemote["list"]>>>[number], id: string): Place => ({
@@ -190,12 +204,7 @@ export const _resetPlacesSyncForTests = () => { syncing = new Map(); chain = Pro
 
 /* ---- One position, asked once, in the foreground ---- */
 export type Located = { ok: true; lat: number; lon: number; accuracyM: number | null; at: number } | { ok: false; reason: "denied" | "blocked" | "unavailable" | "timeout" };
-export const LOCATE_FAILURES: Record<Exclude<Located, { ok: true }>["reason"], string> = {
-  denied: "Position non autorisée. Tu peux saisir des coordonnées à la place.",
-  blocked: "La localisation est refusée pour TITAN dans les réglages d’Android. Autorise-la là-bas, ou saisis des coordonnées.",
-  unavailable: "La localisation du téléphone est coupée ou indisponible. Active-la, ou saisis des coordonnées.",
-  timeout: "Pas de position obtenue. Mets-toi à ciel ouvert et réessaie, ou saisis des coordonnées.",
-};
+export const LOCATE_FAILURES: Record<Exclude<Located, { ok: true }>["reason"], string> = lazy(["denied", "blocked", "unavailable", "timeout"] as const, (k) => t(`live.places.locate.${k}`));
 type LocationModule = typeof import("expo-location");
 // Loaded when a position is asked, not when this file is imported: the stores above stay usable from any module and any test.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -259,4 +268,4 @@ export function distanceBetween(a: { lat: number; lon: number }, b: { lat: numbe
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 /** « 240 m », « 1,2 km », « 14 km ». */
-export const distanceLabel = (m: number) => (m < 995 ? `${Math.round(m / 10) * 10} m` : m < 9950 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m / 1000)} km`);
+export const distanceLabel = (m: number) => (m < 995 ? `${Math.round(m / 10) * 10} m` : m < 9950 ? `${fixedDecimal(m / 1000, 1)} km` : `${Math.round(m / 1000)} km`);

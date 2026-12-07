@@ -11,7 +11,8 @@ import { archiveImported } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { invalidateAfterSession } from "../../data/hooks";
 import { Alert } from "../../components/Dialog";
-import { completeGarmin, connectGarmin, disconnectGarmin, GARMIN_CHECKING, garminFailureMessage, garminWithdrawalMessage, parseGarminReturn, readGarmin } from "../../lib/nativeConnections";
+import { getLocaleTag, t } from "../../i18n";
+import { completeGarmin, connectGarmin, disconnectGarmin, garminChecking, garminFailureMessage, garminWithdrawalMessage, parseGarminReturn, readGarmin } from "../../lib/nativeConnections";
 
 export function GarminScreen() {
   const owner = useOwner();
@@ -57,12 +58,12 @@ export function GarminScreen() {
         setMessage(notice);
       }
       const result = await q.refetch();
-      if (!current() || sequence !== returnSequence || notice !== GARMIN_CHECKING) return;
+      if (!current() || sequence !== returnSequence || notice !== garminChecking()) return;
       setMessage(result.isError
-        ? "La liaison Garmin reste à vérifier. Actualise l’état du compte."
+        ? t("settings.garmin.toCheck")
         : result.data?.linked
-          ? "La liaison Garmin est confirmée."
-          : "Garmin a répondu. La liaison reste à terminer depuis TITAN.");
+          ? t("settings.garmin.confirmed")
+          : t("settings.garmin.answered"));
     };
     void Linking.getInitialURL().then(returned).catch(() => {});
     const links = Linking.addEventListener("url", ({ url }) => { void returned(url); });
@@ -70,7 +71,7 @@ export function GarminScreen() {
       if (state !== "active") return;
       void q.refetch().then(result => {
         if (current() && awaitingReturn.current && result.data?.authorized && !result.data.linked) {
-          setMessage("L’import est autorisé, mais la liaison Garmin reste à terminer. Relance la connexion. Si Garmin ouvre le site, reviens dans l’application puis actualise l’état.");
+          setMessage(t("settings.garmin.authorizedNotLinked"));
         }
       });
     });
@@ -93,7 +94,7 @@ export function GarminScreen() {
       }
       if (!current()) return;
       if (remove || awaitingReturn.current) {
-        setMessage(remove ? garminWithdrawalMessage(withdrawal ?? "unconfirmed") : "Termine l’autorisation chez Garmin, puis reviens ici et actualise.");
+        setMessage(remove ? garminWithdrawalMessage(withdrawal ?? "unconfirmed") : t("settings.garmin.finishThere"));
       }
       await q.refetch();
     } catch (error) {
@@ -110,7 +111,7 @@ export function GarminScreen() {
     setBusy(true);
     try {
       const n = Number(await archiveImported(owner, "garmin", current)) || 0;
-      if (current()) setMessage(`${n} activité${n > 1 ? "s" : ""} Garmin archivée${n > 1 ? "s" : ""}.`);
+      if (current()) setMessage(t("settings.garmin.archived", { count: n }));
       invalidateAfterSession(qc, owner);
       await q.refetch();
     } catch (error) {
@@ -120,32 +121,32 @@ export function GarminScreen() {
     }
   }
   return <Screen refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
-    <T tone="muted">Tes activités peuvent rejoindre ton journal après ton autorisation. Les pas seuls ne donnent pas d’XP. Les doublons sont contrôlés côté serveur.</T>
-    {q.isLoading ? <LoadingCards count={1} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} title="Garmin indisponible" /> : <>
+    <T tone="muted">{t("settings.garmin.intro")}</T>
+    {q.isLoading ? <LoadingCards count={1} /> : q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} title={t("settings.garmin.unavailableTitle")} /> : <>
       <Card testID="garmin-states" style={{ gap: 6 }}>
-        <T variant="bodyStrong">{q.data?.linked ? "Compte Garmin connecté" : q.data?.authorized ? "Autorisé, liaison à terminer" : "Aucun compte Garmin connecté"}</T>
-        <T tone="muted" testID="garmin-authorized">Autorisation : {q.data?.authorized ? "donnée" : "non donnée"}</T>
-        {q.data?.dailiesEnabled && q.data.linked ? <T tone="muted">Pas Garmin : {q.data.dailies_authorized ? "autorisés" : "non autorisés"}</T> : null}
-        <T tone="muted" testID="garmin-received">{q.data?.last_event_at ? `Dernière activité reçue : ${new Date(q.data.last_event_at).toLocaleString("fr-FR")}` : "Aucune activité reçue de Garmin pour l’instant."}</T>
-        <T tone="muted" testID="garmin-integrated">{q.data?.imported ? `${q.data.imported} activité${q.data.imported > 1 ? "s" : ""} intégrée${q.data.imported > 1 ? "s" : ""} à ton journal${q.data.attached ? `, ${q.data.attached} rattachée${q.data.attached > 1 ? "s" : ""} à une séance déjà saisie` : ""}.` : "Aucune activité intégrée au journal."}</T>
+        <T variant="bodyStrong">{q.data?.linked ? t("settings.garmin.linked") : q.data?.authorized ? t("settings.garmin.authorizedOnly") : t("settings.garmin.notLinked")}</T>
+        <T tone="muted" testID="garmin-authorized">{t("settings.garmin.authorization", { state: q.data?.authorized ? t("settings.garmin.given") : t("settings.garmin.notGiven") })}</T>
+        {q.data?.dailiesEnabled && q.data.linked ? <T tone="muted">{t("settings.garmin.steps", { state: q.data.dailies_authorized ? t("settings.garmin.stepsAllowed") : t("settings.garmin.stepsNotAllowed") })}</T> : null}
+        <T tone="muted" testID="garmin-received">{q.data?.last_event_at ? t("settings.garmin.lastReceived", { when: new Date(q.data.last_event_at).toLocaleString(getLocaleTag()) }) : t("settings.garmin.noneReceived")}</T>
+        <T tone="muted" testID="garmin-integrated">{q.data?.imported ? (q.data.attached ? t("settings.garmin.integratedAttached", { count: q.data.imported, attached: t("settings.garmin.attached", { count: q.data.attached }) }) : t("settings.garmin.integrated", { count: q.data.imported })) : t("settings.garmin.noneIntegrated")}</T>
       </Card>
-      {!q.data?.enabled ? <T tone="warn">La connexion Garmin n’est pas encore activée pour cette version. Tu peux toujours retirer une autorisation existante.</T> : !q.data.linked ? <>
-        <ToggleRow label="J’autorise l’import de mes activités Garmin dans TITAN" value={consent} onChange={setConsent} disabled={busy} />
-        {q.data.dailiesEnabled ? <ToggleRow label="J’autorise aussi le total quotidien de mes pas pour les Sentiers du Titan" value={dailyConsent} onChange={setDailyConsent} disabled={busy} /> : null}
-        <Button label="Connecter Garmin" disabled={!consent} loading={busy} onPress={() => run(false, q.data.dailiesEnabled && dailyConsent)} testID="garmin-connect" />
+      {!q.data?.enabled ? <T tone="warn">{t("settings.garmin.notEnabled")}</T> : !q.data.linked ? <>
+        <ToggleRow label={t("settings.garmin.consentToggle")} value={consent} onChange={setConsent} disabled={busy} />
+        {q.data.dailiesEnabled ? <ToggleRow label={t("settings.garmin.dailyToggle")} value={dailyConsent} onChange={setDailyConsent} disabled={busy} /> : null}
+        <Button label={t("settings.garmin.connect")} disabled={!consent} loading={busy} onPress={() => run(false, q.data.dailiesEnabled && dailyConsent)} testID="garmin-connect" />
       </> : null}
       {q.data?.enabled && q.data.dailiesEnabled && !q.data.dailies_authorized ? <>
-        <T tone="muted">Si tu l’autorises chez Garmin, seul ton total de pas par jour alimente les Sentiers du Titan. Tu peux retirer ce partage dans Garmin Connect.</T>
-        {q.data.linked && q.data.authorized ? <Button label="Autoriser les pas Garmin" kind="secondary" loading={busy} onPress={() => run(false, true)} /> : null}
+        <T tone="muted">{t("settings.garmin.dailyNote")}</T>
+        {q.data.linked && q.data.authorized ? <Button label={t("settings.garmin.allowSteps")} kind="secondary" loading={busy} onPress={() => run(false, true)} /> : null}
       </> : null}
-      <Button label="Retirer l’autorisation Garmin" kind="secondary" loading={busy} onPress={() => run(true)} testID="garmin-disconnect" />
+      <Button label={t("settings.garmin.disconnect")} kind="secondary" loading={busy} onPress={() => run(true)} testID="garmin-disconnect" />
       {/* Same action as on the website: what Garmin brought leaves the journal and its statistics, without being deleted. */}
-      {q.data?.imported ? <Button label="Archiver les activités importées de Garmin" kind="ghost" loading={busy} testID="garmin-archive" accessibilityHint="Les retire du journal sans les supprimer" onPress={() => Alert.alert("Archiver les activités Garmin ?", "Elles sortent de ton journal, de tes statistiques et de tes records, et restent dans les archives. Les récompenses déjà obtenues ne changent pas.", [
-        { text: "Garder", style: "cancel" },
-        { text: "Archiver", style: "destructive", onPress: () => void archiveGarmin() },
+      {q.data?.imported ? <Button label={t("settings.garmin.archive")} kind="ghost" loading={busy} testID="garmin-archive" accessibilityHint={t("settings.garmin.archiveHint")} onPress={() => Alert.alert(t("settings.garmin.archiveTitle"), t("settings.garmin.archiveBody"), [
+        { text: t("settings.garmin.keep"), style: "cancel" },
+        { text: t("settings.garmin.archiveConfirm"), style: "destructive", onPress: () => void archiveGarmin() },
       ])} /> : null}
     </>}
     {message ? <T accessibilityRole="alert">{message}</T> : null}
-    <Button label="Actualiser l’état" kind="ghost" onPress={() => q.refetch()} />
+    <Button label={t("settings.garmin.refresh")} kind="ghost" onPress={() => q.refetch()} />
   </Screen>;
 }

@@ -4,6 +4,8 @@
    it with Google and grants access, and (4) completes the purchase in Play only after the server has answered.
    Off unless the build sets EXPO_PUBLIC_TITAN_BILLING=1 AND the server has billing switched on. */
 import { IS_E2E, SITE_URL } from "./config";
+import { t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
 
 export const BILLING_BUILD = process.env.EXPO_PUBLIC_TITAN_BILLING === "1";
 
@@ -381,22 +383,24 @@ export async function recoverPurchases(
 /** Open the store's management and cancellation screen for an existing subscription. */
 export const manageInPlay = (productId?: PlanId, l: IapLib = iap()) => l.deepLinkToSubscriptions(productId ? { skuAndroid: productId } : {});
 
+/** C2: the sentences follow the app language (settings.billing.*); the codes stay those of the server and of BillingError. */
 export const messageFor = (e: unknown): string => {
   const code = e instanceof BillingError ? e.code : "";
-  return (
+  const key = (
     {
-      CHECKOUT_UNAVAILABLE: "Le service d’abonnement TITAN est indisponible. Réessaie plus tard.",
-      VERIFICATION_UNAVAILABLE: "TITAN ne peut pas vérifier ton achat pour le moment. Consulte Google Play, puis utilise « Restaurer mes achats ».",
-      STORE_UNAVAILABLE: "La facturation Google Play est indisponible sur cet appareil ou ce compte. Vérifie le compte Play et la version installée.",
-      PLAN_UNCERTAIN: "Vérifie ton abonnement dans Google Play ou utilise « Restaurer mes achats » avant de choisir une offre.",
-      OTHER_ACCOUNT: "Le compte Google Play de ce téléphone paie déjà un abonnement TITAN rattaché à un autre compte TITAN. Reconnecte-toi à ce compte-là, ou gère l’abonnement dans Google Play. Il ne peut pas être transféré ici.",
-      AUTH: "Reconnecte-toi, puis réessaie.",
-      ALREADY_USED: "Cet abonnement est déjà utilisé par un autre compte TITAN.",
-      NOT_BOUND: "Cet achat n’a pas été fait depuis ce compte TITAN. Il n’est pas rattaché.",
-      NOT_FOUND: "Google Play ne reconnaît pas cet achat.",
-      NETWORK: "Connexion indisponible. Consulte Google Play, puis utilise « Restaurer mes achats ».",
-      REFUSED: "L’achat n’a pas pu être confirmé. Consulte Google Play, puis utilise « Restaurer mes achats ».",
-      TEST_PURCHASE: "Google Play signale un achat de test (compte testeur de licence) que le serveur n’a pas pu rattacher. Un achat de test vérifié par Google ouvre l’accès, enregistré comme test et sans paiement réel : réessaie « Restaurer mes achats » dans un instant.",
-    } as Record<string, string>
-  )[code] ?? "L’opération a échoué. Consulte tes abonnements dans Google Play, puis réessaie.";
+      CHECKOUT_UNAVAILABLE: "settings.billing.checkoutUnavailable",
+      VERIFICATION_UNAVAILABLE: "settings.billing.verificationUnavailable",
+      STORE_UNAVAILABLE: "settings.billing.storeUnavailable",
+      PLAN_UNCERTAIN: "settings.billing.planUncertain",
+      OTHER_ACCOUNT: "settings.billing.otherAccount",
+      AUTH: "settings.billing.auth",
+      ALREADY_USED: "settings.billing.alreadyUsed",
+      NOT_BOUND: "settings.billing.notBound",
+      NOT_FOUND: "settings.billing.notFound",
+      NETWORK: "settings.billing.network",
+      REFUSED: "settings.billing.refused",
+      TEST_PURCHASE: "settings.billing.testPurchase",
+    } as Record<string, MessageKey>
+  )[code];
+  return t(key ?? "settings.billing.failed");
 };

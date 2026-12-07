@@ -5,6 +5,7 @@ import { assertOwner, fetchProfile, savePreferences } from "../data/api";
 import { useOwner } from "../data/auth";
 import { keys } from "../data/hooks";
 import { listProfileCopies, mergePreferenceCopy, removeProfileCopy, type ProfileCopy } from "../data/profileCopies";
+import { getLocaleTag, t } from "../i18n";
 import { errorMessage } from "../lib/errors";
 import { shareTextFile } from "../lib/exportFile";
 import { space } from "../theme/tokens";
@@ -29,7 +30,7 @@ export function ProfileRecovery() {
     try {
       await assertOwner(owner);
       await shareTextFile(`titan-preferences-${copy.at.replace(/[:.]/g, "-")}.json`, JSON.stringify(copy, null, 2), "application/json");
-    } catch (e) { toast({ kind: "err", title: "Export impossible", message: errorMessage(e) }); }
+    } catch (e) { toast({ kind: "err", title: t("common.recovery.exportFailed"), message: errorMessage(e) }); }
     finally { setBusy(false); }
   }
   async function restore() {
@@ -48,25 +49,25 @@ export function ProfileRecovery() {
       await removeProfileCopy(owner, copy.key);
       await copies.refetch();
       setSelected(null);
-      toast({ kind: "ok", title: "Préférences récupérées" });
-    } catch (e) { toast({ kind: "err", title: "Copie conservée", message: errorMessage(e) }); }
+      toast({ kind: "ok", title: t("common.recovery.recovered") });
+    } catch (e) { toast({ kind: "err", title: t("common.recovery.kept"), message: errorMessage(e) }); }
     finally { setBusy(false); }
   }
-  if (copies.error) return <Card><T>Les copies locales ne peuvent pas être lues. Elles sont conservées. Réessaie après redémarrage.</T></Card>;
+  if (copies.error) return <Card><T>{t("common.recovery.unreadable")}</T></Card>;
   if (!copies.data?.length) return null;
   return <Card style={{ gap: space.s3 }}>
-    <T variant="h3">Préférences à récupérer</T>
-    <T>Ces modifications attendent ta confirmation. Tu peux les exporter ou les réappliquer au profil actuel.</T>
+    <T variant="h3">{t("common.recovery.title")}</T>
+    <T>{t("common.recovery.intro")}</T>
     {copies.data.map(copy => <View key={copy.key} style={{ gap: space.s2 }}>
-      <T variant="bodyStrong">{new Date(copy.at).toLocaleString("fr-FR")}</T>
-      <Button small kind="secondary" label="Exporter cette copie" disabled={busy} onPress={() => exportCopy(copy)} />
-      <Button small label="Réappliquer cette copie" disabled={busy} onPress={() => setSelected(copy)} />
+      <T variant="bodyStrong">{new Date(copy.at).toLocaleString(getLocaleTag())}</T>
+      <Button small kind="secondary" label={t("common.recovery.export")} disabled={busy} onPress={() => exportCopy(copy)} />
+      <Button small label={t("common.recovery.reapply")} disabled={busy} onPress={() => setSelected(copy)} />
     </View>)}
-    <Sheet visible={!!active} onClose={() => { if (!busy) setSelected(null); }} title="Récupérer les préférences">
-      <T>Les champs modifiés dans cette copie remplaceront les mêmes champs du profil actuel. Les autres préférences seront conservées. Les séances, XP et crédits ne sont pas modifiés.</T>
-      {active?.base === null ? <T>Le résultat d’un envoi précédent est incertain : tous les réglages présents dans cette copie seront réappliqués. Exporte-la d’abord si tu souhaites en vérifier le contenu.</T> : null}
-      <Button label="Confirmer la récupération" loading={busy} onPress={restore} />
-      <Button kind="ghost" label="Annuler" disabled={busy} onPress={() => setSelected(null)} />
+    <Sheet visible={!!active} onClose={() => { if (!busy) setSelected(null); }} title={t("common.recovery.sheetTitle")}>
+      <T>{t("common.recovery.sheetText")}</T>
+      {active?.base === null ? <T>{t("common.recovery.uncertain")}</T> : null}
+      <Button label={t("common.recovery.confirm")} loading={busy} onPress={restore} />
+      <Button kind="ghost" label={t("common.cancel")} disabled={busy} onPress={() => setSelected(null)} />
     </Sheet>
   </Card>;
 }

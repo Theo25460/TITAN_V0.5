@@ -19,7 +19,10 @@ import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { EffortRules, Format, Gpx, SessionMatch, Sports } from "../../core";
-import { applyGpxImport, BELAYS, buildSession, draftDuration, freshDraft, GRADE_LADDER, GRADE_SYSTEMS, lastPerformance, noteLimit, num, removeGpxImport, RPE_TEXT, type SessionDraft } from "../../core/session";
+import { applyGpxImport, BELAYS, buildSession, climbLabel, draftDuration, freshDraft, GRADE_LADDER, GRADE_SYSTEMS, lastPerformance, noteLimit, num, removeGpxImport, rpeText, type SessionDraft } from "../../core/session";
+import type { MatchFacts, MatchResult } from "../../core";
+import { formatNumber, getLocale, getLocaleTag, hasMessage, t } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
 import { discardDraft, draftCleanup, elapsedMs, saveDraft, setStopwatch, useDrafts } from "../../data/drafts";
@@ -30,13 +33,16 @@ import { haptic } from "../../lib/haptics";
 import type { RootParams } from "../../navigation/types";
 import { colors, familyColors, space, spaces, TOUCH } from "../../theme/tokens";
 import { GPS_SPORTS } from "../../lib/gpsTrack";
+import { storedUnitLabel } from "../../core/sportMetrics";
 import { ExerciseEditor } from "./ExerciseEditor";
 import { SportMetricsEditor } from "./SportMetricsEditor";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** SIM-09: the website's words for a file TITAN does not read (js/app/seance.js, onGpx). */
+/** SIM-09: the website's words for a file TITAN does not read (js/app/seance.js, onGpx). French reference text (tests and website);
+    the screen shows gpxFormatMessage(), in the app language. */
 export const GPX_FORMAT = "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.";
+export const gpxFormatMessage = () => t("session.form.gpxFormat");
 /** A name that ends with another extension (.fit, .tcx, .kml, and .xml as on the website, B2 C2-15: only .gpx is accepted).
     A name without extension (some Android document providers give the display name only) is read and judged on its content. */
 export const refusedFormat = (name: string | null | undefined) => {
@@ -50,33 +56,60 @@ export const refusedFormat = (name: string | null | undefined) => {
     may have corrected since; the kind of file is said as on the website (seance.js gpxImportHtml) when the parser gave it. A draft
     stored before the read distance was kept has only the Distance field: that line then says « Distance saisie », not « lu ». */
 export const gpxKindLabel = (gpx: Pick<NonNullable<SessionDraft["gpx"]>, "kind" | "routeType">) =>
-  gpx.kind === "recorded" ? "Trace enregistrée, horodatée" : gpx.kind === "route" ? (gpx.routeType === "planned_route" ? "Itinéraire prévu, sans temps" : "Trace sans horodatage") : gpx.kind === "incomplete" ? "Trace à l’horodatage incomplet" : null;
+  gpx.kind === "recorded" ? t("session.gpx.kindRecorded") : gpx.kind === "route" ? (gpx.routeType === "planned_route" ? t("session.gpx.kindPlanned") : t("session.gpx.kindUntimed")) : gpx.kind === "incomplete" ? t("session.gpx.kindIncomplete") : null;
 function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string }) {
   const start = gpx.start ? new Date(gpx.start) : null;
   const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)} · ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
   const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
   const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
-  const duration = moving ? `${Format.duration(moving)} en mouvement${total ? ` · ${Format.duration(total)} au total` : ""}` : "—";
+  const duration = moving ? (total ? t("session.gpx.movingTotal", { moving: Format.duration(moving), total: Format.duration(total) }) : t("session.gpx.moving", { moving: Format.duration(moving) })) : "—";
   const read = typeof gpx.fileKm === "number" && Number.isFinite(gpx.fileKm) ? gpx.fileKm : null;
   const kind = gpxKindLabel(gpx);
+  const typed = !("fileKm" in gpx);
   const rows: [string, string, string][] = [
-    ["sport", "Sport", Sports.label(sport)],
-    ...(kind ? [["kind", "Fichier", kind] as [string, string, string]] : []),
-    ["date", "Date", date],
-    ["duration", "Durée", duration],
-    "fileKm" in gpx ? ["distance", "Distance", read !== null ? Format.distance(read) : "—"] : ["distance", "Distance saisie", distance.trim() ? `${distance.trim()} km` : "—"],
+    ["sport", t("session.gpx.sport"), Sports.label(sport)],
+    ...(kind ? [["kind", t("session.gpx.file"), kind] as [string, string, string]] : []),
+    ["date", t("session.gpx.date"), date],
+    ["duration", t("session.gpx.duration"), duration],
+    !typed ? ["distance", t("session.gpx.distance"), read !== null ? Format.distance(read) : "—"] : ["distance", t("session.gpx.typedDistance"), distance.trim() ? `${distance.trim()} km` : "—"],
   ];
   return (
     <Card tone="flat" testID="gpx-preview" style={{ gap: space.s1 }}>
-      <T variant="eyebrow">Lu dans le fichier · à vérifier avant d’enregistrer</T>
+      <T variant="eyebrow">{t("session.gpx.eyebrow")}</T>
       {rows.map(([key, label, value]) => (
-        <View key={key} style={styles.row} accessible accessibilityLabel={`${label} : ${value === "—" ? (label === "Distance saisie" ? "non saisie" : "non fourni par le fichier") : value}`} testID={`gpx-preview-${key}`}>
+        <View key={key} style={styles.row} accessible accessibilityLabel={t("session.gpx.a11y", { label, value: value === "—" ? (key === "distance" && typed ? t("session.gpx.notTyped") : t("session.gpx.notInFile")) : value })} testID={`gpx-preview-${key}`}>
           <T variant="small" tone="muted" style={{ width: 72 }}>{label}</T>
           <T variant="small" style={{ flex: 1 }}>{value}</T>
         </View>
       ))}
     </Card>
   );
+}
+
+/** The words of « same session? » (src/core/web/session-match.js, French). French keeps the module's own sentences and values;
+    English and German are rebuilt from its identifiers (sources, reason ids, divergent fields) and the facts it compared. */
+// i18n-dynamic: "session.dup."
+function duplicateText(match: MatchResult, twin: TrainingLog): { title: string; message: string } {
+  const fr = getLocale() === "fr";
+  const when = new Date(twin.date).toLocaleString(fr ? "fr-FR" : getLocaleTag(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const file = !!match.rule?.startsWith("Même fichier");
+  const title = file ? t("session.dup.fileTitle") : match.verdict === "ambiguous" ? t("session.dup.ambiguousTitle") : t("session.dup.title");
+  const known = (key: string) => (hasMessage(key) ? t(key as MessageKey) : null);
+  const source = (id: string) => (fr ? SessionMatch.SOURCES[id] || "Saisie manuelle" : known(`session.dup.source.${id}`) ?? t("session.dup.source.manual"));
+  const tag = getLocaleTag();
+  const value = (field: string, f: MatchFacts) => {
+    if (field === "sport") return Sports.label(f.sport);
+    if (field === "start") return Number.isFinite(f.start) ? `${new Date(f.start).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short" })} · ${new Date(f.start).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" })}` : "—";
+    if (field === "duration") return f.minutes ? Format.duration(f.minutes) : "—";
+    return f.km ? Format.distance(f.km) : "—";
+  };
+  const diffs = match.divergences
+    .map((d) => t("session.dup.diff", { label: fr ? d.label : known(`session.dup.field.${d.field}`) ?? d.label, logged: fr ? d.b : value(d.field, match.b), here: fr ? d.a : value(d.field, match.a) }))
+    .join("\n");
+  const reasons = match.reasons.map((r) => (fr ? SessionMatch.REASONS[r] : known(`session.dup.reason.${r}`) ?? SessionMatch.REASONS[r])).join(" ");
+  const rule = file ? t("session.dup.sameFile") : fr ? match.rule : t("session.dup.rule");
+  const head = t("session.dup.head", { sport: Sports.label(twin.sport), when, logged: source(match.b.source), here: source(match.a.source) });
+  return { title, message: [head, rule, reasons, diffs, t("session.dup.footer")].filter(Boolean).join("\n") };
 }
 
 /** Pre-fill from an earlier session (duplicate), like the website's "Refaire cette séance". */
@@ -189,7 +222,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     draftRef.current = next;
     setDraftState(next);
     void saveDraft(owner, next, { editing: editing.current }).catch(() => {
-      if (mounted.current && draftRef.current === next && !saved.current) toast({ kind: "warn", title: "Brouillon non sauvegardé sur le téléphone" });
+      if (mounted.current && draftRef.current === next && !saved.current) toast({ kind: "warn", title: t("session.form.draftNotSaved") });
     });
   };
 
@@ -214,9 +247,9 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
   // Android back: leaving keeps the draft on the device; say so instead of losing the input silently.
   usePreventRemove(dirty.current, ({ data }) => {
     if (saved.current) return navigation.dispatch(data.action);
-    Alert.alert("Quitter la saisie ?", "Ton brouillon reste sur ce téléphone : tu pourras le reprendre depuis l’onglet Séance.", [
-      { text: "Continuer la saisie", style: "cancel" },
-      { text: "Quitter", onPress: () => navigation.dispatch(data.action) },
+    Alert.alert(t("session.form.leaveTitle"), t("session.form.leaveText"), [
+      { text: t("session.form.keepTyping"), style: "cancel" },
+      { text: t("session.form.leave"), onPress: () => navigation.dispatch(data.action) },
     ]);
   });
 
@@ -279,12 +312,12 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       try {
         if (!current()) return;
         // SIM-09: a file of another format says which one TITAN reads (the website's words), before anything is read.
-        if (refusedFormat(file.name)) return toast({ kind: "warn", title: "GPX illisible", message: GPX_FORMAT });
+        if (refusedFormat(file.name)) return toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: gpxFormatMessage() });
         // Some document providers give no size: the cached copy is measured instead, so a huge file is refused before it is read.
         const size = file.size ?? (await FileSystem.getInfoAsync(file.uri).then((info) => (info.exists ? info.size : null)).catch(() => null));
         if (!current()) return;
-        if (size == null) return toast({ kind: "warn", title: "Taille du fichier inconnue", message: "TITAN n’a pas pu vérifier la taille de ce fichier. Copie-le sur ton téléphone, puis réessaie." });
-        if (size > 15 * 1024 * 1024) return toast({ kind: "warn", title: "Fichier trop lourd", message: "Le GPX doit faire moins de 15 Mo." });
+        if (size == null) return toast({ kind: "warn", title: t("session.form.sizeUnknownTitle"), message: t("session.form.sizeUnknownText") });
+        if (size > 15 * 1024 * 1024) return toast({ kind: "warn", title: t("session.form.tooBigTitle"), message: t("session.form.tooBigText") });
         setGpxBusy(true);
         source = await FileSystem.readAsStringAsync(file.uri);
         // The analysis is synchronous: let « Analyse du fichier… » reach the screen before it starts.
@@ -297,13 +330,13 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       }
       if (!current()) return;
       const result = Gpx.analyse(source);
-      if (!result.ok) return toast({ kind: "warn", title: "GPX illisible", message: result.error });
+      if (!result.ok) return toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: result.error });
       const filename = file.name.replace(/[/\\%?#\x00-\x1f]/g, "-");
       setGpxOriginal({ owner, sport, name: /\.gpx$/i.test(filename) ? filename : "titan-import.gpx", text: source });
       setDraft(d => applyGpxImport(d, result));
-      toast({ kind: "ok", title: "Trace importée", message: `${Format.distance(result.distanceKm)} · ${result.points} points${result.ignoredPoints ? `, ${result.ignoredPoints} aberrants ignorés` : ""}.` });
+      toast({ kind: "ok", title: t("session.form.imported"), message: result.ignoredPoints ? t("session.form.importedIgnored", { distance: Format.distance(result.distanceKm), points: result.points, ignored: result.ignoredPoints }) : t("session.form.importedPoints", { distance: Format.distance(result.distanceKm), points: result.points }) });
     } catch {
-      if (current()) toast({ kind: "warn", title: "GPX illisible", message: "Le fichier n’a pas pu être lu. Réessaie." });
+      if (current()) toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: t("session.form.gpxReadFailed") });
     } finally {
       if (mounted.current) setGpxBusy(false);
     }
@@ -339,7 +372,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       await shareTextFile(original.name, original.text, "application/gpx+xml");
     } catch {
       if (gpxScope.current.owner === scope.owner && gpxScope.current.sport === scope.sport) {
-        toast({ kind: "warn", title: "Export GPX impossible", message: "Vérifie qu’une application peut recevoir ce fichier, puis réessaie." });
+        toast({ kind: "warn", title: t("session.form.exportFailedTitle"), message: t("session.form.exportFailedText") });
       }
     } finally {
       if (gpxScope.current.owner === scope.owner && gpxScope.current.sport === scope.sport) setExportingGpx(false);
@@ -370,18 +403,14 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     const twin = (match?.b.raw as TrainingLog | undefined) ?? null;
     const twinId = twin ? String(twin.client_event_id || twin.id) : null;
     if (twin && match && duplicateAccepted.current !== twinId) {
-      const when = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-      const file = !!match.rule?.startsWith("Même fichier");
-      const title = file ? "Ce fichier GPX est déjà dans ton journal" : match.verdict === "ambiguous" ? "Même séance ? À vérifier" : "Cette séance semble déjà dans ton journal";
-      const diffs = match.divergences.map((d) => `${d.label} : ${d.b} dans le journal, ${d.a} ici`).join("\n");
-      const reasons = match.reasons.map((r) => SessionMatch.REASONS[r]).join(" ");
+      const { title, message } = duplicateText(match, twin);
       Alert.alert(
         title,
-        `Dans ton journal : ${Sports.label(twin.sport)}, ${when} (${SessionMatch.SOURCES[match.b.source] || "Saisie manuelle"}). Cette saisie : ${SessionMatch.SOURCES[match.a.source] || "Saisie manuelle"}.\n${file ? "Le même fichier a déjà été importé." : match.rule}${reasons ? `\n${reasons}` : ""}${diffs ? `\n${diffs}` : ""}\nSi c’est le même effort, garde l’existante : rien n’est ajouté.`,
+        message,
         [
-          { text: "Garder l’existante", style: "cancel" },
+          { text: t("session.dup.keep"), style: "cancel" },
           {
-            text: "Ce sont deux séances",
+            text: t("session.dup.distinct"),
             onPress: () => {
               duplicateAccepted.current = twinId;
               const ids = [twinId!, twin.id].filter(Boolean).map(String);
@@ -406,24 +435,23 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     } catch (e) {
       if (!mounted.current || gpxScope.current.owner !== owner || gpxScope.current.sport !== sport) return;
       const err = e as Error & { field?: string };
-      setErrors({ field: err.field ?? null, message: err.message || "Séance non enregistrée." });
-      toast({ kind: "err", title: "Séance non enregistrée", message: "La saisie est encore ouverte. Tu peux réessayer." });
+      setErrors({ field: err.field ?? null, message: err.message || t("session.form.notSavedError") });
+      toast({ kind: "err", title: t("session.form.notSavedTitle"), message: t("session.form.notSavedText") });
     } finally {
       saving.current = false;
     }
   }
 
   const fieldError = (f: string) => (errors?.field === f ? errors.message : null);
-  const durationBlock = (label = "Durée", optional = false) => (
+  const durationBlock = (label = t("session.form.duration"), optional = false) => (
     <View style={{ gap: 6 }}>
       <T variant="caption" tone="muted">
-        {label}
-        {optional ? " (facultatif)" : ""}
+        {optional ? t("session.form.optional", { label }) : label}
       </T>
       <View style={styles.row}>
-        <Field compact value={draft.durH} onChangeText={(durH) => setDraft({ durH, gpxDurationEdited: true })} keyboardType="number-pad" suffix="h" placeholder="0" accessibilityLabel="Heures" testID="duration-h" />
-        <Field compact value={draft.durM} onChangeText={(durM) => setDraft({ durM, gpxDurationEdited: true })} keyboardType="number-pad" suffix="min" placeholder="45" accessibilityLabel="Minutes" error={fieldError("duration") ? " " : null} testID="duration-m" />
-        <Field compact value={draft.durS} onChangeText={(durS) => setDraft({ durS, gpxDurationEdited: true })} keyboardType="number-pad" suffix="s" placeholder="0" accessibilityLabel="Secondes" />
+        <Field compact value={draft.durH} onChangeText={(durH) => setDraft({ durH, gpxDurationEdited: true })} keyboardType="number-pad" suffix="h" placeholder="0" accessibilityLabel={t("session.form.hours")} testID="duration-h" />
+        <Field compact value={draft.durM} onChangeText={(durM) => setDraft({ durM, gpxDurationEdited: true })} keyboardType="number-pad" suffix="min" placeholder="45" accessibilityLabel={t("session.form.minutes")} error={fieldError("duration") ? " " : null} testID="duration-m" />
+        <Field compact value={draft.durS} onChangeText={(durS) => setDraft({ durS, gpxDurationEdited: true })} keyboardType="number-pad" suffix="s" placeholder="0" accessibilityLabel={t("session.form.seconds")} />
       </View>
       {fieldError("duration") ? (
         <T variant="caption" tone="err">
@@ -444,7 +472,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
               {errors.message}
             </T>
           ) : null}
-          <Button label={record.isPending ? "Enregistrement…" : "Enregistrer la séance"} icon="check" loading={record.isPending} onPress={save} testID="session-save" />
+          <Button label={record.isPending ? t("session.form.saving") : t("session.form.save")} icon="check" loading={record.isPending} onPress={save} testID="session-save" />
         </View>
       }
     >
@@ -458,15 +486,15 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
         </View>
         <View style={styles.sportLinks}>
           {GPS_SPORTS.has(sport) ? (
-            <Tap onPress={() => navigation.navigate("GpsRecord", { sport })} accessibilityLabel="Enregistrer avec le GPS" testID="gps-open" style={styles.change}>
+            <Tap onPress={() => navigation.navigate("GpsRecord", { sport })} accessibilityLabel={t("session.form.gpsA11y")} testID="gps-open" style={styles.change}>
               <T variant="caption" tone="accent">
-                Enregistrer en GPS
+                {t("session.form.gps")}
               </T>
             </Tap>
           ) : null}
-          <Tap onPress={() => navigation.goBack()} accessibilityLabel="Changer de sport" style={styles.change}>
+          <Tap onPress={() => navigation.goBack()} accessibilityLabel={t("session.form.changeSportA11y")} style={styles.change}>
             <T variant="caption" tone="accent">
-              Changer
+              {t("session.form.changeSport")}
             </T>
           </Tap>
         </View>
@@ -475,69 +503,69 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       {/* A finished GPS recording opened by another form is kept on the phone until it is sent or given up: say so, never overwrite it. */}
       {correcting ? (
         <Card tone="flat" style={{ gap: 4 }} testID="correction-notice">
-          <T variant="bodyStrong" tone="err">Correction d’une séance refusée</T>
-          <T variant="small">{correcting.reason ? `Motif : ${correcting.reason}. ` : ""}L’enregistrer remplace la séance refusée, sans doublon.</T>
+          <T variant="bodyStrong" tone="err">{t("session.form.correctionTitle")}</T>
+          <T variant="small">{correcting.reason ? t("session.form.correctionReason", { reason: correcting.reason }) : t("session.form.correctionText")}</T>
         </Card>
       ) : null}
       {pinnedRecording ? (
         <Card style={{ gap: 8 }} testID="pinned-recording">
-          <T variant="small">Ta séance GPS de {Sports.label(pinnedRecording.sport).toLowerCase()} attend encore d’être enregistrée sur ce téléphone. Ce formulaire-ci ne sera pas gardé en brouillon tant qu’elle attend.</T>
+          <T variant="small">{t("session.form.pinned", { sport: getLocale() === "de" ? Sports.label(pinnedRecording.sport) : Sports.label(pinnedRecording.sport).toLowerCase() })}</T>
           <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Button small kind="secondary" label="L’ouvrir" style={{ flex: 1 }} onPress={() => navigation.replace("SessionForm", { sport: pinnedRecording.sport })} />
-            <Button small kind="ghost" label="L’abandonner" style={{ flex: 1 }} onPress={() => Alert.alert("Abandonner la séance GPS ?", "Sa distance et sa durée seront effacées de ce téléphone. La trace reste dans « Mes parcours ».", [
-              { text: "Garder", style: "cancel" },
-              { text: "Abandonner", style: "destructive", onPress: () => void discardDraft(owner) },
+            <Button small kind="secondary" label={t("session.form.pinnedOpen")} style={{ flex: 1 }} onPress={() => navigation.replace("SessionForm", { sport: pinnedRecording.sport })} />
+            <Button small kind="ghost" label={t("session.form.pinnedDiscard")} style={{ flex: 1 }} onPress={() => Alert.alert(t("session.form.discardTitle"), t("session.form.discardText"), [
+              { text: t("session.syncCard.keep"), style: "cancel" },
+              { text: t("session.form.discard"), style: "destructive", onPress: () => void discardDraft(owner) },
             ])} />
           </View>
         </Card>
       ) : null}
 
-      <Section title="Quand">
+      <Section title={t("session.form.when")}>
         <Segmented
           value={draft.when}
           onChange={(when) => setDraft({ when })}
           options={[
-            { value: "now", label: "Maintenant" },
-            { value: "yesterday", label: "Hier" },
-            { value: "other", label: "Autre jour" },
+            { value: "now", label: t("session.form.now") },
+            { value: "yesterday", label: t("session.form.yesterday") },
+            { value: "other", label: t("session.form.otherDay") },
           ]}
-          accessibilityLabel="Date de la séance"
+          accessibilityLabel={t("session.form.dateA11y")}
         />
         {draft.when !== "now" ? (
           <View style={styles.row}>
-            {draft.when === "other" ? <Button label={new Date(`${draft.date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} kind="secondary" icon="calendar" onPress={pickDate} style={{ flex: 1.4 }} /> : null}
+            {draft.when === "other" ? <Button label={new Date(`${draft.date}T12:00:00`).toLocaleDateString(getLocale() === "fr" ? "fr-FR" : getLocaleTag(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })} kind="secondary" icon="calendar" onPress={pickDate} style={{ flex: 1.4 }} /> : null}
             <Button label={draft.time || "12:00"} kind="secondary" icon="clock" onPress={pickTime} style={{ flex: 1 }} />
           </View>
         ) : null}
         {fieldError("date") || fieldError("time") ? <T variant="caption" tone="err">{fieldError("date") || fieldError("time")}</T> : null}
         {historical ? (
           <T variant="caption" tone="warn">
-            Séance de plus de 30 jours : elle rejoint ton journal comme historique, sans XP ni crédits.
+            {t("session.form.historical")}
           </T>
         ) : null}
       </Section>
 
-      <Section title="Mesures">
+      <Section title={t("session.form.measures")}>
         {form === "distance" ? (
           <>
-            <Field label="Distance" value={draft.distance} onChangeText={(distance) => setDraft({ distance })} keyboardType="decimal-pad" suffix="km" placeholder="10" error={fieldError("distance")} testID="distance" />
-            {durationBlock("Durée", true)}
+            <Field label={t("session.gpx.distance")} value={draft.distance} onChangeText={(distance) => setDraft({ distance })} keyboardType="decimal-pad" suffix="km" placeholder="10" error={fieldError("distance")} testID="distance" />
+            {durationBlock(t("session.form.duration"), true)}
             {km && dur ? (
               <T variant="small" tone="accent">
-                {Sports.paceMode(sport) === "pace" ? `Allure ${Format.pace(km, dur)}` : `Vitesse ${Format.speed(km, dur)}`}
+                {Sports.paceMode(sport) === "pace" ? t("session.form.pace", { pace: Format.pace(km, dur) }) : t("session.form.speed", { speed: Format.speed(km, dur) })}
               </T>
             ) : null}
-            {Sports.hasElevation(sport) ? <Field label="Dénivelé positif (facultatif)" value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} keyboardType="number-pad" suffix="m" placeholder="0" /> : null}
+            {Sports.hasElevation(sport) ? <Field label={t("session.form.elevation")} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} keyboardType="number-pad" suffix="m" placeholder="0" /> : null}
             {/* The file import comes after the fields: distance and duration stay above the keyboard while typing. */}
-            <Button small kind="secondary" icon="route" label={gpxBusy ? "Analyse du fichier…" : draft.gpx ? `Trace GPX importée (${draft.gpx.points} points)` : "Importer un fichier GPX"} loading={gpxBusy} onPress={importGpx} testID="gpx-import" />
+            <Button small kind="secondary" icon="route" label={gpxBusy ? t("session.form.analysing") : draft.gpx ? t("session.form.gpxImported", { points: draft.gpx.points }) : t("session.sheet.gpx")} loading={gpxBusy} onPress={importGpx} testID="gpx-import" />
             {draft.gpx ? <>
               <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
-              {draft.gpx.timing === "missing" ? <T tone="muted">Pas de données de temps dans ce GPX.</T> :
-                draft.gpx.movingMinutes ? <T tone="muted">Temps en mouvement du fichier : {Format.duration(draft.gpx.movingMinutes)}.</T> :
-                <T tone="muted">Ce GPX ne fournit pas de durée sportive exploitable.</T>}
-              {original ? <Button small kind="secondary" icon="share" label="Exporter le GPX original" loading={exportingGpx} onPress={exportGpx} /> :
-                <T variant="caption" tone="muted">Sélectionne de nouveau le GPX original pour exporter la trace complète.</T>}
-              <Button small kind="ghost" label="Repartir en saisie manuelle" onPress={() => {
+              {draft.gpx.timing === "missing" ? <T tone="muted">{t("session.form.gpxNoTime")}</T> :
+                draft.gpx.movingMinutes ? <T tone="muted">{t("session.form.gpxMoving", { duration: Format.duration(draft.gpx.movingMinutes) })}</T> :
+                <T tone="muted">{t("session.form.gpxNoDuration")}</T>}
+              {original ? <Button small kind="secondary" icon="share" label={t("session.form.exportGpx")} loading={exportingGpx} onPress={exportGpx} /> :
+                <T variant="caption" tone="muted">{t("session.form.reselectGpx")}</T>}
+              <Button small kind="ghost" label={t("session.form.manual")} onPress={() => {
                 ++gpxRead.current;
                 setGpxOriginal(null);
                 setDraft(removeGpxImport);
@@ -546,24 +574,24 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
           </>
         ) : form === "swim" ? (
           <>
-            <Field label="Distance nagée" value={draft.meters} onChangeText={(meters) => setDraft({ meters })} keyboardType="number-pad" suffix="m" placeholder="1500" error={fieldError("meters")} testID="meters" />
+            <Field label={t("session.form.swimDistance")} value={draft.meters} onChangeText={(meters) => setDraft({ meters })} keyboardType="number-pad" suffix="m" placeholder="1500" error={fieldError("meters")} testID="meters" />
             <Segmented
               value={draft.pool}
               onChange={(pool) => setDraft({ pool })}
               options={[
-                { value: "25", label: "Bassin 25 m" },
-                { value: "50", label: "Bassin 50 m" },
-                { value: "open", label: "Eau libre" },
+                { value: "25", label: t("session.form.pool25") },
+                { value: "50", label: t("session.form.pool50") },
+                { value: "open", label: t("session.form.openWater") },
               ]}
-              accessibilityLabel="Type de bassin"
+              accessibilityLabel={t("session.form.poolA11y")}
             />
-            {durationBlock("Durée", true)}
+            {durationBlock(t("session.form.duration"), true)}
           </>
         ) : form === "strength" || form === "bodyweight" ? (
           <>
             <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={errors?.field === "exercises"} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} />
             {fieldError("exercises") ? <T variant="caption" tone="err">{fieldError("exercises")}</T> : null}
-            {durationBlock("Durée de la séance", true)}
+            {durationBlock(t("session.form.sessionDuration"), true)}
           </>
         ) : form === "climbing" ? (
           <>
@@ -571,51 +599,51 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
               value={draft.climbing.discipline}
               onChange={(discipline) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, discipline, system: GRADE_SYSTEMS[discipline][0] } }))}
               options={[
-                { value: "Bloc", label: "Bloc" },
-                { value: "Voie", label: "Voie" },
+                { value: "Bloc", label: climbLabel("Bloc") },
+                { value: "Voie", label: climbLabel("Voie") },
               ]}
-              accessibilityLabel="Discipline"
+              accessibilityLabel={t("session.form.discipline")}
             />
             <Segmented
               value={draft.climbing.location}
               onChange={(location) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, location } }))}
               options={[
-                { value: "Salle", label: "En salle" },
-                { value: "Extérieur", label: "En extérieur" },
+                { value: "Salle", label: t("session.form.indoors") },
+                { value: "Extérieur", label: t("session.form.outdoors") },
               ]}
-              accessibilityLabel="Lieu"
+              accessibilityLabel={t("session.form.place")}
             />
             {draft.climbing.discipline === "Bloc" ? (
               <View style={styles.wrap}>
                 {GRADE_SYSTEMS.Bloc.map((s) => (
-                  <Chip key={s} label={s} selected={draft.climbing.system === s} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, system: s } }))} />
+                  <Chip key={s} label={climbLabel(s)} selected={draft.climbing.system === s} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, system: s } }))} />
                 ))}
               </View>
             ) : (
               <View style={styles.wrap}>
                 {BELAYS.map((b) => (
-                  <Chip key={b} label={b} selected={draft.climbing.belay === b} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, belay: d.climbing.belay === b ? "" : b } }))} />
+                  <Chip key={b} label={climbLabel(b)} selected={draft.climbing.belay === b} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, belay: d.climbing.belay === b ? "" : b } }))} />
                 ))}
               </View>
             )}
             <View style={styles.row}>
-              <Field compact label="Essais" value={draft.climbing.attempts} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} keyboardType="number-pad" placeholder="8" />
-              <Field compact label="Réussites" value={draft.climbing.successes} onChangeText={(successes) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, successes } }))} keyboardType="number-pad" placeholder="5" error={fieldError("climbing.successes") ? " " : null} />
-              <Field compact label="Meilleure cotation" value={draft.climbing.best} onChangeText={(best) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, best } }))} autoCapitalize="none" placeholder={draft.climbing.system === "V-scale bloc" ? "V4" : "6a+"} error={fieldError("climbing.best") ? " " : null} />
+              <Field compact label={t("session.form.attempts")} value={draft.climbing.attempts} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} keyboardType="number-pad" placeholder="8" />
+              <Field compact label={t("session.form.successes")} value={draft.climbing.successes} onChangeText={(successes) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, successes } }))} keyboardType="number-pad" placeholder="5" error={fieldError("climbing.successes") ? " " : null} />
+              <Field compact label={t("session.form.bestGrade")} value={draft.climbing.best} onChangeText={(best) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, best } }))} autoCapitalize="none" placeholder={draft.climbing.system === "V-scale bloc" ? "V4" : "6a+"} error={fieldError("climbing.best") ? " " : null} />
             </View>
-            <T variant="caption" tone="muted">Meilleure cotation réussie</T>
+            <T variant="caption" tone="muted">{t("session.form.bestGradeHint")}</T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} testID="grade-ladder">
               {(GRADE_LADDER[draft.climbing.system] ?? []).map((g) => (
                 <Chip key={g} label={g} selected={draft.climbing.best.trim().toLowerCase() === g.toLowerCase()} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, best: d.climbing.best === g ? "" : g } }))} />
               ))}
             </ScrollView>
             {fieldError("climbing.successes") || fieldError("climbing.best") ? <T variant="caption" tone="err">{fieldError("climbing.successes") || fieldError("climbing.best")}</T> : null}
-            {durationBlock("Durée")}
+            {durationBlock(t("session.form.duration"))}
           </>
         ) : (
           <>
             {!["min", "h"].includes(Sports.unitOf(sport)) ? (
-              <Field label={`Valeur (${Sports.unitOf(sport)})`} value={draft.value} onChangeText={(value) => setDraft({ value })} keyboardType="decimal-pad" error={fieldError("value")} hint="Ou indique seulement une durée." />
+              <Field label={t("session.form.valueUnit", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} onChangeText={(value) => setDraft({ value })} keyboardType="decimal-pad" error={fieldError("value")} hint={t("session.form.valueHint")} />
             ) : null}
             {durationBlock()}
           </>
@@ -627,43 +655,42 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       <Card tone="flat" style={{ gap: space.s3 }}>
         <View style={styles.row}>
           <Icon name="timer" size={22} color={running ? spaces.seance.accent : colors.tx3} />
-          <T variant="num" style={{ flex: 1 }} accessibilityLabel={`Chronomètre ${clock}`}>
+          <T variant="num" style={{ flex: 1 }} accessibilityLabel={t("session.form.stopwatchA11y", { clock })}>
             {clock}
           </T>
-          <Button small kind={running ? "secondary" : "primary"} label={running ? "Pause" : ms ? "Reprendre" : "Démarrer"} icon={running ? "pause" : "play"} onPress={() => setStopwatch(owner, running ? { elapsed: elapsedMs(timer), started: null } : { elapsed: timer.elapsed, started: Date.now() })} />
+          <Button small kind={running ? "secondary" : "primary"} label={running ? t("session.form.pause") : ms ? t("session.form.resume") : t("session.form.start")} icon={running ? "pause" : "play"} onPress={() => setStopwatch(owner, running ? { elapsed: elapsedMs(timer), started: null } : { elapsed: timer.elapsed, started: Date.now() })} />
         </View>
         {ms > 0 ? (
           <View style={styles.row}>
-            <Button small kind="ghost" label="Remettre à zéro" onPress={() => setStopwatch(owner, { elapsed: 0, started: null })} style={{ flex: 1 }} />
-            <Button small kind="secondary" label="Utiliser comme durée" onPress={useStopwatch} style={{ flex: 1.3 }} />
+            <Button small kind="ghost" label={t("session.form.reset")} onPress={() => setStopwatch(owner, { elapsed: 0, started: null })} style={{ flex: 1 }} />
+            <Button small kind="secondary" label={t("session.form.useAsDuration")} onPress={useStopwatch} style={{ flex: 1.3 }} />
           </View>
         ) : (
           <T variant="caption" tone="faint">
-            Le chrono continue même si tu quittes l’écran ou fermes l’application.
+            {t("session.form.stopwatchNote")}
           </T>
         )}
       </Card>
 
-      <Section title="Ressenti (de 1 à 10)">
+      <Section title={t("session.form.rpeTitle")}>
         <RpeSelector value={draft.rpe} onChange={(rpe) => setDraft({ rpe })} />
         <T variant="caption" tone="faint">
-          {draft.rpe ? `${draft.rpe}/10 · ${RPE_TEXT[draft.rpe]}` : "Facultatif. 5 = modéré par défaut pour le calcul de l’effort."}
+          {draft.rpe ? `${draft.rpe}/10 · ${rpeText(draft.rpe)}` : t("session.form.rpeHint")}
         </T>
       </Section>
 
-      <Field testID="session-note" label="Note (facultatif)" value={draft.note} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(profile?.is_elite)) })} placeholder="Sensations, conditions, ce que tu veux retrouver…" multiline style={{ minHeight: 84, textAlignVertical: "top" }} hint={`${draft.note.length}/${noteLimit(profile?.is_elite)}`} />
+      <Field testID="session-note" label={t("session.form.note")} value={draft.note} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(profile?.is_elite)) })} placeholder={t("session.form.notePlaceholder")} multiline style={{ minHeight: 84, textAlignVertical: "top" }} hint={`${draft.note.length}/${noteLimit(profile?.is_elite)}`} />
 
       {preview ? (
         <Card tone="accent" style={{ gap: 6 }}>
           <View style={styles.row}>
             <Icon name="bolt" size={20} color={colors.cy} />
             <T variant="bodyStrong" style={{ flex: 1 }}>
-              {historical ? "Historique : aucune XP" : `≈ ${Format.number(preview.xp)} XP`}
+              {historical ? t("session.form.previewHistorical") : `≈ ${Format.number(preview.xp)} XP`}
             </T>
           </View>
           <T variant="caption" tone="muted">
-            {preview.estimated ? "Durée estimée d’après la distance ou les séries. " : ""}
-            {Math.round(preview.counted)} min d’effort × intensité {String(preview.intensity).replace(".", ",")}. Le total exact s’affiche dès que la séance est enregistrée.
+            {t(preview.estimated ? "session.form.previewEstimated" : "session.form.preview", { minutes: Math.round(preview.counted), intensity: getLocale() === "fr" ? String(preview.intensity).replace(".", ",") : formatNumber(Number(preview.intensity), 2) })}
           </T>
         </Card>
       ) : null}

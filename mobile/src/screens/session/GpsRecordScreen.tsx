@@ -1,12 +1,12 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ask } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
-import { GpsCells, GpsFigure, GpsFollowBanner, GpsGoalBanner, GpsSignalChip, GpsStateText, GpsStepBanner, gpsStateLine } from "../../components/GpsDashboard";
+import { GpsCells, GpsFigure, GpsFollowBanner, GpsGoalBanner, GpsSignalChip, GpsStateText, GpsStepBanner, gpsStateLine, GpsText } from "../../components/GpsDashboard";
 import { GpsLiveMap } from "../../components/GpsLiveMap";
 import { EMPTY_PLAN_FORM, GpsBackSheet, GpsGoalSheet, GpsMoreSheet, GpsPlaceSheet, GpsPlanSheet, GpsSettingsSheet, type GpsSheetName, type PlanForm } from "../../components/GpsSheets";
 import { GpsBreakdown, GpsSummary } from "../../components/GpsSummary";
@@ -25,7 +25,8 @@ import { IS_E2E } from "../../lib/config";
 import { shareTextFile } from "../../lib/exportFile";
 import { draftFromRecording } from "../../lib/gpsDraft";
 import { ensureLocationPermission, getActiveOwner, recorder, setActiveOwner } from "../../lib/gpsNative";
-import { DEFAULT_GPS_PREFS, fieldsFor, GPS_VIEWS, loadBasemap, loadGpsPrefs, saveBasemap, saveGpsPrefs, type GpsPrefs, type GpsView } from "../../lib/gpsPrefs";
+import { formatNumber, getLocale, getLocaleTag, t } from "../../i18n";
+import { DEFAULT_GPS_PREFS, fieldsFor, gpsViews, loadBasemap, loadGpsPrefs, saveBasemap, saveGpsPrefs, type GpsPrefs, type GpsView } from "../../lib/gpsPrefs";
 import { backtrackOf, type Recording } from "../../lib/gpsRecorder";
 import { haptic } from "../../lib/haptics";
 import { PERMISSION_COPY } from "../../lib/permissionCopy";
@@ -40,16 +41,16 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, space, TOUCH } from "../../theme/tokens";
 
 /** Same pattern as lib/permissionCopy (TITAN explains before Android asks), for the one notification a recording shows. */
-const NOTICE_COPY = {
-  title: "Afficher l’enregistrement en cours",
-  message: "Pendant l’enregistrement, TITAN affiche une notification pour que tu voies qu’il continue, écran verrouillé compris. Rien d’autre n’est envoyé.\n\nAndroid va te demander l’autorisation d’afficher des notifications.",
-  confirmLabel: "Continuer",
-} as const;
+const noticeCopy = () => ({
+  title: t("live.rec.noticeTitle"),
+  message: t("live.rec.noticeMessage"),
+  confirmLabel: t("live.rec.noticeConfirm"),
+});
 
 export const GPS_START_MIN = 64;
 export const GPS_CONTROL_MIN = 72;
 
-const goalLabel = (g: GpsGoal) => (g.kind === "distance" ? `${String(g.km).replace(".", ",")} km` : g.kind === "time" ? GpsSession.span(g.minutes * 60) : `Être rentré pour ${GpsSession.hhmm(g.at)}`);
+const goalLabel = (g: GpsGoal) => (g.kind === "distance" ? `${getLocale() === "fr" ? String(g.km).replace(".", ",") : formatNumber(g.km, 1)} km` : g.kind === "time" ? GpsText.span(g.minutes * 60) : t("live.rec.goalReturn", { time: GpsText.hhmm(g.at) }));
 type Followed = { id: string; route: NavRoute | null };
 
 /** Live GPS outing: Démarrer → Pause/Reprendre → Terminer → bilan → Enregistrer. Runs as a visible foreground service so a locked
@@ -136,7 +137,7 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
   useEffect(() => {
     if (!open || !wanted || rec!.follow || attached.current === wanted || followed?.id !== wanted || !followed.route) return;
     attached.current = wanted;
-    recorder.follow(owner, { id: wanted, name: followed.route.name || "Parcours" }).catch(() => {});
+    recorder.follow(owner, { id: wanted, name: followed.route.name || t("live.gps.follow.route") }).catch(() => {});
   }, [open, wanted, rec, followed, owner]);
 
   const week = useWeekPlan();
@@ -174,7 +175,7 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
       await fn();
     } catch (e) {
       const code = (e as Error).message;
-      if (mounted.current) toast({ kind: "err", title: failure, message: code === "ALREADY_RECORDING" ? "Un enregistrement est déjà en cours." : code === "DRAFT_PINNED" ? "Une autre séance GPS attend d’être enregistrée. Ouvre la saisie pour l’enregistrer ou l’abandonner, puis reviens : cette trace-ci reste sur ce téléphone." : code === "ROUTE_OUTBOX_FULL" ? "20 parcours attendent déjà leur envoi. Ta trace reste sur ce téléphone : exporte-la ou synchronise tes parcours avant de réessayer." : code === "PLACE_LIMIT" ? "Tu as déjà 300 points personnels : supprime-en un dans Mes parcours avant d’en ajouter." : "Réessaie dans un instant. Ta trace reste sur ce téléphone." });
+      if (mounted.current) toast({ kind: "err", title: failure, message: code === "ALREADY_RECORDING" ? t("live.rec.errAlready") : code === "DRAFT_PINNED" ? t("live.rec.errPinned") : code === "ROUTE_OUTBOX_FULL" ? t("live.rec.errOutbox") : code === "PLACE_LIMIT" ? t("live.rec.errPlaces") : t("live.rec.errRetry") });
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
@@ -190,7 +191,8 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
     // earlier, with TITAN's explanation first. A refusal never blocks the recording: the screen then says the notification will not show.
     // Never in the end-to-end build: a second system dialog would sit over the buttons the flow taps.
     if (first && !IS_E2E) {
-      const shown = await ensureNotificationPermission(() => ask(NOTICE_COPY.title, NOTICE_COPY.message, { confirmLabel: NOTICE_COPY.confirmLabel })).catch(() => true);
+      const copy = noticeCopy();
+      const shown = await ensureNotificationPermission(() => ask(copy.title, copy.message, { confirmLabel: copy.confirmLabel })).catch(() => true);
       if (!mounted.current) return;
       setNoNotice(!shown);
     }
@@ -222,22 +224,22 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
               opts: { autoPause: prefs.autoPause, offRouteAlert: prefs.offRouteAlert },
               goal: setup.goal,
               plan: setup.plan,
-              follow: followed?.route ? { id: followed.id, name: followed.route.name || "Parcours" } : null,
+              follow: followed?.route ? { id: followed.id, name: followed.route.name || t("live.gps.follow.route") } : null,
             }),
           true,
         ),
-      "Démarrage impossible",
+      t("live.rec.startFailed"),
     );
   const toggle = () => run(async () => {
     if (live) setRec(await recorder.pause(owner));
     else await activate(() => recorder.resume(owner));
-  }, "Action impossible");
+  }, t("live.rec.actionFailed"));
 
   /* « Terminer » asks first: a tap in a pocket or with a glove must not end an outing. The recording goes on until confirmed. */
   const finish = async () => {
-    const sure = await ask("Terminer la sortie ?", "L’enregistrement s’arrête et tu vois le bilan. Tu décides ensuite de l’enregistrer ou non.", { confirmLabel: "Oui, terminer", cancelLabel: "Continuer la sortie" });
+    const sure = await ask(t("live.rec.finishTitle"), t("live.rec.finishMessage"), { confirmLabel: t("live.rec.finishConfirm"), cancelLabel: t("live.rec.finishCancel") });
     if (!sure || !mounted.current) return;
-    return run(async () => setRec(await recorder.finish(owner)), "Fin impossible");
+    return run(async () => setRec(await recorder.finish(owner)), t("live.rec.finishFailed"));
   };
 
   const keep = () =>
@@ -251,7 +253,7 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
         await queueRoute(owner, pending);
         draft.gpsRouteId = pending.clientRouteId;
         // A copy stays on this phone so the outing can be followed again later, with or without a network. Never blocks the save.
-        const day = new Date(a.firstFixAt ?? rec.startedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+        const day = new Date(a.firstFixAt ?? rec.startedAt).toLocaleDateString(getLocale() === "fr" ? "fr-FR" : getLocaleTag(), { day: "numeric", month: "short", year: "numeric" });
         const kept = GpsNav.fromFixes(rec.track.segs, { name: `${Sports.label(rec.sport)} · ${day}`, sport: rec.sport });
         if (kept) await saveRouteOffline(owner, pending.clientRouteId, GpsNav.fit(kept)).catch(() => {});
       }
@@ -262,25 +264,25 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
       await setActiveOwner(null, owner);
       flushRoutes(owner, (r) => routeSave(owner, r), (id, event) => routeLink(owner, id, event)).catch(() => {});
       if (mounted.current) navigation.replace("SessionForm", { sport: rec.sport });
-    }, "Enregistrement impossible");
+    }, t("live.rec.keepFailed"));
 
   const exportGpx = () =>
     run(async () => {
       if (!rec) return;
       const day = new Date(rec.startedAt).toISOString().slice(0, 10);
       await shareTextFile(`titan-${rec.sport}-${day}.gpx`, recorder.gpx(rec, `${Sports.label(rec.sport)} ${day}`), "application/gpx+xml");
-    }, "Export impossible");
+    }, t("live.rec.exportFailed"));
 
   /* A whole outing must never vanish on one tap (AUD-07): the trace is only deleted after an explicit confirmation. */
   const discard = async () => {
-    const sure = await ask("Abandonner cette séance ?", "La trace GPS et la durée enregistrées seront supprimées de ce téléphone. Tu ne pourras pas les récupérer.", { confirmLabel: "Supprimer la trace", cancelLabel: "Garder" });
+    const sure = await ask(t("live.rec.discardTitle"), t("live.rec.discardMessage"), { confirmLabel: t("live.rec.discardConfirm"), cancelLabel: t("live.rec.discardCancel") });
     if (!sure || !mounted.current) return;
     return run(async () => {
       await recorder.discard(owner);
       await setActiveOwner(null, owner);
       setRec(null);
       navigation.goBack();
-    }, "Abandon impossible");
+    }, t("live.rec.discardFailed"));
   };
 
   /* Choices: kept for the next outing (per account), and applied at once to the outing in progress. */
@@ -294,17 +296,17 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
     setBasemap(on);
     saveBasemap(on).catch(() => {});
   };
-  const changeGoal = (goal: GpsGoal | null) => (open ? void run(() => recorder.setGoal(owner, goal), "Objectif non enregistré") : setSetup((s) => ({ ...s, goal })));
+  const changeGoal = (goal: GpsGoal | null) => (open ? void run(() => recorder.setGoal(owner, goal), t("live.rec.goalFailed")) : setSetup((s) => ({ ...s, goal })));
   const changePlan = (plan: { steps: GpsStep[]; alerts: boolean } | null) => {
     if (plan) changePrefs({ stepAlerts: plan.alerts });
-    if (open) void run(() => recorder.setPlan(owner, plan), "Séance structurée non enregistrée");
+    if (open) void run(() => recorder.setPlan(owner, plan), t("live.rec.planFailed"));
     else setSetup((s) => ({ ...s, plan }));
   };
-  const skipStep = () => run(() => recorder.skipStep(owner), "Étape non passée");
+  const skipStep = () => run(() => recorder.skipStep(owner), t("live.rec.skipFailed"));
   const toggleBack = (on: boolean) => run(async () => {
     await recorder.backToStart(owner, on);
     if (mounted.current) setSheet(null);
-  }, "Retour au départ indisponible");
+  }, t("live.rec.backFailed"));
 
   const lastFix = rec?.track.segs.at(-1)?.at(-1) ?? null;
   const fresh = rec?.live && Number.isFinite(rec.live.lat) && Number.isFinite(rec.live.lon) && (rec.live.acc ?? 0) <= GpsEngine.MAX_ACCURACY_M ? { lat: rec.live.lat as number, lon: rec.live.lon as number, acc: rec.live.acc ?? null } : null;
@@ -317,25 +319,25 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
       if (!mounted.current) return;
       setPlaces(list);
       setSheet(null);
-      toast({ kind: "ok", title: "Point ajouté", message: "Il est privé : toi seul le vois." });
-    }, "Point non ajouté");
+      toast({ kind: "ok", title: t("live.rec.placeAdded"), message: t("live.rec.placeAddedMessage") });
+    }, t("live.rec.placeFailed"));
 
-  if (readError) return <Screen><T tone="err" accessibilityRole="alert">Impossible de lire l’enregistrement sur ce téléphone.</T><Button label="Réessayer" onPress={() => retryRead((n) => n + 1)} /></Screen>;
-  if (!ready) return <Screen><T tone="muted">Chargement…</T></Screen>;
+  if (readError) return <Screen><T tone="err" accessibilityRole="alert">{t("live.rec.readError")}</T><Button label={t("live.rec.retry")} onPress={() => retryRead((n) => n + 1)} /></Screen>;
+  if (!ready) return <Screen><T tone="muted">{t("live.rec.loading")}</T></Screen>;
 
   const permissionNotice = denied ? (
     <Card tone="amber">
       <T variant="bodyStrong" accessibilityRole="alert">
-        {denied === "unavailable" ? "Localisation désactivée" : denied === "blocked" ? "Autorisation refusée" : "Autorisation nécessaire"}
+        {denied === "unavailable" ? t("live.rec.locOff") : denied === "blocked" ? t("live.rec.permBlocked") : t("live.rec.permNeeded")}
       </T>
       <T tone="muted">
         {denied === "unavailable"
-          ? "Active la localisation du téléphone, puis réessaie."
+          ? t(Platform.OS === "ios" ? "live.rec.locOffTextIos" : "live.rec.locOffText")
           : denied === "blocked"
-            ? "Ouvre les réglages de TITAN et autorise la position pendant l’utilisation."
-            : "Sans position, TITAN ne peut pas enregistrer ta trace. Tu peux toujours saisir la séance à la main."}
+            ? t(Platform.OS === "ios" ? "live.rec.permBlockedTextIos" : "live.rec.permBlockedText")
+            : t("live.rec.permNeededText")}
       </T>
-      {denied === "blocked" ? <Button small kind="secondary" label="Ouvrir les réglages" onPress={() => Linking.openSettings()} /> : null}
+      {denied === "blocked" ? <Button small kind="secondary" label={t("live.rec.openSettings")} onPress={() => Linking.openSettings()} /> : null}
     </Card>
   ) : null;
 
@@ -360,18 +362,18 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
   /* ---- Before the start ---- */
   if (!rec)
     return (
-      <Screen footer={<Button label="Démarrer" icon="play" loading={busy} onPress={start} style={styles.start} testID="gps-start" />}>
-        <T variant="eyebrow" tone="accent">Enregistrement GPS</T>
+      <Screen footer={<Button label={t("live.rec.start")} icon="play" loading={busy} onPress={start} style={styles.start} testID="gps-start" />}>
+        <T variant="eyebrow" tone="accent">{t("live.rec.eyebrow")}</T>
         <T variant="h1">{Sports.label(sport)}</T>
         <Card>
-          <Tap onPress={() => setWhy(!why)} accessibilityRole="button" accessibilityState={{ expanded: why }} accessibilityLabel="Pourquoi TITAN te demande ta position" style={styles.why} testID="gps-why">
-            <T variant="bodyStrong" style={{ flex: 1 }}>Pourquoi TITAN te demande ta position</T>
+          <Tap onPress={() => setWhy(!why)} accessibilityRole="button" accessibilityState={{ expanded: why }} accessibilityLabel={t("live.rec.why")} style={styles.why} testID="gps-why">
+            <T variant="bodyStrong" style={{ flex: 1 }}>{t("live.rec.why")}</T>
             <Icon name={why ? "close" : "chevronDown"} size={18} color={colors.tx3} />
           </Tap>
           {why ? (
             <View style={{ gap: space.s2 }} testID="gps-why-text">
-              <T tone="muted">Pour mesurer ta distance, ton allure ou ta vitesse et dessiner ta trace. Elle n’est utilisée que pendant une séance que tu démarres, avec une notification visible (Android te demandera de l’autoriser au démarrage). Elle reste sur ce téléphone pendant l’enregistrement, puis rejoint ta bibliothèque privée quand tu enregistres la séance.</T>
-              <T tone="muted">L’enregistrement continue écran verrouillé tant qu’il est en cours. Tu peux le mettre en pause ou le terminer à tout moment.</T>
+              <T tone="muted">{t(Platform.OS === "ios" ? "live.rec.whyTextIos" : "live.rec.whyText")}</T>
+              <T tone="muted">{t("live.rec.whyLocked")}</T>
             </View>
           ) : null}
         </Card>
@@ -379,25 +381,25 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
         <View style={styles.group}>
           {wanted && !setup.noFollow ? (
             followed?.id === wanted && followed.route ? (
-              <ListRow icon="route" title="Parcours à suivre" subtitle={`${followed.route.name || "Parcours"} · ${GpsSession.km(followed.route.distanceM)} km. Touche pour ne pas le suivre.`} onPress={() => setSetup((s) => ({ ...s, noFollow: true }))} testID="gps-setup-route" />
+              <ListRow icon="route" title={t("live.rec.followTitle")} subtitle={t("live.rec.followRoute", { name: followed.route.name || t("live.gps.follow.route"), km: GpsText.km(followed.route.distanceM) })} onPress={() => setSetup((s) => ({ ...s, noFollow: true }))} testID="gps-setup-route" />
             ) : followed?.id === wanted ? (
-              <ListRow icon="route" title="Parcours à suivre" subtitle="Ce parcours n’est pas enregistré sur ce téléphone. Ouvre-le dans Mes parcours pour le garder ici." onPress={() => navigation.navigate("Routes")} testID="gps-setup-route" />
+              <ListRow icon="route" title={t("live.rec.followTitle")} subtitle={t("live.rec.followMissing")} onPress={() => navigation.navigate("Routes")} testID="gps-setup-route" />
             ) : (
-              <ListRow icon="route" title="Parcours à suivre" subtitle="Lecture du parcours…" testID="gps-setup-route" />
+              <ListRow icon="route" title={t("live.rec.followTitle")} subtitle={t("live.rec.followReading")} testID="gps-setup-route" />
             )
           ) : (
-            <ListRow icon="route" title="Parcours à suivre" subtitle="Choisir dans Mes parcours" onPress={() => navigation.navigate("Routes")} testID="gps-setup-route" />
+            <ListRow icon="route" title={t("live.rec.followTitle")} subtitle={t("live.rec.followPick")} onPress={() => navigation.navigate("Routes")} testID="gps-setup-route" />
           )}
-          <ListRow icon="target" title="Objectif" subtitle={goal ? goalLabel(goal) : planned ? `Aucun · ${planned.label}` : "Aucun"} onPress={() => setSheet("goal")} testID="gps-setup-goal" />
-          <ListRow icon="timer" title="Séance structurée" subtitle={plan ? `${plan.steps.length} étape${plan.steps.length > 1 ? "s" : ""}${plan.alerts ? " · vibration à chaque étape" : ""}` : "Aucune"} onPress={() => setSheet("plan")} testID="gps-setup-plan" />
-          <ListRow icon="settings" title="Réglages" subtitle={`Pause automatique ${prefs.autoPause ? "activée" : "désactivée"} · vue ${GPS_VIEWS.find((v) => v.value === prefs.view)!.label}`} onPress={() => setSheet("settings")} testID="gps-setup-settings" last />
+          <ListRow icon="target" title={t("live.rec.goal")} subtitle={goal ? goalLabel(goal) : planned ? t("live.rec.goalNonePlanned", { planned: GpsText.planned(planned) }) : t("live.rec.goalNone")} onPress={() => setSheet("goal")} testID="gps-setup-goal" />
+          <ListRow icon="timer" title={t("live.rec.plan")} subtitle={plan ? t(plan.alerts ? "live.rec.planStepsAlerts" : "live.rec.planSteps", { count: plan.steps.length }) : t("live.rec.planNone")} onPress={() => setSheet("plan")} testID="gps-setup-plan" />
+          <ListRow icon="settings" title={t("live.rec.settings")} subtitle={t(prefs.autoPause ? "live.rec.settingsOn" : "live.rec.settingsOff", { view: gpsViews().find((v) => v.value === prefs.view)!.label })} onPress={() => setSheet("settings")} testID="gps-setup-settings" last />
         </View>
         {plan ? (
           <Card tone="flat" testID="gps-setup-steps">
-            {plan.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsSession.describeStep(s)}</T>)}
+            {plan.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsText.describeStep(s)}</T>)}
           </Card>
         ) : null}
-        <Button kind="ghost" label="Saisir la séance à la main" onPress={() => navigation.replace("SessionForm", { sport })} />
+        <Button kind="ghost" label={t("live.rec.manual")} onPress={() => navigation.replace("SessionForm", { sport })} />
         {sheets}
       </Screen>
     );
@@ -407,12 +409,12 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
   /* ---- Ended: the bilan, then the session ---- */
   if (rec.status === "ended")
     return (
-      <Screen footer={<Button label="Enregistrer la séance" icon="check" loading={busy} onPress={keep} testID="gps-keep" />}>
-        <T variant="eyebrow" tone="accent">Séance terminée · {Sports.label(rec.sport)}</T>
+      <Screen footer={<Button label={t("live.rec.keep")} icon="check" loading={busy} onPress={keep} testID="gps-keep" />}>
+        <T variant="eyebrow" tone="accent">{t("live.rec.ended", { sport: Sports.label(rec.sport) })}</T>
         <GpsSummary rec={rec} analysis={a} basemap={basemap} places={places} />
-        <Button kind="secondary" icon="route" label="Exporter la trace GPX" onPress={exportGpx} />
-        <T variant="caption" tone="faint">La trace est privée : elle n’est jamais publiée. Elle sera conservée dans Mes parcours ; tu peux aussi en garder une copie GPX.</T>
-        <Button kind="ghost" label="Abandonner cette séance" onPress={discard} />
+        <Button kind="secondary" icon="route" label={t("live.rec.export")} onPress={exportGpx} />
+        <T variant="caption" tone="faint">{t("live.rec.privateNote")}</T>
+        <Button kind="ghost" label={t("live.rec.discard")} onPress={discard} />
       </Screen>
     );
 
@@ -422,11 +424,11 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
   const speed = live ? GpsEngine.currentSpeed(rec.track.segs, now, rec.live) : null;
   const leading = rec.back ?? rec.follow;
   const ctx = { speedMs: speed, altitudeM: live && rec.live && now - rec.live.t <= 20000 ? rec.live.alt ?? null : null, remainingM: leading?.state.joined ? leading.state.remainingM ?? null : null, now };
-  const cell = (k: (typeof lay.main)[number]) => GpsSession.cell(k, a, ctx, lay.pace);
+  const cell = (k: (typeof lay.main)[number]) => GpsText.cell(GpsSession.cell(k, a, ctx, lay.pace), lay.pace);
   const main = lay.main.map(cell), more = lay.more.map(cell);
   const stateLine = gpsStateLine(rec.status, a, signal);
   const missingRoute = !!rec.follow && followed?.id === rec.follow.id && !followed.route;
-  const goalView = rec.goal ? GpsSession.goalProgress(rec.goal, a, { now, eta: (d) => GpsNav.eta(d, a), backM: rec.back?.state.joined ? rec.back.state.remainingM ?? null : a.distanceM }) : null;
+  const goalView = rec.goal ? GpsText.goalProgress(rec.goal, a, { now, eta: (d) => GpsNav.eta(d, a), backM: rec.back?.state.joined ? rec.back.state.remainingM ?? null : a.distanceM }) : null;
   const stepView = rec.plan ? GpsSession.runPlan(rec.plan.steps, rec.plan.cursor, a) : null;
   const banners = (
     <View style={{ gap: space.s2 }}>
@@ -447,7 +449,7 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
       sport={rec.sport}
       basemap={basemap}
       signal={live ? signal : null}
-      accessibilityLabel={`Carte de la sortie : ${GpsSession.km(a.distanceM)} km parcourus${rec.back ? ", chemin du retour en pointillés" : followed?.route ? ", parcours à suivre en pointillés" : ""}${places.length ? `, ${places.length} point${places.length > 1 ? "s" : ""} personnel${places.length > 1 ? "s" : ""}` : ""}`}
+      accessibilityLabel={`${t("live.rec.mapA11y", { km: GpsText.km(a.distanceM) })}${rec.back ? t("live.rec.mapA11yBack") : followed?.route ? t("live.rec.mapA11yRoute") : ""}${places.length ? t("live.rec.mapA11yPlaces", { count: places.length }) : ""}`}
     />
   );
 
@@ -456,7 +458,7 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
       <View style={styles.root}>
         <View style={styles.head}>
           <View style={styles.headRow}>
-            <T variant="eyebrow" tone="accent" style={{ flex: 1 }}>{live ? "Enregistrement en cours" : "En pause"} · {Sports.label(rec.sport)}</T>
+            <T variant="eyebrow" tone="accent" style={{ flex: 1 }}>{t(live ? "live.rec.headLive" : "live.rec.headPaused", { sport: Sports.label(rec.sport) })}</T>
           </View>
           {/* B2 (B1 § 6.1, P1-5): one state slot of fixed height. Its chips never wrap, so a lost signal, a pause or the network
               going away never pushes the figures. The signal sits on the map in the map and mixed views. */}
@@ -467,26 +469,26 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
           {permissionNotice}
           {noNotice ? (
             <T variant="caption" tone="warn" accessibilityRole="alert" testID="gps-no-notification">
-              Notifications refusées : l’enregistrement continue, mais sans notification visible dans le volet. Tu peux les autoriser dans les réglages d’Android pour TITAN.
+              {t("live.rec.noNotice")}
             </T>
           ) : null}
-          {live ? <Segmented<GpsView> accessibilityLabel="Vue de la sortie" options={GPS_VIEWS} value={prefs.view} onChange={(view) => changePrefs({ view })} /> : null}
+          {live ? <Segmented<GpsView> accessibilityLabel={t("live.rec.viewA11y")} options={gpsViews()} value={prefs.view} onChange={(view) => changePrefs({ view })} /> : null}
         </View>
 
         {!live ? (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} testID="gps-paused">
             {rec.interrupted ? (
               <Card tone="amber">
-                <T variant="bodyStrong">Enregistrement interrompu</T>
-                <T tone="muted">Android a arrêté le suivi (arrêt de l’application, batterie). TITAN a gardé ce qui était enregistré jusqu’à la dernière position. Reprends, ou termine.</T>
+                <T variant="bodyStrong">{t("live.rec.interrupted")}</T>
+                <T tone="muted">{t(Platform.OS === "ios" ? "live.rec.interruptedTextIos" : "live.rec.interruptedText")}</T>
               </Card>
             ) : null}
             <View style={{ flexDirection: "row", gap: space.s4 }}>
-              <GpsFigure cell={GpsSession.cell("distance", a, null, lay.pace)} size={56} />
-              <GpsFigure cell={GpsSession.cell("moving", a, null, lay.pace)} size={56} />
+              <GpsFigure cell={GpsText.cell(GpsSession.cell("distance", a, null, lay.pace), lay.pace)} size={56} />
+              <GpsFigure cell={GpsText.cell(GpsSession.cell("moving", a, null, lay.pace), lay.pace)} size={56} />
             </View>
-            <GpsBreakdown analysis={a} sport={rec.sport} title="Jusqu’ici" />
-            <T variant="caption" tone="faint">En pause, rien n’est enregistré ni compté. Reprends quand tu repars : la trace repartira d’un nouveau tronçon, sans trait inventé.</T>
+            <GpsBreakdown analysis={a} sport={rec.sport} title={t("live.rec.soFar")} />
+            <T variant="caption" tone="faint">{t("live.rec.pausedNote")}</T>
           </ScrollView>
         ) : prefs.view === "map" ? (
           <View style={styles.body} testID="gps-view-map">
@@ -517,9 +519,9 @@ export function GpsRecordScreen({ navigation, route }: NativeStackScreenProps<Ro
         )}
 
         <View style={[styles.foot, { paddingBottom: insets.bottom + space.s3 }]}>
-          <Button label={live ? "Pause" : "Reprendre"} kind="secondary" icon={live ? "pause" : "play"} loading={busy} onPress={toggle} style={[styles.control, { flex: 1 }]} testID="gps-toggle" />
-          <Button label="Terminer" icon="check" disabled={busy} onPress={finish} style={[styles.control, { flex: 1 }]} testID="gps-finish" />
-          <Button label="Plus" kind="secondary" icon="more" accessibilityHint="Retour au départ, point personnel, objectif, séance structurée, réglages" onPress={() => setSheet("more")} style={[styles.control, { minWidth: TOUCH + 28 }]} testID="gps-more" />
+          <Button label={live ? t("live.rec.pause") : t("live.rec.resume")} kind="secondary" icon={live ? "pause" : "play"} loading={busy} onPress={toggle} style={[styles.control, { flex: 1 }]} testID="gps-toggle" />
+          <Button label={t("live.rec.finish")} icon="check" disabled={busy} onPress={finish} style={[styles.control, { flex: 1 }]} testID="gps-finish" />
+          <Button label={t("live.rec.more")} kind="secondary" icon="more" accessibilityHint={t("live.rec.moreHint")} onPress={() => setSheet("more")} style={[styles.control, { minWidth: TOUCH + 28 }]} testID="gps-more" />
         </View>
         <GpsMoreSheet visible={sheet === "more"} onClose={() => setSheet(null)} onPick={setSheet} backOn={!!rec.back} />
         <GpsBackSheet visible={sheet === "back"} onClose={() => setSheet(null)} rec={rec} analysis={a} onToggle={toggleBack} busy={busy} />

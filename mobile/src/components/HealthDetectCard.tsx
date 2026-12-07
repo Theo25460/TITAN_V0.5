@@ -10,6 +10,7 @@ import * as api from "../data/api";
 import { useOwner } from "../data/auth";
 import type { TrainingLog } from "../core/types";
 import { healthConnect, type SessionCandidate } from "../lib/healthConnect";
+import { t } from "../i18n";
 import { Card } from "./Card";
 import { T } from "./Text";
 
@@ -19,10 +20,10 @@ const MATCH_MS = 45 * 60_000;
 /** Candidates of the last 48 hours that the journal does not already hold (same sport, start within 45 minutes). */
 export function newHealthSessions(candidates: SessionCandidate[], logs: TrainingLog[], now = Date.now()): SessionCandidate[] {
   return candidates.filter((c) => {
-    const t = Date.parse(c.startedAt);
-    if (!Number.isFinite(t) || now - t > WINDOW_MS || t > now) return false;
+    const start = Date.parse(c.startedAt);
+    if (!Number.isFinite(start) || now - start > WINDOW_MS || start > now) return false;
     // Same sport within 45 minutes, or the same effort under a neighbouring id (a treadmill session typed as running).
-    if (logs.some((l) => l.sport === c.sport && Math.abs(Date.parse(l.date) - t) <= MATCH_MS)) return false;
+    if (logs.some((l) => l.sport === c.sport && Math.abs(Date.parse(l.date) - start) <= MATCH_MS)) return false;
     return !SportContracts.findDuplicate({ sport: c.sport, date: c.startedAt, minutes: c.minutes }, logs);
   });
 }
@@ -59,12 +60,12 @@ export function HealthDetectCard({ logs }: { logs: TrainingLog[] }) {
   if (!found.length) return null;
   const first = found[0];
   return (
-    <Card tone="accent" onPress={() => navigation.navigate("HealthConnect")} accessibilityLabel={`${found.length} séance${found.length > 1 ? "s" : ""} détectée${found.length > 1 ? "s" : ""} dans Santé Connect. Les ajouter à mon journal.`} testID="qg-health-detect">
-      <T variant="eyebrow" tone="accent">Séance{found.length > 1 ? "s" : ""} détectée{found.length > 1 ? "s" : ""}</T>
+    <Card tone="accent" onPress={() => navigation.navigate("HealthConnect")} accessibilityLabel={t("settings.healthDetect.a11y", { count: found.length })} testID="qg-health-detect">
+      <T variant="eyebrow" tone="accent">{t("settings.healthDetect.eyebrow", { count: found.length })}</T>
       <T variant="bodyStrong">
-        {found.length > 1 ? `${found.length} séances de ta montre ou de ton téléphone` : `${Sports.label(first.sport)} · ${Format.duration(first.minutes)} · ${Format.relativeDay(first.startedAt)}`}
+        {found.length > 1 ? t("settings.healthDetect.many", { count: found.length }) : `${Sports.label(first.sport)} · ${Format.duration(first.minutes)} · ${Format.relativeDay(first.startedAt)}`}
       </T>
-      <T variant="small">Ajoute-les à ton journal en un geste : elles comptent comme les autres, une seule fois.</T>
+      <T variant="small">{t("settings.healthDetect.add")}</T>
     </Card>
   );
 }

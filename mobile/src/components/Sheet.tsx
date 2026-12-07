@@ -7,6 +7,7 @@ import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /** Bottom sheet: closes with the Android back gesture, a tap outside or the close button. */
 export function Sheet({ visible, onClose, title, children, footer }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; footer?: ReactNode }) {
@@ -28,7 +29,7 @@ export function Sheet({ visible, onClose, title, children, footer }: { visible: 
             ) : (
               <View style={{ flex: 1 }} />
             )}
-            <Tap onPress={onClose} accessibilityLabel="Fermer" style={styles.close} haptics={false}>
+            <Tap onPress={onClose} accessibilityLabel={t("common.close")} style={styles.close} haptics={false}>
               <Icon name="close" size={20} color={colors.tx2} />
             </Tap>
           </View>
