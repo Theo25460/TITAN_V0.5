@@ -67,9 +67,13 @@
         const lit = finished ? 9 : done(p);
         const access = isGuest() ? "Découverte" : window.TitanAdventureAccess?.worldAccess(s, w.id).state !== "open"
           ? "Indisponible" : Number(s.version) < 3 && p?.tier === "plus" ? "TITAN+" : "Gratuit";
+        // B2 (B1 § 6.1): each region says where it stands in a word — in progress, finished, available, or closed (its panel gives
+        // the reason that core/adventure-access.js returns).
+        const where = access === "Indisponible" ? ["unavailable", "accès non confirmé"] : finished ? ["done", "terminé"]
+          : p?.chapter >= 1 ? ["current", `en cours · ${done(p)}/9`] : ["available", "disponible"];
         return `<button type="button" role="tab" class="av-world" id="av-tab-${w.id}" data-world="${w.id}" aria-controls="av-region-panel" aria-selected="${w.id === world.id}" tabindex="${w.id === (focusedWorld || world.id) ? 0 : -1}" style="--world:${w.color}">
           <img src="/assets/renaissance/${w.image}-xs.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
-          <span class="av-world-copy"><small>${access} · ${finished ? "terminé" : `${done(p)}/9`}</small><strong>${esc(w.name)}</strong><span>${esc(w.subtitle)}</span></span>
+          <span class="av-world-copy"><small data-world-state="${where[0]}">${access} · ${where[1]}</small><strong>${esc(w.name)}</strong><span>${esc(w.subtitle)}</span></span>
           <span class="av-world-pips" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i${i < lit ? ' class="on"' : ""}></i>`).join("")}</span>
         </button>`;
       })
@@ -97,29 +101,55 @@
   }
 
   function missionHtml(world, p, s) {
-    const locked = !isGuest() && window.TitanAdventureAccess?.worldAccess(s, world.id).state !== "open";
+    const access = isGuest() ? { state: "open" } : window.TitanAdventureAccess?.worldAccess(s, world.id) || { state: "unavailable" };
+    const locked = access.state !== "open";
+    // The reason is the one the shared access rule returns (core/adventure-access.js), not a guess; its last sentence repeats the line
+    // above it.
+    const reason = String(access.reason || "").replace(/\s*Tes acquis sont conservés\.\s*$/, "");
     if (locked)
       return `<section class="av-panel"><p class="asc-eyebrow">Accès indisponible</p><h2 class="asc-h2">${esc(world.name)}</h2><p>${esc(world.intro)}</p>
         <p class="asc-small asc-muted">Cette région n’est pas accessible pour le moment. Tes acquis sont conservés.</p>
-        <button type="button" class="asc-btn asc-btn-ghost" data-world="aube">Revenir à l’Aube</button></section>`;
+        ${reason ? `<p class="asc-small" data-access-reason>Raison : ${esc(reason)}</p>` : ""}
+        <div class="asc-actions"><button type="button" class="asc-btn asc-btn-secondary" data-retry>${icon("restore")} Actualiser l’aventure</button>
+        <button type="button" class="asc-btn asc-btn-ghost" data-world="aube">Revenir à l’Aube</button></div></section>`;
     // A world walked to its end: the notebook of its nine beacons is sealed. The seal is the object of that fact, nothing more.
     if (p.chapter >= 10)
       return `<section class="av-panel is-complete av-done"><div class="av-done-head"><span class="sig-object" style="--obj:84px" aria-hidden="true"><img src="/assets/objects/sceau-exploration-256.webp" alt="" width="256" height="256" decoding="async"></span>
         <div><p class="asc-eyebrow">Campagne accomplie</p><h2 class="asc-h2">${esc(world.guardian)} te reconnaît</h2>${state("is-owned", "check", "Carnet scellé · 9/9")}</div></div>
         <p>${esc(world.ending)}</p><div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary" data-av-view-btn="carnet" data-av-goto>Ouvrir le carnet</button><a class="asc-btn asc-btn-ghost" href="/profile#collection">Voir ma collection</a></div></section>`;
-    if (!p.chapter)
-      return `<section class="av-panel av-start"><p class="asc-eyebrow cy">Nouvelle campagne</p><h2 class="asc-h2">${esc(world.chapters[0].name)}</h2><p>${esc(world.intro)}</p>
+    if (!p.chapter) {
+      // B2 (B1 § 6.1, § 10.7): before any choice, the first chapter says what it asks, what it gives, what follows and that it is
+      // optional; then how it works in three steps; the path is chosen after that, and the story comes last. The first chapter asks
+      // one active day on every server: the codex target is 1, and a personal target (server v4) is the smaller of the codex target
+      // and the athlete's own, which is at least 1.
+      const first = world.chapters[0];
+      const next = world.chapters[1];
+      const effortStep = personalServer() || effortRule();
+      return `<section class="av-panel av-start" data-av-start><p class="asc-eyebrow cy">Nouvelle campagne · chapitre 1 / 9</p><h2 class="asc-h2">${esc(first.name)}</h2>
+        <dl class="av-facts" data-av-facts>
+          <div><dt>Objectif</dt><dd data-av-goal>${first.target} jour${first.target > 1 ? "s" : ""} actif${first.target > 1 ? "s" : ""} après le départ</dd></div>
+          <div><dt>Récompense</dt><dd>L’insigne « ${esc(first.title)} », cosmétique</dd></div>
+          <div><dt>Ensuite</dt><dd data-av-next>Chapitre 2 · ${esc(next?.name || "")}</dd></div>
+        </dl>
+        <p class="av-optional" data-av-optional>Facultative : tes séances gardent leurs XP et leurs crédits, avec ou sans campagne.</p>
+        <div class="av-how" data-av-how><h3 class="av-how-title">Comment ça marche</h3><ol>
+          <li><strong>Commence la campagne</strong> avant ta prochaine séance : les séances déjà enregistrées ne comptent pas pour ce chapitre.</li>
+          <li><strong>Fais ta séance</strong>, dans le sport de ton choix. Un jour compte une fois, même avec plusieurs séances.</li>
+          <li><strong>Reviens allumer la balise</strong> quand l’objectif est atteint.${effortStep ? " Au chapitre 9, le gardien demande aussi de l’effort : 90 minutes comptées au plus par jour." : ""}</li>
+        </ol></div>
         <fieldset class="av-routes"><legend class="seance-label">Ton chemin</legend>${C()
           .routes.map((r, i) => `<label class="av-route"><input type="radio" name="route" value="${r.id}" ${i === 0 ? "checked" : ""}><span><strong>${esc(r.name)}</strong><small>${esc(r.description)}${r.id === "journal" ? " (10 caractères minimum)" : ""}</small></span></label>`)
           .join("")}</fieldset>
-        <details class="asc-note av-rules" data-rpg-departure="${esc(world.id)}"><summary>Comment ton sport fait avancer l’aventure</summary>
+        <details class="asc-note av-rules" data-rpg-departure="${esc(world.id)}"><summary>Le détail des règles</summary>
         <ol><li>Commence la campagne avant ta prochaine séance. Tes séances précédentes restent dans ton journal ; elles ne sont pas reprises pour cette balise.</li>
         <li>Pratique le sport de ton choix et enregistre ta séance. Les séances admissibles font avancer les jours de l’étape ; le chemin Observation demande aussi une note de 10 caractères minimum.</li>
         <li>Quand tous les objectifs sont atteints, reviens allumer la balise. Le gardien demande aussi l’effort indiqué ; plusieurs séances le même jour ne créent pas plusieurs jours actifs.</li>
         <li>La balise débloque un insigne cosmétique, sans XP ni crédits supplémentaires. Les XP et les crédits d’une séance suivent leurs propres règles. Une pause n’efface pas tes insignes.</li></ol>
         <p class="asc-small">${isGuest() ? "En découverte, la progression est calculée sur cet appareil." : "Avec un compte, ta progression et tes récompenses sont sauvegardées et suivent tous tes appareils."}</p></details>
         <button type="button" class="asc-btn asc-btn-primary" data-start>${icon("compass")} Commencer la campagne</button>
-        <p class="asc-small asc-faint">Les séances comptent à partir du départ, une seule fois par jour. Aucune échéance, aucune pénalité.</p></section>`;
+        <p class="asc-small asc-faint">Les séances comptent à partir du départ, une seule fois par jour. Aucune échéance, aucune pénalité.</p>
+        <p class="av-intro">${esc(world.intro)}</p></section>`;
+    }
     const ch = world.chapters[p.chapter - 1];
     const progress = window.TitanProgress.campaignProgress(p);
     const days = progress.objectives[0].value;
@@ -140,6 +170,7 @@
       ${effortTarget ? `<div class="av-track"><div class="asc-between"><span>Effort pour le gardien</span><strong class="asc-num">${F().number(effort)} / ${effortTarget} min</strong></div><span class="asc-ascent"><span style="--p:${Math.round((effort / effortTarget) * 100)}%"></span></span><p class="asc-small asc-faint">Minutes d’effort depuis le début du chapitre, 90 au plus par jour : l’épreuve récompense la constance, pas une séance démesurée.</p></div>` : ""}
       ${ch.boss && !effortRule() ? `<p class="asc-small asc-faint">${SOON}</p>` : ""}
       ${ready ? `<button type="button" class="asc-btn asc-btn-primary" data-claim="${ch.index}">${icon("star")} ${ch.boss ? "Affronter le gardien" : "Allumer la balise"}</button>` : `<a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a>`}
+      <p class="av-next" data-av-next>Ensuite : ${ch.boss ? "le carnet de la région se scelle" : `chapitre ${ch.index + 1} · ${esc(world.chapters[ch.index]?.name || "")}`}</p>
       <p class="av-story">${esc(ch.story)}</p>
       <div class="av-mission-foot"><details class="av-more"><summary>Ce que ça apporte<span class="av-more-prize">${icon("star")} ${esc(ch.title)}</span></summary>
         <p class="asc-small">L’insigne <strong>${esc(ch.title)}</strong>, cosmétique, sans XP ni crédits. Tes XP viennent de l’effort de chaque séance.</p>

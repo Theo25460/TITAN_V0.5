@@ -6945,3 +6945,20 @@ body.gps-on #sortie {
 .fn-row .fn-pin[aria-pressed="true"] { color: var(--accent, currentColor); }
 .fn-row .fn-pin[aria-disabled="true"] { opacity: .45; }
 .fn-empty { padding: var(--s5) 0; }
+
+/* ===== B2 Aventure / Communauté / Atelier / Coaching ===== */
+/* Aventure — a campaign to start: three facts in a column of terms, the optional nature in words, how it works in three steps. */
+.av-facts { display: grid; gap: 0; margin: var(--s2) 0 0; }
+.av-facts > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--s3); padding: 6px 0; border-top: 1px solid var(--line-2); }
+.av-facts dt { color: var(--tx-2); font-size: 13.5px; font-weight: 700; }
+.av-facts dd { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.35; }
+.av-optional { margin: var(--s2) 0 0; color: var(--tx-2); font-size: 13.5px; line-height: 1.45; }
+.av-how { margin-top: var(--s3); }
+.av-how-title { margin: 0 0 var(--s1); font-size: 15px; font-weight: 800; }
+.av-how ol { margin: 0; padding-left: 1.35em; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.42; color: var(--tx-2); }
+.av-how ol strong { color: var(--tx); }
+.av-start .av-routes { margin-top: var(--s3); }
+.av-start .av-route { padding: var(--s2) var(--s3); }
+.av-start .av-intro { margin: var(--s3) 0 0; color: var(--tx-2); font-size: 14px; line-height: 1.5; }
+.av-next { margin: var(--s2) 0 0; font-size: 14px; font-weight: 700; }
+[data-access-reason] { margin-top: var(--s2); }
