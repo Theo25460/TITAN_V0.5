@@ -152,11 +152,12 @@ const config: ExpoConfig = {
         // Monochrome TITAN glyph in the status bar while recording (same asset as the other notifications).
         androidForegroundServiceIcon: "./assets/brand/notification.png",
         locationWhenInUsePermission: "TITAN utilise ta position uniquement pendant une séance que tu enregistres.",
-        // iOS: "when in use" only. No "always" prompt text, and no background location mode until the owner decides it (C1 arbitration A3):
-        // without it an iPhone pauses the GPS recording when the screen locks.
+        // iOS: "when in use" authorisation only (no "always" prompt text). Owner decision A3 (07/12/2026): the recording continues with the
+        // screen locked, like the Android foreground service. That needs the `location` background mode, which expo-location ALSO requires
+        // to start at all on iOS (startLocationUpdatesAsync throws without it); iOS shows its blue location indicator meanwhile.
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
-        isIosBackgroundLocationEnabled: false,
+        isIosBackgroundLocationEnabled: true,
         // The step counter is Android-only (modules/titan-pedometer): no motion prompt text on iOS.
         motionUsagePermission: false,
       },

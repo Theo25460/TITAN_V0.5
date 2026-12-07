@@ -3,8 +3,8 @@
 //   - `aps-environment` (push notifications): TITAN only schedules LOCAL notifications (reminders, rest timer, live session),
 //     which need no push capability, no APNs key and no push entitlement in the provisioning profile;
 //   - the `fetch` background mode added by expo-task-manager: no background fetch task exists (the only task is the GPS one,
-//     and background location stays off until the owner decides it, see arbitration A3).
-// Every other background mode (e.g. `location`, if it is switched on later) is kept.
+//     which uses the `location` mode decided by the owner, arbitration A3).
+// Every other background mode (`location` included) is kept.
 const { withEntitlementsPlist, withInfoPlist } = require("expo/config-plugins");
 
 function cleanInfoPlist(plist) {

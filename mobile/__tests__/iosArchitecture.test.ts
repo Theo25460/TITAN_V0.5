@@ -91,12 +91,15 @@ describe("iOS app config (prototype, nothing signed)", () => {
     expect(types.NSPrivacyAccessedAPICategoryDiskSpace).toContain("E174.1");
   });
 
-  test("location: when-in-use only, no 'always' text, no background mode, no motion prompt", () => {
+  test("location: when-in-use only, no 'always' text, background mode on (decision A3), no motion prompt", () => {
     const loc = plugin(loadConfig(), "expo-location") as [string, Record<string, unknown>];
     expect(typeof loc[1].locationWhenInUsePermission).toBe("string");
     expect(loc[1].locationAlwaysAndWhenInUsePermission).toBe(false);
     expect(loc[1].locationAlwaysPermission).toBe(false);
-    expect(loc[1].isIosBackgroundLocationEnabled).toBe(false);
+    // expo-location's startLocationUpdatesAsync throws on iOS without the `location` background mode.
+    expect(loc[1].isIosBackgroundLocationEnabled).toBe(true);
+    const swift = fs.readFileSync(path.join(root, "node_modules/expo-location/ios/LocationModule.swift"), "utf8");
+    expect(swift).toMatch(/hasBackgroundModeEnabled\("location"\)/);
     expect(loc[1].motionUsagePermission).toBe(false);
     // Android keeps its foreground service exactly as before.
     expect(loc[1].isAndroidForegroundServiceEnabled).toBe(true);
@@ -113,7 +116,7 @@ describe("iOS app config (prototype, nothing signed)", () => {
 describe("iOS clean-up plugin", () => {
   const { cleanInfoPlist, cleanEntitlements } = require("../plugins/with-ios-hygiene");
 
-  test("drops the unused background fetch mode but keeps any other mode", () => {
+  test("drops the unused background fetch mode but keeps the location mode", () => {
     expect(cleanInfoPlist({ UIBackgroundModes: ["fetch"] })).toEqual({});
     expect(cleanInfoPlist({ UIBackgroundModes: ["fetch", "location"] })).toEqual({ UIBackgroundModes: ["location"] });
     expect(cleanInfoPlist({ CFBundleName: "TITAN" })).toEqual({ CFBundleName: "TITAN" });
@@ -126,10 +129,11 @@ describe("iOS clean-up plugin", () => {
 });
 
 describe("Android-only native modules stay out of the iOS app", () => {
-  test("autolinking: expo-iap excluded on iOS, Google Mobile Ads pod removed on iOS, Android untouched", () => {
+  test("autolinking: Google Mobile Ads pod removed on iOS; expo-iap kept (StoreKit, decision A1); Android untouched", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-    expect(pkg.expo.autolinking.ios.exclude).toEqual(["expo-iap"]);
-    expect(pkg.expo.autolinking.android).toBeUndefined();
+    expect(pkg.expo?.autolinking).toBeUndefined();
+    const iap = JSON.parse(fs.readFileSync(path.join(root, "node_modules/expo-iap/expo-module.config.json"), "utf8"));
+    expect(iap.platforms).toContain("ios");
     const rn = require("../react-native.config.js");
     expect(rn.dependencies["react-native-google-mobile-ads"].platforms).toEqual({ ios: null });
     // Health Connect and the step counter declare Android as their only platform.

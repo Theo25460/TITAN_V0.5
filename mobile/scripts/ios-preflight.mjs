@@ -4,8 +4,8 @@
    Checks
    1. build switches that must stay OFF on iOS until their iOS path exists (ads, Google Play Billing, Google sign-in);
    2. what autolinking would put in the iOS app: no Android-only or deferred native module;
-   3. with --ios-dir (after `npm run prebuild:ios`): bundle id, deployment target, privacy manifest, and no push entitlement,
-      background mode, Face ID or "always" location text that TITAN does not use.
+   3. with --ios-dir (after `npm run prebuild:ios`): bundle id, deployment target, privacy manifest, the location background mode
+      only, and no push entitlement, background fetch, Face ID or "always" location text that TITAN does not use.
    Exit code 0 = all checks pass, 1 = at least one failure (each one is printed with its reason). */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -21,8 +21,8 @@ const check = (ok, label, why) => (ok ? passes.push(label) : failures.push(`${la
 // 1. Build switches.
 for (const [name, why] of [
   ["EXPO_PUBLIC_TITAN_ADS", "AdMob is not linked on iOS (no iOS AdMob app, no ATT flow): ads are deferred"],
-  ["EXPO_PUBLIC_TITAN_BILLING", "Google Play Billing does not exist on iOS; a digital subscription sold on iOS must use Apple in-app purchase (guideline 3.1.1)"],
-  ["EXPO_PUBLIC_TITAN_GOOGLE", "Google sign-in on iOS requires an equivalent privacy-preserving login (guideline 4.8) and an iOS redirect check: arbitration A2"],
+  ["EXPO_PUBLIC_TITAN_BILLING", "src/lib/playBilling.ts is the Google Play flow; the iOS StoreKit adapter and the server check of Apple transactions (decision A1) do not exist yet (C2)"],
+  ["EXPO_PUBLIC_TITAN_GOOGLE", "decision A2: no Google sign-in on iOS (guideline 4.8 would require Sign in with Apple next to it)"],
 ]) check(process.env[name] !== "1", `${name} is off`, why);
 
 // 2. Autolinking for iOS.
@@ -32,10 +32,11 @@ const rnModules = Object.entries(autolinking("react-native-config", "--platform"
   .filter(([, v]) => v.platforms?.ios)
   .map(([k]) => k);
 const linked = new Set([...expoModules, ...rnModules]);
-for (const pkg of ["expo-iap", "react-native-google-mobile-ads", "react-native-health-connect", "titan-pedometer"]) {
+for (const pkg of ["react-native-google-mobile-ads", "react-native-health-connect", "titan-pedometer"]) {
   check(!linked.has(pkg), `${pkg} not linked on iOS`, "Android-only or deferred on iOS; linking it adds an unused (or crashing) native SDK");
 }
-for (const pkg of ["expo-location", "expo-notifications", "expo-secure-store", "react-native-safe-area-context", "react-native-screens"]) {
+// expo-iap stays linked: it is the StoreKit 2 client chosen for the iOS subscriptions (decision A1), inactive until the C2 adapter.
+for (const pkg of ["expo-iap", "expo-location", "expo-notifications", "expo-secure-store", "react-native-safe-area-context", "react-native-screens"]) {
   check(linked.has(pkg), `${pkg} linked on iOS`, "a module the shared screens need is missing from the iOS link list");
 }
 
@@ -56,6 +57,7 @@ if (iosArg > 0) {
     check(/IPHONEOS_DEPLOYMENT_TARGET = 16\.4;/.test(pbx), "deployment target 16.4", "Expo SDK 57 pods need iOS 16.4");
     check(!("aps-environment" in ent), "no push entitlement", "TITAN only schedules local notifications");
     check(!(info.UIBackgroundModes || []).includes("fetch"), "no background fetch mode", "no background fetch task exists");
+    check(JSON.stringify(info.UIBackgroundModes || []) === JSON.stringify(["location"]), "only the location background mode", "decision A3: GPS recording with the screen locked; expo-location refuses to start without it");
     check(!info.NSFaceIDUsageDescription, "no Face ID text", "TITAN never uses Face ID");
     check(!info.NSLocationAlwaysUsageDescription && !info.NSLocationAlwaysAndWhenInUseUsageDescription, "no 'always' location text", "location is when-in-use only");
     check(typeof info.NSLocationWhenInUseUsageDescription === "string" && /TITAN/.test(info.NSLocationWhenInUseUsageDescription), "when-in-use location text is TITAN's", "the default English library text would be shown");

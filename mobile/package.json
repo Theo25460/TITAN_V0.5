@@ -80,14 +80,5 @@
       "/node_modules/",
       "/android/"
     ]
-  },
-  "expo": {
-    "autolinking": {
-      "ios": {
-        "exclude": [
-          "expo-iap"
-        ]
-      }
-    }
   }
 }
