@@ -152,6 +152,36 @@ test("B1 § 6.1: the sheet of a sport has three ways; GPS only for an outdoor sp
   } finally { await closed.context.close(); }
 });
 
+test("C2-07: back on the tab, the row of ways is not redrawn; when it must be, the focus returns to the same way", async () => {
+  const { page, context, errors } = await open("/training?sport=running", { flags: { "screens.gps": true, "screens.live": false } });
+  try {
+    await page.locator("[data-form-title]").waitFor();
+    const direct = page.locator('[data-intents] [data-intent="direct"]');
+    await direct.click();
+    await page.evaluate(() => {
+      window.b2Row = document.querySelector("[data-intents]");
+      window.b2Row.setAttribute("aria-busy", "true"); // what an import puts on it
+      document.querySelector('[data-intent="direct"]').focus();
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new StorageEvent("storage", { key: null }));
+      window.dispatchEvent(new Event("titan:flags-updated"));
+    });
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => document.querySelector("[data-intents]") === window.b2Row), true, "the same row, not a copy");
+    assert.equal(await page.evaluate(() => window.b2Row.getAttribute("aria-busy")), "true");
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.intent), "direct", "the focus stays where it was");
+    assert.equal(await direct.getAttribute("aria-expanded"), "true", "the panel opened by hand is not redrawn shut");
+    await page.evaluate(() => window.b2Row.removeAttribute("aria-busy"));
+    // An outing appears in another tab: the row changes (live refused), and the focus goes back to « Saisir » in the new row.
+    await page.locator('[data-intent="manual"]').focus();
+    await mark(page, "paused");
+    await page.waitForFunction(() => document.querySelector('[data-intent="direct"]')?.dataset.state === "blocked");
+    assert.equal(await page.evaluate(() => document.querySelector("[data-intents]") !== window.b2Row), true, "redrawn: its markup changed");
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.intent), "manual");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("SIM-06: a decimal typed with a comma is read as typed, an illegible value is refused, a faulty folded field is opened and focused", async () => {
   const { page, context, errors } = await open("/training?sport=running");
   try {

@@ -370,14 +370,27 @@
     const old = root.querySelector("[data-outing]"), html = outingHtml();
     if (old) { if (html) old.outerHTML = html; else old.remove(); }
     else if (html) (root.querySelector(".asc-page-head") ? root.querySelector(".asc-page-head").insertAdjacentHTML("afterend", html) : root.insertAdjacentHTML("afterbegin", html));
+    // B2 C2-07: the row of ways is replaced only when its markup changed (a flag, an outing), never on a mere return to the tab: the
+    // focus and what an import put on it stay. When it is replaced, the focus goes back to the same way (same data-intent).
     const intents = root.querySelector("[data-intents]");
-    if (intents) intents.outerHTML = intentsHtml();
+    if (!intents) return;
+    const row = intentsHtml();
+    if (row === intentsMarkup) return;
+    const active = intents.contains(document.activeElement) ? document.activeElement : null;
+    const same = !active ? null
+      : active.dataset.intentWay ? `[data-intent-way="${CSS.escape(active.dataset.intentWay)}"]`
+      : active.matches("[data-gpx]") ? '[data-intent="gpx"] [data-gpx]'
+      : active.closest("[data-intent]") ? `[data-intent="${CSS.escape(active.closest("[data-intent]").dataset.intent)}"]` : null;
+    intents.outerHTML = row;
+    intentsMarkup = row;
+    if (same && document.activeElement === document.body) root.querySelector(`[data-intents] ${same}`)?.focus({ preventScroll: true });
   }
 
   /* B2 (B1 § 6.1): the sheet of a sport opens on its three ways — type a session already done, start it live (a GPS outing for an
      outdoor sport when the server opened it, LIVE when it is open, or the chronometer of the form: GPS is never required), or import a
      GPX straight from the file picker. Live is refused, with the reason, while an outing waits on this device. */
   let directOpen = false; // the panel of the live ways, kept open across a redraw of the form
+  let intentsMarkup = ""; // B2 C2-07: the markup of the row of ways as it stands on the page
   function intentsHtml() {
     if (!S?.sport || S.replaces) return "";
     const sport = S.sport, name = S_().label(sport);
@@ -897,7 +910,7 @@
         ${favoriteHtml()}
       </header>
       ${outingHtml()}
-      ${intentsHtml()}
+      ${(intentsMarkup = intentsHtml())}
       ${resumeHtml()}
       ${repeatHtml()}
       ${correctionHtml()}
@@ -1441,6 +1454,7 @@
       t.setAttribute("aria-expanded", String(directOpen));
       const panel = root.querySelector("[data-intent-panel]");
       if (panel) panel.hidden = !directOpen;
+      intentsMarkup = intentsHtml(); // changed in place: the page holds this markup now (C2-07)
       return;
     }
     if (t.dataset.intent === "manual") {
