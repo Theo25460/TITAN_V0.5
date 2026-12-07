@@ -23,15 +23,25 @@
   let ui = { q: "", family: "all", period: "all", view: "list", archived: false, month: null, day: null, shown: PAGE, range: null };
   /* B2 SIM-10: a deep link (?session=) that leads nowhere says so in the page, with a way back; null otherwise. */
   let missing = null;
-  /* B2 SIM-16: one « Réessayer » at a time. The redraws that the queue itself triggers keep the button locked until the send ends. */
+  /* B2 SIM-16: one « Réessayer » at a time. The redraws that the queue itself triggers keep the button locked until the send ends.
+     B2 C2-14: the send belongs to the account that started it ({ job, context }); another account finds its own button free. */
   let retrying = null;
+  const sending = () => Boolean(retrying && currentAccount(retrying.context));
+  /* B2 C2-14: what this device keeps as the journal's preferences. A link with a range (« ?du=&au= ») shows the whole journal on those
+     days (period and family « all »); those imposed values are never saved as a preference: until the person picks a period or a
+     family again, the saved ones are written back unchanged. */
+  let stored = { family: "all", period: "all" };
+  const imposed = new Set();
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) || "null");
-    if (saved) ui = { ...ui, family: saved.family || "all", period: saved.period || "all", view: saved.view === "calendar" ? "calendar" : "list" };
+    if (saved) {
+      ui = { ...ui, family: saved.family || "all", period: saved.period || "all", view: saved.view === "calendar" ? "calendar" : "list" };
+      stored = { family: ui.family, period: ui.period };
+    }
   } catch {}
   const savePrefs = () => {
     try {
-      localStorage.setItem(PREFS, JSON.stringify({ family: ui.family, period: ui.period, view: ui.view }));
+      localStorage.setItem(PREFS, JSON.stringify({ family: imposed.has("family") ? stored.family : ui.family, period: imposed.has("period") ? stored.period : ui.period, view: ui.view }));
     } catch {}
   };
 
@@ -321,8 +331,8 @@
     if (!items.length) return "";
     const errors = items.filter((i) => i.status === "error");
     return `<section id="attente" tabindex="-1" aria-label="Séances en attente d’envoi" class="asc-note ${errors.length ? "err" : ""} jr-pending">${icon(errors.length ? "alert" : "cloudUp")}<div class="asc-stack-sm">
-      <p><strong>${items.length} séance${items.length > 1 ? "s" : ""} gardée${items.length > 1 ? "s" : ""} sur cet appareil</strong> ${retrying ? "· envoi en cours." : errors.length ? `dont ${errors.length} refusée${errors.length > 1 ? "s" : ""} par le serveur, à corriger (${esc(errors[0].reason || "données invalides")}).` : navigator.onLine ? "en attente d’envoi." : "en attente du retour du réseau : envoi indisponible hors ligne."}</p>
-      <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-retry ${navigator.onLine && !retrying ? "" : "disabled"}${retrying ? ' aria-busy="true"' : ""}>${icon("cloudUp")} ${retrying ? "Envoi en cours…" : "Réessayer l’envoi"}</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-pending>${icon("download")} Exporter une copie</button>${errors.some((i) => !i.deferred) ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-discard-refused>${icon("trash")} Retirer les séances refusées</button>` : ""}</div></div></section>`;
+      <p><strong>${items.length} séance${items.length > 1 ? "s" : ""} gardée${items.length > 1 ? "s" : ""} sur cet appareil</strong> ${sending() ? "· envoi en cours." : errors.length ? `dont ${errors.length} refusée${errors.length > 1 ? "s" : ""} par le serveur, à corriger (${esc(errors[0].reason || "données invalides")}).` : navigator.onLine ? "en attente d’envoi." : "en attente du retour du réseau : envoi indisponible hors ligne."}</p>
+      <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-retry ${navigator.onLine && !sending() ? "" : "disabled"}${sending() ? ' aria-busy="true"' : ""}>${icon("cloudUp")} ${sending() ? "Envoi en cours…" : "Réessayer l’envoi"}</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-pending>${icon("download")} Exporter une copie</button>${errors.some((i) => !i.deferred) ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-discard-refused>${icon("trash")} Retirer les séances refusées</button>` : ""}</div></div></section>`;
   }
 
   /* V1.6.6: what this device holds, when it is offline or while the history is still arriving (js/core/history-window.js). */
@@ -1079,6 +1089,7 @@
     }
     if (t.dataset.family) {
       ui.family = t.dataset.family;
+      imposed.delete("family"); // chosen by the person: a preference again
       ui.shown = PAGE;
       savePrefs();
       return render();
@@ -1155,9 +1166,10 @@
     }
     if (t.hasAttribute("data-retry")) {
       const context = accountContext();
-      if (!currentAccount(context) || retrying || !window.flushPendingTrainingLogs) return;
+      if (!currentAccount(context) || sending() || !window.flushPendingTrainingLogs) return;
       t.disabled = true;
-      const job = (retrying = Promise.resolve().then(() => window.flushPendingTrainingLogs({ retry: true })));
+      const job = Promise.resolve().then(() => window.flushPendingTrainingLogs({ retry: true }));
+      retrying = { job, context };
       render();
       // What did not go through, what is kept, what can be done: the three parts of every message of this queue.
       job
@@ -1170,7 +1182,7 @@
           if (currentAccount(context)) window.titanShell.toast({ type: "warn", title: "Envoi impossible", message: "Aucune séance n’a été envoyée. Elles restent gardées sur cet appareil : réessaie quand la connexion revient, ou exporte une copie." });
         })
         .finally(() => {
-          if (retrying === job) retrying = null;
+          if (retrying?.job === job) retrying = null;
           if (currentAccount(context)) render();
         });
     }
@@ -1188,6 +1200,7 @@
   function onChange(e) {
     if (e.target.id === "jr-period") {
       ui.period = e.target.value;
+      imposed.delete("period"); // chosen by the person: a preference again
       ui.shown = PAGE;
       savePrefs();
       render();
@@ -1210,8 +1223,12 @@
       else if (params.get("sport") && window.TitanSports?.label) ui.q = window.TitanSports.label(params.get("sport"));
       if (params.get("archives") === "1") ui.archived = true;
       ui.range = rangeOf(params);
-      // A range opened from Progrès is read on the whole journal: a period kept from an earlier visit must not hide part of it.
-      if (ui.range) ui.period = "all";
+      // A range opened from Progrès is read on the whole journal: a period or a family kept from an earlier visit must not hide part of
+      // it (B2 C2-08: the link's count is the sessions the journal then shows). Neither imposed value is saved as a preference (C2-14).
+      if (ui.range) {
+        ui.period = "all"; ui.family = "all";
+        imposed.add("period"); imposed.add("family");
+      }
       const y = recall();
       render();
       root.setAttribute("aria-busy", "false");

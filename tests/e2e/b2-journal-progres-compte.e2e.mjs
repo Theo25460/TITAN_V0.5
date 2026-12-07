@@ -256,6 +256,84 @@ test("journal: « Réessayer l’envoi » sends once, stays locked through the r
   } finally { await context.close(); }
 });
 
+test("journal (C2-14): a send started by one account never locks the button of the next one", async () => {
+  const { page, context, errors } = await guestPage();
+  try {
+    await fill(page);
+    await page.evaluate(() => {
+      const item = { key: "q1", ownerId: window.state.user.id, status: "pending", attempts: 1, payload: { details: { client_event_id: "fixture-pending" } } };
+      window.TitanQueue.list = () => [item];
+      window.b2Calls = 0;
+      window.flushPendingTrainingLogs = () => { window.b2Calls++; return new Promise(resolve => { window.b2Resolve = resolve; }); };
+      window.dispatchEvent(new Event("titan:pending-changed"));
+    });
+    const retry = page.locator("[data-retry]");
+    await retry.click();
+    await page.waitForFunction(() => window.b2Calls === 1 && document.querySelector("[data-retry]")?.disabled);
+    // Another account takes the page while the first send runs.
+    await page.evaluate(() => { window.b2First = window.state.user.id; window.state.user.id = "guest_c214_other"; window.dispatchEvent(new Event("titan:pending-changed")); });
+    await page.waitForFunction(() => !document.querySelector("[data-retry]")?.disabled);
+    assert.equal((await retry.innerText()).trim(), "Réessayer l’envoi");
+    assert.doesNotMatch(await page.locator(".jr-pending").innerText(), /envoi en cours/);
+    // The first account's send ends: nothing is said to the second one, and its own send is one press away.
+    await page.evaluate(() => window.b2Resolve({ sent: 1, remaining: 0 }));
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator(".asc-toast", { hasText: "Séances confirmées" }).count(), 0);
+    await retry.click();
+    await page.waitForFunction(() => window.b2Calls === 2);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+/* B2 C2-08 / C2-14: the week of the clock (Monday 12 to Sunday 18 October 2026), four sessions that count and one still pending. */
+const WEEK = (pending) => {
+  const row = (id, date, sport, minutes, extra = {}) => ({ id, user_id: window.state.user.id, date: date + "T12:00:00.000Z", created_at: date + "T13:00:00.000Z", sport, val: sport === "running" ? 5 : minutes, unit: sport === "running" ? "km" : "min", details: { duration: minutes }, ...extra });
+  window.state.history = [
+    row("w-run", "2026-10-16", "running", 30), row("w-force", "2026-10-16", "muscu_gym", 60), row("w-easy", "2026-10-15", "running", 45),
+    row("w-yoga", "2026-10-14", "yoga", 40), row("w-old", "2026-09-20", "yoga", 50),
+    ...(pending ? [row("w-pending", "2026-10-13", "yoga", 35, { syncStatus: "pending" })] : []),
+  ];
+  window.dispatchEvent(new Event("titan:history-updated"));
+};
+test("Semaine → journal (C2-08, C2-14): the link counts the sessions the journal then shows; a saved family does not hide them and is not overwritten", async () => {
+  const stats = await guestPage("/stats");
+  let announced;
+  try {
+    await stats.page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user);
+    await stats.page.locator(".wk-hero").waitFor();
+    await stats.page.evaluate(WEEK, true);
+    const link = stats.page.locator(".wk-hero [data-stat-sources]");
+    await link.waitFor();
+    assert.equal(await link.getAttribute("href"), "/journal?du=2026-10-12&au=2026-10-18");
+    announced = (await link.innerText()).trim();
+    assert.equal(announced, "Voir les 5 séances de cette semaine dans le journal, dont 1 hors de ces chiffres", "the pending session is in the journal, outside the figures");
+    assert.deepEqual(stats.errors, []);
+  } finally { await stats.context.close(); }
+
+  const { page, context, errors } = await guestPage("/journal");
+  try {
+    await page.locator("#jr-q").waitFor();
+    // A family and a period saved on an earlier visit.
+    await page.evaluate(() => localStorage.setItem("titan_journal_prefs_v3", JSON.stringify({ family: "endurance", period: "30", view: "list" })));
+    await page.goto(BASE + "/journal?du=2026-10-12&au=2026-10-18");
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
+    await page.locator("#jr-q").waitFor();
+    await page.evaluate(WEEK, true);
+    await page.waitForFunction(() => document.querySelectorAll("#jr-results [data-open]").length === 5);
+    assert.equal(Number(announced.match(/les (\d+) séances/)[1]), await rows(page), "the link's number is the journal's");
+    assert.deepEqual(await chips(page), ["range"], "the saved family and period do not apply to a range");
+    assert.equal(await page.locator('.jr-fams [data-family="all"]').getAttribute("aria-pressed"), "true");
+    // Removing the range does not save the values the link imposed.
+    await page.locator('[data-clear-filter="range"]').click();
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_journal_prefs_v3"))), { family: "endurance", period: "30", view: "list" });
+    // A family chosen by the person is a preference again.
+    await page.locator('.jr-fams [data-family="force"]').click();
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_journal_prefs_v3"))).family, "force");
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_journal_prefs_v3"))).period, "30", "the period imposed by the link is still not saved");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 /* ---------- Profil (R-18, SIM-15) ---------- */
 async function connected(path, width = 1440, init = null) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
