@@ -1154,3 +1154,21 @@ a.pub-card:hover {
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
+
+/* ---------- B2 Accessibilité (SIM-17) ----------
+   Measured by tools/v2/b2-contrast.mjs (docs/v2/b2/B2_CONTRASTE.json). Same rule as the application (EQ-016): 44 px on a phone
+   or a touch screen, the compact sizes with a mouse — but never under the 24 px of WCAG 2.5.8.
+   The footer links keep their place on a wide screen: one pixel of padding above and below, two pixels less of gap, so each link
+   is 24 px high and the column does not move; the links of the header row (centred in it) are 24 px high as well. The address of
+   the team, alone in its paragraph, is a target too. */
+.pub-footer nav { gap: 6px; }
+.pub-footer nav a { padding-block: 1px; }
+.pub-nav a { display: inline-flex; align-items: center; min-height: 24px; }
+.help-contact-copy p > a[href^="mailto:"]:only-child { display: inline-flex; align-items: center; min-height: 24px; }
+@media (max-width: 959px), (pointer: coarse) {
+  .pub-footer nav { gap: 0; }
+  .pub-footer nav a { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
+  .help-contact-copy p > a[href^="mailto:"]:only-child { min-height: 44px; }
+  .pub-menu summary { width: 44px; height: 44px; }
+  .pub-actions .asc-btn { min-height: 44px; }
+}

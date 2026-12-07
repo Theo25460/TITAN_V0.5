@@ -7103,3 +7103,34 @@ button.seance-intent:focus-visible,
 .gps-times div { display: grid; gap: 2px; min-width: 0; }
 .gps-times dt { color: var(--tx-3); font-size: 12.5px; font-weight: 700; }
 .gps-times dd { margin: 0; font-family: var(--font-display); font-stretch: var(--w-figure); font-weight: 700; font-size: 22px; white-space: nowrap; }
+
+/* ---------- B2 Accessibilité (SIM-17) ----------
+   Measured by tools/v2/b2-contrast.mjs on the built pages (docs/v2/b2/B2_CONTRASTE.json): real contrast on the rendered pixels,
+   touch targets, icon-only controls, motion under reduce. Existing tokens and inks only: no new colour, the charter is unchanged.
+   1. The profile pill of the top row sits on the painting of a page head (QG on a phone): it takes the wash of the head
+      (--head-wash, the same one as the ghost buttons of that row) so its level stays readable on the light parts of the painting,
+      and it is a 44 px target like every control of the row (EQ-016). */
+.asc-me { background: var(--head-wash, transparent); }
+/* 2. Thumb-size targets the EQ-016 block did not reach (same rule: phone or touch screen; the mouse keeps the compact sizes):
+      the folding « Pourquoi … ? » of the QG, the journal's view switch, period select and family chips (their own sheet sets
+      40–42 px after the EQ-016 block, hence the page prefix). */
+@media (max-width: 959px), (pointer: coarse) {
+  .asc-me { min-height: 44px; }
+  .qg-why summary { min-height: 44px; }
+  .asc .jr-view button { min-height: 44px; }
+  body.asc .jr-refine select.jr-select { min-height: 44px; }
+  .asc .jr-refine .jr-fams .seance-chip { min-height: 44px; }
+}
+/* 3. The world plates of the Aventure: their label sits at the top of the painting, where the shade of the plate was the
+      lightest. A second shade of the ground ink (rgba(9, 12, 16), the --bg of the charter) darkens the top of every plate,
+      the one on the map included, so the world's coloured status and its name read on any painting. */
+.av-main .av-worlds .av-world::after {
+  background:
+    linear-gradient(180deg, rgba(9, 12, 16, 0.78), rgba(9, 12, 16, 0.5) 38%, rgba(9, 12, 16, 0) 64%),
+    linear-gradient(0deg, rgba(9, 12, 16, 0.94) 6%, rgba(9, 12, 16, 0.5) 46%, rgba(9, 12, 16, 0.28));
+}
+.av-main .av-worlds .av-world[aria-selected="true"]::after {
+  background:
+    linear-gradient(180deg, rgba(9, 12, 16, 0.78), rgba(9, 12, 16, 0.5) 38%, rgba(9, 12, 16, 0) 64%),
+    linear-gradient(0deg, rgba(9, 12, 16, 0.9) 4%, rgba(9, 12, 16, 0.32) 52%, rgba(9, 12, 16, 0.12));
+}

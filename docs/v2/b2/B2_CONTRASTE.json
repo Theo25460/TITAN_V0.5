@@ -1,0 +1,1547 @@
+{
+ "avant": {
+  "generated": "2026-12-07T11:20:19.052Z",
+  "commit": "bcb23ee",
+  "build": "dist/ de /tmp/claude-0/s/616144005715/scratchpad/base",
+  "conditions": "Chromium sans tête, dist/ local, réseau coupé hors 127.0.0.1, invité (aucune séance), horloge 30/11/2026 09:00 UTC, prefers-reduced-motion: reduce, 390 × 844 et 1440 × 900, échelle 1. Valeurs mesurées sur les pixels rendus, pas sur un téléphone.",
+  "method": "Texte rendu transparent, fond photographié par fenêtre, couleur calculée du texte (alpha × opacité des ancêtres) composée sur chaque pixel du fond sous ses boîtes de texte ; critère : 10e centile des rapports ≥ seuil (90 % des pixels). Seuils : 4,5:1 ; 3:1 si ≥ 24 px ou ≥ 18,66 px et graisse ≥ 700. Exemptés (WCAG 1.4.3) : contrôles désactivés, logotype, texte masqué. Cibles : éléments interactifs visibles < 44 px dans une dimension, hors liens dans une phrase et cases dont l'étiquette fait 44 px ; seuil 44 px à 390 px (règle produit EQ-016 : téléphone ou écran tactile), 24 px à 1440 px (WCAG 2.5.8 ; à la souris les tailles compactes sont voulues, les cibles < 44 px y sont listées pour information). Le contenu d'un <details> fermé n'est pas rendu (checkVisibility) et n'est pas compté. Icône seule : contenu visible sans texte et sans nom accessible. Mouvement : animations en cours (infinies ou > 50 ms) avec reduce.",
+  "totals": {
+   "pages": 36,
+   "textElements": 1644,
+   "measured": 1562,
+   "failures": 5,
+   "iconOnlyUnnamed": 0,
+   "smallTargetsPhone": 54,
+   "smallTargetsDesktop": 79,
+   "smallTargetsDesktopUnder24": 30,
+   "motionUnderReduce": 0,
+   "notMeasured": 49,
+   "jsErrors": 0
+  },
+  "results": [
+   {
+    "page": "qg",
+    "path": "/aujourdhui",
+    "width": 390,
+    "textElements": 47,
+    "measured": 45,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [
+     {
+      "text": "Découverte",
+      "where": "span.asc-me-level < a.asc-me",
+      "color": "rgb(241, 243, 239)",
+      "size": 15,
+      "weight": 700,
+      "required": 4.5,
+      "p10": 3.01,
+      "median": 9.81,
+      "min": 2.56,
+      "background": "#9c8882",
+      "backgroundMedian": "#3b3d3b"
+     }
+    ],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40",
+     "summary « Pourquoi ce repère ? » 152×32",
+     "summary « Pourquoi mon niveau monte ? » 206×32"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "qg",
+    "path": "/aujourdhui",
+    "width": 1440,
+    "textElements": 52,
+    "measured": 50,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "summary « Pourquoi ce repère ? » 152×32",
+     "summary « Pourquoi mon niveau monte ? » 206×32",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Semaine type : 3 jours » 191×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "seance",
+    "path": "/training",
+    "width": 390,
+    "textElements": 59,
+    "measured": 53,
+    "exempt": [],
+    "exemptCount": 1,
+    "notMeasured": 5,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "seance",
+    "path": "/training",
+    "width": 1440,
+    "textElements": 64,
+    "measured": 61,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "live",
+    "path": "/seance-live",
+    "width": 390,
+    "textElements": 12,
+    "measured": 11,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "live",
+    "path": "/seance-live",
+    "width": 1440,
+    "textElements": 17,
+    "measured": 15,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "sortie-gps",
+    "path": "/sortie",
+    "width": 390,
+    "textElements": 15,
+    "measured": 14,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "sortie-gps",
+    "path": "/sortie",
+    "width": 1440,
+    "textElements": 20,
+    "measured": 18,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "prevoir",
+    "path": "/prevoir",
+    "width": 390,
+    "textElements": 60,
+    "measured": 59,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "prevoir",
+    "path": "/prevoir",
+    "width": 1440,
+    "textElements": 86,
+    "measured": 84,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "button.asc-btn.asc-btn-primary.asc-btn-sm « Créer un bloc » 140×36",
+     "button.asc-btn.asc-btn-primary.asc-btn-sm « Nouvelle comparaison » 202×36",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Mettre la cadence en pause » 201×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "progres",
+    "path": "/stats",
+    "width": 390,
+    "textElements": 44,
+    "measured": 43,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "progres",
+    "path": "/stats",
+    "width": 1440,
+    "textElements": 49,
+    "measured": 47,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "a.asc-btn.asc-btn-ghost.asc-btn-sm « Enregistrer une séance » 174×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "journal",
+    "path": "/journal",
+    "width": 390,
+    "textElements": 32,
+    "measured": 24,
+    "exempt": [],
+    "exemptCount": 4,
+    "notMeasured": 4,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40",
+     "button « Liste » 44×42",
+     "button « Calendrier » 44×42",
+     "select.jr-select « 30 jours3 mois12 moisTout » 113×40",
+     "button.seance-chip « Tout » 54×40",
+     "button.seance-chip « Endurance » 122×40",
+     "button.seance-chip « Force » 87×40",
+     "button.seance-chip « Technique » 119×40",
+     "button.seance-chip « Jeu & combat » 141×40",
+     "button.seance-chip « Mobilité » 102×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "journal",
+    "path": "/journal",
+    "width": 1440,
+    "textElements": 37,
+    "measured": 33,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 3,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "button « Liste » 118×42",
+     "button « Calendrier » 118×42",
+     "select.jr-select « 30 jours3 mois12 moisTout » 113×40",
+     "button.seance-chip « Tout » 54×40",
+     "button.seance-chip « Endurance » 122×40",
+     "button.seance-chip « Force » 87×40",
+     "button.seance-chip « Technique » 119×40",
+     "button.seance-chip « Jeu & combat » 141×40",
+     "button.seance-chip « Mobilité » 102×40",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Archives » 108×36",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Exporter (CSV) » 148×36",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Importer un historique » 193×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "records",
+    "path": "/records",
+    "width": 390,
+    "textElements": 26,
+    "measured": 25,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "records",
+    "path": "/records",
+    "width": 1440,
+    "textElements": 31,
+    "measured": 29,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "objectifs",
+    "path": "/objectifs",
+    "width": 390,
+    "textElements": 37,
+    "measured": 36,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "objectifs",
+    "path": "/objectifs",
+    "width": 1440,
+    "textElements": 42,
+    "measured": 40,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "button.asc-btn.asc-btn-primary.asc-btn-sm « Nouvel objectif » 149×36",
+     "button « Mes objectifs » 113×38",
+     "button « Archives (0) » 113×38"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "carriere",
+    "path": "/carriere",
+    "width": 390,
+    "textElements": 37,
+    "measured": 36,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "carriere",
+    "path": "/carriere",
+    "width": 1440,
+    "textElements": 54,
+    "measured": 52,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "aventure",
+    "path": "/adventure",
+    "width": 390,
+    "textElements": 60,
+    "measured": 55,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 5,
+    "failures": [
+     {
+      "text": "Découverte · 0/9",
+      "where": "small < span.av-world-copy",
+      "color": "rgb(173, 232, 203)",
+      "size": 12,
+      "weight": 800,
+      "required": 4.5,
+      "p10": 1.95,
+      "median": 3.7,
+      "min": 1.15,
+      "background": "#b79789",
+      "backgroundMedian": "#716c74"
+     },
+     {
+      "text": "La vallée de l’Aube",
+      "where": "strong < span.av-world-copy",
+      "color": "rgb(241, 243, 239)",
+      "size": 17,
+      "weight": 700,
+      "required": 4.5,
+      "p10": 4.24,
+      "median": 8.8,
+      "min": 2.31,
+      "background": "#71737a",
+      "backgroundMedian": "#3e444c"
+     }
+    ],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "aventure",
+    "path": "/adventure",
+    "width": 1440,
+    "textElements": 70,
+    "measured": 66,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 3,
+    "failures": [
+     {
+      "text": "Découverte · 0/9",
+      "where": "small < span.av-world-copy",
+      "color": "rgb(173, 232, 203)",
+      "size": 12,
+      "weight": 800,
+      "required": 4.5,
+      "p10": 3.2,
+      "median": 13.13,
+      "min": 1.74,
+      "background": "#847476",
+      "backgroundMedian": "#181514"
+     },
+     {
+      "text": "Découverte · 0/9",
+      "where": "small < span.av-world-copy",
+      "color": "rgb(196, 181, 253)",
+      "size": 12,
+      "weight": 800,
+      "required": 4.5,
+      "p10": 4.46,
+      "median": 5.32,
+      "min": 3.58,
+      "background": "#495052",
+      "backgroundMedian": "#3f444a"
+     }
+    ],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "summary « Comment ton sport fait avancer l’aventur » 359×25"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "profil",
+    "path": "/profile",
+    "width": 390,
+    "textElements": 39,
+    "measured": 38,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "profil",
+    "path": "/profile",
+    "width": 1440,
+    "textElements": 44,
+    "measured": 42,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "communaute",
+    "path": "/social",
+    "width": 390,
+    "textElements": 24,
+    "measured": 23,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "communaute",
+    "path": "/social",
+    "width": 1440,
+    "textElements": 29,
+    "measured": 27,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "coaching",
+    "path": "/coaching",
+    "width": 390,
+    "textElements": 18,
+    "measured": 17,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "coaching",
+    "path": "/coaching",
+    "width": 1440,
+    "textElements": 23,
+    "measured": 21,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "atelier",
+    "path": "/boutique",
+    "width": 390,
+    "textElements": 29,
+    "measured": 28,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "atelier",
+    "path": "/boutique",
+    "width": 1440,
+    "textElements": 34,
+    "measured": 32,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "assistance",
+    "path": "/service",
+    "width": 390,
+    "textElements": 114,
+    "measured": 111,
+    "exempt": [
+     "logotype: TITAN",
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-btn.asc-btn-primary « Commencer » 120×40",
+     "summary « Menu » 40×40",
+     "a « titanteam.app@gmail.com » 183×17",
+     "a « Fonctionnalités » 163×22",
+     "a « TITAN+ · bientôt » 163×22",
+     "a « Les sports » 163×22",
+     "a « Journal d’entraînement » 163×22",
+     "a « Pour les coachs » 163×22",
+     "a « Partenariats » 163×22",
+     "a « Nouveautés » 163×22",
+     "a « Bien démarrer » 163×22",
+     "a « Niveaux et XP » 163×22",
+     "a « L’aventure » 163×22",
+     "a « Défis et quêtes » 163×22",
+     "a « Progression » 163×22",
+     "a « Motivation » 163×22",
+     "a « Mes données » 163×22",
+     "a « Course à pied » 163×22",
+     "a « Musculation » 163×22",
+     "a « Escalade » 163×22",
+     "a « Vélo et gravel » 163×22",
+     "a « Multisport » 163×22",
+     "a « Confidentialité » 163×22",
+     "a « Conditions » 163×22",
+     "a « Mentions légales » 163×22",
+     "a « Règles de la communauté » 163×44",
+     "a « Assistance » 163×22"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "assistance",
+    "path": "/service",
+    "width": 1440,
+    "textElements": 120,
+    "measured": 117,
+    "exempt": [
+     "logotype: TITAN",
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.pub-brand « TITAN, accueil » 104×32",
+     "a « Fonctionnalités » 105×22",
+     "a « Progression » 83×22",
+     "a « Aventure » 62×22",
+     "a « Coachs » 52×22",
+     "a « TITAN+ » 52×22",
+     "a.asc-btn.asc-btn-ghost.pub-login « Se connecter » 122×40",
+     "a.asc-btn.asc-btn-primary « Commencer » 120×40",
+     "a « titanteam.app@gmail.com » 183×17",
+     "a.pub-brand « TITAN » 104×32",
+     "a « Fonctionnalités » 201×22",
+     "a « TITAN+ · bientôt » 201×22",
+     "a « Les sports » 201×22",
+     "a « Journal d’entraînement » 201×22",
+     "a « Pour les coachs » 201×22",
+     "a « Partenariats » 201×22",
+     "a « Nouveautés » 201×22",
+     "a « Bien démarrer » 201×22",
+     "a « Niveaux et XP » 201×22",
+     "a « L’aventure » 201×22",
+     "a « Défis et quêtes » 201×22",
+     "a « Progression » 201×22",
+     "a « Motivation » 201×22",
+     "a « Mes données » 201×22",
+     "a « Course à pied » 201×22",
+     "a « Musculation » 201×22",
+     "a « Escalade » 201×22",
+     "a « Vélo et gravel » 201×22",
+     "a « Multisport » 201×22",
+     "a « Confidentialité » 201×22",
+     "a « Conditions » 201×22",
+     "a « Mentions légales » 201×22",
+     "a « Règles de la communauté » 201×22",
+     "a « Assistance » 201×22"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "onboarding",
+    "path": "/onboarding",
+    "width": 390,
+    "textElements": 24,
+    "measured": 21,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "onboarding",
+    "path": "/onboarding",
+    "width": 1440,
+    "textElements": 26,
+    "measured": 23,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand.ob-brand « TITAN, passer et aller au QG » 608×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "fonctions",
+    "path": "/fonctions",
+    "width": 390,
+    "textElements": 82,
+    "measured": 81,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-me « Profil : Découverte. Découverte : donnée » 132×40"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "fonctions",
+    "path": "/fonctions",
+    "width": 1440,
+    "textElements": 87,
+    "measured": 85,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   }
+  ]
+ },
+ "apres": {
+  "generated": "2026-12-07T11:22:15.300Z",
+  "commit": "76cddb5 + sections « B2 Accessibilité » (commit qui ajoute ce fichier)",
+  "build": "dist/ de cette copie",
+  "conditions": "Chromium sans tête, dist/ local, réseau coupé hors 127.0.0.1, invité (aucune séance), horloge 30/11/2026 09:00 UTC, prefers-reduced-motion: reduce, 390 × 844 et 1440 × 900, échelle 1. Valeurs mesurées sur les pixels rendus, pas sur un téléphone.",
+  "method": "Texte rendu transparent, fond photographié par fenêtre, couleur calculée du texte (alpha × opacité des ancêtres) composée sur chaque pixel du fond sous ses boîtes de texte ; critère : 10e centile des rapports ≥ seuil (90 % des pixels). Seuils : 4,5:1 ; 3:1 si ≥ 24 px ou ≥ 18,66 px et graisse ≥ 700. Exemptés (WCAG 1.4.3) : contrôles désactivés, logotype, texte masqué. Cibles : éléments interactifs visibles < 44 px dans une dimension, hors liens dans une phrase et cases dont l'étiquette fait 44 px ; seuil 44 px à 390 px (règle produit EQ-016 : téléphone ou écran tactile), 24 px à 1440 px (WCAG 2.5.8 ; à la souris les tailles compactes sont voulues, les cibles < 44 px y sont listées pour information). Le contenu d'un <details> fermé n'est pas rendu (checkVisibility) et n'est pas compté. Icône seule : contenu visible sans texte et sans nom accessible. Mouvement : animations en cours (infinies ou > 50 ms) avec reduce.",
+  "totals": {
+   "pages": 36,
+   "textElements": 1642,
+   "measured": 1560,
+   "failures": 0,
+   "iconOnlyUnnamed": 0,
+   "smallTargetsPhone": 0,
+   "smallTargetsDesktop": 79,
+   "smallTargetsDesktopUnder24": 0,
+   "motionUnderReduce": 0,
+   "notMeasured": 49,
+   "jsErrors": 0
+  },
+  "results": [
+   {
+    "page": "qg",
+    "path": "/aujourdhui",
+    "width": 390,
+    "textElements": 47,
+    "measured": 45,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "qg",
+    "path": "/aujourdhui",
+    "width": 1440,
+    "textElements": 52,
+    "measured": 50,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "summary « Pourquoi ce repère ? » 152×32",
+     "summary « Pourquoi mon niveau monte ? » 206×32",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Semaine type : 3 jours » 191×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "seance",
+    "path": "/training",
+    "width": 390,
+    "textElements": 59,
+    "measured": 53,
+    "exempt": [],
+    "exemptCount": 1,
+    "notMeasured": 5,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "seance",
+    "path": "/training",
+    "width": 1440,
+    "textElements": 64,
+    "measured": 61,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "live",
+    "path": "/seance-live",
+    "width": 390,
+    "textElements": 12,
+    "measured": 11,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "live",
+    "path": "/seance-live",
+    "width": 1440,
+    "textElements": 17,
+    "measured": 15,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "sortie-gps",
+    "path": "/sortie",
+    "width": 390,
+    "textElements": 15,
+    "measured": 14,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "sortie-gps",
+    "path": "/sortie",
+    "width": 1440,
+    "textElements": 20,
+    "measured": 18,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "prevoir",
+    "path": "/prevoir",
+    "width": 390,
+    "textElements": 60,
+    "measured": 59,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "prevoir",
+    "path": "/prevoir",
+    "width": 1440,
+    "textElements": 86,
+    "measured": 84,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "button.asc-btn.asc-btn-primary.asc-btn-sm « Créer un bloc » 140×36",
+     "button.asc-btn.asc-btn-primary.asc-btn-sm « Nouvelle comparaison » 202×36",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Mettre la cadence en pause » 201×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "progres",
+    "path": "/stats",
+    "width": 390,
+    "textElements": 44,
+    "measured": 43,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "progres",
+    "path": "/stats",
+    "width": 1440,
+    "textElements": 49,
+    "measured": 47,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "a.asc-btn.asc-btn-ghost.asc-btn-sm « Enregistrer une séance » 174×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "journal",
+    "path": "/journal",
+    "width": 390,
+    "textElements": 32,
+    "measured": 24,
+    "exempt": [],
+    "exemptCount": 4,
+    "notMeasured": 4,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "journal",
+    "path": "/journal",
+    "width": 1440,
+    "textElements": 37,
+    "measured": 33,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 3,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "button « Liste » 118×42",
+     "button « Calendrier » 118×42",
+     "select.jr-select « 30 jours3 mois12 moisTout » 113×40",
+     "button.seance-chip « Tout » 54×40",
+     "button.seance-chip « Endurance » 122×40",
+     "button.seance-chip « Force » 87×40",
+     "button.seance-chip « Technique » 119×40",
+     "button.seance-chip « Jeu & combat » 141×40",
+     "button.seance-chip « Mobilité » 102×40",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Archives » 108×36",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Exporter (CSV) » 148×36",
+     "button.asc-btn.asc-btn-ghost.asc-btn-sm « Importer un historique » 193×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "records",
+    "path": "/records",
+    "width": 390,
+    "textElements": 26,
+    "measured": 25,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "records",
+    "path": "/records",
+    "width": 1440,
+    "textElements": 31,
+    "measured": 29,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "objectifs",
+    "path": "/objectifs",
+    "width": 390,
+    "textElements": 37,
+    "measured": 36,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "objectifs",
+    "path": "/objectifs",
+    "width": 1440,
+    "textElements": 42,
+    "measured": 40,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "button.asc-btn.asc-btn-secondary.asc-btn-sm « Compris » 81×36",
+     "button.asc-btn.asc-btn-primary.asc-btn-sm « Nouvel objectif » 149×36",
+     "button « Mes objectifs » 113×38",
+     "button « Archives (0) » 113×38"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "carriere",
+    "path": "/carriere",
+    "width": 390,
+    "textElements": 37,
+    "measured": 36,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "carriere",
+    "path": "/carriere",
+    "width": 1440,
+    "textElements": 54,
+    "measured": 52,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "aventure",
+    "path": "/adventure",
+    "width": 390,
+    "textElements": 60,
+    "measured": 55,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 5,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "aventure",
+    "path": "/adventure",
+    "width": 1440,
+    "textElements": 70,
+    "measured": 66,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 3,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30",
+     "summary « Comment ton sport fait avancer l’aventur » 359×25"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "profil",
+    "path": "/profile",
+    "width": 390,
+    "textElements": 39,
+    "measured": 38,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "profil",
+    "path": "/profile",
+    "width": 1440,
+    "textElements": 44,
+    "measured": 42,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "communaute",
+    "path": "/social",
+    "width": 390,
+    "textElements": 24,
+    "measured": 23,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "communaute",
+    "path": "/social",
+    "width": 1440,
+    "textElements": 29,
+    "measured": 27,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "coaching",
+    "path": "/coaching",
+    "width": 390,
+    "textElements": 18,
+    "measured": 17,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "coaching",
+    "path": "/coaching",
+    "width": 1440,
+    "textElements": 23,
+    "measured": 21,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "atelier",
+    "path": "/boutique",
+    "width": 390,
+    "textElements": 29,
+    "measured": 28,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "atelier",
+    "path": "/boutique",
+    "width": 1440,
+    "textElements": 34,
+    "measured": 32,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "assistance",
+    "path": "/service",
+    "width": 390,
+    "textElements": 114,
+    "measured": 111,
+    "exempt": [
+     "logotype: TITAN",
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "assistance",
+    "path": "/service",
+    "width": 1440,
+    "textElements": 120,
+    "measured": 117,
+    "exempt": [
+     "logotype: TITAN",
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.pub-brand « TITAN, accueil » 104×32",
+     "a « Fonctionnalités » 105×24",
+     "a « Progression » 83×24",
+     "a « Aventure » 62×24",
+     "a « Coachs » 52×24",
+     "a « TITAN+ » 52×24",
+     "a.asc-btn.asc-btn-ghost.pub-login « Se connecter » 122×40",
+     "a.asc-btn.asc-btn-primary « Commencer » 120×40",
+     "a « titanteam.app@gmail.com » 183×24",
+     "a.pub-brand « TITAN » 104×32",
+     "a « Fonctionnalités » 201×24",
+     "a « TITAN+ · bientôt » 201×24",
+     "a « Les sports » 201×24",
+     "a « Journal d’entraînement » 201×24",
+     "a « Pour les coachs » 201×24",
+     "a « Partenariats » 201×24",
+     "a « Nouveautés » 201×24",
+     "a « Bien démarrer » 201×24",
+     "a « Niveaux et XP » 201×24",
+     "a « L’aventure » 201×24",
+     "a « Défis et quêtes » 201×24",
+     "a « Progression » 201×24",
+     "a « Motivation » 201×24",
+     "a « Mes données » 201×24",
+     "a « Course à pied » 201×24",
+     "a « Musculation » 201×24",
+     "a « Escalade » 201×24",
+     "a « Vélo et gravel » 201×24",
+     "a « Multisport » 201×24",
+     "a « Confidentialité » 201×24",
+     "a « Conditions » 201×24",
+     "a « Mentions légales » 201×24",
+     "a « Règles de la communauté » 201×24",
+     "a « Assistance » 201×24"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "onboarding",
+    "path": "/onboarding",
+    "width": 390,
+    "textElements": 23,
+    "measured": 20,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "onboarding",
+    "path": "/onboarding",
+    "width": 1440,
+    "textElements": 25,
+    "measured": 22,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 2,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand.ob-brand « TITAN, passer et aller au QG » 608×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "fonctions",
+    "path": "/fonctions",
+    "width": 390,
+    "textElements": 82,
+    "measured": 81,
+    "exempt": [],
+    "exemptCount": 0,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [],
+    "motionUnderReduce": [],
+    "errors": []
+   },
+   {
+    "page": "fonctions",
+    "path": "/fonctions",
+    "width": 1440,
+    "textElements": 87,
+    "measured": 85,
+    "exempt": [
+     "logotype: TITAN"
+    ],
+    "exemptCount": 1,
+    "notMeasured": 1,
+    "failures": [],
+    "iconOnlyUnnamed": [],
+    "smallTargets": [
+     "a.asc-brand « TITAN, QG » 199×30"
+    ],
+    "motionUnderReduce": [],
+    "errors": []
+   }
+  ]
+ }
+}
