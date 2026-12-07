@@ -310,14 +310,16 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
   }
 
   // B2 (R-5): opened from « Importer un fichier GPX » (Séance, sheet of a sport), the file chooser opens at once, once.
+  // C2-16: like the chrono below, only once the stored draft is read (cold start): the restored draft is adopted first, and the file
+  // is then applied over it, instead of the two overwriting each other.
   const askedImport = useRef(false);
   useEffect(() => {
-    if (!wantsImport || askedImport.current || form !== "distance") return;
+    if (!wantsImport || askedImport.current || form !== "distance" || !drafts.ready) return;
     askedImport.current = true;
     navigation.setParams?.({ importGpx: undefined });
     void importGpx();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantsImport, form]);
+  }, [wantsImport, form, drafts.ready]);
   // « Démarrer en direct · chrono, sans GPS » (sheet of a sport): the stopwatch starts once the stored one is read, and only if it is
   // idle. A stopwatch that already holds time is left as it is: the athlete sees it and decides.
   const startedChrono = useRef(false);

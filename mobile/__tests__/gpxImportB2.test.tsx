@@ -154,6 +154,21 @@ test.each(["sortie.fit", "activity.tcx", "trace.kml", "export.xml"])("a file of 
   expect(screen.queryByTestId("gpx-preview")).toBeNull();
 });
 
+test("C2-16: on a cold start the chooser waits for the stored draft; the file is then applied over it, nothing is overwritten", async () => {
+  const { freshDraft } = require("../src/core/session"); // eslint-disable-line @typescript-eslint/no-require-imports
+  await drafts.loadDrafts("owner-b"); // the drafts in memory belong to another account: owner-a's are not read yet
+  await drafts.saveDraft("owner-a", { ...freshDraft("running"), note: "Jambes lourdes, vent de face" }); // on disk only
+  pickFile("sortie.gpx", gpx(true));
+  show({ sport: "running", importGpx: true });
+  expect(picker.getDocumentAsync).not.toHaveBeenCalled(); // not before the draft is read
+  await screen.findByTestId("gpx-preview");
+  expect(picker.getDocumentAsync).toHaveBeenCalledTimes(1);
+  expect(nav.setParams).toHaveBeenCalledWith({ importGpx: undefined });
+  expect(screen.getByTestId("session-note").props.value).toBe("Jambes lourdes, vent de face"); // the restored draft is kept…
+  expect(screen.getByTestId("distance").props.value).toMatch(/^1,1\d?$/); // …and the file fills it
+  expect(screen.getByTestId("duration-m").props.value).toBe("5");
+});
+
 test("refusedFormat: only a name with another extension is refused before reading (C2-15: .xml too, as on the website)", () => {
   for (const name of ["a.gpx", "A.GPX", "Morning run", "", null, undefined]) expect(refusedFormat(name)).toBe(false);
   for (const name of ["a.fit", "a.tcx", "a.kml", "a.csv", "a.gpx.zip", "export.xml", "EXPORT.XML"]) expect(refusedFormat(name)).toBe(true);
