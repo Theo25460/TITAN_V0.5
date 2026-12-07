@@ -13,7 +13,7 @@ import { space } from "../../theme/tokens";
 import { CoachCycles } from "./CoachCycles";
 import { CoachPrograms } from "./CoachPrograms";
 import { CoachProposals } from "./CoachProposals";
-import { isCoach, type CoachSnapshot } from "./CoachScreen";
+import { hasCoachSpace, type CoachSnapshot } from "./CoachScreen";
 
 type Link = {
   id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string;
@@ -129,7 +129,7 @@ export function CoachFollows({ owner, online, onCoach }: { owner: string; online
         .then((snapshot) => {
           if (snapshot.owner !== owner) throw new Error("AUTH_REQUIRED");
           const own = snapshot.links.filter((link) => link.coach_id === owner || link.athlete_id === owner);
-          if (active) { setLinks(own as Link[]); setCoach(isCoach(owner, snapshot)); }
+          if (active) { setLinks(own as Link[]); setCoach(hasCoachSpace(owner, snapshot)); }
         })
         .catch(() => { if (active) setFailed(true); });
     }
@@ -165,7 +165,7 @@ export function CoachFollows({ owner, online, onCoach }: { owner: string; online
   return (
     <View style={{ gap: space.s4 }}>
       {notice ? <T variant="small" accessibilityLiveRegion="polite" testID="coach-notice">{notice}</T> : null}
-      {/* B2 P0-4: the coach space, only for an account with a Coach offer or an athlete followed. */}
+      {/* B2 P0-4: the coach space, only for an account with a Coach offer or an athlete followed (C2-09: paused follows count too). */}
       {coach && onCoach ? <Button kind="secondary" icon="group" label="Mon espace coach" onPress={onCoach} testID="coach-open" /> : null}
       {!links.length ? <T>Aucun suivi partagé sur ce compte.</T> : links.map((link) => {
         const coaching = owner === link.coach_id;

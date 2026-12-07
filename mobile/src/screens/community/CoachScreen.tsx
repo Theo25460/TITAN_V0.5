@@ -1,7 +1,7 @@
 /* B2 P0-4 (A-3), minimal native coach space: what the coach has to decide and the athletes followed, with the places of the offer, read
    from the server's existing answers (titan_coach_portal snapshot; titan_coach_followup_v1 queue, behind screens.coach_followup, as on
    the website). Read-only: every decision opens the website's coaching space (/coaching), where the full workspace lives. Reached from
-   Communauté › Mes suivis de coaching only when the account has a Coach offer or follows at least one athlete. Like the rest of the
+   Communauté › Mes suivis de coaching only when the account has a Coach offer or follows at least one athlete (active or paused, C2-09). Like the rest of the
    coaching data, nothing here is stored on the phone. */
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
@@ -29,6 +29,25 @@ export const COACHING_URL = webUrl("/coaching");
 
 /** Who sees the coach space: an account with a Coach offer, or following at least one athlete whose share is active. */
 export const isCoach = (owner: string, s: CoachSnapshot | null | undefined) => !!s && (!!s.plan || s.links.some((l) => l.coach_id === owner && !l.paused));
+
+/** B2 C2-09: the follows of this coach that are paused (an offer that ended, places exceeded). Nothing is deleted; they resume on their own. */
+export const pausedFollows = (owner: string, s: CoachSnapshot | null | undefined) => (s ? s.links.filter((l) => l.coach_id === owner && l.paused).length : 0);
+
+/** B2 C2-09: the coach space is offered to a coach (isCoach) and also to one whose follows are all paused, who reads there that state and its
+    way out, as on the website (coaching.js coachAccessHtml), instead of « Aucun sportif suivi ». */
+export const hasCoachSpace = (owner: string, s: CoachSnapshot | null | undefined) => isCoach(owner, s) || pausedFollows(owner, s) > 0;
+
+export const COACH_OFFERS_URL = webUrl("/pour-les-coachs");
+
+/** The website's paused-follows note (coachAccessHtml), in its words; the places are said only when the server gave them. */
+export function pausedNote(owner: string, s: CoachSnapshot) {
+  const paused = pausedFollows(owner, s);
+  if (!paused) return "";
+  const cap = Number(s.capacity);
+  const places = s.capacity != null && Number.isFinite(cap) && cap >= 0 ? `${cap} place${cap > 1 ? "s" : ""}` : "";
+  const offer = !places ? "Les suivis au-delà des places sont en pause." : s.plan ? `Ton offre actuelle compte ${places} ; les suivis au-delà sont en pause.` : `Sans offre Coach active, tu as ${places} ; les suivis au-delà sont en pause.`;
+  return `${paused} ${paused > 1 ? "suivis en pause" : "suivi en pause"}. ${offer} Rien n’est supprimé : ils reprennent d’eux-mêmes dès qu’une place se libère ou que l’offre revient.`;
+}
 
 /** « 4 / 5 places · 1 en pause »: the athletes followed against the places of the offer, paused ones said apart. */
 export function placesLine(owner: string, s: CoachSnapshot) {
@@ -70,11 +89,19 @@ export function CoachScreen() {
   if (!online) return <Screen><T>Reconnecte-toi pour lire tes suivis : rien n’est gardé sur ce téléphone.</T>{site}</Screen>;
   if (failed) return <Screen><T>L’espace coach est indisponible pour le moment.</T><Button label="Réessayer" onPress={() => setAttempt((v) => v + 1)} />{site}</Screen>;
   if (!snapshot) return <Screen><T accessibilityLiveRegion="polite">Lecture de tes suivis…</T></Screen>;
-  if (!isCoach(owner, snapshot)) return <Screen><T testID="coach-none">Aucun sportif suivi et pas d’offre Coach sur ce compte.</T>{site}</Screen>;
+  if (!hasCoachSpace(owner, snapshot)) return <Screen><T testID="coach-none">Aucun sportif suivi et pas d’offre Coach sur ce compte.</T>{site}</Screen>;
   const athletes = snapshot.links.filter((l) => l.coach_id === owner);
   const rows = queue?.rows ?? [];
+  const paused = pausedNote(owner, snapshot);
   return (
     <Screen>
+      {paused ? (
+        <Card style={{ gap: space.s2 }} testID="coach-paused">
+          <T variant="small" accessibilityLiveRegion="polite" testID="coach-paused-note">{paused}</T>
+          <Button small kind="secondary" icon="globe" label="Voir les offres Coach" onPress={() => Linking.openURL(COACH_OFFERS_URL).catch(() => {})} testID="coach-offers" />
+          <T variant="caption" tone="faint">Arrêter un suivi libère aussi une place.</T>
+        </Card>
+      ) : null}
       <View style={{ gap: space.s1 }}>
         <T variant="eyebrow">J’accompagne</T>
         <T variant="h2" testID="coach-places">{placesLine(owner, snapshot)}</T>

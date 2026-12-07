@@ -91,6 +91,43 @@ test("the entry is offered in Mes suivis only to a coach; an athlete alone sees 
   expect(screen.queryByTestId("coach-open")).toBeNull();
 });
 
+test("C2-09: a coach whose follows are all paused reads them, that nothing is deleted, and the way out — not « Aucun sportif suivi »", async () => {
+  const { hasCoachSpace, pausedFollows, pausedNote } = require("../src/screens/community/CoachScreen"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  snapshot = { owner: "owner-a", capacity: 3, seatsUsed: 0, plan: null, links: [link("1", { paused: true }), link("2", { paused: true })] };
+  expect(isCoach("owner-a", snapshot)).toBe(false); // the access is not on…
+  expect(hasCoachSpace("owner-a", snapshot)).toBe(true); // …but the space is offered, to read the state
+  expect(pausedFollows("owner-a", snapshot)).toBe(2);
+  expect(hasCoachSpace("owner-a", { owner: "owner-a", plan: null, links: [link("x", { coach_id: "someone", paused: true })] })).toBe(false);
+  const view = wrap(<CoachScreen />);
+  const note = await screen.findByTestId("coach-paused-note", undefined, slow);
+  expect(note.props.children).toBe("2 suivis en pause. Sans offre Coach active, tu as 3 places ; les suivis au-delà sont en pause. Rien n’est supprimé : ils reprennent d’eux-mêmes dès qu’une place se libère ou que l’offre revient.");
+  expect(screen.queryByTestId("coach-none")).toBeNull();
+  expect(screen.getByText("Arrêter un suivi libère aussi une place.")).toBeTruthy();
+  expect(screen.getByTestId("coach-places").props.children).toBe("2 / 3 places · 2 en pause");
+  for (const id of ["1", "2"]) expect(screen.getByTestId(`coach-athlete-${id}`)).toBeTruthy();
+  fireEvent.press(screen.getByTestId("coach-offers"));
+  expect(open).toHaveBeenCalledWith("https://titan-app.fr/pour-les-coachs");
+  view.unmount();
+  // With an offer, the note names the offer's places; with no capacity from the server, no number is invented.
+  expect(pausedNote("owner-a", { owner: "owner-a", capacity: 1, plan: { plan: "coach" }, links: [link("1"), link("2", { paused: true })] })).toMatch(/^1 suivi en pause\. Ton offre actuelle compte 1 place ;/);
+  expect(pausedNote("owner-a", { owner: "owner-a", plan: null, links: [link("1", { paused: true })] })).toBe("1 suivi en pause. Les suivis au-delà des places sont en pause. Rien n’est supprimé : ils reprennent d’eux-mêmes dès qu’une place se libère ou que l’offre revient.");
+  expect(pausedNote("owner-a", { owner: "owner-a", plan: null, links: [link("1")] })).toBe("");
+  // The entry in Mes suivis is offered to this coach too.
+  const onCoach = jest.fn();
+  wrap(<CoachFollows owner="owner-a" online onCoach={onCoach} />);
+  fireEvent.press(await screen.findByTestId("coach-open", undefined, slow));
+  expect(onCoach).toHaveBeenCalled();
+  open.mockRestore();
+});
+
+test("C2-09: nobody followed at all and no offer still reads « Aucun sportif suivi »", async () => {
+  snapshot = { owner: "owner-a", capacity: 3, plan: null, links: [] };
+  wrap(<CoachScreen />);
+  expect(await screen.findByTestId("coach-none", undefined, slow)).toBeTruthy();
+  expect(screen.queryByTestId("coach-paused")).toBeNull();
+});
+
 test("titan://coach opens the coach space", () => {
   const state = linking.getStateFromPath!("coach", linking.config as never)!;
   expect(state.routes[0]!.name).toBe("Coach");
