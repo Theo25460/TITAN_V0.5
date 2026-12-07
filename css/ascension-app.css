@@ -7072,3 +7072,24 @@ button.seance-intent:focus-visible,
 /* A decimal field and its unit stay together on one line; a short unit never wraps under its field. */
 .seance-form .seance-unit > .asc-input { min-width: 0; flex: 1 1 auto; }
 .seance-form .seance-unit > span { flex: none; white-space: nowrap; }
+
+/* GPS outing (Web): the start is 64 px high, the privacy of the position is folded, the three actions of a live outing are 72 px
+   high, and the time is broken down (moving, total, stopped) with the GPS accuracy, « — » when the engine has nothing to say. */
+.gps-start { min-height: 64px; }
+.gps-privacy { margin: 0; }
+.gps-privacy > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.gps-privacy > p { margin: var(--s2) 0 0; }
+.gps-main { --gps-foot: 92px; }
+.gps-foot .asc-btn { min-height: 72px; }
+.gps-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--s2) var(--s3);
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+}
+.gps-times div { display: grid; gap: 2px; min-width: 0; }
+.gps-times dt { color: var(--tx-3); font-size: 12.5px; font-weight: 700; }
+.gps-times dd { margin: 0; font-family: var(--font-display); font-stretch: var(--w-figure); font-weight: 700; font-size: 22px; white-space: nowrap; }

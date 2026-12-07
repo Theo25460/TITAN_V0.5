@@ -141,6 +141,9 @@ test("preparation: the browser's limits before the start, GPS sports only, the s
   try {
     assert.equal(await page.locator("[data-gps-state]").getAttribute("data-gps-state"), "prepare");
     assert.match(await page.locator("[data-limits]").innerText(), /Garde cette page ouverte et l’écran allumé\..*écran verrouillé ou l’onglet en arrière-plan.*« sans position », jamais inventé.*application Android/s);
+    // B2 (SIM-08): the privacy of the position is folded before the start; opened, it says the same as before.
+    assert.equal(await page.locator(".gps-prep-side [data-privacy]").evaluate((d) => d.open), false);
+    await page.locator(".gps-prep-side [data-privacy] summary").click();
     assert.match(await page.locator(".gps-prep-side").innerText(), /ton navigateur te demande l’accès à ta position.*reste dans ce navigateur.*que des totaux/s);
     const offered = await page.evaluate(() => [...document.querySelectorAll("[data-sport]")].map((b) => b.dataset.sport).concat([...document.querySelectorAll("[data-sport-more] option")].map((o) => o.value).filter(Boolean)));
     const gps = await page.evaluate(() => window.TitanGpsEngine.GPS_SPORTS);

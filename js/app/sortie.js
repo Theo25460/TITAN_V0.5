@@ -410,7 +410,9 @@
   function permissionHtml() {
     if (perm === "unsupported") return `<p class="asc-note warn">${icon("alert")}<span>Ce navigateur ne donne pas accès à la position : la sortie GPS ne peut pas démarrer ici. Enregistre ta séance à la main depuis <a href="/training">Enregistrer</a>.</span></p>`;
     if (perm === "denied") return `<p class="asc-note warn" data-perm="denied">${icon("alert")}<span>La position est bloquée pour ce site. Autorise-la dans les réglages du site (l’icône à gauche de l’adresse, ou Réglages du navigateur › Sites › Position), puis recharge la page. Sans elle, enregistre ta séance à la main depuis <a href="/training">Enregistrer</a>.</span></p>`;
-    return `<p class="asc-small asc-muted" data-perm="${esc(perm)}">${perm === "granted" ? "Position autorisée pour ce site. " : "Quand tu appuies sur Démarrer, ton navigateur te demande l’accès à ta position. "}Elle sert à tracer ta sortie et à mesurer distance et vitesse. Elle reste dans ce navigateur : rien n’est envoyé pendant la sortie, et la séance que tu enregistres ensuite ne porte que des totaux.</p>`;
+    // B2 (SIM-08, B1 § 6.1): what happens to the position is one tap away, folded, instead of a paragraph before the start.
+    return `<p class="asc-small asc-muted" data-perm="${esc(perm)}">${perm === "granted" ? "Position autorisée pour ce site." : "Quand tu appuies sur Démarrer, ton navigateur te demande l’accès à ta position."}</p>
+      <details class="gps-privacy" data-privacy><summary>Ce que devient ta position</summary><p class="asc-small asc-muted">Elle sert à tracer ta sortie et à mesurer distance et vitesse. Elle reste dans ce navigateur : rien n’est envoyé pendant la sortie, et la séance que tu enregistres ensuite ne porte que des totaux.</p></details>`;
   }
   function prepareHtml() {
     const list = sports();
@@ -480,6 +482,7 @@
           <dl class="gps-cells">${lay.more.map((k, i) => cell(`more${i}`, k)).join("")}</dl>
         </div>
       </div>
+      <dl class="gps-times" data-times aria-label="Détail du temps et précision du GPS">${[...["moving", "elapsed", "stopped"].filter((k) => !lay.main.includes(k)), "accuracy"].map((k) => `<div data-time="${k}"><dt>${k === "accuracy" ? "Précision GPS" : esc(S().FIELDS[k].label)}</dt><dd class="asc-num">—</dd></div>`).join("")}</dl>
       <p class="gps-keep asc-small" data-f="keep"></p>
       <div class="gps-foot">
         <button type="button" class="asc-btn asc-btn-primary gps-foot-pause" data-act="${rec.status === "recording" ? "pause" : "resume"}">${rec.status === "recording" ? `${icon("pause")} Pause` : `${icon("play")} Reprendre`}</button>
@@ -539,6 +542,12 @@
     if (lastSignal && lastSignal !== sig.state && (sig.state === "lost" || lastSignal === "lost") && rec.status === "recording") announce(sig.state === "lost" ? "Signal GPS perdu." : "Signal GPS retrouvé.");
     lastSignal = sig.state;
 
+    // B2 (SIM-08): the time broken down and the accuracy, always on screen whatever the view; « — » when the engine has no figure.
+    const clockOf = (v) => (Number.isFinite(v) ? S().chrono(v) : "—");
+    for (const el of live.querySelectorAll("[data-time]")) {
+      const k = el.dataset.time, dd = el.querySelector("dd");
+      setText(dd, k === "moving" ? clockOf(a.movingS) : k === "elapsed" ? clockOf(a.elapsedS) : k === "stopped" ? clockOf(a.stoppedS) : rec.status === "recording" && Number.isFinite(sig.accuracyM) && sig.state !== "lost" ? `± ${sig.accuracyM} m` : "—");
+    }
     const g = R().guide(rec), lay = S().layout(rec.sport, prefs.fields[E().familyOf(rec.sport)]);
     const liveCtx = { speedMs: rec.status === "recording" ? E().currentSpeed(rec.track.segs, t, rec.live) : null, altitudeM: rec.live && t - rec.live.t < 20000 ? rec.live.alt : null, remainingM: g && g.state && g.state.joined ? g.state.remainingM : null, now: t };
     for (const el of live.querySelectorAll("[data-cell]")) {

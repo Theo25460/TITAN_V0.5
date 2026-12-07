@@ -279,3 +279,38 @@ test("SIM-09: the GPX import shows a preview before saving; a file without time 
     assert.deepEqual(wrong.errors, []);
   } finally { await wrong.context.close(); }
 });
+
+test("SIM-08 (Web): privacy folded before the start, a 64 px start, the time broken down with the GPS accuracy, 72 px actions", async () => {
+  const { page, context, errors } = await open("/sortie?sport=running", { width: 360, height: 780, flags: { "screens.gps": true } });
+  try {
+    await page.locator('[data-gps-state="prepare"]').waitFor();
+    const privacy = page.locator("[data-privacy]");
+    assert.equal(await privacy.evaluate((d) => d.open), false, "the privacy text is folded");
+    assert.equal(await privacy.locator("summary").innerText(), "Ce que devient ta position");
+    assert.ok((await page.locator('[data-act="start"]').boundingBox()).height >= 64, "Démarrer is 64 px high");
+    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-gps-state="live"]').waitFor();
+    const times = page.locator("[data-times]");
+    assert.deepEqual(await times.locator("dt").allInnerTexts(), ["Temps total", "À l’arrêt", "Précision GPS"], "running already shows the time in movement in big");
+    assert.equal(await times.locator('[data-time="accuracy"] dd').innerText(), "—", "no position yet: no accuracy is invented");
+    await page.evaluate(() => window.__gps.emit({ lat: 48.58, lon: 7.75, acc: 7 }));
+    await page.waitForFunction(() => document.querySelector('[data-time="accuracy"] dd')?.textContent === "± 7 m");
+    assert.match(await times.locator('[data-time="elapsed"] dd').innerText(), /^\d+:\d\d$/);
+    assert.match(await times.locator('[data-time="stopped"] dd').innerText(), /^\d+:\d\d$/);
+    for (const act of ["pause", "finish"]) assert.ok((await page.locator(`.gps-foot [data-act="${act}"]`).boundingBox()).height >= 72, `${act} is 72 px high`);
+    await page.locator('.gps-foot [data-act="pause"]').click();
+    assert.equal(await times.locator('[data-time="accuracy"] dd').innerText(), "—", "paused: the GPS is off, no accuracy");
+    assert.ok((await page.locator('.gps-foot [data-act="resume"]').boundingBox()).height >= 72, "resume is 72 px high");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll at 360 px");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  // A bike shows speed and distance in big: the strip then carries the time in movement too.
+  const bike = await open("/sortie?sport=cycling", { width: 1440, height: 900, flags: { "screens.gps": true } });
+  try {
+    await bike.page.locator('[data-gps-state="prepare"]').waitFor();
+    await bike.page.locator('[data-act="start"]').click();
+    await bike.page.locator('[data-gps-state="live"]').waitFor();
+    assert.deepEqual(await bike.page.locator("[data-times] dt").allInnerTexts(), ["En mouvement", "Temps total", "À l’arrêt", "Précision GPS"]);
+    assert.deepEqual(bike.errors, []);
+  } finally { await bike.context.close(); }
+});
