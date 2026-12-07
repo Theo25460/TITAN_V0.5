@@ -802,3 +802,16 @@
 .wk-answer { font-size: 16px; }
 .wk-answer strong { font-weight: 800; }
 .wk-q h3 { text-wrap: balance; }
+
+/* ---------- B2 Journal / Progrès / Compte ---------- */
+/* SIM-10: the filters in force, each one a chip that removes itself; 44 px targets. */
+.jr-active { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-block: var(--s2); }
+.jr-active-chip { min-height: 44px; padding-inline: 12px; border: 1px solid var(--line-2); cursor: pointer; color: var(--tx); font: inherit; font-size: 13.5px; }
+.jr-active-chip:hover { border-color: var(--line-3); }
+.jr-active-chip .t-icon { width: 14px; height: 14px; }
+.jr-active .asc-btn-sm { min-height: 44px; }
+.jr-missing { margin-block: var(--s2); }
+.jr-missing:focus-visible { outline: 2px solid var(--space, var(--cy)); outline-offset: 2px; }
+/* The exports name their scope and count: on a phone the label wraps instead of pushing the page sideways. */
+.jr-foot .asc-btn, .jr-active-chip { max-width: 100%; white-space: normal; text-align: left; }
+.jr-active-chip span { overflow-wrap: anywhere; }

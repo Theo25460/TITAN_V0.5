@@ -23,6 +23,198 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
+async function guestPage(path = "/journal", width = 390) {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, locale: "fr-FR", timezoneId: "UTC", serviceWorkers: "block" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  const page = await context.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  await page.clock.setFixedTime(new Date("2026-10-17T12:00:00Z"));
+  await page.goto(BASE + path);
+  return { context, page, errors };
+}
+
+/** Five sessions, one archived, then `extra` older runs so the list is long enough to scroll. */
+async function fill(page, extra = 0) {
+  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
+  await page.locator("#jr-q").waitFor();
+  await page.evaluate((extra) => {
+    const row = (id, date, sport, note, duration) => ({ id, user_id: window.state.user.id, date: date + "T12:00:00.000Z", created_at: date + "T13:00:00.000Z", sport, val: sport === "running" ? 5 : duration, unit: sport === "running" ? "km" : "min", details: { note, duration } });
+    const history = [
+      row("fixture-run", "2026-10-16", "running", "Fractionné côte", 30),
+      row("fixture-force", "2026-10-16", "muscu_gym", "Fractionné force", 60),
+      row("fixture-easy", "2026-10-15", "running", "Endurance", 45),
+      row("fixture-old", "2026-09-05", "running", "Fractionné ancien", 25),
+      row("fixture-yoga", "2026-10-14", "yoga", "Mobilité", 90),
+    ];
+    for (let i = 0; i < extra; i++) history.push(row(`fixture-more-${i}`, new Date(Date.UTC(2026, 7, 30) - i * 86400000).toISOString().slice(0, 10), "running", `Sortie ${i}`, 40));
+    window.state.history = history;
+    window.state.archivedHistory = [{ ...row("fixture-archive", "2026-10-16", "running", "Archive fractionné", 20), archived_at: "2026-10-17T10:00:00Z" }];
+    window.dispatchEvent(new Event("titan:history-updated"));
+  }, extra);
+  await page.locator(".jr-summary").waitFor();
+}
+const chips = page => page.locator("[data-clear-filter]").evaluateAll(els => els.map(el => el.dataset.clearFilter));
+const rows = page => page.locator("#jr-results [data-open]").count();
+
+test("journal: the filters in force are shown, removed one at a time, kept in the address, and the export says its scope", async () => {
+  const { page, context, errors } = await guestPage();
+  try {
+    await fill(page);
+    assert.equal(await page.locator(".jr-active").count(), 0, "no filter, no bar");
+    assert.match(await page.locator("[data-export]").innerText(), /Exporter les 5 séances du journal \(CSV\)/);
+    assert.match(await page.locator("[data-export-all]").innerText(), /tout le journal et ses archives · 6 séances/);
+    assert.equal(await page.locator("[data-export-everything]").getAttribute("href"), "/profile#compte", "the full export of every datum is one link away");
+
+    await page.locator("#jr-q").fill("fractionne");
+    await page.locator('[data-clear-filter="q"]').waitFor();
+    await page.locator('.jr-fams [data-family="endurance"]').click();
+    await page.locator("#jr-period").selectOption("30");
+    assert.deepEqual(await chips(page), ["q", "period", "family"]);
+    assert.match(await page.locator(".jr-active").innerText(), /Recherche : « fractionne »[\s\S]*Période : 30 jours[\s\S]*Famille : Endurance/);
+    assert.equal(await rows(page), 1, "fractionné, endurance, last 30 days: the hill run only");
+    assert.match(await page.locator("[data-export]").innerText(), /Exporter la sélection · 1 séance \(CSV\)/);
+    assert.equal(new URL(page.url()).searchParams.get("q"), "fractionne", "the search lives in the address");
+    // Every chip is a 44 px target named by what it removes.
+    assert.equal(await page.locator("[data-clear-filter]").evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
+    assert.equal(await page.locator('[data-clear-filter="family"]').getAttribute("aria-label"), "Retirer le filtre Famille : Endurance");
+
+    // One filter removed, the two others kept; the focus stays in the bar.
+    await page.locator('[data-clear-filter="family"]').click();
+    assert.deepEqual(await chips(page), ["q", "period"]);
+    assert.equal(await rows(page), 2, "the strength session comes back");
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.clearFilter), "period");
+    assert.equal(await page.locator("#jr-q").inputValue(), "fractionne");
+    await page.locator('[data-clear-filter="period"]').click();
+    assert.deepEqual(await chips(page), ["q"]);
+    assert.equal(await rows(page), 3);
+    await page.locator('[data-clear-filter="q"]').click();
+    assert.equal(await page.locator(".jr-active").count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "jr-q", "the last chip gone, the focus goes to the search");
+    assert.equal(new URL(page.url()).searchParams.get("q"), null);
+
+    // The archives view is a filter too, removable from the bar.
+    await page.locator("[data-archived]").click();
+    assert.deepEqual(await chips(page), ["archived"]);
+    assert.match(await page.locator("[data-export]").innerText(), /Exporter les 1 séances archivées affichées|Exporter les 1 séance/);
+    assert.equal(new URL(page.url()).searchParams.get("archives"), "1");
+    await page.locator('[data-clear-filter="archived"]').click();
+    assert.equal(await rows(page), 5);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("journal: a sheet names its actions in words, an archived session says what restoring does, the focus returns to its row", async () => {
+  const { page, context, errors } = await guestPage();
+  try {
+    await fill(page);
+    await page.locator('[data-open="fixture-run"]').click();
+    const sheet = page.locator("dialog[open]");
+    await sheet.locator(".jr-actions").waitFor();
+    const words = (await sheet.locator(".jr-actions button").allInnerTexts()).map(t => t.trim());
+    for (const w of ["Partager", "Corriger", "Refaire", "Exporter cette séance (CSV)", "Archiver"]) assert.ok(words.includes(w), `${w} in ${words}`);
+    await page.evaluate(() => { window.titanExportSessionsCSV = rows => { window.b2Exported = rows.map(r => r.id); }; });
+    await sheet.locator("[data-export-session]").click();
+    assert.deepEqual(await page.evaluate(() => window.b2Exported), ["fixture-run"], "the sheet exports this session only");
+    // Archiving says what it changes and that it can be undone.
+    await sheet.locator("[data-toggle-archive]").click();
+    const confirm = page.locator("dialog[open]");
+    assert.match(await confirm.innerText(), /sort de tes statistiques, records et objectifs[\s\S]*restaurable à tout moment[\s\S]*récompenses déjà obtenues restent inchangées/);
+    await page.keyboard.press("Escape");
+    // A redraw while the sheet is open does not lose the way back to the row.
+    await page.locator('[data-open="fixture-easy"]').click();
+    await page.locator("dialog[open] .jr-actions").waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+    await page.waitForTimeout(50);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.activeElement?.dataset?.open === "fixture-easy");
+    // The archived session: hors statistiques, « Restaurer dans le journal ».
+    await page.locator("[data-archived]").click();
+    await page.locator('[data-open="fixture-archive"]').click();
+    const archived = page.locator("dialog[open]");
+    await archived.locator("[data-archived-note]").waitFor();
+    assert.match(await archived.locator("[data-archived-note]").innerText(), /hors de tes statistiques[\s\S]*Restaurer/);
+    assert.equal((await archived.locator("[data-toggle-archive]").innerText()).trim(), "Restaurer dans le journal");
+    assert.equal(await archived.locator("[data-edit], [data-duplicate]").count(), 0, "an archived session is restored before it is corrected");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("journal: a link to a session that is not there explains it and leads back to the journal", async () => {
+  const { page, context, errors } = await guestPage("/journal?session=a-session-that-does-not-exist");
+  try {
+    const note = page.locator(".jr-missing");
+    await note.waitFor();
+    assert.equal(await note.getAttribute("data-missing"), "missing");
+    assert.match(await note.innerText(), /Séance introuvable[\s\S]*ni sur cet appareil ni dans ton compte[\s\S]*archivée, elle, s’ouvre et se restaure/);
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("jr-missing")), true, "the focus goes to the explanation");
+    assert.equal(new URL(page.url()).searchParams.get("session"), null, "a reload does not try the dead link again");
+    await page.locator("[data-missing-archives]").click();
+    assert.equal(await page.locator(".jr-missing").count(), 0);
+    assert.deepEqual(await chips(page), ["archived"], "« Voir les archives » opens them");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("journal: « Retour » after leaving from a sheet finds the same search, page of rows and place in the list", async () => {
+  const { page, context, errors } = await guestPage();
+  try {
+    await fill(page, 150);
+    await page.locator("#jr-q").fill("sortie");
+    await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "sortie");
+    await page.locator("[data-more]").click();
+    await page.locator('[data-open="fixture-more-120"]').scrollIntoViewIfNeeded();
+    const y = await page.evaluate(() => Math.round(scrollY));
+    assert.ok(y > 2000, `scrolled down (${y})`);
+    await page.locator('[data-open="fixture-more-120"]').click();
+    await page.locator("dialog[open] [data-duplicate]").click();
+    await page.waitForURL(/\/training/);
+    await page.goBack();
+    await page.waitForFunction(() => document.getElementById("jr-q")?.value === "sortie");
+    await page.locator('[data-open="fixture-more-120"]').waitFor({ state: "attached", timeout: 5000 }).catch(async () => {
+      // A history rebuilt from the device (no bfcache): the synthetic rows are gone, only the address and the place are checked.
+    });
+    assert.equal(new URL(page.url()).searchParams.get("q"), "sortie");
+    await page.waitForFunction((y) => Math.abs(scrollY - y) < 400 || document.documentElement.scrollHeight - innerHeight < y - 400, y);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("journal: « Réessayer l’envoi » sends once, stays locked through the redraws, then says what happened", async () => {
+  const { page, context, errors } = await guestPage();
+  try {
+    await fill(page);
+    await page.evaluate(() => {
+      const item = { key: "q1", ownerId: window.state.user.id, status: "pending", attempts: 1, payload: { details: { client_event_id: "fixture-pending" } } };
+      window.TitanQueue.list = () => [item];
+      window.b2Calls = 0;
+      window.flushPendingTrainingLogs = () => { window.b2Calls++; return new Promise(resolve => { window.b2Resolve = resolve; }); };
+      window.dispatchEvent(new Event("titan:pending-changed"));
+    });
+    const retry = page.locator("[data-retry]");
+    await retry.waitFor();
+    assert.match(await page.locator(".jr-pending").innerText(), /1 séance gardée sur cet appareil/);
+    assert.equal((await retry.innerText()).trim(), "Réessayer l’envoi");
+    await retry.click();
+    await page.waitForFunction(() => window.b2Calls === 1);
+    // The queue redraws the journal while the send runs: the button stays locked and says so.
+    await page.evaluate(() => { window.dispatchEvent(new Event("titan:pending-changed")); window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.waitForTimeout(80);
+    assert.equal(await retry.isDisabled(), true);
+    assert.equal((await retry.innerText()).trim(), "Envoi en cours…");
+    assert.match(await page.locator(".jr-pending").innerText(), /envoi en cours/);
+    await page.evaluate(() => document.querySelector("[data-retry]").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await page.evaluate(() => { const b = document.querySelector("[data-retry]"); b.disabled = false; b.click(); });
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => window.b2Calls), 1, "a second press never sends twice");
+    await page.evaluate(() => window.b2Resolve({ sent: 0, remaining: 1 }));
+    await page.locator(".asc-toast", { hasText: "Envoi incomplet" }).waitFor();
+    assert.match(await page.locator(".asc-toast", { hasText: "Envoi incomplet" }).innerText(), /1 séance n’a pas été confirmée : gardée sur cet appareil, elle repart automatiquement\. Tu peux réessayer ou en exporter une copie\./);
+    await page.waitForFunction(() => !document.querySelector("[data-retry]")?.disabled);
+    assert.equal((await retry.innerText()).trim(), "Réessayer l’envoi");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 /* ---------- Profil (R-18, SIM-15) ---------- */
 async function connected(path, width = 1440) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });

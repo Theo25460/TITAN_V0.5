@@ -21,6 +21,10 @@
   /* V1.6.6: the list shows PAGE rows, then « Afficher plus » adds PAGE more; any change of filter starts again from the first page. */
   const PAGE = 100;
   let ui = { q: "", family: "all", period: "all", view: "list", archived: false, month: null, day: null, shown: PAGE };
+  /* B2 SIM-10: a deep link (?session=) that leads nowhere says so in the page, with a way back; null otherwise. */
+  let missing = null;
+  /* B2 SIM-16: one « Réessayer » at a time. The redraws that the queue itself triggers keep the button locked until the send ends. */
+  let retrying = null;
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS) || "null");
     if (saved) ui = { ...ui, family: saved.family || "all", period: saved.period || "all", view: saved.view === "calendar" ? "calendar" : "list" };
@@ -110,6 +114,64 @@
       <p class="asc-row-flex"><strong class="${s.tone === "err" ? "asc-err" : ""}">${esc(s.label)}</strong></p><p class="asc-small">${esc(s.text)}</p>
       ${s.facts.length ? `<dl class="jr-kv">${s.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl>` : ""}
       ${buttons ? `<div class="asc-row-flex">${buttons}</div>` : ""}</section>`;
+  }
+
+  /* ---------- B2 SIM-10: filters in view, the address that keeps them, the place in the list ---------- */
+  const PERIOD_LABEL = Object.fromEntries(PERIODS);
+  const dayLabel = (k) => new Date(k + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  /** Every filter in force, each removable on its own: the same words as the controls that set it. */
+  function activeFilters() {
+    const list = [];
+    if (ui.q.trim()) list.push({ id: "q", label: `Recherche : « ${ui.q.trim()} »` });
+    if (ui.period !== "all") list.push({ id: "period", label: `Période : ${PERIOD_LABEL[ui.period] || ui.period}` });
+    if (ui.family !== "all") list.push({ id: "family", label: `Famille : ${SP().FAMILY_LABEL[ui.family] || ui.family}` });
+    if (ui.view === "calendar" && ui.day) list.push({ id: "day", label: `Jour : ${dayLabel(ui.day)}` });
+    if (ui.archived) list.push({ id: "archived", label: "Archives" });
+    return list;
+  }
+  function activeHtml() {
+    const list = activeFilters();
+    if (!list.length) return "";
+    return `<div class="jr-active" role="group" aria-label="Filtres actifs"><span class="asc-small asc-muted">Filtres actifs</span>
+      ${list.map((f) => `<button type="button" class="asc-chip jr-active-chip" data-clear-filter="${f.id}" aria-label="Retirer le filtre ${esc(f.label)}"><span>${esc(f.label)}</span>${icon("close")}</button>`).join("")}
+      ${list.length > 1 ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-reset>${icon("restore")} Tout effacer</button>` : ""}</div>`;
+  }
+  /** The search and the archives view live in the address, so « Retour » from a page opened here finds the same list. The period,
+      the family and the view are already kept on this device (PREFS). A deep link (?session=, ?log=, ?sport=) is read once. */
+  function syncAddress() {
+    try {
+      const params = new URLSearchParams(location.search);
+      ["session", "log", "sport", "q", "archives"].forEach((k) => params.delete(k));
+      if (ui.q.trim()) params.set("q", ui.q.trim());
+      if (ui.archived) params.set("archives", "1");
+      const search = params.toString();
+      const next = `${location.pathname}${search ? `?${search}` : ""}${location.hash}`;
+      if (next !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, "", next);
+    } catch {}
+  }
+  /* The place in the list is kept in this entry of the browser history (history.state), not in a storage: it belongs to this visit of
+     the journal only, and « Retour » brings it back with the entry. */
+  const VIEW_KEY = "titanJournalView";
+  const remember = () => {
+    try { history.replaceState({ ...(history.state || {}), [VIEW_KEY]: { at: `${location.pathname}${location.search}`, y: Math.round(scrollY), shown: ui.shown, view: ui.view, month: ui.month, day: ui.day } }, ""); } catch {}
+  };
+  /** Back on the journal (« Retour » of the browser): the same page of rows, the same day, the same place in the list. */
+  function recall() {
+    const saved = history.state?.[VIEW_KEY];
+    const nav = performance.getEntriesByType?.("navigation")?.[0];
+    if (!saved || nav?.type !== "back_forward" || saved.at !== `${location.pathname}${location.search}`) return null;
+    ui.shown = Math.max(PAGE, Number(saved.shown) || PAGE);
+    if (saved.view === ui.view) { ui.month = saved.month || null; ui.day = saved.day || null; }
+    return Number(saved.y) || 0;
+  }
+
+  function missingHtml() {
+    if (!missing) return "";
+    const unavailable = missing.kind === "unavailable";
+    return `<section id="jr-missing" class="asc-note warn jr-missing" data-missing="${esc(missing.kind)}" role="alert" tabindex="-1">${icon("alert")}<div class="asc-stack-sm">
+      <p><strong>${unavailable ? "Séance indisponible pour le moment" : "Séance introuvable"}</strong></p>
+      <p class="asc-small">${esc(unavailable ? missing.message : "Le lien mène à une séance qui n’est ni sur cet appareil ni dans ton compte : elle a pu être supprimée, appartenir à un autre compte ou ne pas être encore synchronisée. Tes autres séances ne sont pas touchées ; une séance archivée, elle, s’ouvre et se restaure depuis ce lien.")}</p>
+      <div class="asc-row-flex">${unavailable ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-missing-retry="${esc(missing.id)}">${icon("restore")} Réessayer</button>` : ""}<button type="button" class="asc-btn ${unavailable ? "asc-btn-ghost" : "asc-btn-secondary"} asc-btn-sm" data-missing-close>${icon("journal")} Retour au journal</button>${ui.archived ? "" : `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-missing-archives>${icon("archive")} Voir les archives</button>`}</div></div></section>`;
   }
 
   /* ---------- Rendering ---------- */
@@ -235,8 +297,8 @@
     if (!items.length) return "";
     const errors = items.filter((i) => i.status === "error");
     return `<section id="attente" tabindex="-1" aria-label="Séances en attente d’envoi" class="asc-note ${errors.length ? "err" : ""} jr-pending">${icon(errors.length ? "alert" : "cloudUp")}<div class="asc-stack-sm">
-      <p><strong>${items.length} séance${items.length > 1 ? "s" : ""} sur cet appareil</strong> ${errors.length ? `dont ${errors.length} refusée${errors.length > 1 ? "s" : ""} par le serveur (${esc(errors[0].reason || "données invalides")}).` : navigator.onLine ? "en attente d’envoi." : "en attente du retour du réseau."}</p>
-      <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-retry ${navigator.onLine ? "" : "disabled"}>${icon("cloudUp")} Réessayer</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-pending>${icon("download")} Exporter une copie</button>${errors.some((i) => !i.deferred) ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-discard-refused>${icon("trash")} Retirer les séances refusées</button>` : ""}</div></div></section>`;
+      <p><strong>${items.length} séance${items.length > 1 ? "s" : ""} gardée${items.length > 1 ? "s" : ""} sur cet appareil</strong> ${retrying ? "· envoi en cours." : errors.length ? `dont ${errors.length} refusée${errors.length > 1 ? "s" : ""} par le serveur, à corriger (${esc(errors[0].reason || "données invalides")}).` : navigator.onLine ? "en attente d’envoi." : "en attente du retour du réseau : envoi indisponible hors ligne."}</p>
+      <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-retry ${navigator.onLine && !retrying ? "" : "disabled"}${retrying ? ' aria-busy="true"' : ""}>${icon("cloudUp")} ${retrying ? "Envoi en cours…" : "Réessayer l’envoi"}</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-pending>${icon("download")} Exporter une copie</button>${errors.some((i) => !i.deferred) ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-discard-refused>${icon("trash")} Retirer les séances refusées</button>` : ""}</div></div></section>`;
   }
 
   /* V1.6.6: what this device holds, when it is offline or while the history is still arriving (js/core/history-window.js). */
@@ -271,8 +333,20 @@
   const resultsHtml = (list) => (ui.view === "list" ? summaryHtml(list) + listHtml(list) : calendarHtml(list));
   function renderResults() {
     const box = document.getElementById("jr-results");
-    if (box) box.innerHTML = resultsHtml(filtered());
-    else render();
+    if (!box) return render();
+    box.innerHTML = resultsHtml(filtered());
+    const active = document.getElementById("jr-active");
+    if (active) active.innerHTML = activeHtml();
+    exportLabels();
+    syncAddress();
+  }
+  /** The export says what it takes: the selection on screen (with its count), or the whole journal. */
+  function exportLabels() {
+    const n = filtered().length, all = (window.state?.history || []).length + (window.state?.archivedHistory || []).length;
+    const selection = root?.querySelector("[data-export] span");
+    if (selection) selection.textContent = ui.archived ? `Exporter les ${F().number(n)} séances archivées affichées (CSV)` : activeFilters().length ? `Exporter la sélection · ${F().number(n)} séance${n > 1 ? "s" : ""} (CSV)` : `Exporter les ${F().number(n)} séances du journal (CSV)`;
+    const whole = root?.querySelector("[data-export-all] span");
+    if (whole) whole.textContent = `Exporter tout le journal et ses archives · ${F().number(all)} séance${all > 1 ? "s" : ""} (CSV)`;
   }
 
   let pendingFragmentFocused = false;
@@ -306,6 +380,7 @@
         if (!hub && !routes) return "";
         return `<div class="jr-add">${hub ? `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/training?mode=manual" data-journal-manual>${icon("plus")} Ajouter</a><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/training?mode=import" data-journal-import>${icon("upload")} Importer</a>` : ""}${routes ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-routes-open aria-label="Mes parcours">${icon("route")} Parcours</button>` : ""}</div>`;
       })()}
+      ${missingHtml()}
       ${pendingHtml()}
       ${coverageHtml()}
       <div class="jr-tools">
@@ -323,12 +398,17 @@
         </div>
       </div>
       ${ui.archived ? `<p class="asc-note">${icon("archive")}<span>Archives : ces séances sont hors statistiques. Ouvre une séance pour la restaurer.</span></p>` : ""}
+      <div id="jr-active">${activeHtml()}</div>
       <div id="jr-results" aria-live="polite">${resultsHtml(list)}</div>
       <footer class="jr-foot">
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-archived>${icon(ui.archived ? "journal" : "archive")} ${ui.archived ? "Retour au journal" : `Archives${archivedCount ? ` (${archivedCount})` : ""}`}</button>
-        <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export>${icon("download")} Exporter (CSV)</button>
+        <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export>${icon("download")} <span>Exporter (CSV)</span></button>
+        <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-all>${icon("download")} <span>Exporter tout le journal (CSV)</span></button>
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-history-import>${icon("upload")} Importer un historique</button>
+        <a class="asc-btn asc-btn-ghost asc-btn-sm" href="/profile#compte" data-export-everything>${icon("download")} Toutes mes données (profil, objectifs…)</a>
       </footer>`;
+    exportLabels();
+    syncAddress();
     if (focus) {
       const el = document.getElementById(focus);
       if (el) {
@@ -543,11 +623,13 @@
       ${gpsBilanHtml(l)}
       <div data-route-slot></div>
       ${l.archived_at ? "" : compareHtml(l)}
+      ${l.archived_at ? `<p class="asc-note jr-archived-note" data-archived-note>${icon("archive")}<span>Séance archivée : elle est hors de tes statistiques, records et objectifs. « Restaurer » la remet dans ton journal ; ses récompenses ne changent pas.</span></p>` : ""}
       <div class="jr-actions">
         ${l.archived_at || l.syncStatus === "error" || !window.TitanStory ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-story>${icon("share")} Partager</button>`}
         ${l.archived_at || unsent(l) ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-edit>${icon("edit")} Corriger</button>`}
         ${l.archived_at ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-duplicate>${icon("copy")} Refaire</button>`}
-        ${unsent(l) ? "" : `<button type="button" class="asc-btn asc-btn-ghost" data-toggle-archive>${icon(l.archived_at ? "restore" : "archive")} ${l.archived_at ? "Restaurer" : "Archiver"}</button>`}
+        ${l.syncStatus === "error" ? "" : `<button type="button" class="asc-btn asc-btn-ghost" data-export-session>${icon("download")} Exporter cette séance (CSV)</button>`}
+        ${unsent(l) ? "" : `<button type="button" class="asc-btn asc-btn-ghost" data-toggle-archive>${icon(l.archived_at ? "restore" : "archive")} ${l.archived_at ? "Restaurer dans le journal" : "Archiver"}</button>`}
       </div>
     </div>`;
   }
@@ -578,7 +660,13 @@
       <ul class="asc-small jr-changes">${data.map((e) => `<li><span class="asc-faint">${esc(when(e.at))}</span> · ${esc((e.changes || []).map(L.changeText).join(" · "))}</li>`).join("")}</ul>
       <p class="asc-small asc-faint">Référence ${esc(L.reference(l))}, la même sur tes autres appareils. Les récompenses restent celles de la séance initiale.</p></section>`;
   }
-  async function openDetail(id) {
+  /** B2 SIM-10: the page says what the link could not open, and how to go on; the focus goes to that message. */
+  function showMissing(m) {
+    missing = m;
+    render();
+    root?.querySelector(".jr-missing")?.focus({ preventScroll: true });
+  }
+  async function openDetail(id, { fromLink = false } = {}) {
     const request = ++detailRequest;
     const context = accountContext();
     if (!currentAccount(context)) return;
@@ -586,21 +674,32 @@
     try { l = await X().resolve(id); }
     catch (e) {
       if (request !== detailRequest || !currentAccount(context)) return;
+      if (fromLink) return showMissing({ id, kind: "unavailable", message: `${e.message} Rien n’est perdu : la séance reste dans ton compte.` });
       return window.titanShell.toast({ type: "warn", title: "Séance indisponible", message: e.message });
     }
     if (request !== detailRequest || !currentAccount(context)) return;
-    if (!l) return window.titanShell.toast({ type: "warn", title: "Séance introuvable", message: "Elle a peut-être été archivée ou n’est pas encore synchronisée sur cet appareil." });
+    if (!l) {
+      if (fromLink) return showMissing({ id, kind: "missing" });
+      return window.titanShell.toast({ type: "warn", title: "Séance introuvable", message: "Elle a peut-être été archivée ou n’est pas encore synchronisée sur cet appareil." });
+    }
+    if (missing) { missing = null; render(); }
     const body = document.createElement("div");
     body.innerHTML = detailHtml(l);
     const d = window.titanShell.sheet({ title: SP().label(l.sport), eyebrow: `${new Date(l.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${F().time(l.date)}`, body });
     guardDialog(d, context);
+    // B2 SIM-10: back on the list where it was left. If the row was redrawn while the sheet was open, the focus returns to the same row.
+    d.addEventListener("close", () => setTimeout(() => {
+      if (document.querySelector("dialog[open]") || (document.activeElement && document.activeElement !== document.body)) return;
+      [...(root?.querySelectorAll("[data-open]") || [])].find((row) => row.dataset.open === X().idOf(l))?.focus({ preventScroll: true });
+    }, 0), { once: true });
     const linkedRoute = window.TitanRoutes?.mountForSession?.(body.querySelector("[data-route-slot]"), l);
     if (l.details?.gps) Promise.resolve(linkedRoute).then((linked) => { if (request === detailRequest && currentAccount(context) && d.open) mountGpsDetail(body.querySelector("[data-gps-detail-slot]"), l, linked); }).catch(() => {});
     window.TitanMatches?.mount(body.querySelector("[data-match-slot]"), l, () => request === detailRequest && currentAccount(context) && d.open);
     mountChanges(body.querySelector("[data-changes-slot]"), l, () => request === detailRequest && currentAccount(context) && d.open);
     body.addEventListener("click", async (e) => {
       if (!currentAccount(context)) return d.close();
-      if (e.target.closest("[data-duplicate]")) return X().duplicate(l);
+      if (e.target.closest("[data-duplicate]")) { remember(); return X().duplicate(l); }
+      if (e.target.closest("[data-export-session]")) return window.titanExportSessionsCSV?.([l]);
       // V1.7.1: a source of the comparison opens its own sheet (the same journal entry, never a copy).
       const source = e.target.closest("[data-open-source]");
       if (source) {
@@ -625,7 +724,7 @@
         const archive = !l.archived_at;
         const confirmation = window.titanShell.confirm({
           title: archive ? "Archiver cette séance ?" : "Restaurer cette séance ?",
-          message: archive ? "Elle sort de tes statistiques, records et objectifs, et reste dans les archives." : "Elle revient dans ton journal, tes statistiques et tes records.",
+          message: archive ? "Elle sort de tes statistiques, records et objectifs, et reste dans les archives, restaurable à tout moment." : "Elle revient dans ton journal, tes statistiques et tes records.",
           detail: "Les récompenses déjà obtenues restent inchangées ; aucune nouvelle récompense n’est attribuée.",
           confirmLabel: archive ? "Archiver" : "Restaurer",
           action: () => {
@@ -930,10 +1029,33 @@
       return render();
     }
     if (t.hasAttribute("data-reset")) {
-      ui = { ...ui, q: "", family: "all", period: "all", day: null, shown: PAGE };
+      ui = { ...ui, q: "", family: "all", period: "all", day: null, shown: PAGE, archived: false };
       savePrefs();
-      return render();
+      render();
+      return root.querySelector("#jr-q")?.focus({ preventScroll: true });
     }
+    // B2 SIM-10: one filter removed, the others kept; the focus stays in the bar (next chip, else the search field).
+    if (t.dataset.clearFilter) {
+      const id = t.dataset.clearFilter;
+      const index = activeFilters().findIndex((f) => f.id === id);
+      if (id === "q") ui.q = "";
+      if (id === "period") ui.period = "all";
+      if (id === "family") ui.family = "all";
+      if (id === "day") ui.day = null;
+      if (id === "archived") ui.archived = false;
+      ui.shown = PAGE;
+      savePrefs();
+      render();
+      const chips = root.querySelectorAll("[data-clear-filter]");
+      return (chips[Math.min(index, chips.length - 1)] || root.querySelector("#jr-q"))?.focus({ preventScroll: true });
+    }
+    if (t.hasAttribute("data-missing-close") || t.hasAttribute("data-missing-archives")) {
+      missing = null;
+      if (t.hasAttribute("data-missing-archives")) { ui.archived = true; ui.shown = PAGE; ui.day = null; }
+      render();
+      return root.querySelector("#jr-q")?.focus({ preventScroll: true });
+    }
+    if (t.dataset.missingRetry) return openDetail(t.dataset.missingRetry, { fromLink: true });
     if (t.hasAttribute("data-archived")) {
       ui.archived = !ui.archived;
       ui.shown = PAGE;
@@ -941,6 +1063,7 @@
       return render();
     }
     if (t.hasAttribute("data-export")) return window.titanExportSessionsCSV?.(filtered());
+    if (t.hasAttribute("data-export-all")) return window.titanExportSessionsCSV?.([...(window.state?.history || []), ...(window.state?.archivedHistory || [])]);
     // V1.6.4: a whole history file (TITAN export, CSV profile, Strava), previewed, resumable and withdrawable (js/app/migration.js).
     if (t.hasAttribute("data-history-import")) return window.titanHistoryMigration?.open();
     if (t.hasAttribute("data-export-pending")) return window.titanExportPending?.();
@@ -961,16 +1084,24 @@
     }
     if (t.hasAttribute("data-retry")) {
       const context = accountContext();
-      if (!currentAccount(context)) return;
+      if (!currentAccount(context) || retrying || !window.flushPendingTrainingLogs) return;
       t.disabled = true;
-      window.flushPendingTrainingLogs?.({ retry: true })
+      const job = (retrying = Promise.resolve().then(() => window.flushPendingTrainingLogs({ retry: true })));
+      render();
+      // What did not go through, what is kept, what can be done: the three parts of every message of this queue.
+      job
         .then((r) => {
-          if (currentAccount(context)) window.titanShell.toast({ type: r?.remaining ? "warn" : "ok", title: r?.remaining ? "Envoi incomplet" : "Séances envoyées", message: r?.remaining ? `${r.remaining} séance(s) restent sur cet appareil.` : "Tout est synchronisé." });
+          if (currentAccount(context)) window.titanShell.toast(r?.remaining
+            ? { type: "warn", title: "Envoi incomplet", message: `${r.remaining} séance${r.remaining > 1 ? "s n’ont" : " n’a"} pas été confirmée${r.remaining > 1 ? "s" : ""} : gardée${r.remaining > 1 ? "s" : ""} sur cet appareil, ${r.remaining > 1 ? "elles repartent" : "elle repart"} automatiquement. Tu peux réessayer ou en exporter une copie.` }
+            : { type: "ok", title: "Séances confirmées dans ton compte", message: "Tout est synchronisé." });
         })
         .catch(() => {
-          if (currentAccount(context)) window.titanShell.toast({ type: "warn", title: "Envoi impossible", message: "Tes séances restent conservées sur cet appareil." });
+          if (currentAccount(context)) window.titanShell.toast({ type: "warn", title: "Envoi impossible", message: "Aucune séance n’a été envoyée. Elles restent gardées sur cet appareil : réessaie quand la connexion revient, ou exporte une copie." });
         })
-        .finally(() => { if (currentAccount(context)) render(); });
+        .finally(() => {
+          if (retrying === job) retrying = null;
+          if (currentAccount(context)) render();
+        });
     }
   }
 
@@ -1007,11 +1138,14 @@
       // B2 FF-10: « ?sport= » (QG insights) filters on that sport by its name, the way the search field does.
       else if (params.get("sport") && window.TitanSports?.label) ui.q = window.TitanSports.label(params.get("sport"));
       if (params.get("archives") === "1") ui.archived = true;
+      const y = recall();
       render();
       root.setAttribute("aria-busy", "false");
+      if (y) requestAnimationFrame(() => scrollTo(0, y));
+      window.addEventListener("pagehide", remember);
       // B2 FF-03: « ?log= » (the QG's last session) opens the same detail as « ?session= ».
       const session = params.get("session") || params.get("log");
-      if (session) setTimeout(() => openDetail(session), 50);
+      if (session) setTimeout(() => openDetail(session, { fromLink: true }), 50);
       return;
     }
     render();
