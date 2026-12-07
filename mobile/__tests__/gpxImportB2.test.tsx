@@ -145,7 +145,7 @@ test("C2-10: a draft kept from before (no distance read) says « Distance saisie
   expect(gpxKindLabel({ kind: "incomplete" })).toBe("Trace à l’horodatage incomplet");
 });
 
-test.each(["sortie.fit", "activity.tcx", "trace.kml"])("a file of another format (%s) says which format TITAN reads, and is not read", async (name) => {
+test.each(["sortie.fit", "activity.tcx", "trace.kml", "export.xml"])("a file of another format (%s) says which format TITAN reads, and is not read", async (name) => {
   const read = pickFile(name, "binary");
   show({ sport: "running", importGpx: true });
   expect(await screen.findByText(GPX_FORMAT)).toBeTruthy();
@@ -154,9 +154,9 @@ test.each(["sortie.fit", "activity.tcx", "trace.kml"])("a file of another format
   expect(screen.queryByTestId("gpx-preview")).toBeNull();
 });
 
-test("refusedFormat: only a name with another extension is refused before reading", () => {
-  for (const name of ["a.gpx", "A.GPX", "export.xml", "Morning run", "", null, undefined]) expect(refusedFormat(name)).toBe(false);
-  for (const name of ["a.fit", "a.tcx", "a.kml", "a.csv", "a.gpx.zip"]) expect(refusedFormat(name)).toBe(true);
+test("refusedFormat: only a name with another extension is refused before reading (C2-15: .xml too, as on the website)", () => {
+  for (const name of ["a.gpx", "A.GPX", "Morning run", "", null, undefined]) expect(refusedFormat(name)).toBe(false);
+  for (const name of ["a.fit", "a.tcx", "a.kml", "a.csv", "a.gpx.zip", "export.xml", "EXPORT.XML"]) expect(refusedFormat(name)).toBe(true);
 });
 
 test("« chrono » starts an idle stopwatch once the stored one is read", async () => {

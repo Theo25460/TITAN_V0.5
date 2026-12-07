@@ -37,10 +37,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** SIM-09: the website's words for a file TITAN does not read (js/app/seance.js, onGpx). */
 export const GPX_FORMAT = "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.";
-/** A name that ends with another extension (.fit, .tcx, .kml…). A name without extension, .gpx or .xml is read and judged on its content. */
+/** A name that ends with another extension (.fit, .tcx, .kml, and .xml as on the website, B2 C2-15: only .gpx is accepted).
+    A name without extension (some Android document providers give the display name only) is read and judged on its content. */
 export const refusedFormat = (name: string | null | undefined) => {
   const ext = /\.([a-z0-9]{1,6})$/i.exec(String(name ?? "").trim())?.[1]?.toLowerCase();
-  return !!ext && ext !== "gpx" && ext !== "xml";
+  return !!ext && ext !== "gpx";
 };
 
 /** SIM-09: what was read in the file, before the session is saved: the sport it fills, the date, the duration and the distance.
