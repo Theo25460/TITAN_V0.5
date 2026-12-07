@@ -70,10 +70,15 @@
 }
 .qg-world-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* The greeting sits on the painting: a little more of the world, and the title large. */
+/* The greeting sits on the painting, the title large. B2 (R-13, B1 6.1 « peinture courte » and 10.1): the painting gives up height
+   so that the first view holds the rank, the steps of the day and the whole action of the day, phone and desktop alike. */
 @media (max-width: 959px) {
-  .qg-head.asc-art-head { min-height: 232px; }
+  .qg-head.asc-art-head { min-height: 156px; padding-top: calc(var(--topbar) + var(--safe-t) + var(--s5)); }
 }
+@media (min-width: 960px) {
+  .qg-head.asc-art-head { min-height: 320px; }
+}
+.qg-col-main > .qg-ascent-foot { margin-top: var(--s3); }
 
 /* ---------- Onboarding : the first screen opens on the valley ---------- */
 .ob-page { background: var(--bg); }

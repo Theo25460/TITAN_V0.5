@@ -160,7 +160,6 @@
   function ascentHtml(p) {
     const f = F();
     const pct = Math.max(0, Math.min(100, Math.round((p.xp / Math.max(1, p.next)) * 100)));
-    const nextRank = p.nextRank ? `Prochain rang : <strong>${esc(p.nextRank.name)}</strong> au niveau ${p.nextRank.level}.` : "Tu as atteint le dernier rang. La progression continue.";
     const u = window.titanShell?.user?.();
     const known = p.guest || p.confirmed;
     const portrait = u ? `<span class="qg-portrait" style="--p:${known ? pct : 0}%" aria-hidden="true"><img src="/assets/renaissance/${esc(u.avatar)}-s.webp" alt="" width="64" height="64" decoding="async"></span>` : "";
@@ -175,11 +174,17 @@
         </div>
         ${window.TitanCrest ? `<div class="qg-rank-reward"><span class="qg-crest">${window.TitanCrest.svg(window.TitanCrest.rankIdOf(p.level), 64)}</span></div>` : ""}
       </div>
-      <div class="qg-ascent-foot">
+    </section>`;
+  }
+
+  /* B2 (R-13): « Pourquoi mon niveau monte ? » and the Profil link follow the action of the day, so the rank strip above it stays
+     one compact row and the first view holds rank, steps and the action (B1 6.1 and 10.1). Nothing is removed. */
+  function ascentFootHtml(p) {
+    const nextRank = p.nextRank ? `Prochain rang : <strong>${esc(p.nextRank.name)}</strong> au niveau ${p.nextRank.level}.` : "Tu as atteint le dernier rang. La progression continue.";
+    return `<div class="qg-ascent-foot asc-appear">
         <details class="qg-why"><summary>Pourquoi mon niveau monte ?</summary><p>${nextRank} Ton niveau monte avec l’effort réel (durée × ressenti), pas avec le nombre de séances. ${D().rulesV300() ? "1 minute d’effort modéré ≈ 10 XP, quel que soit ton sport." : "L’XP est calculée par le serveur à chaque séance."} Les mêmes plafonds par jour et par semaine s’appliquent à tout le monde, et un jour de repos ne te retire rien.${p.guest ? " En mode découverte, le calcul est fait sur cet appareil et reste indicatif." : ""}</p></details>
         <a class="asc-link asc-small" href="/profile">Profil ${icon("chevron")}</a>
-      </div>
-    </section>`;
+      </div>`;
   }
 
   /* What a session brought, said only as far as it is known: official XP once the server confirmed, an estimate in discovery mode,
@@ -486,6 +491,7 @@
       <div class="qg-cols">
         <div class="qg-col qg-col-main">
           ${heroHtml(action)}
+          ${ascentFootHtml(D().progression())}
           ${!online ? `<div class="asc-note qg-offline">${icon("offline")}<span><strong>Hors ligne.</strong> Tes séances saisies ici restent sur cet appareil.</span></div>` : ""}
           ${guest ? guestHtml() : ""}
           ${!D().isGuest() && guestToImport ? `<div class="asc-note qg-guest">${icon("upload")}<div><strong>${guestToImport} séance${guestToImport > 1 ? "s" : ""} de découverte</strong> sur cet appareil. <button type="button" class="asc-link" data-action="import-guest" ${importJob ? 'disabled aria-busy="true"' : ''} style="background:none;border:0;padding:0">${importJob ? "Import en cours…" : "Les ajouter à mon compte"}</button>${D().rulesV300() ? `<p class="asc-small asc-faint">Celles de plus de 30 jours entrent dans ton historique, sans XP.</p>` : ""}</div></div>` : ""}
