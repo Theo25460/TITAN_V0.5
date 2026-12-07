@@ -549,6 +549,43 @@ test("Toutes les fonctions (R-16 c): a pin button keeps one name, its state is a
   } finally { await context.close(); }
 });
 
+test("Toutes les fonctions (C2-12 Web): a pin whose flag is closed for now is kept, not erased by the next change, and comes back with the flag", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  const page = await context.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  try {
+    await page.goto(BASE + "/fonctions");
+    await page.waitForFunction(() => window.TitanPins && window.TitanData?.owner?.());
+    const key = await page.evaluate(() => "titan_pins_v1:" + window.TitanData.owner());
+    // « LIVE » pinned while its flag was open, then the flag closed (network cut: every flag closed); another account's pins beside.
+    await page.evaluate((key) => {
+      localStorage.setItem(key, JSON.stringify(["live", "records", "atelier"]));
+      localStorage.setItem("titan_pins_v1:someone-else", JSON.stringify(["journal"]));
+    }, key);
+    await page.reload();
+    await page.waitForFunction(() => window.TitanPins);
+    assert.deepEqual(await page.evaluate(() => window.TitanPins.list()), ["records", "atelier"], "only the listed functions are shown");
+    // Two pins shown: a third one is allowed (the limit counts what is shown), and the hidden pin survives every change.
+    await page.click('.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="pas"]');
+    assert.deepEqual(JSON.parse(await page.evaluate((key) => localStorage.getItem(key), key)), ["live", "records", "atelier", "pas"]);
+    assert.deepEqual(await page.evaluate(() => window.TitanPins.list()), ["records", "atelier", "pas"]);
+    assert.equal(await page.locator('.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="journal"]').getAttribute("aria-disabled"), "true", "three shown: full");
+    await page.click('.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="records"]');
+    assert.deepEqual(JSON.parse(await page.evaluate((key) => localStorage.getItem(key), key)), ["live", "atelier", "pas"]);
+    // The flag opens again: the pin is back, first, three at most shown.
+    await page.evaluate((owner) => {
+      for (const id of [owner, "anon"]) localStorage.setItem(`titan_flags_v1:${id}`, JSON.stringify({ at: Date.now(), flags: { "screens.live": true } }));
+    }, await page.evaluate(() => window.state?.user?.id || "anon"));
+    await page.reload();
+    await page.waitForFunction(() => window.TitanPins?.list().includes("live"));
+    assert.deepEqual(await page.evaluate(() => window.TitanPins.list()), ["live", "atelier", "pas"]);
+    assert.equal(await page.locator('[aria-labelledby="fn-pins"] [data-pin]').count(), 3);
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_pins_v1:someone-else"))), ["journal"], "each account keeps its own pins");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 /* ---------- SIM-11, Progrès ---------- */
 test("journal (SIM-11): « ?du=&au= » opens the sessions behind a figure, as a filter one can remove", async () => {
   const { page, context, errors } = await guestPage("/journal?du=2026-10-15&au=2026-10-16");

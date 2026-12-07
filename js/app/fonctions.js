@@ -11,18 +11,29 @@
   const owner = () => window.TitanData?.owner?.() || window.state?.user?.id || "anon";
   const pinsKey = () => "titan_pins_v1:" + owner();
 
-  /** The pinned function ids of this account on this device, in the order they were pinned (at most three, all still listed). */
-  function pins() {
+  /* B2 C2-12 (Web): what is stored is every pin of this account on this device, including those of a function whose flag is closed
+     for now; what is shown is filtered at display time (at most three, all still listed). A pin hidden by a closed flag is never
+     erased by the next change: it comes back when the flag opens again. Only ids the directory does not know at all are dropped. */
+  function stored() {
     try {
       const raw = JSON.parse(localStorage.getItem(pinsKey()) || "[]");
+      const exists = new Set(DIR().list("web", () => true).map((e) => e.id));
+      return Array.isArray(raw) ? [...new Set(raw.filter((id) => typeof id === "string" && exists.has(id)))] : [];
+    } catch {
+      return [];
+    }
+  }
+  /** The pinned function ids shown for this account on this device, in the order they were pinned (at most three, all still listed). */
+  function pins() {
+    try {
       const known = new Set(DIR().list("web", enabled).map((e) => e.id));
-      return Array.isArray(raw) ? raw.filter((id) => typeof id === "string" && known.has(id)).slice(0, MAX_PINS) : [];
+      return stored().filter((id) => known.has(id)).slice(0, MAX_PINS);
     } catch {
       return [];
     }
   }
   function setPins(list) {
-    try { localStorage.setItem(pinsKey(), JSON.stringify(list.slice(0, MAX_PINS))); } catch {}
+    try { localStorage.setItem(pinsKey(), JSON.stringify(list)); } catch {}
     window.dispatchEvent(new CustomEvent("titan:pins-updated"));
   }
 
@@ -86,10 +97,11 @@
     const id = btn.dataset.pin;
     // Critique C-05: the focus stays on the copy that was pressed (its group), not on the one the « Mes raccourcis » block gains.
     const section = btn.closest(".fn-group")?.getAttribute("aria-labelledby");
-    const mine = pins();
-    if (mine.includes(id)) setPins(mine.filter((x) => x !== id));
+    // The limit counts the pins shown; the change is written on the whole stored list, hidden pins included (C2-12).
+    const mine = pins(), all = stored();
+    if (mine.includes(id)) setPins(all.filter((x) => x !== id));
     else if (mine.length >= MAX_PINS) { notice = "Trois raccourcis au plus : retire-en un pour en épingler un autre."; return render(); }
-    else setPins([...mine, id]);
+    else setPins([...all.filter((x) => x !== id), id]);
     notice = "";
     render();
     const scope = (section && document.querySelector(`.fn-group[aria-labelledby="${CSS.escape(section)}"]`)) || document;
