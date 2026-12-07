@@ -28,12 +28,37 @@
   }
 
   const sessionDraftKey = (id = owner()) => `titan_seance_draft_v3:${id}`;
+  const sessionTimerKey = (id = owner()) => `titan_seance_timer_v3:${id}`;
+  /** The stored form of this account, only when something was really entered (B2, REC-03): a sport opened and left is not a draft. */
   function sessionDraft() {
     const id = owner();
     if (!id || window.titanAccountTransition?.active) return null;
     try {
       const draft = JSON.parse(localStorage.getItem(sessionDraftKey(id)) || "null");
-      return draft?.sport && window.TitanSports?.conf(draft.sport) && Date.now() - draft.updatedAt < 2 * 86400000 ? draft : null;
+      if (!(draft?.sport && window.TitanSports?.conf(draft.sport) && Date.now() - draft.updatedAt < 2 * 86400000)) return null;
+      const timer = JSON.parse(localStorage.getItem(sessionTimerKey(id)) || "null");
+      const has = window.TitanProgress?.draftHasContent;
+      return !has || has(draft, timer) ? draft : null;
+    } catch {
+      return null;
+    }
+  }
+  /** « Écarter ce brouillon » from the QG: the form and its stopwatch of this account only; a GPS outing is never touched here. */
+  function discardSessionDraft() {
+    const id = owner();
+    if (!id) return;
+    try { localStorage.removeItem(sessionDraftKey(id)); localStorage.removeItem(sessionTimerKey(id)); } catch {}
+  }
+  /** B2 (SIM-04): the GPS outing of this account kept on this device by /sortie — a small marker written beside the recording
+      (the recording itself lives in IndexedDB). Read strictly: a damaged marker is no outing. */
+  const outingKey = (id = owner()) => `titan.gps.marker.v1:${id}`;
+  function outing() {
+    const id = owner();
+    if (!id || window.titanAccountTransition?.active) return null;
+    try {
+      const m = JSON.parse(localStorage.getItem(outingKey(id)) || "null");
+      if (!m || m.owner !== id || !["recording", "paused", "ended"].includes(m.status) || !window.TitanSports?.conf(m.sport)) return null;
+      return { sport: m.sport, status: m.status, startedAt: Number(m.startedAt) || null };
     } catch {
       return null;
     }
@@ -363,5 +388,5 @@
     return list.length;
   }
 
-  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, goals, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
+  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
 })();

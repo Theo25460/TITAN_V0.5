@@ -630,18 +630,50 @@
     return out.sort((a, b) => b.priority - a.priority);
   }
 
-  /** The one thing that deserves attention now (QG hero). */
+  /** B2 (SIM-04, REC-03): a draft is a draft once something was really entered — a measure, a note, a felt effort, an exercise or
+      a set, a climbing count, an imported trace, a GPS or LIVE measure, or a started stopwatch. Opening a sport, the date and the
+      defaults of the form (pool length, climbing system, an empty exercise row) are not a draft and never promise saved measures. */
+  function draftHasContent(d, timer) {
+    if (timer && (Number(timer.elapsed) > 0 || timer.started)) return true;
+    if (!d || typeof d !== "object") return false;
+    const filled = (v) => v !== null && v !== undefined && String(v).trim() !== "";
+    if (["distance", "meters", "value", "durH", "durM", "durS", "elevation", "note"].some((k) => filled(d[k]))) return true;
+    if (d.rpe !== null && d.rpe !== undefined && d.rpe !== "") return true;
+    if (d.gpx || d.gpsRouteId || d.gps || d.live) return true;
+    if (Array.isArray(d.exercises) && d.exercises.some((e) => e && (filled(e.name) || filled(e.variant) || (Array.isArray(e.sets) && e.sets.some((x) => x && ["weight", "reps", "rir", "seconds"].some((k) => filled(x[k]))))))) return true;
+    const c = d.climbing;
+    if (c && ["attempts", "successes", "best"].some((k) => filled(c[k]))) return true;
+    if (d.extras && typeof d.extras === "object" && Object.values(d.extras).some((v) => (Array.isArray(v) ? v.length > 0 : filled(v) && v !== false))) return true;
+    return false;
+  }
+
+  /** The one thing that deserves attention now (QG hero). Priority (B2, SIM-04): a GPS outing still running or paused, an outing
+      stopped but not yet saved, a real draft, then the sync, the plan and the rest. */
   function nextAction(ctx = {}) {
     const { draftSport, online = true, guest = false, historyAvailable = true } = ctx;
-    if (draftSport)
+    const outing = ctx.outing && typeof ctx.outing === "object" && ctx.outing.sport ? ctx.outing : null;
+    if (outing && (outing.status === "recording" || outing.status === "paused" || outing.status === "ended")) {
+      const label = sportMeta(outing.sport).label.toLowerCase();
+      const since = Number.isFinite(Number(outing.startedAt)) ? ` Commencée à ${F().time ? F().time(new Date(Number(outing.startedAt))) : ""}.` : "";
+      if (outing.status === "ended")
+        return { id: "outing-unsaved", tone: "cy", eyebrow: "À enregistrer", title: `Ta sortie de ${label} attend d’être enregistrée`, text: `Elle est arrêtée et gardée sur cet appareil, pas encore dans ton journal.${since}`, cta: { label: "Vérifier et enregistrer", href: "/sortie" } };
+      return { id: "outing-active", tone: "cy", eyebrow: outing.status === "paused" ? "En pause" : "En cours", title: `Ta sortie de ${label} est ${outing.status === "paused" ? "en pause" : "en cours"}`, text: `L’enregistrement GPS continue sur cet appareil tant que la page reste ouverte.${since}`, cta: { label: outing.status === "paused" ? "Reprendre la sortie" : "Revenir à la sortie", href: "/sortie" } };
+    }
+    const draft = ctx.draft && typeof ctx.draft === "object" && ctx.draft.sport ? ctx.draft : draftSport ? { sport: draftSport } : null;
+    if (draft) {
+      const f = F();
+      const day = draft.date && f.longDate ? f.longDate(new Date(`${draft.date}T12:00:00`)) : "";
+      const edited = Number(draft.updatedAt) > 0 && f.time ? f.time(new Date(Number(draft.updatedAt))) : "";
       return {
         id: "session-draft",
         tone: "cy",
         eyebrow: "À reprendre",
-        title: `Ton brouillon de ${sportMeta(draftSport).label.toLowerCase()}`,
-        text: "Retrouve les mesures déjà saisies sur cet appareil.",
-        cta: { label: "Reprendre le brouillon", href: `/training?sport=${encodeURIComponent(draftSport)}` },
+        title: `Ta séance de ${sportMeta(draft.sport).label.toLowerCase()} à terminer`,
+        text: day || edited ? `Séance du ${day || "jour"}${edited ? `, modifiée à ${edited}` : ""}. Les mesures saisies sont gardées sur cet appareil, pas encore dans ton journal.` : "Retrouve les mesures déjà saisies sur cet appareil.",
+        cta: { label: "Reprendre le brouillon", href: `/training?sport=${encodeURIComponent(draft.sport)}` },
+        secondary: { label: "Écarter ce brouillon", action: "discard-draft" },
       };
+    }
     const pending = guest ? [] : (ctx.pending || []);
     const top = insights({ ...ctx, pending }).find(({ id }) => id === "sync-error"
       || ((online || guest) && id.startsWith("chapter-"))
@@ -726,6 +758,7 @@
     weekChapter,
     dna,
     insights,
+    draftHasContent,
     nextAction,
   };
   root.TitanProgress = api;

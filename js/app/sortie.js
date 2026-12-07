@@ -61,19 +61,27 @@
       });
     };
     const local = (id) => R().recKey(id);
+    /* B2 (SIM-04): a small marker beside the recording tells the QG, without opening IndexedDB, that an outing is running, paused or
+       stopped and not yet saved (js/app/data.js `outing`). It follows every write and goes with the recording. */
+    const marker = (id) => `titan.gps.marker.v1:${id}`;
+    const mark = (id, value) => { try { localStorage.setItem(marker(id), JSON.stringify({ owner: id, sport: value.sport, status: value.saved ? "saved" : value.status, startedAt: value.startedAt, at: Date.now() })); } catch { /* the QG simply does not mention it */ } };
+    const unmark = (id) => { try { localStorage.removeItem(marker(id)); } catch {} };
     return {
+      unmark,
       async read(id) {
         try { const row = await run("readonly", (s) => s.get(id)); if (row?.rec) return row.rec; } catch { /* private mode or blocked storage: the small store below */ }
         try { return JSON.parse(localStorage.getItem(local(id)) || "null"); } catch { return null; }
       },
       /** IndexedDB first; when it is unavailable the recording goes to localStorage, which throws when it is full — the caller says so. */
       async write(id, value) {
-        try { await run("readwrite", (s) => s.put({ owner: id, rec: value })); try { localStorage.removeItem(local(id)); } catch {} return; } catch { /* fall through */ }
+        try { await run("readwrite", (s) => s.put({ owner: id, rec: value })); try { localStorage.removeItem(local(id)); } catch {} mark(id, value); return; } catch { /* fall through */ }
         localStorage.setItem(local(id), JSON.stringify(value));
+        mark(id, value);
       },
       async remove(id) {
         try { await run("readwrite", (s) => s.delete(id)); } catch {}
         try { localStorage.removeItem(local(id)); } catch {}
+        unmark(id);
       },
     };
   })();
@@ -1131,6 +1139,7 @@
       return;
     }
     rec = null;
+    store.unmark(id); // no usable recording on this device: the QG must not announce one
     screen = flagOn() ? "prepare" : "gate";
     render();
   }
