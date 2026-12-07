@@ -118,6 +118,47 @@ test("a pinned function whose flag closed is neither shown nor counted", async (
   expect(screen.queryByTestId("raccourci-camp")).toBeNull();
 });
 
+test("C2-12: the rules of the stored list — hidden pins kept, the three shown decided on what is shown", () => {
+  const { storedPins, togglePinStored } = require("../src/data/pins"); // eslint-disable-line @typescript-eslint/no-require-imports
+  // Strings, no repeat, in the order pinned; an id the app's directory does not hold at all is dropped; one behind a closed flag is kept.
+  expect(storedPins(["camp", 3, "records", "camp", "nimporte-quoi", "atelier"])).toEqual(["camp", "records", "atelier"]);
+  expect(storedPins("camp")).toEqual([]);
+  const known = new Set(["records", "atelier", "objectifs", "carriere"]); // « camp » hidden (screens.live closed)
+  expect(togglePinStored(["camp", "records"], known, "atelier")).toEqual({ pins: ["camp", "records", "atelier"], result: "added" });
+  expect(togglePinStored(["camp", "records", "atelier"], known, "records")).toEqual({ pins: ["camp", "atelier"], result: "removed" });
+  // Three shown is the limit; the hidden one does not count, and a refused press changes nothing.
+  expect(togglePinStored(["camp", "records", "atelier"], known, "objectifs")).toEqual({ pins: ["camp", "records", "atelier", "objectifs"], result: "added" });
+  expect(togglePinStored(["camp", "records", "atelier", "objectifs"], known, "carriere")).toEqual({ pins: ["camp", "records", "atelier", "objectifs"], result: "full" });
+  expect(cleanPins(["camp", "records", "atelier", "objectifs"], new Set([...known, "camp"]))).toEqual(["camp", "records", "atelier"]);
+});
+
+test("C2-12: a pin whose flag is closed for a while is not erased by the next change; it comes back when the flag reopens", async () => {
+  await AsyncStorage.setItem(pinsKey("owner-a"), JSON.stringify(["camp", "records"]));
+  const view = show(<FonctionsScreen />); // screens.live closed: « Camp de base » is not listed
+  expect(await screen.findByTestId("raccourci-records")).toBeTruthy();
+  expect(screen.queryByTestId("raccourci-camp")).toBeNull();
+  fireEvent.press(screen.getByTestId("pin-atelier"));
+  expect(screen.getByTestId("raccourci-atelier")).toBeTruthy();
+  await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem(pinsKey("owner-a"))) ?? "null")).toEqual(["camp", "records", "atelier"]));
+  // Only the shown ones count: a third one can still be pinned.
+  fireEvent.press(screen.getByTestId("pin-objectifs"));
+  expect(screen.getByTestId("raccourci-objectifs")).toBeTruthy();
+  await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem(pinsKey("owner-a"))) ?? "null")).toEqual(["camp", "records", "atelier", "objectifs"]));
+  view.unmount();
+  // The flag reopens (after a restart): the Camp is back, first in the order pinned, and still three shortcuts at most.
+  resetPinsMemory();
+  const again = show(<FonctionsScreen />, { "screens.live": true });
+  expect(await screen.findByTestId("raccourci-camp")).toBeTruthy();
+  expect(screen.getByTestId("raccourci-records")).toBeTruthy();
+  expect(screen.getByTestId("raccourci-atelier")).toBeTruthy();
+  expect(screen.queryByTestId("raccourci-objectifs")).toBeNull();
+  again.unmount();
+  // Another account on the same phone has its own list.
+  mockOwner = "owner-b";
+  show(<FonctionsScreen />, { "screens.live": true });
+  expect(await screen.findByTestId("pins-empty")).toBeTruthy();
+});
+
 test("FF-14: what the website alone has is listed apart, and opens in the browser", async () => {
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   show(<FonctionsScreen />);
