@@ -6,7 +6,7 @@ SHA final : voir le statut de l'onglet B3 et `git log` (le dernier commit de la 
 
 **Verdict : PARTIEL — candidat vérifiable, PAS prêt à publier, PAS prêt à geler.** Aucun P0 ouvert. Des P1 de *preuve* restent ouverts : recette S23 / appareil Android, tests humains U4, achats testeur Play, `assetlinks.json` 404 en production. Les notes cibles ne sont pas atteintes faute de ces preuves ; aucune note n'est inventée.
 
-Réserve sur le prérequis : l'onglet M1 était encore « EN COURS » sans compte rendu au démarrage de B3 (15:40 UTC). Le SHA M1 retenu est le dernier commit poussé de `claude/amazing-ride-nc1rhe`, dont le dossier `docs/v2/marketing/M1_HANDOFF_B3.md` désigne « le dernier commit de la branche ». Si M1 pousse encore, B3 devra se rebaser et rejouer.
+Réserve sur le prérequis : l'onglet M1 était encore « EN COURS » sans compte rendu au démarrage de B3 (15:40 UTC). B3 a démarré sur `20f0600`. M1 a ensuite poussé `5dc753c` (15:46), qui ne touche que la documentation (`M1_MREC.md`, `M1_PERF_SEO_SECURITE.md`) ; il a été fusionné dans la branche B3. Le code recetté est donc celui du SHA final M1 `5dc753ccb593700fbd624fe6bc74d24d15701c37`. Si M1 pousse encore du code, B3 devra rejouer les tests touchés.
 
 ## 1. Statuts (ne pas confondre)
 
