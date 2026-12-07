@@ -49,7 +49,7 @@ Grille figée **avant** les mesures : `docs/v2/b3/B3_GRILLE_NEUF_AXES.md` (commi
 | Commande | Résultat |
 |---|---|
 | `pnpm run typecheck` | PASSÉ |
-| `pnpm test` (inline, assets, 1 347 tests unitaires Node, puis 1 351 avec `discovery-import`) | PASSÉ 1 347/1 347 sur M1 ; nouveau fichier 4/4 |
+| `pnpm test` (inline, assets, 1 347 tests unitaires Node, puis 1 351 avec `discovery-import`) | PASSÉ 1 347/1 347 sur M1 ; 1 351/1 351 sur le candidat final (avec `discovery-import`) |
 | `pnpm run build` · `audit` · `release-check` | **ÉCHOUÉ sur M1** (`audit` : le prototype B1 `docs/v2/b1/prototype/index.html` sans meta description, donc `pnpm run verify` et le job CI « Qualité » rouges depuis B1) → corrigé (MAQ-01) → PASSÉ |
 | `bash tools/db/test-migrations.sh` (réplique vide, toutes migrations, 163 fichiers SQL, concurrence à deux connexions, portes de publication) | PASSÉ (`OK: migrations and tests passed on a clean replica`) |
 | `mobile` : `npm run typecheck` + `jest` | PASSÉ — tsc ; 174 suites, 1 527/1 527 |
@@ -63,7 +63,11 @@ Environnement : la première passe e2e a échoué entièrement (1 335/1 335) par
 
 ### 4 bis. e2e complet
 
-(complété en fin de passe, § 11)
+Passe complète sur le build M1 (148 fichiers, 1 335 tests, 41 min 32 s) : **1 332 réussis, 3 échecs**. Chacun a été rejoué :
+- `b2-aventure-communaute-atelier-coaching` « aventure, new visitor at 1440 px » : intermittent, **préexistant**. Sur la base B2 `16f3880`, le même fichier échoue 1 fois sur 5 (aventure) et 2 fois sur 5 (communauté, pastille) ; au candidat, 3 sur 5 puis 2 passages verts sur 2. Une reproduction instrumentée (6 chargements à 1440 × 900) met les cinq éléments dans la première vue 6 fois sur 6, avec scrollY = 0. Le défaut est la synchronisation du test au démarrage à froid, pas le produit. À stabiliser (MAQ-10).
+- `one-aventure-live` « moments… reduced motion » : intermittent, déjà signalé en A3 (A3-20). Seul : 2/2 verts.
+- `shell-focus` « updated consumers bypass the previous script resource » : **provoqué par B3 pendant la passe**. `js/app/shell.js` a été modifié (MAQ-19) alors que `dist/` datait du début de la passe ; le test compare l'empreinte de `dist/` à la source. Après reconstruction : 2/2 verts.
+Rejeu ciblé sur le build final (correctifs B3 inclus), 13 fichiers e2e touchés par `shell.js` et `data.js` (shell-focus, nav-b1, viewports, qg-context, qg-shortcuts, b2-journal-progres-compte, goals-context, accessibility-axe, smoke, one-entree, one-seance-progres, m1-conversion, csp-browser) : **459/460**. L'échec est « QG (R-16 a) détail des pas », passé dans la passe complète puis 3/3 seul : intermittent.
 
 ## 5. Revues critiques (deux revues distinctes)
 
@@ -109,7 +113,8 @@ Ces constats sont des défauts de finition et de hiérarchie. Aucun ne bloque un
 | MAQ-07 | Appareil partagé : un second compte peut importer la découverte de l'appareil (sur action explicite) | Web | attribution possible au mauvais titulaire sur un appareil partagé | P2 | choix B2 (R-4 M1) | demander « ces séances sont-elles les tiennes ? » | ouvert, décision |
 | MAQ-08 | Communauté invité : titre de section puis carte au titre proche (« Avancer ensemble » / « Avancer avec les autres ») | Web 390 | redondance | P3 | gabarit de section + carte d'accueil | garder l'un des deux | ouvert |
 | MAQ-09 | Coaching invité : seul « Se connecter » est primaire ; Communauté et Atelier proposent « Créer un compte » | Web | incohérence d'entrée pour un coach sans compte | P3 | — | aligner sur « Créer un compte » + « Se connecter » | ouvert |
-| MAQ-10 | e2e « aventure, new visitor at 1440 px » échoue dans la passe complète, alors que la capture montre tout en première vue | Web | instabilité de test (mise en page avant chargement) | P3 si l'instabilité est confirmée | — | rejoué seul (§ 11) | voir § 11 |
+| MAQ-10 | e2e « aventure 1440 » et « pastille Communauté » intermittents | Web (tests) | bruit de CI, masque une vraie régression | P3 | synchronisation au démarrage à froid ; préexistant sur B2 (1/5 et 2/5) | stabiliser l'attente du test | ouvert (§ 4 bis) |
+| MAQ-19 | onglet actif de la sous-navigation coupé (« Obje… ») à 390 px | Web | page courante peu lisible | P2 | rangée défilante non recentrée | `js/app/shell.js` ramène l'onglet courant dans la rangée | capture après + 13 e2e — **corrigé** (`e7b8f8c`) |
 | MAQ-11 | `submit_activity` (héritée) toujours présente en base, fermée | serveur | surface morte | P3 | historique | retrait avec MAQ-02 | ouvert |
 
 Rappel des résidus B2 encore ouverts, non traités en B3 car ils demandent un appareil, un module natif ou une décision : R-1, R-10, R-19 à R-32 (`docs/v2/b2/V20_UX_DESIGN_REVIEW.md` § 13). Résidus M1 : R-1 à R-9 (`docs/v2/marketing/M1_HANDOFF_B3.md` § 4).
@@ -122,10 +127,10 @@ Notation selon la grille figée. « Couverture » = points dont le critère a é
 |---|---|---|---|---|---|---|
 | 1 Fiabilité données | 10 | 1.1★, 1.2★, 1.3★, 1.4, 1.5 | **8/10** | 8/10 | 1.6★ appareil (BLOQUÉ) | non |
 | 2 Sécurité / paiements | 10 | 2.1★, 2.2, 2.3★, 2.5 | **7/10** | 7/10 | 2.4★ achat testeur Play (BLOQUÉ : pas d'accès Play ni d'appareil) ; 2.6 revue humaine NON TESTÉE | non |
-| 3 Stabilité | 9,5 | 3.1★, 3.3, 3.6 ; 3.2★ selon § 11 | **4/10** (6 si 3.2 passé) | 6/10 | 3.4★ S23 (BLOQUÉ) ; 3.5 NON TESTÉ | non |
-| 4 Ergonomie | 9 | 4.3 en comptage d'actions (1/2, B2) ; 4.4 clavier Web (1/2) | **2/10** | 2/10 | 4.1★, 4.2★ humains NON TESTÉS ; 4.4★ TalkBack BLOQUÉ | non |
+| 3 Stabilité | 9,5 | 3.1★, 3.2★, 3.3, 3.6 | **6/10** | 6/10 | 3.4★ S23 (BLOQUÉ) ; 3.5 NON TESTÉ | non |
+| 4 Ergonomie | 9 | 4.4 clavier Web (1/2) | **1/10** | 1/10 | 4.1★, 4.2★ humains NON TESTÉS ; 4.3 non recompté ; 4.4★ TalkBack BLOQUÉ | non |
 | 5 Direction artistique | 9 | 5.1, 5.2, 5.3 | **6/10** | 6/10 | 5.5★ jugement humain NON TESTÉ ; 5.4 Android BLOQUÉ (Web revu) | non |
-| 6 Fluidité | 9 | 6.1, 6.2, 6.3 selon § 8 | **voir § 8** (≤ 5/10) | 5/10 | 6.4★ S23 BLOQUÉ ; 6.5 BLOQUÉ | non |
+| 6 Fluidité | 9 | 6.1, 6.2 | **4/10** | 4/10 | 6.3 NON TESTÉ ; 6.4★ S23 BLOQUÉ ; 6.5 BLOQUÉ | non |
 | 7 Richesse | 9 | 7.1★, 7.2, 7.3 | **7/10** | 7/10 | 7.4★ Android réel BLOQUÉ | non |
 | 8 RPG | 9 | 8.1, 8.2★, 8.3 | **6/10** | 6/10 | 8.4★ novices NON TESTÉ ; 8.5 NON TESTÉ | non |
 | 9 Cohérence Web/Android | 9 | 9.1, 9.2 | **4/10** | 4/10 | 9.3★ appareil BLOQUÉ ; 9.4 BLOQUÉ | non |
@@ -136,7 +141,23 @@ Notes sur 7.1 : le registre B2 compte 269 fonctions, dont 4 « À tester ». F-0
 
 ## 8. Performance
 
-(complétée en fin de passe, § 11) Outils : `tools/v2/b3-perf.mjs` (recherche du journal, 10 000 séances, 10 répétitions, médiane et p95, B2 contre candidat sur le même conteneur) ; `tools/v2/b2-perf.mjs` (chargement). Valeurs relatives, **pas un téléphone**. Les budgets S23 (froid ≤ 4 s, chaud ≤ 2 s, frame pacing, mémoire, batterie, GPS 2 h) restent **BLOQUÉS**.
+Même conteneur, mêmes données, 10 répétitions, B2 `16f3880` contre candidat `e7b8f8c` :
+
+| Mesure | B2 | Candidat | Cible |
+|---|---|---|---|
+| Journal, recherche sur **10 000 séances**, ressenti p95 (6 requêtes, debounce de 120 ms inclus) | 148 ms | **157 ms** | ≤ 300 ms : PASSÉ (Web) |
+| Même recherche, filtrage seul, p95 | 6 ms | 4 ms | — |
+| Index de 10 000 séances (construction) | 9 ms | 7 ms | — |
+| Recherche de sports (42 requêtes, 260 sports), p95 | 1 ms | 1,1 ms | — |
+| LCP QG 390 px, froid / chaud (médiane, p95) | 92 / 132 · 88 / 92 ms | 88 / 100 · 88 / 120 ms | vue utile ≤ 2 s à chaud : PASSÉ (Web relatif) |
+| LCP Séance 390 px, froid | 544 / 840 ms | 548 / 660 ms | — |
+| LCP Journal 1440 px, froid | 240 / 292 ms | 208 / **556** ms (un passage isolé) | — |
+| Octets à froid, QG 390 px | 2 248,7 Ko | 2 251,3 Ko | aucune hausse significative |
+| Erreurs JS sur 160 chargements | 0 | 0 | — |
+
+Fichiers : `docs/v2/b3/B3_PERF.json`, `docs/v2/b3/B3_PERF_CHARGEMENT.json`. Le poids non compressé d'environ 2,2 Mo est antérieur à B2 (R-28). Le retour visuel local ≤ 200 ms (6.3) n'a pas été instrumenté isolément : NON TESTÉ.
+
+Outils : `tools/v2/b3-perf.mjs` (recherche du journal, 10 000 séances, 10 répétitions, médiane et p95, B2 contre candidat sur le même conteneur) ; `tools/v2/b2-perf.mjs` (chargement). Valeurs relatives, **pas un téléphone**. Les budgets S23 (froid ≤ 4 s, chaud ≤ 2 s, frame pacing, mémoire, batterie, GPS 2 h) restent **BLOQUÉS**.
 
 Coûts : aucune dépense ; aucune minute de CI consommée par B3 en dehors du push de branche (si un workflow se déclenche sur push de branche, voir l'onglet Actions) ; Supabase : 6 requêtes en lecture seule ; aucune requête de quota tiers.
 
@@ -160,7 +181,12 @@ Consigner pour chaque tâche : effectif, temps bruts, hésitations, notes anonym
 
 ## 11. Résultats de fin de passe
 
-(rempli après l'e2e complet, la revue visuelle et la mesure de performance)
+- MAQ-19 corrigé et vérifié par capture : `docs/v2/b3/web/objectifs-guest-390-fold-apres-MAQ19.jpg` (« Objectifs » entier, avant : « Obje… »).
+- Notes finales des axes, après e2e et mesures (grille inchangée) :
+  - **3 Stabilité : 6/10.** 3.1★, 3.2★ (aucun échec réel, intermittents rejoués), 3.3 et 3.6 sont passés. 3.4★ est BLOQUÉ, 3.5 NON TESTÉ.
+  - **6 Fluidité : 4/10.** 6.1 et 6.2 sont passés sur le Web relatif. 6.3 est NON TESTÉ ; 6.4★ et 6.5 sont BLOQUÉS.
+  - **4 Ergonomie : 1/10.** 4.4 clavier Web est passé (shell-focus, dialog-return-focus, planner-keyboard). 4.3 n'a pas été recompté en B3 : NON TESTÉ, puisque seul B2 l'a mesuré. 4.1★, 4.2★ et 4.5 sont NON TESTÉS ; 4.4★ TalkBack est BLOQUÉ.
+- Bilan : aucun P0. P1 ouverts : MAQ-05 (`assetlinks.json` 404 en production, action propriétaire) et les P1 de preuve hérités de A3 (A3-02 S23, A3-03 humains, A3-04 Play Console). MAQ-01 est corrigé. 15 P2 et une dizaine de P3 restent documentés (§ 5 bis, § 6), sans risque de données.
 
 ## 12. Déploiement et rétablissement (à exécuter seulement sur décision du propriétaire)
 
