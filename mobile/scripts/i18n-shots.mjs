@@ -45,7 +45,8 @@ const server = createServer((req, res) => {
 const port = server.address().port;
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+// PW_CHROMIUM: a Chromium binary to use instead of the one this Playwright version downloads (same switch as tests/e2e).
+const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const errors = [];
 const layout = [];
 const index = [];

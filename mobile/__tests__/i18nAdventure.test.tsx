@@ -67,13 +67,13 @@ const FRENCH = [/La vallée de l’Aube/, /Le carnet du passeur/, /À la clé/, 
 const CASES = [
   {
     locale: "en" as const,
-    world: "The Valley of Dawn", chapter: "The guide’s notebook", reward: /The reward: a badge and the title “Storyteller”/, unconfirmed: "Availability to be confirmed",
+    world: "Valley of Dawn", chapter: "The guide’s notebook", reward: /The reward: a badge and the title “Storyteller”/, unconfirmed: "Availability to be confirmed",
     badges: "2 badges out of 36", obstacle: "The guide’s brambles", detail: "The nine chapters in detail", earned: "Badge · Bridge builder",
     tile: /Chapter 3 of 9, beacon ready to light, current world/, guardian: "The Guardian of the Currents", record: "Record a session",
   },
   {
     locale: "de" as const,
-    world: "Das Tal der Morgenröte", chapter: "Das Notizbuch des Pfadführers", reward: /Als Lohn: ein Abzeichen und der Titel „Erzähler“/, unconfirmed: "Verfügbarkeit noch offen",
+    world: "Tal der Morgenröte", chapter: "Das Notizbuch des Pfadführers", reward: /Als Lohn: ein Abzeichen und der Titel „Erzähler“/, unconfirmed: "Verfügbarkeit noch offen",
     badges: "2 Abzeichen von 36", obstacle: "Die Dornen des Pfadführers", detail: "Die neun Kapitel im Detail", earned: "Abzeichen · Brückenbauer",
     tile: /Kapitel 3 von 9, Leuchtfeuer bereit zum Entzünden, aktuelle Welt/, guardian: "Die Wächterin der Strömungen", record: "Einheit erfassen",
   },

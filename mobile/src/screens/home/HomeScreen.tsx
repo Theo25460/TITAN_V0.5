@@ -1,5 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { localWorlds } from "../../lib/adventureAccess";
+import { localAction, localInsights } from "../../lib/actionText";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Reveal } from "../../components/Motion";
@@ -116,10 +117,11 @@ export function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [active, goals.data, prefs, adventure.data, queue.owner, queue.items, owner, planToday, draft, online, logsQ.data, outing?.sport, outing?.status, outing?.startedAt],
   );
-  const action = useMemo(() => Progress.nextAction(ctx), [ctx]);
+  // C2: English and German rebuild the module's French sentences from the action id (src/lib/actionText.ts).
+  const action = useMemo(() => localAction(Progress.nextAction(ctx), ctx), [ctx]);
   // The secondary markers sit below the fold and cost as much as the main action (nextAction calls insights itself):
   // they are computed once the first frame is on screen.
-  const insights = useAfterPaint(() => !showDetails ? [] : Progress.insights(ctx).filter((i) => i.id !== action.id).slice(0, 2), [ctx, action.id, showDetails]) ?? [];
+  const insights = useAfterPaint(() => !showDetails ? [] : localInsights(Progress.insights(ctx).filter((i) => i.id !== action.id), ctx).slice(0, 2), [ctx, action.id, showDetails]) ?? [];
   const cadence = useMemo(() => Progress.cadence(active, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses }), [active, prefs]);
   const week = useMemo(() => Progress.summarize(Progress.weekLogs(active, new Date())), [active]);
   // The week as a programme: one line per sport, one column per day, with the days of the usual week still to come.

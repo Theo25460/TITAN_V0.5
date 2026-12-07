@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import { localAction } from "../../lib/actionText";
 import { useMemo, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Button } from "../../components/Button";
@@ -57,7 +58,7 @@ export function RecordScreen() {
   const gps = useGpsRecording();
   const outing = gps?.rec && Sports.conf(gps.rec.sport) ? { sport: gps.rec.sport, status: gps.rec.status, startedAt: gps.rec.startedAt, live: gps.rec.status === "recording" } : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const outingAction = useMemo(() => (outing ? Progress.nextAction({ outing }) : null), [outing?.sport, outing?.status, outing?.startedAt]);
+  const outingAction = useMemo(() => (outing ? localAction(Progress.nextAction({ outing }), { outing }) : null), [outing?.sport, outing?.status, outing?.startedAt]);
   // Navigation A (screens.nav_b1, closed by default): a sport opens its sheet of three intentions. Closed: the form, as before.
   const navB1 = useServerFlag(NAV_B1_FLAG);
   const [sheetSport, setSheetSport] = useState<string | null>(null);
