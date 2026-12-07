@@ -23,7 +23,8 @@ function buildSandbox(env) {
   const dir = temp("titan-seo-build-");
   mkdirSync(join(dir, "tools/lib"), { recursive: true });
   for (const f of ["tools/build-public.mjs", "tools/lib/build-context.mjs"]) copyFileSync(join(ROOT, f), join(dir, f));
-  for (const d of ["css", "js", "assets", "licenses"]) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
+  // en/ and de/: the translated public pages (C2), published by tools/build-public.mjs like the French ones.
+  for (const d of ["css", "js", "assets", "licenses", "en", "de"]) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
   mkdirSync(join(dir, "image"), { recursive: true });
   copyFileSync(join(ROOT, "image/logo-192.png"), join(dir, "image/logo-192.png"));
   for (const f of readdirSync(ROOT)) if (/\.(html|txt|xml|json|ico|js)$/.test(f) && statSync(join(ROOT, f)).isFile() && !["package.json"].includes(f)) copyFileSync(join(ROOT, f), join(dir, f));

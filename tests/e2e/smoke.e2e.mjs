@@ -6085,7 +6085,10 @@ test("SEO metadata: served admin and public CMS use the current share image and 
 
 test("SEO metadata: sitemap includes every served indexable public canonical", async () => {
   const { page, context } = await newPage();
-  const pages = await Promise.all(readdirSync(ROOT + "/dist").filter(file => file.endsWith(".html")).map(async file => {
+  // The English and German pages (C2, tools/build-public-i18n.mjs) are published in dist/en and dist/de.
+  const files = [...readdirSync(ROOT + "/dist").filter(file => file.endsWith(".html")),
+    ...["en", "de"].flatMap(dir => readdirSync(ROOT + "/dist/" + dir).filter(file => file.endsWith(".html")).map(file => dir + "/" + file))];
+  const pages = await Promise.all(files.map(async file => {
     const response = await page.request.get(BASE + "/" + file);
     return response.text();
   }));

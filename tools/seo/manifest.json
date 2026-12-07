@@ -232,6 +232,72 @@
       "group": "legal"
     },
     {
+      "path": "/en/",
+      "group": "marketing",
+      "lang": "en",
+      "criticality": "important",
+      "variants": [],
+      "reason": "Traduction (en) de l'accueil, générée par tools/build-public-i18n.mjs ; servie par en/index.html, hreflang réciproque avec /."
+    },
+    {
+      "path": "/en/index.html",
+      "group": "redirect",
+      "location": "/en/"
+    },
+    {
+      "path": "/en/getting-started",
+      "group": "guide",
+      "lang": "en"
+    },
+    {
+      "path": "/en/support",
+      "group": "support",
+      "lang": "en"
+    },
+    {
+      "path": "/en/delete-account",
+      "group": "legal",
+      "lang": "en"
+    },
+    {
+      "path": "/en/privacy",
+      "group": "legal",
+      "lang": "en"
+    },
+    {
+      "path": "/de/",
+      "group": "marketing",
+      "lang": "de",
+      "criticality": "important",
+      "variants": [],
+      "reason": "Traduction (de) de l'accueil, générée par tools/build-public-i18n.mjs ; servie par de/index.html, hreflang réciproque avec /."
+    },
+    {
+      "path": "/de/index.html",
+      "group": "redirect",
+      "location": "/de/"
+    },
+    {
+      "path": "/de/erste-schritte",
+      "group": "guide",
+      "lang": "de"
+    },
+    {
+      "path": "/de/hilfe",
+      "group": "support",
+      "lang": "de"
+    },
+    {
+      "path": "/de/konto-loeschen",
+      "group": "legal",
+      "lang": "de"
+    },
+    {
+      "path": "/de/datenschutz",
+      "group": "legal",
+      "lang": "de"
+    },
+    {
       "path": "/onboarding",
       "group": "conversion",
       "criticality": "critical",

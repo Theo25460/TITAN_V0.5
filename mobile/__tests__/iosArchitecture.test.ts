@@ -74,8 +74,8 @@ describe("iOS app config (prototype, nothing signed)", () => {
   });
 
   test("bundle id and build number can be set per build", () => {
-    const cfg = loadConfig({ TITAN_IOS_BUNDLE_ID: "fr.titanapp.ios", TITAN_IOS_BUILD_NUMBER: "42" });
-    expect(cfg.ios.bundleIdentifier).toBe("fr.titanapp.ios");
+    const cfg = loadConfig({ TITAN_IOS_BUNDLE_ID: "fr.titanapp.app.beta", TITAN_IOS_BUILD_NUMBER: "42" });
+    expect(cfg.ios.bundleIdentifier).toBe("fr.titanapp.app.beta");
     expect(cfg.ios.buildNumber).toBe("42");
     expect(loadConfig({ TITAN_IOS_BUILD_NUMBER: "abc" }).ios.buildNumber).toBe("1");
   });

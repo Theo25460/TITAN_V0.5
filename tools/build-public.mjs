@@ -8,6 +8,8 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const dist = resolve(root, 'dist');
 
 const publicDirs = ['css', 'js', 'licenses', 'assets'];
+// Translated public pages (C2, V2.1: English and German, written by tools/build-public-i18n.mjs). Only their HTML files are published.
+const languageDirs = ['en', 'de'];
 const publicFiles = [
   '404.html',
   'ads.txt',
@@ -100,6 +102,10 @@ for (const entry of readdirSync(root)) {
   if (!entry.endsWith('.html') || excludedHtml.has(basename(entry))) continue;
   copyFileOrDirectory(entry);
 }
+const translatedHtml = languageDirs.flatMap((dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : [])
+  .filter((entry) => entry.endsWith('.html')).map((entry) => `${dir}/${entry}`));
+for (const dir of languageDirs) if (existsSync(join(root, dir))) mkdirSync(join(dist, dir), { recursive: true });
+for (const entry of translatedHtml) copyFileOrDirectory(entry);
 
 // Old workers and the HTTP cache can survive a deployment: /css and /js are served with a seven-day browser cache, and the hand-written
 // ?v= keys were not always changed with the file (nine deployments of the Programme redesign kept the same two stylesheet keys, so a
@@ -172,6 +178,12 @@ for (const entry of readdirSync(root)) {
     html = html.replace('</head>', '  <script src="/js/ga4-consent.js?v=300.9" defer></script>\n</head>');
   }
   writeFileSync(target, versionScripts(html));
+}
+// The translated pages get the same digests. They do not load the Google Analytics consent manager: its banner and button only speak
+// French, and without it no Google tag can ever load on these pages (the privacy policy: nothing before an explicit consent).
+for (const entry of translatedHtml) {
+  const target = join(dist, entry);
+  writeFileSync(target, versionScripts(readFileSync(target, 'utf8')));
 }
 
 // Offline shell: every local asset the app pages load, plus the pages themselves.

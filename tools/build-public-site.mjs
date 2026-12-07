@@ -2,7 +2,7 @@
 // Every claim here must match what the app and the server actually do (see docs/ASCENSION_300.md).
 // Usage: node tools/build-public-site.mjs   (rewrites the HTML files listed in PAGES and the sitemap)
 import { writeFileSync } from "node:fs";
-import { icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards } from "./lib/public-template.mjs";
+import { icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
 import { previewSection } from "./lib/m1-preview.mjs";
 
 /* Server figures quoted by the pages below. They are written once here and tests/coherence-offers.test.mjs compares them with the SQL
@@ -438,6 +438,11 @@ const INDEXABLE = [
   ["/regles-communaute", 0.3],
   ["/supprimer-mon-compte", 0.3],
 ];
+// English and German translations (tools/build-public-i18n.mjs): listed after the French pages, with the priority of their source.
+const priorityOf = new Map(INDEXABLE);
+for (const lang of LANGS.filter((l) => l !== "fr")) {
+  for (const [source, alternates] of Object.entries(TRANSLATIONS)) INDEXABLE.push([alternates[lang], priorityOf.get(source)]);
+}
 // lastmod is optional. Omit it until significant changes can be dated per page;
 // neither a frozen shared date nor the build date describes those changes.
 writeFileSync(

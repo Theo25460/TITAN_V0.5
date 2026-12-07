@@ -1,0 +1,69 @@
+# App-Store-Eintrag — Deutsch (de-DE)
+
+> **Maschinelle Übersetzung, von keinem Menschen geprüft.** Übersetzt aus `app-store.fr.md` (Französisch ist die Referenz). Vor
+> der Einreichung von einer Muttersprachlerin oder einem Muttersprachler prüfen lassen.
+
+Jedes Feld ist der `text`-Block unter seiner Überschrift; `node mobile/docs/store/check-store-limits.mjs` prüft die Grenzen.
+
+## Name — `name` (max. 30 Zeichen)
+
+```text
+TITAN — Dein echter Sport
+```
+
+## Untertitel — `subtitle` (max. 30 Zeichen)
+
+```text
+Ein Fortschritt, der bleibt
+```
+
+## Werbetext — `promotional_text` (max. 170 Zeichen, ohne neue Version änderbar)
+
+```text
+Dein echter Sport wird zu einem Fortschritt, der bleibt. Trag eine Einheit in unter einer Minute ein, auch offline. Kostenlos, ohne Werbung.
+```
+
+## Beschreibung — `description` (max. 4000 Zeichen)
+
+```text
+TITAN macht aus deinem echten Sport einen Fortschritt. Du treibst Sport, TITAN versteht ihn und bringt ihn zur Geltung.
+
+• Trag eine Einheit in unter einer Minute ein, auch ohne Netz: Laufen, Radfahren, Schwimmen, Krafttraining, Klettern … mehr als 260 Sportarten.
+• Versteh deinen Fortschritt: deine Woche, deine Rekorde, wie gut du jede Sportart beherrschst, und Antworten auf echte Fragen (Trainiere ich mehr als früher? Wohin geht meine Zeit?).
+• Erlebe ein Abenteuer: Deine aktiven Tage entzünden die Leuchtfeuer von vier illustrierten Welten, mit ihren Hindernissen und ihren Wächtern. Keine Anstrengung wird erfunden: Das Abenteuer kommt mit deinen echten Einheiten voran.
+• Setz dir Ziele, plane deine Woche, importiere deine GPX-Tracks.
+• Gestalte deine Figur mit kosmetischen Gegenständen, die du mit deinen Einheiten verdienst. Nichts davon lässt sich mit Geld kaufen.
+• Fordere deine Freunde heraus, tritt einer Gilde bei, teile einen Moment, wenn du willst. Du entscheidest, was sichtbar ist.
+
+Kostenlos, ohne Werbung. Dasselbe Konto wie auf titan-app.fr: Deine Einheiten und dein Fortschritt kommen mit. Du kannst deine Daten exportieren und dein Konto in der App löschen.
+```
+
+## Schlüsselwörter — `keywords` (max. 100 Byte, durch Kommas getrennt, ohne Leerzeichen nach dem Komma)
+
+```text
+Trainingstagebuch,Training,Laufen,Radfahren,Schwimmen,Krafttraining,Fitness,Rekorde,Ziele,RPG,GPX
+```
+
+## Neuigkeiten — `whats_new`
+
+```text
+Erste Version von TITAN für das iPhone.
+```
+
+## Support-URL — `support_url`
+
+```text
+https://titan-app.fr/de/hilfe
+```
+
+## URL der Datenschutzerklärung — `privacy_url`
+
+```text
+https://titan-app.fr/de/datenschutz
+```
+
+## Marketing-URL — `marketing_url`
+
+```text
+https://titan-app.fr/de/
+```

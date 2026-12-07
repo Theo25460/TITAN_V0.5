@@ -9,7 +9,8 @@ const root = new URL("..", import.meta.url).pathname;
 const ORIGIN = "https://titan-app.fr";
 const sitemap = readFileSync(`${root}sitemap.xml`, "utf8");
 const paths = [...sitemap.matchAll(/<loc>https:\/\/titan-app\.fr([^<]*)<\/loc>/g)].map((m) => m[1] || "/");
-const file = (path) => (path === "/" ? "index.html" : `${path.replace(/^\//, "").replace(/\/$/, "")}.html`);
+// "/en/" and "/de/" are language folders served by their index.html (C2, tools/build-public-i18n.mjs); "/x/" is otherwise "/x".
+const file = (path) => (path === "/" ? "index.html" : path.endsWith("/") && existsSync(`${root}${path.slice(1)}index.html`) ? `${path.slice(1)}index.html` : `${path.replace(/^\//, "").replace(/\/$/, "")}.html`);
 const read = (path) => readFileSync(`${root}${file(path)}`, "utf8");
 const redirects = new Set([...readFileSync(`${root}netlify.toml`, "utf8").matchAll(/^from\s*=\s*"([^"]+)"/gm)].map((m) => m[1]));
 const title = (html) => (html.match(/<title>([^<]*)<\/title>/) || [])[1] || "";
@@ -30,8 +31,8 @@ test("every internal link of a public page reaches a page, a file or a declared 
         if (!existsSync(`${root}${target.slice(1)}`)) broken.push(`${path} → ${target}`);
         continue;
       }
-      const clean = target.replace(/\.html$/, "").replace(/(.)\/$/, "$1");
-      if (!existsSync(`${root}${file(clean)}`) && !redirects.has(clean)) broken.push(`${path} → ${target}`);
+      const clean = target.replace(/\.html$/, "");
+      if (!existsSync(`${root}${file(clean)}`) && !redirects.has(clean.replace(/(.)\/$/, "$1"))) broken.push(`${path} → ${target}`);
     }
   }
   assert.deepEqual(broken, []);

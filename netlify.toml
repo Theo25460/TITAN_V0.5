@@ -821,6 +821,109 @@ from = "/pour-les-coachs"
 to = "/pour-les-coachs.html"
 status = 200
 
+# Translated public pages (C2, V2.1, tools/build-public-i18n.mjs): /en/ and /de/ are served by their index.html (Netlify's own directory
+# handling; no "/en" -> "/en/" rule here: Netlify matches rules without regard to a trailing slash, such a rule would loop). Each page
+# keeps the French convention: one clean address, the .html variant answers 301 to it.
+[[redirects]]
+from = "/en/index.html"
+to = "/en/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/index.html"
+to = "/de/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/getting-started.html"
+to = "/en/getting-started"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/getting-started"
+to = "/en/getting-started.html"
+status = 200
+
+[[redirects]]
+from = "/en/support.html"
+to = "/en/support"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/support"
+to = "/en/support.html"
+status = 200
+
+[[redirects]]
+from = "/en/delete-account.html"
+to = "/en/delete-account"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/delete-account"
+to = "/en/delete-account.html"
+status = 200
+
+[[redirects]]
+from = "/en/privacy.html"
+to = "/en/privacy"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/privacy"
+to = "/en/privacy.html"
+status = 200
+
+[[redirects]]
+from = "/de/erste-schritte.html"
+to = "/de/erste-schritte"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/erste-schritte"
+to = "/de/erste-schritte.html"
+status = 200
+
+[[redirects]]
+from = "/de/hilfe.html"
+to = "/de/hilfe"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/hilfe"
+to = "/de/hilfe.html"
+status = 200
+
+[[redirects]]
+from = "/de/konto-loeschen.html"
+to = "/de/konto-loeschen"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/konto-loeschen"
+to = "/de/konto-loeschen.html"
+status = 200
+
+[[redirects]]
+from = "/de/datenschutz.html"
+to = "/de/datenschutz"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/datenschutz"
+to = "/de/datenschutz.html"
+status = 200
+
 [[redirects]]
   from = "/*"
   to = "/404.html"

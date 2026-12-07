@@ -43,7 +43,8 @@ describe("staged defects are caught", { concurrency: 4 }, () => {
   test("a blocking robots.txt → P0 on every public page", async () => {
     const r = await scenario({ mutate: (d) => writeFileSync(join(d, "robots.txt"), "User-agent: *\nDisallow: /\n\nSitemap: https://titan-app.fr/sitemap.xml\n") });
     has(r, "P0", "robots-disallowed", "/");
-    assert.equal(open(r, "P0").filter((f) => f.startsWith("robots-disallowed")).length, 27);
+    // 27 French public pages and their 10 English and German translations (C2, tools/seo/manifest.json).
+    assert.equal(open(r, "P0").filter((f) => f.startsWith("robots-disallowed")).length, 37);
   });
   test("a sitemap listing a private page, a non-canonical URL and a preview host → P0/P1", async () => {
     const r = await scenario({ mutate: (d) => edit(d, "sitemap.xml", (x) => x.replace("</urlset>", "  <url><loc>https://titan-app.fr/profile</loc></url>\n  <url><loc>https://titan-app.fr/fonctionnalites.html</loc></url>\n  <url><loc>https://deploy-preview-170--titano-app.netlify.app/</loc></url>\n</urlset>")) });

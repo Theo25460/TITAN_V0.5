@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const sourceFiles = [
   ...readdirSync(root).filter(name => name.endsWith('.html')),
+  // English and German public pages (C2, tools/build-public-i18n.mjs).
+  ...['en', 'de'].filter(dir => existsSync(resolve(root, dir))).flatMap(dir => readdirSync(resolve(root, dir)).filter(name => name.endsWith('.html')).map(name => `${dir}/${name}`)),
   ...readdirSync(resolve(root, 'css')).filter(name => name.endsWith('.css')).map(name => `css/${name}`),
   'manifest.json',
   'sw.js',
