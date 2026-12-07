@@ -1526,7 +1526,8 @@
     S_().ensure();
     const params = new URLSearchParams(location.search);
     manualRequested = params.get("mode") === "manual";
-    importRequested = params.get("mode") === "import";
+    // B2 FF-02: « mode=hub » (the Android doors) is the same request as « mode=import »: the import hub, when it is open.
+    importRequested = params.get("mode") === "import" || params.get("mode") === "hub";
     hubOpen = false;
     let duplicate = null;
     try {

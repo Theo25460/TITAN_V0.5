@@ -607,7 +607,7 @@
           title: `${m.label} : maîtrise ${m.next.level} en vue`,
           text: `${m.next.name}, à ${needH > 0 ? f.duration(needH * 60) : ""}${needH > 0 && needW > 0 ? " et " : ""}${needW > 0 ? f.plural(needW, "semaine", "semaines") : ""} de pratique.`,
           why: `La maîtrise mesure la pratique (heures et semaines), jamais la performance. Actuellement : ${f.number(m.hours, 1)} h sur ${m.weeks} semaines.`,
-          cta: { label: "Voir mes maîtrises", href: "/profile#maitrises" },
+          cta: { label: "Voir mes maîtrises", href: "/profile#maitrise" },
         });
         break;
       }

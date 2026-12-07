@@ -1004,10 +1004,13 @@
       root.addEventListener("change", onChange);
       const params = new URLSearchParams(location.search);
       if (params.get("q")) ui.q = params.get("q");
+      // B2 FF-10: « ?sport= » (QG insights) filters on that sport by its name, the way the search field does.
+      else if (params.get("sport") && window.TitanSports?.label) ui.q = window.TitanSports.label(params.get("sport"));
       if (params.get("archives") === "1") ui.archived = true;
       render();
       root.setAttribute("aria-busy", "false");
-      const session = params.get("session");
+      // B2 FF-03: « ?log= » (the QG's last session) opens the same detail as « ?session= ».
+      const session = params.get("session") || params.get("log");
       if (session) setTimeout(() => openDetail(session), 50);
       return;
     }
