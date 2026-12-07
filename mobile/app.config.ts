@@ -128,6 +128,9 @@ const config: ExpoConfig = {
       "me.everything.badger.permission.BADGE_COUNT_WRITE",
     ],
   },
+  // C2: localized iOS system strings (InfoPlist.strings: app name, location prompt) for fr/en/de. iOS keys only, so the Android
+  // resources are untouched; Android permission dialogs are worded by the system in the phone's language.
+  locales: { fr: "./locales/fr.json", en: "./locales/en.json", de: "./locales/de.json" },
   plugins: [
     // FIRST on purpose: Expo runs the mods of the last registered plugin first, so the clean-up registered first runs last, after
     // expo-notifications (push entitlement) and expo-task-manager (background fetch) have written their defaults. iOS files only.
@@ -197,7 +200,9 @@ const config: ExpoConfig = {
     // iOS: TITAN never uses Face ID (tokens sit in the Keychain without biometrics), so no Face ID prompt text is declared.
     ["expo-secure-store", { faceIDPermission: false }],
     "react-native-health-connect",
-    "expo-localization",
+    // C2: the three languages of the app. iOS lists them in CFBundleLocalizations (per-app language in Réglages iOS) and Android 13+
+    // gets a locale_config (per-app language in the system settings). The app reads the chosen one with getLocales() (src/i18n).
+    ["expo-localization", { supportedLocales: ["fr", "en", "de"] }],
     [
       "expo-build-properties",
       {

@@ -2,6 +2,7 @@
    original order and exposes them with types. The server remains the authority for XP, credits and rewards: these
    modules only explain, preview and summarise, exactly as on titan-app.fr. */
 import type { AdventureSnapshot, Goal, TrainingLog } from "./types";
+import { localizeFormat, localizeSports } from "../i18n/localize";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/format.js");
@@ -63,7 +64,8 @@ export type Chapter = { id: string; index: number; name: string; story: string; 
 export type AvatarDef = { id: string; name: string; role: string; level: number };
 export type RouteDef = { id: string; name: string; description: string; unit: string };
 
-export const Format = g.TitanFormat as {
+/** C2: same functions as the website; French output unchanged, English/German localized (src/i18n/localize.ts). */
+export const Format = localizeFormat(g.TitanFormat) as {
   number(v: number, digits?: number): string;
   duration(minutes: number): string;
   hours(minutes: number): string;
@@ -245,7 +247,8 @@ export const EffortRules = g.TitanEffort as {
   nextRank(level: number): Rank | null;
 };
 
-export const Sports = g.TitanSports as {
+/** C2: display names follow the app language; ids, families, forms and units are the catalogue's. */
+export const Sports = localizeSports(g.TitanSports) as {
   FORMS: Record<SportForm, { label: string; measures: string[] }>;
   FAMILY_LABEL: Record<Family, string>;
   FAMILY_ICON: Record<Family, "family-endurance" | "family-force" | "family-technique" | "family-jeu" | "family-mobilite">;

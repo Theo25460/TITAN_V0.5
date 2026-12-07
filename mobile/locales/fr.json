@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "TITAN",
+    "NSLocationWhenInUseUsageDescription": "TITAN utilise ta position uniquement pendant une séance que tu enregistres."
+  }
+}

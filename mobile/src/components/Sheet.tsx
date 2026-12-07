@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KEYBOARD_BEHAVIOR } from "./Screen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../lib/motion";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
@@ -13,7 +14,7 @@ export function Sheet({ visible, onClose, title, children, footer }: { visible: 
   const reduced = useReducedMotion();
   return (
     <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="height" style={styles.wrap}>
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={styles.wrap}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no-hide-descendants">
           <View style={styles.scrim} />
         </Pressable>
