@@ -480,6 +480,7 @@
       ${list.length ? "" : `<p class="asc-lead" id="qg-lead">Ton journal de sport : chaque séance fait monter ton niveau et avancer ton aventure.</p>`}
       <div class="qg-status">
         ${list.length ? pulseHtml(cad, recapNow) : ""}
+        ${ascentHtml(D().progression())}
         ${window.TitanStepsCard?.glance?.() || ""}
       </div>
       <div class="qg-cols">
@@ -494,7 +495,6 @@
           ${shortcutsHtml(list)}
         </div>
         <div class="qg-col qg-col-side">
-          ${ascentHtml(D().progression())}
           <section class="asc-section asc-appear" aria-labelledby="qg-paths"><div class="asc-section-head"><h2 id="qg-paths">En cours</h2></div>
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>
@@ -563,7 +563,10 @@
     // « Écarter ce brouillon » says what it removes and asks once; the session form of this account only, never a GPS outing.
     if (e.target.closest('[data-action="discard-draft"]')) {
       const draft = D().sessionDraft();
-      if (draft) window.titanShell.confirm({ title: "Écarter ce brouillon ?", message: `Les mesures saisies pour ${window.TitanSports.label(draft.sport).toLowerCase()} seront effacées de cet appareil. Rien n’a encore été envoyé à ton journal.`, confirmLabel: "Écarter", danger: true, action: () => { D().discardSessionDraft(); queue(); document.getElementById("qg-hero-title")?.focus?.(); } });
+      if (draft) window.titanShell.confirm({ title: "Écarter ce brouillon ?", message: `Les mesures saisies pour ${window.TitanSports.label(draft.sport).toLowerCase()} seront effacées de cet appareil. Rien n’a encore été envoyé à ton journal.`, confirmLabel: "Écarter", danger: true, action: () => { D().discardSessionDraft(); queue(); } })
+        // Critique C-12: the dialog gives the focus back to its opener when it closes; the opener is gone, so the focus goes to the
+        // new action's title once the dialog is closed, not while it is still open.
+        .then((done) => { if (done) setTimeout(() => requestAnimationFrame(() => document.getElementById("qg-hero-title")?.focus?.()), 0); });
     }
     if (e.target.closest('[data-action="dismiss-month"]')) {
       try { localStorage.setItem(monthKey(new Date()), "1"); } catch { /* the prompt may come back on reload */ }

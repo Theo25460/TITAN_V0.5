@@ -43,13 +43,28 @@ test("flag on: Accueil, Journal, Séance, Aventure, Communauté; Profil on the a
   assert.deepEqual(await tabs(page), [["Accueil", false], ["Journal", true], ["Séance", false], ["Aventure", false], ["Communauté", false]]);
   assert.equal(await page.getAttribute(".asc-me", "href"), "/profile");
   assert.equal(await page.getAttribute(".asc-find", "href"), "/fonctions");
-  // No label is cut at 320 px.
+  // No label is cut at 320 px, in the tab bar or in the top bar (critique C-03: under 360 px the magnifier yields its place to the
+  // title; « Toutes les fonctions » stays in the Plus sheet).
   await page.setViewportSize({ width: 320, height: 700 });
   const cut = await page.$$eval(".asc-tabbar a span:last-child", ss => ss.filter(s => s.scrollWidth > s.clientWidth + 1).map(s => s.textContent));
   assert.deepEqual(cut, []);
-  // « / » opens the directory from any page.
+  assert.equal(await page.isVisible(".asc-find"), false);
+  for (const path of ["/social", "/stats", "/fonctions"]) {
+    await page.goto(BASE + path);
+    await page.waitForSelector(".asc-topbar-title");
+    assert.equal(await page.$eval(".asc-topbar-title", t => t.scrollWidth > t.clientWidth + 1), false, path);
+  }
+  await page.click("[data-shell-more]");
+  assert.equal(await page.locator("dialog[open]").getByRole("link", { name: /Toutes les fonctions/ }).count(), 1);
+  await page.keyboard.press("Escape");
+  // Critique C-02 (WCAG 2.1.4): no single-key shortcut; « / » types or does nothing, it never leaves the page.
   await page.keyboard.press("/");
-  await page.waitForURL(/\/fonctions$/);
+  await page.waitForTimeout(300);
+  assert.match(page.url(), /\/fonctions$/);
+  await page.goto(BASE + "/stats");
+  await page.keyboard.press("/");
+  await page.waitForTimeout(300);
+  assert.match(page.url(), /\/stats$/);
   await context.close();
 });
 
@@ -60,7 +75,11 @@ test("Toutes les fonctions: synonyms, honest empty state, three pins at most, sh
   await page.fill("#fn-q", "xyzzy");
   assert.match(await page.textContent(".fn-empty"), /Aucune fonction ne répond à « xyzzy »/);
   await page.click("[data-fn-clear]");
-  for (const id of ["records", "atelier", "pas"]) await page.click(`[data-pin="${id}"]`);
+  await page.click('[data-pin="records"]');
+  // Critique C-05: the focus stays on the pressed copy (its group), not on the copy « Mes raccourcis » gains.
+  assert.notEqual(await page.evaluate(() => document.activeElement?.closest(".fn-group")?.getAttribute("aria-labelledby")), "fn-pins");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.pin), "records");
+  for (const id of ["atelier", "pas"]) await page.click(`.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="${id}"]`);
   // aria-disabled (not disabled): a person still gets the explanation; Playwright refuses to click it, so the click is dispatched.
   await page.$eval('[data-pin="journal"]', b => b.click());
   assert.match(await page.textContent("#fn-count"), /Trois raccourcis au plus/);
@@ -76,5 +95,19 @@ test("a function behind a closed flag is not listed in the directory", async () 
   const { page, context } = await open("/fonctions", true);
   const titles = await page.$$eval(".fn-link .asc-row-title", e => e.map(x => x.textContent));
   assert.ok(titles.includes("Journal") && !titles.includes("LIVE — Séance en direct") && !titles.includes("Sortie GPS"));
+  // Critique C-08: the import hub is behind screens.activityhub.
+  assert.ok(!titles.includes("Importer une séance (GPX, montre)"));
+  await context.close();
+});
+
+test("QG: after « Écarter ce brouillon », the focus lands on the new action, not on the page (critique C-12)", async () => {
+  const { page, context } = await open("/training?sport=yoga", false);
+  await page.locator('[data-k="durM"]').fill("25");
+  await page.waitForFunction(() => { const id = window.state?.user?.id; return id && JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${id}`) || "null")?.durM === "25"; });
+  await page.goto(BASE + "/aujourdhui");
+  await page.click('[data-action="discard-draft"]');
+  await page.locator("dialog[open]").getByRole("button", { name: "Écarter" }).click();
+  await page.waitForFunction(() => !document.querySelector("dialog[open]") && document.activeElement?.id === "qg-hero-title");
+  assert.doesNotMatch(await page.textContent("#qg-hero-title"), /yoga/i);
   await context.close();
 });

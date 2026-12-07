@@ -172,7 +172,8 @@
     const row = (value, sub, href, label) => `<a class="qg-glance asc-appear" data-steps-glance href="${href}" aria-label="${esc(label)}">${icon("gauge")}<span class="qg-glance-main"><span class="qg-glance-value">${value}</span><span class="qg-glance-sub">${sub}</span></span>${icon("chevron")}</a>`;
     if (guest()) return row("Pas du jour", "Comptés par l’application Android, avec ton accord, une fois connecté.", "/profile#sources", "Pas du jour : comptés par l’application Android une fois connecté. Voir les sources.");
     if (missing || !S()) return "";
-    if (!days) return row("Pas du jour", navigator.onLine ? "Lecture en cours…" : "Hors ligne : aucune valeur connue sur cet appareil.", "/profile#sources", "Pas du jour : en attente. Voir les sources.");
+    // Critique C-07: a failed read says so instead of « Lecture en cours… » forever.
+    if (!days) return row("Pas du jour", !navigator.onLine ? "Hors ligne : aucune valeur connue sur cet appareil." : failure ? "Lecture impossible pour l’instant : aucune valeur connue sur cet appareil. Nouvel essai au prochain passage." : "Lecture en cours…", "/profile#sources", failure ? "Pas du jour : lecture impossible pour l’instant. Voir les sources." : "Pas du jour : en attente. Voir les sources.");
     const s = S().summarize(days, { today: dayKey(), goal: goal() });
     if (s.empty) return row("Pas du jour", "Aucun pas reçu. Relie Santé Connect ou le compteur TITAN dans l’application Android.", "/profile#sources", "Pas du jour : aucun pas reçu. Voir les sources.");
     const stamp = when(s.lastUpdate || "");

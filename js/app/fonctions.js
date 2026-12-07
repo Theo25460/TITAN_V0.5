@@ -58,7 +58,7 @@
     }
     const count = query.trim() ? (found.length ? `${found.length} fonction${found.length > 1 ? "s" : ""}` : "Aucune fonction") : "";
     if (!box.querySelector("#fn-q")) {
-      box.innerHTML = `<div class="fn-search"><label class="asc-label" for="fn-q">Chercher une fonction</label><input class="asc-input" id="fn-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="boutique, stats, export…" aria-describedby="fn-count" aria-keyshortcuts="/"><p id="fn-count" class="asc-small asc-muted" role="status" aria-live="polite"></p></div><div data-fn-list></div>`;
+      box.innerHTML = `<div class="fn-search"><label class="asc-label" for="fn-q">Chercher une fonction</label><input class="asc-input" id="fn-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="boutique, stats, export…" aria-describedby="fn-count"><p id="fn-count" class="asc-small asc-muted" role="status" aria-live="polite"></p></div><div data-fn-list></div>`;
       box.removeAttribute("aria-busy");
     }
     box.querySelector("#fn-count").textContent = notice || count;
@@ -81,23 +81,16 @@
     const btn = e.target.closest("[data-pin]");
     if (!btn) return;
     const id = btn.dataset.pin;
+    // Critique C-05: the focus stays on the copy that was pressed (its group), not on the one the « Mes raccourcis » block gains.
+    const section = btn.closest(".fn-group")?.getAttribute("aria-labelledby");
     const mine = pins();
     if (mine.includes(id)) setPins(mine.filter((x) => x !== id));
     else if (mine.length >= MAX_PINS) { notice = "Trois raccourcis au plus : retire-en un pour en épingler un autre."; return render(); }
     else setPins([...mine, id]);
     notice = "";
     render();
-    document.querySelector(`[data-pin="${CSS.escape(id)}"]`)?.focus();
-  });
-  // « / » cherche, comme dans la plupart des outils ; jamais pendant une saisie.
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-    const t = e.target;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    const input = document.getElementById("fn-q");
-    if (!input) return;
-    e.preventDefault();
-    input.focus();
+    const scope = (section && document.querySelector(`.fn-group[aria-labelledby="${CSS.escape(section)}"]`)) || document;
+    (scope.querySelector(`[data-pin="${CSS.escape(id)}"]`) || document.querySelector(`[data-pin="${CSS.escape(id)}"]`))?.focus();
   });
   ["titan:flags-updated", "titan:account-changed"].forEach((ev) => window.addEventListener(ev, render));
   window.TitanPins = { list: pins, max: MAX_PINS };

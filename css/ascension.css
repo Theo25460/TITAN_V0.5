@@ -395,6 +395,12 @@ body.asc {
 .asc-topbar .asc-brand + .asc-topbar-title {
   display: none;
 }
+/* B2 (critique C-03): under 360 px the magnifier would cut the page title; « Toutes les fonctions » stays in the Plus sheet. */
+@media (max-width: 359px) {
+  .asc-topbar .asc-find {
+    display: none;
+  }
+}
 .asc-topbar .asc-btn-ghost {
   color: inherit;
 }

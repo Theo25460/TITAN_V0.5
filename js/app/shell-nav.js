@@ -48,13 +48,15 @@
      (first frame), and off otherwise. A damaged cache is off. */
   let currentId = null;
   function b1() {
-    if (window.titanFlags?.enabled) return window.titanFlags.enabled(NAV_FLAG, false) === true;
+    // Critique C-04: until the shell has read the account's flags, the device's cached value is the answer (no flash of the other
+    // navigation at load); the cache is rewritten with every server answer, so a closed flag closes it too.
+    let cached = false;
     try {
       const raw = JSON.parse(localStorage.getItem("titan_flags_v1:" + (currentId || "anon")) || "null");
-      return raw?.flags?.[NAV_FLAG] === true;
-    } catch {
-      return false;
-    }
+      cached = raw?.flags?.[NAV_FLAG] === true;
+    } catch {}
+    if (window.titanFlags?.enabled) return window.titanFlags.enabled(NAV_FLAG, cached) === true;
+    return cached;
   }
   /* The territory a page declares, as navigation A reads it: the Progrès pages live under the Journal tab. */
   const territory = () => {
@@ -153,7 +155,7 @@
     put(top, `
       ${isHome ? `<a class="asc-brand" href="/aujourdhui" aria-label="TITAN">${window.titanMark ? window.titanMark() : ""}TITAN</a><span class="asc-topbar-title"></span>` : `<span class="asc-topbar-title">${esc(title)}</span>`}
       ${isHome ? '<span style="flex:1"></span>' : ""}
-      ${isB1 ? `<a class="asc-btn asc-btn-ghost asc-btn-icon asc-find" href="/fonctions" aria-label="Toutes les fonctions" aria-keyshortcuts="/"${territory() === "fonctions" ? ' aria-current="page"' : ""}>${icon("search")}</a>` : ""}
+      ${isB1 ? `<a class="asc-btn asc-btn-ghost asc-btn-icon asc-find" href="/fonctions" aria-label="Toutes les fonctions"${territory() === "fonctions" ? ' aria-current="page"' : ""}>${icon("search")}</a>` : ""}
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon asc-more" data-shell-more aria-label="Plus : ${secondary.map((t) => t.label).join(", ")}"${secondary.some((t) => t.id === territory()) ? ' aria-current="page"' : ""}>${icon("menu")}</button>
       <a class="asc-me" href="/profile" aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}. ${esc(sync.label)}"${isB1 && territory() === "profil" ? ' aria-current="page"' : ""}>
         <span class="asc-sync" data-state="${sync.state}"></span>

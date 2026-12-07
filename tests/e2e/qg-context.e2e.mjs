@@ -241,9 +241,7 @@ test('background QG refresh retains hero nodes, expanded details and focus',asyn
  }finally{await context.close();}
 });
 
-// B2 (SIM-04, B1 § 6): the action of the day is in the first view and the level adapts to the space left, so the rank strip now
-// follows the action instead of preceding it. Everything else this test pins (one row, no overlap, inside the screen) is unchanged.
-test('the rank strip keeps character, level and crest on one row at 320 and 360 px, after the action of the day',async()=>{
+test('the rank strip keeps character, level and crest on one row at 320 and 360 px, above the action of the day',async()=>{
  for(const width of [320,360]){
   const {page,context}=await fixture({width});try{
    const box=sel=>page.locator(sel).first().boundingBox();
@@ -253,7 +251,7 @@ test('the rank strip keeps character, level and crest on one row at 320 and 360 
    assert(portrait.x+portrait.width<=name.x+1&&name.x+name.width<=crest.x+1,'nothing overlaps on the row');
    assert(crest.x+crest.width<=width,'the crest stays inside the screen');
    assert(Math.abs((portrait.y+portrait.height/2)-(crest.y+crest.height/2))<24,'character and crest share the row');
-   assert(hero.y+hero.height<=portrait.y,'the action of the day comes first, the strip follows it');
+   assert(name.y+name.height<=hero.y,'the strip sits above the action of the day');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }finally{await context.close();}
  }

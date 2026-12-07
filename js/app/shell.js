@@ -310,15 +310,6 @@
     aide: "Questions, contact, signaler un problème",
     fonctions: "Tout TITAN, cherchable avec tes mots",
   };
-  // Navigation A (screens.nav_b1): « / » opens « Toutes les fonctions » from any page, never while typing. The directory page
-  // itself puts the focus in its search field instead.
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || !NAV.b1?.() || territory() === "fonctions") return;
-    const t = e.target;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) || document.querySelector("dialog[open]")) return;
-    e.preventDefault();
-    location.href = "/fonctions";
-  });
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-shell-more]")) openMore();
   });
