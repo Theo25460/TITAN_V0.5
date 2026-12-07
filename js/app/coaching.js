@@ -350,14 +350,17 @@
 
   function propose(copy) {
     const l = current();
+    // B2 (B1 § 6.1): the one person who receives it is named before anything is sent, in the sheet and on the send button.
+    const name = l.athlete_name || "ce sportif";
     formSheet({
       title: copy ? "Réutiliser cette séance" : "Proposer une séance",
-      body: `<label class="asc-field"><span>Nom</span><input class="asc-input" name="title" maxlength="100" required value="${esc(copy?.title || "")}" placeholder="Reprise · séance A"></label>
+      body: `<p class="asc-note co-recipient" data-co-recipient>${icon("user")}<span>Destinataire : <strong>${esc(name)}</strong> uniquement. Personne d’autre ne la reçoit.</span></p>
+        <label class="asc-field"><span>Nom</span><input class="asc-input" name="title" maxlength="100" required value="${esc(copy?.title || "")}" placeholder="Reprise · séance A"></label>
         <div class="asc-form-grid"><label class="asc-field"><span>Sport</span><select name="sport" required>${sportOptions(copy?.sport || l.sport || "running")}</select></label>
         <label class="asc-field"><span>Date prévue</span><input class="asc-input" type="date" name="planned_date" value="${isoDay()}" min="${isoDay(Date.now() - 7 * DAY)}" max="${isoDay(Date.now() + 366 * DAY)}" required></label></div>
         <label class="asc-field"><span>Consignes</span><textarea name="instructions" maxlength="2000" placeholder="Échauffement, blocs, intensité, retour au calme…">${esc(copy?.instructions || "")}</textarea></label>
         <p class="asc-small asc-muted">L’athlète accepte ou décline. Rien n’est ajouté à son journal sans lui.</p>`,
-      submit: "Envoyer la proposition",
+      submit: `Envoyer la proposition à ${name}`,
       onSubmit: (f, _dialog, job) => rpc("assign", { link_id: l.id, ...Object.fromEntries(f) }, job),
     });
   }
@@ -1015,6 +1018,32 @@
       .join("");
   }
 
+  /* B2 (B1 § 10.4, § 12 A-3 and A-7) — the coach side is presented as active only when the server's snapshot says so: an offer Coach
+     or Coach Ultra is active (snapshot.plan, null without one), or at least one link where I am the coach is active (not paused).
+     Otherwise it is « accès limité », with what is possible for free: the free offer already lets one accompany `capacity` athletes,
+     and the invitation stays one press away — nothing is taken away. Links beyond the places of the current offer are paused by the
+     server (an offer that ended, or a smaller one): they are said as paused, nothing is deleted, and the ways out are named. */
+  function coachAccess() {
+    const mine = (snapshot?.links || []).filter((l) => l.coach_id === owner());
+    const paused = mine.filter((l) => l.paused).length;
+    const active = mine.length - paused;
+    const plan = !!snapshot?.plan;
+    return { plan, active, paused, on: plan || active > 0, capacity: Number(snapshot?.capacity) || 0 };
+  }
+  function coachAccessHtml() {
+    const a = coachAccess();
+    const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+    const pausedNote = a.paused ? `<section class="asc-note co-access is-paused" data-co-paused-offer role="status">${icon("info")}<span><strong>${plural(a.paused, "suivi en pause", "suivis en pause")}.</strong>
+      ${a.plan ? `Ton offre actuelle compte ${a.capacity} place${a.capacity > 1 ? "s" : ""}` : `Sans offre Coach active, tu as ${a.capacity} place${a.capacity > 1 ? "s" : ""}`} ; les suivis au-delà sont en pause. Rien n’est supprimé : ils reprennent d’eux-mêmes dès qu’une place se libère ou que l’offre revient.
+      <a class="asc-link" href="/pour-les-coachs">Voir les offres Coach</a> · arrêter un suivi libère aussi une place.</span></section>` : "";
+    // Paused links (an offer that ended): the note above is the state and its way out; « accès limité » is for nobody followed at all.
+    if (a.on || a.paused) return pausedNote;
+    return `<section class="asc-section co-access sig-plate" data-co-limited aria-labelledby="co-limited-title">
+      <p class="asc-eyebrow">Accès limité</p><h2 class="asc-h2" id="co-limited-title">Accompagner un sportif</h2>
+      <p class="asc-small">Aucune offre Coach n’est active et tu n’accompagnes aucun sportif en ce moment. Gratuitement, tu peux en accompagner jusqu’à ${a.capacity} : crée une invitation et transmets le code ; rien ne s’ouvre tant que le sportif n’a pas choisi son partage.</p>
+      <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-invite>${icon("plus")} Accompagner un sportif</button><a class="asc-btn asc-btn-ghost asc-btn-sm" href="/pour-les-coachs">Les offres Coach</a></div></section>`;
+  }
+
   function render() {
     if (!root) return;
     root.setAttribute("aria-busy", String(loading && !guest()));
@@ -1033,10 +1062,11 @@
     const list = links();
     const l = current();
     root.innerHTML = `
-      <div class="asc-seg co-mode" role="tablist" aria-label="Mon espace">${[["athlete", "user", "Je suis sportif"], ["coach", "group", "J’accompagne"]].map(([id, symbol, label]) => `<button type="button" role="tab" id="co-tab-${id}" data-mode="${id}" aria-controls="co-panel-${id}" aria-selected="${mode === id}" tabindex="${(focusedMode || mode) === id ? 0 : -1}">${icon(symbol)} ${label}</button>`).join("")}</div>
+      <div class="asc-seg co-mode" role="tablist" aria-label="Mon espace">${[["athlete", "user", "Mes suivis"], ["coach", "group", "J’accompagne"]].map(([id, symbol, label]) => `<button type="button" role="tab" id="co-tab-${id}" data-mode="${id}" aria-controls="co-panel-${id}" aria-selected="${mode === id}" tabindex="${(focusedMode || mode) === id ? 0 : -1}">${icon(symbol)} ${label}</button>`).join("")}</div>
       <p class="asc-note">${icon("shield")}<span>Un partage choisi, limité et révocable. Le coach ne modifie jamais ton journal ; les séances partagées ne sont gardées qu’en mémoire.</span></p>
       <div id="co-panel-${mode}" role="tabpanel" aria-labelledby="co-tab-${mode}" tabindex="0" style="display:grid;gap:var(--s5)">
       ${error ? `<p class="asc-note err">${icon("alert")}<span>${esc(error)}</span></p>` : ""}
+      ${snapshot && mode === "coach" ? coachAccessHtml() : ""}
       ${snapshot ? `
       <section class="asc-section co-head"><div class="asc-between"><div><p class="asc-eyebrow">${mode === "coach" ? "Les sportifs que j’accompagne" : "Mes partages"}</p><h2 class="asc-h2">${mode === "coach" ? `${list.length} / ${snapshot.capacity} suivis` : `${list.length} partage${list.length > 1 ? "s" : ""} actif${list.length > 1 ? "s" : ""}`}</h2>
           ${mode === "coach" && snapshot.plan ? `<p class="asc-small asc-muted" data-co-plan>Offre ${snapshot.plan.plan === "coach_pro" ? "Coach Ultra" : "Coach"} : ${snapshot.capacity} places, TITAN+ inclus pour chaque sportif suivi tant que le suivi est actif${snapshot.seatsUsed > snapshot.capacity ? ` · ${snapshot.seatsUsed - snapshot.capacity} sportif(s) au-delà des places n’ont plus TITAN+ inclus` : ""}.</p>` : ""}</div>
@@ -1088,7 +1118,7 @@
     if (!slot || !l || !feature("screens.coachtools") || !window.TitanCoachTools) { return; }
     const job = viewContext;
     if (!job || !sameContext(job)) return;
-    window.TitanCoachTools.mount(slot, { client: job.client, link: l.id, mode, ok: () => sameContext(job) && current()?.id === l.id && root.contains(slot), propose, openFeedback: feedbackOn() ? openFeedback : null });
+    window.TitanCoachTools.mount(slot, { client: job.client, link: l.id, mode, name: (mode === "coach" ? l.athlete_name : l.coach_name) || "", ok: () => sameContext(job) && current()?.id === l.id && root.contains(slot), propose, openFeedback: feedbackOn() ? openFeedback : null });
   }
 
   // V1.9.4: multi-week programmes of the selected link, only when screens.coach_programs is open (checked again by the server).

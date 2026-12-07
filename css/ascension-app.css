@@ -6976,3 +6976,8 @@ body.gps-on #sortie {
 .asc-nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--corail); color: #2a0b02; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 /* Atelier — the offline line sits above the reserve like the other notes of the page. */
 [data-at-offline] { margin-bottom: var(--s4); }
+/* Coaching — « accès limité » and suivis paused by the offer: one block with its way out; the recipient named before sending. */
+.co-access.sig-plate { display: grid; gap: var(--s2); padding: var(--s5); }
+.co-access .asc-h2 { margin: 0; }
+.co-access.is-paused a { white-space: nowrap; }
+.co-recipient { margin: 0; }
