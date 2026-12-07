@@ -1937,7 +1937,9 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--s2);
 }
-.jr-actions [data-toggle-archive] {
+.jr-actions [data-toggle-archive],
+.jr-actions [data-export-session] {
+  /* B2: the longer labels (« Exporter cette séance (CSV) ») take the whole row, so the sheet never scrolls sideways at 320 px. */
   grid-column: 1 / -1;
 }
 .jr-edit .seance-ex {
