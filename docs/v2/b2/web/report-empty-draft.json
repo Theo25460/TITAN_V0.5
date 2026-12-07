@@ -1,0 +1,33 @@
+{
+ "generated": "2026-12-07T08:50:08.379Z",
+ "note": "dist/ local, outside network cut, clock 30/11/2026, same data as A3; Chromium headless: relative values, not a phone",
+ "results": [
+  {
+   "page": "qg",
+   "path": "/aujourdhui",
+   "state": "guest",
+   "width": 390,
+   "flags": [],
+   "setup": "empty-draft",
+   "title": "QG — TITAN",
+   "overflowX": false,
+   "scrollHeight": 1980,
+   "tabs": [
+    "QG",
+    "Progrès",
+    "Séance",
+    "Aventure",
+    "Profil"
+   ],
+   "rail": [],
+   "smallTargets": [],
+   "smallCount": 0,
+   "heroInFirstView": true,
+   "heroBottom": 613,
+   "stepsInFirstView": true,
+   "heroTitle": "Ta première séance",
+   "axe": [],
+   "errors": []
+  }
+ ]
+}
