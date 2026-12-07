@@ -48,6 +48,15 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
     return [...groups.entries()].map(([title, data]) => ({ title, data, minutes: data.reduce((n, l) => n + (Number(l.details?.duration || l.details?.val2) || (l.unit === "min" ? Number(l.val) : 0)), 0) }));
   }, [periodLogs, sport]);
 
+  // B2 SIM-10: the filters in force, each removable on its own (the week, the sport, the archives), and all at once from two.
+  // The screen stays mounted in the stack, so a session opened and closed brings back these filters and the scroll position.
+  const shown = sections.reduce((n, s) => n + s.data.length, 0);
+  const active: { key: string; label: string; clear: () => void }[] = [];
+  if (weekStart != null) active.push({ key: "week", label: `Retirer le filtre semaine du ${Format.longDate(new Date(weekStart).toISOString())}`, clear: () => navigation.setParams({ weekStart: undefined }) });
+  if (sport) active.push({ key: "sport", label: `Retirer le filtre sport : ${Sports.label(sport)}`, clear: () => setSport(null) });
+  if (showArchived && weekStart == null) active.push({ key: "archives", label: "Retirer le filtre archives", clear: () => { setShowArchived(false); setSport(null); } });
+  const clearAll = () => { if (weekStart != null) navigation.setParams({ weekStart: undefined }); setSport(null); setShowArchived(false); };
+
   // This screen is a virtualised list, not a <Screen>: it names its space itself (Progrès), so chips, buttons and links are azure.
   const theme = spaceOfRoute(route.name);
   if (q.isLoading && !q.data) return <SpaceProvider space={theme}><View style={{ flex: 1, backgroundColor: colors.bg, padding: space.s4 }}><LoadingCards /></View></SpaceProvider>;
@@ -87,6 +96,17 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
               {weekStart == null ? <Chip label={`Archives (${q.archived.length})`} icon="archive" selected={showArchived} onPress={() => { setShowArchived(true); setSport(null); }} /> : null}
               <Chip label="Mes parcours" icon="route" onPress={() => navigation.navigate("Routes")} testID="journal-routes" />
             </View>
+            {active.length ? (
+              <View style={{ gap: space.s2 }} testID="journal-active-filters">
+                <T variant="caption" tone="faint">
+                  {active.length > 1 ? `${active.length} filtres actifs` : "1 filtre actif"} · {shown} séance{shown > 1 ? "s" : ""} affichée{shown > 1 ? "s" : ""}
+                </T>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  {active.map((f) => <Chip key={f.key} label={f.label} icon="close" onPress={f.clear} testID={`journal-clear-${f.key}`} />)}
+                  {active.length > 1 ? <Chip label="Tout effacer" onPress={clearAll} testID="journal-clear-all" /> : null}
+                </View>
+              </View>
+            ) : null}
             <AdBanner placement="journal" />
           </View>
         }
