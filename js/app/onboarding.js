@@ -98,6 +98,15 @@
     try { localStorage.setItem(OFFER_PREFIX + owner, String(Date.now())); } catch { /* the heading is then not offered after the session */ }
   }
   const sportOf = (href) => { try { return new URL(href, location.origin).searchParams.get("sport"); } catch { return null; } };
+  /* M1 — the sport a visitor came for (`?sport=` from a sport page or the example of the public home). Only an id of the catalogue
+     is kept; anything else is ignored. It orders the first screen and, for someone already set up, opens that sport's form. */
+  function intentSport() {
+    try {
+      const id = new URLSearchParams(location.search).get("sport");
+      return id && /^[a-z0-9_]{2,40}$/.test(id) && Object.hasOwn(window.SPORTS_CONFIG || {}, id) ? id : null;
+    } catch { return null; }
+  }
+  const intentHref = (id) => `/training?sport=${encodeURIComponent(id)}`;
 
   /** What a confirmation link put in the address when it could not be used (expired, already used, refused); the address is cleaned. */
   function readLinkError() {
@@ -118,15 +127,23 @@
   /** B2 SIM-03 — the first screen: what the person came to do, at once. A finished session is one sport away from its form. */
   function startView() {
     const results = query ? SP().search(query, { limit: 8 }) : [];
-    const popular = SP().POPULAR.filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 8);
+    const wanted = intentSport();
+    // The sport asked for has its own button above; the usual chips follow without it.
+    const popular = SP().POPULAR.filter((s) => s !== wanted && window.SPORTS_CONFIG?.[s]).slice(0, 8);
     const chip = (id) => `<a class="seance-chip" href="/training?sport=${encodeURIComponent(id)}" data-intent="done">${icon(SP().iconOf(id))}${esc(SP().label(id))}</a>`;
     const live = flag("screens.live"), hub = flag("screens.activityhub");
     const row = (href, intent, ic, title, sub) => `<li><a class="asc-row ob-intent-row" href="${href}" data-intent="${intent}"><span class="asc-row-icon">${icon(ic)}</span><span class="asc-row-main"><span class="asc-row-title">${title}</span><span class="asc-row-sub">${sub}</span></span>${icon("chevron")}</a></li>`;
+    // M1: whoever has no account is told so before entering anything, in the first view (it was under the three ways, off screen
+    // on a phone), with the way in for an existing account next to it.
+    const status = guest() ? `<p class="asc-small asc-muted ob-guest" data-discovery-status>${icon("phone")} <span><strong>Mode découverte, sans compte</strong> : tes séances restent sur cet appareil et pourront rejoindre un compte plus tard. <a href="/login${wanted ? `?next=${encodeURIComponent(intentHref(wanted))}` : ""}">J’ai déjà un compte</a></span></p>` : "";
+    const intent = wanted ? `<p class="ob-intent-sport" data-intent-sport="${esc(wanted)}"><a class="asc-btn asc-btn-primary asc-btn-block" href="${intentHref(wanted)}" data-intent="done">${icon(SP().iconOf(wanted))} Saisir ma séance · ${esc(SP().label(wanted))}</a></p>` : "";
     return `<h1>Par quoi commences-tu&#8239;?</h1>
       <p class="asc-lead">Ta séance d’abord. Tes sports, ton rythme et le reste se règlent ensuite, quand tu veux.</p>
+      ${status}
       <section class="ob-intent" aria-labelledby="ob-done">
         <h2 class="asc-h3" id="ob-done">J’ai fini une séance</h2>
         <p class="asc-small asc-muted" id="ob-done-hint">Choisis le sport : le formulaire s’ouvre, prêt à remplir.</p>
+        ${intent}
         <div class="seance-search"><label class="sr-only" for="ob-q">Rechercher un sport</label><span class="seance-search-icon">${icon("search")}</span><input id="ob-q" class="asc-input" type="search" autocomplete="off" aria-describedby="ob-done-hint" placeholder="Padel, natation, escalade…" value="${esc(query)}"></div>
         ${query ? (results.length ? `<div class="seance-chips ob-results">${results.map((r) => chip(r.id)).join("")}</div>` : '<p class="asc-small asc-muted" role="status">Aucun sport ne correspond. Essaie un autre mot, ou parcours les 260 sports.</p>') : ""}
         <div class="seance-chips">${popular.map(chip).join("")}</div>
@@ -136,7 +153,6 @@
         ${row(live ? "/seance-live" : "/training", "start", "play", "Démarrer une séance", live ? "TITAN LIVE : chrono et expédition, tu vérifies à la fin." : "Choisis ton sport, puis lance le chrono du formulaire.")}
         ${row(hub ? "/training?mode=import" : "/journal", "import", "upload", "Importer des séances", hub ? "Un fichier GPX ou une séance de ta montre." : "Ton historique (export TITAN, CSV, Strava) : en bas du journal.")}
       </ul>
-      ${guest() ? '<p class="asc-small asc-muted ob-guest">Mode découverte : tes séances restent sur cet appareil et pourront rejoindre un compte plus tard. <a href="/login">J’ai déjà un compte</a></p>' : ""}
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-block" data-customize>Régler d’abord mes sports, mon rythme et ma confidentialité</button>`;
   }
 
@@ -379,12 +395,12 @@
     // of this device, whose optional heading is not answered yet, keeps this page as before (first screen, or the heading after a session).
     const startedHere = Boolean(window.state.user.onboardedAt) && !window.state.user.onboardingComplete && capStillOffered(window.state.user.id);
     if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !startedHere && !params.has("again") && !params.has("cap")) {
-      forgetDraft({owner:window.state.user.id}); return location.replace("/aujourdhui");
+      forgetDraft({owner:window.state.user.id}); return location.replace(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
     }
     // A first session already made and « Plus tard » already said on this device: the heading is not offered again by itself.
     if (!params.has("again") && !params.has("cap") && !linkNotice && sessions().length && saidLater(window.state.user.id)
         && !readDraft({ owner: window.state.user.id, basis: String(window.state.user.onboardedAt || "") })) {
-      return location.replace("/aujourdhui");
+      return location.replace(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
     }
     root.dataset.ready = "1";
     document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = window.titanMark?.() || ""));
@@ -402,6 +418,8 @@
     // A draft or `?again` resumes the four steps (so does an account change while this page is already in them: the new
     // account starts them afresh); `?cap`, or a first session already made, offers the optional heading; anything else opens
     // on what the person came to do.
+    // M1: someone who came to record a given sport and already has a session goes to that form; the optional heading stays offered.
+    if (intentSport() && !draft && !params.has("again") && !params.has("cap") && mode !== "flow" && sessions().length) return location.replace(intentHref(intentSport()));
     mode = params.has("cap") ? "cap" : draft || params.has("again") || mode === "flow" ? "flow" : sessions().length ? "cap" : "start";
     capSport = sessions()[0]?.sport || picked[0] || null;
     render();

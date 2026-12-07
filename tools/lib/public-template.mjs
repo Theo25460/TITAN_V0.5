@@ -140,9 +140,9 @@ const faq = (items, title = "Les questions qu’on nous pose") => ({
   html: `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">FAQ</p><h2>${title}</h2></div><div class="pub-faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></div></section>`,
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
-const finalCta = (image = "archipelago") => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final"><img src="/assets/renaissance/${image}-small.webp" width="800" height="450" alt="" loading="lazy" decoding="async">
+const finalCta = (image = "archipelago", sport = null) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final"><img src="/assets/renaissance/${image}-small.webp" width="800" height="450" alt="" loading="lazy" decoding="async">
   <p class="pub-eyebrow">Deux minutes pour commencer</p><h2>Ta prochaine séance<br>compte déjà.</h2><p class="pub-lead">Choisis tes sports et ton rythme, enregistre ta première séance. Sans compte pour essayer, sans carte bancaire pour rester.</p>
-  <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Commencer ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai un compte</a></div></div></div></section>`;
+  <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;
 

@@ -109,7 +109,8 @@ export async function renderCheck(o) {
           if (dom.overflow > 1) add("P1", "render-overflow", label, "pas de défilement horizontal", "≤ 1 px", `${dom.overflow} px`, "Un élément trop large casse la mise en page sur téléphone.");
           for (const href of dom.playLinks) if (href !== PLAY_LISTING) add("P1", "render-play-link", label, "un lien Google Play visible mène à la fiche publique", PLAY_LISTING, href, "tools/lib/public-template.mjs playStoreUrl().");
           for (const cta of route.ctas || []) {
-            const link = page.locator(`main a[href="${cta}"]`).first();
+            // M1: the same destination with a query (`/onboarding?sport=cycling` on a sport guide) is the same call to action.
+            const link = page.locator(`main a[href="${cta}"], main a[href^="${cta}?"]`).first();
             if (!(await link.count())) { add("P1", "render-cta-missing", label, `le bouton vers ${cta} est affiché`, "présent", "absent", "Restaurer le bouton."); continue; }
             await link.scrollIntoViewIfNeeded().catch(() => {});
             const covered = await link.evaluate((el) => { const r = el.getBoundingClientRect(); if (!r.width) return "invisible"; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (hit === el || el.contains(hit)) ? null : `${hit?.tagName?.toLowerCase()}.${String(hit?.className || "").split(" ")[0]}`; });

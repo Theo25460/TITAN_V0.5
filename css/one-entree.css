@@ -186,3 +186,9 @@
 .ob-cap .seance-chip[aria-pressed="true"] { background: var(--space); color: var(--space-ink); }
 .ob-cap .seance-chip[aria-pressed="true"] .t-icon { color: var(--space-ink); }
 .ob-cap h2 { margin: 0; }
+
+/* M1 — the discovery status, in the first view of the first screen, and the sport a visitor came for. */
+.ob-guest[data-discovery-status] { display: flex; gap: var(--s2); align-items: flex-start; margin: 0; padding: var(--s3); border-radius: var(--r2); background: var(--bg-2); }
+.ob-guest[data-discovery-status] .t-icon { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--tx-2); }
+.ob-guest[data-discovery-status] strong { color: var(--tx); }
+.ob-intent-sport { margin: 0; }

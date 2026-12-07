@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
 import { icon, SITE, E, typical, page, breadcrumbTrail, faq, finalCta, cards, esc } from "./lib/public-template.mjs";
+import { previewSection } from "./lib/m1-preview.mjs";
 
 const UPDATED = "5 octobre 2026";
 const SUPPORT = "titanteam.app@gmail.com";
@@ -376,7 +377,9 @@ const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-
 
 // cta: the first button says what the visitor opens (same destination, /onboarding). At most 23 characters so that it stays on one
 // line in a 320 px screen (measured on 18/11/2026).
-function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, sections, faqItems, parent, related = [], cta = "Commencer" }) {
+// sport (M1): the page is about one sport of the catalogue; its buttons carry it to /onboarding (`?sport=`, read and checked there) and
+// an example of that sport sits under the header (tools/lib/m1-preview.mjs: HTML and CSS only, nothing stored, nothing sent).
+function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
   const f = faq(faqItems, "Questions fréquentes");
   const breadcrumb = breadcrumbTrail(route, eyebrow, parent);
   writeFileSync(
@@ -388,14 +391,15 @@ function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, s
       image,
       schema: [f.schema],
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1><p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="/fonctionnalites">Toutes les fonctionnalités</a></div></div></header>
-        <div class="pub-wrap"><article class="pub-article">${sections.map(([t, body]) => `<section><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley")}`,
+      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1><p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${sport ? "#essayer" : "/fonctionnalites"}">${sport ? "Voir un exemple" : "Toutes les fonctionnalités"}</a></div></div></header>
+        ${sport ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : ""}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body]) => `<section><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
     }),
   );
 }
 
 seoGuide({
   route: "/journal-course-a-pied",
+  sport: "running",
   cta: "Commencer mon journal",
   parent: SPORTS_PARENT,
   file: "journal-course-a-pied.html",
@@ -421,6 +425,7 @@ seoGuide({
 });
 seoGuide({
   route: "/carnet-musculation",
+  sport: "muscu_gym",
   cta: "Ouvrir mon carnet",
   parent: SPORTS_PARENT,
   file: "carnet-musculation.html",
@@ -446,6 +451,7 @@ seoGuide({
 });
 seoGuide({
   route: "/suivi-escalade",
+  sport: "bouldering",
   cta: "Ouvrir mon carnet",
   parent: SPORTS_PARENT,
   file: "suivi-escalade.html",
@@ -595,6 +601,7 @@ seoGuide({
 
 seoGuide({
   route: "/suivi-velo",
+  sport: "cycling",
   cta: "Ouvrir mon journal vélo",
   parent: SPORTS_PARENT,
   file: "suivi-velo.html",

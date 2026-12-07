@@ -60,12 +60,14 @@ test("the titles shown for brand searches say what TITAN is before a result page
   }
 });
 
+// M1: a guide about one sport carries that sport to the first screen (`?sport=`, an id of the catalogue), which opens on its form.
+const GUIDE_SPORT = { "/journal-course-a-pied": "running", "/carnet-musculation": "muscu_gym", "/suivi-escalade": "bouldering", "/suivi-velo": "cycling" };
 test("sport guides open on a one-line call to action that leads to the free start", () => {
   for (const path of ["/journal-course-a-pied", "/carnet-musculation", "/suivi-escalade", "/suivi-sportif", "/journal-entrainement", "/suivi-velo"]) {
     const head = (read(path).match(/<header class="pub-page-head">[\s\S]*?<\/header>/) || [""])[0];
     const cta = head.match(/<a class="asc-btn asc-btn-primary" href="([^"]+)">([^<]*)</);
     assert.ok(cta, `${path}: primary call to action`);
-    assert.equal(cta[1], "/onboarding", `${path}: leads to the onboarding`);
+    assert.equal(cta[1], GUIDE_SPORT[path] ? `/onboarding?sport=${GUIDE_SPORT[path]}` : "/onboarding", `${path}: leads to the onboarding`);
     assert.ok(cta[2].trim().length <= 23, `${path}: « ${cta[2].trim()} » fits on one line at 320 px`);
   }
 });

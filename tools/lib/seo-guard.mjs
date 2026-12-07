@@ -447,7 +447,7 @@ function checkIndexable(ob, { add, origin, isPreview, robots, sitemapPaths, thre
   const odd = page.scripts.map((src) => src.split("?")[0]).filter((src) => /^\//.test(src) && !SCRIPT_ALLOW.some((re) => re.test(src)) && !(route.allowScripts || []).includes(src));
   if (odd.length) add("P1", "scripts-added", url, "les pages publiques ne chargent que les scripts de la vitrine", "pwa.js, passage.js, ga4-consent.js, play-store.js", odd.join(", "), "Un bundle applicatif, un SDK ou une carte sur une page publique ralentit chaque visite venue de Google : le charger depuis les pages de l'application seulement.", { value: digest(odd) });
   for (const cta of route.ctas || []) {
-    const found = page.ctas.some((c) => c.href === cta) || page.links.includes(cta);
+    const found = page.ctas.some((c) => c.href === cta || c.href?.startsWith(`${cta}?`)) || page.links.includes(cta);
     if (!found) add("P1", "cta-missing", url, `le bouton vers ${cta} est présent`, cta, page.ctas.map((c) => c.href).join(", ") || "aucun", "Restaurer le bouton.");
     const target = byPath.get(cta);
     if (target && ob._ctaStatus?.[cta] && ob._ctaStatus[cta] !== 200) add("P0", "cta-broken", url, `${cta} répond`, 200, ob._ctaStatus[cta], "Le parcours principal est cassé.");
