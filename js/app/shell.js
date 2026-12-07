@@ -159,6 +159,13 @@
       sub.setAttribute("aria-label", "Pages de " + (NAV.model().primary.find((t) => t.id === NAV.territory())?.label || TERRITORIES.find((t) => t.id === territory())?.label || "la section"));
       const shown = pages.filter((p) => !p.flag || here === p.href || window.titanFlags?.enabled?.(p.flag, false) === true);
       put(sub, shown.map((p) => `<a href="${p.href}"${here === p.href ? ' aria-current="page"' : ""}>${esc(p.label)}</a>`).join(""));
+      // B3 MAQ-19: on a phone the row scrolls sideways; the current page is brought into the row (never the page itself), so
+      // « Objectifs » no longer reads « Obje… » at the right edge.
+      const cur = sub.querySelector('[aria-current="page"]');
+      if (cur && sub.scrollWidth > sub.clientWidth) {
+        const box = sub.getBoundingClientRect(), at = cur.getBoundingClientRect();
+        if (at.left < box.left || at.right > box.right) sub.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+      }
     }
 
     if (!document.querySelector(".asc-toasts")) {

@@ -1,0 +1,6178 @@
+{
+  "note": "Valeurs relatives, PAS un téléphone : Chromium headless dans un conteneur à 4 cœurs partagés, sans bridage CPU ni réseau, dist/ servi en local sans compression (octets non compressés, en-têtes inclus), réseau extérieur coupé (mode invité/local). « cold » = première visite, cache vide ; « warm » = seconde visite dans le même contexte, avec les règles de cache de netlify.toml (HTML revalidé par ETag). Médiane de RUNS passages. Comparer les labels entre eux, pas à un seuil mobile.",
+  "tool": "tools/v2/b2-perf.mjs",
+  "avant_B2": {
+    "commit": "16f38804b1958bb8ad7512563a183a2ff340a8d8",
+    "measuredAt": "2026-12-07T16:53:30.718Z",
+    "runs": 10,
+    "widths": [
+      390,
+      1440
+    ],
+    "pages": [
+      {
+        "page": "qg",
+        "path": "/aujourdhui",
+        "width": 390,
+        "cold": {
+          "loadMs": 125,
+          "fcpMs": 88,
+          "lcpMs": 88,
+          "requests": 62,
+          "local": 54,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2248.7
+        },
+        "warm": {
+          "loadMs": 161,
+          "fcpMs": 88,
+          "lcpMs": 88,
+          "requests": 54,
+          "local": 54,
+          "external": 0,
+          "fromCache": 53,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 149,
+              "fcpMs": 96,
+              "lcpMs": 132,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2134.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 136,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 113,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 114,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 138,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 129,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 113,
+              "fcpMs": 64,
+              "lcpMs": 64,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.8,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 193,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2248.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 108,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 57,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 3,
+              "kB": 117.7,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 155,
+              "fcpMs": 72,
+              "lcpMs": 72,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 161,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 168,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 160,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 124,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 175,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 176,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 182,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 162,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "qg",
+        "path": "/aujourdhui",
+        "width": 1440,
+        "cold": {
+          "loadMs": 136,
+          "fcpMs": 88,
+          "lcpMs": 88,
+          "requests": 62,
+          "local": 54,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2438.4
+        },
+        "warm": {
+          "loadMs": 175,
+          "fcpMs": 88,
+          "lcpMs": 88,
+          "requests": 54,
+          "local": 54,
+          "external": 0,
+          "fromCache": 53,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 111,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.4,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 112,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.4,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 141,
+              "fcpMs": 108,
+              "lcpMs": 148,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.4,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 169,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.5,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 152,
+              "fcpMs": 92,
+              "lcpMs": 116,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.5,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 138,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.4,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 136,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.4,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 154,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.5,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 126,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.4,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 129,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2438.5,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 161,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 195,
+              "fcpMs": 116,
+              "lcpMs": 116,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 211,
+              "fcpMs": 108,
+              "lcpMs": 108,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 216,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 180,
+              "fcpMs": 108,
+              "lcpMs": 108,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 175,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 189,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 148,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 168,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 147,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "seance",
+        "path": "/training",
+        "width": 390,
+        "cold": {
+          "loadMs": 121,
+          "fcpMs": 76,
+          "lcpMs": 540,
+          "requests": 56,
+          "local": 48,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2279.6
+        },
+        "warm": {
+          "loadMs": 146,
+          "fcpMs": 84,
+          "lcpMs": 184,
+          "requests": 48,
+          "local": 48,
+          "external": 0,
+          "fromCache": 47,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 137,
+              "fcpMs": 64,
+              "lcpMs": 840,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 113,
+              "fcpMs": 56,
+              "lcpMs": 544,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 163,
+              "fcpMs": 96,
+              "lcpMs": 596,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 145,
+              "fcpMs": 80,
+              "lcpMs": 452,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 121,
+              "fcpMs": 72,
+              "lcpMs": 660,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 124,
+              "fcpMs": 76,
+              "lcpMs": 512,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 119,
+              "fcpMs": 76,
+              "lcpMs": 532,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 116,
+              "fcpMs": 72,
+              "lcpMs": 540,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 127,
+              "fcpMs": 80,
+              "lcpMs": 608,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 113,
+              "fcpMs": 84,
+              "lcpMs": 436,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 147,
+              "fcpMs": 80,
+              "lcpMs": 180,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 173,
+              "fcpMs": 108,
+              "lcpMs": 220,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 167,
+              "fcpMs": 100,
+              "lcpMs": 204,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 92,
+              "lcpMs": 192,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 80,
+              "lcpMs": 184,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 141,
+              "fcpMs": 84,
+              "lcpMs": 192,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 142,
+              "fcpMs": 84,
+              "lcpMs": 172,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 146,
+              "fcpMs": 96,
+              "lcpMs": 184,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 159,
+              "fcpMs": 96,
+              "lcpMs": 200,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 68,
+              "lcpMs": 160,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "seance",
+        "path": "/training",
+        "width": 1440,
+        "cold": {
+          "loadMs": 136,
+          "fcpMs": 84,
+          "lcpMs": 168,
+          "requests": 56,
+          "local": 48,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2279.6
+        },
+        "warm": {
+          "loadMs": 140,
+          "fcpMs": 96,
+          "lcpMs": 192,
+          "requests": 48,
+          "local": 48,
+          "external": 0,
+          "fromCache": 47,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 179,
+              "fcpMs": 120,
+              "lcpMs": 224,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 143,
+              "fcpMs": 88,
+              "lcpMs": 172,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 126,
+              "fcpMs": 80,
+              "lcpMs": 160,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 136,
+              "fcpMs": 84,
+              "lcpMs": 172,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 146,
+              "fcpMs": 88,
+              "lcpMs": 176,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 159,
+              "fcpMs": 112,
+              "lcpMs": 184,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 118,
+              "fcpMs": 84,
+              "lcpMs": 148,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 144,
+              "fcpMs": 88,
+              "lcpMs": 168,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 134,
+              "fcpMs": 80,
+              "lcpMs": 168,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 84,
+              "lcpMs": 164,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2279.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 130,
+              "fcpMs": 84,
+              "lcpMs": 176,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 133,
+              "fcpMs": 88,
+              "lcpMs": 180,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 162,
+              "fcpMs": 116,
+              "lcpMs": 220,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 150,
+              "fcpMs": 100,
+              "lcpMs": 196,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 133,
+              "fcpMs": 92,
+              "lcpMs": 188,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 134,
+              "fcpMs": 96,
+              "lcpMs": 168,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 144,
+              "fcpMs": 104,
+              "lcpMs": 192,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 161,
+              "fcpMs": 84,
+              "lcpMs": 204,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 151,
+              "fcpMs": 100,
+              "lcpMs": 192,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 96,
+              "lcpMs": 200,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "journal",
+        "path": "/journal",
+        "width": 390,
+        "cold": {
+          "loadMs": 132,
+          "fcpMs": 76,
+          "lcpMs": 188,
+          "requests": 70,
+          "local": 62,
+          "external": 8,
+          "fromCache": 1,
+          "failed": 0,
+          "kB": 2583.7
+        },
+        "warm": {
+          "loadMs": 140,
+          "fcpMs": 80,
+          "lcpMs": 204,
+          "requests": 62,
+          "local": 62,
+          "external": 0,
+          "fromCache": 61,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "inject400": {
+          "coldRenderMs": 45,
+          "warmRenderMs": 40,
+          "historyBeforeWarm": 0
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 119,
+              "fcpMs": 68,
+              "lcpMs": 172,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 53,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 64,
+              "lcpMs": 196,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 131,
+              "fcpMs": 88,
+              "lcpMs": 188,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 59,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 72,
+              "lcpMs": 212,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 132,
+              "fcpMs": 84,
+              "lcpMs": 184,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 48,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 122,
+              "fcpMs": 68,
+              "lcpMs": 180,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 146,
+              "fcpMs": 88,
+              "lcpMs": 200,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 47,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 135,
+              "fcpMs": 76,
+              "lcpMs": 188,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 48,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 134,
+              "fcpMs": 96,
+              "lcpMs": 196,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 45,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 139,
+              "fcpMs": 80,
+              "lcpMs": 204,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 41,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 114,
+              "fcpMs": 64,
+              "lcpMs": 64,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 37,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 80,
+              "lcpMs": 220,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 38,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 118,
+              "fcpMs": 88,
+              "lcpMs": 184,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 40,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 133,
+              "fcpMs": 60,
+              "lcpMs": 180,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 37,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 153,
+              "fcpMs": 116,
+              "lcpMs": 228,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 40,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 132,
+              "fcpMs": 76,
+              "lcpMs": 192,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 39,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 155,
+              "fcpMs": 100,
+              "lcpMs": 236,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 55,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 88,
+              "lcpMs": 204,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 70,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 154,
+              "fcpMs": 96,
+              "lcpMs": 228,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 48,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 144,
+              "fcpMs": 76,
+              "lcpMs": 220,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 51,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "journal",
+        "path": "/journal",
+        "width": 1440,
+        "cold": {
+          "loadMs": 160,
+          "fcpMs": 112,
+          "lcpMs": 240,
+          "requests": 70,
+          "local": 62,
+          "external": 8,
+          "fromCache": 1,
+          "failed": 0,
+          "kB": 2583.7
+        },
+        "warm": {
+          "loadMs": 165,
+          "fcpMs": 108,
+          "lcpMs": 240,
+          "requests": 62,
+          "local": 62,
+          "external": 0,
+          "fromCache": 61,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "inject400": {
+          "coldRenderMs": 47,
+          "warmRenderMs": 44,
+          "historyBeforeWarm": 0
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 121,
+              "fcpMs": 104,
+              "lcpMs": 192,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 132,
+              "fcpMs": 88,
+              "lcpMs": 184,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 160,
+              "fcpMs": 120,
+              "lcpMs": 240,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 67,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 176,
+              "fcpMs": 108,
+              "lcpMs": 244,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 179,
+              "fcpMs": 144,
+              "lcpMs": 256,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 72,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 204,
+              "fcpMs": 116,
+              "lcpMs": 292,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 51,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 182,
+              "fcpMs": 116,
+              "lcpMs": 240,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.6,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 49,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 163,
+              "fcpMs": 112,
+              "lcpMs": 240,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 47,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 147,
+              "fcpMs": 116,
+              "lcpMs": 240,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 48,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 150,
+              "fcpMs": 100,
+              "lcpMs": 240,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2583.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 46,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 171,
+              "fcpMs": 104,
+              "lcpMs": 252,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 159,
+              "fcpMs": 112,
+              "lcpMs": 228,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 59,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 165,
+              "fcpMs": 120,
+              "lcpMs": 240,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 41,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 161,
+              "fcpMs": 104,
+              "lcpMs": 240,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 168,
+              "fcpMs": 108,
+              "lcpMs": 248,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 193,
+              "fcpMs": 124,
+              "lcpMs": 264,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 48,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 145,
+              "fcpMs": 104,
+              "lcpMs": 224,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 39,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 185,
+              "fcpMs": 116,
+              "lcpMs": 260,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 45,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 148,
+              "fcpMs": 80,
+              "lcpMs": 232,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 203,
+              "fcpMs": 128,
+              "lcpMs": 280,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "fonctions",
+        "path": "/fonctions",
+        "width": 390,
+        "cold": {
+          "loadMs": 119,
+          "fcpMs": 76,
+          "lcpMs": 76,
+          "requests": 44,
+          "local": 36,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 1933
+        },
+        "warm": {
+          "loadMs": 138,
+          "fcpMs": 76,
+          "lcpMs": 76,
+          "requests": 36,
+          "local": 36,
+          "external": 0,
+          "fromCache": 35,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 140,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 124,
+              "fcpMs": 68,
+              "lcpMs": 68,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 116,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 110,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 118,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 108,
+              "fcpMs": 60,
+              "lcpMs": 60,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 138,
+              "fcpMs": 68,
+              "lcpMs": 68,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 122,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 119,
+              "fcpMs": 56,
+              "lcpMs": 56,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 141,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 134,
+              "fcpMs": 72,
+              "lcpMs": 72,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 123,
+              "fcpMs": 68,
+              "lcpMs": 68,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 135,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 182,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 124,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 148,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 148,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 179,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 138,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "fonctions",
+        "path": "/fonctions",
+        "width": 1440,
+        "cold": {
+          "loadMs": 129,
+          "fcpMs": 84,
+          "lcpMs": 84,
+          "requests": 44,
+          "local": 36,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 1933
+        },
+        "warm": {
+          "loadMs": 148,
+          "fcpMs": 92,
+          "lcpMs": 92,
+          "requests": 36,
+          "local": 36,
+          "external": 0,
+          "fromCache": 35,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 129,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1932.9,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 147,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 122,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 133,
+              "fcpMs": 72,
+              "lcpMs": 72,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 115,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1932.9,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 148,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 129,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 117,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1933,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 165,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 183,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 148,
+              "fcpMs": 108,
+              "lcpMs": 108,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 154,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 156,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 127,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 141,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 116,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      }
+    ],
+    "search": {
+      "queries": 42,
+      "catalogue": 260,
+      "medianMs": 0.4,
+      "p95Ms": 1,
+      "maxMedianMs": 1.1,
+      "maxFirstCallMs": 2.4,
+      "rows": [
+        {
+          "q": "course",
+          "results": 7,
+          "firstMs": 2.4,
+          "medianMs": 0.6,
+          "maxMs": 2.5
+        },
+        {
+          "q": "courir",
+          "results": 2,
+          "firstMs": 0.6,
+          "medianMs": 0.5,
+          "maxMs": 1
+        },
+        {
+          "q": "vélo",
+          "results": 6,
+          "firstMs": 0.4,
+          "medianMs": 0.6,
+          "maxMs": 0.9
+        },
+        {
+          "q": "velo",
+          "results": 6,
+          "firstMs": 0.6,
+          "medianMs": 0.6,
+          "maxMs": 0.9
+        },
+        {
+          "q": "VTT",
+          "results": 1,
+          "firstMs": 0.6,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "muscu",
+          "results": 3,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "salle",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "escalade",
+          "results": 5,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "bloc",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "natation",
+          "results": 3,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "nage",
+          "results": 7,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "padel",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "paddle",
+          "results": 3,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "badminton",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "badmington",
+          "results": 1,
+          "firstMs": 1.5,
+          "medianMs": 1,
+          "maxMs": 1.7
+        },
+        {
+          "q": "pétanque",
+          "results": 1,
+          "firstMs": 0.6,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "curling",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "kite",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "sumo",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "hockey",
+          "results": 5,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "foot",
+          "results": 8,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "football americain",
+          "results": 2,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "aviron",
+          "results": 2,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "rameur",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "zumba",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.9
+        },
+        {
+          "q": "crossfit",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 1.3
+        },
+        {
+          "q": "pilate",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 1.9
+        },
+        {
+          "q": "marathon",
+          "results": 3,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 2.2
+        },
+        {
+          "q": "ski de fond",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "roller",
+          "results": 5,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "équitation",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "cheval",
+          "results": 2,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "plongée",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "apnée",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "jiu jitsu",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "bjj",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "tir à l'arc",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "parapente",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "orientation",
+          "results": 3,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "triathlon",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "natatoin",
+          "results": 3,
+          "firstMs": 1.7,
+          "medianMs": 1.1,
+          "maxMs": 4.6
+        },
+        {
+          "q": "xyzzy",
+          "results": 0,
+          "firstMs": 1.1,
+          "medianMs": 1.1,
+          "maxMs": 3.5
+        }
+      ]
+    },
+    "compareA3": [
+      {
+        "page": "qg",
+        "width": 390,
+        "a3": {
+          "requests": 55,
+          "kB": 2127,
+          "readyMs": 210
+        },
+        "b2Cold": {
+          "requests": 54,
+          "kB": 2248.7,
+          "loadMs": 125
+        }
+      },
+      {
+        "page": "qg",
+        "width": 1440,
+        "a3": {
+          "requests": 55,
+          "kB": 2317,
+          "readyMs": 242
+        },
+        "b2Cold": {
+          "requests": 54,
+          "kB": 2438.4,
+          "loadMs": 136
+        }
+      },
+      {
+        "page": "seance",
+        "width": 390,
+        "a3": {
+          "requests": 50,
+          "kB": 2163,
+          "readyMs": 210
+        },
+        "b2Cold": {
+          "requests": 48,
+          "kB": 2279.6,
+          "loadMs": 121
+        }
+      },
+      {
+        "page": "seance",
+        "width": 1440,
+        "a3": {
+          "requests": 49,
+          "kB": 2135,
+          "readyMs": 173
+        },
+        "b2Cold": {
+          "requests": 48,
+          "kB": 2279.6,
+          "loadMs": 136
+        }
+      },
+      {
+        "page": "journal",
+        "width": 390,
+        "a3": {
+          "requests": 64,
+          "kB": 2490,
+          "readyMs": 253
+        },
+        "b2Cold": {
+          "requests": 62,
+          "kB": 2583.7,
+          "loadMs": 132
+        }
+      },
+      {
+        "page": "journal",
+        "width": 1440,
+        "a3": {
+          "requests": 63,
+          "kB": 2463,
+          "readyMs": 271
+        },
+        "b2Cold": {
+          "requests": 62,
+          "kB": 2583.7,
+          "loadMs": 160
+        }
+      },
+      {
+        "page": "fonctions",
+        "width": 390,
+        "a3": null,
+        "note": "page absente de la base A3"
+      },
+      {
+        "page": "fonctions",
+        "width": 1440,
+        "a3": null,
+        "note": "page absente de la base A3"
+      }
+    ]
+  },
+  "apres_B3": {
+    "commit": "e7b8f8c27b878cfc1941f2ffec8741f1a2f2c6e3",
+    "measuredAt": "2026-12-07T16:58:46.759Z",
+    "runs": 10,
+    "widths": [
+      390,
+      1440
+    ],
+    "pages": [
+      {
+        "page": "qg",
+        "path": "/aujourdhui",
+        "width": 390,
+        "cold": {
+          "loadMs": 131,
+          "fcpMs": 84,
+          "lcpMs": 84,
+          "requests": 62,
+          "local": 54,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2251.3
+        },
+        "warm": {
+          "loadMs": 140,
+          "fcpMs": 84,
+          "lcpMs": 84,
+          "requests": 54,
+          "local": 54,
+          "external": 0,
+          "fromCache": 53,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 114,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.3,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 120,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.3,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 145,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 135,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 152,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.3,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 136,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.3,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 131,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.3,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.3,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 121,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2251.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 125,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 132,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 207,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 166,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 166,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 252,
+              "fcpMs": 120,
+              "lcpMs": 120,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 113,
+              "fcpMs": 72,
+              "lcpMs": 72,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 169,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "qg",
+        "path": "/aujourdhui",
+        "width": 1440,
+        "cold": {
+          "loadMs": 141,
+          "fcpMs": 100,
+          "lcpMs": 100,
+          "requests": 62,
+          "local": 54,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2441
+        },
+        "warm": {
+          "loadMs": 192,
+          "fcpMs": 88,
+          "lcpMs": 88,
+          "requests": 54,
+          "local": 54,
+          "external": 0,
+          "fromCache": 53,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 168,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 139,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 143,
+              "fcpMs": 116,
+              "lcpMs": 116,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 138,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441.1,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 134,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 141,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 162,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 156,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 156,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 62,
+              "local": 54,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2441,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 205,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 207,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 171,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 192,
+              "fcpMs": 104,
+              "lcpMs": 104,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 170,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 145,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 174,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 223,
+              "fcpMs": 108,
+              "lcpMs": 108,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 209,
+              "fcpMs": 112,
+              "lcpMs": 112,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 202,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 54,
+              "local": 54,
+              "fromCache": 53,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 298,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "seance",
+        "path": "/training",
+        "width": 390,
+        "cold": {
+          "loadMs": 137,
+          "fcpMs": 76,
+          "lcpMs": 532,
+          "requests": 56,
+          "local": 48,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2281.7
+        },
+        "warm": {
+          "loadMs": 149,
+          "fcpMs": 92,
+          "lcpMs": 196,
+          "requests": 48,
+          "local": 48,
+          "external": 0,
+          "fromCache": 47,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 156,
+              "fcpMs": 92,
+              "lcpMs": 604,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 165,
+              "fcpMs": 88,
+              "lcpMs": 660,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 92,
+              "lcpMs": 572,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 161,
+              "fcpMs": 84,
+              "lcpMs": 548,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 132,
+              "fcpMs": 80,
+              "lcpMs": 524,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 133,
+              "fcpMs": 72,
+              "lcpMs": 624,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 166,
+              "fcpMs": 68,
+              "lcpMs": 464,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 122,
+              "fcpMs": 68,
+              "lcpMs": 532,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 137,
+              "fcpMs": 76,
+              "lcpMs": 524,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 116,
+              "fcpMs": 68,
+              "lcpMs": 396,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 164,
+              "fcpMs": 100,
+              "lcpMs": 200,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 182,
+              "fcpMs": 88,
+              "lcpMs": 228,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 152,
+              "fcpMs": 100,
+              "lcpMs": 192,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 84,
+              "lcpMs": 196,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 142,
+              "fcpMs": 64,
+              "lcpMs": 204,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 162,
+              "fcpMs": 96,
+              "lcpMs": 204,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 147,
+              "fcpMs": 92,
+              "lcpMs": 192,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 172,
+              "fcpMs": 104,
+              "lcpMs": 220,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 142,
+              "fcpMs": 104,
+              "lcpMs": 188,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 135,
+              "fcpMs": 88,
+              "lcpMs": 176,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "seance",
+        "path": "/training",
+        "width": 1440,
+        "cold": {
+          "loadMs": 149,
+          "fcpMs": 96,
+          "lcpMs": 184,
+          "requests": 56,
+          "local": 48,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 2281.7
+        },
+        "warm": {
+          "loadMs": 158,
+          "fcpMs": 96,
+          "lcpMs": 212,
+          "requests": 48,
+          "local": 48,
+          "external": 0,
+          "fromCache": 47,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 151,
+              "fcpMs": 100,
+              "lcpMs": 184,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 167,
+              "fcpMs": 88,
+              "lcpMs": 204,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 155,
+              "fcpMs": 112,
+              "lcpMs": 180,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 133,
+              "fcpMs": 104,
+              "lcpMs": 176,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 129,
+              "fcpMs": 96,
+              "lcpMs": 184,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 111,
+              "fcpMs": 96,
+              "lcpMs": 148,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 181,
+              "fcpMs": 120,
+              "lcpMs": 224,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 143,
+              "fcpMs": 88,
+              "lcpMs": 184,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.7,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 153,
+              "fcpMs": 96,
+              "lcpMs": 200,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 100,
+              "lcpMs": 188,
+              "requests": 56,
+              "local": 48,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 2281.6,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 151,
+              "fcpMs": 100,
+              "lcpMs": 208,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 169,
+              "fcpMs": 88,
+              "lcpMs": 232,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 156,
+              "fcpMs": 108,
+              "lcpMs": 212,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 142,
+              "fcpMs": 96,
+              "lcpMs": 200,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 158,
+              "fcpMs": 96,
+              "lcpMs": 208,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 206,
+              "fcpMs": 136,
+              "lcpMs": 280,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 155,
+              "fcpMs": 108,
+              "lcpMs": 212,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 161,
+              "fcpMs": 104,
+              "lcpMs": 216,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 160,
+              "fcpMs": 92,
+              "lcpMs": 220,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 180,
+              "fcpMs": 96,
+              "lcpMs": 232,
+              "requests": 48,
+              "local": 48,
+              "fromCache": 47,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 397,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "journal",
+        "path": "/journal",
+        "width": 390,
+        "cold": {
+          "loadMs": 136,
+          "fcpMs": 76,
+          "lcpMs": 200,
+          "requests": 70,
+          "local": 62,
+          "external": 8,
+          "fromCache": 1,
+          "failed": 0,
+          "kB": 2585.7
+        },
+        "warm": {
+          "loadMs": 153,
+          "fcpMs": 88,
+          "lcpMs": 212,
+          "requests": 62,
+          "local": 62,
+          "external": 0,
+          "fromCache": 61,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "inject400": {
+          "coldRenderMs": 45,
+          "warmRenderMs": 42,
+          "historyBeforeWarm": 0
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 123,
+              "fcpMs": 76,
+              "lcpMs": 172,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 40,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 131,
+              "fcpMs": 76,
+              "lcpMs": 192,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 43,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 169,
+              "fcpMs": 108,
+              "lcpMs": 232,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 47,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 123,
+              "fcpMs": 88,
+              "lcpMs": 180,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 105,
+              "fcpMs": 64,
+              "lcpMs": 156,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 45,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 168,
+              "fcpMs": 96,
+              "lcpMs": 220,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 47,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 168,
+              "fcpMs": 76,
+              "lcpMs": 236,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 81,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 149,
+              "fcpMs": 116,
+              "lcpMs": 216,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 154,
+              "fcpMs": 56,
+              "lcpMs": 224,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 67,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 136,
+              "fcpMs": 76,
+              "lcpMs": 200,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 65,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 185,
+              "fcpMs": 100,
+              "lcpMs": 252,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 38,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 179,
+              "fcpMs": 88,
+              "lcpMs": 236,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 145,
+              "fcpMs": 80,
+              "lcpMs": 204,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 37,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 137,
+              "fcpMs": 92,
+              "lcpMs": 200,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 37,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 164,
+              "fcpMs": 92,
+              "lcpMs": 228,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 43,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 155,
+              "fcpMs": 104,
+              "lcpMs": 212,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 40,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 144,
+              "fcpMs": 64,
+              "lcpMs": 200,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 51,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 169,
+              "fcpMs": 96,
+              "lcpMs": 244,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 153,
+              "fcpMs": 80,
+              "lcpMs": 228,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 131,
+              "fcpMs": 80,
+              "lcpMs": 192,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 61,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "journal",
+        "path": "/journal",
+        "width": 1440,
+        "cold": {
+          "loadMs": 131,
+          "fcpMs": 88,
+          "lcpMs": 204,
+          "requests": 70,
+          "local": 62,
+          "external": 8,
+          "fromCache": 1,
+          "failed": 0,
+          "kB": 2585.7
+        },
+        "warm": {
+          "loadMs": 152,
+          "fcpMs": 100,
+          "lcpMs": 216,
+          "requests": 62,
+          "local": 62,
+          "external": 0,
+          "fromCache": 61,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "inject400": {
+          "coldRenderMs": 42,
+          "warmRenderMs": 40,
+          "historyBeforeWarm": 0
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 131,
+              "fcpMs": 88,
+              "lcpMs": 204,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 41,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 119,
+              "fcpMs": 76,
+              "lcpMs": 176,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 57,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 152,
+              "fcpMs": 92,
+              "lcpMs": 212,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 43,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 120,
+              "fcpMs": 84,
+              "lcpMs": 196,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 132,
+              "fcpMs": 92,
+              "lcpMs": 216,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 55,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 143,
+              "fcpMs": 96,
+              "lcpMs": 208,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 59,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 147,
+              "fcpMs": 112,
+              "lcpMs": 216,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.8,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 118,
+              "fcpMs": 80,
+              "lcpMs": 556,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 72,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 123,
+              "fcpMs": 88,
+              "lcpMs": 200,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 42,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 96,
+              "lcpMs": 192,
+              "requests": 70,
+              "local": 62,
+              "fromCache": 1,
+              "failed": 0,
+              "external": 8,
+              "kB": 2585.7,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 41,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 158,
+              "fcpMs": 84,
+              "lcpMs": 212,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 63,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 183,
+              "fcpMs": 120,
+              "lcpMs": 260,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 44,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 158,
+              "fcpMs": 100,
+              "lcpMs": 220,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 39,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 100,
+              "lcpMs": 200,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 39,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 108,
+              "lcpMs": 224,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 62,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 182,
+              "fcpMs": 108,
+              "lcpMs": 224,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 40,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 158,
+              "fcpMs": 108,
+              "lcpMs": 244,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 46,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 104,
+              "lcpMs": 204,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 38,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 152,
+              "fcpMs": 96,
+              "lcpMs": 216,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 40,
+                "nodes": 2276
+              },
+              "errors": 0
+            },
+            {
+              "loadMs": 144,
+              "fcpMs": 92,
+              "lcpMs": 212,
+              "requests": 62,
+              "local": 62,
+              "fromCache": 61,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 2276,
+              "inject": {
+                "historyBefore": 0,
+                "renderMs": 59,
+                "nodes": 2276
+              },
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "fonctions",
+        "path": "/fonctions",
+        "width": 390,
+        "cold": {
+          "loadMs": 123,
+          "fcpMs": 64,
+          "lcpMs": 72,
+          "requests": 44,
+          "local": 36,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 1935
+        },
+        "warm": {
+          "loadMs": 130,
+          "fcpMs": 76,
+          "lcpMs": 76,
+          "requests": 36,
+          "local": 36,
+          "external": 0,
+          "fromCache": 35,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 124,
+              "fcpMs": 72,
+              "lcpMs": 72,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 131,
+              "fcpMs": 64,
+              "lcpMs": 64,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 109,
+              "fcpMs": 64,
+              "lcpMs": 64,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 103,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 90,
+              "fcpMs": 56,
+              "lcpMs": 56,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935.1,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 123,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 146,
+              "fcpMs": 68,
+              "lcpMs": 100,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 119,
+              "fcpMs": 64,
+              "lcpMs": 88,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1816.8,
+              "nodes": 503,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 64,
+              "lcpMs": 64,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 125,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 128,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 136,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 145,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 126,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 146,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 167,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 93,
+              "fcpMs": 68,
+              "lcpMs": 68,
+              "requests": 40,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 4,
+              "kB": 118.5,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 144,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 123,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      },
+      {
+        "page": "fonctions",
+        "path": "/fonctions",
+        "width": 1440,
+        "cold": {
+          "loadMs": 128,
+          "fcpMs": 84,
+          "lcpMs": 92,
+          "requests": 44,
+          "local": 36,
+          "external": 8,
+          "fromCache": 0,
+          "failed": 0,
+          "kB": 1935
+        },
+        "warm": {
+          "loadMs": 137,
+          "fcpMs": 88,
+          "lcpMs": 88,
+          "requests": 36,
+          "local": 36,
+          "external": 0,
+          "fromCache": 35,
+          "failed": 0,
+          "kB": 0.2
+        },
+        "runs": {
+          "cold": [
+            {
+              "loadMs": 112,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 130,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 164,
+              "fcpMs": 100,
+              "lcpMs": 100,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 151,
+              "fcpMs": 92,
+              "lcpMs": 100,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 127,
+              "fcpMs": 80,
+              "lcpMs": 92,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935.1,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 143,
+              "fcpMs": 108,
+              "lcpMs": 108,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 127,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 140,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 44,
+              "local": 36,
+              "fromCache": 0,
+              "failed": 0,
+              "external": 8,
+              "kB": 1935,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ],
+          "warm": [
+            {
+              "loadMs": 129,
+              "fcpMs": 88,
+              "lcpMs": 88,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 137,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 137,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 147,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 157,
+              "fcpMs": 76,
+              "lcpMs": 76,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 135,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 128,
+              "fcpMs": 96,
+              "lcpMs": 96,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 150,
+              "fcpMs": 92,
+              "lcpMs": 92,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 135,
+              "fcpMs": 84,
+              "lcpMs": 84,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            },
+            {
+              "loadMs": 141,
+              "fcpMs": 80,
+              "lcpMs": 80,
+              "requests": 36,
+              "local": 36,
+              "fromCache": 35,
+              "failed": 0,
+              "external": 0,
+              "kB": 0.2,
+              "nodes": 563,
+              "inject": null,
+              "errors": 0
+            }
+          ]
+        }
+      }
+    ],
+    "search": {
+      "queries": 42,
+      "catalogue": 260,
+      "medianMs": 0.4,
+      "p95Ms": 1.1,
+      "maxMedianMs": 1.2,
+      "maxFirstCallMs": 2.7,
+      "rows": [
+        {
+          "q": "course",
+          "results": 7,
+          "firstMs": 2.4,
+          "medianMs": 0.6,
+          "maxMs": 1.5
+        },
+        {
+          "q": "courir",
+          "results": 2,
+          "firstMs": 0.6,
+          "medianMs": 0.5,
+          "maxMs": 1
+        },
+        {
+          "q": "vélo",
+          "results": 6,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.9
+        },
+        {
+          "q": "velo",
+          "results": 6,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "VTT",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "muscu",
+          "results": 3,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "salle",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "escalade",
+          "results": 5,
+          "firstMs": 0.6,
+          "medianMs": 0.4,
+          "maxMs": 0.9
+        },
+        {
+          "q": "bloc",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "natation",
+          "results": 3,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "nage",
+          "results": 7,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "padel",
+          "results": 1,
+          "firstMs": 0.6,
+          "medianMs": 0.5,
+          "maxMs": 1.1
+        },
+        {
+          "q": "paddle",
+          "results": 3,
+          "firstMs": 0.7,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "badminton",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "badmington",
+          "results": 1,
+          "firstMs": 1.7,
+          "medianMs": 1.1,
+          "maxMs": 1.7
+        },
+        {
+          "q": "pétanque",
+          "results": 1,
+          "firstMs": 2.7,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "curling",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "kite",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "sumo",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "hockey",
+          "results": 5,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "foot",
+          "results": 8,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.5
+        },
+        {
+          "q": "football americain",
+          "results": 2,
+          "firstMs": 0.3,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "aviron",
+          "results": 2,
+          "firstMs": 0.3,
+          "medianMs": 0.5,
+          "maxMs": 0.8
+        },
+        {
+          "q": "rameur",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "zumba",
+          "results": 1,
+          "firstMs": 0.6,
+          "medianMs": 0.5,
+          "maxMs": 0.9
+        },
+        {
+          "q": "crossfit",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.5,
+          "maxMs": 0.7
+        },
+        {
+          "q": "pilate",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.5,
+          "maxMs": 2.2
+        },
+        {
+          "q": "marathon",
+          "results": 3,
+          "firstMs": 0.5,
+          "medianMs": 0.5,
+          "maxMs": 1.6
+        },
+        {
+          "q": "ski de fond",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "roller",
+          "results": 5,
+          "firstMs": 0.6,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "équitation",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "cheval",
+          "results": 2,
+          "firstMs": 0.5,
+          "medianMs": 0.5,
+          "maxMs": 0.9
+        },
+        {
+          "q": "plongée",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.7
+        },
+        {
+          "q": "apnée",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.5,
+          "maxMs": 0.8
+        },
+        {
+          "q": "jiu jitsu",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "bjj",
+          "results": 1,
+          "firstMs": 0.6,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "tir à l'arc",
+          "results": 1,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "parapente",
+          "results": 1,
+          "firstMs": 0.3,
+          "medianMs": 0.5,
+          "maxMs": 0.7
+        },
+        {
+          "q": "orientation",
+          "results": 3,
+          "firstMs": 0.5,
+          "medianMs": 0.4,
+          "maxMs": 0.8
+        },
+        {
+          "q": "triathlon",
+          "results": 1,
+          "firstMs": 0.4,
+          "medianMs": 0.4,
+          "maxMs": 0.6
+        },
+        {
+          "q": "natatoin",
+          "results": 3,
+          "firstMs": 1.8,
+          "medianMs": 1.2,
+          "maxMs": 3.5
+        },
+        {
+          "q": "xyzzy",
+          "results": 0,
+          "firstMs": 1.7,
+          "medianMs": 1.1,
+          "maxMs": 2.9
+        }
+      ]
+    },
+    "compareA3": [
+      {
+        "page": "qg",
+        "width": 390,
+        "a3": {
+          "requests": 55,
+          "kB": 2127,
+          "readyMs": 210
+        },
+        "b2Cold": {
+          "requests": 54,
+          "kB": 2251.3,
+          "loadMs": 131
+        }
+      },
+      {
+        "page": "qg",
+        "width": 1440,
+        "a3": {
+          "requests": 55,
+          "kB": 2317,
+          "readyMs": 242
+        },
+        "b2Cold": {
+          "requests": 54,
+          "kB": 2441,
+          "loadMs": 141
+        }
+      },
+      {
+        "page": "seance",
+        "width": 390,
+        "a3": {
+          "requests": 50,
+          "kB": 2163,
+          "readyMs": 210
+        },
+        "b2Cold": {
+          "requests": 48,
+          "kB": 2281.7,
+          "loadMs": 137
+        }
+      },
+      {
+        "page": "seance",
+        "width": 1440,
+        "a3": {
+          "requests": 49,
+          "kB": 2135,
+          "readyMs": 173
+        },
+        "b2Cold": {
+          "requests": 48,
+          "kB": 2281.7,
+          "loadMs": 149
+        }
+      },
+      {
+        "page": "journal",
+        "width": 390,
+        "a3": {
+          "requests": 64,
+          "kB": 2490,
+          "readyMs": 253
+        },
+        "b2Cold": {
+          "requests": 62,
+          "kB": 2585.7,
+          "loadMs": 136
+        }
+      },
+      {
+        "page": "journal",
+        "width": 1440,
+        "a3": {
+          "requests": 63,
+          "kB": 2463,
+          "readyMs": 271
+        },
+        "b2Cold": {
+          "requests": 62,
+          "kB": 2585.7,
+          "loadMs": 131
+        }
+      },
+      {
+        "page": "fonctions",
+        "width": 390,
+        "a3": null,
+        "note": "page absente de la base A3"
+      },
+      {
+        "page": "fonctions",
+        "width": 1440,
+        "a3": null,
+        "note": "page absente de la base A3"
+      }
+    ]
+  }
+}

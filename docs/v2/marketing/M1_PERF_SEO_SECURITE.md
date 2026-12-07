@@ -45,6 +45,6 @@ Exemple :
 - aucune animation ;
 - lisible sans `:has()` et sans JS.
 
-`tests/e2e/accessibility-axe.e2e.mjs` et `tests/e2e/viewports.e2e.mjs` font partie de la suite complète.
+`tests/e2e/accessibility-axe.e2e.mjs` et `tests/e2e/viewports.e2e.mjs` font partie de la campagne e2e ciblée (534/535, voir `M1_MREC.md`).
 
 **Non vérifié** : lecteur d'écran réel (VoiceOver, TalkBack), police système agrandie sur appareil.
