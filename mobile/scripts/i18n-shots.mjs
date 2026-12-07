@@ -49,10 +49,13 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const errors = [];
 const layout = [];
+// SHOTS_ONLY=<text>: retake only the screens whose spec contains it (index.json then lists only those).
+const only = process.env.SHOTS_ONLY;
 const index = [];
 for (const dev of DEVICES) {
   for (const spec of SCREENS) {
     if (!dev.all && !BIG_SUBSET.has(spec)) continue;
+    if (only && !spec.includes(only)) continue;
     for (const lang of LANGS) {
       const page = await browser.newPage({ viewport: { width: dev.width, height: dev.height }, deviceScaleFactor: dev.dsf });
       page.on("pageerror", (e) => errors.push(`${spec} ${lang}: ${e.message}`));

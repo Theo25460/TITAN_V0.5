@@ -163,7 +163,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
           ) : null}
 
           {plan.holds && struck ? (
-            <Button label="Continuer" onPress={close} style={{ marginTop: space.s5, alignSelf: "stretch" }} testID="reveal-continue" />
+            <Button label={t("common.continue")} onPress={close} style={{ marginTop: space.s5, alignSelf: "stretch" }} testID="reveal-continue" />
           ) : (
             <T variant="caption" tone="faint" style={{ marginTop: space.s5 }}>
               {t("session.reveal.tap")}

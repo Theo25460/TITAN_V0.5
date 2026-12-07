@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { recordLabel } from "../../lib/recordBook";
 import { StyleSheet, View } from "react-native";
 import { SessionRoute } from "./RoutesScreen";
 import { Button } from "../../components/Button";
@@ -153,7 +154,7 @@ function SessionSheet({ navigation, log, logs }: NativeStackScreenProps<RootPara
           {records.map((r) => (
             <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: space.s3 }}>
               <T variant="small" tone="default" style={{ flex: 1 }}>
-                {r.label}
+                {recordLabel(r)}
               </T>
               <T variant="bodyStrong" tone="amber">
                 {recordText(r)}

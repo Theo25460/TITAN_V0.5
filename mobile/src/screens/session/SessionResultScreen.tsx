@@ -1,4 +1,5 @@
 import { SpaceProvider } from "../../theme/space";
+import { recordLabel } from "../../lib/recordBook";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
@@ -202,7 +203,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     try {
       await momentShare({
         kind: rec ? "record" : "session",
-        title: rec ? t("session.result.shareRecordTitle", { sport: Sports.label(log.sport), record: rec.label.toLowerCase(), value: recordText(rec) }) : `${Sports.label(log.sport)} · ${metrics.filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(" · ")}`,
+        title: rec ? t("session.result.shareRecordTitle", { sport: Sports.label(log.sport), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${Sports.label(log.sport)} · ${metrics.filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(" · ")}`,
         detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
         sport: log.sport,
         logId,
@@ -369,7 +370,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
               {records.map((r) => (
                 <View key={r.id} style={styles.record}>
                   <T variant="small" tone="default" style={{ flex: 1 }}>
-                    {r.label}
+                    {recordLabel(r)}
                   </T>
                   <View style={{ alignItems: "flex-end" }}>
                     <T variant="num" tone="amber">
@@ -477,7 +478,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
       {/* The signature moment: only for a gain the server confirmed (a receipt with XP), never for a held, historical or pending session, and never in the end-to-end build (it would sit over the buttons the flow taps). */}
       {revealing && !IS_E2E && status === "confirmed" && !historical && receipt && !receipt.reward_held && xp > 0 ? (
         <ProgressReveal
-          input={{ xp, credits, level, levelXp, need, leveledUp, record: (() => { const rec = records.find((r) => !r.first); return rec ? `${rec.label} ${recordText(rec)}` : null; })() }}
+          input={{ xp, credits, level, levelXp, need, leveledUp, record: (() => { const rec = records.find((r) => !r.first); return rec ? `${recordLabel(rec)} ${recordText(rec)}` : null; })() }}
           onDone={() => {
             revealed.add(eventId);
             setRevealing(false);

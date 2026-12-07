@@ -116,16 +116,22 @@ limites de caractères contrôlées par `docs/store/check-store-limits.mjs`. Gé
 | `pnpm test` (racine) | **1 360/1 360** |
 | `pnpm run typecheck && pnpm run build && pnpm run audit && pnpm run release-check` | OK (audit : 0 erreur, 19 avertissements préexistants, aucun sur `/en`, `/de`) |
 | `node tools/seo-guard.mjs check --dist dist --context production` | PASS — P0 0 · P1 0 · P2 30, 203 routes |
-| e2e Web ciblés (smoke, seo-render, csp-browser, play-store-link, viewports, accessibility-axe) | voir §6.1 |
+| e2e Web ciblés : `PW_CHROMIUM=/opt/pw-browsers/chromium node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1` smoke, seo-render, csp-browser, play-store-link, viewports, accessibility-axe | **368/368** |
 | `npx expo prebuild --platform ios --clean --no-install` puis `node scripts/ios-preflight.mjs --ios-dir ios` | **30/30** (configuration seulement) |
 | `npx expo export:embed --platform android|ios --dev false` | OK, bundles 6,15 Mo / 6,15 Mo |
-| `node docs/store/check-store-limits.mjs` | voir §6.1 |
+| `node docs/store/check-store-limits.mjs` | OK (5 fichiers, 33 champs) |
 
 Les e2e Web demandent `PW_CHROMIUM=/opt/pw-browsers/chromium` dans ce conteneur (Playwright du dépôt sans son navigateur).
 
 ### 6.1 Compléments
 
-(complété en fin de session, voir §10)
+- Balayage du texte affiché des 26 écrans de lancement en EN et DE (aperçu Web, recherche de mots et lettres françaises) :
+  restes français uniquement dans des textes listés au §3 — notes de comparaison de `progression.js` (Détail de séance) et
+  nom d'étape du parcours des pas fourni par le serveur (« Le refuge des cèdres », carte Sentiers du QG, visible sur iOS
+  seulement avec des pas importés). Deux restes trouvés par ce balayage ont été corrigés (bouton « Continuer » et libellé de
+  record de l'écran de niveau ; action principale du QG).
+- Non rejoué : la suite e2e Web complète (≈ 150 fichiers), le serveur de recette (aucun accès), les e2e Android Maestro
+  (émulateur absent).
 
 ## 7. Captures et écrans par langue
 
@@ -152,6 +158,8 @@ Settings, Account, Privacy, Notifications, Help, DeleteAccount.
 | C2-P2-6 | P2 | Une suggestion d'exercice choisie affiche le nom français (valeur stockée canonique) | accepté |
 | C2-P2-7 | P2 | Carrière : la ligne des pas cite « compteur TITAN ou Santé Connect » (visible seulement avec un historique de pas) | ouvert |
 | C2-P2-8 | P2 | CGU, mentions, règles de la communauté seulement en français | arbitrage |
+| C2-P2-9 | P2 | Écran de niveau (SessionResult « levelup ») : la page dépasse de 23 px à 375 pt dans les trois langues (aperçu Web ; existe aussi en français, non lié aux langues) | ouvert |
+| C2-P2-10 | P2 | Noms d'étapes du parcours des pas et objets de l'Atelier fournis par le serveur en français | ouvert (données serveur) |
 
 Aucun P0 connu.
 
