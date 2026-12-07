@@ -68,7 +68,10 @@
     "test": "jest --passWithNoTests",
     "prebuild": "expo prebuild --platform android --clean",
     "prebuild:ios": "expo prebuild --platform ios --clean --no-install",
-    "ios:preflight": "node scripts/ios-preflight.mjs"
+    "ios:preflight": "node scripts/ios-preflight.mjs",
+    "i18n:report": "node scripts/i18n-report.mjs",
+    "i18n:check": "node scripts/i18n-report.mjs --check",
+    "i18n:shots": "node scripts/i18n-shots.mjs"
   },
   "private": true,
   "jest": {

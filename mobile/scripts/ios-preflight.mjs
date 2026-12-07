@@ -66,6 +66,15 @@ if (iosArg > 0) {
     const fonts = info.UIAppFonts || [];
     check(fonts.length === 8, "8 TITAN fonts registered", `UIAppFonts has ${fonts.length} entries`);
     check(!("GADApplicationIdentifier" in info) || !linked.has("react-native-google-mobile-ads"), "AdMob absent or configured", "AdMob linked without an app id would abort at launch");
+    // C2: three languages, each with its localized system strings (app name, location prompt) in the Xcode project.
+    const langs = ["fr", "en", "de"];
+    check(JSON.stringify(info.CFBundleLocalizations || []) === JSON.stringify(langs), "app languages fr, en, de declared", "CFBundleLocalizations drives the per-app language list in iOS Settings");
+    for (const l of langs) {
+      const f = path.join(iosDir, app, "Supporting", `${l}.lproj`, "InfoPlist.strings");
+      const txt = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+      check(/NSLocationWhenInUseUsageDescription = "TITAN [^"]+";/.test(txt), `${l}: localized location prompt`, `${f} missing or without the TITAN location text`);
+    }
+    check(langs.every((l) => new RegExp(`\\b${l}\\b`).test((pbx.match(/knownRegions = \(([^)]*)\)/) || [])[1] || "")), "Xcode project knows fr, en, de", "knownRegions must list the three languages");
   }
 }
 

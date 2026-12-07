@@ -1,4 +1,5 @@
 /* Preview only (TITAN_PREVIEW=1, web): the real navigator and screens on fixtures, opened on the screen named in the URL. */
+import "./boot";
 import { createNavigationContainerRef, DarkTheme, NavigationContainer, type Theme } from "@react-navigation/native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";

@@ -5,7 +5,7 @@
 //   - the `fetch` background mode added by expo-task-manager: no background fetch task exists (the only task is the GPS one,
 //     which uses the `location` mode decided by the owner, arbitration A3).
 // Every other background mode (`location` included) is kept.
-const { withEntitlementsPlist, withInfoPlist } = require("expo/config-plugins");
+const { withEntitlementsPlist, withInfoPlist, withXcodeProject } = require("expo/config-plugins");
 
 function cleanInfoPlist(plist) {
   if (Array.isArray(plist.UIBackgroundModes)) {
@@ -21,9 +21,22 @@ function cleanEntitlements(entitlements) {
   return entitlements;
 }
 
+/** C2: the Xcode project lists the app's three languages (Expo writes the .lproj files but leaves knownRegions at en/Base). */
+function addKnownRegions(project, regions = ["fr", "en", "de"]) {
+  const objects = project.hash.project.objects.PBXProject;
+  for (const key of Object.keys(objects)) {
+    const p = objects[key];
+    if (!p || typeof p !== "object" || !Array.isArray(p.knownRegions)) continue;
+    for (const r of regions) if (!p.knownRegions.includes(r)) p.knownRegions.push(r);
+  }
+  return project;
+}
+
 module.exports = function withIosHygiene(config) {
+  config = withXcodeProject(config, (c) => ((c.modResults = addKnownRegions(c.modResults)), c));
   config = withInfoPlist(config, (c) => ((c.modResults = cleanInfoPlist(c.modResults)), c));
   return withEntitlementsPlist(config, (c) => ((c.modResults = cleanEntitlements(c.modResults)), c));
 };
 module.exports.cleanInfoPlist = cleanInfoPlist;
 module.exports.cleanEntitlements = cleanEntitlements;
+module.exports.addKnownRegions = addKnownRegions;
