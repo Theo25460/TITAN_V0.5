@@ -1655,6 +1655,11 @@
   padding-top: var(--s4);
   border-top: 1px solid var(--line);
 }
+/* B2 C2-05: why the whole export waits, on its own line under the buttons. */
+.jr-foot [data-export-partial] {
+  flex-basis: 100%;
+  margin: 0;
+}
 /* Calendar */
 .jr-cal {
   padding: var(--s4);

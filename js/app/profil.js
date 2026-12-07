@@ -52,6 +52,19 @@
     ["titles", "Mes titres d’expédition et insignes", ""],
   ];
   const logs = () => window.state?.history || [];
+  /* B2 C2-05: the CSV of the journal promises every session only when this device holds the whole history of the account (the coverage
+     that makes the journal say « Totaux partiels »); a discovery visitor's sessions live on this device and are whole. */
+  function csvScope() {
+    const all = logs().length + (window.state?.archivedHistory || []).length;
+    const owner = window.state?.user?.id;
+    const cov = guest() || !owner ? null : window.titanHistoryCoverageOf?.(owner) || null;
+    return { all, complete: guest() || !owner || Boolean(cov && window.TitanHistoryWindow?.covers?.(cov)) };
+  }
+  function csvScopeText() {
+    const { all, complete } = csvScope();
+    if (complete) return "Tableur CSV, lisible partout : toutes tes séances, archives comprises";
+    return `Tableur CSV : les ${F().number(all)} séance${all > 1 ? "s" : ""} de cet appareil, historique incomplet. Pour tout ton journal et ses archives, sois en ligne et laisse l’historique se charger.`;
+  }
 
   function heroHtml() {
     const pr = D().progression();
@@ -777,7 +790,7 @@
       ${sourcesBlockHtml()}
       <div class="asc-list pf-data">
         <button type="button" class="asc-row" id="pf-export-json" data-export-json${exportTask ? " disabled" : ""}><span class="asc-row-icon">${icon("download")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter toutes mes données</span><span class="asc-row-sub">Fichier JSON : profil, séances, objectifs${guest() ? " (données de cet appareil)" : ""}</span></span></button>
-        <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub">Tableur CSV, lisible partout : toutes tes séances, archives comprises</span></span></button>
+        <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub" data-export-csv-scope="${csvScope().complete ? "complete" : "partial"}">${esc(csvScopeText())}</span></span></button>
       </div>${exportTask ? `<p class="asc-small asc-muted" role="status" data-export-progress>Préparation de l’export…</p>` : ""}
       <p class="asc-small asc-faint" data-profile-help="export">Un export ou une séance contrôlée te bloque ? <a href="/service">L’Assistance</a> répond aux questions de compte et de données.</p></section>`;
   }

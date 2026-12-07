@@ -334,6 +334,57 @@ test("profil (SIM-15): eight categories one recognises, each opens its group; da
   } finally { await context.close(); }
 });
 
+test("export (C2-05): « tout le journal et ses archives » only over a whole history; a partial copy says what it holds and what the whole export needs", async () => {
+  const partial = (page) => page.evaluate(() => {
+    const owner = window.state.user.id, rows = [...window.state.history, ...window.state.archivedHistory];
+    window.titanSetHistoryCoverage(owner, window.TitanHistoryWindow.coverageOf(rows.slice(0, 50), { complete: false, total: 600, mode: "pages" }));
+    window.dispatchEvent(new Event("titan:history-updated"));
+    return rows.length;
+  });
+  const complete = (page) => page.evaluate(() => {
+    const rows = [...window.state.history, ...window.state.archivedHistory];
+    window.titanSetHistoryCoverage(window.state.user.id, window.TitanHistoryWindow.coverageOf(rows, { complete: true, total: rows.length, checkedAt: new Date().toISOString(), mode: "pages" }));
+    window.dispatchEvent(new Event("titan:history-updated"));
+  });
+  const journal = await connected("/journal", 390);
+  try {
+    const { page } = journal;
+    await page.waitForFunction(() => window.titanCloudHistoryLoadedAt && document.querySelector("[data-export-all]"));
+    await complete(page);
+    await page.waitForFunction(() => /tout le journal et ses archives/.test(document.querySelector("[data-export-all]")?.textContent || ""));
+    assert.equal(await page.locator("[data-export-partial]").isHidden(), true);
+    const n = await partial(page);
+    const all = page.locator("[data-export-all]");
+    await page.waitForFunction(() => /historique incomplet/.test(document.querySelector("[data-export-all]")?.textContent || ""));
+    const label = (await all.innerText()).trim();
+    assert.match(label, /^Exporter les [\d\s  ]+ séances de cet appareil · historique incomplet \(CSV\)$/);
+    assert.equal(Number(label.replace(/\D/g, "")), n, "the count is the sessions this device holds");
+    assert.doesNotMatch(await all.innerText(), /tout le journal/);
+    assert.equal(await all.getAttribute("aria-describedby"), "jr-export-partial");
+    assert.match(await page.locator("#jr-export-partial").innerText(), /sois en ligne et laisse l’historique se charger/);
+    // The export itself is still there and still takes every session this device holds.
+    await page.evaluate(() => { window.titanExportSessionsCSV = (rows) => { window.b2Exported = rows.length; }; });
+    await all.click();
+    assert.equal(await page.evaluate(() => window.b2Exported), n);
+    assert.deepEqual(journal.errors, []);
+  } finally { await journal.context.close(); }
+  const profile = await connected("/profile", 390);
+  try {
+    const { page } = profile;
+    await page.waitForFunction(() => window.titanCloudHistoryLoadedAt && document.querySelector("[data-export-csv]"));
+    await complete(page);
+    await page.waitForFunction(() => document.querySelector("[data-export-csv-scope]")?.dataset.exportCsvScope === "complete");
+    assert.match(await page.locator("[data-export-csv-scope]").textContent(), /toutes tes séances, archives comprises/);
+    await partial(page);
+    await page.waitForFunction(() => document.querySelector("[data-export-csv-scope]")?.dataset.exportCsvScope === "partial");
+    const text = await page.locator("[data-export-csv-scope]").textContent();
+    assert.match(text, /séances de cet appareil, historique incomplet\. Pour tout ton journal et ses archives, sois en ligne/);
+    assert.doesNotMatch(text, /toutes tes séances/);
+    assert.equal(await page.locator("[data-export-csv]").count(), 1, "the export is kept");
+    assert.deepEqual(profile.errors, []);
+  } finally { await profile.context.close(); }
+});
+
 /* ---------- R-16, Web minors ---------- */
 const STEPS_OWNER = "00000000-0000-4000-8000-000000000561";
 test("QG (R-16 a): « Voir le détail des pas » opens the fold that holds the detail and moves the focus to it", async () => {

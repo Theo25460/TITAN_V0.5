@@ -364,13 +364,32 @@
     exportLabels();
     syncAddress();
   }
+  /* B2 C2-05: « tout le journal et ses archives » only when this device holds the whole history of the account (the coverage that
+     makes the summary say « Totaux partiels »); a discovery visitor's history lives on this device and is whole. Otherwise the export
+     says how many sessions this device has, and that the whole export needs the history loaded, online. */
+  function wholeExport() {
+    const all = (window.state?.history || []).length + (window.state?.archivedHistory || []).length;
+    const owner = window.state?.user?.id;
+    const guest = !owner || String(owner).startsWith("guest_");
+    const cov = guest ? null : window.titanHistoryCoverageOf?.(owner) || null;
+    return { all, complete: guest || Boolean(cov && W().covers(cov)) };
+  }
   /** The export says what it takes: the selection on screen (with its count), or the whole journal. */
   function exportLabels() {
-    const n = filtered().length, all = (window.state?.history || []).length + (window.state?.archivedHistory || []).length;
+    const n = filtered().length, { all, complete } = wholeExport();
     const selection = root?.querySelector("[data-export] span");
     if (selection) selection.textContent = ui.archived ? `Exporter les ${F().number(n)} séances archivées affichées (CSV)` : activeFilters().length ? `Exporter la sélection · ${F().number(n)} séance${n > 1 ? "s" : ""} (CSV)` : `Exporter les ${F().number(n)} séances du journal (CSV)`;
-    const whole = root?.querySelector("[data-export-all] span");
-    if (whole) whole.textContent = `Exporter tout le journal et ses archives · ${F().number(all)} séance${all > 1 ? "s" : ""} (CSV)`;
+    const button = root?.querySelector("[data-export-all]");
+    const whole = button?.querySelector("span");
+    if (whole) whole.textContent = complete
+      ? `Exporter tout le journal et ses archives · ${F().number(all)} séance${all > 1 ? "s" : ""} (CSV)`
+      : `Exporter les ${F().number(all)} séance${all > 1 ? "s" : ""} de cet appareil · historique incomplet (CSV)`;
+    const note = root?.querySelector("[data-export-partial]");
+    if (note) {
+      note.hidden = complete;
+      note.textContent = complete ? "" : "Cet appareil n’a pas encore tout ton historique. Pour exporter tout le journal et ses archives, sois en ligne et laisse l’historique se charger.";
+    }
+    if (button) { if (complete) button.removeAttribute("aria-describedby"); else button.setAttribute("aria-describedby", "jr-export-partial"); }
   }
 
   let pendingFragmentFocused = false;
@@ -430,6 +449,7 @@
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-all>${icon("download")} <span>Exporter tout le journal (CSV)</span></button>
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-history-import>${icon("upload")} Importer un historique</button>
         <a class="asc-btn asc-btn-ghost asc-btn-sm" href="/profile#compte" data-export-everything>${icon("download")} Toutes mes données (profil, objectifs…)</a>
+        <p class="asc-small asc-faint" id="jr-export-partial" data-export-partial hidden></p>
       </footer>`;
     exportLabels();
     syncAddress();
