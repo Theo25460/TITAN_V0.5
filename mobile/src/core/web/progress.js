@@ -679,9 +679,13 @@
       };
     }
     const pending = guest ? [] : (ctx.pending || []);
-    const top = insights({ ...ctx, pending }).find(({ id }) => id === "sync-error"
-      || ((online || guest) && id.startsWith("chapter-"))
-      || id.startsWith("goal-") || ["plan-today", "cadence", "return"].includes(id));
+    // B2 R-2 (B1 § 6.1, P0-2): the sport comes first. A ready chapter waits behind today's plan, a goal within reach, the active day
+    // missing to hold the week and the return after a pause; it leads only when none of them applies (or before the first session,
+    // in discovery, where the chapter itself is the next step).
+    const found = insights({ ...ctx, pending });
+    const forSport = ({ id }) => id.startsWith("goal-") || ["plan-today", "cadence", "return"].includes(id);
+    const top = found.find(({ id }) => id === "sync-error") || found.find(forSport)
+      || found.find(({ id }) => (online || guest) && id.startsWith("chapter-"));
     if (top?.id === "sync-error") return top;
     const waiting = pending.filter(({ status }) => status === "pending").length;
     if (waiting)
