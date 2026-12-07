@@ -1,6 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { StyleSheet, View } from "react-native";
 import { useSteps } from "../data/steps";
+import { useOnline } from "../lib/network";
 import { approxKm } from "../lib/stepLedger";
 import { freshness, stepsText } from "../lib/steps";
 import { colors, space, TOUCH } from "../theme/tokens";
@@ -35,11 +36,29 @@ type StepsState = ReturnType<typeof useSteps>;
     The buttons and their permission explanation stay on the steps screen, where the player went on purpose. */
 export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boolean }) {
   const navigation = useNavigation();
-  if (s.failed) return null;
+  const online = useOnline();
+  if (s.failed && !quiet) return null;
 
   if (quiet && !s.hasAny) {
     if (s.loading) return <View style={{ minHeight: TOUCH + space.s4 }} testID="steps-loading" accessibilityLabel="Chargement des pas du jour" />;
-    if (!(s.own.supported && !s.own.enabled) && !(s.connected === false || !s.own.supported)) return null;
+    const invite = !s.failed && ((s.own.supported && !s.own.enabled) || s.connected === false || !s.own.supported);
+    // R-9 (as the website's QG, pas.js glance): a read that failed says so, in the same place, instead of the line vanishing.
+    if (!invite && (s.failed || s.readFailed)) {
+      const reason = !online ? "Hors ligne : aucune valeur connue sur ce téléphone." : "Lecture impossible pour l’instant : aucune valeur connue sur ce téléphone. Nouvel essai au prochain passage.";
+      return (
+        <Card tone="flat" onPress={() => go(navigation, "Steps")} testID="steps-failed" style={styles.invite} accessibilityLabel={`Pas du jour : ${reason} Ouvrir Mes pas.`}>
+          <View style={[styles.badge, { backgroundColor: colors.bg3 }]}>
+            <Icon name="run" size={22} color={colors.tx2} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T variant="bodyStrong">Pas du jour</T>
+            <T variant="caption" tone="muted">{reason}</T>
+          </View>
+          <Icon name="chevron" size={18} color={colors.tx3} />
+        </Card>
+      );
+    }
+    if (!invite) return null;
     return (
       <Card tone="flat" onPress={() => go(navigation, "Steps")} testID="steps-invite" style={styles.invite} accessibilityLabel="Compter mes pas, facultatif. Les pas ne donnent ni XP ni récompense. Ouvrir Mes pas.">
         <View style={[styles.badge, { backgroundColor: colors.bg3 }]}>
@@ -107,8 +126,11 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
   const v = s.view;
   const status = stepsStatus(s, Date.now());
   const label = v.today === null ? "Pas de chiffre pour aujourd’hui" : `${stepsText(v.today)} pas aujourd’hui`;
+  // R-9: a number kept on this phone while the account cannot be read (failed read or offline) is named as such, like the website.
+  // TITAN's own counter is read on the phone itself: its number is never stale for that reason.
+  const late = (s.readFailed || !online) && s.source !== "titan" ? " · dernière valeur connue" : "";
   return (
-    <Card onPress={() => go(navigation, "Steps")} testID="steps-card" accessibilityLabel={`${label}${v.goal ? `, objectif ${stepsText(v.goal)}` : ""}. ${status.text}. Ouvrir le détail des pas.`}>
+    <Card onPress={() => go(navigation, "Steps")} testID="steps-card" accessibilityLabel={`${label}${v.goal ? `, objectif ${stepsText(v.goal)}` : ""}. ${status.text}${late}. Ouvrir le détail des pas.`}>
       <View style={styles.row}>
         <Ring value={v.ratio ?? 0} size={88} stroke={8} color={v.ratio !== null && v.ratio >= 1 ? colors.ok : colors.cy}>
           <Icon name={v.ratio !== null && v.ratio >= 1 ? "check" : "run"} size={26} color={v.ratio !== null && v.ratio >= 1 ? colors.ok : colors.cy} />
@@ -142,6 +164,7 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
       </View>
       <T variant="caption" tone={status.level === "fresh" ? "faint" : "warn"} style={{ marginTop: space.s2 }} testID="steps-freshness">
         {status.text}
+        {late}
         {s.own.partialFirstDay && s.source === "titan" && s.own.startedAt ? ` · compté depuis ${new Date(s.own.startedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : ""}
       </T>
     </Card>

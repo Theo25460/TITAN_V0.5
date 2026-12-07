@@ -155,6 +155,8 @@ export function useSteps() {
     hasAny: rows.length > 0,
     // The server function being absent only hides the Santé Connect part: TITAN's own counter never needs the server.
     failed: !!q.error && !q.data && !ownActive && ped.supported === false,
+    /** R-9: the last read of the account's days failed (what is shown, if anything, is the last value known on this phone). */
+    readFailed: !!q.error,
     own: {
       supported: ped.supported,
       enabled: ped.enabled,
