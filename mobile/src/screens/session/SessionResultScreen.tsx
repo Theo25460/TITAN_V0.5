@@ -36,7 +36,7 @@ import type { RootParams } from "../../navigation/types";
 import { colors, familyColors, fonts, radius, space, spaces } from "../../theme/tokens";
 import { getLocale, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { localWorld, rankName } from "../../lib/adventureAccess";
+import { localWorld, rankName, localWorlds } from "../../lib/adventureAccess";
 
 const INK = spaces.seance.ink;
 import { LiveSettleCard } from "../../components/LiveSettleCard";
@@ -141,7 +141,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     rewardHeld: receipt?.reward_held, historical: Boolean(log?.details?.historical), snapshot: adventure,
     snapshotReady: adventureQuery.isFetchedAfterMount && !adventureQuery.isFetching && !adventureQuery.isError });
   const campaign = adventure?.campaigns.find((c) => c.id === impact.campaignId) ?? adventure?.campaigns.find((c) => c.id === adventure.selected_world && c.chapter > 0 && c.chapter <= 9) ?? adventure?.campaigns.find((c) => c.chapter > 0 && c.chapter <= 9);
-  const world = campaign ? Codex.worlds.find((w) => w.id === campaign.id) : undefined;
+  const world = campaign ? localWorlds().find((w) => w.id === campaign.id) : undefined;
   const chapterDays = campaign ? Math.min(Number(campaign.evidence?.days ?? 0), campaign.target) : 0;
 
   // C3: with « Partager mes séances automatiquement » on, a confirmed session reaches friends' moments once, without a tap.

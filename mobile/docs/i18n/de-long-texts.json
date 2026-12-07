@@ -32,6 +32,10 @@
   "ratio": 1.87
  },
  {
+  "key": "live.routes.avgSpeed",
+  "ratio": 1.87
+ },
+ {
   "key": "settings.history.withdraw",
   "ratio": 1.86
  },

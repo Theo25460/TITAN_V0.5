@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import { localWorlds } from "../../lib/adventureAccess";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Reveal } from "../../components/Motion";
@@ -131,7 +132,7 @@ export function HomeScreen() {
   const need = snap?.next_level_xp ?? EffortRules.levelRequirement(level);
   const rank = EffortRules.rank(level);
   const campaign = snap?.campaigns.find((c) => c.id === snap.selected_world && c.chapter > 0) ?? snap?.campaigns.find((c) => c.chapter > 0 && c.chapter < 10);
-  const world = campaign ? Codex.worlds.find((w) => w.id === campaign.id) : null;
+  const world = campaign ? localWorlds().find((w) => w.id === campaign.id) ?? null : null;
   const cp = campaign ? Progress.campaignProgress(campaign) : null;
   const name = profile.data?.username || t("home.qg.athlete");
   const hour = new Date().getHours();

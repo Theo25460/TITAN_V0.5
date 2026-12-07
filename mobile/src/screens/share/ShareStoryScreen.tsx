@@ -101,7 +101,8 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
         </View>
       ) : null}
       <View style={styles.actions}>
-        <Button label={t("common.save")} icon="download" kind="secondary" loading={phase === "saving"} disabled={busy} onPress={() => run("save")} style={{ flex: 1 }} testID="story-save" />
+        {/* iOS: no folder picker (Storage Access Framework is Android only); the iOS share sheet offers « Enregistrer l'image ». */}
+        {Platform.OS === "ios" ? null : <Button label={t("common.save")} icon="download" kind="secondary" loading={phase === "saving"} disabled={busy} onPress={() => run("save")} style={{ flex: 1 }} testID="story-save" />}
         <Button label={t("session.detail.share")} icon="share" loading={phase === "capturing" || phase === "sharing"} disabled={busy} onPress={() => run("share")} style={{ flex: 1 }} testID="story-share" />
       </View>
     </View>

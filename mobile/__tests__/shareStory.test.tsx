@@ -183,6 +183,23 @@ describe("the preview screen", () => {
     expect(mockCapture).toHaveBeenCalledTimes(1);
   });
 
+  test("C2 iOS: no « Enregistrer » button (Android folder picker); Android keeps it", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const RN = require("react-native");
+    open(request);
+    expect(screen.queryByTestId("story-save")).toBeNull();
+    expect(screen.getByTestId("story-share")).toBeTruthy();
+    screen.unmount();
+    const os = RN.Platform.OS;
+    RN.Platform.OS = "android";
+    try {
+      open(request);
+      expect(screen.getByTestId("story-save")).toBeTruthy();
+    } finally {
+      RN.Platform.OS = os;
+    }
+  });
+
   test("a failed capture shows an error with a retry that works", async () => {
     mockCapture.mockRejectedValueOnce(new Error("boom"));
     open(request);
