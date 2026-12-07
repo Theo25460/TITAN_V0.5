@@ -23,4 +23,14 @@ Fichiers : `tests/e2e/m1-conversion.e2e.mjs` (M1, 11 tests), `tests/e2e/arrivee-
 | 15 | Réseau lent, appareil modeste, mouvement réduit, clavier/lecteur d'écran, grande police, rien de superposé | axe (`accessibility-axe`), `viewports`, clavier sur l'exemple ; aucune animation ajoutée | non conduit (lecteur d'écran réel, appareil modeste) | Partiel |
 | 16 | Prix, gratuité, avis, témoignages, disponibilité, dark patterns | Revue de microcopy (`M1_MICROCOPY.md`) : aucun chiffre, avis, urgence ; aucune case pré-cochée (J6) ; refus GA4 de même poids | non conduit | Revue documentaire OK |
 | 17 | Instrumentation et déduplication sur fixtures, pas de fuite | Une fois par page, nom seul, aucune propriété (`m1-conversion`) ; aucune donnée en URL hors sport public | non conduit | Automatisé OK |
-| 18 | Ancien client, flag désactivé, rollback, SEO, données | Aucun flag ni migration ; rollback = revert (`M1_HANDOFF_B3.md`) ; Bouclier SEO PASS ; suite e2e complète (voir rapport) | non conduit | Automatisé OK |
+| 18 | Ancien client, flag désactivé, rollback, SEO, données | Aucun flag ni migration ; rollback = revert (`M1_HANDOFF_B3.md`) ; Bouclier SEO PASS ; e2e ciblées 534/535 (§ Résultats) | non conduit | Automatisé OK |
+
+## Résultats des campagnes automatisées (07/12/2026, cette machine)
+
+- `pnpm test` : 1347/1347 (dont le contrôle des scripts inline). `pnpm run typecheck` : OK. Bouclier SEO production : PASS (P0 0, P1 0, P2 18).
+- `tests/e2e/m1-conversion.e2e.mjs` : 11/11.
+- E2E ciblées sur les zones touchées : 22 fichiers, **534/535**. Les fichiers : `m1-conversion`, `csp-browser`, `smoke`, `activation`, `onboarding-resume`, `arrivee-b2`, `accessibilite-b2`, `one-entree`, `ga4-consent`, `auth-google`, `qg-context`, `b2-journal-progres-compte`, `one-profil-atelier`, `profile-showcase`, `shell-focus`, `real-account`, `authenticated-session-resume`, `discovery-recap`, `seo-render`, `accessibility-axe`, `viewports`, `first-session-confirmation`.
+  - Échec unique : `smoke.e2e.mjs` « account deletion context: Auth sign-out still removes the deleted account's saved state ». La suppression d'un compte connecté n'est pas modifiée par M1 (le diff de `js/app/profil.js` ne touche que la branche invité). Relancé seul : 19/19 trois fois de suite. Le même test passait dans la campagne de la vague 2.
+  - **Classé intermittent sous charge, non résolu** : à surveiller en B3.
+- Suite e2e complète (149 fichiers, environ 1 185 tests) : lancée, 125 tests passés et 0 échec avant un arrêt volontaire (plusieurs heures estimées). **Non terminée.**
+- Non lancés : tests et build Android (aucun fichier `mobile/` modifié), SQL/RLS (aucune migration).
