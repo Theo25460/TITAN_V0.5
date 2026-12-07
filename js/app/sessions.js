@@ -27,12 +27,19 @@
     if (local && (!local.user_id || local.user_id === owner)) return { log: local, checked: "device" };
     if (!owner || isGuest() || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)) return { log: null, checked: "device" };
     if (!navigator.onLine || !window.titanClient) throw Object.assign(new Error("Hors ligne : impossible de vérifier cette séance pour l’instant."), { code: "OFFLINE" });
-    // The same read of training_logs as before, on either identifier of the row (both are uuids, checked above).
-    const { data, error } = await window.titanClient.from("training_logs").select("*").or(`id.eq.${key},client_event_id.eq.${key}`).eq("user_id", owner).limit(2);
-    if (window.state?.user?.id !== owner) return { log: null, checked: "device" };
-    if (error) throw Object.assign(new Error("La séance n’a pas répondu. Réessaie dans un instant."), { code: "SERVER" });
-    const rows = (Array.isArray(data) ? data : data ? [data] : []).filter((r) => r && r.user_id === owner);
-    const row = rows.find((r) => String(r.id) === key) || rows.find((r) => String(r.client_event_id || "") === key) || null;
+    // The same read of training_logs as before, on the id; when no row has that id, one more read on the client_event_id that
+    // links often carry (unique per owner: training_event_unique). Each answer is checked against the owner and the identifier.
+    const read = async (col) => {
+      const { data, error } = await window.titanClient.from("training_logs").select("*").eq(col, key).eq("user_id", owner).maybeSingle();
+      if (window.state?.user?.id !== owner) return { moved: true };
+      if (error) throw Object.assign(new Error("La séance n’a pas répondu. Réessaie dans un instant."), { code: "SERVER" });
+      return { data };
+    };
+    let answer = await read("id");
+    if (!answer.moved && !answer.data) answer = await read("client_event_id");
+    if (answer.moved) return { log: null, checked: "device" };
+    const data = answer.data;
+    const row = data && data.user_id === owner && (String(data.id) === key || String(data.client_event_id || "") === key) ? data : null;
     return { log: row ? { ...row, cat: row.category || row.cat, syncStatus: "confirmed" } : null, checked: "account" };
   }
   async function resolve(id) {
