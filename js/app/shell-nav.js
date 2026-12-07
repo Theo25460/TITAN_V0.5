@@ -22,11 +22,46 @@
     { id: "atelier", label: "Atelier", href: "/boutique", icon: "sparkle" },
     { id: "aide", label: "Assistance", href: "/service", icon: "help" },
   ];
+  /* B2 — navigation A of B1 (docs/v2/b1/B1_DESIGN_NAVIGATION.md § 4-5), drawn only while the server flag screens.nav_b1 is on for
+     the account (closed by default; opening it is the owner's decision). « Accueil » is the functional name of the QG; Profil
+     moves to the avatar of the top row and the rail foot; Progrès is the second page of the Journal; Communauté joins the bar.
+     Every former address keeps working: nothing here removes a route. */
+  const TERRITORIES_B1 = [
+    { id: "qg", label: "Accueil", href: "/aujourdhui", icon: "home" },
+    { id: "journal", label: "Journal", href: "/journal", icon: "journal" },
+    { id: "seance", label: "Séance", href: "/training", icon: "plus", record: true },
+    { id: "aventure", label: "Aventure", href: "/adventure", icon: "compass" },
+    { id: "communaute", label: "Communauté", href: "/social", icon: "group" },
+  ];
+  const SECONDARY_B1 = [
+    { id: "atelier", label: "Atelier — Personnalisation", href: "/boutique", icon: "sparkle" },
+    { id: "coaching", label: "Coaching", href: "/coaching", icon: "shield" },
+    { id: "aide", label: "Assistance", href: "/service", icon: "help" },
+    { id: "fonctions", label: "Toutes les fonctions", href: "/fonctions", icon: "search" },
+  ];
+  const NAV_FLAG = "screens.nav_b1";
   const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
   const KEY = "titan_shell_nav_v1";
   const GUEST = { id: null, guest: true, name: "Découverte", level: 1, avatar: "scout", frame: null, rank: "eclaireur" };
 
-  const territory = () => document.body?.dataset.territory || "";
+  /* Whether navigation A is on: the live flags once shell.js has them, the flags this device cached for the account before that
+     (first frame), and off otherwise. A damaged cache is off. */
+  let currentId = null;
+  function b1() {
+    if (window.titanFlags?.enabled) return window.titanFlags.enabled(NAV_FLAG, false) === true;
+    try {
+      const raw = JSON.parse(localStorage.getItem("titan_flags_v1:" + (currentId || "anon")) || "null");
+      return raw?.flags?.[NAV_FLAG] === true;
+    } catch {
+      return false;
+    }
+  }
+  /* The territory a page declares, as navigation A reads it: the Progrès pages live under the Journal tab. */
+  const territory = () => {
+    const t = document.body?.dataset.territory || "";
+    return t === "progres" && b1() ? "journal" : t;
+  };
+  const model = () => (b1() ? { primary: TERRITORIES_B1, secondary: SECONDARY_B1 } : { primary: TERRITORIES, secondary: SECONDARY });
 
   /* What the device remembers of the navigation's account: read strictly, so a damaged entry can only fall back to the visitor. */
   function remembered() {
@@ -85,6 +120,10 @@
     const root = document.body;
     if (!root || !root.classList.contains("asc") || root.dataset.shell === "none") return;
     sync = sync || { state: "local", label: "" };
+    currentId = u && !u.guest ? u.id : null;
+    const { primary, secondary } = model();
+    const isB1 = primary === TERRITORIES_B1;
+    root.dataset.nav = isB1 ? "b1" : "";
     const title = root.dataset.title || document.title.split("—")[0].trim();
 
     let rail = document.querySelector(".asc-rail");
@@ -95,14 +134,14 @@
       root.prepend(rail);
     }
     put(rail, `
-      <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, QG">${window.titanMark ? window.titanMark() : ""}TITAN</a>
+      <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, ${isB1 ? "Accueil" : "QG"}">${window.titanMark ? window.titanMark() : ""}TITAN</a>
       <div class="asc-rail-nav">
-        ${TERRITORIES.filter((t) => !t.record).slice(0, 2).map((t) => navLink(t, "asc-rail-link")).join("")}
-        ${navLink(TERRITORIES.find((t) => t.record), "asc-rail-link")}
-        ${TERRITORIES.filter((t) => !t.record).slice(2).map((t) => navLink(t, "asc-rail-link")).join("")}
+        ${primary.filter((t) => !t.record).slice(0, 2).map((t) => navLink(t, "asc-rail-link")).join("")}
+        ${navLink(primary.find((t) => t.record), "asc-rail-link")}
+        ${primary.filter((t) => !t.record).slice(2).map((t) => navLink(t, "asc-rail-link")).join("")}
       </div>
-      <div class="asc-rail-sub">${SECONDARY.map((t) => navLink(t, "asc-rail-link")).join("")}</div>
-      <a class="asc-rail-foot" href="/profile">${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`);
+      <div class="asc-rail-sub">${secondary.map((t) => navLink(t, "asc-rail-link")).join("")}</div>
+      <a class="asc-rail-foot" href="/profile"${isB1 ? ` aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}"${territory() === "profil" ? ' aria-current="page"' : ""}` : ""}>${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`);
 
     let top = document.querySelector(".asc-topbar");
     if (!top) {
@@ -114,8 +153,9 @@
     put(top, `
       ${isHome ? `<a class="asc-brand" href="/aujourdhui" aria-label="TITAN">${window.titanMark ? window.titanMark() : ""}TITAN</a><span class="asc-topbar-title"></span>` : `<span class="asc-topbar-title">${esc(title)}</span>`}
       ${isHome ? '<span style="flex:1"></span>' : ""}
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon asc-more" data-shell-more aria-label="Plus : Communauté, Coaching, Atelier, Assistance"${SECONDARY.some((t) => t.id === territory()) ? ' aria-current="page"' : ""}>${icon("menu")}</button>
-      <a class="asc-me" href="/profile" aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}. ${esc(sync.label)}">
+      ${isB1 ? `<a class="asc-btn asc-btn-ghost asc-btn-icon asc-find" href="/fonctions" aria-label="Toutes les fonctions" aria-keyshortcuts="/"${territory() === "fonctions" ? ' aria-current="page"' : ""}>${icon("search")}</a>` : ""}
+      <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon asc-more" data-shell-more aria-label="Plus : ${secondary.map((t) => t.label).join(", ")}"${secondary.some((t) => t.id === territory()) ? ' aria-current="page"' : ""}>${icon("menu")}</button>
+      <a class="asc-me" href="/profile" aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}. ${esc(sync.label)}"${isB1 && territory() === "profil" ? ' aria-current="page"' : ""}>
         <span class="asc-sync" data-state="${sync.state}"></span>
         <span class="asc-me-level">${u.guest ? "Découverte" : `NIV ${u.level}`}</span>
         ${avatarImg(u)}
@@ -128,7 +168,7 @@
       tabs.setAttribute("aria-label", "Navigation principale");
       root.append(tabs);
     }
-    put(tabs, TERRITORIES.map((t) => {
+    put(tabs, primary.map((t) => {
       const current = territory() === t.id ? ' aria-current="page"' : "";
       if (t.record)
         return `<a class="asc-tab asc-tab-record" href="${t.href}"${current} aria-label="Enregistrer une séance"><span class="asc-tab-plus">${icon("plus")}</span><span>${t.label}</span></a>`;
@@ -139,7 +179,7 @@
   // TITAN's own « Animations réduites » applies from the first frame, page transition included (shell.js keeps it up to date).
   try { if (localStorage.getItem("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced"); } catch {}
 
-  window.titanShellNav = { TERRITORIES, SECONDARY, AVATARS, mount, remember, forget, remembered, put };
+  window.titanShellNav = { TERRITORIES, SECONDARY, TERRITORIES_B1, SECONDARY_B1, NAV_FLAG, b1, model, territory, AVATARS, mount, remember, forget, remembered, put };
   window.addEventListener("titan:account-changing", forget);
   // First frame: the remembered account (or the visitor). shell.js confirms it with the live one.
   mount(remembered(), null);

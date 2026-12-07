@@ -306,7 +306,19 @@
     return `<nav class="qg-doors" aria-label="Raccourcis du QG">
       ${door("/social", "group", "Ma communauté", "Amis, défis, clubs")}
       ${door("/prevoir", "calendar", "Prévoir ma semaine", "Tes jours de sport, à l’avance")}
+      ${b1Doors(door)}
     </nav>`;
+  }
+  /* Navigation A (screens.nav_b1): the functions the player pinned in « Toutes les fonctions » (three at most, only those still
+     listed for this account), then the directory itself. Off, the QG keeps its two doors. */
+  function b1Doors(door) {
+    if (!window.titanShellNav?.b1?.() || !window.TitanDirectory) return "";
+    const enabled = (k) => window.titanFlags?.enabled?.(k, false) === true;
+    const byId = new Map(window.TitanDirectory.list("web", enabled).map((e) => [e.id, e]));
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem("titan_pins_v1:" + (window.state?.user?.id || "anon")) || "[]"); } catch {}
+    const pins = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean).slice(0, 3);
+    return pins.map((e) => door(esc(e.web), "pin", esc(e.label), e.hint)).join("") + door("/fonctions", "search", "Toutes les fonctions", "Tout TITAN, cherchable avec tes mots");
   }
 
   /* The painting at the top of the page is the world in progress (the valley until one is chosen). */
@@ -580,6 +592,7 @@
   ["online", "offline", "pageshow"].forEach(ev => window.addEventListener(ev, queue));
   window.addEventListener("storage", (e) => { if (e.key === D()?.sessionDraftKey()) queue(); });
   window.addEventListener("titan:steps-updated", queue);
+  window.addEventListener("titan:flags-updated", queue);
   window.addEventListener("titan:intents-updated", queue);
   window.addEventListener("titan:common-quest-updated", queue);
   window.addEventListener("titan:world-goal-updated", queue);

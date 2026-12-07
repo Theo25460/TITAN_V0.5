@@ -91,3 +91,33 @@ test("every page that opts in to page transitions reads passage.js in its head, 
   assert.match(passage, /pagereveal/);
   assert.match(passage, /\^Transition was \(aborted\|skipped\)/, "only the browser's own abandoned transition is answered");
 });
+
+// B2 — navigation A (docs/v2/b1 § 4-5) is drawn only while screens.nav_b1 is on for the account; off, nothing changes.
+test("navigation A: drawn only when the account's cached flags say screens.nav_b1 is on", () => {
+  const account = { id: "u1", guest: false, name: "Sam", level: 6 };
+  const off = boot(account).made;
+  assert.match(off[2].innerHTML, /href="\/profile"/);
+  assert.doesNotMatch(off[2].innerHTML, /href="\/social"/);
+  assert.doesNotMatch(off[1].innerHTML, /href="\/fonctions"/);
+
+  const on = bootWith(account, { "titan_flags_v1:u1": JSON.stringify({ at: 1, flags: { "screens.nav_b1": true } }) });
+  const [rail, top, tabs] = on.made;
+  assert.deepEqual([...tabs.innerHTML.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["/aujourdhui", "/journal", "/training", "/adventure", "/social"]);
+  assert.match(tabs.innerHTML, />Accueil</);
+  // A Progrès page lives under the Journal tab; Profil is the avatar, Toutes les fonctions the magnifier.
+  assert.match(tabs.innerHTML, /href="\/journal" aria-current="page"/);
+  assert.match(top.innerHTML, /href="\/fonctions" aria-label="Toutes les fonctions"/);
+  assert.match(top.innerHTML, /class="asc-me" href="\/profile"/);
+  assert.match(rail.innerHTML, /Atelier — Personnalisation/);
+  // Another account's flags, or a damaged cache, never switch it on.
+  assert.doesNotMatch(bootWith(account, { "titan_flags_v1:u2": JSON.stringify({ at: 1, flags: { "screens.nav_b1": true } }) }).made[2].innerHTML, /\/social/);
+  assert.doesNotMatch(bootWith(account, { "titan_flags_v1:u1": "{broken" }).made[2].innerHTML, /\/social/);
+});
+
+function bootWith(stored, extra) {
+  const b = boot(stored);
+  for (const [k, v] of Object.entries(extra)) b.store.set(k, v);
+  b.made.length = 0;
+  b.nav.mount(b.nav.remembered(), null);
+  return b;
+}
