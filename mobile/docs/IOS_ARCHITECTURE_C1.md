@@ -14,11 +14,12 @@
 | Élément | Conçu | Codé | Testé automatiquement | Testé sur appareil |
 |---|---|---|---|---|
 | Bloc `ios` d'`app.config.ts` (bundle id proposé, build number, cible 16.4, iPhone seul, chiffrement, région `fr`, privacy manifest) | oui | oui | oui (Jest + projet Xcode généré + pré-contrôle) | **non** |
-| Exclusion iOS d'AdMob (`react-native.config.js`) et d'expo-iap (`package.json › expo.autolinking.ios.exclude`) | oui | oui | oui (sortie de l'autolinking iOS) | non |
+| Exclusion iOS d'AdMob (`react-native.config.js`) ; expo-iap d'abord exclu puis **réintégré** après la décision A1 (client StoreKit 2) | oui | oui | oui (sortie de l'autolinking iOS) | non |
 | Plugin `plugins/with-ios-hygiene.js` (retire droit push, mode `fetch`) + options iOS de `expo-location` / `expo-secure-store` | oui | oui | oui | non |
-| Script `scripts/ios-preflight.mjs` (`npm run ios:preflight [-- --ios-dir ios]`) | oui | oui | oui (base : 2 échecs attendus ; prototype : 24/24) | sans objet |
+| Script `scripts/ios-preflight.mjs` (`npm run ios:preflight [-- --ios-dir ios]`) | oui | oui | oui (base : échecs attendus ; prototype : 25/25 après décisions) | sans objet |
 | Étape CI Linux « iOS (C1) » dans `android-native.yml` (prebuild iOS, pré-contrôle, bundle Hermes iOS) | oui | oui | **non exécutée en CI** à la date du rapport | sans objet |
-| Compilation Xcode / `pod install` / archive signée / TestFlight | oui (plan §9) | non | **non** (pas de macOS, pas de Xcode, pas de compte Apple) | non |
+| Compilation Xcode non signée (iPhone + simulateur) et lancement simulateur : workflow `.github/workflows/ios-native.yml` (macOS 26, gratuit, décision A5) | oui | oui | **pas encore exécutée** : les pushs de la session ne déclenchent pas GitHub Actions ; il faut une PR brouillon ou un lancement manuel | non |
+| Archive signée / TestFlight | oui (plan §9) | non | non (compte Apple absent) | non |
 | Adaptations d'écrans iOS (clavier, achats, UGC, pas, GPS écran verrouillé…) | oui (§4–§6) | **non** (relève de C2) | non | non |
 
 **Non-régression Android prouvée** : le projet `android/` généré par `expo prebuild --platform android` avec la nouvelle
@@ -49,12 +50,12 @@ Légende iOS : **Compatible** (même code), **Adaptateur** (même logique, branc
 | Service | Android (actuel) | iOS V2.1 | Mécanisme / preuve | Travail restant |
 |---|---|---|---|---|
 | Compte e-mail / mot de passe, récupération | Supabase | **Compatible** | même client Supabase, session dans le Keychain (`expo-secure-store`) | test appareil |
-| Connexion Google (OAuth PKCE) | navigateur système → `titan://auth-callback`, derrière `EXPO_PUBLIC_TITAN_GOOGLE=1` | **Désactivé** au lancement (arbitrage A2) | le schéma `titan` est déclaré (`CFBundleURLSchemes`) ; règle 4.8 | si activé : Sign in with Apple (ou équivalent 4.8), redirect iOS ajouté dans Supabase, session d'authentification web (`ASWebAuthenticationSession`) plutôt que Safari |
+| Connexion Google (OAuth PKCE) | navigateur système → `titan://auth-callback`, derrière `EXPO_PUBLIC_TITAN_GOOGLE=1` | **Désactivé** (décision A2) | Google seul est impossible : la règle 4.8 imposerait « Se connecter avec Apple » à côté ; le pré-contrôle refuse le flag sur iOS | aucun |
 | Suppression du compte | écran natif `DeleteAccountScreen` → `deleteOwnAccount` | **Compatible** | exigence 5.1.1(v) satisfaite dans l'app | test appareil |
 | Séances, journal, records, progression, RPG, objectifs, plan | natif + serveur | **Compatible** | logique partagée ; suite Jest exécutée en plateforme iOS (preset `jest-expo`, `defaultPlatform: ios`) | captures + VoiceOver |
 | Hors ligne / file d'envoi | AsyncStorage + NetInfo | **Compatible** | pods `RNCAsyncStorage`, `react-native-netinfo` liés | voir P2-5 (sauvegarde iCloud) |
 | Notifications (rappels, repos, séance en cours, capsule) | locales, canaux Android | **Compatible** (locales) | `expo-notifications` lié ; canaux = no-op iOS (garde existante) ; **aucun droit push** déclaré | permission iOS au bon moment, test appareil |
-| GPS enregistrement | service de premier plan, écran éteint OK | **Adaptateur** : quand l'app est ouverte uniquement | `startLocationUpdatesAsync` + « when in use » ; sans mode `location`, iOS suspend le suivi écran verrouillé | arbitrage A3 |
+| GPS enregistrement | service de premier plan, écran éteint OK | **Compatible** (décision A3) | autorisation « pendant l'utilisation » + mode d'arrière-plan `location` (indicateur bleu iOS). Sans ce mode, `startLocationUpdatesAsync` **refuse de démarrer** sur iOS (`LocationModule.swift`) | test appareil : séance de 60 min écran verrouillé, batterie |
 | Lieux, itinéraires, import GPX | `expo-location`, `expo-document-picker` | **Compatible** | le sélecteur iOS convertit les MIME en UTI (`application/octet-stream` → `public.data`) | test d'import GPX réel |
 | Partage (carte, story, export fichier) | `react-native-view-shot` + `expo-sharing` | **Compatible** | pods liés ; feuille de partage iOS | test appareil |
 | Synthèse vocale (coach vocal) | `expo-speech`, `fr-FR` | **Compatible** | voix française système | C2 : langue selon la locale |
@@ -62,7 +63,7 @@ Légende iOS : **Compatible** (même code), **Adaptateur** (même logique, branc
 | Health Connect (pas, séances) | `react-native-health-connect` | **Différé** (HealthKit) | module Android seul, non lié ; `healthConnect().availability()` = `unsupported` sous iOS (test) | écrans Sources/Pas : état iOS dédié (P1-5) |
 | Podomètre maison | `modules/titan-pedometer` | **Différé** (CMPedometer/HealthKit) | module Android seul, non lié | idem |
 | Garmin | OAuth via le site | **Web de secours** | ouvre le navigateur | vérifier le retour vers l'app sur iOS |
-| Google Play Billing (TITAN+, Coach) | `expo-iap` + serveur | **Désactivé** | expo-iap exclu de l'autolinking iOS ; `EXPO_PUBLIC_TITAN_BILLING` refusé par le pré-contrôle | arbitrage A1 ; écran TITAN+ iOS sans achat ni renvoi d'achat (3.1.1) |
+| Abonnements TITAN+, Coach, Coach Ultra | Google Play Billing (`expo-iap`) + serveur | **Adaptateur à construire** (décision A1 : utilisables sur iOS) | expo-iap reste lié sur iOS (StoreKit 2) ; `EXPO_PUBLIC_TITAN_BILLING` refusé sur iOS tant que l'adaptateur n'existe pas | §13 : produits App Store, achat StoreKit, vérification serveur des transactions Apple, restauration, gestion de l'abonnement |
 | AdMob | `react-native-google-mobile-ads`, UMP | **Désactivé / différé** | pod retiré sur iOS (le SDK iOS s'arrête au lancement sans `GADApplicationIdentifier`) ; `useAds` exige Android | si un jour : app AdMob iOS, ATT, SKAdNetwork, déclarations |
 | Liens profonds `titan://` | oui | **Compatible** | `CFBundleURLSchemes: [titan, fr.titanapp.app]` généré | — |
 | Liens universels `https://titan-app.fr/social`, `/defi` | App Links Android | **Différé** | `associatedDomains` ajouté seulement avec `TITAN_APPLE_TEAM_ID` | fichier `apple-app-site-association` sur le site (Team ID + bundle id) |
@@ -133,12 +134,12 @@ types `@expo/config-types` du SDK 57).
 - `PRODUCT_BUNDLE_IDENTIFIER = fr.titanapp.app`, `IPHONEOS_DEPLOYMENT_TARGET = 16.4`, `TARGETED_DEVICE_FAMILY = 1` (iPhone),
   `CFBundleVersion = 1`, `DEVELOPMENT_TEAM` absent (aucune équipe Apple).
 - Info.plist : `ITSAppUsesNonExemptEncryption = false`, `CFBundleDevelopmentRegion = fr`, `UIAppFonts` (8),
-  `UIUserInterfaceStyle = Dark`, `NSLocationWhenInUseUsageDescription` (texte TITAN), **aucun** `UIBackgroundModes`, aucun texte
+  `UIUserInterfaceStyle = Dark`, `NSLocationWhenInUseUsageDescription` (texte TITAN), `UIBackgroundModes = [location]` seulement (décision A3), aucun texte
   Face ID / mouvement / localisation « toujours ».
 - `TITAN.entitlements` : **vide** (le droit `aps-environment` ajouté par expo-notifications est retiré : notifications locales seules).
 - `PrivacyInfo.xcprivacy` : `NSPrivacyTracking = false`, catégories UserDefaults (CA92.1), FileTimestamp (C617.1, 0A2A.1, 3B52.1),
   SystemBootTime (35F9.1), DiskSpace (E174.1, 85F4.1).
-- Pods liés sur iOS (autolinking) : 27 modules Expo (sans `expo-iap`) + 8 modules React Native (sans AdMob, sans Health Connect).
+- Pods liés sur iOS (autolinking) : 28 modules Expo (dont `expo-iap`, réintégré après A1) + 8 modules React Native (sans AdMob, sans Health Connect).
   Base avant C1 : `expo-iap` et `RNGoogleMobileAds` auraient été liés, et `expo prebuild --platform ios` échouait faute de bundle id.
 - Reste dans Info.plist : `GADDelayAppMeasurementInit` écrit par le plugin AdMob (clé inerte sans le SDK) et l'avertissement
   « No 'iosAppId' » dans les journaux de prebuild : attendus, le pod n'est pas lié.
@@ -151,7 +152,7 @@ Aucune anomalie P0 dans le code livré. Les blocages de sortie iOS sont externes
 |---|---|---|---|
 | P1-1 | P1 | Chat de guilde (UGC) sans signalement de message ; blocage seulement depuis la liste d'amis (règle 1.2) | ajouter « Signaler » + « Bloquer l'auteur » sur chaque message et prouver le filtrage serveur, ou masquer le chat sur iOS au lancement (A7) |
 | P1-2 | P1 | `TitanPlusScreen` parle de Google Play ; `CoachScreen` affiche « Voir les offres Coach » vers le site (3.1.1) | variante iOS sans achat ni renvoi d'achat (A1) |
-| P1-3 | P1 | GPS : sans mode d'arrière-plan, l'enregistrement s'interrompt écran verrouillé sur iPhone | A3 ; sinon message clair « garde l'écran allumé » et test de reprise |
+| P1-3 | P1 → **corrigé en configuration** | GPS : sans mode `location`, l'enregistrement **ne démarrait pas** sur iOS (et ne pouvait pas continuer écran verrouillé) | décision A3 appliquée (`isIosBackgroundLocationEnabled: true`) ; reste le test sur iPhone |
 | P1-4 | P1 | `KeyboardAvoidingView behavior="height"` : champs bas potentiellement masqués sur iOS | `behavior` = `padding` sur iOS, tests sur petit écran |
 | P1-5 | P1 | Écrans Pas / Health Connect / Sources pensés Android (capteur, Health Connect) | état iOS « bientôt / via le site » sans texte Android ; HealthKit différé |
 | P2-1 | P2 | Retour visuel de pression faible sur iOS (ondulation Android seule) | légère surbrillance iOS, sans nouvelle DA |
@@ -161,7 +162,7 @@ Aucune anomalie P0 dans le code livré. Les blocages de sortie iOS sont externes
 | P2-5 | P2 | AsyncStorage (file d'envoi, caches) sauvegardé par iCloud, alors qu'Android interdit la sauvegarde | exclure le dossier de la sauvegarde ou accepter (envoi idempotent) |
 | P2-6 | P2 | `fontWeight` posé sur une police Regular : rendu iOS ≠ Android | utiliser la famille de la graisse voulue |
 | P2-7 | P2 | Tour/Onboarding s'appuient sur le retour matériel Android | vérifier les sorties visibles sur iOS |
-| P2-8 | P2 | Étape CI iOS ajoutée mais pas encore exécutée sur GitHub | relancer le workflow sur la branche (gratuit, Linux) |
+| P2-8 | P2 | Étapes CI iOS (Linux et macOS) pas encore exécutées sur GitHub | PR brouillon jamais fusionnée ou lancement manuel (gratuit, dépôt public) |
 
 ## 9. Plan compte, signature, appareil, TestFlight — délais et coûts (rien n'est engagé)
 
@@ -172,10 +173,10 @@ compilation Xcode, `pod install`, la signature et TestFlight sont impossibles ic
 | Étape | Qui | Prérequis | Délai indicatif | Coût |
 |---|---|---|---|---|
 | 1. Choisir individuel ou organisation (A6) | propriétaire | — | — | — |
-| 2. Adhérer à l'Apple Developer Program | propriétaire | Apple Account avec 2FA ; organisation : numéro D-U-N-S (gratuit) et entité légale | vérification d'identité de quelques jours (plus pour une organisation) — non garanti | 99 USD/an (prix local affiché à l'inscription, à vérifier) |
+| 2. Adhérer à l'Apple Developer Program **à titre individuel** (décision A6) | propriétaire | Apple Account avec 2FA, pièce d'identité ; le nom légal du propriétaire apparaît comme vendeur | vérification de quelques jours, non garantie | 99 USD/an (prix local affiché à l'inscription) |
 | 3. Créer l'App ID `fr.titanapp.app` (A4), aucune capacité spéciale (pas de push) | propriétaire | étape 2 | immédiat | — |
 | 4. Créer l'app dans App Store Connect (nom, SKU, langue principale FR) | propriétaire | étape 3 | immédiat | — |
-| 5. Environnement de build : Mac avec Xcode 26 **ou** EAS Build (offre gratuite : 15 builds iOS/mois en file basse priorité, identifiants Apple confiés à Expo) **ou** runner macOS GitHub (A5) | propriétaire | étapes 2–4 | — | Mac : matériel ; EAS gratuit ou 19 USD/mois ; runner macOS facturé à la minute sur dépôt privé |
+| 5. Environnement de build : **runner macOS GitHub** (décision A5) — gratuit et illimité pour les runners standard d'un dépôt public (`macos-26`, Xcode 26) ; la signature se fait sans Mac : demande de certificat générée par `openssl`, certificat et profil créés sur le portail Apple, stockés en secrets GitHub (C3) | C3 | étapes 2–4 | — | 0 € tant que le dépôt reste public |
 | 6. Premier build signé de développement sur un iPhone | C3 | Team ID exporté dans `TITAN_APPLE_TEAM_ID`, iPhone enregistré | 1 jour | — |
 | 7. Fichier `apple-app-site-association` (liens universels) | C3 + site | Team ID | 1 jour | — |
 | 8. TestFlight interne (jusqu'à 100 testeurs de l'équipe, sans revue) | C3 | build envoyé | heures | — |
@@ -196,12 +197,13 @@ Commande de première vérification sur un Mac (non exécutable ici) :
 | `expo prebuild --platform android` base vs C1 + `diff -r` | **identique** |
 | `expo prebuild --platform ios --no-install` C1 | OK, projet Xcode généré (§7) |
 | `node scripts/ios-preflight.mjs` base | 2 échecs (expo-iap et AdMob liés sur iOS) |
-| `node scripts/ios-preflight.mjs --ios-dir ios` C1 | **24/24** ; avec `EXPO_PUBLIC_TITAN_BILLING=1` : échec attendu (code 1) |
+| `node scripts/ios-preflight.mjs --ios-dir ios` C1 | 24/24 puis **25/25** après décisions ; avec `EXPO_PUBLIC_TITAN_BILLING=1` : échec attendu (code 1) |
 | `expo export --platform ios` | OK, `index-….hbc` 7,8 Mo (Hermes) |
 | `expo export:embed --platform android --dev false` | OK, bundle Android 4,7 Mo |
-| `xcodebuild`, `pod install`, archive, TestFlight | **non exécutés** : macOS/Xcode/compte Apple absents |
+| `xcodebuild`, `pod install`, simulateur | **non exécutés ici** (Linux) ; workflow macOS prêt, pas encore lancé |
+| Archive signée, TestFlight | non exécutés : compte Apple absent |
 
-## 11. Arbitrages demandés au propriétaire
+## 11. Arbitrages demandés au propriétaire (réponses au §13)
 
 - **A1 — Offres sur iOS** : (a) lancement gratuit sans écran d'achat ni mention de prix/offre (recommandé, conforme à l'onglet
   parent) ; (b) achats intégrés Apple (nouveaux produits, commission Apple, validation serveur des reçus) ; (c) lien externe limité
@@ -224,3 +226,46 @@ Commande de première vérification sur un Mac (non exécutable ici) :
 - Les délais Apple et les prix sont indicatifs (sources ci-dessus, non engageants) ; le prix local de l'adhésion n'a pas été confirmé.
 - Base non validée (B3 en cours) : rejouer `npm run prebuild:ios`, `npm run ios:preflight -- --ios-dir ios` et la matrice sur le SHA
   B3 final avant C2.
+
+## 13. Décisions du propriétaire (07/12/2026) et conséquences
+
+| Id | Décision | Appliqué en C1 | Reste à faire (mission) |
+|---|---|---|---|
+| A1 | **Les abonnements doivent être utilisables sur iOS** | expo-iap réintégré sur iOS (client StoreKit 2) ; flag Billing toujours refusé sur iOS | C2 : adaptateur StoreKit ; serveur ; C3 : produits et conventions Apple |
+| A2 | Google seul si possible, sinon le retirer → **retiré sur iOS** | flag refusé par le pré-contrôle iOS | aucun ; Android et Web gardent Google |
+| A3 | **Oui** : GPS écran verrouillé | mode `location` + autorisation « pendant l'utilisation » ; test Jest qui épingle la dépendance d'expo-location | test iPhone (C3) |
+| A4 | **Oui** : `fr.titanapp.app` | déjà en place | à enregistrer chez Apple (C3) |
+| A5 | **Pas de Mac → GitHub** | workflow `ios-native.yml` (macOS 26, compilation non signée iPhone + simulateur avec lancement) | lancer une première fois ; signature dans le workflow en C3 |
+| A6 | **Individuelle** | — | adhésion (99 USD/an) ; statut de « trader » UE (ci-dessous) |
+| A7 | **Compléter** le chat de guilde | — | C2 : signalement + blocage par message, filtrage prouvé, nouvelle fonction serveur |
+
+**A1 — ce que « utilisables sur iOS » impose (règles 3.1.1 et 3.1.3(b)).** Un abonnement acheté sur Android ou le site ne peut
+être ouvert dans l'app iOS que si la même offre est **aussi vendue en achat intégré Apple** dans l'app. Il faut donc :
+1. App Store Connect : accord « Paid Applications », coordonnées bancaires et fiscales, un groupe d'abonnements avec trois produits
+   (TITAN+, Coach, Coach Ultra), prix choisis par niveau Apple, textes de présentation, captures pour la revue ;
+2. app (C2) : un adaptateur iOS à côté de `src/lib/playBilling.ts` (aujourd'hui spécifique à Google : `obfuscatedAccountIdAndroid`,
+   `offerTokenAndroid`), avec `appAccountToken` = identifiant du compte, restauration des achats, lien « Gérer mes abonnements »
+   Apple, textes sans mention de Google Play ; l'écran Coach ne renvoie plus vers les offres du site hors vitrine US ;
+3. serveur : vérification des transactions Apple (App Store Server API, clé `.p8` en secret serveur) et notifications serveur
+   App Store v2 vers une fonction dédiée, qui attribuent les mêmes droits que Google (`private.titan_plan_products`) — **nouvelle
+   migration et nouvelle fonction en production : accord explicite requis** ;
+4. coût : commission Apple de 15 % via le Small Business Program (revenus < 1 M USD/an, inscription à demander) ou 30 % sinon
+   (15 % pour les abonnements après un an) ; les abonnés Android/Web gardent leur accès sur iPhone sans repayer.
+
+**A6 — adhésion individuelle et Union européenne.** Un développeur qui gagne de l'argent dans l'UE (achats intégrés compris) est un
+« trader » au sens du Digital Services Act : Apple affiche alors sur la fiche App Store **une adresse, un numéro de téléphone et une
+adresse e-mail** (une boîte postale est admise pour l'adresse). Sans statut confirmé, l'app n'est pas distribuée dans l'UE. Des
+développeurs signalent des vérifications longues (plusieurs semaines) : à lancer dès l'adhésion.
+Sources : [aide App Store Connect, DSA](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements),
+[runners GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners),
+[macOS 26 sur GitHub Actions](https://github.blog/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/).
+
+**A7 — chat de guilde.** Le serveur a déjà le modèle (`titan_club_report_v1`, `titan_coach_message_report_v1`) mais aucune fonction
+de signalement de message de guilde : C2 doit ajouter la fonction (migration à approuver), le bouton « Signaler / Bloquer » par
+message, et documenter le filtrage et le délai de réponse (règle 1.2).
+
+**Lancer la compilation macOS.** Les pushs faits par cette session ne démarrent pas GitHub Actions (aucune exécution constatée
+après le push `82f6b3c`). Deux possibilités gratuites : ouvrir une PR brouillon de `claude/festive-mayer-z48rc1` (jamais fusionnée)
+ou, une fois le fichier présent sur `main`, le bouton « Run workflow ». Les preuves (journaux, capture du simulateur) sont jointes à
+l'exécution sous le nom `ios-c1-device` / `ios-c1-simulator`.
+

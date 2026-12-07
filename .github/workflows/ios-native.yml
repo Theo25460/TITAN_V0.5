@@ -13,6 +13,13 @@ on:
       - "!mobile/docs/**"
       - "!mobile/**/*.md"
       - ".github/workflows/ios-native.yml"
+  # Pushes from the agent sandbox do not start workflows: a pull request (even a draft that is never merged) or a manual run does.
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "!mobile/docs/**"
+      - "!mobile/**/*.md"
+      - ".github/workflows/ios-native.yml"
   workflow_dispatch:
 
 concurrency:
