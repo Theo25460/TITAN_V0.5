@@ -518,7 +518,7 @@
     if (at < 0 || hay.length !== chars.length) return esc(label);
     return `${esc(chars.slice(0, at).join(""))}<mark>${esc(chars.slice(at, at + needle.length).join(""))}</mark>${esc(chars.slice(at + needle.length).join(""))}`;
   }
-  const RESULT_LIMIT = 12;
+  const RESULT_LIMIT = 40; // B1 § 6.3 and § 10.5: up to 40 sports, the arrows still go through every one
   let activeResult = -1;
   function resultsHtml() {
     activeResult = -1;

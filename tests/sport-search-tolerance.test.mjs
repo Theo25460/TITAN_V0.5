@@ -43,3 +43,25 @@ test("the earlier ranking is unchanged for exact queries", () => {
   assert.equal(ids("bloc")[0], "bouldering");
   assert.ok(ids("paddle").includes("padel"));
 });
+
+test("B2 SIM-05 fin: « courrir » (a doubled letter) finds running through the everyday word, marked as approximate", () => {
+  const list = S.search("courrir", { limit: 40 });
+  assert.equal(list[0]?.id, "running");
+  assert.ok(list.every((r) => r.approximate === true), "every result says it is approximate");
+  assert.equal(new Set(list.map((r) => r.id)).size, list.length, "no sport twice");
+  // the exact everyday word is unchanged and not approximate
+  assert.deepEqual(ids("courir"), ["running", "trail"]);
+  assert.ok(S.search("courir").every((r) => !r.approximate));
+});
+
+test("B1 § 10.5: the 42 queries measured in B1 give at least one sport each, except « xyzzy »", () => {
+  const rows = require("../docs/v2/b1/recherche-sports.json").rows;
+  assert.equal(rows.length, 42);
+  const empty = rows.map((r) => r.q).filter((q) => S.search(q, { limit: 40 }).length === 0);
+  assert.deepEqual(empty, ["xyzzy"]);
+});
+
+test("B1 § 6.3: the search returns up to 40 sports when that many match", () => {
+  assert.ok(S.search("e", { limit: 1000 }).length > 40, "more than 40 sports match « e »");
+  assert.equal(S.search("e", { limit: 40 }).length, 40, "the 40 places are filled");
+});

@@ -287,7 +287,17 @@
     // A sport found as typed is never joined by a near neighbour (« padel » never offers « paddle »): two disciplines are not mixed.
     if (!results.length) {
       const words = q.split(" ").filter(Boolean);
+      // B2 (SIM-05 fin): the everyday words of QUERY_EXPANSIONS forgive one slip too (« courrir » → courir → course à pied),
+      // ranked before the near names, still marked as approximate.
+      if (q.length >= 5) {
+        const near = Object.keys(QUERY_EXPANSIONS).filter((k) => k.length >= 5 && oneSlip(q, k));
+        for (const k of near) QUERY_EXPANSIONS[k].forEach((id, i) => {
+          if (!root.SPORTS_CONFIG[id] || results.some((r) => r.id === id)) return;
+          results.push({ id, label: label(id), family: familyOf(id), form: formOf(id), score: 60 - i, approximate: true });
+        });
+      }
       for (const id of Object.keys(root.SPORTS_CONFIG)) {
+        if (results.some((r) => r.id === id)) continue;
         const lab = norm(label(id)).split(" ").filter(Boolean);
         const own = [lab.join(" "), ...aliasesOf(id).map(norm)].join(" ").split(" ").filter(Boolean);
         const near = (w, x) => x.startsWith(w) || (w.length >= 5 && (oneSlip(w, x) || oneSlip(w, x.slice(0, w.length))));
