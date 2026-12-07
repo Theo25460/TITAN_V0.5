@@ -5,6 +5,7 @@ import { Group, ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
 import { SITE_URL } from "../../lib/config";
+import { COMMUNITY_RULES_URL } from "../../lib/webHub";
 
 /** The legal texts are the website's official versions (single source), opened in the browser. */
 export function LegalScreen() {
@@ -18,7 +19,9 @@ export function LegalScreen() {
         <ListRow icon="journal" title="Conditions d’utilisation" onPress={() => Linking.openURL(`${SITE_URL}/legal_cgu`)} />
         <ListRow icon="lock" title="Politique de confidentialité" onPress={() => Linking.openURL(`${SITE_URL}/legal_privacy`)} />
         <ListRow icon="info" title="Mentions légales" onPress={() => Linking.openURL(`${SITE_URL}/legal_mentions`)} />
-        <ListRow icon="shield" title="Centre de confiance" onPress={() => Linking.openURL(`${SITE_URL}/legal_hub`)} last />
+        <ListRow icon="shield" title="Centre de confiance" onPress={() => Linking.openURL(`${SITE_URL}/legal_hub`)} />
+        {/* FF-12: the rules that apply to the Communauté (reporting, blocking), the website's official text. */}
+        <ListRow icon="group" title="Règles de la communauté" onPress={() => Linking.openURL(COMMUNITY_RULES_URL)} testID="legal-community-rules" last />
       </Group>
     </Screen>
   );

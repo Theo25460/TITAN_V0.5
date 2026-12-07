@@ -55,3 +55,25 @@ test("an entry is only listed on the platform that has it", () => {
   assert.ok(!D.list("web", () => true).some((e) => e.id === "parcours"));
   assert.ok(!D.list("app", () => true).some((e) => e.id === "recours"));
 });
+
+test("FF-14: a function one platform alone has is listed on that platform, under its own name", () => {
+  const web = D.list("web", () => true).map((e) => e.id);
+  const app = D.list("app", () => true).map((e) => e.id);
+  for (const id of ["retro", "capsules", "dix-minutes"]) assert.ok(app.includes(id) && !web.includes(id), id);
+  assert.ok(web.includes("routines") && !app.includes("routines"));
+  assert.equal(D.search("lettre", "app", () => true)[0]?.id, "capsules");
+  assert.equal(D.search("routine muscu", "web", () => true)[0]?.id, "routines");
+  assert.equal(D.search("dix minutes", "app", () => true)[0]?.id, "dix-minutes");
+});
+
+test("FF-06: the parts of the Communauté the website alone shows are listed with their anchor, and hidden while their flag is closed", () => {
+  const anchors = { factions: "screens.factions", pantheon: "screens.pantheon", consultations: "screens.consultations", "defis-lien": "screens.duels" };
+  const closed = D.list("web", () => false).map((e) => e.id);
+  for (const [id, flag] of Object.entries(anchors)) {
+    const e = D.ENTRIES.find((x) => x.id === id);
+    assert.equal(e.web, `/social#${id === "defis-lien" ? "duels" : id}`);
+    assert.equal(e.app, undefined, id);
+    assert.ok(!closed.includes(id), id);
+    assert.ok(D.list("web", (k) => k === flag).some((x) => x.id === id), id);
+  }
+});

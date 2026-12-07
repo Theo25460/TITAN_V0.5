@@ -14,7 +14,7 @@ import { useToast } from "../../components/Toast";
 import { useProfile, useSavePrefs } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
-import { webUrl } from "../../lib/webHub";
+import { COMMUNITY_RULES_URL, webUrl } from "../../lib/webHub";
 import { space } from "../../theme/tokens";
 
 type Key = "publicProfile" | "showStats" | "socialPresence" | "friendRankings";
@@ -55,6 +55,9 @@ export function PrivacyScreen() {
         ))}
       </Group>
       {!online ? <T variant="caption" tone="warn">Hors ligne : la confidentialité se règle avec une connexion.</T> : null}
+      {/* FF-12: what the Communauté accepts, and how reporting and blocking work (the website's official text). */}
+      <Button small kind="ghost" icon="globe" label="Règles de la communauté" testID="privacy-community-rules" onPress={() => Linking.openURL(COMMUNITY_RULES_URL).catch(() => {})} />
+
       {/* Coaching lives on the website: the app still says, in one place, what a coach can see and where to change or stop it.
           A block of text and a button is a panel (padding, gaps); « Group » is for rows that bring their own padding. */}
       <Card style={{ gap: space.s3 }}>

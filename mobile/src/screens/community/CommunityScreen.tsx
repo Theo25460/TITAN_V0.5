@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Share, StyleSheet, Switch, View } from "react-native";
+import { Linking, Share, StyleSheet, Switch, View } from "react-native";
 import { Alert, ask } from "../../components/Dialog";
 import { Avatar } from "../../components/Avatar";
 import { GuildChat } from "../../components/GuildChat";
@@ -36,6 +36,7 @@ import { CircleDigestCard } from "./CircleDigestCard";
 import { useServerFlag } from "../../data/flags";
 import { ClubsPanel, RankingPanel } from "../../components/CommunityPanels";
 import { CHALLENGE_TEMPLATES, readAutoShare, writeAutoShare } from "../../lib/community";
+import { COMMUNITY_RULES_URL } from "../../lib/webHub";
 
 type Tab = "friends" | "moments" | "challenges" | "guild";
 const METRIC_LABEL: Record<api.Challenge["metric"], string> = { effort_minutes: "minutes d’effort", active_days: "jours actifs", distance_km: "km", sessions: "séances" };
@@ -206,6 +207,8 @@ export function CommunityScreen({ route }: { route?: { params?: RootParams["Comm
               )}
             </Section>
             <BlockedAccounts owner={owner} online={online} />
+            {/* FF-12: the rules behind reporting and blocking, where they serve (the website's official text, in the browser). */}
+            <Button small kind="ghost" icon="globe" label="Règles de la communauté" onPress={() => Linking.openURL(COMMUNITY_RULES_URL).catch(() => {})} testID="community-rules" />
           </>
         ) : tab === "moments" ? (
           <>
