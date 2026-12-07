@@ -27,7 +27,8 @@ export function SportSearch({ onPick, selected = [], placeholder = "Padel, natat
   return (
     <View style={{ gap: space.s3 }}>
       <Field value={query} onChangeText={setQuery} placeholder={placeholder} accessibilityLabel="Rechercher un sport" autoCorrect={false} returnKeyType="search" testID="sport-search" />
-      {query.trim() && !results.length ? <T variant="small">Aucun sport ne correspond. Essaie un autre mot (« vélo », « muscu », « rando »…).</T> : null}
+      {query.trim() && !results.length ? <T variant="small">Aucun sport ne correspond. Essaie un autre mot (« vélo », « muscu », « rando »…) ou parcours les familles.</T> : null}
+      {results[0]?.approximate ? <T variant="small" testID="sport-search-approx">{`Aucun sport ne s’écrit « ${query.trim()} ». Sports au nom proche :`}</T> : null}
       {results.length ? (
         <View style={styles.wrap}>
           {results.map((r) => (

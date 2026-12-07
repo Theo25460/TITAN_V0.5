@@ -1,12 +1,12 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "08a1a773ef3959fe65698266f78e077baad6b2c5",
+  "sha": "d77dac4954e319a8ef670d9df79fe50fef00d76e",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "0d089fdb88f819fae61b77f0e47ae7259efc2e9a70cf10d27602254d8425ccc5",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "6e96795b3face2c78353c804aec29050e07a5aec6cb9671ae176547f03bab290",
-    "sports.js": "80e3b094d370cc7b9a5b8309e44943030c2203ed91f4b616f5ee3d453bd37d1b",
+    "sports.js": "828bc4567f8f9e67c4f3b450e5b79bf78d4dd505f23ef50d907976ae5672f688",
     "sport-contracts.js": "c44a62d3ab2b31e66de302f9e96beac785299b4993aec6624a8a8d62143d6418",
     "progression.js": "69b796a183b983040ae0b325b984b8c66222eeeeb2ffd8f13d198228bfee8ffa",
     "sport-insights.js": "799ad4b7d0c79261c6b91c5f45a1346537cd57cc6c0a71d2eaa6cc9fc7f4267f",
