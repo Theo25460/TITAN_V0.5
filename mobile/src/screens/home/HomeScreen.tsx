@@ -44,6 +44,7 @@ import { useSteps } from "../../data/steps";
 import { NAV_B1_FLAG, useServerFlag } from "../../data/flags";
 import { usePins } from "../../data/pins";
 import { openEntry } from "../settings/FonctionsScreen";
+import { VerificationBanner } from "./VerificationBanner";
 import { dayOfYear, voiceLine } from "../../lib/voice";
 import { navigateHref } from "../../navigation/href";
 import { Program } from "../../core/program";
@@ -178,6 +179,8 @@ export function HomeScreen() {
           onProfile={() => navigation.navigate("Tabs", { screen: "Profile" })}
         />
         <View style={styles.body}>
+        {/* B2 FF-08: a check asked by the team, or a measure that can be contested, said first as on every page of the website. */}
+        <VerificationBanner />
         {/* The one thing to do now: the only slab of colour on the page. */}
         <Reveal order={1}>
           <View style={[styles.slab, action.tone === "err" && styles.slabErr]}>
