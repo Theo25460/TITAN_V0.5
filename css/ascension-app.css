@@ -6974,3 +6974,5 @@ body.gps-on #sortie {
 .asc-tab { position: relative; }
 .asc-tab-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--corail); color: #2a0b02; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .asc-nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--corail); color: #2a0b02; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+/* Atelier — the offline line sits above the reserve like the other notes of the page. */
+[data-at-offline] { margin-bottom: var(--s4); }

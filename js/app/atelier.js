@@ -53,6 +53,8 @@
     return navigator.onLine ? "L’Atelier n’a pas répondu. Réessaie dans un instant." : "Hors ligne : l’Atelier revient avec le réseau.";
   };
 
+  const OFFLINE_BUY = "Débloquer une pièce demande le réseau. Rien n’est débité : ta réserve reste intacte. Tu peux continuer à essayer les pièces.";
+
   /** Credits a typical session of yours brings, from your recent sessions (estimate shown as such). */
   function creditsPerSession() {
     const recent = (window.state?.history || []).filter((l) => !l.archived_at && Number(l.xp) > 0).slice(-12);
@@ -540,6 +542,7 @@
     }
     // One piece to dress with, one reserve to spend: what I own first, then what I wear next to the shelves, then what no credit reaches.
     root.innerHTML = `${error ? `<p class="asc-note err">${icon("alert")}<span>${esc(error)}</span></p>` : ""}
+      ${navigator.onLine ? "" : `<p class="asc-note" data-at-offline role="status">${icon("offline")}<span>Hors ligne. ${OFFLINE_BUY}</span></p>`}
       <div class="at-top">${walletHtml()}${upcomingHtml()}</div>
       <div class="at-floor">${lookHtml()}${shelfHtml()}</div>
       ${meritHtml()}${plusHtml()}
@@ -635,7 +638,7 @@
     const short = item.price - credits();
     if (short <= 0) return `Ta réserve suffit : ${F().number(item.price)} crédits, il t’en resterait ${F().number(-short)}. Débloque-la depuis la collection.`;
     const sessions = Math.ceil(short / creditsPerSession());
-    return `${F().number(item.price)} crédits : il t’en manque ${F().number(short)}, environ ${sessions} séance${sessions > 1 ? "s" : ""} à ton rythme actuel.`;
+    return `${F().number(item.price)} crédits : il t’en manque ${F().number(short)}, environ ${sessions} séance${sessions > 1 ? "s" : ""} à ton rythme actuel. Les crédits ne s’achètent pas : ils viennent de tes séances.`;
   }
 
   function openPreview(id) {
@@ -695,11 +698,19 @@
     }).catch(() => {});
   }
 
+  /* B2 (B1 § 10.8): one confirmation at a time. A second press on « Débloquer » while the first confirmation is open (a double tap,
+     a key held down) opens nothing more; the confirmation itself runs its action once (shell.js confirm). Offline, nothing opens:
+     a purchase needs the server, and the reserve is untouched. */
+  let purchasing = false;
   function buy(id) {
     const context = accountContext();
-    if (!mutationCurrent(context)) return;
+    if (!mutationCurrent(context) || purchasing) return;
     const item = data.items.find((i) => i.id === id);
     if (!item) return;
+    if (!navigator.onLine) {
+      window.titanShell.toast({ type: "warn", title: "Hors ligne", message: OFFLINE_BUY });
+      return;
+    }
     const left = (Number(data.credits) || 0) - item.price;
     const confirmation = window.titanShell.confirm({
       title: `Débloquer ${item.name} ?`,
@@ -719,6 +730,8 @@
         else render();
       },
     });
+    purchasing = true;
+    confirmation.finally(() => { purchasing = false; });
     const dialog = document.activeElement?.closest("dialog.asc-sheet[open]");
     if (!dialog) return;
     dressConfirmation(dialog, item, left);
@@ -893,6 +906,8 @@
     load().then(() => location.hash && document.getElementById(location.hash.slice(1))?.scrollIntoView());
   }
   window.addEventListener("online", () => booted && load());
+  // Offline the page says that a purchase cannot be made (and buy() opens nothing); what is shown stays readable.
+  window.addEventListener("offline", () => { if (booted && data && !loading) render(); });
   window.addEventListener("titan:account-changing", () => { if (booted) ownerChanged(); else ++loadSequence; });
   window.addEventListener("titan:account-changed", () => booted && load());
   /* The Aventure's snapshot can arrive after the catalogue: only « Ce qui se mérite » reads it, so only that section is redrawn. */
