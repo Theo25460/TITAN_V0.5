@@ -680,7 +680,7 @@
               ${e.sets
                 .map(
                   (s, j) => `<div class="seance-set" role="row"><span class="asc-faint" role="cell">${j + 1}</span>
-                <input class="asc-input" role="cell" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="exercises.${i}.sets.${j}.weight" value="${esc(s.weight ?? "")}" placeholder="${moves ? "0" : "kg"}" aria-label="Charge série ${j + 1}">
+                <input class="asc-input" role="cell" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="exercises.${i}.sets.${j}.weight" value="${esc(s.weight ?? "")}" placeholder="${moves ? "0" : "kg"}" aria-label="Charge série ${j + 1}"${hintAttrs("seance-weight-hint")}>
                 <input class="asc-input" role="cell" inputmode="numeric" type="number" min="1" max="${hold ? 3600 : 500}" step="1" data-k="exercises.${i}.sets.${j}.${hold ? "seconds" : "reps"}" value="${esc((hold ? s.seconds : s.reps) ?? "")}" placeholder="${hold ? "s" : "rép."}" aria-label="${hold ? "Secondes" : "Répétitions"} série ${j + 1}">
                 ${hold ? "<span></span>" : `<input class="asc-input" role="cell" inputmode="numeric" type="number" min="0" max="10" step="1" data-k="exercises.${i}.sets.${j}.rir" value="${esc(s.rir ?? "")}" placeholder="—" aria-label="Répétitions en réserve série ${j + 1}">`}
                 <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-act="del-set" data-i="${i}" data-j="${j}" aria-label="Retirer la série ${j + 1}">${icon("minus")}</button></div>`,
@@ -691,6 +691,7 @@
           </article>`;
         })
         .join("")}</div>
+      ${list.some((e) => e.sets.length) ? `<p class="asc-small asc-faint" id="seance-weight-hint">${moves ? "Lest" : "Charge"} par série : ${esc(rangeText(0, 1000, "kg").toLowerCase())}</p>` : ""}
       <button type="button" class="asc-btn asc-btn-secondary asc-btn-block" data-act="add-ex">${icon("plus")} ${moves ? "Ajouter un mouvement" : "Ajouter un exercice"}</button>
       ${!moves ? '<p class="asc-small asc-faint">RIR : répétitions que tu aurais encore pu faire. Facultatif ; laissé vide, il reste vide.</p>' : ""}
     </section>
@@ -748,7 +749,7 @@
     if (form === "distance") {
       const mode = S_().paceMode(S.sport);
       return `<section class="seance-block"><div class="seance-big">
-          <label class="asc-field"><span>Distance</span><div class="seance-unit"><input class="asc-input seance-input-big" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="distance" value="${esc(S.distance)}" placeholder="0,0"><span>km</span></div><small class="asc-faint">Distance inconnue ? Laisse vide et indique la durée.</small></label>
+          <label class="asc-field"><span>Distance</span><div class="seance-unit"><input class="asc-input seance-input-big" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="distance" value="${esc(S.distance)}" placeholder="0,0"${hintAttrs("seance-distance-hint")}><span>km</span></div><small class="asc-faint" id="seance-distance-hint">${esc(rangeText(0, 1000, "km"))} Distance inconnue ? Laisse vide et indique la durée.</small></label>
           ${durationHtml("Durée", false, true)}
         </div>
         <p class="seance-derived asc-small" id="derived" aria-live="polite"></p>
@@ -792,7 +793,7 @@
       </section>${measuresExtrasHtml(["attempts", "successful_routes", "routes", "grade_max", "max_done", "max_tried"], "Précisions")}`;
     }
     const unit = S_().unitOf(S.sport);
-    return `<section class="seance-block"><div class="seance-big">${!["min", "h"].includes(unit) ? `<label class="asc-field"><span>Valeur</span><div class="seance-unit"><input class="asc-input seance-input-big" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="value" value="${esc(S.value)}" placeholder="0"><span>${esc(unit)}</span></div></label>` : ""}${durationHtml()}</div></section>
+    return `<section class="seance-block"><div class="seance-big">${!["min", "h"].includes(unit) ? `<label class="asc-field"><span>Valeur</span><div class="seance-unit"><input class="asc-input seance-input-big" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="value" value="${esc(S.value)}" placeholder="0"${hintAttrs("seance-value-hint")}><span>${esc(unit)}</span></div><small class="asc-faint" id="seance-value-hint">${esc(rangeText(0, null, unit))}</small></label>` : ""}${durationHtml()}</div></section>
       ${measuresExtrasHtml()}`;
   }
 
@@ -822,6 +823,19 @@
       <p class="asc-small asc-muted">Trace importée : ${esc(F().distance(g.distanceKm))}${timed ? `, ${esc(F().duration(g.movingMinutes))} en mouvement` : ""}${g.ascent ? `, +${g.ascent} m` : ""}. Le tracé GPS n’est pas conservé. Ces chiffres remplissent le formulaire et restent modifiables ; rien n’est enregistré avant « Enregistrer ».</p></section>`;
   }
 
+  /* B2 C2-17: a field typed as text (SIM-06) lost the range its number field showed; the range is said again in the field's help,
+     read with the field (aria-describedby), from the very bounds the number field carried. Nothing more is validated. */
+  const bound = (b) => F().number(b, Number(b) % 1 ? (String(b).split(".")[1].length > 1 ? 2 : 1) : 0);
+  const hasBound = (b) => b !== undefined && b !== null && b !== "" && Number.isFinite(Number(b));
+  function rangeText(min, max, unit) {
+    const u = unit ? ` ${unit}` : "";
+    if (hasBound(min) && hasBound(max)) return `Entre ${bound(min)} et ${bound(max)}${u}.`;
+    if (hasBound(min)) return `${bound(min)}${u} au moins.`;
+    if (hasBound(max)) return `${bound(max)}${u} au plus.`;
+    return "";
+  }
+  const hintAttrs = (id) => (id ? ` aria-describedby="${id}" data-hint="${id}"` : "");
+
   function extraField(f) {
     const v = S.extras[f.id] ?? "";
     const label = esc(f.label || f.id) + (f.unit ? ` <small class="asc-faint">${esc(f.unit)}</small>` : "");
@@ -830,8 +844,9 @@
     // B2 (SIM-06): a decimal is typed with a comma or a point (a number field of the browser dropped the comma: « 5,2 » became 52);
     // the unit sits against the field.
     if (f.type === "number") {
-      const input = `<input class="asc-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="extras.${esc(f.id)}" value="${esc(v)}">`;
-      return `<label class="asc-field"><span>${esc(f.label || f.id)}</span>${f.unit ? `<div class="seance-unit">${input}<span>${esc(f.unit)}</span></div>` : input}</label>`;
+      const range = rangeText(f.min, f.max, f.unit), hint = range ? `seance-extra-hint-${esc(f.id)}` : "";
+      const input = `<input class="asc-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="extras.${esc(f.id)}" value="${esc(v)}"${hintAttrs(hint)}>`;
+      return `<label class="asc-field"><span>${esc(f.label || f.id)}</span>${f.unit ? `<div class="seance-unit">${input}<span>${esc(f.unit)}</span></div>` : input}${hint ? `<small class="asc-faint" id="${hint}">${esc(range)}</small>` : ""}</label>`;
     }
     return `<label class="asc-field"><span>${label}</span><input class="asc-input" maxlength="120" data-k="extras.${esc(f.id)}" value="${esc(v)}"></label>`;
   }
@@ -1174,7 +1189,7 @@
       if (fold) fold.open = true;
       if (field) {
         field.setAttribute("aria-invalid", "true");
-        field.setAttribute("aria-describedby", "seance-status");
+        field.setAttribute("aria-describedby", ["seance-status", field.dataset.hint].filter(Boolean).join(" ")); // the message, then the range (C2-17)
         field.scrollIntoView({ block: "center", behavior: "smooth" });
         field.focus({ preventScroll: true });
       }
@@ -1412,6 +1427,7 @@
     if (!k || !S) return;
     if (el.getAttribute("aria-invalid") === "true") {
       el.removeAttribute("aria-invalid");
+      if (el.dataset.hint) el.setAttribute("aria-describedby", el.dataset.hint); // back to its range alone (C2-17)
       status("");
     }
     setPath(S, k, el.type === "checkbox" ? el.checked : el.value);

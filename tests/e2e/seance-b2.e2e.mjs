@@ -182,6 +182,66 @@ test("C2-07: back on the tab, the row of ways is not redrawn; when it must be, t
   } finally { await context.close(); }
 });
 
+test("C2-17: the range a number field showed is said again in the help of its text field, read with it, and kept beside an error", async () => {
+  const hint = (page, k) => page.evaluate((k) => {
+    const el = document.querySelector(`[data-k="${k}"]`);
+    return { by: el?.getAttribute("aria-describedby") || "", text: (el?.getAttribute("aria-describedby") || "").split(" ").map((id) => document.getElementById(id)?.textContent || "").join(" | ").replace(/\s+/gu, " ") };
+  }, k);
+  const run = await open("/training?sport=running");
+  try {
+    await run.page.locator("[data-form-title]").waitFor();
+    const d = await hint(run.page, "distance");
+    assert.equal(d.by, "seance-distance-hint");
+    assert.equal(d.text, "Entre 0 et 1 000 km. Distance inconnue ? Laisse vide et indique la durée.", "the bounds the number field had (0 to 1000 km), then the old help");
+    assert.deepEqual(run.errors, []);
+  } finally { await run.context.close(); }
+  const golf = await open("/training");
+  try {
+    await golf.page.evaluate(() => {
+      window.SPORTS_CONFIG.golf.extraFields = [
+        { id: "cadence", type: "number", label: "Cadence", min: 30, max: 170, step: 1, unit: "rpm", priority: 1 },
+        { id: "avg_power", type: "number", label: "Puissance moyenne", min: 0, max: 700, unit: "W", priority: 2 },
+        { id: "walk_km", type: "number", label: "Marche", min: 0.5, unit: "km", priority: 3 },
+        { id: "strokes", type: "number", label: "Coups", priority: 4 },
+      ];
+    });
+    await golf.page.locator("#sport-q").fill("golf");
+    await golf.page.locator('#sport-results [data-sport="golf"]').click();
+    await golf.page.locator("details.seance-more summary").click();
+    assert.deepEqual(await hint(golf.page, "extras.cadence"), { by: "seance-extra-hint-cadence", text: "Entre 30 et 170 rpm." });
+    assert.deepEqual(await hint(golf.page, "extras.avg_power"), { by: "seance-extra-hint-avg_power", text: "Entre 0 et 700 W." });
+    assert.deepEqual(await hint(golf.page, "extras.walk_km"), { by: "seance-extra-hint-walk_km", text: "0,5 km au moins." }, "only the bound that exists");
+    assert.deepEqual(await hint(golf.page, "extras.strokes"), { by: "", text: "" }, "no bound, no help: nothing is invented");
+    // An illegible value: the message comes first, the range stays read; typing again gives the range alone.
+    await golf.page.locator('[data-k="extras.cadence"]').fill("9O");
+    await golf.page.locator('[data-k="durM"]').fill("90");
+    await golf.page.locator('[data-act="save"]').click();
+    await golf.page.waitForFunction(() => document.querySelector('[data-k="extras.cadence"]')?.getAttribute("aria-invalid") === "true");
+    assert.equal((await hint(golf.page, "extras.cadence")).by, "seance-status seance-extra-hint-cadence");
+    assert.match((await hint(golf.page, "extras.cadence")).text, /« Cadence » n’est pas un nombre lisible.* \| Entre 30 et 170 rpm\.$/);
+    await golf.page.locator('[data-k="extras.cadence"]').fill("90");
+    assert.equal((await hint(golf.page, "extras.cadence")).by, "seance-extra-hint-cadence");
+    assert.equal(await golf.page.getAttribute('[data-k="extras.cadence"]', "aria-invalid"), null);
+    // The help says the range the save already keeps (the sanitising of the extras, unchanged): 200 is saved as 170, as before.
+    await golf.page.locator('[data-k="extras.cadence"]').fill("200");
+    await golf.page.locator('[data-act="save"]').click();
+    await golf.page.locator("dialog.asc-sheet[open]").waitFor();
+    assert.equal(Number((await lastLog(golf.page)).details.extras.cadence), 170);
+    assert.deepEqual(golf.errors, []);
+  } finally { await golf.context.close(); }
+  const lift = await open("/training");
+  try {
+    const sport = await lift.page.evaluate(() => Object.keys(window.SPORTS_CONFIG).find((s) => window.TitanSports.formOf(s) === "strength"));
+    assert.ok(sport, "a sport with the strength form");
+    await lift.page.goto(`${BASE}/training?sport=${encodeURIComponent(sport)}`, { waitUntil: "load" });
+    await lift.page.locator('[data-k="exercises.0.sets.0.weight"]').waitFor();
+    await lift.page.locator('[data-act="add-set"][data-i="0"]').click();
+    for (const k of ["exercises.0.sets.0.weight", "exercises.0.sets.1.weight"]) assert.deepEqual(await hint(lift.page, k), { by: "seance-weight-hint", text: "Charge par série : entre 0 et 1 000 kg." }, k);
+    assert.equal(await lift.page.locator("#seance-weight-hint").count(), 1, "one help for the section, read by each load");
+    assert.deepEqual(lift.errors, []);
+  } finally { await lift.context.close(); }
+});
+
 test("SIM-06: a decimal typed with a comma is read as typed, an illegible value is refused, a faulty folded field is opened and focused", async () => {
   const { page, context, errors } = await open("/training?sport=running");
   try {
