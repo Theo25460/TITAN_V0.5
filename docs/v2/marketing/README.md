@@ -29,7 +29,7 @@ Branche `claude/amazing-ride-nc1rhe`, partie du SHA B2 `16f3880`. Rien n'est fus
 
 1. tests humains et sur appareil des MREC non validés (01, 02, 04, 08 à 11, 15), surtout la compréhension à 5 s ;
 2. recette contre un vrai Supabase (retour après inscription, import, deux comptes) ;
-3. accord du propriétaire sur les 4 nouveaux événements GA4 consentis et sur le backlog R-1 à R-8 ;
+3. accord du propriétaire sur les 4 nouveaux événements GA4 consentis et sur le backlog R-1 à R-9 ;
 4. aucune conversion ni rétention n'est revendiquée. Ce sont des hypothèses à mesurer après trafic.
 
 Reproduire :

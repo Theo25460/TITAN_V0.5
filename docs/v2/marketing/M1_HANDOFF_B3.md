@@ -45,6 +45,7 @@
 | R-6 | Filtre « trafic interne » GA4 et rétention GA4 | Réglage de la console GA4 | Propriétaire |
 | R-7 | Exemple sur `/aventures-sportives` et `/pour-les-coachs` | Contenu coach à valider (droits réels) | Propriétaire |
 | R-8 | Benchmark en parcours réels (domaines bloqués par le proxy) | Accès réseau | Propriétaire |
+| R-9 | Inscription avec confirmation par e-mail : `next` n'est pas transporté (le lien de confirmation ouvre `/onboarding`, liste de redirection Supabase) ; seule la note « séances de découverte » du premier écran guide vers l'import | Changement de configuration Auth (redirections autorisées) | Propriétaire / B3 |
 
 ## 5. Rollback
 

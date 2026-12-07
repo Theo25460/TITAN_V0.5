@@ -31,6 +31,7 @@ Un exemple ne devient **jamais** une séance : le CTA « Enregistrer une vraie s
 - M1 étend la règle à la **création de compte** (avant : toujours `/onboarding`). Le repli reste `/onboarding`, aussi pour le lien « Continuer » après un échec d'écriture du consentement.
 - Testé : `/aujourdhui` et `/training?sport=cycling` acceptés ; `https://evil.example/x` et `//evil.example` refusés → `/onboarding` ; sans `next` → `/onboarding`.
 - Points d'entrée qui portent `next` : statut « J'ai déjà un compte » du premier écran (`/training?sport=…` si intention), lien « Se connecter » de l'exemple, QG invité et Profil invité (`/aujourdhui`).
+- **Limite** : quand Supabase exige une confirmation par e-mail, le lien de confirmation ouvre `/onboarding` et `next` est perdu ; la note « N séance(s) de découverte sur cet appareil » du premier écran oriente vers l'import (backlog R-9).
 - Aucun jeton ni identifiant dans `next` ; pas d'expiration nécessaire, car la valeur n'est qu'un chemin public de l'application.
 
 ## 4. Transfert des séances de découverte (contrat B2 réutilisé, non modifié)
