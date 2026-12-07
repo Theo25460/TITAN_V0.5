@@ -24,8 +24,9 @@ export type RootParams = {
   // Signed in
   Onboarding: undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
-  /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1). */
-  SessionForm: { sport: string; duplicateOf?: string; quickMinutes?: number; replaces?: string } ;
+  /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1).
+      B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle (sheet of a sport). */
+  SessionForm: { sport: string; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean } ;
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string };
   LiveSession: { sport: string };

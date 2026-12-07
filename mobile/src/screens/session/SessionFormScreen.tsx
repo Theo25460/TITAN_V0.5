@@ -35,6 +35,36 @@ import { SportMetricsEditor } from "./SportMetricsEditor";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** SIM-09: the website's words for a file TITAN does not read (js/app/seance.js, onGpx). */
+export const GPX_FORMAT = "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.";
+/** A name that ends with another extension (.fit, .tcx, .kml…). A name without extension, .gpx or .xml is read and judged on its content. */
+export const refusedFormat = (name: string | null | undefined) => {
+  const ext = /\.([a-z0-9]{1,6})$/i.exec(String(name ?? "").trim())?.[1]?.toLowerCase();
+  return !!ext && ext !== "gpx" && ext !== "xml";
+};
+
+/** SIM-09: what was read in the file, before the session is saved: the sport it fills, the date, the duration and the distance.
+    A value the file does not hold is a dash, never a guess: a GPX without times gets no duration. */
+function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string }) {
+  const start = gpx.start ? new Date(gpx.start) : null;
+  const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)} · ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
+  const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
+  const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
+  const duration = moving ? `${Format.duration(moving)} en mouvement${total ? ` · ${Format.duration(total)} au total` : ""}` : "—";
+  const rows: [string, string, string][] = [["sport", "Sport", Sports.label(sport)], ["date", "Date", date], ["duration", "Durée", duration], ["distance", "Distance", distance.trim() ? `${distance.trim()} km` : "—"]];
+  return (
+    <Card tone="flat" testID="gpx-preview" style={{ gap: space.s1 }}>
+      <T variant="eyebrow">Lu dans le fichier · à vérifier avant d’enregistrer</T>
+      {rows.map(([key, label, value]) => (
+        <View key={key} style={styles.row} accessible accessibilityLabel={`${label} : ${value === "—" ? "non fourni par le fichier" : value}`} testID={`gpx-preview-${key}`}>
+          <T variant="small" tone="muted" style={{ width: 72 }}>{label}</T>
+          <T variant="small" style={{ flex: 1 }}>{value}</T>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 /** Pre-fill from an earlier session (duplicate), like the website's "Refaire cette séance". */
 function prefillFrom(log: TrainingLog, base: SessionDraft): SessionDraft {
   const d = { ...base };
@@ -73,7 +103,7 @@ function correctionOf(log: TrainingLog): Partial<SessionDraft> {
 
 export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<RootParams, "SessionForm">) {
   const owner = useOwner();
-  const { sport, duplicateOf, quickMinutes, replaces } = route.params;
+  const { sport, duplicateOf, quickMinutes, replaces, importGpx: wantsImport, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const queue = useQueue();
@@ -234,6 +264,8 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       let source: string;
       try {
         if (!current()) return;
+        // SIM-09: a file of another format says which one TITAN reads (the website's words), before anything is read.
+        if (refusedFormat(file.name)) return toast({ kind: "warn", title: "GPX illisible", message: GPX_FORMAT });
         // Some document providers give no size: the cached copy is measured instead, so a huge file is refused before it is read.
         const size = file.size ?? (await FileSystem.getInfoAsync(file.uri).then((info) => (info.exists ? info.size : null)).catch(() => null));
         if (!current()) return;
@@ -262,6 +294,25 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       if (mounted.current) setGpxBusy(false);
     }
   }
+
+  // B2 (R-5): opened from « Importer un fichier GPX » (Séance, sheet of a sport), the file chooser opens at once, once.
+  const askedImport = useRef(false);
+  useEffect(() => {
+    if (!wantsImport || askedImport.current || form !== "distance") return;
+    askedImport.current = true;
+    navigation.setParams?.({ importGpx: undefined });
+    void importGpx();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsImport, form]);
+  // « Démarrer en direct · chrono, sans GPS » (sheet of a sport): the stopwatch starts once the stored one is read, and only if it is
+  // idle. A stopwatch that already holds time is left as it is: the athlete sees it and decides.
+  const startedChrono = useRef(false);
+  useEffect(() => {
+    if (!wantsChrono || startedChrono.current || !drafts.ready) return;
+    startedChrono.current = true;
+    navigation.setParams?.({ chrono: undefined });
+    if (!timer.started && !timer.elapsed) setStopwatch(owner, { elapsed: 0, started: Date.now() });
+  }, [wantsChrono, drafts.ready, timer.started, timer.elapsed, owner, navigation]);
 
   async function exportGpx() {
     if (!original || exportingGpx) return;
@@ -463,6 +514,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
             {/* The file import comes after the fields: distance and duration stay above the keyboard while typing. */}
             <Button small kind="secondary" icon="route" label={gpxBusy ? "Analyse du fichier…" : draft.gpx ? `Trace GPX importée (${draft.gpx.points} points)` : "Importer un fichier GPX"} loading={gpxBusy} onPress={importGpx} testID="gpx-import" />
             {draft.gpx ? <>
+              <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
               {draft.gpx.timing === "missing" ? <T tone="muted">Pas de données de temps dans ce GPX.</T> :
                 draft.gpx.movingMinutes ? <T tone="muted">Temps en mouvement du fichier : {Format.duration(draft.gpx.movingMinutes)}.</T> :
                 <T tone="muted">Ce GPX ne fournit pas de durée sportive exploitable.</T>}
