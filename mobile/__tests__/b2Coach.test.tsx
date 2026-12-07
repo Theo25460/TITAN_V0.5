@@ -94,6 +94,10 @@ test("the entry is offered in Mes suivis only to a coach; an athlete alone sees 
 test("C2-09: a coach whose follows are all paused reads them, that nothing is deleted, and the way out — not « Aucun sportif suivi »", async () => {
   const { hasCoachSpace, pausedFollows, pausedNote } = require("../src/screens/community/CoachScreen"); // eslint-disable-line @typescript-eslint/no-require-imports
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  // The offers link exists on Android only (C2, Apple rule 3.1.1: no purchase steering on iOS; covered by i18nCommunity).
+  const RN = require("react-native"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const os = RN.Platform.OS;
+  RN.Platform.OS = "android";
   snapshot = { owner: "owner-a", capacity: 3, seatsUsed: 0, plan: null, links: [link("1", { paused: true }), link("2", { paused: true })] };
   expect(isCoach("owner-a", snapshot)).toBe(false); // the access is not on…
   expect(hasCoachSpace("owner-a", snapshot)).toBe(true); // …but the space is offered, to read the state
@@ -119,6 +123,7 @@ test("C2-09: a coach whose follows are all paused reads them, that nothing is de
   fireEvent.press(await screen.findByTestId("coach-open", undefined, slow));
   expect(onCoach).toHaveBeenCalled();
   open.mockRestore();
+  RN.Platform.OS = os;
 });
 
 test("C2-09: nobody followed at all and no offer still reads « Aucun sportif suivi »", async () => {

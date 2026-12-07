@@ -9,6 +9,7 @@ import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
 import { Sports } from "../../core";
 import { ownerRpc } from "../../data/api";
+import { hasMessage, t, useLocale } from "../../i18n";
 import { space } from "../../theme/tokens";
 import { CoachCycles } from "./CoachCycles";
 import { CoachPrograms } from "./CoachPrograms";
@@ -21,21 +22,11 @@ type Link = {
 };
 
 /* B2 FF-09: the website's words for the coaching portal answers (js/app/coaching.js MESSAGES), for the actions offered here. */
-const MESSAGES: Record<string, string> = {
-  AUTH_REQUIRED: "Connecte-toi pour utiliser le partage privé.",
-  INVITE_UNAVAILABLE: "Ce code est indisponible, expiré ou déjà utilisé.",
-  COACH_CAPACITY: "Toutes les places de suivi du coach sont prises. Un sportif peut quitter le suivi pour en libérer une.",
-  SEAT_CHURN_LIMIT: "Trop de nouveaux suivis ces 30 derniers jours : réessaie plus tard, ou garde les sportifs actuels.",
-  ATHLETE_CAPACITY: "Cinq partages sont déjà actifs. Révoque ceux dont tu n’as plus besoin.",
-  CONSENT_REQUIRED: "Le partage demande ton accord explicite.",
-  COACH_CONFLICT: "Une modification plus récente existe. Actualise avant de recommencer.",
-  SHARING_UNAVAILABLE: "Ce partage a été révoqué ou n’est plus accessible.",
-  COACH_CAPACITY_PAUSED: "Ce suivi est en pause : l’offre du coach n’a plus de place pour lui. Rien n’est supprimé ; il reprend dès qu’une place se libère ou que l’offre revient.",
-  INVALID_PERIOD: "Vérifie la période et les dates de partage.",
-};
+/* i18n-dynamic: "community.follows.error." (AUTH_REQUIRED, INVITE_UNAVAILABLE, COACH_CAPACITY, SEAT_CHURN_LIMIT, ATHLETE_CAPACITY,
+   CONSENT_REQUIRED, COACH_CONFLICT, SHARING_UNAVAILABLE, COACH_CAPACITY_PAUSED, INVALID_PERIOD) */
 export const coachMessage = (e: unknown) => {
   const code = String((e as { message?: unknown } | null)?.message ?? "");
-  return MESSAGES[code] ?? "La demande n’a pas été confirmée. Réessaie.";
+  return /^[A-Z_]+$/.test(code) && hasMessage(`community.follows.error.${code}`) ? t(`community.follows.error.${code as "AUTH_REQUIRED"}`) : t("community.follows.notConfirmed");
 };
 const portal = <T,>(owner: string, action: string, data: Record<string, unknown>, current?: () => boolean) =>
   ownerRpc<T>(owner, "titan_coach_portal", { p_action: action, p_data: data }, current);
@@ -46,6 +37,7 @@ const validDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(n
 /** B2 FF-09: « J’ai reçu une invitation » — the coach's private code, then what will be shared, before anything is accepted. Same
     server calls as the website (preview, then accept with the scope and the explicit consent). Nothing is shared before « Activer ». */
 function JoinCoach({ owner, onJoined }: { owner: string; onJoined: () => void }) {
+  useLocale();
   const [token, setToken] = useState("");
   const [coach, setCoach] = useState<{ token: string; name: string } | null>(null);
   const [since, setSince] = useState(isoDay());
@@ -62,7 +54,7 @@ function JoinCoach({ owner, onJoined }: { owner: string; onJoined: () => void })
     setError("");
     try {
       const preview = await portal<{ coach_name?: string }>(owner, "preview", { token: clean });
-      setCoach({ token: clean, name: preview?.coach_name || "ce coach" });
+      setCoach({ token: clean, name: preview?.coach_name || t("community.follows.thisCoach") });
     } catch (e) {
       setError(coachMessage(e));
     } finally {
@@ -84,36 +76,37 @@ function JoinCoach({ owner, onJoined }: { owner: string; onJoined: () => void })
   if (!coach)
     return (
       <View style={{ gap: space.s2 }} testID="coach-join">
-        <T variant="title">J’ai reçu une invitation</T>
-        <Field label="Code privé du coach" value={token} onChangeText={(v) => { setToken(v); setError(""); }} autoCapitalize="none" autoCorrect={false} maxLength={48} placeholder="48 caractères" testID="coach-join-token" />
-        <T variant="small" tone="muted">Vérifie l’identité de la personne avant d’accepter. TITAN ne vérifie pas les qualifications d’un coach.</T>
+        <T variant="title">{t("community.follows.joinTitle")}</T>
+        <Field label={t("community.follows.codeLabel")} value={token} onChangeText={(v) => { setToken(v); setError(""); }} autoCapitalize="none" autoCorrect={false} maxLength={48} placeholder={t("community.follows.codePlaceholder")} testID="coach-join-token" />
+        <T variant="small" tone="muted">{t("community.follows.verifyIdentity")}</T>
         {error ? <T variant="small" tone="err" accessibilityRole="alert" testID="coach-join-error">{error}</T> : null}
-        <Button small kind="secondary" label="Vérifier le code" disabled={clean.length !== 48} loading={busy} onPress={check} testID="coach-join-check" />
+        <Button small kind="secondary" label={t("community.follows.checkCode")} disabled={clean.length !== 48} loading={busy} onPress={check} testID="coach-join-check" />
       </View>
     );
   return (
     <View style={{ gap: space.s2 }} testID="coach-join-scope">
-      <T variant="title">{`Partager avec ${coach.name}`}</T>
-      <T variant="small" testID="coach-join-what">Le coach verra les dates, sports, mesures et durées des séances de ce périmètre et pourra te proposer des séances. Il ne peut pas modifier ton journal.</T>
-      <Field label="Partager à partir du (AAAA-MM-JJ)" value={since} onChangeText={setSince} autoCapitalize="none" autoCorrect={false} maxLength={10} error={validDay(since) ? undefined : "Une date passée ou aujourd’hui, au format AAAA-MM-JJ."} testID="coach-join-since" />
-      <T variant="small" tone="muted">Sport partagé</T>
+      <T variant="title">{t("community.follows.shareWith", { name: coach.name })}</T>
+      <T variant="small" testID="coach-join-what">{t("community.follows.what")}</T>
+      <Field label={t("community.follows.sinceLabel")} value={since} onChangeText={setSince} autoCapitalize="none" autoCorrect={false} maxLength={10} error={validDay(since) ? undefined : t("community.follows.sinceError")} testID="coach-join-since" />
+      <T variant="small" tone="muted">{t("community.follows.sharedSport")}</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
-        <Chip label="Tous les sports" selected={!sport} onPress={() => setSport(null)} testID="coach-join-all-sports" />
+        <Chip label={t("community.follows.allSports")} selected={!sport} onPress={() => setSport(null)} testID="coach-join-all-sports" />
         {sport ? <Chip label={Sports.label(sport)} selected onPress={() => setSport(null)} testID="coach-join-sport" /> : null}
       </View>
       <SportSearch onPick={(id) => setSport(id)} selected={sport ? [sport] : []} limit={6} />
-      <ToggleRow label="Aussi les séries, charges, répétitions, RIR et détails d’escalade." value={details} onChange={setDetails} testID="coach-join-details" />
-      <ToggleRow label="Aussi mes notes de séance." value={notes} onChange={setNotes} testID="coach-join-notes" />
-      <ToggleRow label="J’autorise ce coach à consulter les données choisies et à me proposer des séances. Révocable à tout moment." value={consent} onChange={setConsent} last testID="coach-join-consent" />
+      <ToggleRow label={t("community.follows.shareDetails")} value={details} onChange={setDetails} testID="coach-join-details" />
+      <ToggleRow label={t("community.follows.shareNotes")} value={notes} onChange={setNotes} testID="coach-join-notes" />
+      <ToggleRow label={t("community.follows.consent")} value={consent} onChange={setConsent} last testID="coach-join-consent" />
       {error ? <T variant="small" tone="err" accessibilityRole="alert" testID="coach-join-error">{error}</T> : null}
-      <Button label="Activer ce partage" disabled={!consent || !validDay(since)} loading={busy} onPress={accept} testID="coach-join-accept" />
-      <Button small kind="ghost" label="Annuler" onPress={() => { setCoach(null); setConsent(false); setError(""); }} testID="coach-join-cancel" />
+      <Button label={t("community.follows.activate")} disabled={!consent || !validDay(since)} loading={busy} onPress={accept} testID="coach-join-accept" />
+      <Button small kind="ghost" label={t("common.cancel")} onPress={() => { setCoach(null); setConsent(false); setError(""); }} testID="coach-join-cancel" />
     </View>
   );
 }
 
 /** Read a fresh portal snapshot when the sheet opens. Revocable relationships never enter persistent storage. */
 export function CoachFollows({ owner, online, onCoach }: { owner: string; online: boolean; onCoach?: () => void }) {
+  useLocale();
   const [links, setLinks] = useState<Link[] | null>(null);
   const [coach, setCoach] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -136,45 +129,45 @@ export function CoachFollows({ owner, online, onCoach }: { owner: string; online
     return () => { active = false; };
   }, [owner, online, attempt]);
 
-  if (owner.startsWith("guest_")) return <T>Connecte ton compte pour consulter tes suivis.</T>;
-  if (!online) return <T>Reconnecte-toi pour vérifier les partages actifs.</T>;
-  if (failed) return <View style={{ gap: space.s3 }}><T>Les suivis sont indisponibles pour le moment.</T><Button label="Réessayer" onPress={() => setAttempt((v) => v + 1)} /></View>;
-  if (!links) return <T accessibilityLiveRegion="polite">Vérification des suivis…</T>;
+  if (owner.startsWith("guest_")) return <T>{t("community.follows.guest")}</T>;
+  if (!online) return <T>{t("community.follows.offline")}</T>;
+  if (failed) return <View style={{ gap: space.s3 }}><T>{t("community.follows.unavailable")}</T><Button label={t("common.retry")} onPress={() => setAttempt((v) => v + 1)} /></View>;
+  if (!links) return <T accessibilityLiveRegion="polite">{t("community.follows.checking")}</T>;
 
   // B2 FF-09: stopping a share, from either side, after a confirmation that says what stops and what stays (the website's words).
   const revoke = (link: Link, name: string) => {
     if (revoking) return;
-    Alert.alert("Arrêter ce partage ?", `Le suivi avec ${name} s’arrête. Les séances ne sont plus accessibles ; ton journal reste intact.`, [
-      { text: "Retour", style: "cancel" },
+    Alert.alert(t("community.follows.stopTitle"), t("community.follows.stopText", { name }), [
+      { text: t("common.back"), style: "cancel" },
       {
-        text: "Révoquer",
+        text: t("community.follows.revoke"),
         style: "destructive",
         onPress: () => {
           setRevoking(link.id);
           setNotice("");
           portal(owner, "revoke", { link_id: link.id, revision: link.revision ?? null })
-            .then(() => { setNotice(`Partage arrêté avec ${name}.`); setAttempt((v) => v + 1); })
+            .then(() => { setNotice(t("community.follows.stopped", { name })); setAttempt((v) => v + 1); })
             .catch((e) => setNotice(coachMessage(e)))
             .finally(() => setRevoking(null));
         },
       },
     ]);
   };
-  const joined = () => { setNotice("Partage activé. Tu peux le révoquer à tout moment."); setAttempt((v) => v + 1); };
+  const joined = () => { setNotice(t("community.follows.activated")); setAttempt((v) => v + 1); };
   const tools = <><CoachPrograms owner={owner} online={online} /><CoachCycles owner={owner} online={online} /><CoachProposals owner={owner} online={online} /></>;
   return (
     <View style={{ gap: space.s4 }}>
       {notice ? <T variant="small" accessibilityLiveRegion="polite" testID="coach-notice">{notice}</T> : null}
       {/* B2 P0-4: the coach space, only for an account with a Coach offer or an athlete followed (C2-09: paused follows count too). */}
-      {coach && onCoach ? <Button kind="secondary" icon="group" label="Mon espace coach" onPress={onCoach} testID="coach-open" /> : null}
-      {!links.length ? <T>Aucun suivi partagé sur ce compte.</T> : links.map((link) => {
+      {coach && onCoach ? <Button kind="secondary" icon="group" label={t("community.follows.coachSpace")} onPress={onCoach} testID="coach-open" /> : null}
+      {!links.length ? <T>{t("community.follows.none")}</T> : links.map((link) => {
         const coaching = owner === link.coach_id;
-        const name = (coaching ? link.athlete_name : link.coach_name) || "Compte TITAN";
+        const name = (coaching ? link.athlete_name : link.coach_name) || t("community.coach.titanAccount");
         return <View key={link.id} style={{ gap: space.s1 }}>
-          <T variant="eyebrow">{coaching ? "Sportif accompagné" : "Mon coach"}</T>
+          <T variant="eyebrow">{coaching ? t("community.follows.athleteFollowed") : t("community.follows.myCoach")}</T>
           <T variant="title">{name}</T>
-          <T variant="small">{link.paused ? "Suivi en pause" : "Partage actif"} · {link.sport ? Sports.label(link.sport) : "Tous les sports partagés"}</T>
-          <Button small kind="ghost" label="Arrêter ce partage" loading={revoking === link.id} onPress={() => revoke(link, (coaching ? link.athlete_name : link.coach_name) || "cette personne")} testID={`coach-revoke-${link.id}`} />
+          <T variant="small">{`${link.paused ? t("community.follows.pausedState") : t("community.coach.activeState")} · ${link.sport ? Sports.label(link.sport) : t("community.coach.allSports")}`}</T>
+          <Button small kind="ghost" label={t("community.follows.stop")} loading={revoking === link.id} onPress={() => revoke(link, (coaching ? link.athlete_name : link.coach_name) || t("community.friendLink.thisPerson"))} testID={`coach-revoke-${link.id}`} />
         </View>;
       })}
       <JoinCoach key={attempt} owner={owner} onJoined={joined} />

@@ -15,6 +15,7 @@ import { Sports } from "../../core";
 import { CoachFollowup as F, type AthleteInbox, type FollowRow } from "../../core/coachFollowup";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
+import { t, useLocale } from "../../i18n";
 import { CoachFeedbackList } from "./CoachFeedback";
 import { space } from "../../theme/tokens";
 
@@ -25,6 +26,7 @@ const measure = (val?: number, unit?: string | null, duration?: number | null) =
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
 
 export function CoachProposals({ owner, online }: { owner: string; online: boolean }) {
+  useLocale();
   const enabled = useServerFlag("screens.coach_followup");
   const qc = useQueryClient();
   const q = useQuery({ queryKey: key(owner), queryFn: () => api.coachFollowup<AthleteInbox>(owner, "athlete"), enabled: enabled && online, retry: false, staleTime: 30_000 });
@@ -33,8 +35,8 @@ export function CoachProposals({ owner, online }: { owner: string; online: boole
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const lock = useRef(false);
   if (!enabled || !online) return null;
-  if (q.isError) return <View style={{ gap: space.s2 }}><T>{F.message(codeOf(q.error)) || "Les propositions sont indisponibles pour le moment."}</T><Button label="Réessayer" kind="secondary" small onPress={() => q.refetch()} /></View>;
-  if (!q.data) return <T accessibilityLiveRegion="polite">Lecture des propositions…</T>;
+  if (q.isError) return <View style={{ gap: space.s2 }}><T>{F.message(codeOf(q.error)) || t("community.proposals.unavailable")}</T><Button label={t("common.retry")} kind="secondary" small onPress={() => q.refetch()} /></View>;
+  if (!q.data) return <T accessibilityLiveRegion="polite">{t("community.proposals.loading")}</T>;
   if (q.data.owner !== owner) return null;
   const rows = q.data.rows;
   const active = rows.filter((r) => r.link_state === "active" && !["cancelled", "declined"].includes(r.state));
@@ -47,10 +49,10 @@ export function CoachProposals({ owner, online }: { owner: string; online: boole
     setBusy(row.id + label);
     try {
       const r = (await call()) as { ok?: boolean; code?: string } | null;
-      if (r && r.ok === false) Alert.alert("Lien non ajouté", F.message(r.code ?? "") || "Le lien en place est gardé.");
+      if (r && r.ok === false) Alert.alert(t("community.proposals.linkNotAdded"), F.message(r.code ?? "") || t("community.proposals.linkKept"));
       setMoving(null);
     } catch (e) {
-      Alert.alert("Action non confirmée", F.message(codeOf(e)) || "La demande n’a pas abouti. Réessaie.");
+      Alert.alert(t("community.proposals.actionNotConfirmed"), F.message(codeOf(e)) || t("community.coachTools.failed"));
     } finally {
       lock.current = false;
       setBusy(null);
@@ -66,7 +68,7 @@ export function CoachProposals({ owner, online }: { owner: string; online: boole
     const choices = [-2, -1, 1, 2, 3, 4, 5].map((d) => shift(row.planned_date, d)).filter((d) => d >= shift(q.data!.today, -7) && d !== row.moved_date);
     return (
       <Card key={row.id} style={{ gap: space.s2 }} testID={`proposal-${row.id}`}>
-        <T variant="eyebrow">{row.coach_name || "Mon coach"} · {Sports.label(row.sport)}</T>
+        <T variant="eyebrow">{`${row.coach_name || t("community.follows.myCoach")} · ${Sports.label(row.sport)}`}</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2, alignItems: "center" }}>
           <T variant="title" style={{ flexShrink: 1 }}>{row.title}</T>
           <Chip label={v.label} tone={v.tone === "gap" ? "warn" : v.tone === "done" ? "ok" : v.tone === "wait" ? "amber" : "default"} testID={`state-${row.id}`} />
@@ -75,47 +77,47 @@ export function CoachProposals({ owner, online }: { owner: string; online: boole
         <T variant="small">{v.text}</T>
         {v.dates.map((d) => <T key={d.key} variant="small" tone={d.key === "done" ? "ok" : d.key === "planned" ? "muted" : "accent"}>{d.label} : {d.text}</T>)}
         {v.changes.length ? (
-          <View style={{ gap: space.s1 }} accessibilityLabel="Ce qui change" testID={`changes-${row.id}`}>
-            <T variant="bodyStrong">Ce qui change</T>
-            {v.changes.map((c) => <T key={c.field} variant="small">{c.label} : {c.before} → {c.after}</T>)}
-            {row.pending_change?.note ? <T variant="small" tone="muted">Mot de ton coach : « {row.pending_change.note} »</T> : null}
+          <View style={{ gap: space.s1 }} accessibilityLabel={t("community.coachTools.whatChanges")} testID={`changes-${row.id}`}>
+            <T variant="bodyStrong">{t("community.coachTools.whatChanges")}</T>
+            {v.changes.map((c) => <T key={c.field} variant="small">{t("community.coachTools.change", { label: c.label, value: `${c.before} → ${c.after}` })}</T>)}
+            {row.pending_change?.note ? <T variant="small" tone="muted">{t("community.coachTools.coachNote", { note: row.pending_change.note })}</T> : null}
           </View>
         ) : null}
         {row.instructions && !v.changes.length ? <T variant="small" tone="muted">{row.instructions}</T> : null}
         {can("accept") ? <View style={{ gap: space.s2 }}>
-          <Button label="Accepter" loading={b("accept")} onPress={() => run(row, "accept", () => api.coachAnswer(owner, row.id, row.revision, "accepted"))} />
-          <Button label="Décliner" kind="ghost" loading={b("decline")} onPress={() => run(row, "decline", () => api.coachAnswer(owner, row.id, row.revision, "declined"))} />
+          <Button label={t("community.main.accept")} loading={b("accept")} onPress={() => run(row, "accept", () => api.coachAnswer(owner, row.id, row.revision, "accepted"))} />
+          <Button label={t("community.common.decline")} kind="ghost" loading={b("decline")} onPress={() => run(row, "decline", () => api.coachAnswer(owner, row.id, row.revision, "declined"))} />
         </View> : null}
         {can("accept_change") ? <View style={{ gap: space.s2 }}>
-          <Button label="Accepter le changement" loading={b("accept_change")} onPress={() => run(row, "accept_change", () => act(row, "answer_change", { accept: true }))} />
-          <Button label="Garder ma version" kind="secondary" loading={b("decline_change")} onPress={() => run(row, "decline_change", () => act(row, "answer_change", { accept: false }))} />
+          <Button label={t("community.coachTools.acceptChange")} loading={b("accept_change")} onPress={() => run(row, "accept_change", () => act(row, "answer_change", { accept: true }))} />
+          <Button label={t("community.coachTools.keepVersion")} kind="secondary" loading={b("decline_change")} onPress={() => run(row, "decline_change", () => act(row, "answer_change", { accept: false }))} />
         </View> : null}
         {can("confirm") ? v.candidates.map((c) => (
           <View key={c.id} style={{ gap: space.s1 }} testID={`candidate-${c.id}`}>
-            <T variant="small">Ta séance du {F.day(c.day)}{measure(c.val, c.unit, c.duration) ? ` · ${measure(c.val, c.unit, c.duration)}` : ""}</T>
-            <Button label={v.candidates.length === 1 ? "Oui, c’est elle : relier" : `Relier la séance du ${F.day(c.day)}`} loading={b("confirm" + c.id)} onPress={() => run(row, "confirm" + c.id, () => act(row, "link", { session_id: c.id }))} />
+            <T variant="small">{measure(c.val, c.unit, c.duration) ? t("community.proposals.candidateMeasure", { day: F.day(c.day), measure: measure(c.val, c.unit, c.duration) }) : t("community.proposals.candidate", { day: F.day(c.day) })}</T>
+            <Button label={v.candidates.length === 1 ? t("community.proposals.linkThis") : t("community.proposals.linkDay", { day: F.day(c.day) })} loading={b("confirm" + c.id)} onPress={() => run(row, "confirm" + c.id, () => act(row, "link", { session_id: c.id }))} />
           </View>
         )) : null}
-        {row.linked?.session_id ? <T variant="small" tone="ok">Ta séance : {F.day(row.linked.day)}{measure(row.linked.val, row.linked.unit, row.linked.duration) ? ` · ${measure(row.linked.val, row.linked.unit, row.linked.duration)}` : ""}</T> : null}
+        {row.linked?.session_id ? <T variant="small" tone="ok">{measure(row.linked.val, row.linked.unit, row.linked.duration) ? t("community.proposals.linkedMeasure", { day: F.day(row.linked.day), measure: measure(row.linked.val, row.linked.unit, row.linked.duration) }) : t("community.proposals.linked", { day: F.day(row.linked.day) })}</T> : null}
         {can("move") ? (moving === row.id ? (
           <View style={{ gap: space.s2 }} testID={`move-${row.id}`}>
-            <T variant="small">Nouveau jour (ton coach voit la date prévue et la tienne) :</T>
+            <T variant="small">{t("community.proposals.newDay")}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
               {choices.map((d) => <Chip key={d} label={F.day(d)} onPress={() => run(row, "move", () => act(row, "move", { date: d }))} testID={`move-${row.id}-${d}`} />)}
-              {row.moved_date ? <Chip label="Revenir au jour prévu" onPress={() => run(row, "move", () => act(row, "move", { date: null }))} /> : null}
+              {row.moved_date ? <Chip label={t("community.proposals.backToPlanned")} onPress={() => run(row, "move", () => act(row, "move", { date: null }))} /> : null}
             </View>
-            <Button label="Annuler" kind="ghost" small onPress={() => setMoving(null)} />
+            <Button label={t("common.cancel")} kind="ghost" small onPress={() => setMoving(null)} />
           </View>
-        ) : <Button label="Déplacer" kind="secondary" small onPress={() => setMoving(row.id)} />) : null}
-        {can("declare") ? <Button label="Je l’ai faite (séance pas encore dans mon journal)" kind="secondary" small loading={b("declare")} onPress={() => run(row, "declare", () => act(row, "declare_done", { done: true }))} /> : null}
-        {can("undeclare") ? <Button label="Retirer « faite »" kind="ghost" small loading={b("undeclare")} onPress={() => run(row, "undeclare", () => act(row, "declare_done", { done: false }))} /> : null}
-        {can("unlink") ? <Button label="Retirer ce lien" kind="ghost" small loading={b("unlink")} onPress={async () => {
-          if (await ask("Retirer ce lien ?", "La proposition redevient « prévue ». Ta séance reste dans ton journal, inchangée.", { confirmLabel: "Retirer le lien" })) await run(row, "unlink", () => act(row, "unlink"));
+        ) : <Button label={t("community.proposals.move")} kind="secondary" small onPress={() => setMoving(row.id)} />) : null}
+        {can("declare") ? <Button label={t("community.proposals.declare")} kind="secondary" small loading={b("declare")} onPress={() => run(row, "declare", () => act(row, "declare_done", { done: true }))} /> : null}
+        {can("undeclare") ? <Button label={t("community.proposals.undeclare")} kind="ghost" small loading={b("undeclare")} onPress={() => run(row, "undeclare", () => act(row, "declare_done", { done: false }))} /> : null}
+        {can("unlink") ? <Button label={t("community.proposals.unlink")} kind="ghost" small loading={b("unlink")} onPress={async () => {
+          if (await ask(t("community.proposals.unlinkTitle"), t("community.proposals.unlinkText"), { confirmLabel: t("community.proposals.unlinkConfirm") })) await run(row, "unlink", () => act(row, "unlink"));
         }} /> : null}
-        {can("decline") && !can("accept") ? <Button label="Décliner" kind="ghost" small loading={b("decline")} onPress={async () => {
-          if (await ask("Décliner cette séance ?", "Ton coach voit que tu l’as déclinée. Ton journal ne change pas.", { confirmLabel: "Décliner" })) await run(row, "decline", () => api.coachAnswer(owner, row.id, row.revision, "declined"));
+        {can("decline") && !can("accept") ? <Button label={t("community.common.decline")} kind="ghost" small loading={b("decline")} onPress={async () => {
+          if (await ask(t("community.proposals.declineTitle"), t("community.proposals.declineText"), { confirmLabel: t("community.common.decline") })) await run(row, "decline", () => api.coachAnswer(owner, row.id, row.revision, "declined"));
         }} /> : null}
-        <Button label={open[row.id] ? "Masquer l’historique" : "Voir l’historique"} kind="ghost" small onPress={() => setOpen((o) => ({ ...o, [row.id]: !o[row.id] }))} />
+        <Button label={open[row.id] ? t("community.proposals.hideHistory") : t("community.proposals.showHistory")} kind="ghost" small onPress={() => setOpen((o) => ({ ...o, [row.id]: !o[row.id] }))} />
         {open[row.id] ? F.history(row).map((h, i) => <T key={i} variant="caption" tone={h.kind === "link_refused" ? "warn" : "muted"}>{h.at} · {h.text}</T>) : null}
       </Card>
     );
@@ -123,13 +125,13 @@ export function CoachProposals({ owner, online }: { owner: string; online: boole
 
   return (
     <View style={{ gap: space.s3 }} testID="coach-proposals">
-      <T variant="h3">Séances proposées</T>
-      {active.length ? active.map(card) : <T variant="small" tone="muted">Aucune proposition en cours.</T>}
+      <T variant="h3">{t("community.proposals.title")}</T>
+      {active.length ? active.map(card) : <T variant="small" tone="muted">{t("community.proposals.none")}</T>}
       {archive.length ? <>
-        <T variant="bodyStrong">Déclinées, annulées ou partages arrêtés</T>
+        <T variant="bodyStrong">{t("community.proposals.archive")}</T>
         {archive.map(card)}
       </> : null}
-      <T variant="caption" tone="faint">Un lien avec ton journal ne se fait jamais sans toi. Ton coach voit la date prévue, la tienne et la date faite.</T>
+      <T variant="caption" tone="faint">{t("community.proposals.footer")}</T>
       <CoachFeedbackList owner={owner} online={online} />
     </View>
   );

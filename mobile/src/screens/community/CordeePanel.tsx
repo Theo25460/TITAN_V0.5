@@ -16,26 +16,24 @@ import { useToast } from "../../components/Toast";
 import { Cordee, type CordeePace, type CordeeRouteId, type CordeeState, type CordeeSuiteAction, type CordeeTurn } from "../../core/cordee";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
+import { t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { challengeInviteUrl } from "../../lib/invite";
 import { colors, space } from "../../theme/tokens";
 
 export const cordeeKey = (owner: string) => ["cordees", owner] as const;
-const MESSAGES: Record<string, string> = {
-  FEATURE_DISABLED: "La Grande Cordée n’est pas encore ouverte sur ton compte.",
-  CORDEE_LIMIT_3: "Tu mènes déjà trois cordées en cours.",
-  SOCIAL_RATE_LIMIT: "Beaucoup de cordées créées aujourd’hui. Réessaie demain.",
-  CORDEE_INVITEES: "Sept amis au plus : les autres peuvent rejoindre par lien.",
-};
+/* i18n-dynamic: "community.cordee.error." (one sentence per server refusal code) */
+const CODES = ["FEATURE_DISABLED", "CORDEE_LIMIT_3", "SOCIAL_RATE_LIMIT", "CORDEE_INVITEES"] as const;
 const message = (e: unknown) => {
   const relay = Cordee.relayMessage(e) ?? Cordee.suiteMessage(e);
   if (relay) return relay;
   const raw = String((e as { message?: string })?.message ?? e ?? "");
-  const k = Object.keys(MESSAGES).find((x) => raw.includes(x));
-  return k ? MESSAGES[k] : errorMessage(e);
+  const k = CODES.find((x) => raw.includes(x));
+  return k ? t(`community.cordee.error.${k}`) : errorMessage(e);
 };
 
 export function CordeePanel({ owner, online, friends }: { owner: string; online: boolean; friends: { id: string; name: string }[] }) {
+  useLocale();
   const enabled = useServerFlag("screens.cordee");
   const qc = useQueryClient();
   const toast = useToast();
@@ -45,14 +43,14 @@ export function CordeePanel({ owner, online, friends }: { owner: string; online:
   if (!enabled) return null;
 
   async function act(id: string, fn: () => Promise<unknown>, ok?: string) {
-    if (!online) return toast({ kind: "warn", title: "Connexion requise", message: "La cordée demande Internet." });
+    if (!online) return toast({ kind: "warn", title: t("community.common.connectionRequired"), message: t("community.cordee.offlineAction") });
     setBusy(id);
     try {
       await fn();
       if (ok) toast({ kind: "ok", title: ok });
       await qc.invalidateQueries({ queryKey: cordeeKey(owner) });
     } catch (e) {
-      toast({ kind: "err", title: "Action impossible", message: message(e) });
+      toast({ kind: "err", title: t("community.common.actionFailed"), message: message(e) });
       // A refusal often means the cordée moved on (another member took the relay first): read it again, as the website does.
       await qc.invalidateQueries({ queryKey: cordeeKey(owner) }).catch(() => {});
     } finally {
@@ -63,16 +61,16 @@ export function CordeePanel({ owner, online, friends }: { owner: string; online:
   const list = q.data?.cordees ?? [];
   return (
     <View style={{ gap: space.s3 }} testID="cordee-panel">
-      <T variant="eyebrow" tone="accent">La Grande Cordée</T>
-      <T variant="small">Une expédition à plusieurs, chacun avec son sport. 12 minutes d’effort confirmé dans la journée apportent une longueur, 35 minutes deux : la régularité compte plus que le volume.</T>
-      {!online ? <T variant="small">Reconnecte-toi pour retrouver tes cordées.</T> : null}
+      <T variant="eyebrow" tone="accent">{t("community.cordee.title")}</T>
+      <T variant="small">{t("community.cordee.intro")}</T>
+      {!online ? <T variant="small">{t("community.cordee.offline")}</T> : null}
       {q.isError ? <T variant="small">{message(q.error)}</T> : null}
       {list.map((c) => <CordeeCard key={c.id} c={c} busy={busy} act={act} owner={owner} />)}
-      {online && q.isSuccess && !list.length ? <T variant="caption" tone="faint" testID="cordee-empty">Pas encore de cordée. Coureurs, grimpeurs, nageurs ou yogis : tout le monde compte pareil. Seul·e aussi, ça marche.</T> : null}
-      <Button small icon="plus" label="Former une cordée" onPress={() => setForming(true)} testID="cordee-new" />
+      {online && q.isSuccess && !list.length ? <T variant="caption" tone="faint" testID="cordee-empty">{t("community.cordee.empty")}</T> : null}
+      <Button small icon="plus" label={t("community.cordee.form")} onPress={() => setForming(true)} testID="cordee-new" />
       <FormSheet visible={forming} onClose={() => setForming(false)} friends={friends} busy={busy === "create"}
-        onSubmit={(p) => act("create", async () => { await api.cordeeCreate(owner, p); setForming(false); }, "Cordée formée")} />
-      <T variant="caption" tone="faint">Seules les séances confirmées par TITAN comptent. Au sommet : un titre de route, jamais d’XP ni de crédit.</T>
+        onSubmit={(p) => act("create", async () => { await api.cordeeCreate(owner, p); setForming(false); }, t("community.cordee.formed"))} />
+      <T variant="caption" tone="faint">{t("community.cordee.footer")}</T>
     </View>
   );
 }
@@ -84,12 +82,12 @@ function CordeeCard({ c, busy, act, owner }: { c: CordeeState; busy: string | nu
     <Card style={{ gap: space.s2 }} testID={`cordee-${c.id}`}>
       <View style={styles.row}>
         <T variant="title" style={{ flex: 1 }}>{words.route.name}</T>
-        <T variant="caption" tone="muted">{c.status === "summited" ? "Sommet atteint" : c.status === "ended" ? "Terminée" : `${Math.max(0, Math.ceil((new Date(c.endsAt).getTime() - Date.now()) / 86400000))} j`}</T>
+        <T variant="caption" tone="muted">{c.status === "summited" ? t("community.cordee.summited") : c.status === "ended" ? t("community.cordee.ended") : t("community.cordee.daysShort", { n: Math.max(0, Math.ceil((new Date(c.endsAt).getTime() - Date.now()) / 86400000)) })}</T>
       </View>
       {followed ? <T variant="small" tone="muted" testID={`cordee-follows-${c.id}`}>{followed}</T> : null}
       <T variant="bodyStrong">{words.goal}</T>
-      <ProgressBar value={Math.min(1, c.total / Math.max(1, c.target))} accessibilityLabel={`La cordée : ${c.total} sur ${c.target} longueurs`} />
-      <View style={styles.camps} accessibilityLabel={`${c.camps} camps sur 4`}>
+      <ProgressBar value={Math.min(1, c.total / Math.max(1, c.target))} accessibilityLabel={t("community.cordee.progressLabel", { total: c.total, goal: c.target })} />
+      <View style={styles.camps} accessibilityLabel={t("community.cordee.campsLabel", { camps: c.camps })}>
         {words.route.camps.map(([name], i) => (
           <View key={name} style={styles.camp}>
             <Icon name={i < c.camps ? "check" : "dot"} size={16} color={i < c.camps ? colors.cy : colors.tx3} />
@@ -102,30 +100,30 @@ function CordeeCard({ c, busy, act, owner }: { c: CordeeState; busy: string | nu
       {words.kept ? <T variant="small" tone="muted" testID={`cordee-kept-${c.id}`}>{words.kept}</T> : null}
       {words.together ? <T variant="small" testID={`cordee-alone-${c.id}`}>{words.together}</T> : null}
       <T variant="small" tone={words.summited ? "ok" : "muted"}>{words.unlocked}</T>
-      {words.next ? <T variant="caption" tone="faint">Prochain camp : {words.next.name} à {words.next.at} longueurs.</T> : null}
+      {words.next ? <T variant="caption" tone="faint">{t("community.cordee.nextCamp", { name: words.next.name, at: words.next.at })}</T> : null}
       {c.members.map((m, i) => (
         <View key={m.id ?? `m-${i}`} style={styles.row}>
-          <T variant="small" style={{ flex: 1 }}>{m.me ? "Toi" : m.name}{m.status === "invited" ? " · invité" : ""}{m.families?.length ? ` · ${m.families.map((f) => Cordee.FAMILIES[f]?.label ?? f).join(", ")}` : ""}</T>
+          <T variant="small" style={{ flex: 1 }}>{m.me ? t("community.common.you") : m.name}{m.status === "invited" ? ` · ${t("community.cordee.invited")}` : ""}{m.families?.length ? ` · ${m.families.map((f) => Cordee.FAMILIES[f]?.label ?? f).join(", ")}` : ""}</T>
           {m.status === "joined" && m.pitches != null ? <T variant="caption" tone="muted">{m.pitches}{m.strand ? " ✓" : ""}</T> : null}
         </View>
       ))}
       <RelayStep c={c} busy={busy} act={act} owner={owner} />
       {c.myStatus === "invited" && c.status === "active" ? (
         <View style={styles.row}>
-          <Button small label="S’encorder" loading={busy === `j-${c.id}`} onPress={() => act(`j-${c.id}`, () => api.challengeRespond(c.id, "join"), "Tu es encordé")} testID={`cordee-join-${c.id}`} />
-          <Button small kind="ghost" label="Décliner" onPress={() => act(`d-${c.id}`, () => api.challengeRespond(c.id, "decline"))} />
+          <Button small label={t("community.cordee.rope")} loading={busy === `j-${c.id}`} onPress={() => act(`j-${c.id}`, () => api.challengeRespond(c.id, "join"), t("community.cordee.joinedToast"))} testID={`cordee-join-${c.id}`} />
+          <Button small kind="ghost" label={t("community.common.decline")} onPress={() => act(`d-${c.id}`, () => api.challengeRespond(c.id, "decline"))} />
         </View>
       ) : c.status === "summited" && c.earned ? (
         <View style={styles.row}>
-          <Button small icon="medal" label={`Porter « ${words.title} »`} loading={busy === `w-${c.id}`} onPress={() => act(`w-${c.id}`, () => api.wearTitle(owner, `cordee:${c.route}`), "Titre porté")} testID={`cordee-wear-${c.id}`} />
-          <Button small kind="secondary" icon="share" label="Partager ce sommet" loading={busy === `s-${c.id}`} testID={`cordee-share-${c.id}`}
-            onPress={() => act(`s-${c.id}`, () => api.momentShare({ kind: "challenge", title: `Sommet : ${words.route.name}`, detail: `En cordée à ${c.joined} · ${c.total} longueurs`, visibility: "friends" }), "Sommet partagé")} />
+          <Button small icon="medal" label={t("community.cordee.wear", { title: words.title })} loading={busy === `w-${c.id}`} onPress={() => act(`w-${c.id}`, () => api.wearTitle(owner, `cordee:${c.route}`), t("community.cordee.worn"))} testID={`cordee-wear-${c.id}`} />
+          <Button small kind="secondary" icon="share" label={t("community.cordee.shareSummit")} loading={busy === `s-${c.id}`} testID={`cordee-share-${c.id}`}
+            onPress={() => act(`s-${c.id}`, () => api.momentShare({ kind: "challenge", title: t("community.cordee.summitTitle", { name: words.route.name }), detail: t("community.cordee.summitDetail", { joined: c.joined, total: c.total }), visibility: "friends" }), t("community.cordee.summitShared"))} />
         </View>
       ) : c.status === "active" && c.myStatus === "joined" ? (
         <View style={styles.row}>
-          {c.mine ? <Button small kind="secondary" icon="link" label="Inviter par lien" loading={busy === `k-${c.id}`} testID={`cordee-link-${c.id}`}
-            onPress={() => act(`k-${c.id}`, async () => { const r = await api.challengeLinkCreate(c.id); await Share.share({ message: `Viens t’encorder avec ton sport sur TITAN : ${challengeInviteUrl(r.token)}` }).catch(() => {}); })} /> : null}
-          <Button small kind="ghost" label="Quitter la cordée" testID={`cordee-leave-${c.id}`} onPress={() => Alert.alert("Quitter la cordée ?", Cordee.LEAVE, [{ text: "Annuler", style: "cancel" }, { text: "Quitter", style: "destructive", onPress: () => act(`l-${c.id}`, () => api.challengeRespond(c.id, "leave")) }])} />
+          {c.mine ? <Button small kind="secondary" icon="link" label={t("community.common.inviteByLink")} loading={busy === `k-${c.id}`} testID={`cordee-link-${c.id}`}
+            onPress={() => act(`k-${c.id}`, async () => { const r = await api.challengeLinkCreate(c.id); await Share.share({ message: t("community.share.cordee", { url: challengeInviteUrl(r.token) }) }).catch(() => {}); })} /> : null}
+          <Button small kind="ghost" label={t("community.cordee.leave")} testID={`cordee-leave-${c.id}`} onPress={() => Alert.alert(t("community.cordee.leaveTitle"), Cordee.LEAVE, [{ text: t("common.cancel"), style: "cancel" }, { text: t("community.common.leave"), style: "destructive", onPress: () => act(`l-${c.id}`, () => api.challengeRespond(c.id, "leave")) }])} />
         </View>
       ) : null}
       {c.status !== "active" ? <StoryBlock c={c} /> : null}
@@ -155,11 +153,11 @@ function RelayStep({ c, busy, act, owner }: { c: CordeeState; busy: string | nul
     }).finally(() => { lock.current = false; });
   };
   return (
-    <View style={styles.relay} testID={`cordee-relay-${c.id}`} accessibilityLabel={`${r.name} : ${r.status === "confirmed" ? "relais passé" : r.status === "opened" ? "passage ouvert" : "passage à ouvrir"}`}>
+    <View style={styles.relay} testID={`cordee-relay-${c.id}`} accessibilityLabel={t("community.cordee.relayLabel", { name: r.name, state: r.status === "confirmed" ? t("community.cordee.relayDoneLower") : r.status === "opened" ? t("community.cordee.relayOpenLower") : t("community.cordee.relayToOpenLower") })}>
       <View style={styles.row}>
         <Icon name="link" size={16} color={colors.cy} />
         <T variant="bodyStrong" style={{ flex: 1 }}>{r.name}</T>
-        <T variant="caption" tone={r.status === "confirmed" ? "ok" : "muted"}>{r.status === "confirmed" ? "Relais passé" : r.status === "opened" ? "Passage ouvert" : "À ouvrir"}</T>
+        <T variant="caption" tone={r.status === "confirmed" ? "ok" : "muted"}>{r.status === "confirmed" ? t("community.cordee.relayDone") : r.status === "opened" ? t("community.cordee.relayOpen") : t("community.cordee.relayToOpen")}</T>
       </View>
       <View style={styles.wrap}>
         {r.steps.map((s) => (
@@ -194,7 +192,7 @@ function RelayStep({ c, busy, act, owner }: { c: CordeeState; busy: string | nul
           ))}
         </View>
       ) : null}
-      {r.turns.some((t) => t.action === "take") ? <T variant="caption" tone="faint">Facultatif : prendre le relais le réserve {Cordee.RULE.holdHours} h au plus ; sinon tout membre peut le recevoir.</T> : null}
+      {r.turns.some((t) => t.action === "take") ? <T variant="caption" tone="faint">{t("community.cordee.takeHint", { hours: Cordee.RULE.holdHours })}</T> : null}
       {r.status === "waiting" ? <T variant="caption" tone="faint">{r.intro}</T> : null}
       <HandoverSheet visible={handing} onClose={() => setHanding(false)} choices={r.choices} busy={busy === key} onSubmit={(to) => turn("handover", to)} id={c.id} />
     </View>
@@ -205,11 +203,11 @@ function RelayStep({ c, busy, act, owner }: { c: CordeeState; busy: string | nul
 function HandoverSheet({ visible, onClose, choices, busy, onSubmit, id }: { visible: boolean; onClose: () => void; choices: { id: string; name: string }[]; busy: boolean; onSubmit: (to: string | null) => void; id: string }) {
   const [to, setTo] = useState<string | null>(null);
   return (
-    <Sheet visible={visible} onClose={onClose} title="Passer la main" footer={<Button label="Passer la main" loading={busy} onPress={() => onSubmit(to)} testID={`cordee-handover-submit-${id}`} />}>
-      <T variant="small" tone="muted">Le relais reste réservé {Cordee.RULE.offerHours} h au plus, le temps qu’un membre l’accepte. Sans réponse, il redevient libre pour toute la cordée. Tes longueurs restent acquises ; personne ne voit pourquoi tu passes la main.</T>
-      <T variant="bodyStrong">À qui ?</T>
+    <Sheet visible={visible} onClose={onClose} title={t("community.cordee.handover")} footer={<Button label={t("community.cordee.handover")} loading={busy} onPress={() => onSubmit(to)} testID={`cordee-handover-submit-${id}`} />}>
+      <T variant="small" tone="muted">{t("community.cordee.handoverHint", { hours: Cordee.RULE.offerHours })}</T>
+      <T variant="bodyStrong">{t("community.cordee.toWhom")}</T>
       <View style={styles.wrap}>
-        <Chip label="Toute la cordée" selected={to === null} onPress={() => setTo(null)} testID={`cordee-handover-all-${id}`} />
+        <Chip label={t("community.cordee.everyone")} selected={to === null} onPress={() => setTo(null)} testID={`cordee-handover-all-${id}`} />
         {choices.map((m) => <Chip key={m.id} label={m.name} selected={to === m.id} onPress={() => setTo(m.id)} testID={`cordee-handover-to-${m.id}`} />)}
       </View>
     </Sheet>
@@ -224,19 +222,19 @@ function FormSheet({ visible, onClose, friends, busy, onSubmit }: { visible: boo
   const share = Cordee.share(pace, days);
   const toggle = (id: string) => setInvitees((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length >= 7 ? v : [...v, id]));
   return (
-    <Sheet visible={visible} onClose={onClose} title="Former une cordée" footer={<Button label="Former la cordée" loading={busy} onPress={() => onSubmit({ route, pace, days, invitees })} testID="cordee-submit" />}>
-      <T variant="bodyStrong">Route</T>
+    <Sheet visible={visible} onClose={onClose} title={t("community.cordee.form")} footer={<Button label={t("community.cordee.formSubmit")} loading={busy} onPress={() => onSubmit({ route, pace, days, invitees })} testID="cordee-submit" />}>
+      <T variant="bodyStrong">{t("community.cordee.route")}</T>
       <View style={styles.wrap}>{Object.values(Cordee.ROUTES).map((r) => <Chip key={r.id} label={r.name} selected={route === r.id} onPress={() => setRoute(r.id)} testID={`cordee-route-${r.id}`} />)}</View>
       <T variant="caption" tone="muted">{Cordee.ROUTES[route].intro}</T>
-      <T variant="bodyStrong">Allure</T>
+      <T variant="bodyStrong">{t("community.cordee.pace")}</T>
       <View style={styles.wrap}>{Object.values(Cordee.PACES).map((p) => <Chip key={p.id} label={p.label} selected={pace === p.id} onPress={() => setPace(p.id)} testID={`cordee-pace-${p.id}`} />)}</View>
       <T variant="caption" tone="muted">{Cordee.PACES[pace].text}</T>
-      <T variant="bodyStrong">Durée</T>
-      <View style={styles.wrap}>{Cordee.DAYS.map((d) => <Chip key={d} label={`${d} jours`} selected={days === d} onPress={() => setDays(d)} testID={`cordee-days-${d}`} />)}</View>
-      <T variant="caption" tone="faint" testID="cordee-preview">Chaque membre encordé ajoute {share} longueurs à l’objectif commun ; la part de chacun compte jusqu’à {Cordee.cap(share)}.</T>
-      <T variant="bodyStrong">Inviter des amis</T>
+      <T variant="bodyStrong">{t("community.cordee.duration")}</T>
+      <View style={styles.wrap}>{Cordee.DAYS.map((d) => <Chip key={d} label={t("community.cordee.days", { n: d })} selected={days === d} onPress={() => setDays(d)} testID={`cordee-days-${d}`} />)}</View>
+      <T variant="caption" tone="faint" testID="cordee-preview">{[t("community.cordee.preview", { share, cap: Cordee.cap(share) })] /* one child in a list, as the line had before C2 */}</T>
+      <T variant="bodyStrong">{t("community.cordee.inviteFriends")}</T>
       {friends.length ? <View style={styles.wrap}>{friends.map((f) => <Chip key={f.id} label={f.name} selected={invitees.includes(f.id)} onPress={() => toggle(f.id)} testID={`cordee-invite-${f.id}`} />)}</View>
-        : <T variant="caption" tone="faint">Tu pourras inviter par lien une fois la cordée formée.</T>}
+        : <T variant="caption" tone="faint">{t("community.cordee.inviteLater")}</T>}
     </Sheet>
   );
 }
@@ -247,7 +245,7 @@ function StoryBlock({ c }: { c: CordeeState }) {
   if (!lines.length) return null;
   return (
     <View style={styles.relay} testID={`cordee-story-${c.id}`}>
-      <View style={styles.row}><Icon name="route" size={16} color={colors.cy} /><T variant="bodyStrong" style={{ flex: 1 }}>L’histoire de la cordée</T></View>
+      <View style={styles.row}><Icon name="route" size={16} color={colors.cy} /><T variant="bodyStrong" style={{ flex: 1 }}>{t("community.cordee.story")}</T></View>
       {lines.map((l, i) => (
         <View key={`${l.kind}-${i}`} style={styles.camp}>
           <Icon name={l.kind === "summit" || l.kind === "suite" ? "check" : "dot"} size={16} color={colors.cy} />
@@ -314,15 +312,15 @@ function ProposeSheet({ visible, onClose, c, suggested, busy, onSubmit }: { visi
   const [pace, setPace] = useState<CordeePace>(suggested);
   const [days, setDays] = useState<number>(previous?.days && Cordee.DAYS.includes(previous.days) ? previous.days : 14);
   return (
-    <Sheet visible={visible} onClose={onClose} title={Cordee.SUITE.labels.propose} footer={<Button label="Proposer" loading={busy} onPress={() => onSubmit({ route, pace, days })} testID={`cordee-suite-submit-${c.id}`} />}>
-      <T variant="small" tone="muted">Chaque membre de la cordée accepte ou décline. La nouvelle cordée part dès qu’un autre membre accepte, avec des compteurs à zéro ; seuls ceux qui acceptent y entrent. « {Cordee.ROUTES[c.route].name} » reste consultable.</T>
-      <T variant="bodyStrong">Route</T>
+    <Sheet visible={visible} onClose={onClose} title={Cordee.SUITE.labels.propose} footer={<Button label={t("community.cordee.propose")} loading={busy} onPress={() => onSubmit({ route, pace, days })} testID={`cordee-suite-submit-${c.id}`} />}>
+      <T variant="small" tone="muted">{t("community.cordee.proposeHint", { name: Cordee.ROUTES[c.route].name })}</T>
+      <T variant="bodyStrong">{t("community.cordee.route")}</T>
       <View style={styles.wrap}>{Object.values(Cordee.ROUTES).map((r) => <Chip key={r.id} label={r.name} selected={route === r.id} onPress={() => setRoute(r.id)} testID={`cordee-suite-route-${r.id}`} />)}</View>
-      <T variant="bodyStrong">Allure</T>
-      <View style={styles.wrap}>{Object.values(Cordee.PACES).map((p) => <Chip key={p.id} label={`${p.label}${p.id === suggested ? " · conseillée" : ""}`} selected={pace === p.id} onPress={() => setPace(p.id)} testID={`cordee-suite-pace-${p.id}`} />)}</View>
-      <T variant="caption" tone="muted">{Cordee.PACES[pace].text}{previous?.pace === pace ? " C’est l’allure de la dernière cordée." : ""}</T>
-      <T variant="bodyStrong">Durée</T>
-      <View style={styles.wrap}>{Cordee.DAYS.map((d) => <Chip key={d} label={`${d} jours`} selected={days === d} onPress={() => setDays(d)} testID={`cordee-suite-days-${d}`} />)}</View>
+      <T variant="bodyStrong">{t("community.cordee.pace")}</T>
+      <View style={styles.wrap}>{Object.values(Cordee.PACES).map((p) => <Chip key={p.id} label={p.id === suggested ? t("community.cordee.paceSuggested", { pace: p.label }) : p.label} selected={pace === p.id} onPress={() => setPace(p.id)} testID={`cordee-suite-pace-${p.id}`} />)}</View>
+      <T variant="caption" tone="muted">{Cordee.PACES[pace].text}{previous?.pace === pace ? ` ${t("community.cordee.samePace")}` : ""}</T>
+      <T variant="bodyStrong">{t("community.cordee.duration")}</T>
+      <View style={styles.wrap}>{Cordee.DAYS.map((d) => <Chip key={d} label={t("community.cordee.days", { n: d })} selected={days === d} onPress={() => setDays(d)} testID={`cordee-suite-days-${d}`} />)}</View>
     </Sheet>
   );
 }

@@ -9,6 +9,7 @@ import type { TrainingLog } from "../core/types";
 import * as api from "../data/api";
 import { useOwner } from "../data/auth";
 import { keys } from "../data/hooks";
+import { hasMessage, t, useLocale } from "../i18n";
 import { useOnline } from "../lib/network";
 import { space } from "../theme/tokens";
 import { Button } from "./Button";
@@ -18,20 +19,18 @@ import { T } from "./Text";
 import { useToast } from "./Toast";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const CONFIRM: Record<MatchDecision, { title: string; text: string; ok: string }> = {
-  same: { title: "Garder une seule séance ?", text: "L’import reste rattaché à ta séance : il ne compte qu’une fois. Tes valeurs et ta note sont conservées.", ok: "Une seule séance" },
-  distinct: { title: "Séparer en deux séances ?", text: "L’activité importée devient une séance à part, comptée avec les règles habituelles (récompenses et records). Ta séance n’est pas modifiée.", ok: "Deux séances" },
-};
-const ERRORS: Record<string, string> = {
-  MATCH_SOURCE_UNKNOWN: "Ce rapprochement date d’avant le détail des sources. Relance l’import depuis la source pour pouvoir le séparer.",
-  MATCH_SESSION_GONE: "Ta séance d’origine est archivée : restaure-la d’abord pour y rattacher cet import.",
-  MATCH_UNKNOWN: "Ce rapprochement n’existe plus dans ton compte.",
-  RATE_LIMITED: "Trop de décisions en peu de temps. Réessaie dans une heure.",
-};
+const confirmText = (decision: MatchDecision): { title: string; text: string; ok: string } => decision === "same"
+  ? { title: t("community.match.sameTitle"), text: t("community.match.sameText"), ok: t("community.match.same") }
+  : { title: t("community.match.distinctTitle"), text: t("community.match.distinctText"), ok: t("community.match.distinct") };
+/* i18n-dynamic: "community.match.error." (MATCH_SOURCE_UNKNOWN, MATCH_SESSION_GONE, MATCH_UNKNOWN, RATE_LIMITED: the server's refusal
+   codes, in words; anything else is the generic line) */
+const errorText = (code: string) =>
+  /^[A-Z_]+$/.test(code) && hasMessage(`community.match.error.${code}`) ? t(`community.match.error.${code as "MATCH_UNKNOWN"}`) : t("community.match.retrySoon");
 
 export const matchKey = (owner: string, id: string) => ["session-matches", owner, id] as const;
 
 export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[] }) {
+  useLocale();
   const owner = useOwner();
   const online = useOnline();
   const qc = useQueryClient();
@@ -43,9 +42,9 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
   if (!enabled || !rows.length) return null;
 
   function decide(row: SessionMatchRow, decision: MatchDecision) {
-    const c = CONFIRM[decision];
-    Alert.alert(c.title, `${c.text}\nTu peux revenir sur ce choix depuis cette fiche. Un nouvel import de la même activité garde ta décision.`, [
-      { text: "Annuler", style: "cancel" },
+    const c = confirmText(decision);
+    Alert.alert(c.title, t("community.match.confirmText", { text: c.text }), [
+      { text: t("common.cancel"), style: "cancel" },
       {
         text: c.ok,
         onPress: async () => {
@@ -53,9 +52,9 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
           try {
             await api.resolveSessionMatch(owner, row.source, row.external_id, decision);
             await Promise.all([qc.invalidateQueries({ queryKey: keys.logs(owner) }), qc.invalidateQueries({ queryKey: ["session-matches", owner] })]);
-            toast({ kind: "ok", title: decision === "same" ? "Une seule séance" : "Deux séances distinctes", message: "Ta décision est enregistrée dans ton compte." });
+            toast({ kind: "ok", title: decision === "same" ? t("community.match.same") : t("community.match.distinctDone"), message: t("community.match.saved") });
           } catch (e) {
-            toast({ kind: "warn", title: "Décision non enregistrée", message: ERRORS[String((e as Error)?.message || "").trim()] || "Réessaie dans un instant." });
+            toast({ kind: "warn", title: t("community.match.notSaved"), message: errorText(String((e as Error)?.message || "").trim()) });
           } finally {
             setBusy(false);
           }
@@ -78,8 +77,7 @@ function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; l
   const line = (label: string, field: string, pick: (s: MatchView["sources"][number]) => string) => (
     <View key={field} style={{ flexDirection: "row", gap: space.s2 }} testID={`match-row-${field}`}>
       <T variant="caption" tone="muted" style={{ flex: 1 }}>
-        {label}
-        {diverging.has(field) ? " · diffère" : ""}
+        {diverging.has(field) ? t("community.match.differs", { label }) : label}
       </T>
       {view.sources.map((s) => (
         <T key={s.role} variant={diverging.has(field) ? "bodyStrong" : "caption"} style={{ flex: 1.2 }}>
@@ -89,9 +87,9 @@ function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; l
     </View>
   );
   return (
-    <Card tone="flat" style={{ gap: space.s2 }} testID="match-card" accessibilityLabel={`Sources : ${view.title}`}>
+    <Card tone="flat" style={{ gap: space.s2 }} testID="match-card" accessibilityLabel={t("community.match.a11y", { title: view.title })}>
       <T variant="eyebrow" tone="faint">
-        Sources
+        {t("community.match.title")}
       </T>
       <T variant="bodyStrong" tone={view.tone === "warn" ? "warn" : "default"} testID="match-title">
         {view.title}
@@ -114,9 +112,9 @@ function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; l
               </View>
             ))}
           </View>
-          {line("Début", "start", (s) => s.at)}
-          {line("Durée", "duration", (s) => s.duration)}
-          {line("Distance", "distance", (s) => s.distance)}
+          {line(t("community.match.start"), "start", (s) => s.at)}
+          {line(t("community.match.duration"), "duration", (s) => s.duration)}
+          {line(t("community.match.distance"), "distance", (s) => s.distance)}
         </View>
       ) : null}
       {view.reasons.map((r) => (
@@ -126,18 +124,17 @@ function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; l
       ))}
       {view.rows.filter((r) => r.shownOnly).map((r) => (
         <T key={r.field} variant="caption" tone="faint">
-          {r.label} affichée depuis {view.sources[1]?.label || "la source"}, hors totaux.
+          {t("community.match.shownOnly", { label: r.label, source: view.sources[1]?.label || t("community.match.theSource") })}
         </T>
       ))}
       {view.sources.length > 1 ? (
         <T variant="caption" tone="faint">
-          Règle : {view.rule}
-          {view.overlap ? ` Recouvrement : ${view.overlap} % de l’effort le plus court.` : ""}
+          {view.overlap ? t("community.match.ruleOverlap", { rule: view.rule, overlap: view.overlap }) : t("community.match.rule", { rule: view.rule })}
         </T>
       ) : null}
       {view.events.map((e, i) => (
         <T key={`${e.at}-${i}`} variant="caption" tone="muted">
-          {e.at} : {e.text} par {e.by}
+          {t("community.match.event", { at: e.at, text: e.text, by: e.by })}
         </T>
       ))}
       {/* V1.6.3: a source whose later edits never come back says so; the athlete corrects the session here. */}

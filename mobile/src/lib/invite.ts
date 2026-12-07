@@ -3,6 +3,8 @@
    otherwise the website opens with the same code pre-filled. The code stays in the text too, so a copied message still works.
    Nothing here grants anything: the server still checks the code, consent ("Profil trouvable") and blocks. */
 
+import { t } from "../i18n";
+
 export const INVITE_ORIGIN = "https://titan-app.fr";
 
 const FRIEND_CODE = /^TN-[A-Z0-9]{4,10}$/;
@@ -22,12 +24,13 @@ export function guildInviteUrl(code: string): string {
 }
 
 export function friendInviteMessage(code: string): string {
-  return `Rejoins-moi sur TITAN pour qu’on s’encourage : ${friendInviteUrl(code)}\nMon code ami : ${clean(code)}`;
+  return t("community.share.friend", { url: friendInviteUrl(code), code: clean(code) });
 }
 
 export function guildInviteMessage(name: string, code: string): string {
-  const team = name.trim() ? `ma guilde « ${name.trim()} »` : "ma guilde";
-  return `Rejoins ${team} sur TITAN : chaque minute d’effort compte pour l’équipe. ${guildInviteUrl(code)}\nCode de guilde : ${clean(code)}`;
+  return name.trim()
+    ? t("community.share.guildNamed", { name: name.trim(), url: guildInviteUrl(code), code: clean(code) })
+    : t("community.share.guild", { url: guildInviteUrl(code), code: clean(code) });
 }
 
 export type InviteParams = { ami?: string; guilde?: string; invitation?: string; defi?: string };
@@ -42,7 +45,7 @@ export function friendLinkUrl(token: string): string {
 }
 
 export function friendLinkMessage(token: string): string {
-  return `Rejoins-moi sur TITAN pour qu’on s’encourage. Ce lien est pour toi seul·e, valable 7 jours : ${friendLinkUrl(token)}`;
+  return t("community.share.friendLink", { url: friendLinkUrl(token) });
 }
 
 /** Reads the parameters of an opened link: only a well-formed code or token is kept, anything else is ignored. */
@@ -63,5 +66,5 @@ export function challengeInviteUrl(token: string): string {
 }
 
 export function challengeInviteMessage(title: string, token: string): string {
-  return `Je te défie sur TITAN : « ${title.trim() || "Défi"} ». Tous les sports comptent, sans mise. ${challengeInviteUrl(token)}`;
+  return t("community.share.challenge", { title: title.trim() || t("community.share.challengeDefault"), url: challengeInviteUrl(token) });
 }

@@ -4,7 +4,7 @@
    Communauté › Mes suivis de coaching only when the account has a Coach offer or follows at least one athlete (active or paused, C2-09). Like the rest of the
    coaching data, nothing here is stored on the phone. */
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Screen } from "../../components/Screen";
@@ -14,6 +14,7 @@ import { CoachFollowup } from "../../core/coachFollowup";
 import { coachFollowup, ownerRpc } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
+import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { webUrl } from "../../lib/webHub";
 import { space } from "../../theme/tokens";
@@ -44,9 +45,9 @@ export function pausedNote(owner: string, s: CoachSnapshot) {
   const paused = pausedFollows(owner, s);
   if (!paused) return "";
   const cap = Number(s.capacity);
-  const places = s.capacity != null && Number.isFinite(cap) && cap >= 0 ? `${cap} place${cap > 1 ? "s" : ""}` : "";
-  const offer = !places ? "Les suivis au-delà des places sont en pause." : s.plan ? `Ton offre actuelle compte ${places} ; les suivis au-delà sont en pause.` : `Sans offre Coach active, tu as ${places} ; les suivis au-delà sont en pause.`;
-  return `${paused} ${paused > 1 ? "suivis en pause" : "suivi en pause"}. ${offer} Rien n’est supprimé : ils reprennent d’eux-mêmes dès qu’une place se libère ou que l’offre revient.`;
+  const places = s.capacity != null && Number.isFinite(cap) && cap >= 0 ? t("community.coach.places", { count: cap }) : "";
+  const offer = !places ? t("community.coach.offerNone") : s.plan ? t("community.coach.offerPlan", { places }) : t("community.coach.offerFree", { places });
+  return t("community.coach.pausedNote", { paused: t("community.coach.pausedCount", { count: paused }), offer });
 }
 
 /** « 4 / 5 places · 1 en pause »: the athletes followed against the places of the offer, paused ones said apart. */
@@ -54,11 +55,12 @@ export function placesLine(owner: string, s: CoachSnapshot) {
   const mine = s.links.filter((l) => l.coach_id === owner);
   const paused = mine.filter((l) => l.paused).length;
   const cap = Number(s.capacity);
-  const head = Number.isFinite(cap) && cap > 0 ? `${mine.length} / ${cap} place${cap > 1 ? "s" : ""}` : `${mine.length} sportif${mine.length > 1 ? "s" : ""} suivi${mine.length > 1 ? "s" : ""}`;
-  return `${head}${paused ? ` · ${paused} en pause` : ""}`;
+  const head = Number.isFinite(cap) && cap > 0 ? t("community.coach.placesOf", { n: mine.length, count: cap }) : t("community.coach.athletesFollowed", { count: mine.length });
+  return paused ? t("community.coach.withPaused", { line: head, paused }) : head;
 }
 
 export function CoachScreen() {
+  useLocale();
   const owner = useOwner();
   const online = useOnline();
   const followOn = useServerFlag("screens.coach_followup");
@@ -85,11 +87,11 @@ export function CoachScreen() {
     return () => { live = false; };
   }, [owner, online, followOn, snapshot]);
 
-  const site = <Button kind="secondary" icon="globe" label="Ouvrir l’espace coach sur le site" onPress={() => Linking.openURL(COACHING_URL).catch(() => {})} testID="coach-site" />;
-  if (!online) return <Screen><T>Reconnecte-toi pour lire tes suivis : rien n’est gardé sur ce téléphone.</T>{site}</Screen>;
-  if (failed) return <Screen><T>L’espace coach est indisponible pour le moment.</T><Button label="Réessayer" onPress={() => setAttempt((v) => v + 1)} />{site}</Screen>;
-  if (!snapshot) return <Screen><T accessibilityLiveRegion="polite">Lecture de tes suivis…</T></Screen>;
-  if (!hasCoachSpace(owner, snapshot)) return <Screen><T testID="coach-none">Aucun sportif suivi et pas d’offre Coach sur ce compte.</T>{site}</Screen>;
+  const site = <Button kind="secondary" icon="globe" label={t("community.coach.openSite")} onPress={() => Linking.openURL(COACHING_URL).catch(() => {})} testID="coach-site" />;
+  if (!online) return <Screen><T>{t("community.coach.offline")}</T>{site}</Screen>;
+  if (failed) return <Screen><T>{t("community.coach.unavailable")}</T><Button label={t("common.retry")} onPress={() => setAttempt((v) => v + 1)} />{site}</Screen>;
+  if (!snapshot) return <Screen><T accessibilityLiveRegion="polite">{t("community.coach.loading")}</T></Screen>;
+  if (!hasCoachSpace(owner, snapshot)) return <Screen><T testID="coach-none">{t("community.coach.none")}</T>{site}</Screen>;
   const athletes = snapshot.links.filter((l) => l.coach_id === owner);
   const rows = queue?.rows ?? [];
   const paused = pausedNote(owner, snapshot);
@@ -98,47 +100,50 @@ export function CoachScreen() {
       {paused ? (
         <Card style={{ gap: space.s2 }} testID="coach-paused">
           <T variant="small" accessibilityLiveRegion="polite" testID="coach-paused-note">{paused}</T>
-          <Button small kind="secondary" icon="globe" label="Voir les offres Coach" onPress={() => Linking.openURL(COACH_OFFERS_URL).catch(() => {})} testID="coach-offers" />
-          <T variant="caption" tone="faint">Arrêter un suivi libère aussi une place.</T>
+          {/* C2, iOS anomaly P1-2 (App Store rule 3.1.1): no button towards the website's offers on iOS. Android unchanged. */}
+          {Platform.OS !== "ios" ? <Button small kind="secondary" icon="globe" label={t("community.coach.seeOffers")} onPress={() => Linking.openURL(COACH_OFFERS_URL).catch(() => {})} testID="coach-offers" /> : null}
+          <T variant="caption" tone="faint">{t("community.coach.stopFrees")}</T>
         </Card>
       ) : null}
       <View style={{ gap: space.s1 }}>
-        <T variant="eyebrow">J’accompagne</T>
+        <T variant="eyebrow">{t("community.coach.eyebrow")}</T>
         <T variant="h2" testID="coach-places">{placesLine(owner, snapshot)}</T>
         {snapshot.plan ? (
           <T variant="small" tone="muted" testID="coach-plan">
-            {`Offre ${snapshot.plan.plan === "coach_pro" ? "Coach Ultra" : "Coach"} : ${snapshot.capacity} places, TITAN+ inclus pour chaque sportif suivi tant que le suivi est actif${Number(snapshot.seatsUsed) > Number(snapshot.capacity) ? ` · ${Number(snapshot.seatsUsed) - Number(snapshot.capacity)} sportif(s) au-delà des places n’ont plus TITAN+ inclus` : ""}.`}
+            {Number(snapshot.seatsUsed) > Number(snapshot.capacity)
+              ? t("community.coach.planOver", { plan: snapshot.plan.plan === "coach_pro" ? "Coach Ultra" : "Coach", capacity: snapshot.capacity, over: Number(snapshot.seatsUsed) - Number(snapshot.capacity) })
+              : t("community.coach.plan", { plan: snapshot.plan.plan === "coach_pro" ? "Coach Ultra" : "Coach", capacity: snapshot.capacity })}
           </T>
         ) : null}
       </View>
       {followOn ? (
         <Card style={{ gap: space.s2 }} testID="coach-queue">
-          <T variant="title">À décider</T>
-          {!queue ? <T variant="small" tone="muted">Lecture des décisions…</T> : rows.length ? rows.slice(0, 8).map((r) => {
+          <T variant="title">{t("community.coach.toDecide")}</T>
+          {!queue ? <T variant="small" tone="muted">{t("community.coach.decisionsLoading")}</T> : rows.length ? rows.slice(0, 8).map((r) => {
             const v = forCoach(r);
             return (
               <View key={r.id} style={{ gap: 2 }} testID={`coach-queue-${r.id}`}>
-                <T variant="bodyStrong">{`${r.athlete_name || "Compte TITAN"} · ${r.title}`}</T>
+                <T variant="bodyStrong">{`${r.athlete_name || t("community.coach.titanAccount")} · ${r.title}`}</T>
                 <T variant="small" tone="muted">{`${Sports.label(r.sport)} · ${v.label}`}</T>
                 <T variant="small">{v.text}</T>
                 {v.nextLabel ? <T variant="caption" tone="faint">{v.nextLabel}</T> : null}
               </View>
             );
-          }) : <T variant="small" tone="muted" testID="coach-queue-empty">Rien à décider pour l’instant.</T>}
-          {queue?.paused ? <T variant="caption" tone="faint">{`${queue.paused} suivi(s) en pause : leurs propositions restent illisibles tant qu’une place n’est pas libre. Rien n’est supprimé.`}</T> : null}
-          {rows.length > 8 ? <T variant="caption" tone="faint">{`Et ${rows.length - 8} autre(s), sur le site.`}</T> : null}
+          }) : <T variant="small" tone="muted" testID="coach-queue-empty">{t("community.coach.nothingToDecide")}</T>}
+          {queue?.paused ? <T variant="caption" tone="faint">{t("community.coach.queuePaused", { n: queue.paused })}</T> : null}
+          {rows.length > 8 ? <T variant="caption" tone="faint">{t("community.coach.more", { n: rows.length - 8 })}</T> : null}
         </Card>
       ) : null}
       <Card style={{ gap: space.s2 }} testID="coach-athletes">
-        <T variant="title">Sportifs</T>
+        <T variant="title">{t("community.coach.athletes")}</T>
         {athletes.length ? athletes.map((l) => (
           <View key={l.id} style={{ gap: 2 }} testID={`coach-athlete-${l.id}`}>
-            <T variant="bodyStrong">{l.athlete_name || "Compte TITAN"}</T>
-            <T variant="small" tone="muted">{`${l.paused ? "En pause" : "Partage actif"} · ${l.sport ? Sports.label(l.sport) : "Tous les sports partagés"}`}</T>
+            <T variant="bodyStrong">{l.athlete_name || t("community.coach.titanAccount")}</T>
+            <T variant="small" tone="muted">{`${l.paused ? t("community.coach.pausedState") : t("community.coach.activeState")} · ${l.sport ? Sports.label(l.sport) : t("community.coach.allSports")}`}</T>
           </View>
-        )) : <T variant="small" tone="muted">Aucun sportif suivi pour l’instant. Une invitation se crée sur le site.</T>}
+        )) : <T variant="small" tone="muted">{t("community.coach.noAthletes")}</T>}
       </Card>
-      <T variant="caption" tone="faint">Décider, proposer une séance ou inviter un sportif se fait dans l’espace coach du site. Le coach ne modifie jamais le journal d’un sportif.</T>
+      <T variant="caption" tone="faint">{t("community.coach.siteNote")}</T>
       {site}
     </Screen>
   );
