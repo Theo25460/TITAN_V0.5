@@ -6962,3 +6962,15 @@ body.gps-on #sortie {
 .av-start .av-intro { margin: var(--s3) 0 0; color: var(--tx-2); font-size: 14px; line-height: 1.5; }
 .av-next { margin: var(--s2) 0 0; font-size: 14px; font-weight: 700; }
 [data-access-reason] { margin-top: var(--s2); }
+/* Communauté — « À traiter » first, then « En cours »: the answers awaited, counted; a scene invitation is a row that opens it. */
+.cm-todo-slot { display: contents; }
+.cm-todo-head { display: flex; align-items: center; gap: var(--s2); }
+.cm-todo-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--space); color: var(--space-ink); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cm-door h3 { margin: 0; font-size: 16px; color: var(--tx); }
+.cm-door .cm-invitation h3 { font-size: 19px; line-height: 1.2; white-space: normal; }
+.cm-todo-scenes .asc-row { min-height: 52px; }
+.cm-rules { margin: var(--s3) 0 0; }
+/* Navigation A — the number of answers awaited in the Communauté, worn by its tab and its rail entry. */
+.asc-tab { position: relative; }
+.asc-tab-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--corail); color: #2a0b02; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.asc-nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--corail); color: #2a0b02; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }

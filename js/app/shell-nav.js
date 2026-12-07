@@ -105,9 +105,37 @@
     if (u.guest || !c || !c.BADGES || c.BADGES.indexOf(u.rank) < 0) return "";
     return `<img class="asc-nav-crest" src="/assets/ranks/${u.rank}-256.webp" alt="" width="${size}" height="${size}" decoding="async" draggable="false">`;
   }
+  /* B2 (B1 § 10.3): the number of things waiting for an answer in the Communauté, worn by its entry in navigation A only. It is
+     counted from what the page already holds, never fetched for the badge: the Communauté page itself (friend requests received, an
+     opened personal invitation, challenge, Cordée and Duo invitations, through window.TitanCommunityPending), or elsewhere the
+     Cordée and Duo modules when the page loads them (the QG). A page that holds none of these shows no badge. */
+  function pendingCount(parts) {
+    const p = parts || {};
+    const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
+    const list = (v) => (Array.isArray(v) ? v : []);
+    return n(p.requestsIn) + (p.invitation ? 1 : 0)
+      + list(p.challenges).filter((c) => c && c.my_status === "invited" && c.status !== "ended").length
+      + list(p.cordees).filter((c) => c && c.status === "active" && c.myStatus === "invited").length
+      + (p.buddy && p.buddy.status === "pending" && p.buddy.role === "invitee" ? 1 : 0);
+  }
+  function communityPending() {
+    try {
+      const full = window.TitanCommunityPending ? window.TitanCommunityPending() : null;
+      if (Number.isInteger(full) && full >= 0) return full;
+      const k = window.TitanCordeeView?.state?.();
+      return pendingCount({ cordees: k && k.on ? k.cordees : [], buddy: window.TitanBuddy?.state?.() || null });
+    } catch {
+      return 0;
+    }
+  }
+  const badgeOf = (t) => (t.id === "communaute" && b1() ? communityPending() : 0);
+  const badgeHtml = (count, cls) => (count > 0 ? `<span class="${cls}" aria-hidden="true">${count > 9 ? "9+" : count}</span>` : "");
+  const badgeLabel = (t, count) => (count > 0 ? ` aria-label="${esc(t.label)}, ${count} action${count > 1 ? "s" : ""} en attente"` : "");
+
   function navLink(t, cls) {
     const current = territory() === t.id ? ' aria-current="page"' : "";
-    return `<a class="${cls}${t.record && cls === "asc-rail-link" ? " asc-rail-record" : ""}" href="${t.href}"${current}>${icon(t.icon)}<span>${t.record && cls === "asc-rail-link" ? "Nouvelle séance" : t.label}</span></a>`;
+    const count = badgeOf(t);
+    return `<a class="${cls}${t.record && cls === "asc-rail-link" ? " asc-rail-record" : ""}" href="${t.href}"${current}${badgeLabel(t, count)}>${icon(t.icon)}<span>${t.record && cls === "asc-rail-link" ? "Nouvelle séance" : t.label}</span>${badgeHtml(count, "asc-nav-badge")}</a>`;
   }
 
   // A refresh whose markup is identical touches nothing: no node is replaced, nothing repaints, no focus or hover is lost (EQ-006).
@@ -117,11 +145,13 @@
     el.innerHTML = html;
   }
 
+  let last = null;
   /** Draws (or updates) the rail, the top row and the tab bar for account `u` and sync state `sync`. */
   function mount(u, sync) {
     const root = document.body;
     if (!root || !root.classList.contains("asc") || root.dataset.shell === "none") return;
     sync = sync || { state: "local", label: "" };
+    last = [u, sync];
     currentId = u && !u.guest ? u.id : null;
     const { primary, secondary } = model();
     const isB1 = primary === TERRITORIES_B1;
@@ -174,15 +204,18 @@
       const current = territory() === t.id ? ' aria-current="page"' : "";
       if (t.record)
         return `<a class="asc-tab asc-tab-record" href="${t.href}"${current} aria-label="Enregistrer une séance"><span class="asc-tab-plus">${icon("plus")}</span><span>${t.label}</span></a>`;
-      return `<a class="asc-tab" href="${t.href}"${current}>${icon(t.icon)}<span>${t.label}</span></a>`;
+      const count = badgeOf(t);
+      return `<a class="asc-tab" href="${t.href}"${current}${badgeLabel(t, count)}>${icon(t.icon)}${badgeHtml(count, "asc-tab-badge")}<span>${t.label}</span></a>`;
     }).join(""));
   }
 
   // TITAN's own « Animations réduites » applies from the first frame, page transition included (shell.js keeps it up to date).
   try { if (localStorage.getItem("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced"); } catch {}
 
-  window.titanShellNav = { TERRITORIES, SECONDARY, TERRITORIES_B1, SECONDARY_B1, NAV_FLAG, b1, model, territory, AVATARS, mount, remember, forget, remembered, put };
+  window.titanShellNav = { TERRITORIES, SECONDARY, TERRITORIES_B1, SECONDARY_B1, NAV_FLAG, b1, model, territory, AVATARS, mount, remember, forget, remembered, put, pendingCount, communityPending };
   window.addEventListener("titan:account-changing", forget);
+  // The badge follows what the page learns: identical markup touches nothing (put), so a redraw without a change costs nothing.
+  ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, () => { if (last) mount(last[0], last[1]); }));
   // First frame: the remembered account (or the visitor). shell.js confirms it with the live one.
   mount(remembered(), null);
 })();
