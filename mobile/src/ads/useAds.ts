@@ -4,8 +4,7 @@ import { useOwner } from "../data/auth";
 import { useDrafts } from "../data/drafts";
 import { adsSuppression } from "./suppression";
 import { useProfile } from "../data/hooks";
-import { recorder } from "../lib/gpsNative";
-import type { Recording } from "../lib/gpsRecorder";
+import { useGpsRecording } from "../lib/useGpsRecording";
 import { useOnline } from "../lib/network";
 import { useServerFlag } from "../data/flags";
 import { ADS_BUILD, ADS_FLAG, INTERSTITIAL_FLAG } from "./adIds";
@@ -14,21 +13,9 @@ import { bannerAllowed, type Context, type Verdict } from "./policy";
 
 /** True while a GPS recording is open (running or paused, not yet saved): no advertising may appear around an effort in progress. */
 export function useEffortActive(): boolean {
-  const owner = useOwner();
   // Unknown (not read yet) counts as "active": no advertising flashes before we know whether an effort is open.
-  const [loaded, setLoaded] = useState<{ owner: string; rec: Recording | null } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    recorder.load(owner).then((rec) => alive && setLoaded({ owner, rec })).catch(() => {});
-    const off = recorder.subscribe((rec) => {
-      if (alive && (rec === null || rec.owner === owner)) setLoaded({ owner, rec });
-    });
-    return () => {
-      alive = false;
-      off();
-    };
-  }, [owner]);
-  return !loaded || loaded.owner !== owner || (loaded.rec !== null && loaded.rec.status !== "ended");
+  const loaded = useGpsRecording();
+  return !loaded || (loaded.rec !== null && loaded.rec.status !== "ended");
 }
 
 /** The build switch AND the server switches. Nothing is read from the server in a build without ads. */

@@ -340,7 +340,12 @@ export const Progress = g.TitanProgress as {
   nextAction(ctx: {
     logs?: TrainingLog[]; goals?: Goal[]; now?: Date; cadenceTarget?: number; pauses?: string[]; adventure?: unknown;
     pending?: { status: string }[]; plan?: { sport?: string } | null; draftSport?: string; online?: boolean; historyAvailable?: boolean;
-  }): Insight & { cta: { label: string; href: string } };
+    /** B2 SIM-04: a filled draft (date and last edit shown) and a GPS outing not yet saved, which comes first. */
+    draft?: (Record<string, unknown> & { sport: string; date?: string; updatedAt?: number }) | null;
+    outing?: { sport: string; status: "recording" | "paused" | "ended"; startedAt?: number; live?: boolean } | null;
+  }): Insight & { cta: { label: string; href: string }; secondary?: { label: string; action: "discard-draft" } };
+  /** True when a stored draft holds something the athlete typed or measured (a sport merely picked is not a session). */
+  draftHasContent(draft: unknown, timer?: { elapsed: number; started: number | null } | null): boolean;
   campaignProgress(c: unknown): CampaignProgress;
   newRecords(logs: TrainingLog[], from: number, to: number, now?: number | Date): RecordEntry[];
 };

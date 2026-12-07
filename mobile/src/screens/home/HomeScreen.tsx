@@ -33,7 +33,9 @@ import { ErrorState, LoadingCards } from "../../components/States";
 import { T } from "../../components/Text";
 import { Codex, EffortRules, Format, Progress, Sports } from "../../core";
 import { useAdventure, useGoals, useLogs, usePrefs, useProfile } from "../../data/hooks";
-import { useDraftSport } from "../../data/drafts";
+import { discardDraft, useDrafts } from "../../data/drafts";
+import { Alert } from "../../components/Dialog";
+import { useGpsRecording } from "../../lib/useGpsRecording";
 import { useQueue } from "../../data/queue";
 import { worldImages } from "../../core/images";
 import { useAfterPaint } from "../../lib/deferred";
@@ -74,7 +76,13 @@ export function HomeScreen() {
   const adventure = useAdventure();
   const prefs = usePrefs();
   const queue = useQueue();
-  const draft = useDraftSport();
+  const drafts = useDrafts();
+  // B2 SIM-04: a draft counts only when something was typed or measured in it (a sport merely picked is not a session to resume).
+  const draft = drafts.stored && Sports.conf(drafts.stored.draft.sport) && Progress.draftHasContent(drafts.stored.draft, drafts.timer) ? drafts.stored : null;
+  const gps = useGpsRecording();
+  const outing = gps?.rec && Sports.conf(gps.rec.sport)
+    ? { sport: gps.rec.sport, status: gps.rec.status, startedAt: gps.rec.startedAt, live: gps.rec.status === "recording" }
+    : null;
   const online = useOnline();
   const visit = useLastVisit();
   const steps = useSteps();
@@ -93,9 +101,10 @@ export function HomeScreen() {
     () => ({
       logs: active, goals: goals.data ?? [], cadenceTarget: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses,
       adventure: online ? adventure.data ?? null : null, pending: queue.owner === owner ? queue.items : [], plan: planToday,
-      draftSport: draft?.sport && Sports.conf(draft.sport) ? draft.sport : undefined, online, historyAvailable: logsQ.data !== undefined,
+      draft: draft ? { ...draft.draft, updatedAt: draft.updatedAt } : null, outing, online, historyAvailable: logsQ.data !== undefined,
     }),
-    [active, goals.data, prefs, adventure.data, queue.owner, queue.items, owner, planToday, draft?.sport, online, logsQ.data],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [active, goals.data, prefs, adventure.data, queue.owner, queue.items, owner, planToday, draft, online, logsQ.data, outing?.sport, outing?.status, outing?.startedAt],
   );
   const action = useMemo(() => Progress.nextAction(ctx), [ctx]);
   // The secondary markers sit below the fold and cost as much as the main action (nextAction calls insights itself):
@@ -172,8 +181,21 @@ export function HomeScreen() {
             <T color={action.tone === "err" ? colors.tx2 : spaces.qg.ink} style={action.tone === "err" ? undefined : { opacity: 0.84 }}>{action.text}</T>
             {/* The slab's title already says « Ta première séance »: its button keeps to one line on a narrow phone. */}
             <Button kind={action.tone === "err" ? "primary" : "ink"} icon="chevron" label={action.id === "first" ? "Enregistrer ma séance" : action.cta.label} onPress={() => navigateHref(navigation, action.cta.href)} testID="qg-hero-cta" style={{ marginTop: space.s2 }} />
+            {/* B2 SIM-04: a draft found on the QG can be given up from here, after a confirmation that says what is lost. */}
+            {action.secondary?.action === "discard-draft" ? (
+              <Tap onPress={() => Alert.alert("Écarter ce brouillon ?", draft?.draft.gpsRouteId
+                ? "Sa distance et sa durée seront effacées de ce téléphone. La trace reste dans « Mes parcours »."
+                : "Ce qui a été saisi sera effacé de ce téléphone. Aucune séance de ton journal n’est touchée.", [
+                { text: "Garder", style: "cancel" },
+                { text: "Écarter", style: "destructive", onPress: () => void discardDraft(owner) },
+              ])} accessibilityRole="button" accessibilityLabel={action.secondary.label} testID="qg-hero-discard" style={styles.second}>
+                <T variant="bodyStrong" color={action.tone === "err" ? colors.tx : spaces.qg.ink} style={{ textDecorationLine: "underline" }}>{action.secondary.label}</T>
+              </Tap>
+            ) : null}
           </View>
         </Reveal>
+        {/* B2 SIM-04 / B1 P0-1: the steps of the day sit in the first view, as one line until there is a number (never folded away). */}
+        <TodayStrip steps={steps} />
         {/* AUD-23/24: the tab bar already reaches Séance, Aventure and Progrès; the QG now surfaces what only it can — events and the circle. */}
         <DiscoveryBanner onPress={() => navigation.navigate("SaveAccount")} />
         {retroYear() && active.length ? (
@@ -210,7 +232,7 @@ export function HomeScreen() {
                 onChapter={() => (chapter && world ? navigation.navigate("World", { id: world.id }) : navigation.navigate("Tabs", { screen: "Adventure" }))}
               />
             </Reveal>
-            {draft ? null : lastSessionsToRepeat(active, 1).map((log) => <RepeatLastCard key={log.id} log={log} compact />)}
+            {draft || outing ? null : lastSessionsToRepeat(active, 1).map((log) => <RepeatLastCard key={log.id} log={log} compact />)}
           </>
         )}
 
@@ -290,8 +312,6 @@ export function HomeScreen() {
               </Section>
             ) : null}
 
-            {/* Steps are optional and never a reward: they come last, as one line until there is a number to show. */}
-            <TodayStrip steps={steps} />
             {steps.hasAny ? <JourneyPreview owner={owner} /> : null}
             </> : null}
             <AdBanner placement="hq" />
@@ -311,4 +331,5 @@ const styles = StyleSheet.create({
   access: { flexDirection: "row", alignItems: "center", gap: space.s4, minHeight: TOUCH + space.s5, paddingVertical: space.s3 },
   accessLine: { borderBottomWidth: 1, borderBottomColor: colors.line },
   row: { flexDirection: "row", alignItems: "center", gap: space.s3 },
+  second: { minHeight: TOUCH, justifyContent: "center", alignSelf: "flex-start" },
 });

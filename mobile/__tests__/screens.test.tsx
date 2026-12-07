@@ -160,6 +160,64 @@ describe("with account data", () => {
       await cleanup();
     }
   });
+  test("QG : un sport seulement choisi n’est pas un brouillon à reprendre (B2 SIM-04)", async () => {
+    const draft = freshDraft("yoga");
+    await loadDrafts("owner-a");
+    await saveDraft("owner-a", draft);
+    const cleanup = draftCleanup("owner-a", draft);
+    const view = show(<S.Home />);
+    try {
+      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
+      expect(screen.queryByTestId("qg-hero-discard")).toBeNull();
+    } finally {
+      view.unmount();
+      await cleanup();
+    }
+  });
+  test("QG : un brouillon rempli peut être écarté, après confirmation (B2 SIM-04)", async () => {
+    const { Alert } = require("../src/components/Dialog"); // eslint-disable-line @typescript-eslint/no-require-imports
+    const spy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const draft = { ...freshDraft("running"), distance: "5" };
+    await loadDrafts("owner-a");
+    await saveDraft("owner-a", draft);
+    const view = show(<S.Home />);
+    try {
+      expect(screen.getByText(/Ta séance de course à pied à terminer/)).toBeTruthy();
+      fireEvent.press(screen.getByTestId("qg-hero-discard"));
+      const [title, , buttons] = spy.mock.calls[0] as [string, string, { text: string; onPress?: () => unknown }[]];
+      expect(title).toBe("Écarter ce brouillon ?");
+      // Nothing is lost before the confirmation.
+      expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).not.toBeNull();
+      await buttons.find((b) => b.text === "Écarter")!.onPress!();
+      expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).toBeNull();
+      await waitFor(() => expect(screen.queryByTestId("qg-hero-discard")).toBeNull());
+    } finally {
+      view.unmount();
+      spy.mockRestore();
+      await discardDraft("owner-a");
+    }
+  });
+  test("QG : une sortie GPS non enregistrée passe avant un brouillon et rouvre l’enregistrement (B2 SIM-04)", async () => {
+    const draft = { ...freshDraft("yoga"), durM: "25" };
+    await loadDrafts("owner-a");
+    await saveDraft("owner-a", draft);
+    await AsyncStorage.setItem("titan.gps.v1:owner-a", JSON.stringify({ v: 1, owner: "owner-a", sport: "cycling", status: "ended", startedAt: REFERENCE_NOW.getTime() - 3_600_000, activeMs: 3_000_000, runStart: null, newSegment: false, interrupted: false, track: { segs: [], rejected: 0, why: [], every: 1 } }));
+    const view = show(<S.Home />);
+    try {
+      await waitFor(() => expect(screen.getByText(/Ta sortie de vélo attend d’être enregistrée/)).toBeTruthy());
+      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
+      fireEvent.press(screen.getByTestId("qg-hero-cta"));
+      expect(mockNav.navigate).toHaveBeenLastCalledWith("GpsRecord", { sport: "cycling" });
+    } finally {
+      view.unmount();
+      await AsyncStorage.removeItem("titan.gps.v1:owner-a");
+      await discardDraft("owner-a");
+    }
+  });
+  test("QG : les pas du jour sont dans la première vue, pas dans « Mon suivi personnel » (B2 SIM-04)", () => {
+    show(<S.Home />);
+    expect(screen.getByTestId("today-strip")).toBeTruthy();
+  });
   test("QG montre les 8 dernières semaines et la séance à refaire (AUD-24)", () => {
     show(<S.Home />);
     expect(screen.queryByTestId("qg-cadence")).toBeNull();
