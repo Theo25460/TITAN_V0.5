@@ -29,10 +29,13 @@
   let query = "";
   let notice = "";
 
+  /* B2 R-16 (C-15): a toggle keeps one name, its state is told by aria-pressed only (« Épingler “Records”, activé »). A changing name
+     with aria-pressed read « Retirer Records des raccourcis, activé ». When three are pinned, the unpinned buttons say why they are
+     unavailable through aria-describedby, the same sentence the status line gives when one is pressed. */
   function row(e, pinned, full) {
-    const label = pinned ? `Retirer « ${e.label} » des raccourcis` : full ? `Trois raccourcis au plus : retire-en un pour épingler « ${e.label} »` : `Épingler « ${e.label} » en raccourci`;
+    const blocked = !pinned && full;
     return `<li class="fn-row"><a class="asc-row fn-link" href="${esc(e.web)}"><span class="asc-row-main"><span class="asc-row-title">${esc(e.label)}</span><span class="asc-row-sub">${esc(e.hint)}</span></span>${icon("chevron")}</a>
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon fn-pin" data-pin="${esc(e.id)}" aria-pressed="${pinned}" aria-label="${esc(label)}"${!pinned && full ? ' aria-disabled="true"' : ""}>${icon(pinned ? "check" : "plus")}</button></li>`;
+      <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon fn-pin" data-pin="${esc(e.id)}" aria-pressed="${pinned}" aria-label="${esc(`Épingler « ${e.label} »`)}"${blocked ? ' aria-disabled="true" aria-describedby="fn-full"' : ""}>${icon(pinned ? "check" : "plus")}</button></li>`;
   }
 
   function render() {
@@ -62,7 +65,7 @@
       box.removeAttribute("aria-busy");
     }
     box.querySelector("#fn-count").textContent = notice || count;
-    box.querySelector("[data-fn-list]").innerHTML = list;
+    box.querySelector("[data-fn-list]").innerHTML = `${full ? '<p id="fn-full" class="sr-only">Trois raccourcis au plus : retire-en un pour en épingler un autre.</p>' : ""}${list}`;
   }
 
   document.addEventListener("input", (e) => {

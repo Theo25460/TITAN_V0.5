@@ -183,6 +183,21 @@
     const pct = s.goalPercent !== null ? ` · ${s.goalPercent} % de l’objectif` : "";
     return row(`<strong class="asc-num">${n(s.today.steps)}</strong> pas aujourd’hui`, `${esc(source)}${stamp ? ` · ${esc(stamp)}` : ""}${pct}${late}`, "#qg-more-pas", `${n(s.today.steps)} pas aujourd’hui, source ${source}${stamp ? `, mis à jour ${stamp}` : ""}${pct}. Voir le détail des pas.`);
   }
+  /* B2 R-16 (C-17): « Voir le détail des pas » leads to a fold of the QG. A link to a closed <details> only scrolls to its summary:
+     the fold is opened (and remembered open, by the QG's own toggle listener), then its summary takes the focus. */
+  function openFold(id, smooth) {
+    const fold = document.getElementById(id);
+    if (!(fold instanceof HTMLDetailsElement)) return false;
+    fold.open = true;
+    const reduced = document.documentElement.getAttribute("data-motion") === "reduced" || matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    fold.scrollIntoView({ block: "start", behavior: smooth && !reduced ? "smooth" : "auto" });
+    fold.querySelector("summary")?.focus({ preventScroll: true });
+    return true;
+  }
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.('a[data-steps-glance][href="#qg-more-pas"]');
+    if (link && openFold("qg-more-pas", true)) e.preventDefault();
+  });
   window.TitanStepsCard = { html, brief, glance, monthHtml, refresh, goal };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(() => refresh(), 0));
   else setTimeout(() => refresh(), 0);

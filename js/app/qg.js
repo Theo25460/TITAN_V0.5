@@ -599,7 +599,10 @@
   });
   window.addEventListener("titan:pending-changed", queue);
   ["online", "offline", "pageshow"].forEach(ev => window.addEventListener(ev, queue));
-  window.addEventListener("storage", (e) => { if (e.key === D()?.sessionDraftKey()) queue(); });
+  /* B2 R-16 (C-18): another page of this account changed what the hero reads: the session form or its stopwatch (/training), the GPS
+     outing marker (/sortie). `null` is a storage cleared at once. Other accounts' keys never wake this page. */
+  const resumeKeys = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, D().outingKey?.()] : []; };
+  window.addEventListener("storage", (e) => { if (e.key === null || resumeKeys().includes(e.key)) queue(); });
   window.addEventListener("titan:steps-updated", queue);
   window.addEventListener("titan:flags-updated", queue);
   window.addEventListener("titan:intents-updated", queue);

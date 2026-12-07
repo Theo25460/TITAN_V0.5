@@ -263,3 +263,89 @@ test("profil (R-18): the redraws of the loading page keep the nodes that did not
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+/* ---------- R-16, Web minors ---------- */
+const STEPS_OWNER = "00000000-0000-4000-8000-000000000561";
+test("QG (R-16 a): « Voir le détail des pas » opens the fold that holds the detail and moves the focus to it", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block", reducedMotion: "reduce" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  const page = await context.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  try {
+    await page.clock.setFixedTime(new Date("2026-10-29T12:00:00Z"));
+    await page.goto(BASE + "/aujourdhui");
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && window.TitanStepsCard);
+    await page.evaluate((owner) => {
+      window.titanClient.rpc = (name) => {
+        const result = Promise.resolve(name === "titan_daily_activity_v1" ? { data: [{ day: "2026-10-29", steps: 5400, sources: ["health_connect"], updatedAt: "2026-10-29T09:30:00Z" }], error: null } : { data: null, error: { code: "PGRST202", message: "Could not find" } });
+        result.setHeader = () => result;
+        return result;
+      };
+      window.state.user.id = owner;
+      window.dispatchEvent(new CustomEvent("titan:account-changed"));
+    }, STEPS_OWNER);
+    const link = page.locator('a[data-steps-glance][href="#qg-more-pas"]');
+    await link.waitFor();
+    assert.equal(await page.locator("#qg-more-pas").evaluate(d => d.open), false, "the fold starts closed");
+    await link.click();
+    await page.waitForFunction(() => document.getElementById("qg-more-pas")?.open === true);
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("#qg-more-pas > summary")), true);
+    assert.equal(await page.locator("#qg-more-pas [data-steps-today]").isVisible(), true, "the detail is in view");
+    assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_qg_open_v1"))).includes("pas"), "remembered open, like a fold opened by hand");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("QG (R-16 b): an outing started or a stopwatch run in another tab updates the Accueil", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  const page = await context.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  try {
+    await page.goto(BASE + "/aujourdhui");
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && window.TitanData?.owner?.());
+    const owner = await page.evaluate(() => window.TitanData.owner());
+    const other = await context.newPage();
+    await other.goto(BASE + "/404.html");
+    // The session form of this account in another tab: a sport chosen, nothing entered, then its stopwatch started.
+    await other.evaluate((owner) => localStorage.setItem(`titan_seance_draft_v3:${owner}`, JSON.stringify({ sport: "running", updatedAt: Date.now() })), owner);
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByRole("link", { name: "Reprendre le brouillon" }).count(), 0, "a sport opened and left is not a draft");
+    await other.evaluate((owner) => localStorage.setItem(`titan_seance_timer_v3:${owner}`, JSON.stringify({ started: Date.now(), elapsed: 0 })), owner);
+    await page.getByRole("link", { name: "Reprendre le brouillon" }).waitFor({ timeout: 5000 });
+    // A GPS outing recorded by /sortie in another tab comes first.
+    await other.evaluate((owner) => localStorage.setItem(`titan.gps.marker.v1:${owner}`, JSON.stringify({ owner, sport: "running", status: "paused", startedAt: Date.now() - 600000 })), owner);
+    await page.getByRole("link", { name: "Reprendre la sortie" }).waitFor({ timeout: 5000 });
+    // Another account's keys never wake this page.
+    await other.evaluate(() => localStorage.setItem("titan.gps.marker.v1:someone-else", JSON.stringify({ owner: "someone-else", sport: "cycling", status: "ended" })));
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByRole("link", { name: "Vérifier et enregistrer" }).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Toutes les fonctions (R-16 c): a pin button keeps one name, its state is aria-pressed; a full set says why", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  const page = await context.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  try {
+    await page.goto(BASE + "/fonctions");
+    const records = page.locator('.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="records"]');
+    await records.waitFor();
+    assert.equal(await records.getAttribute("aria-label"), "Épingler « Records »");
+    assert.equal(await records.getAttribute("aria-pressed"), "false");
+    await records.click();
+    assert.equal(await records.getAttribute("aria-label"), "Épingler « Records »", "the name does not change with the state");
+    assert.equal(await records.getAttribute("aria-pressed"), "true");
+    for (const id of ["atelier", "pas"]) await page.click(`.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="${id}"]`);
+    const journal = page.locator('.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="journal"]');
+    assert.equal(await journal.getAttribute("aria-disabled"), "true");
+    assert.equal(await journal.getAttribute("aria-label"), "Épingler « Journal »");
+    assert.match(await page.locator(`#${await journal.getAttribute("aria-describedby")}`).textContent(), /Trois raccourcis au plus/);
+    await records.click();
+    assert.equal(await records.getAttribute("aria-pressed"), "false");
+    assert.equal(await journal.getAttribute("aria-describedby"), null);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
