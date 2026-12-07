@@ -2828,12 +2828,12 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
 test("session save: the GPX upload label exposes and restores its disabled state", async t => {
   const { page, context, errors } = await sessionSavePage();
   t.after(() => context.close());
-  await page.locator('.seance-gpx label').evaluate(el => el.setAttribute('aria-disabled', 'false'));
+  await page.locator('label[data-intent="gpx"]').evaluate(el => el.setAttribute('aria-disabled', 'false'));
   await page.locator('[data-act="save"]').click();
-  assert.equal(await page.locator('.seance-gpx label').getAttribute('aria-disabled'), 'true');
+  assert.equal(await page.locator('label[data-intent="gpx"]').getAttribute('aria-disabled'), 'true');
   await page.evaluate(() => window.sessionCalls[0].fail(Error('Stockage temporairement indisponible')));
   await page.locator('#seance-status').filter({ hasText: 'Stockage temporairement' }).waitFor();
-  assert.equal(await page.locator('.seance-gpx label').getAttribute('aria-disabled'), 'false');
+  assert.equal(await page.locator('label[data-intent="gpx"]').getAttribute('aria-disabled'), 'false');
   assert.deepEqual(errors, []);
 });
 

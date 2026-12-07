@@ -6992,7 +6992,7 @@ body.gps-on #sortie {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s2) var(--s3);
-  margin: 0 0 var(--s4);
+  margin: var(--s4) 0 var(--s2);
   padding: var(--s3) var(--s4);
   border: 1px solid var(--cy-line);
   border-radius: var(--r2);
@@ -7010,18 +7010,21 @@ body.gps-on #sortie {
 .seance-intents {
   display: grid;
   gap: var(--s2);
-  margin: var(--s4) 0 0;
+  margin: var(--s4) 0 var(--s3);
 }
-@media (min-width: 720px) {
-  .seance-intents { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: stretch; }
+.seance-intents-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--s2);
 }
 .seance-intent {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
-  gap: var(--s2) var(--s3);
+  align-items: center;
+  gap: 4px var(--s2);
   min-height: 64px;
-  padding: var(--s3);
+  padding: 10px 12px;
   border: 1px solid var(--line-2);
   border-radius: var(--r2);
   background: var(--bg-2);
@@ -7030,18 +7033,25 @@ body.gps-on #sortie {
   text-align: left;
   cursor: pointer;
 }
-div.seance-intent { cursor: default; }
-button.seance-intent:hover,
-.seance-intent-file:hover { border-color: var(--space-line); }
+.seance-intent:hover { border-color: var(--space-line); }
 button.seance-intent:focus-visible,
 .seance-intent-file:focus-within { outline: 2px solid var(--space); outline-offset: 2px; }
+.seance-intent[aria-expanded="true"] { border-color: var(--space); background: var(--space-soft); }
+.seance-intent[data-state="blocked"] { border-style: dashed; color: var(--tx-2); cursor: default; }
+.seance-intent[data-state="blocked"] .seance-intent-icon { color: var(--tx-3); }
 .seance-intent-icon { display: inline-flex; color: var(--space); }
-.seance-intent-text { display: grid; gap: 2px; min-width: 0; }
-.seance-intent-text small { color: var(--tx-2); font-size: 13px; line-height: 1.35; }
-.seance-intent-ways { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.seance-intent-text { display: grid; gap: 1px; min-width: 0; }
+.seance-intent-text strong { font-size: 15px; line-height: 1.2; }
+.seance-intent-text small { color: var(--tx-2); font-size: 12.5px; line-height: 1.25; }
+@media (max-width: 479.98px) {
+  .seance-intent { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 8px 10px; }
+}
+.seance-intent-panel { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line-2); border-radius: var(--r2); }
+.seance-intent-panel[hidden] { display: none; }
+.seance-intent-ways { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .seance-intent-ways .asc-btn { min-height: 44px; }
-.seance-intent[data-state="blocked"] { border-style: dashed; }
-.seance-intent-why { grid-column: 1 / -1; margin: 0; color: var(--tx-2); font-size: 13.5px; line-height: 1.35; }
+.seance-intent-note,
+.seance-intent-why { margin: 0; color: var(--tx-2); font-size: 13.5px; line-height: 1.35; }
 
 .seance-repeat {
   display: grid;

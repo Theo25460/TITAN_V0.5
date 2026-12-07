@@ -71,8 +71,10 @@ test("B1 § 10.6: an outing kept on this device is said at the head of Séance, 
     assert.equal(await page.locator("[data-outing]").count(), 1);
     const direct = page.locator('[data-intent="direct"]');
     assert.equal(await direct.getAttribute("data-state"), "blocked");
-    assert.match(await direct.locator("[data-intent-why]").innerText(), /Une sortie GPS de course à pied attend déjà sur cet appareil/);
-    assert.equal(await direct.locator("a, button").count(), 0, "no live way while an outing waits");
+    assert.equal(await direct.getAttribute("aria-disabled"), "true");
+    assert.equal(await direct.getAttribute("aria-describedby"), "seance-direct-why");
+    assert.match(await page.locator("#seance-direct-why").innerText(), /En direct indisponible : une sortie GPS de course à pied attend déjà sur cet appareil/);
+    assert.equal(await page.locator("[data-intent-way]").count(), 0, "no live way while an outing waits");
     // The form being typed is not redrawn when the outing leaves.
     await page.locator('[data-k="distance"]').fill("7,5");
     await unmark(page);
@@ -93,9 +95,17 @@ test("B1 § 6.1: the sheet of a sport has three ways; GPS only for an outdoor sp
   try {
     await page.locator("[data-form-title]").waitFor();
     const ways = page.locator("[data-intents]");
-    assert.equal(await ways.getAttribute("aria-label"), "Façons d’enregistrer : Course à pied");
-    assert.equal(await ways.locator(":scope > .seance-intent").count(), 3);
-    assert.match(await ways.locator('[data-intent="manual"]').innerText(), /Saisir une séance terminée/);
+    assert.equal(await ways.locator("nav").getAttribute("aria-label"), "Façons d’enregistrer : Course à pied");
+    assert.equal(await ways.locator("nav > .seance-intent").count(), 3);
+    assert.match(await ways.locator('[data-intent="manual"]').innerText(), /Saisir\s+une séance terminée/);
+    // The three ways hold in one row above the form, in the first view of a phone.
+    const row = await ways.locator("nav").boundingBox();
+    assert.ok(row.height < 128 && row.y + row.height <= 600, `one compact row, not two stacked 64 px rows (${Math.round(row.height)} px at ${Math.round(row.y)})`);
+    // « En direct » unfolds its ways in place.
+    assert.equal(await ways.locator("[data-intent-panel]").isHidden(), true);
+    await ways.locator('[data-intent="direct"]').click();
+    assert.equal(await ways.locator('[data-intent="direct"]').getAttribute("aria-expanded"), "true");
+    assert.equal(await ways.locator("[data-intent-panel]").isVisible(), true);
     assert.equal(await ways.locator('[data-intent-way="gps"]').getAttribute("href"), "/sortie?sport=running");
     assert.match(await ways.locator('[data-intent-way="chrono"]').innerText(), /Chrono sans GPS/, "the GPS is never the only way");
     assert.equal(await ways.locator('[data-intent-way="live"]').count(), 0, "LIVE follows its own flag");
@@ -107,6 +117,7 @@ test("B1 § 6.1: the sheet of a sport has three ways; GPS only for an outdoor sp
     assert.equal(chooser.isMultiple(), false);
     // The chronometer starts from the way « direct » and keeps the form.
     await page.locator('[data-k="distance"]').fill("3.2");
+    if (!(await ways.locator("[data-intent-panel]").isVisible())) await ways.locator('[data-intent="direct"]').click();
     await ways.locator('[data-intent-way="chrono"]').click();
     assert.equal(await page.locator(".seance-chrono").getAttribute("data-running"), "true");
     assert.equal(await page.inputValue('[data-k="distance"]'), "3.2");
@@ -120,6 +131,7 @@ test("B1 § 6.1: the sheet of a sport has three ways; GPS only for an outdoor sp
   try {
     await yoga.page.locator("[data-form-title]").waitFor();
     const ways = yoga.page.locator("[data-intents]");
+    await ways.locator('[data-intent="direct"]').click();
     assert.equal(await ways.locator('[data-intent-way="gps"]').count(), 0, "GPS only when isGpsSport");
     assert.equal(await ways.locator('[data-intent="gpx"]').count(), 0, "a GPX belongs to a distance sport");
     const live = ways.locator('[data-intent-way="live"]');
@@ -261,9 +273,9 @@ test("SIM-09: the GPX import shows a preview before saving; a file without time 
     await sum.waitFor();
     for (const k of ["durH", "durM", "durS"]) assert.equal(await untimed.page.inputValue(`[data-k="${k}"]`), "", `${k} stays empty`);
     assert.equal(await sum.locator('[data-gpx-fact="moving"]').getAttribute("data-missing"), "true");
-    assert.match(await sum.locator('[data-gpx-fact="moving"] dd').innerText(), /^Non fournie : pas d’horodatage/);
-    assert.match(await sum.locator('[data-gpx-fact="date"] dd').innerText(), /^Non fournie/);
-    assert.match(await sum.locator("[data-gpx-notime]").innerText(), /n’en tire ni durée ni date et ne remplit pas le champ Durée/);
+    assert.equal(await sum.locator('[data-gpx-fact="moving"] dd').innerText(), "Non fournie");
+    assert.equal(await sum.locator('[data-gpx-fact="date"] dd').innerText(), "Non fournie");
+    assert.match(await sum.locator("[data-gpx-notime]").innerText(), /^Ce GPX n’a pas d’horodatage : TITAN n’en tire ni durée ni date et ne remplit pas le champ Durée/);
     assert.match(await untimed.page.locator("#seance-status").innerText(), /aucune durée dans le fichier/);
     assert.deepEqual(untimed.errors, []);
   } finally { await untimed.context.close(); }

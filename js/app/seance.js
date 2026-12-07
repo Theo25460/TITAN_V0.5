@@ -369,7 +369,7 @@
     if (!root || !S) return;
     const old = root.querySelector("[data-outing]"), html = outingHtml();
     if (old) { if (html) old.outerHTML = html; else old.remove(); }
-    else if (html) root.insertAdjacentHTML("afterbegin", html);
+    else if (html) (root.querySelector(".asc-page-head") ? root.querySelector(".asc-page-head").insertAdjacentHTML("afterend", html) : root.insertAdjacentHTML("afterbegin", html));
     const intents = root.querySelector("[data-intents]");
     if (intents) intents.outerHTML = intentsHtml();
   }
@@ -377,30 +377,34 @@
   /* B2 (B1 § 6.1): the sheet of a sport opens on its three ways — type a session already done, start it live (a GPS outing for an
      outdoor sport when the server opened it, LIVE when it is open, or the chronometer of the form: GPS is never required), or import a
      GPX straight from the file picker. Live is refused, with the reason, while an outing waits on this device. */
+  let directOpen = false; // the panel of the live ways, kept open across a redraw of the form
   function intentsHtml() {
     if (!S?.sport || S.replaces) return "";
     const sport = S.sport, name = S_().label(sport);
-    const card = (inner, attrs = "") => `<div class="seance-intent" ${attrs}>${inner}</div>`;
     const head = (ic, title, sub) => `<span class="seance-intent-icon">${icon(ic)}</span><span class="seance-intent-text"><strong>${title}</strong><small>${sub}</small></span>`;
-    const typed = `<button type="button" class="seance-intent" data-intent="manual">${head("edit", "Saisir une séance terminée", "Les mesures de ta séance, dans le formulaire ci-dessous.")}</button>`;
+    const typed = `<button type="button" class="seance-intent" data-intent="manual">${head("edit", "Saisir", "une séance terminée")}</button>`;
     const o = outing();
     const gps = gpsOn() && window.TitanGpsEngine?.isGpsSport?.(sport) === true;
-    let direct;
+    let direct, panel = "";
     if (o) {
-      direct = card(`${head("play", "Démarrer en direct", "Indisponible pour l’instant.")}<p class="seance-intent-why" data-intent-why>Une sortie GPS de ${esc(S_().label(o.sport).toLowerCase())} attend déjà sur cet appareil : reviens-y pour la terminer avant d’en démarrer une autre.</p>`, 'data-intent="direct" data-state="blocked"');
+      // Refused, with the reason said under the row and read with the button.
+      direct = `<button type="button" class="seance-intent" data-intent="direct" data-state="blocked" aria-disabled="true" aria-describedby="seance-direct-why">${head("play", "En direct", "indisponible")}</button>`;
+      panel = `<p class="seance-intent-why" id="seance-direct-why" data-intent-why>En direct indisponible : une sortie GPS de ${esc(S_().label(o.sport).toLowerCase())} attend déjà sur cet appareil. Reviens-y pour la terminer avant d’en démarrer une autre.</p>`;
     } else {
       const ways = [
         gps ? `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/sortie?sport=${encodeURIComponent(sport)}" data-intent-way="gps">${icon("route")} Sortie GPS</a>` : "",
         liveOn() ? `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/seance-live?sport=${encodeURIComponent(sport)}" data-intent-way="live">${icon("play")} LIVE — Séance en direct</a>` : "",
         `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-intent-way="chrono">${icon("timer")} Chrono${gps ? " sans GPS" : ""}</button>`,
       ].join("");
-      const sub = gps ? "Avec le GPS de ce navigateur, ou le chrono sans GPS." : liveOn() ? "LIVE accompagne ta séance ; le chrono mesure seulement le temps." : "Le chrono du formulaire mesure le temps pendant ta séance.";
-      direct = card(`${head("play", "Démarrer en direct", sub)}<div class="seance-intent-ways">${ways}</div>`, 'data-intent="direct"');
+      const sub = gps ? "GPS ou chrono" : liveOn() ? "LIVE ou chrono" : "chrono";
+      const note = gps ? "Le GPS n’est jamais obligatoire : le chrono mesure le temps sans position." : liveOn() ? "LIVE accompagne ta séance ; le chrono mesure seulement le temps." : "Le chrono mesure le temps pendant ta séance ; tu remplis le reste à la fin.";
+      direct = `<button type="button" class="seance-intent" data-intent="direct" aria-expanded="${directOpen}" aria-controls="seance-direct">${head("play", "En direct", sub)}</button>`;
+      panel = `<div class="seance-intent-panel" id="seance-direct" data-intent-panel${directOpen ? "" : " hidden"}><div class="seance-intent-ways">${ways}</div><p class="seance-intent-note">${note}</p></div>`;
     }
     const gpx = S_().formOf(sport) === "distance"
-      ? `<label class="seance-intent seance-intent-file" data-intent="gpx">${head("upload", "Importer un GPX", "Choisis le fichier : un aperçu s’affiche avant d’enregistrer.")}<input class="sr-only" type="file" accept=".gpx,application/gpx+xml" data-gpx aria-label="Importer un fichier GPX pour ${esc(name)}"></label>`
+      ? `<label class="seance-intent seance-intent-file" data-intent="gpx">${head("upload", "Importer", "un fichier GPX")}<input class="sr-only" type="file" accept=".gpx,application/gpx+xml" data-gpx aria-label="Importer un fichier GPX pour ${esc(name)} : un aperçu s’affiche avant d’enregistrer"></label>`
       : "";
-    return `<nav class="seance-intents" data-intents aria-label="${esc(`Façons d’enregistrer : ${name}`)}">${typed}${direct}${gpx}</nav>`;
+    return `<div class="seance-intents" data-intents><nav class="seance-intents-row" aria-label="${esc(`Façons d’enregistrer : ${name}`)}">${typed}${direct}${gpx}</nav>${panel}</div>`;
   }
 
   /* The session page always opens on the question « Qu’as-tu fait ? »; importing a file is one tap away, on a two-way switch that
@@ -427,8 +431,9 @@
     const sports = importSports();
     hubSport = sports.some(s => s.id === hubSport) ? hubSport : sports.some(s => s.id === S.sport) ? S.sport : "running";
     const garmin = !window.state?.user?.guest && window.titanFlags?.enabled?.("screens.garmin", false) === true;
-    return `<div data-activity-hub>${outingHtml()}
+    return `<div data-activity-hub>
       <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-hub-title>Importer une sortie</h1>${modeHtml()}<p class="asc-lead">Un fichier GPX ou ton compte Garmin. La saisie à la main reste gratuite, sans montre.</p></div></header>
+      ${outingHtml()}
       <nav class="asc-subnav" data-subnav></nav>
       ${S.step === "form" ? `<section class="asc-note"><span>Brouillon conservé : ${esc(S_().label(S.sport))}.</span><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="resume">Reprendre le brouillon</button></section>` : ""}
       <section class="seance-block" aria-labelledby="hub-import-title"><p class="asc-eyebrow cy">Depuis un fichier</p><h2 id="hub-import-title">Importer un GPX</h2>
@@ -544,13 +549,14 @@
     // A first visit has no sport of its own yet: the most practised ones, all families together, take that place.
     const starters = mine.length ? [] : S_().POPULAR.filter((id) => window.SPORTS_CONFIG?.[id]).slice(0, 12);
     // The lime field asks one question and holds the one action: the search. On a wide screen « mine » and « every sport » sit side by side.
-    return `${outingHtml()}
+    return `
       <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-pick-title>Qu’as-tu fait&#8239;?</h1>${modeHtml()}</div>
       <div class="seance-search">
         <label class="sr-only" for="sport-q">Rechercher un sport</label>
         <span class="seance-search-icon">${icon("search")}</span>
         <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Chercher parmi ${all} sports…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
       </div></header>
+      ${outingHtml()}
       <nav class="asc-subnav" data-subnav></nav>
       <div id="sport-results" class="seance-results"></div>
       ${liveEntryHtml()}
@@ -787,20 +793,20 @@
     const timed = g.movingMinutes > 0;
     const start = g.start ? new Date(g.start) : null;
     const kind = g.kind === "recorded" ? "Trace enregistrée, horodatée" : g.kind === "route" ? (g.routeType === "planned_route" ? "Itinéraire prévu, sans temps" : "Trace sans horodatage") : "Trace à l’horodatage incomplet";
-    const noTime = g.timing === "missing" || g.kind === "route" ? "pas d’horodatage dans le fichier" : "horodatage incomplet ou incohérent";
+    const noTime = g.timing === "missing" || g.kind === "route" ? "Ce GPX n’a pas d’horodatage" : "L’horodatage de ce GPX est incomplet ou incohérent";
     const fact = (k, dt, dd, missing) => `<div data-gpx-fact="${k}"${missing ? ' data-missing="true"' : ""}><dt>${dt}</dt><dd>${esc(dd)}</dd></div>`;
     return `<section class="seance-gpx seance-gpx-sum" data-gpx-summary tabindex="-1" aria-labelledby="gpx-sum-title">${picker}
       <h3 id="gpx-sum-title" class="seance-label">Aperçu de l’import, avant enregistrement</h3>
       <dl class="seance-gpx-facts">
         ${fact("sport", "Sport", S_().label(S.sport))}
         ${fact("kind", "Fichier", kind)}
-        ${fact("date", "Date", start && !Number.isNaN(start.getTime()) ? start.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : `Non fournie : ${noTime}`, !start)}
-        ${fact("moving", "Durée en mouvement", timed ? F().duration(g.movingMinutes) : `Non fournie : ${noTime}`, !timed)}
+        ${fact("date", "Date", start && !Number.isNaN(start.getTime()) ? start.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Non fournie", !start)}
+        ${fact("moving", "Durée en mouvement", timed ? F().duration(g.movingMinutes) : "Non fournie", !timed)}
         ${fact("distance", "Distance", Number.isFinite(g.distanceKm) ? F().distance(g.distanceKm) : "Non fournie", !Number.isFinite(g.distanceKm))}
         ${Number.isFinite(g.ascent) && g.ascent !== null ? fact("ascent", "Dénivelé positif", `${g.ascent} m`) : ""}
       </dl>
-      ${timed ? "" : `<p class="asc-small seance-gpx-notime" data-gpx-notime>${icon("info")}<span>Ce GPX n’a pas d’horodatage exploitable : TITAN n’en tire ni durée ni date et ne remplit pas le champ Durée.</span></p>`}
-      <p class="asc-small asc-muted">Ces chiffres remplissent le formulaire et restent modifiables. Rien n’est enregistré avant « Enregistrer » ; le tracé GPS n’est pas conservé.</p></section>`;
+      ${timed ? "" : `<p class="asc-small seance-gpx-notime" data-gpx-notime>${icon("info")}<span>${noTime} : TITAN n’en tire ni durée ni date et ne remplit pas le champ Durée.</span></p>`}
+      <p class="asc-small asc-muted">Trace importée : ${esc(F().distance(g.distanceKm))}${timed ? `, ${esc(F().duration(g.movingMinutes))} en mouvement` : ""}${g.ascent ? `, +${g.ascent} m` : ""}. Le tracé GPS n’est pas conservé. Ces chiffres remplissent le formulaire et restent modifiables ; rien n’est enregistré avant « Enregistrer ».</p></section>`;
   }
 
   function extraField(f) {
@@ -883,13 +889,14 @@
   function formHtml() {
     const t = timer();
     const fam = S_().familyOf(S.sport);
-    return `${outingHtml()}
+    return `
       <header class="asc-page-head seance-head" data-family="${esc(fam)}">
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-act="back" aria-label="Changer de sport">${icon("chevronLeft")}</button>
         <div class="seance-head-main"><h1 class="seance-title" tabindex="-1" data-form-title>${esc(S_().label(S.sport))}</h1>
           <p class="seance-contract">${icon(S_().FAMILY_ICON[fam])}<span>${esc(S_().FAMILY_LABEL[fam])} · ${esc(S_().FORMS[S_().formOf(S.sport)].label.toLowerCase())}</span></p></div>
         ${favoriteHtml()}
       </header>
+      ${outingHtml()}
       ${intentsHtml()}
       ${resumeHtml()}
       ${repeatHtml()}
@@ -998,6 +1005,7 @@
     hubOpen = false;
     resumed = null;
     moreOpen = false;
+    directOpen = false;
     S = { ...fresh(sport), ...(prefill || {}) };
     if (S_().formOf(sport) === "strength" && !S.exercises.length) S.exercises = [{ name: "", variant: "", kind: "weighted", sets: [{ weight: "", reps: "", rir: "" }] }];
     if (S_().formOf(sport) === "bodyweight" && !S.exercises.length) S.exercises = [{ name: "", variant: "", kind: "bodyweight", sets: [{ weight: "", reps: "", rir: "" }] }];
@@ -1172,7 +1180,7 @@
       task.controls.set(control, control.disabled);
       control.disabled = true;
     });
-    root.querySelectorAll("label.asc-btn").forEach(label => {
+    root.querySelectorAll("label.asc-btn, label[data-intent=\"gpx\"]").forEach(label => {
       task.labels.set(label, label.getAttribute("aria-disabled"));
       label.setAttribute("aria-disabled", "true");
     });
@@ -1231,10 +1239,9 @@
     const problem = message => {
       const el = hubSport && root.querySelector("[data-hub-status]");
       if (el) el.textContent = message;
-      else {
-        status(message, "warn"); // said beside the save button too: a toast leaves, the reason must stay (B2, SIM-09)
-        window.titanShell.toast({ type: "warn", title: "GPX illisible", message });
-      }
+      // In the form the reason stays beside the save button, where a toast would leave (B2, SIM-09); elsewhere, the toast.
+      else if (root.querySelector("#seance-status")) status(message, "warn");
+      else window.titanShell.toast({ type: "warn", title: "GPX illisible", message });
     };
     if (file.name && !/\.gpx$/i.test(file.name)) return problem(`Format non pris en charge${/\.[a-z0-9]{1,8}$/i.test(file.name) ? ` (${file.name.slice(file.name.lastIndexOf(".")).toLowerCase()})` : ""}. Format attendu : un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.`);
     if (file.size > 15 * 1024 * 1024) return problem("Le GPX doit faire moins de 15 Mo.");
@@ -1426,6 +1433,14 @@
       root.querySelectorAll("[data-hub-choice]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.hubChoice === hubSport)));
       root.querySelector("[data-hub-selection]").innerHTML = `${icon(S_().iconOf(hubSport))}<strong>${esc(S_().label(hubSport))}</strong><span>Sélectionné</span>`;
       root.querySelector("[data-hub-status]").textContent = "";
+      return;
+    }
+    if (t.dataset.intent === "direct") {
+      if (t.getAttribute("aria-disabled") === "true") return root.querySelector("[data-intent-why]")?.scrollIntoView({ block: "nearest" });
+      directOpen = t.getAttribute("aria-expanded") !== "true";
+      t.setAttribute("aria-expanded", String(directOpen));
+      const panel = root.querySelector("[data-intent-panel]");
+      if (panel) panel.hidden = !directOpen;
       return;
     }
     if (t.dataset.intent === "manual") {
