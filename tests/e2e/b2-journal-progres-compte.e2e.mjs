@@ -142,10 +142,15 @@ test("journal: a sheet names its actions in words, an archived session says what
 test("journal: a link to a session that is not there explains it and leads back to the journal", async () => {
   const { page, context, errors } = await guestPage("/journal?session=a-session-that-does-not-exist");
   try {
-    const note = page.locator(".jr-missing");
-    await note.waitFor();
+    // B2 C2-04: while the device's history may still arrive, the page says it is searching, not « introuvable ».
+    await page.locator('.jr-missing[data-missing="searching"]').waitFor();
+    assert.equal(await page.locator('.jr-missing[data-missing="searching"]').getAttribute("role"), "status");
+    const note = page.locator('.jr-missing[data-missing="missing"]');
+    await note.waitFor({ timeout: 8000 });
     assert.equal(await note.getAttribute("data-missing"), "missing");
-    assert.match(await note.innerText(), /Séance introuvable[\s\S]*ni sur cet appareil ni dans ton compte[\s\S]*archivée, elle, s’ouvre et se restaure/);
+    // A discovery visitor has no account to search: the page says what it checked (this device), nothing more.
+    assert.match(await note.innerText(), /Séance introuvable[\s\S]*n’est pas sur cet appareil[\s\S]*mode découverte/);
+    assert.doesNotMatch(await note.innerText(), /ni dans ton compte|reste dans ton compte|s’ouvre et se restaure/, "never more than what was searched");
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("jr-missing")), true, "the focus goes to the explanation");
     assert.equal(new URL(page.url()).searchParams.get("session"), null, "a reload does not try the dead link again");
     await page.locator("[data-missing-archives]").click();
@@ -153,6 +158,42 @@ test("journal: a link to a session that is not there explains it and leads back 
     assert.deepEqual(await chips(page), ["archived"], "« Voir les archives » opens them");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+test("journal (C2-04): a link read before the history arrived waits for it, then opens the session named by its client_event_id", async () => {
+  const { page, context, errors } = await guestPage("/journal?log=b2-late-event");
+  try {
+    await page.locator('.jr-missing[data-missing="searching"]').waitFor();
+    await page.evaluate(() => {
+      window.state.history = [{ id: "b2-late-row", client_event_id: "b2-late-event", user_id: window.state.user.id, date: "2026-10-16T12:00:00.000Z", created_at: "2026-10-16T13:00:00.000Z", sport: "yoga", val: 30, unit: "min", details: { duration: 30 } }];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    await page.locator("dialog[open] .jr-actions").waitFor();
+    assert.equal(await page.locator(".jr-missing").count(), 0, "no « introuvable » once the history holds it");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+const NO_SUCH_SESSION = "00000000-0000-4000-8000-0000000c2049";
+test("journal (C2-04): « ni dans ton compte » only after the account answered; offline the page cannot tell and says so", async () => {
+  const online = await connected(`/journal?session=${NO_SUCH_SESSION}`, 390);
+  try {
+    const note = online.page.locator('.jr-missing[data-missing="missing"]');
+    await note.waitFor({ timeout: 10000 });
+    assert.equal(await note.getAttribute("data-checked"), "account");
+    assert.match(await note.innerText(), /Séance introuvable[\s\S]*ni sur cet appareil ni dans ton compte, archives comprises/);
+    assert.doesNotMatch(await note.innerText(), /s’ouvre et se restaure/);
+    assert.deepEqual(online.errors, []);
+  } finally { await online.context.close(); }
+  const offline = await connected(`/journal?session=${NO_SUCH_SESSION}`, 390, () => Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false }));
+  try {
+    const note = offline.page.locator('.jr-missing[data-missing="unavailable"]');
+    await note.waitFor({ timeout: 10000 });
+    assert.match(await note.innerText(), /Impossible de vérifier hors ligne/);
+    assert.doesNotMatch(await note.innerText(), /reste dans ton compte|ni dans ton compte|introuvable/i, "offline, nothing is claimed about the account");
+    assert.equal(await note.locator("[data-missing-retry]").count(), 1, "the way to try again is there");
+    assert.deepEqual(offline.errors, []);
+  } finally { await offline.context.close(); }
 });
 
 test("journal: « Retour » after leaving from a sheet finds the same search, page of rows and place in the list", async () => {
@@ -216,8 +257,9 @@ test("journal: « Réessayer l’envoi » sends once, stays locked through the r
 });
 
 /* ---------- Profil (R-18, SIM-15) ---------- */
-async function connected(path, width = 1440) {
+async function connected(path, width = 1440, init = null) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
+  if (init) await context.addInitScript(init);
   const host = new URL(BASE).host;
   await context.route(url => url.host !== host, route => /\/rpc\/titan_feature_flags_v1$/.test(new URL(route.request().url()).pathname)
     ? route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ flags: FLAGS.flags, version: FLAGS.version }) })

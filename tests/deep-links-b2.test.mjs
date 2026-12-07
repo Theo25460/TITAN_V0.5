@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -18,4 +19,65 @@ test("FF-10 / FF-03: the journal reads ?sport= (filter by the sport's name) and 
 
 test("FF-02: /training?mode=hub (the Android doors) opens the same import hub as ?mode=import", () => {
   assert.match(read("js/app/seance.js"), /params\.get\("mode"\) === "import" \|\| params\.get\("mode"\) === "hub"/);
+});
+
+/* B2 C2-04: a link to a session says only what was searched. js/app/sessions.js lookup() runs on a synthetic account. */
+const OWNER = "00000000-0000-4000-8000-0000000c2040";
+const SERVER_ID = "00000000-0000-4000-8000-0000000c2041";
+const EVENT_ID = "00000000-0000-4000-8000-0000000c2042";
+function sessions({ owner = OWNER, online = true, history = [], answer = { data: [], error: null } } = {}) {
+  const calls = [];
+  const builder = (table) => {
+    const call = { table, filters: [] };
+    calls.push(call);
+    const b = {
+      select() { return b; },
+      or(expr) { call.filters.push(["or", expr]); return b; },
+      eq(col, val) { call.filters.push(["eq", col, val]); return b; },
+      limit(n) { call.filters.push(["limit", n]); return b; },
+      maybeSingle() { call.filters.push(["maybeSingle"]); return b; },
+      then(ok, ko) { return Promise.resolve(answer).then(ok, ko); },
+    };
+    return b;
+  };
+  const window = { state: { user: { id: owner }, history, archivedHistory: [] }, titanClient: { from: builder }, titanAccountTransition: { epoch: 1 } };
+  vm.runInNewContext(read("js/app/sessions.js"), { window, navigator: { onLine: online }, crypto, structuredClone });
+  return { api: window.TitanSessions, calls };
+}
+
+test("C2-04: a session of this device is found by its client_event_id as by its id, without asking the server", async () => {
+  const { api, calls } = sessions({ history: [{ id: "local-1", client_event_id: EVENT_ID, user_id: OWNER, sport: "running" }] });
+  const found = await api.lookup(EVENT_ID);
+  assert.equal(found.log.id, "local-1");
+  assert.equal(found.checked, "device");
+  assert.equal((await api.lookup("local-1")).log.client_event_id, EVENT_ID);
+  assert.equal(calls.length, 0);
+});
+
+test("C2-04: the server is read on the id or the client_event_id of the row, for this owner only", async () => {
+  const { api, calls } = sessions({ answer: { data: [{ id: SERVER_ID, client_event_id: EVENT_ID, user_id: OWNER, sport: "yoga", category: "zen" }], error: null } });
+  const found = await api.lookup(EVENT_ID);
+  assert.equal(found.log.id, SERVER_ID, "a link carrying the client_event_id opens the server row");
+  assert.equal(found.log.syncStatus, "confirmed");
+  assert.equal(found.checked, "account");
+  assert.equal(calls[0].table, "training_logs");
+  assert.deepEqual(calls[0].filters.find((f) => f[0] === "or"), ["or", `id.eq.${EVENT_ID},client_event_id.eq.${EVENT_ID}`]);
+  assert.deepEqual(calls[0].filters.find((f) => f[0] === "eq"), ["eq", "user_id", OWNER]);
+  assert.equal((await api.resolve(EVENT_ID)).id, SERVER_ID, "resolve() keeps its answer");
+});
+
+test("C2-04: « not in the account » only after the server answered; offline and failures say so without deciding", async () => {
+  const empty = sessions();
+  assert.deepEqual({ ...(await empty.api.lookup(SERVER_ID)) }, { log: null, checked: "account" });
+  const foreign = sessions({ answer: { data: [{ id: SERVER_ID, user_id: "someone-else" }], error: null } });
+  assert.equal((await foreign.api.lookup(SERVER_ID)).log, null, "a row of another owner is never opened");
+  const offline = sessions({ online: false });
+  await assert.rejects(offline.api.lookup(SERVER_ID), (e) => e.code === "OFFLINE" && !/reste dans ton compte|introuvable/.test(e.message));
+  assert.equal(offline.calls.length, 0);
+  const failing = sessions({ answer: { data: null, error: { message: "boom" } } });
+  await assert.rejects(failing.api.lookup(SERVER_ID), (e) => e.code === "SERVER");
+  const guest = sessions({ owner: "guest_c204" });
+  assert.deepEqual({ ...(await guest.api.lookup(SERVER_ID)) }, { log: null, checked: "device" }, "a discovery visitor has no account to search");
+  assert.equal(guest.calls.length, 0);
+  assert.deepEqual({ ...(await empty.api.lookup("not-a-uuid")) }, { log: null, checked: "device" }, "an id of another format is not sent");
 });

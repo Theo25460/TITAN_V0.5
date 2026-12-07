@@ -16,18 +16,27 @@
     return all().find((l) => idOf(l) === key || String(l.id) === key) || null;
   }
 
-  /** Source links can address sessions older than the bounded device history. No cache write. */
-  async function resolve(id) {
+  /** Source links can address sessions older than the bounded device history. No cache write.
+      B2 C2-04: what was really searched is said with the answer, so a page never claims more than it checked:
+      { log, checked: "device" | "account" } — "account" only when the server answered (archives included, by id or by the
+      client_event_id that links often carry). Offline or without a client: an error with code "OFFLINE"; a server failure: "SERVER". */
+  async function lookup(id) {
     const owner = window.state?.user?.id;
-    const local = find(id);
-    if (local && (!local.user_id || local.user_id === owner)) return local;
-    if (!owner || isGuest() || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id))) return null;
-    if (!navigator.onLine || !window.titanClient) throw new Error("Hors ligne : ouvre cette séance une fois la connexion revenue.");
-    const { data, error } = await window.titanClient.from("training_logs").select("*").eq("id", id).eq("user_id", owner).maybeSingle();
-    if (window.state?.user?.id !== owner) return null;
-    if (error) throw new Error("La séance n’a pas répondu. Réessaie dans un instant.");
-    if (!data || data.user_id !== owner || data.id !== id) return null;
-    return { ...data, cat: data.category || data.cat, syncStatus: "confirmed" };
+    const key = String(id || "");
+    const local = find(key);
+    if (local && (!local.user_id || local.user_id === owner)) return { log: local, checked: "device" };
+    if (!owner || isGuest() || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)) return { log: null, checked: "device" };
+    if (!navigator.onLine || !window.titanClient) throw Object.assign(new Error("Hors ligne : impossible de vérifier cette séance pour l’instant."), { code: "OFFLINE" });
+    // The same read of training_logs as before, on either identifier of the row (both are uuids, checked above).
+    const { data, error } = await window.titanClient.from("training_logs").select("*").or(`id.eq.${key},client_event_id.eq.${key}`).eq("user_id", owner).limit(2);
+    if (window.state?.user?.id !== owner) return { log: null, checked: "device" };
+    if (error) throw Object.assign(new Error("La séance n’a pas répondu. Réessaie dans un instant."), { code: "SERVER" });
+    const rows = (Array.isArray(data) ? data : data ? [data] : []).filter((r) => r && r.user_id === owner);
+    const row = rows.find((r) => String(r.id) === key) || rows.find((r) => String(r.client_event_id || "") === key) || null;
+    return { log: row ? { ...row, cat: row.category || row.cat, syncStatus: "confirmed" } : null, checked: "account" };
+  }
+  async function resolve(id) {
+    return (await lookup(id)).log;
   }
 
   function place(row) {
@@ -165,5 +174,5 @@
       .sort((a, b) => new Date(b.date) - new Date(a.date))[0] || null;
   }
 
-  window.TitanSessions = { idOf, find, resolve, update, archive, restore, duplicate, previousOf, applyLocally, humanize, place };
+  window.TitanSessions = { idOf, find, lookup, resolve, update, archive, restore, duplicate, previousOf, applyLocally, humanize, place };
 })();

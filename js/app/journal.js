@@ -177,12 +177,24 @@
     return Number(saved.y) || 0;
   }
 
+  /* B2 C2-04: each sentence says only what was searched. « ni dans ton compte » only after the server answered without the session
+     (its archives included); offline, nothing is said about the account either way. */
+  function missingText(m) {
+    if (m.kind === "unavailable") return m.offline
+      ? "Impossible de vérifier hors ligne : cette séance n’est pas sur cet appareil. Réessaie une fois la connexion revenue."
+      : m.message;
+    if (m.checked === "account") return "Le lien mène à une séance qui n’est ni sur cet appareil ni dans ton compte, archives comprises : elle a pu être supprimée ou appartenir à un autre compte. Tes autres séances ne sont pas touchées.";
+    return String(window.state?.user?.id || "").startsWith("guest_")
+      ? "Le lien mène à une séance qui n’est pas sur cet appareil. En mode découverte, les séances restent sur l’appareil où elles ont été enregistrées : elle a pu être supprimée ou venir d’un autre appareil. Tes autres séances ne sont pas touchées."
+      : "Le lien mène à une séance qui n’est pas sur cet appareil, et ce lien ne permet pas de la chercher dans ton compte (identifiant incomplet ou d’un autre format). Tes autres séances ne sont pas touchées.";
+  }
   function missingHtml() {
     if (!missing) return "";
+    if (missing.kind === "searching") return `<p id="jr-missing" class="asc-note jr-missing" data-missing="searching" role="status">${icon("search")}<span>Recherche de la séance du lien : l’historique de cet appareil se charge…</span></p>`;
     const unavailable = missing.kind === "unavailable";
-    return `<section id="jr-missing" class="asc-note warn jr-missing" data-missing="${esc(missing.kind)}" role="alert" tabindex="-1">${icon("alert")}<div class="asc-stack-sm">
-      <p><strong>${unavailable ? "Séance indisponible pour le moment" : "Séance introuvable"}</strong></p>
-      <p class="asc-small">${esc(unavailable ? missing.message : "Le lien mène à une séance qui n’est ni sur cet appareil ni dans ton compte : elle a pu être supprimée, appartenir à un autre compte ou ne pas être encore synchronisée. Tes autres séances ne sont pas touchées ; une séance archivée, elle, s’ouvre et se restaure depuis ce lien.")}</p>
+    return `<section id="jr-missing" class="asc-note warn jr-missing" data-missing="${esc(missing.kind)}"${missing.checked ? ` data-checked="${esc(missing.checked)}"` : ""} role="alert" tabindex="-1">${icon("alert")}<div class="asc-stack-sm">
+      <p><strong>${unavailable ? (missing.offline ? "Séance impossible à vérifier hors ligne" : "Séance indisponible pour le moment") : "Séance introuvable"}</strong></p>
+      <p class="asc-small">${esc(missingText(missing))}</p>
       <div class="asc-row-flex">${unavailable ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-missing-retry="${esc(missing.id)}">${icon("restore")} Réessayer</button>` : ""}<button type="button" class="asc-btn ${unavailable ? "asc-btn-ghost" : "asc-btn-secondary"} asc-btn-sm" data-missing-close>${icon("journal")} Retour au journal</button>${ui.archived ? "" : `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-missing-archives>${icon("archive")} Voir les archives</button>`}</div></div></section>`;
   }
 
@@ -678,20 +690,46 @@
     render();
     root?.querySelector(".jr-missing")?.focus({ preventScroll: true });
   }
-  async function openDetail(id, { fromLink = false } = {}) {
+  /* B2 C2-04: a link read before this device's history has arrived is not answered « introuvable » yet. The history of an account
+     is known complete once the cloud read ended (titanCloudHistoryLoadedAt); before that, and for a discovery visitor whose copy is
+     read from the device, the link waits for the next history event (or a few seconds), then is tried once more. */
+  const LINK_WAIT = 4000;
+  const historySettled = () => Boolean(window.titanCloudHistoryLoadedAt);
+  function nextHistory() {
+    return new Promise((resolve) => {
+      const events = ["titan:history-updated", "titan:history-error", "titan:account-changed"];
+      let timer = null;
+      const done = () => { clearTimeout(timer); events.forEach((ev) => window.removeEventListener(ev, done)); resolve(); };
+      events.forEach((ev) => window.addEventListener(ev, done));
+      timer = setTimeout(done, LINK_WAIT);
+    });
+  }
+  async function openDetail(id, { fromLink = false, retried = false } = {}) {
     const request = ++detailRequest;
     const context = accountContext();
     if (!currentAccount(context)) return;
-    let l;
-    try { l = await X().resolve(id); }
-    catch (e) {
-      if (request !== detailRequest || !currentAccount(context)) return;
-      if (fromLink) return showMissing({ id, kind: "unavailable", message: `${e.message} Rien n’est perdu : la séance reste dans ton compte.` });
-      return window.titanShell.toast({ type: "warn", title: "Séance indisponible", message: e.message });
-    }
+    let l, checked = "device", failure = null;
+    try { ({ log: l, checked } = await X().lookup(id)); }
+    catch (e) { failure = e; }
     if (request !== detailRequest || !currentAccount(context)) return;
+    if (!l && fromLink && !retried && !historySettled()) {
+      missing = { id, kind: "searching" };
+      render();
+      await nextHistory();
+      if (request !== detailRequest || !currentAccount(context)) {
+        // Another session opened, or another account: the search of this link is over, its notice goes with it.
+        if (missing?.kind === "searching" && missing.id === id) { missing = null; render(); }
+        return;
+      }
+      return openDetail(id, { fromLink: true, retried: true });
+    }
+    if (failure) {
+      const offline = failure.code === "OFFLINE";
+      if (fromLink) return showMissing({ id, kind: "unavailable", offline, message: failure.message });
+      return window.titanShell.toast({ type: "warn", title: offline ? "Séance impossible à vérifier hors ligne" : "Séance indisponible", message: failure.message });
+    }
     if (!l) {
-      if (fromLink) return showMissing({ id, kind: "missing" });
+      if (fromLink) return showMissing({ id, kind: "missing", checked });
       return window.titanShell.toast({ type: "warn", title: "Séance introuvable", message: "Elle a peut-être été archivée ou n’est pas encore synchronisée sur cet appareil." });
     }
     if (missing) { missing = null; render(); }
