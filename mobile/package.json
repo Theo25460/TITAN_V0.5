@@ -66,7 +66,9 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
-    "prebuild": "expo prebuild --platform android --clean"
+    "prebuild": "expo prebuild --platform android --clean",
+    "prebuild:ios": "expo prebuild --platform ios --clean --no-install",
+    "ios:preflight": "node scripts/ios-preflight.mjs"
   },
   "private": true,
   "jest": {
@@ -78,5 +80,14 @@
       "/node_modules/",
       "/android/"
     ]
+  },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": [
+          "expo-iap"
+        ]
+      }
+    }
   }
 }

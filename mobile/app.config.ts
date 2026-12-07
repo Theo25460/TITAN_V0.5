@@ -7,6 +7,14 @@ const MIN_VERSION_CODE = 1000;
 const versionCode = Math.max(MIN_VERSION_CODE, Number.parseInt(process.env.TITAN_VERSION_CODE ?? "", 10) || MIN_VERSION_CODE);
 const version = process.env.TITAN_VERSION_NAME || "1.0.0";
 
+// V2.1 / C1 — iOS architecture prototype (docs/IOS_ARCHITECTURE_C1.md). The bundle identifier mirrors the Android package and stays a
+// PROPOSAL until the owner registers it in an Apple Developer account (no account exists yet: nothing is signed or uploaded from here).
+// The Apple Team ID is never guessed: it only comes from TITAN_APPLE_TEAM_ID, and universal links (applinks) are only declared with it,
+// because the website's apple-app-site-association file must name the same team.
+const IOS_BUNDLE_ID = process.env.TITAN_IOS_BUNDLE_ID || PACKAGE;
+const IOS_BUILD_NUMBER = String(Math.max(1, Number.parseInt(process.env.TITAN_IOS_BUILD_NUMBER ?? "", 10) || 1));
+const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/.test(process.env.TITAN_APPLE_TEAM_ID ?? "") ? process.env.TITAN_APPLE_TEAM_ID : undefined;
+
 const BG = "#05070A";
 
 const config: ExpoConfig = {
@@ -18,7 +26,38 @@ const config: ExpoConfig = {
   userInterfaceStyle: "dark",
   backgroundColor: BG,
   icon: "./assets/brand/icon.png",
-  platforms: ["android"],
+  // iOS is declared so that `expo prebuild --platform ios` and `expo export --platform ios` work; Android builds name their platform
+  // explicitly (CI: `expo prebuild --platform android`), and the generated android/ project is unchanged by the ios block below.
+  platforms: ["android", "ios"],
+  ios: {
+    bundleIdentifier: IOS_BUNDLE_ID,
+    buildNumber: IOS_BUILD_NUMBER,
+    ...(APPLE_TEAM_ID ? { appleTeamId: APPLE_TEAM_ID, associatedDomains: ["applinks:titan-app.fr"] } : {}),
+    // Expo SDK 57 pods (expo-modules-core, expo-location, expo-notifications…) declare iOS 16.4 as their minimum: a lower target would
+    // make `pod install` fail. iOS 16 runs on iPhone 8 and later.
+    deploymentTarget: "16.4",
+    // iPhone only for the V2.1 launch (parent tab): the layouts are phone layouts; iPad would need its own review screenshots and checks.
+    supportsTablet: false,
+    // HTTPS through the system stack only, no custom cryptography: the export compliance question is answered once, here.
+    config: { usesNonExemptEncryption: false },
+    infoPlist: {
+      // The app is French-first; C2 adds EN/DE. Without this, system dialogs would follow the app's single declared language.
+      CFBundleDevelopmentRegion: "fr",
+      CFBundleAllowMixedLocalizations: true,
+    },
+    // Required-reason APIs used by React Native, Expo modules and AsyncStorage (static pods' own manifests are not always read by Apple).
+    // No tracking, no tracking domains. Collected data types are declared in App Store Connect (see the C1 doc) and added here in C3.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime", NSPrivacyAccessedAPITypeReasons: ["35F9.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace", NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"] },
+      ],
+    },
+  },
   android: {
     package: PACKAGE,
     versionCode,
@@ -90,6 +129,9 @@ const config: ExpoConfig = {
     ],
   },
   plugins: [
+    // FIRST on purpose: Expo runs the mods of the last registered plugin first, so the clean-up registered first runs last, after
+    // expo-notifications (push entitlement) and expo-task-manager (background fetch) have written their defaults. iOS files only.
+    "./plugins/with-ios-hygiene",
     [
       "react-native-google-mobile-ads",
       {
@@ -110,6 +152,13 @@ const config: ExpoConfig = {
         // Monochrome TITAN glyph in the status bar while recording (same asset as the other notifications).
         androidForegroundServiceIcon: "./assets/brand/notification.png",
         locationWhenInUsePermission: "TITAN utilise ta position uniquement pendant une séance que tu enregistres.",
+        // iOS: "when in use" only. No "always" prompt text, and no background location mode until the owner decides it (C1 arbitration A3):
+        // without it an iPhone pauses the GPS recording when the screen locks.
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        isIosBackgroundLocationEnabled: false,
+        // The step counter is Android-only (modules/titan-pedometer): no motion prompt text on iOS.
+        motionUsagePermission: false,
       },
     ],
     [
@@ -144,7 +193,8 @@ const config: ExpoConfig = {
         defaultChannel: "reminders",
       },
     ],
-    "expo-secure-store",
+    // iOS: TITAN never uses Face ID (tokens sit in the Keychain without biometrics), so no Face ID prompt text is declared.
+    ["expo-secure-store", { faceIDPermission: false }],
     "react-native-health-connect",
     "expo-localization",
     [

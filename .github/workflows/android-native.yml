@@ -91,6 +91,14 @@ jobs:
       - run: npm test -- --ci
       - name: Bundle JavaScript Android (Metro, production)
         run: npx expo export:embed --platform android --dev false --entry-file index.ts --bundle-output /tmp/index.android.bundle --assets-dest /tmp/assets && ls -la /tmp/index.android.bundle
+      # V2.1 / C1 (mobile/docs/IOS_ARCHITECTURE_C1.md): Linux-only iOS checks. They generate the Xcode project and the iOS JavaScript
+      # bundle; they do NOT compile, sign or test on a device (that needs macOS, Xcode and an Apple Developer account, see C3).
+      - name: iOS (C1) — projet natif généré, pré-contrôle et bundle JavaScript iOS (sans compilation ni signature)
+        run: |
+          npx expo prebuild --platform ios --clean --no-install
+          npm run ios:preflight -- --ios-dir ios
+          npx expo export --platform ios --output-dir /tmp/ios-export && ls -la /tmp/ios-export/_expo/static/js/ios/
+          rm -rf ios
 
   build:
     name: APK et AAB release
