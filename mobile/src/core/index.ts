@@ -36,6 +36,7 @@ require("./web/gps-engine.js");
 require("./web/gps-nav.js");
 require("./web/gps-session.js");
 require("./web/source-center.js");
+require("./web/directory.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -705,4 +706,17 @@ export const GpsSession = g.TitanGpsSession as {
   planSummary(steps: GpsStep[], cursor: GpsCursor | null): { total: number; done: number; complete: boolean; laps: (GpsLap & { text: string })[]; missed: string[] };
   describeStep(s: GpsStep): string;
   expedition(world: string, before: unknown, after: unknown): GpsExpedition | null;
+};
+
+/** « Toutes les fonctions » (B2): the shared directory of js/core/directory.js. `app` is a native destination. */
+export type DirectoryEntry = {
+  id: string; group: string; label: string; hint: string; words: string[]; web?: string;
+  app?: { tab: string } | { screen: string; params?: Record<string, unknown> };
+  flag?: { web?: string; app?: string };
+};
+export const Directory = g.TitanDirectory as {
+  GROUPS: { id: string; label: string }[];
+  ENTRIES: DirectoryEntry[];
+  list(platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
+  search(query: string, platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
 };

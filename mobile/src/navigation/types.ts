@@ -8,6 +8,9 @@ export type TabParams = {
   Record: undefined;
   Adventure: undefined;
   Profile: undefined;
+  /** B2 navigation A (screens.nav_b1): the Journal and the Communauté as tabs. */
+  JournalTab: { sport?: string; weekStart?: number } | undefined;
+  CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; sheet?: "invite" } | undefined;
 };
 
 export type RootParams = {
@@ -70,6 +73,8 @@ export type RootParams = {
   Feedback: undefined;
   Legal: undefined;
   About: undefined;
+  /** B2: « Toutes les fonctions », the directory with synonyms. */
+  Fonctions: undefined;
   TitanPlus: undefined;
   DeleteAccount: undefined;
   Pending: undefined;

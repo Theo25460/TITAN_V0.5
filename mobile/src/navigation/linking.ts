@@ -28,6 +28,7 @@ export const linking: LinkingOptions<RootParams> = {
       Atelier: "atelier",
       Settings: "reglages",
       Garmin: "garmin",
+      Fonctions: "fonctions",
       // The live session notification (B2): the screen restores the session in progress on this phone.
       LiveSession: "seance-live/:sport",
     },

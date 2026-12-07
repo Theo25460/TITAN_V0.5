@@ -41,6 +41,7 @@ import { worldImages } from "../../core/images";
 import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useSteps } from "../../data/steps";
+import { NAV_B1_FLAG, useServerFlag } from "../../data/flags";
 import { dayOfYear, voiceLine } from "../../lib/voice";
 import { navigateHref } from "../../navigation/href";
 import { Program } from "../../core/program";
@@ -86,6 +87,7 @@ export function HomeScreen() {
   const online = useOnline();
   const visit = useLastVisit();
   const steps = useSteps();
+  const navB1 = useServerFlag(NAV_B1_FLAG);
   const { active } = logsQ;
 
   // V1.7.2: this week as planned on Monday with the athlete's moves and replacements (src/core/web/week-plan.js).
@@ -240,7 +242,9 @@ export function HomeScreen() {
         <View style={styles.doors}>
           <EventsTeaser onPress={() => navigation.navigate("Events")} />
           <Access icon="flag" label="Quêtes et événements" hint="Ce qui se joue cette semaine" onPress={() => navigation.navigate("Events")} testID="qg-events" />
-          <Access last icon="group" label="Ma communauté" hint="Amis, défis, clubs" onPress={() => navigation.navigate("Community")} testID="qg-community" />
+          <Access last={!navB1} icon="group" label="Ma communauté" hint="Amis, défis, clubs" onPress={() => navigation.navigate("Community")} testID="qg-community" />
+          {/* B2 navigation A (screens.nav_b1): the directory of every function, searchable with the player's own words. */}
+          {navB1 ? <Access last icon="search" label="Toutes les fonctions" hint="Tout TITAN, cherchable avec tes mots" onPress={() => navigation.navigate("Fonctions")} testID="qg-fonctions" /> : null}
         </View>
 
         {loading || (online && logsQ.error && !logsQ.data) ? null : (

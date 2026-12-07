@@ -5,11 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tap } from "../components/Pressable";
 import { Icon, type IconName } from "../components/Icon";
 import { useOwner } from "../data/auth";
+import { NAV_B1_FLAG, useServerFlag } from "../data/flags";
 import { useQueue } from "../data/queue";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { AdventureScreen } from "../screens/adventure/AdventureScreen";
 import { HomeScreen } from "../screens/home/HomeScreen";
+import { CommunityScreen } from "../screens/community/CommunityScreen";
+import { JournalScreen } from "../screens/progress/JournalScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { ProgressScreen } from "../screens/progress/ProgressScreen";
 import { RecordScreen } from "../screens/session/RecordScreen";
@@ -19,7 +22,15 @@ import type { TabParams } from "./types";
 
 const Tab = createBottomTabNavigator<TabParams>();
 
-const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart", Record: "plus", Adventure: "compass", Profile: "user" };
+const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart", Record: "plus", Adventure: "compass", Profile: "user", JournalTab: "journal", CommunityTab: "group" };
+
+/** B2 navigation A (screens.nav_b1, closed by default): Accueil, Journal, Séance, Aventure, Communauté. Progrès and Profil stay
+    registered as tabs without a button, so every link to them (titan://progres, titan://profil, the QG avatar) keeps working. */
+const HIDDEN_B1 = new Set<string>(["Progress", "Profile"]);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const JournalTabScreen = (props: any) => <JournalScreen {...props} />;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const CommunityTabScreen = (props: any) => <CommunityScreen {...props} />;
 
 /** Reflow visible destinations at large text instead of shrinking the labels. */
 export function tabLayout(width: number, fontScale: number, bottomInset: number) {
@@ -31,7 +42,7 @@ export function tabLayout(width: number, fontScale: number, bottomInset: number)
 export function TabLabel({ children, color }: { children: string; color: string }) {
   return <Text maxFontSizeMultiplier={2} style={[styles.label, { color }]}>{children}</Text>;
 }
-export function AccessibleTabBar({ state, descriptors, navigation, insets, width, fontScale }: BottomTabBarProps & { width: number; fontScale: number }) {
+export function AccessibleTabBar({ state, descriptors, navigation, insets, width, fontScale, hidden }: BottomTabBarProps & { width: number; fontScale: number; hidden?: Set<string> }) {
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
@@ -42,6 +53,7 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
   if (keyboardVisible) return null;
   return <View accessibilityRole="tablist" accessibilityLabel="Navigation principale" testID="accessible-tab-bar" style={[styles.adaptiveBar, { paddingBottom: insets.bottom + 6, paddingLeft: insets.left, paddingRight: insets.right }]}>
     {state.routes.map((route, index) => {
+      if (hidden?.has(route.name)) return null;
       const { options } = descriptors[route.key]!;
       const focused = state.index === index;
       const color = focused ? spaceOfRoute(route.name).accent : colors.tx3;
@@ -67,10 +79,13 @@ export function Tabs() {
   const queue = useQueue();
   const owner = useOwner();
   const pending = owner === queue.owner ? queue.items.length : 0;
+  const b1 = useServerFlag(NAV_B1_FLAG);
+  const hiddenTab = { tabBarButton: () => null, tabBarItemStyle: { display: "none" as const } };
+  const pendingBadge = { tabBarBadge: pending ? pending : undefined, tabBarBadgeStyle: { backgroundColor: colors.warn, color: "#1D1302", fontFamily: fonts.textBold } };
   return (
     <Tab.Navigator
       backBehavior="history"
-      tabBar={props => layout.columns < 5 ? <AccessibleTabBar {...props} width={width} fontScale={fontScale} /> : <BottomTabBar {...props} />}
+      tabBar={props => layout.columns < 5 ? <AccessibleTabBar {...props} width={width} fontScale={fontScale} hidden={b1 ? HIDDEN_B1 : undefined} /> : <BottomTabBar {...props} />}
       screenOptions={({ route }) => ({
         headerShown: false,
         // Each destination lights up in the colour of its space.
@@ -93,11 +108,25 @@ export function Tabs() {
       })}
       screenListeners={{ tabPress: () => haptic("selection") }}
     >
-      <Tab.Screen name="QG" component={HomeScreen} options={{ title: "QG", tabBarAccessibilityLabel: "QG, accueil", tabBarButtonTestID: "tab-qg" }} />
-      <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: "Progrès", tabBarAccessibilityLabel: "Progrès et statistiques", tabBarButtonTestID: "tab-progress", tabBarBadge: pending ? pending : undefined, tabBarBadgeStyle: { backgroundColor: colors.warn, color: "#1D1302", fontFamily: fonts.textBold } }} />
-      <Tab.Screen name="Record" component={RecordScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
-      <Tab.Screen name="Adventure" component={AdventureScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", tabBarAccessibilityLabel: "Profil et compte", tabBarButtonTestID: "tab-profile" }} />
+      {b1 ? (
+        <>
+          <Tab.Screen name="QG" component={HomeScreen} options={{ title: "Accueil", tabBarAccessibilityLabel: "Accueil, ton QG", tabBarButtonTestID: "tab-qg" }} />
+          <Tab.Screen name="JournalTab" component={JournalTabScreen} options={{ title: "Journal", tabBarAccessibilityLabel: "Journal et progrès", tabBarButtonTestID: "tab-journal", ...pendingBadge }} />
+          <Tab.Screen name="Record" component={RecordScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
+          <Tab.Screen name="Adventure" component={AdventureScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
+          <Tab.Screen name="CommunityTab" component={CommunityTabScreen} options={{ title: "Communauté", tabBarAccessibilityLabel: "Communauté : amis, défis, clubs", tabBarButtonTestID: "tab-community" }} />
+          <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: "Progrès", ...hiddenTab }} />
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", ...hiddenTab }} />
+        </>
+      ) : (
+        <>
+          <Tab.Screen name="QG" component={HomeScreen} options={{ title: "QG", tabBarAccessibilityLabel: "QG, accueil", tabBarButtonTestID: "tab-qg" }} />
+          <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: "Progrès", tabBarAccessibilityLabel: "Progrès et statistiques", tabBarButtonTestID: "tab-progress", ...pendingBadge }} />
+          <Tab.Screen name="Record" component={RecordScreen} options={{ title: "Séance", tabBarAccessibilityLabel: "Enregistrer une séance", tabBarButtonTestID: "tab-record" }} />
+          <Tab.Screen name="Adventure" component={AdventureScreen} options={{ title: "Aventure", tabBarAccessibilityLabel: "Aventure et mondes", tabBarButtonTestID: "tab-adventure" }} />
+          <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", tabBarAccessibilityLabel: "Profil et compte", tabBarButtonTestID: "tab-profile" }} />
+        </>
+      )}
     </Tab.Navigator>
   );
 }
