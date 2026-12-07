@@ -148,7 +148,20 @@
     bloc: ["bouldering"], marche: ["walking", "nordic_walk", "hiking"],
     nager: ["swimming"], natation: ["swimming"], paddle: ["paddle", "padel"], padle: ["padel"], vtt: ["mountain_bike"],
     tennis: ["tennis"], boxe: ["boxing"], muscul: ["muscu_gym"], musculation: ["muscu_gym", "muscu_home"], etirements: ["stretching"],
+    // B2 (SIM-05): an event name a runner types for the sport itself; measured by docs/v2/b1/tools/sport-search-eval.mjs.
+    marathon: ["running", "trail"], semi: ["running"], "semi marathon": ["running"],
   };
+
+  /* One typing slip (substitution, insertion, deletion or swap of two neighbours), only for words of five letters or more. */
+  function oneSlip(a, b) {
+    if (a === b) return true;
+    const la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    let i = 0;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
 
   const norm = (v) =>
     String(v || "")
@@ -269,6 +282,22 @@
       const pop = POPULAR.indexOf(id);
       if (pop >= 0) score += 8 - Math.min(7, pop / 2);
       results.push({ id, label: label(id), family: familyOf(id), form: formOf(id), score });
+    }
+    // B2 (SIM-05): only when nothing matches as typed, every word of the query may carry one slip (« badmington », « natatoin »).
+    // A sport found as typed is never joined by a near neighbour (« padel » never offers « paddle »): two disciplines are not mixed.
+    if (!results.length) {
+      const words = q.split(" ").filter(Boolean);
+      for (const id of Object.keys(root.SPORTS_CONFIG)) {
+        const lab = norm(label(id)).split(" ").filter(Boolean);
+        const own = [lab.join(" "), ...aliasesOf(id).map(norm)].join(" ").split(" ").filter(Boolean);
+        const near = (w, x) => x.startsWith(w) || (w.length >= 5 && (oneSlip(w, x) || oneSlip(w, x.slice(0, w.length))));
+        if (!words.every((w) => own.some((x) => near(w, x)))) continue;
+        // The sport whose own name is the corrected word comes first (« tenis » → Tennis before Beach tennis), then the popular ones.
+        let score = 30 + (near(words[0], lab[0] || "") ? 6 : 0) + (lab.length === words.length ? 4 : 0);
+        const pop = POPULAR.indexOf(id);
+        if (pop >= 0) score += 8 - Math.min(7, pop / 2);
+        results.push({ id, label: label(id), family: familyOf(id), form: formOf(id), score, approximate: true });
+      }
     }
     return results.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, "fr")).slice(0, limit);
   }

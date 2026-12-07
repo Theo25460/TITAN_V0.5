@@ -524,10 +524,13 @@
     activeResult = -1;
     if (!S.query.trim()) return "";
     const list = S_().search(S.query, { limit: RESULT_LIMIT });
-    if (!list.length) return `<div class="sig-empty sp-none">${icon("search")}<h2>Aucun sport ne correspond à « ${esc(S.query.trim())} »</h2><p>Essaie un mot plus court ou une famille : endurance, force, raquette, combat.</p><button type="button" class="asc-btn asc-btn-secondary" data-act="clear-search">${icon("restore")} Effacer la recherche</button></div>`;
+    if (!list.length) return `<div class="sig-empty sp-none">${icon("search")}<h2>Aucun sport ne correspond à « ${esc(S.query.trim())} »</h2><p>Essaie un mot plus court ou une famille : endurance, force, raquette, combat. Tous les sports restent listés par famille une fois la recherche effacée.</p><button type="button" class="asc-btn asc-btn-secondary" data-act="clear-search">${icon("restore")} Effacer et voir tous les sports</button></div>`;
     const done = new Set(recentSports().map((l) => l.sport));
     const needle = fold(S.query.trim()).join("");
-    return `<p class="sp-count asc-small" role="status">${list.length === RESULT_LIMIT ? `Les ${RESULT_LIMIT} premiers sports : précise pour affiner` : `${list.length} sport${list.length > 1 ? "s" : ""}`}<span class="sp-keys" aria-hidden="true">↑ ↓ pour choisir · Entrée pour ouvrir</span></p>
+    // Found only with a typing slip forgiven: said in words, so a near neighbour is never taken for the sport typed (SIM-05).
+    const approx = list[0].approximate === true;
+    const count = list.length === RESULT_LIMIT ? `Les ${RESULT_LIMIT} premiers sports : précise pour affiner` : `${list.length} sport${list.length > 1 ? "s" : ""}`;
+    return `<p class="sp-count asc-small" role="status" data-approx="${approx}">${approx ? `Aucun sport ne s’écrit « ${esc(S.query.trim())} ». Sports au nom proche : ` : ""}${count}<span class="sp-keys" aria-hidden="true">↑ ↓ pour choisir · Entrée pour ouvrir</span></p>
       <div class="asc-list sp-results" role="listbox" id="sport-list" aria-label="Sports trouvés">${list
       .map((r, i) => {
         // Found by another name (« footing » for running): say which, so the row explains itself.
