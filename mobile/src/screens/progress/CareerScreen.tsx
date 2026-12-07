@@ -205,10 +205,14 @@ export function CareerScreen() {
           ) : null}
 
           <Card style={{ gap: space.s2 }} testID="career-steps">
-            <T variant="eyebrow">Pas</T>
+            {/* B1 6.1 / B2 SIM-11: cumulated steps are an estimate, over the period chosen above. */}
+            <T variant="eyebrow">Pas cumulés · estimation</T>
             {c.steps ? (
               <>
                 <T variant="h2">{nf(c.steps.total)} pas</T>
+                <T variant="caption" tone="faint" testID="career-steps-estimate">
+                  Période : {(RANGES.find((r) => r.value === range) ?? RANGES[RANGES.length - 1]).label.toLowerCase()}. Un total de pas est une estimation : le podomètre du téléphone compte les pas sans les vérifier un à un.
+                </T>
                 <T variant="small">
                   Comptés sur {c.steps.days} jour{c.steps.days > 1 ? "s" : ""} avec un chiffre (compteur TITAN ou Santé Connect, un seul nombre par jour, jamais additionnés).
                 </T>

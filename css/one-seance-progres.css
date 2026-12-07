@@ -815,3 +815,6 @@
 /* The exports name their scope and count: on a phone the label wraps instead of pushing the page sideways. */
 .jr-foot .asc-btn, .jr-active-chip { max-width: 100%; white-space: normal; text-align: left; }
 .jr-active-chip span { overflow-wrap: anywhere; }
+/* SIM-11: a dash always says why there is no figure (« durée non renseignée », « aucune séance »): an absence is not a zero. */
+.wk-stats dd .wk-why { display: block; font-family: var(--font); font-size: 12px; font-weight: 500; color: var(--tx-3); letter-spacing: 0; }
+[data-stat-sources] { margin-top: var(--s2); min-height: 44px; max-width: 100%; white-space: normal; text-align: left; }

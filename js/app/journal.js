@@ -20,7 +20,7 @@
   let root = null;
   /* V1.6.6: the list shows PAGE rows, then « Afficher plus » adds PAGE more; any change of filter starts again from the first page. */
   const PAGE = 100;
-  let ui = { q: "", family: "all", period: "all", view: "list", archived: false, month: null, day: null, shown: PAGE };
+  let ui = { q: "", family: "all", period: "all", view: "list", archived: false, month: null, day: null, shown: PAGE, range: null };
   /* B2 SIM-10: a deep link (?session=) that leads nowhere says so in the page, with a way back; null otherwise. */
   let missing = null;
   /* B2 SIM-16: one « Réessayer » at a time. The redraws that the queue itself triggers keep the button locked until the send ends. */
@@ -63,8 +63,18 @@
     return index;
   }
   const sinceOf = () => (ui.period === "all" ? -Infinity : Date.now() - Number(ui.period) * DAY);
+  /* B2 SIM-11: « ?du=AAAA-MM-JJ&au=AAAA-MM-JJ » — the sessions behind a figure of Progrès (a week, a month, a year), both days
+     included, in local time like every day of the journal. A malformed or reversed range is ignored, never guessed. */
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function rangeOf(params) {
+    const from = params.get("du"), to = params.get("au");
+    if (!DAY_RE.test(from || "") || !DAY_RE.test(to || "") || from > to) return null;
+    return { from, to };
+  }
   function filtered(ignoreDay = false) {
-    return W().select(indexOf(source()), { since: sinceOf(), family: ui.family, day: ignoreDay ? null : ui.day, q: ui.q });
+    const list = W().select(indexOf(source()), { since: sinceOf(), family: ui.family, day: ignoreDay ? null : ui.day, q: ui.q });
+    if (!ui.range) return list;
+    return list.filter((l) => { const k = F().dateKey(l.date); return k >= ui.range.from && k <= ui.range.to; });
   }
   const coverage = () => (ui.archived ? null : window.titanHistoryCoverageOf?.(window.state?.user?.id) || null);
 
@@ -122,6 +132,7 @@
   /** Every filter in force, each removable on its own: the same words as the controls that set it. */
   function activeFilters() {
     const list = [];
+    if (ui.range) list.push({ id: "range", label: ui.range.from === ui.range.to ? `Le ${dayLabel(ui.range.from)}` : `Du ${dayLabel(ui.range.from)} au ${dayLabel(ui.range.to)}` });
     if (ui.q.trim()) list.push({ id: "q", label: `Recherche : « ${ui.q.trim()} »` });
     if (ui.period !== "all") list.push({ id: "period", label: `Période : ${PERIOD_LABEL[ui.period] || ui.period}` });
     if (ui.family !== "all") list.push({ id: "family", label: `Famille : ${SP().FAMILY_LABEL[ui.family] || ui.family}` });
@@ -141,7 +152,8 @@
   function syncAddress() {
     try {
       const params = new URLSearchParams(location.search);
-      ["session", "log", "sport", "q", "archives"].forEach((k) => params.delete(k));
+      ["session", "log", "sport", "q", "archives", "du", "au"].forEach((k) => params.delete(k));
+      if (ui.range) { params.set("du", ui.range.from); params.set("au", ui.range.to); }
       if (ui.q.trim()) params.set("q", ui.q.trim());
       if (ui.archived) params.set("archives", "1");
       const search = params.toString();
@@ -1029,7 +1041,7 @@
       return render();
     }
     if (t.hasAttribute("data-reset")) {
-      ui = { ...ui, q: "", family: "all", period: "all", day: null, shown: PAGE, archived: false };
+      ui = { ...ui, q: "", family: "all", period: "all", day: null, shown: PAGE, archived: false, range: null };
       savePrefs();
       render();
       return root.querySelector("#jr-q")?.focus({ preventScroll: true });
@@ -1039,6 +1051,7 @@
       const id = t.dataset.clearFilter;
       const index = activeFilters().findIndex((f) => f.id === id);
       if (id === "q") ui.q = "";
+      if (id === "range") ui.range = null;
       if (id === "period") ui.period = "all";
       if (id === "family") ui.family = "all";
       if (id === "day") ui.day = null;
@@ -1138,6 +1151,9 @@
       // B2 FF-10: « ?sport= » (QG insights) filters on that sport by its name, the way the search field does.
       else if (params.get("sport") && window.TitanSports?.label) ui.q = window.TitanSports.label(params.get("sport"));
       if (params.get("archives") === "1") ui.archived = true;
+      ui.range = rangeOf(params);
+      // A range opened from Progrès is read on the whole journal: a period kept from an earlier visit must not hide part of it.
+      if (ui.range) ui.period = "all";
       const y = recall();
       render();
       root.setAttribute("aria-busy", "false");

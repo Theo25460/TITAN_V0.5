@@ -377,3 +377,85 @@ test("Toutes les fonctions (R-16 c): a pin button keeps one name, its state is a
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+/* ---------- SIM-11, Progrès ---------- */
+test("journal (SIM-11): « ?du=&au= » opens the sessions behind a figure, as a filter one can remove", async () => {
+  const { page, context, errors } = await guestPage("/journal?du=2026-10-15&au=2026-10-16");
+  try {
+    await fill(page);
+    assert.deepEqual(await chips(page), ["range"]);
+    assert.match(await page.locator('[data-clear-filter="range"]').innerText(), /Du jeudi 15 octobre au vendredi 16 octobre/);
+    assert.deepEqual(await page.locator("#jr-results [data-open]").evaluateAll(els => els.map(el => el.dataset.open).sort()), ["fixture-easy", "fixture-force", "fixture-run"]);
+    assert.match(await page.locator("[data-export]").innerText(), /Exporter la sélection · 3 séances/);
+    await page.locator('[data-clear-filter="range"]').click();
+    assert.equal(await rows(page), 5);
+    assert.equal(new URL(page.url()).searchParams.get("du"), null);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("journal (SIM-11): a malformed or reversed range is ignored, never guessed", async () => {
+  const { page, context, errors } = await guestPage("/journal?du=2026-10-16&au=2026-10-15");
+  try {
+    await fill(page);
+    assert.equal(await page.locator(".jr-active").count(), 0);
+    assert.equal(await rows(page), 5);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Progrès (SIM-11): each figure of the week says its period and source, a dash says why, the sessions open in the journal and « Retour » finds the same week", async () => {
+  const { page, context, errors } = await guestPage("/stats");
+  try {
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user);
+    await page.locator(".wk-hero").waitFor();
+    await page.evaluate(() => {
+      const row = (id, date, sport, duration) => ({ id, user_id: window.state.user.id, date: date + "T12:00:00.000Z", created_at: date + "T13:00:00.000Z", sport, val: duration, unit: "min", syncStatus: "local", details: { duration } });
+      window.state.history = [row("w1", "2026-10-13", "yoga", 40), row("w2", "2026-10-15", "yoga", 30), row("old", "2026-09-20", "yoga", 50)];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    await page.locator(".wk-hero [data-stat-sources]").waitFor();
+    assert.match(await page.locator(".wk-hero [data-stat-source]").innerText(), /Du 12 octobre au 18 octobre · source : les séances de cet appareil, archives exclues/);
+    assert.equal(await page.locator(".wk-hero [data-stat-sources]").getAttribute("href"), "/journal?du=2026-10-12&au=2026-10-18");
+    assert.match(await page.locator(".wk-hero [data-stat-sources]").innerText(), /Voir les 2 séances de cette semaine dans le journal/);
+    // A week without a session: the time is a dash with its reason, never « 0 min ».
+    await page.locator("#wk-previous").click();
+    assert.equal(new URL(page.url()).searchParams.get("semaine"), "1", "the week chosen lives in the address");
+    await page.locator("#wk-previous").click();
+    const time = page.locator(".wk-hero .wk-stats div", { hasText: "Temps" }).locator("dd");
+    assert.match(await time.innerText(), /^—\s*aucune séance$/);
+    assert.equal(await page.locator(".wk-hero [data-stat-sources]").count(), 0, "no session, no link to none");
+    await page.locator("#wk-next").click();
+    await page.locator("#wk-next").click();
+    // The sessions behind the figures, then back to the same week.
+    await page.locator("#wk-previous").click();
+    assert.equal(new URL(page.url()).searchParams.get("semaine"), "1");
+    await page.locator("#wk-next").click();
+    await page.locator(".wk-hero [data-stat-sources]").click();
+    await page.waitForURL(/\/journal\?du=2026-10-12&au=2026-10-18$/);
+    await page.locator("#jr-q").waitFor();
+    assert.deepEqual(await chips(page), ["range"]);
+    await page.goBack();
+    await page.waitForURL(/\/stats$/);
+    await page.locator(".wk-hero").waitFor();
+    assert.match(await page.locator(".wk-hero .asc-eyebrow").first().innerText(), /Cette semaine/i);
+    await page.goto(BASE + "/stats?semaine=1");
+    await page.locator(".wk-hero").waitFor();
+    assert.match(await page.locator(".wk-hero .asc-eyebrow").first().innerText(), /La semaine dernière/i, "an address with a week opens that week");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Carrière (SIM-11): cumulated steps are presented as an estimate over the chosen period", async () => {
+  const { page, context, errors } = await connected("/carriere", 390);
+  try {
+    const panel = page.locator("[data-career-steps]");
+    await panel.waitFor();
+    assert.match(await panel.locator(".asc-eyebrow").innerText(), /Pas cumulés · estimation/i);
+    await page.locator("[data-steps-estimate]").waitFor({ timeout: 8000 });
+    assert.match(await page.locator("[data-steps-estimate]").innerText(), /Période : depuis le début\. Un total de pas est une estimation/);
+    await page.locator('[data-range="30d"]').click();
+    await page.waitForFunction(() => /Période : 30 jours/.test(document.querySelector("[data-steps-estimate]")?.textContent || "") || !document.querySelector("[data-steps-estimate]"));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

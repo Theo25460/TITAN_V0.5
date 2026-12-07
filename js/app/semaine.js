@@ -12,10 +12,31 @@
   const DAYS = ["L", "M", "M", "J", "V", "S", "D"];
 
   let root = null;
-  let offset = 0; // 0 = this week, 1 = last week…
+  /* B2 SIM-11: the week, month and year chosen live in the address (?semaine=, ?mois=, ?annee=), so « Retour » from the journal
+     opened on their sessions finds the same figures. « ?mois=1 » (the QG's link to last month) keeps its meaning. */
+  const addressed = (key, max) => { const v = Number(new URLSearchParams(location.search).get(key)); return Number.isInteger(v) && v > 0 ? Math.min(max, v) : 0; };
+  let offset = addressed("semaine", 520); // 0 = this week, 1 = last week…
   let goalsCache = [];
-  let yearOffset = 0; // V11-29: 0 = this year in progress, 1 = last year…
-  let monthOffset = /[?&]mois=1\b/.test(location.search) ? 1 : 0; // 0 = this month in progress, 1 = last month…
+  let yearOffset = addressed("annee", 10); // V11-29: 0 = this year in progress, 1 = last year…
+  let monthOffset = addressed("mois", 24); // 0 = this month in progress, 1 = last month…
+  function keepAddress() {
+    try {
+      const params = new URLSearchParams(location.search);
+      const wanted = [["semaine", offset], ["mois", monthOffset], ["annee", yearOffset]];
+      // Only the three period keys are ever rewritten, and only when they changed: the rest of the address is left as typed.
+      if (wanted.every(([key, value]) => (params.get(key) || "") === (value ? String(value) : ""))) return;
+      for (const [key, value] of wanted) value ? params.set(key, String(value)) : params.delete(key);
+      const search = params.toString();
+      const next = `${location.pathname}${search ? `?${search}` : ""}${location.hash}`;
+      if (next !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, "", next);
+    } catch {}
+  }
+  /** The sessions behind a figure, in the journal: the same days, both included (js/app/journal.js « ?du=&au= »). */
+  const journalHref = (from, lastDay) => `/journal?du=${F().dateKey(from)}&au=${F().dateKey(lastDay)}`;
+  function sourcesLink(from, lastDay, n, what) {
+    if (!n) return "";
+    return `<a class="asc-btn asc-btn-ghost asc-btn-sm" data-stat-sources href="${esc(journalHref(from, lastDay))}">${icon("journal")} Voir ${n > 1 ? `les ${n} séances` : "la séance"} ${esc(what)} dans le journal</a>`;
+  }
 
   const logs = () => window.state?.history || [];
   const chapterLogs = () => P().weekChapterLogs(logs(), window.state?.user?.id);
@@ -102,9 +123,11 @@
       <a class="asc-btn asc-btn-ghost asc-btn-sm" href="${esc(h.next.href)}">${esc(h.next.label)}</a>
       <dl class="wk-stats">
         <div><dt>Jours actifs</dt><dd class="asc-num">${w.activeDays}${h.paused ? "" : `<small>/${settings.target}</small>`}</dd></div>
-        <div><dt>Temps</dt><dd class="asc-num">${w.minutes ? esc(F().duration(w.minutes)) : "—"}</dd></div>
+        <div><dt>Temps</dt><dd class="asc-num">${w.minutes ? esc(F().duration(w.minutes)) : `—<small class="wk-why" data-stat-missing>${w.sessions ? "durée non renseignée" : "aucune séance"}</small>`}</dd></div>
         ${w.distance ? `<div><dt>Distance</dt><dd class="asc-num">${esc(F().distance(w.distance))}</dd></div>` : `<div><dt>Séances</dt><dd class="asc-num">${w.sessions}</dd></div>`}
       </dl>
+      <p class="asc-small asc-faint" data-stat-source>Du ${esc(r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))} au ${esc(r.to.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))} · source : ${String(window.state?.user?.id || "").startsWith("guest_") ? "les séances de cet appareil" : "tes séances confirmées"}, archives exclues · jours actifs sur ta cadence de ${settings.target} par semaine.</p>
+      ${sourcesLink(r.from, r.to, w.sessions, "de cette semaine")}
       </div>
       <div class="wk-hero-figure">
       ${grid ? V.html(grid, { label: offset === 0 ? "Programme de la semaine" : `Programme de la semaine du ${r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` }) : ""}
@@ -177,7 +200,7 @@
     return `<section class="asc-section ${Y ? "wk-year" : "wk-month"}" aria-labelledby="${id}"><div class="asc-section-head"><h2 id="${id}" tabindex="-1">Bilan de ${esc(m.label)}</h2>
         <span class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${attr}="${off + 1}" aria-label="${Y ? "Année précédente" : "Mois précédent"}">${icon("chevron")}</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${attr}="${off - 1}" aria-label="${Y ? "Année suivante" : "Mois suivant"}" ${off === 0 ? "disabled" : ""}>${icon("chevron")}</button></span></div>
       <p class="asc-lead">${esc(d.title)} ${esc(d.text)}</p>
-      ${m.sessions ? `<dl class="wk-stats"><div><dt>Séances</dt><dd class="asc-num">${m.sessions}</dd></div><div><dt>Jours actifs</dt><dd class="asc-num">${m.activeDays}</dd></div><div><dt>Temps</dt><dd class="asc-num">${m.minutes ? esc(F().duration(m.minutes)) : "—"}</dd></div></dl><div class="asc-list">${rows}</div>` : ""}
+      ${m.sessions ? `<dl class="wk-stats"><div><dt>Séances</dt><dd class="asc-num">${m.sessions}</dd></div><div><dt>Jours actifs</dt><dd class="asc-num">${m.activeDays}</dd></div><div><dt>Temps</dt><dd class="asc-num">${m.minutes ? esc(F().duration(m.minutes)) : `—<small class="wk-why" data-stat-missing>durée non renseignée</small>`}</dd></div></dl><div class="asc-list">${rows}</div>${sourcesLink(m.from, new Date(m.to.getTime() - 1), m.sessions, Y ? "de cette année" : "de ce mois")}` : ""}
       ${monthHighlights(m)}
       ${d.notes.map((n) => `<p class="asc-small asc-faint">${esc(n)}</p>`).join("")}
       ${m.sessions && window.TitanCard ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${Y ? "data-year-card" : "data-month-card"}>${icon("share")} Image de ${Y ? "mon année" : "mon mois"}</button>` : ""}
@@ -418,6 +441,7 @@
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;
     root.setAttribute("aria-busy", "false");
+    keepAddress();
     if (analysisKey) root.querySelector(`[${analysisKey}]`)?.focus({ preventScroll: true });
     if (focusId) {
       const target = document.getElementById(focusId);
