@@ -180,6 +180,11 @@
   "text": "Trois raccourcis au plus : retire-en un pour en épingler un autre."
  },
  {
+  "file": "src/lib/actionText.ts",
+  "line": 131,
+  "text": "Tu as déjà un record"
+ },
+ {
   "file": "src/lib/adventureAccess.ts",
   "line": 62,
   "text": "jours avec une séance annotée"
@@ -336,7 +341,7 @@
  },
  {
   "file": "src/screens/session/SessionResultScreen.tsx",
-  "line": 274,
+  "line": 275,
   "text": "TITAN a confirmé"
  }
 ]

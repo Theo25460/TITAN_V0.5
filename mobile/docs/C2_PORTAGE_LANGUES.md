@@ -32,7 +32,7 @@ de dossier, notification de service GPS) sont isolés par `Platform.OS` et ne so
 ## 3. Langues — architecture
 
 - Catalogues typés `src/i18n/messages/<domaine>.ts` (`defineMessages({ fr, en, de })`) : le compilateur refuse une clé
-  manquante, en trop ou de forme différente. 9 domaines, **5 958 clés** (≈ 40 300 mots FR), 0 traduction manquante.
+  manquante, en trop ou de forme différente. 9 domaines, **6 025 clés** (≈ 40 800 mots FR), 0 traduction manquante.
 - Noms des 260 sports en EN/DE **indexés par l'identifiant** (`src/i18n/sports.ts`), recherche dans la langue de l'appareil.
 - Formats locaux (`src/i18n/localize.ts`) : nombres, durées, distances, dates, heures, pluriels CLDR (Hermes sans
   `Intl.PluralRules`). Le français reste **la sortie exacte du site** (copies `src/core/web` vérifiées par empreinte, intactes).
@@ -45,7 +45,7 @@ de dossier, notification de service GPS) sont isolés par `Platform.OS` et ne so
 - Contrôle automatique des clés : `npx tsc --noEmit` + `__tests__/i18nCatalog.test.ts` (doublons, préfixes, parité
   placeholders/pluriels, vides, français oublié, typographie française en EN/DE, glossaire, clés utilisées inexistantes, clés
   inutilisées, textes allemands longs → `docs/i18n/de-long-texts.json`, 30 textes signalés) + `npm run i18n:check`.
-- Texte français restant dans le code : **68** littéraux (contre 2 449 avant), tous justifiés : références françaises lues
+- Texte français restant dans le code : **69** littéraux (contre 2 449 avant), tous justifiés : références françaises lues
   par les tests, valeurs stockées (noms d'exercices canoniques, systèmes de cotation), libellés français servant de clé de
   correspondance, offres Google Play (Android seulement, affichées traduites). Détail : `docs/i18n/COVERAGE.md`.
 
@@ -111,7 +111,7 @@ limites de caractères contrôlées par `docs/store/check-store-limits.mjs`. Gé
 | Commande | Résultat |
 |---|---|
 | `cd mobile && npx tsc --noEmit` | 0 erreur |
-| `cd mobile && npx jest` | **186/186 suites, 1 636/1 636 tests** (dont i18nCatalog, i18nRuntime, iosFreeLoop et 9 tests de domaine) |
+| `cd mobile && npx jest` | **187/187 suites, 1 639/1 639 tests** (dont i18nCatalog, i18nRuntime, iosFreeLoop, i18nQgAction et 9 tests de domaine) |
 | `cd mobile && npm run i18n:check` | 0 traduction manquante |
 | `pnpm test` (racine) | **1 360/1 360** |
 | `pnpm run typecheck && pnpm run build && pnpm run audit && pnpm run release-check` | OK (audit : 0 erreur, 19 avertissements préexistants, aucun sur `/en`, `/de`) |
@@ -148,7 +148,7 @@ Settings, Account, Privacy, Notifications, Help, DeleteAccount.
 | Id | Gravité | Anomalie | Statut |
 |---|---|---|---|
 | C2-P1-1 | P1 | Aucun build iOS ni test iPhone (VoiceOver, Dynamic Type XXL, clavier, GPS écran verrouillé, demande de position localisée) | ouvert → C3 (TestFlight) |
-| C2-P1-2 | P1 | Traductions EN/DE non relues par un humain (5 958 clés + 260 sports + pages Web + fiches stores) | ouvert : relecture via `review-*.csv` |
+| C2-P1-2 | P1 | Traductions EN/DE non relues par un humain (6 025 clés + 260 sports + pages Web + fiches stores) | ouvert : relecture via `review-*.csv` |
 | C2-P1-3 | P1 | Chat de guilde masqué sur iOS tant que la fonction de signalement (migration proposée) n'est pas appliquée | attente accord propriétaire |
 | C2-P2-1 | P2 | Texte métier Web non localisé (§3), dont récits des mondes 2–4 | ouvert |
 | C2-P2-2 | P2 | Suppression de compte : sur iOS, la phrase « un abonnement Google Play n'est pas résilié » reste (vraie, sans lien d'achat) — à arbitrer pour la revue Apple | arbitrage |
