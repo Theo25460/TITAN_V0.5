@@ -87,7 +87,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
   }, [owner]);
 
   const handle = useCallback((outs: LiveOut[], s: LiveState) => {
-    const shown = deliver(outs, { title: `${config.voieName} · ${config.label}`, level: s.level });
+    const shown = deliver(outs, { title: `${config.voieName} · ${config.label}`, level: s.level, sport });
     if (shown.length) setCue(shown[shown.length - 1]);
     for (const o of outs) {
       if (o.type === "mission_offer") setOffer(o.mission);

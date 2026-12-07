@@ -35,12 +35,15 @@ export async function speak(text: string) {
   }
 }
 
-export async function notify(title: string, body: string) {
+/** The notification opens the live session it speaks about (B2: the old `titan://seance-live` matched no screen and opened the QG). */
+export const liveUrl = (sport: string) => `titan://seance-live/${encodeURIComponent(sport)}`;
+
+export async function notify(title: string, body: string, sport: string) {
   try {
     await ensureChannels();
     await Notifications.scheduleNotificationAsync({
       identifier: NOTIFICATION_ID,
-      content: { title, body, color: ACCENT, data: { url: "titan://seance-live" } },
+      content: { title, body, color: ACCENT, data: { url: liveUrl(sport) } },
       trigger: { channelId: CHANNELS.recording.id },
     });
   } catch {
@@ -53,18 +56,18 @@ export function clearLiveNotification() {
 }
 
 /** Delivers the engine's outputs. Returns the cues that the screen should show (always shown, whatever the level). */
-export function deliver(outs: LiveOut[], context: { title: string; level: number }): LiveCue[] {
+export function deliver(outs: LiveOut[], context: { title: string; level: number; sport: string }): LiveCue[] {
   const shown: LiveCue[] = [];
   const background = AppState.currentState !== "active";
   for (const o of outs) {
     if (o.type === "cue") {
       shown.push(o.cue);
       if (o.cue.id === "rest_over") haptic("success");
-      if (o.cue.channels.includes("notification") && background) void notify(context.title, o.cue.text);
+      if (o.cue.channels.includes("notification") && background) void notify(context.title, o.cue.text, context.sport);
       if (o.cue.channels.includes("audio")) void speak(o.cue.text);
     } else if (o.type === "event" && o.narrate) {
       if (context.level >= 3) void speak(o.event.text);
-      if (background && context.level >= 1) void notify(context.title, o.event.text);
+      if (background && context.level >= 1) void notify(context.title, o.event.text, context.sport);
     } else if (o.type === "mission_done") {
       haptic("success");
       if (context.level >= 2) void speak(`Mission accomplie : ${o.mission.label}.`);

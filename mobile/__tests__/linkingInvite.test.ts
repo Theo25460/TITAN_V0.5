@@ -31,3 +31,13 @@ test("existing titan:// routes keep working", () => {
   expect(leaf(stateOf("/journal"))?.name).toBe("Journal");
   expect(leaf(stateOf("/aventure#sentiers"))?.name).toBe("Sentiers");
 });
+
+test("the live session notification opens the live session of its sport (B2: no longer a dead link)", () => {
+  const { liveUrl } = require("../src/lib/liveCompanion"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const path = liveUrl("running").replace("titan://", "");
+  const route = leaf(stateOf(path));
+  expect(route?.name).toBe("LiveSession");
+  expect(route?.params).toEqual({ sport: "running" });
+  // The url an older version already posted lands on the record tab, never on an unknown path.
+  expect(leaf(stateOf("seance-live"))?.name).toBe("Record");
+});

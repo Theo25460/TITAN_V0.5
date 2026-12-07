@@ -28,9 +28,13 @@ export const linking: LinkingOptions<RootParams> = {
       Atelier: "atelier",
       Settings: "reglages",
       Garmin: "garmin",
+      // The live session notification (B2): the screen restores the session in progress on this phone.
+      LiveSession: "seance-live/:sport",
     },
   },
   getStateFromPath(path, options) {
+    // A live notification posted by an older version carries no sport: the record tab, where the live session is one tap away.
+    if (/^\/?seance-live\/?(?:[?#].*)?$/.test(path)) return getStateFromPath("/seance", options);
     const isSentiers = /^\/?aventure\/?(?:\?[^#]*)?#sentiers$/.test(path);
     if (isSentiers) return getStateFromPath("/sentiers", options);
     // The website's community page is the invitation landing: same query, native Community screen.
