@@ -301,7 +301,7 @@
   }
 
   function guestHtml() {
-    return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · tes séances restent sur cet appareil. <a class="asc-link" href="/login?mode=signup">Créer un compte</a> pour les sauvegarder et les reprendre partout.</div></div>`;
+    return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · tes séances restent sur cet appareil. <a class="asc-link" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a> pour les sauvegarder et les reprendre partout.</div></div>`;
   }
 
   /* The navigation already reaches Séance, Aventure and Progrès from every page. The QG shows the two places it does not: the

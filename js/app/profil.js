@@ -782,7 +782,8 @@
       : plus === false ? "Consulter les offres et la gestion de l’abonnement"
       : "Accès non vérifié · consulter les offres";
     return `<section class="asc-section" id="compte"><div class="asc-section-head"><h2>${guest() ? "Garder tes séances" : "Compte et données"}</h2></div>
-      ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai déjà un compte</a></div>` : `<div class="asc-list">
+      ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login?next=%2Faujourdhui">J’ai déjà un compte</a></div>
+        <div class="asc-small asc-muted" data-guest-retention>Elles restent sur cet appareil jusqu’à ce que tu les ajoutes à un compte, que tu les effaces ci-dessous ou que ton navigateur efface ses données. Rien n’est envoyé tant que tu n’as pas de compte.</div>` : `<div class="asc-list">
         <a class="asc-row" id="abonnement" href="${plus ? "/boutique" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/recours"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Séances contrôlées et recours</span><span class="asc-row-sub">Voir une séance mise de côté et contester la décision.</span></span>${icon("chevron")}</a>
       </div>`}
@@ -797,7 +798,11 @@
 
   /* The one irreversible action of the page stands alone at the end of its group, away from the exports a thumb reaches for. */
   function dangerHtml() {
-    return guest() ? "" : `<section class="asc-section pf-danger-zone" aria-labelledby="pf-danger-title"><div class="asc-section-head"><h2 id="pf-danger-title">Quitter TITAN</h2></div>
+    // M1: discovery without account had no way to erase what it kept on this device; it has one now, at the same place.
+    if (guest()) return `<section class="asc-section pf-danger-zone" aria-labelledby="pf-guest-erase-title"><div class="asc-section-head"><h2 id="pf-guest-erase-title">Effacer la découverte</h2></div>
+      <div class="asc-list"><button type="button" class="asc-row pf-danger" data-guest-erase><span class="asc-row-icon">${icon("trash")}</span><span class="asc-row-main"><span class="asc-row-title">Effacer mes séances de découverte</span><span class="asc-row-sub">Séances, objectifs et préférences de cet appareil. Rien n’existe ailleurs : aucun compte n’a été créé.</span></span></button></div>
+      <p class="asc-small asc-faint">Exporte-les d’abord si tu veux les garder. Une confirmation est demandée.</p></section>`;
+    return `<section class="asc-section pf-danger-zone" aria-labelledby="pf-danger-title"><div class="asc-section-head"><h2 id="pf-danger-title">Quitter TITAN</h2></div>
       <div class="asc-list"><button type="button" class="asc-row pf-danger" data-delete><span class="asc-row-icon">${icon("trash")}</span><span class="asc-row-main"><span class="asc-row-title">Supprimer mon compte</span><span class="asc-row-sub">Définitif : séances, objectifs, progression</span></span></button></div>
       <p class="asc-small asc-faint">Une confirmation écrite est demandée avant toute suppression. Exporte d’abord tes données si tu veux les garder. Une question avant de partir ? <a href="/service" data-profile-help="delete">Assistance</a>.</p></section>`;
   }
@@ -1108,6 +1113,32 @@
     }).finally(() => { if (cacheConfirmation === confirmation) cacheConfirmation = null; });
   }
 
+  /* M1 — erase what discovery kept on this device: the local sessions (TitanQueue.deleteOwner leaves only an « erased » marker that
+     refuses late writes), the drafts, the local preferences, and the device's discovery identity, so the next discovery starts empty
+     under a new one. Only for discovery: an account erases through « Supprimer mon compte ». Nothing is sent anywhere. */
+  function eraseDiscovery() {
+    if (!guest() || window.titanAccountTransition?.active) return;
+    const guestId = window.state?.user?.id;
+    return window.titanShell.confirm({
+      title: "Effacer la découverte ?",
+      message: "Tes séances, objectifs et préférences de découverte sont effacés de cet appareil. Ce n’est pas réversible, et rien n’en existe ailleurs.",
+      confirmLabel: "Effacer",
+      danger: true,
+      action: async () => {
+        if (!guest() || window.state?.user?.id !== guestId) throw new Error("Le mode a changé. Ferme cette fenêtre, puis réessaie.");
+        try {
+          if (!window.TitanQueue?.deleteOwner || typeof window.titanSafeClearCache !== "function") throw new Error("ERASE_UNAVAILABLE");
+          await window.TitanQueue.deleteOwner(guestId);
+          window.titanSafeClearCache();
+          for (const key of ["titan_guest_device_id_v1", "titan_guest_imported_v1"]) localStorage.removeItem(key);
+        } catch {
+          throw new Error("L’effacement n’a pas pu être terminé. Réessaie, ou efface les données du site dans ton navigateur.");
+        }
+        location.replace("/");
+      },
+    });
+  }
+
   async function selectAvatar(avatar) {
     if (avatarTask && !avatarContextCurrent(avatarTask)) avatarTask = null;
     if (window.titanAccountTransition?.active) return;
@@ -1226,6 +1257,7 @@
     // V1.6.3: « Tout ton journal » — the journal and its archives, each row with its state (js/core/history-ledger.js).
     if (b.hasAttribute("data-export-csv")) return window.titanExportSessionsCSV?.([...logs(), ...(window.state?.archivedHistory || [])]);
     if (b.hasAttribute("data-clear-cache")) return clearCache();
+    if (b.hasAttribute("data-guest-erase")) return eraseDiscovery();
     if (b.hasAttribute("data-signout"))
       return window.titanShell.confirm({
         title: "Se déconnecter ?",

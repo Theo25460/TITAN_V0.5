@@ -38,6 +38,9 @@
   let mode = null;
   let capSport = null;
   let linkNotice = null;
+  // M1: discovery sessions this device kept before the account existed (js/app/data.js guestCandidates): a new account is told
+  // where to add them (the QG's explicit button), since a confirmation e-mail brings it here and not back to the QG.
+  let guestWaiting = 0;
 
   function current(context = view) {
     return !!context && context === view && context.owner === window.state?.user?.id
@@ -153,6 +156,7 @@
         ${row(live ? "/seance-live" : "/training", "start", "play", "Démarrer une séance", live ? "TITAN LIVE : chrono et expédition, tu vérifies à la fin." : "Choisis ton sport, puis lance le chrono du formulaire.")}
         ${row(hub ? "/training?mode=import" : "/journal", "import", "upload", "Importer des séances", hub ? "Un fichier GPX ou une séance de ta montre." : "Ton historique (export TITAN, CSV, Strava) : en bas du journal.")}
       </ul>
+      ${!guest() && guestWaiting ? `<p class="asc-note" data-guest-waiting>${icon("upload")}<span>${guestWaiting} séance${guestWaiting > 1 ? "s" : ""} de découverte sur cet appareil. <a href="/aujourdhui">Les ajouter à mon compte depuis le QG</a> : rien n’est ajouté sans ton accord.</span></p>` : ""}
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-block" data-customize>Régler d’abord mes sports, mon rythme et ma confidentialité</button>`;
   }
 
@@ -423,6 +427,11 @@
     mode = params.has("cap") ? "cap" : draft || params.has("again") || mode === "flow" ? "flow" : sessions().length ? "cap" : "start";
     capSport = sessions()[0]?.sport || picked[0] || null;
     render();
+    guestWaiting = 0;
+    if (!guest() && mode === "start" && D()?.guestCandidates) {
+      const asked = view;
+      D().guestCandidates().then((list) => { if (current(asked) && mode === "start" && list.length) { guestWaiting = list.length; render(); } }).catch(() => {});
+    }
     if (root.dataset.bound) return;
     root.dataset.bound = '1';
     root.addEventListener("keydown", e => { if (acceptEvent(e)) onRadioKey(e); });

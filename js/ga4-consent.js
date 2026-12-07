@@ -70,7 +70,28 @@
     window.gtag("event", eventName);
     return true;
   }
-  window.TitanGa4 = { conversion };
+  /* M1 — the shop-window funnel (docs/v2/marketing/M1_MESURE.md). Same rule as the conversions: nothing unless GA4 was accepted;
+     the event carries its name only (no sport, no effort, no address, no identifier); each name at most once per page load.
+     These are client events (a touch on the example), never a confirmed fact: the real activation stays first_session_confirmed. */
+  const FUNNEL = { example_used: "m1_example_used", example_adventure: "m1_example_adventure", example_to_record: "m1_example_to_record", example_to_login: "m1_example_to_login" };
+  const sentThisPage = new Set();
+  function funnel(name) {
+    const eventName = FUNNEL[name];
+    if (!eventName || sentThisPage.has(name) || !started || savedChoice() !== "granted" || typeof window.gtag !== "function") return false;
+    sentThisPage.add(name);
+    window.gtag("event", eventName);
+    return true;
+  }
+  window.TitanGa4 = { conversion, funnel };
+  document.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!input || !input.closest || !input.closest("[data-m1]")) return;
+    funnel(input.id === "m1-rpg" && input.checked ? "example_adventure" : "example_used");
+  });
+  document.addEventListener("click", (event) => {
+    const link = event.target && event.target.closest ? event.target.closest("a[data-m1-cta]") : null;
+    if (link) funnel(link.getAttribute("data-m1-cta") === "login" ? "example_to_login" : "example_to_record");
+  });
 
   // A session counts as a conversion when the SERVER confirmed it (never the local save, never a guest session).
   window.addEventListener("titan:session-confirmed", event => {

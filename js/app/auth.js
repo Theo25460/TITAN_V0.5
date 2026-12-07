@@ -205,10 +205,12 @@
       if (data?.user) window.TitanGa4?.conversion("sign_up"); // the server accepted the account; GA4 itself only acts with its own consent
       if (data?.session) {
         if (!consentSaved) {
-          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.</p><a class="asc-btn asc-btn-primary" href="/onboarding">Continuer</a></div>`;
+          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.</p><a class="asc-btn asc-btn-primary" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
           return;
         }
-        location.href = "/onboarding";
+        // M1: back to what the person was doing when they chose to create the account (`next`, same site only, as for sign-in and
+        // Google); without it, the first screen as before. A confirmation e-mail still opens /onboarding (Supabase redirect list).
+        location.href = nextUrl("/onboarding");
         return;
       }
       sent(email, "signup");
