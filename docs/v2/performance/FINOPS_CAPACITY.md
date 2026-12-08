@@ -35,14 +35,14 @@ mesurée (INCONNU).
 
 ## 3. Scénarios (profil central ; % du quota Free)
 
-| MAU | DAU | Req./mois avant → après | Pointe ×10 (req/s) | Egress brut avant → après → projection #6 | Egress gzip estimé après | Base à 1 an |
+| MAU | DAU | Req./mois avant → après | Pointe ×10 (req/s) | Egress brut avant → après → projection #6 (version) | Egress gzip estimé après → #6 | Base à 1 an |
 |---:|---:|---:|---:|---:|---:|---:|
-| 50 | 10 | 56 600 → 47 600 | 0,8 → 0,7 | 12 % → 12 % → 1 % | 2 % | 12 % |
-| 500 | 100 | 566 000 → 476 000 | 7,9 → 6,6 | 117 % → 115 % → 15 % | 17 % | 57 % |
-| 2 000 | 400 | 2,26 M → 1,90 M | 31 → 26 | 468 % → 461 % → 58 % | 66 % | 207 % |
-| 5 000 | 1 000 | 5,66 M → 4,76 M | 79 → 66 | 1 171 % → 1 152 % → 145 % | 166 % | 506 % |
-| 10 000 | 2 000 | 11,3 M → 9,5 M | 157 → 132 | 2 341 % → 2 303 % → 290 % | 332 % | 1 005 % |
-| 50 000 | 10 000 | 56,6 M → 47,6 M | 786 → 661 | 11 706 % → 11 517 % → 1 452 % | 1 658 % | 4 997 % |
+| 50 | 10 | 56 600 → 47 600 | 0,8 → 0,7 | 12 % → 12 % → 6 % | 2 % → 1 % | 12 % |
+| 500 | 100 | 566 000 → 476 000 | 7,9 → 6,6 | 117 % → 115 % → 65 % | 17 % → 13 % | 57 % |
+| 2 000 | 400 | 2,26 M → 1,90 M | 31 → 26 | 468 % → 461 % → 259 % | 66 % → 52 % | 207 % |
+| 5 000 | 1 000 | 5,66 M → 4,76 M | 79 → 66 | 1 171 % → 1 152 % → 648 % | 166 % → 129 % | 506 % |
+| 10 000 | 2 000 | 11,3 M → 9,5 M | 157 → 132 | 2 341 % → 2 303 % → 1 296 % | 332 % → 258 % | 1 005 % |
+| 50 000 | 10 000 | 56,6 M → 47,6 M | 786 → 661 | 11 706 % → 11 517 % → 6 482 % | 1 658 % → 1 288 % | 4 997 % |
 
 Profils bas et haut : voir le CSV (à 500 MAU, egress brut après 28 % en bas, 316 % en haut).
 
@@ -50,12 +50,15 @@ Profils bas et haut : voir le CSV (à 500 MAU, egress brut après 28 % en bas, 3
 
 - **Premier plafond probable : l'egress**, porté à 95 % par la table `sports`. Si l'API ne compresse pas, le quota Free
   de 5 Go est atteint vers **~430 MAU** (profil central) avant comme après les correctifs livrés (ils réduisent les
-  requêtes, pas le catalogue) ; avec la projection du backlog #6 (relire `sports` seulement s'il a changé), vers
-  **~3 300 MAU**. Si l'API compresse comme gzip, vers ~3 000 MAU.
+  requêtes, pas le catalogue) ; avec le backlog #6 tel que codé (version du catalogue, relecture complète au plus une fois
+  par semaine et après chaque changement ; projection, migration non appliquée), vers **~770 MAU** (bas ~1 800, haut ~480).
+  Si l'API compresse comme gzip, vers ~3 900 MAU. Un plafond de 30 jours au lieu de 7 donnerait ~1 260 MAU (brut).
+  *Correction du 08/12/2026 :* la première projection (~3 300 MAU) supposait que `sports` ne serait plus jamais relu ; le
+  correctif retenu le relit sur un premier appareil, chaque semaine et après chaque changement (2/mois supposés).
 - **Aujourd'hui**, sans utilisateur réel, l'automatisation a lu ~770 fois `sports` en 24 h (agents locaux ~500, headless
   ~270) : à ce rythme, de 1,5 Go (gzip) à ~20 Go (brut) par mois. La consigne du backlog #1 en supprime ~65 %.
 - Autre plafond : la **taille de base** (500 Mo), vers ~900 MAU centraux sur un an avec l'hypothèse de 7 Ko/DAU/j — c'est donc le
-  premier plafond si l'API compresse ou une fois le backlog #6 fait —
+  premier plafond si l'API compresse —
   hypothèse à remplacer par la croissance réelle mesurée chaque mois (requête d'alerte dans ALERTS.md).
 - Les MAU Auth (50 000) ne sont pas un plafond avant les autres. Realtime n'est pas utilisé par les clients.
 - Débit : 26 req/s en pointe ×10 à 2 000 MAU, 132 req/s à 10 000 MAU. La tenue de l'instance Free à ces débits est

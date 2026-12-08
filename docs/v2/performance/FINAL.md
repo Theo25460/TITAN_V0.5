@@ -19,7 +19,7 @@ Rien n'est fusionné, publié ni appliqué en production. Ni recette sur apparei
 | Mobile : indicateur LIVE via cache | oui | oui | 805df26 | oui | non | non | non | — |
 | Mobile : `syncNow` itinéraires | oui | oui | 39d3fe9 | oui | non | non | non | — |
 | SQL : doublons, index FK, purge pg_cron | oui | fichier proposé | e6dbc1d | base jetable | — | non | — | **non appliquée** |
-| Catalogue `sports` conditionnel (#6) | oui | non | — | — | — | — | — | — |
+| Catalogue `sports` : version (#6, addendum 2) | oui | oui (Web) + fichier SQL proposé | voir addendum 2 | oui (unitaire + e2e, base jetable) | non | non | non | **migration non appliquée : aucun effet avant** |
 | Consigne agents / robots headless (#1, #7) | oui | — | — | — | — | — | — | décision propriétaire |
 
 ## 2. Parcours : avant / après / delta / preuve / limites
@@ -35,7 +35,7 @@ Rien n'est fusionné, publié ni appliqué en production. Ni recette sur apparei
 | Mobile, GPS 4 h, CPU (Node) | 19,9 s | 11,7 s | −41 % | idem | idem |
 | Mobile, RPC LIVE pour 10 retours | 10 | 1 | −90 % | `liveFlagCache.test.ts` | — |
 | Base, doublons d'index (hors `auth`) | 5 | 0 | −5 | `tools/perf/test-d1-housekeeping.sh` | base jetable, non appliqué |
-| Egress estimé à 500 MAU central (brut) | 117 % du quota | 115 % | −2 pts ; −102 pts avec #6 | `raw/capacity-scenarios.csv` | compression API inconnue, hypothèses nommées |
+| Egress estimé à 500 MAU central (brut) | 117 % du quota | 115 % | −2 pts ; −50 pts avec #6 (projection, addendum 2) | `raw/capacity-scenarios.csv` | compression API inconnue, hypothèses nommées |
 
 ## 3. Top 10 des gaspillages prouvés
 
@@ -54,9 +54,9 @@ Rien n'est fusionné, publié ni appliqué en production. Ni recette sur apparei
 
 Plan Supabase Free (quotas sourcés, FINOPS_CAPACITY §1).
 
-**Premier plafond probable : l'egress** (5 Go/mois), atteint vers ~430 MAU (profil central) si l'API ne compresse pas. Les correctifs livrés n'y changent presque rien. La projection du backlog #6 le repousse vers ~3 300 MAU.
+**Premier plafond probable : l'egress** (5 Go/mois), atteint vers ~430 MAU (profil central) si l'API ne compresse pas. Les correctifs livrés n'y changent presque rien. Le backlog #6 tel que codé (addendum 2) le repousse vers ~770 MAU une fois sa migration appliquée (projection ; la première estimation de ~3 300 MAU supposait que `sports` ne serait plus jamais relu).
 
-Si l'API compresse, ou une fois #6 fait, le plafond suivant est la taille de base (500 Mo), vers ~900 MAU sur un an. Ce chiffre repose sur une hypothèse à remplacer par la croissance mesurée.
+Si l'API compresse, le plafond suivant est la taille de base (500 Mo), vers ~900 MAU sur un an. Ce chiffre repose sur une hypothèse à remplacer par la croissance mesurée.
 
 La tenue en pic n'a pas été mesurée, faute d'autorisation de test de charge.
 
@@ -85,7 +85,7 @@ La tenue en pic n'a pas été mesurée, faute d'autorisation de test de charge.
 4. Fusion, puis publication Web.
 5. Mesure à J+7 : requêtes par retour (journaux edge), egress (page Usage).
 6. Appliquer la migration proposée, puis la requête postflight.
-7. Backlog #6 (catalogue conditionnel) dans une mission dédiée avec test de parité.
+7. Backlog #6 : appliquer `supabase/proposed/20261208150000_d1_sports_catalog_version.sql` (le code Web est prêt et sans effet tant qu'elle manque), puis vérifier dans les journaux que `sports` n'est plus lu qu'au premier passage, chaque semaine et après un changement.
 
 ## 8. Blocages et décisions
 
@@ -103,3 +103,14 @@ Coûts engagés : 0 €.
 ## Addendum — relance de `smoke` (08/12/2026)
 
 `tests/e2e/smoke.e2e.mjs` a été relancé seul, sur un `dist/` reconstruit depuis la branche, sans autre processus touchant `dist/` : **356/356, 0 échec, code de sortie 0**, y compris « public card actions: stale preflight session starts no mutation ». L'unique échec de l'e2e ciblé est donc instable, pas une régression. Une relance précédente, invalide parce que `dist/` a été reconstruit pendant l'exécution, a été arrêtée et n'est pas comptée.
+
+## Addendum 2 — catalogue `sports` (backlog #6, 08/12/2026)
+
+Demande du propriétaire après le premier rapport. Codé, testé automatiquement, **non fusionné, non publié, migration non appliquée**.
+
+- **Constat mesuré (production, lecture seule) :** 277 lignes, 880 Ko de JSON. `extra_fields` (480 Ko) et `tracking_summary` (112 Ko) sont lus par le client : réduire les colonnes ne gagne presque rien. `updated_at` n'est pas fiable : aucun déclencheur, et la migration 20261028020000 a modifié des sports sans le toucher. La copie embarquée (`js/core/sports-catalog.js`) ne contient ni formules ni règles : elle ne peut pas remplacer la table.
+- **SQL proposé (64375240) :** `supabase/proposed/20261208150000_d1_sports_catalog_version.sql`. Déclencheur d'instruction sur `public.sports` (INSERT, UPDATE, DELETE, TRUNCATE) qui fait avancer une version privée ; RPC `titan_catalog_version_v1` lisible par `anon` et `authenticated`. `tools/perf/test-d1-catalog-version.sh` sur base jetable : chaque type de changement fait bouger la version, y compris un UPDATE sans `updated_at` ; une lecture ne la bouge pas ; `anon` lit la version, pas la table privée ; deuxième passage sans effet.
+- **Web (a2c457f4) :** au-delà des 10 minutes existantes, `loadServerData` lit la version (~30 octets) *avant* la table et garde la copie locale si la version est identique et si la dernière lecture complète a moins de 7 jours. Tout doute (pas de version, erreur, délai de 2,5 s, page admin, copie sans version) relit la table comme avant. Sans la migration, rien ne change ; la fonction absente est mémorisée un jour pour ne pas coûter une requête par page.
+- **Tests :** `catalog-cache.e2e.mjs` 9/9 (7 nouveaux, dont 5 échouent sur l'ancien code ; les deux autres vérifient des relectures qui existaient déjà) ; `tests/d1-request-budget.test.mjs` 5/5 ; `pnpm test` 1 365/1 365 ; typecheck, audit, release-check OK. E2E ciblé de 14 fichiers relancé : les échecs relevés venaient d'un `dist/` reconstruit avant la dernière modification et d'une exécution concurrente des tests unitaires ; relancés seuls sur le `dist/` à jour : `authenticated-session-resume` 6/6, `catalog-cache` 9/9, le test instable de `smoke` 3/3.
+- **Gain attendu (projection, pas mesure) :** par visite d'un appareil qui a déjà la copie, 880 Ko → ~30 octets. Les visiteurs sans copie (premier passage, agents, audits headless sur un profil vierge) lisent toujours la table une fois. Capacité centrale, API non compressée : ~430 → ~770 MAU avant le plafond d'egress (bas ~1 800, haut ~480 ; avec gzip ~3 900). La première projection (~3 300) supposait que `sports` ne serait plus jamais relu : corrigée dans FINOPS_CAPACITY.
+- **Décision propriétaire :** relecture de sécurité tous les 7 jours (choix prudent). 30 jours porteraient le plafond central vers ~1 260 MAU ; à n'envisager qu'après avoir vu en production la version bouger à chaque changement du catalogue.

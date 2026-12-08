@@ -7,7 +7,7 @@
 | Retour d'onglet, même compte (6 pages) | 6 requêtes | 1 (`titan_adventure_snapshot`, backlog #11) | `raw/web-request-budget.{before,after}.json`, `tests/e2e/tab-return-budget.e2e.mjs` |
 | Rapport de réconciliation | à chaque synchronisation complète | une fois par contenu et par 24 h | `tests/d1-request-budget.test.mjs` |
 | Chargement à froid (6 pages) | 11 à 23 requêtes | inchangé | banc |
-| Catalogue `sports` | 880 Ko par démarrage à froid ou toutes les 10 min | inchangé (backlog #6) | journaux edge, table |
+| Catalogue `sports` | 880 Ko par démarrage à froid ou toutes les 10 min | avec la migration proposée : version (~30 octets) à chaque démarrage ; table relue au premier passage, après un changement, au plus tard chaque semaine (backlog #6) | journaux edge, table |
 | Sessions d'agents (site local non simulé) → production | 2 003 requêtes en 24 h | inchangé (consigne, backlog #1) ; la suite e2e du dépôt n'y contribue pas | journaux edge, recette e2e |
 | Mobile : indicateur LIVE au retour dans l'app | 1 RPC par retour | 1 RPC par 10 min (cache partagé) | `mobile/__tests__/liveFlagCache.test.ts` |
 | Mobile : `syncNow` sans envoi d'itinéraire | 2 lectures | 0 | `mobile/__tests__/syncNowRoutes.test.ts` |

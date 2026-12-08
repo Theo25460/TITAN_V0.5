@@ -32,7 +32,9 @@ const ASSUMPTIONS = {
   dbKBPerDauDay: 7,      // one session row, ~3 analytics events, one reconciliation report, audit rows
   peakHourShare: 0.15,   // share of a day's requests in its busiest hour
   catalogueSessionsShare: 1.0, // share of sessions that start more than 10 minutes after the previous one (catalogue re-read)
+  sportsChangesPerMonth: 2,    // changes of public.sports in production per month (each one makes every client read it again)
 };
+const SPORTS_KB = 880, SPORTS_CEILING_DAYS = 7, VERSION_KB = 0.03;
 const PROFILES = {
   low: { dauMau: 0.10, sessions: 1, pages: 3, returns: 2 },
   central: { dauMau: 0.20, sessions: 2, pages: 5, returns: 3 },
@@ -40,12 +42,19 @@ const PROFILES = {
 };
 const MAUS = [50, 500, 2000, 5000, 10000, 50000];
 
-function model(s, catalogueKB) {
+// sportsVersion: the sports table is read in full only on a first visit, once per SPORTS_CEILING_DAYS and after each change;
+// every other session asks only its version (VERSION_KB).
+function model(s, catalogueKB, sportsKB = 0) {
   const rows = [];
   for (const mau of MAUS) for (const [name, p] of Object.entries(PROFILES)) {
     const dau = mau * p.dauMau;
     const reqPerDau = p.sessions * (s.firstLoad + (p.pages - 1) * s.nextLoad + p.returns * s.perReturn);
-    const kbPerDau = p.sessions * (ASSUMPTIONS.catalogueSessionsShare * catalogueKB + p.pages * ASSUMPTIONS.pageKB + p.returns * (s.perReturn > 1 ? ASSUMPTIONS.returnKB : 0.5));
+    const visitDays = 30 * p.dauMau;
+    const sportsReadsPerVisitDay = Math.min(visitDays, 30 / SPORTS_CEILING_DAYS + ASSUMPTIONS.sportsChangesPerMonth) / visitDays;
+    const catalogueKBPerDau = sportsKB
+      ? p.sessions * ASSUMPTIONS.catalogueSessionsShare * (catalogueKB - sportsKB + VERSION_KB) + sportsReadsPerVisitDay * sportsKB
+      : p.sessions * ASSUMPTIONS.catalogueSessionsShare * catalogueKB;
+    const kbPerDau = catalogueKBPerDau + p.sessions * (p.pages * ASSUMPTIONS.pageKB + p.returns * (s.perReturn > 1 ? ASSUMPTIONS.returnKB : 0.5));
     const reqMonth = dau * reqPerDau * 30, egressGBMonth = dau * kbPerDau * 30 / 1024 / 1024;
     const peakRps = dau * reqPerDau * ASSUMPTIONS.peakHourShare / 3600;
     const dbMBYear = dau * ASSUMPTIONS.dbKBPerDauDay * 365 / 1024;
@@ -61,8 +70,10 @@ for (const [state, path] of Object.entries(budgets)) {
   for (const [compression, kb] of [['raw', CATALOGUE_KB_RAW], ['gzip-estimate', CATALOGUE_KB_RAW / GZIP_RATIO]]) {
     for (const r of model(s, kb)) out.push({ state, sha: s.sha.slice(0, 8), compression, ...r });
   }
-  // Projection, not a measurement: backlog #6 (the 880 KB sports table read only when newer than the shipped copy).
-  if (state === 'after') for (const r of model(s, CATALOGUE_KB_RAW - 880 + 0.5)) out.push({ state: 'projection-backlog-6', sha: s.sha.slice(0, 8), compression: 'raw', ...r });
+  // Projection, not a measurement: backlog #6 as coded (sports catalogue version), once the proposed migration is applied.
+  if (state === 'after') for (const [compression, kb, sportsKB] of [['raw', CATALOGUE_KB_RAW, SPORTS_KB], ['gzip-estimate', CATALOGUE_KB_RAW / GZIP_RATIO, SPORTS_KB / GZIP_RATIO]]) {
+    for (const r of model(s, kb, sportsKB)) out.push({ state: 'projection-sports-version', sha: s.sha.slice(0, 8), compression, ...r });
+  }
 }
 const header = Object.keys(out[0]);
 const csv = [header.join(','), ...out.map(r => header.map(k => r[k]).join(','))].join('\n') + '\n';
