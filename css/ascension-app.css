@@ -3256,6 +3256,17 @@
 .auth-sent {
   justify-items: start;
 }
+/* E1: what to check when the e-mail does not arrive; the title takes the focus when the form is replaced. */
+.auth-sent h2:focus {
+  outline: none;
+}
+.auth-sent-help {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--s2);
+  color: var(--tx-2);
+}
 .auth-sent-icon {
   width: 52px;
   height: 52px;

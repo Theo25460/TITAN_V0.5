@@ -79,7 +79,85 @@
     ready = Boolean(session?.user?.id);
     showAccount(session);
   });
+
+  // E1: a link that carries `token_hash` is not used up by opening the page. Mail scanners (Outlook Safe Links, company gateways)
+  // open every link of an e-mail before its reader does; a link that signs in on arrival is then already spent when the person
+  // touches it. Here the single-use token is only sent to the server when the person presses the button.
+  const pending = (() => {
+    const q = new URLSearchParams(location.search);
+    const token = q.get("token_hash") || "";
+    return q.get("type") === "recovery" && /^[\w-]{16,256}$/.test(token) ? token : "";
+  })();
+  let opening = false;
+  if (pending) {
+    const form = $("pw-form");
+    form.hidden = true;
+    const gate = document.createElement("div");
+    gate.className = "asc-stack";
+    gate.id = "pw-gate";
+    gate.innerHTML = `<p>Ce lien est personnel et ne sert qu’une fois. Continue pour choisir ton nouveau mot de passe.</p>
+      <button type="button" class="asc-btn asc-btn-primary" id="pw-open">Continuer</button>
+      <p class="auth-msg" id="pw-gate-msg" role="alert" hidden></p>`;
+    form.before(gate);
+    const gateSay = (text, renewLink = false) => {
+      const m = $("pw-gate-msg");
+      m.hidden = !text;
+      m.textContent = text || "";
+      m.dataset.kind = "err";
+      if (renewLink) { m.after(renew); renew.hidden = false; }
+    };
+    $("pw-open").addEventListener("click", async () => {
+      if (opening) return;
+      const c = client();
+      if (!c) return gateSay("Le service de connexion est indisponible. Vérifie ton réseau puis réessaie.");
+      opening = true;
+      const button = $("pw-open");
+      button.disabled = true;
+      gate.setAttribute("aria-busy", "true");
+      gateSay("");
+      const notice = document.createElement("p");
+      notice.className = "asc-small asc-muted";
+      notice.setAttribute("role", "status");
+      notice.textContent = "Vérification du lien…";
+      gate.after(notice);
+      let opened = false, spent = false;
+      try {
+        const { data, error } = await c.auth.verifyOtp({ token_hash: pending, type: "recovery" });
+        if (error) throw error;
+        if (!data?.session?.user?.id) throw new Error("expired");
+        opened = true;
+        ready = true;
+        showAccount(data.session);
+      } catch (err) {
+        const m = String(err?.message || ""), status = Number(err?.status) || 0;
+        // The server answered that the token is unknown, used or too old: only a new link helps. Anything else can be tried again.
+        spent = /expired|invalid|otp/i.test(m) || (status >= 400 && status < 500 && status !== 429);
+        gateSay(spent ? "Ce lien a expiré ou a déjà servi. Demande un nouveau lien depuis « Mot de passe oublié »."
+          : navigator.onLine ? "Ce lien n’a pas pu être vérifié. Vérifie ton réseau puis réessaie." : "Pas de réseau. Réessaie une fois connecté.", spent);
+      } finally {
+        notice.remove();
+        gate.removeAttribute("aria-busy");
+        opening = false;
+        // The token leaves the address once the server has answered about it, whatever the answer.
+        if (opened || spent) { try { history.replaceState(null, "", location.pathname); } catch {} }
+        if (opened) {
+          gate.remove();
+          form.hidden = false;
+          $("pw").focus();
+        } else if (spent) {
+          button.remove();
+          renew.focus();
+        } else {
+          button.disabled = false;
+          button.focus();
+        }
+      }
+    });
+  }
+
   setTimeout(async () => {
+    // A link waiting for its button has no session yet: nothing to diagnose until the person continues.
+    if (pending) return;
     try {
       const c = client();
       if (!c) throw new Error("Auth unavailable");

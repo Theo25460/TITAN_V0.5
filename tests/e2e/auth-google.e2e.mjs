@@ -125,7 +125,7 @@ test("a password recovery link works in a separate mail browser with an isolated
     await requestPage.goto(BASE + "/login");
     await requestPage.locator('[name="email"]').fill(EMAIL_USER.email);
     await requestPage.locator('[data-forgot]').click();
-    await requestPage.getByText("Lien envoyé", { exact: true }).waitFor();
+    await requestPage.getByRole("heading", { name: "Vérifie ta boîte mail" }).waitFor();
     assert.equal(recover.data.email, EMAIL_USER.email);
     assert.equal(recover.data.code_challenge, null);
     assert.equal(recover.url.searchParams.get("redirect_to"), "https://titan-app.fr/update-password");
@@ -142,6 +142,52 @@ test("a password recovery link works in a separate mail browser with an isolated
     assert.equal(await reset.evaluate(() => sessionStorage.getItem("titan_password_recovery_v1")), null);
     assert.equal(await reset.evaluate(async () => (await window.titanClient.auth.getSession()).data.session), null);
   } finally { await requester.close(); await mailBrowser.close(); }
+});
+
+// E1: the new recovery e-mail links to /update-password?token_hash=…&type=recovery. A mail scanner that opens the link spends
+// nothing; the single-use token goes to the server when the person presses the button, and the session stays isolated as before.
+test("a recovery link with token_hash is verified on the button press, not on arrival, and sets the password", async () => {
+  const mailBrowser = await browser.newContext({ serviceWorkers: "block" });
+  try {
+    await mailBrowser.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
+    const TOKEN = "0123456789abcdef0123456789abcdef0123456789abcdef01234567";
+    const verify = [];
+    let update = null;
+    await mailBrowser.route("**/auth/v1/verify*", route => {
+      if (route.request().method() !== "POST") return route.fulfill({ status: 204, headers: AUTH_HEADERS });
+      const { token_hash, type } = route.request().postDataJSON();
+      verify.push({ token_hash, type });
+      return route.fulfill({ status: 200, headers: AUTH_HEADERS, json: { access_token: "synthetic-recovery-access", refresh_token: "synthetic-recovery-refresh", expires_in: 3600, token_type: "bearer", user: EMAIL_USER } });
+    });
+    await mailBrowser.route("**/auth/v1/user", route => {
+      if (route.request().method() === "PUT") update = { data: route.request().postDataJSON(), token: route.request().headers().authorization };
+      return route.fulfill({ status: 200, headers: AUTH_HEADERS, json: EMAIL_USER });
+    });
+    // What a scanner does: it loads the page and leaves.
+    const scanner = await mailBrowser.newPage();
+    await scanner.goto(`${BASE}/update-password?token_hash=${TOKEN}&type=recovery`);
+    await scanner.locator("#pw-open").waitFor();
+    await scanner.waitForTimeout(1500);
+    await scanner.close();
+    assert.deepEqual(verify, [], "opening the link does not spend it");
+
+    const reset = await mailBrowser.newPage();
+    const errors = [];
+    reset.on("pageerror", error => errors.push(error.message));
+    await reset.goto(`${BASE}/update-password?token_hash=${TOKEN}&type=recovery`);
+    await reset.getByRole("button", { name: "Continuer" }).click();
+    await reset.getByText(`Compte concerné par ce lien : ${EMAIL_USER.email}`).waitFor();
+    assert.deepEqual(verify, [{ token_hash: TOKEN, type: "recovery" }]);
+    assert.equal(new URL(reset.url()).search, "");
+    assert.equal(await reset.evaluate(async () => (await window.titanClient.auth.getSession()).data.session), null, "the account session of this browser is untouched");
+    await reset.locator("#pw").fill("new-synthetic-password");
+    await reset.locator("#pw2").fill("new-synthetic-password");
+    await reset.locator("#pw-save").click();
+    await reset.waitForURL("**/login");
+    assert.deepEqual(update, { data: { password: "new-synthetic-password", code_challenge: null, code_challenge_method: null }, token: "Bearer synthetic-recovery-access" });
+    assert.equal(await reset.evaluate(() => sessionStorage.getItem("titan_password_recovery_v1")), null);
+    assert.deepEqual(errors, []);
+  } finally { await mailBrowser.close(); }
 });
 
 test("google sign-in: not shown when the flag is off, absent or unreadable", async () => {

@@ -38,6 +38,10 @@
     [/rate limit|too many/i, "Trop de tentatives. Patiente une minute avant de réessayer."],
     [/fetch|network|failed to/i, "Connexion impossible. Vérifie ton réseau puis réessaie."],
   ];
+  // E1: the server refuses a second e-mail to the same address within a minute ("For security purposes, you can only request this
+  // after N seconds") — only for an address that has an account. Saying so would tell who has one, and an e-mail did leave less than
+  // a minute ago: the forgotten-password screens answer this refusal like an accepted request.
+  const recentlyAsked = (e) => /security purposes|only request this after/i.test(String(e?.message || e));
   const human = (e) => MESSAGES.find(([re]) => re.test(String(e?.message || e)))?.[1] || "Action impossible pour le moment. Réessaie dans un instant.";
 
   function view() {
@@ -147,15 +151,58 @@
     if (restoreFocus && task.source?.isConnected && !task.source.disabled && document.activeElement === document.body) task.source.focus();
   }
 
+  // E1: the wait before a link can be asked again. The server refuses a second e-mail to the same address within a minute.
+  const RESEND_WAIT_S = 60;
+
+  /**
+   * The screen after a request that sends an e-mail. For a forgotten password the server answers the same thing whether the address
+   * has an account or not, so the screen never says an e-mail was sent: it says when one is, and what to check when nothing arrives.
+   */
   function sent(email, kind) {
+    const reset = kind === "reset";
+    const urls = window.TITAN_EXTERNAL_URLS || {};
+    const support = urls.supportEmail || "titanteam.app@gmail.com";
     $("#auth").innerHTML = `<div class="asc-stack auth-sent">
       <span class="auth-sent-icon">${icon("send")}</span>
-      <h2 class="asc-h3">${kind === "reset" ? "Lien envoyé" : "Vérifie ta boîte mail"}</h2>
-      <p>${kind === "reset" ? "Si un compte existe pour" : "Un lien de confirmation part vers"} <strong>${esc(email)}</strong>. ${kind === "reset" ? "Il te permettra de choisir un nouveau mot de passe." : "Ouvre-le sur cet appareil pour activer ton compte."}</p>
-      <p class="asc-small asc-muted">Rien reçu après quelques minutes ? Regarde dans les indésirables.</p>
-      ${kind === "signup" ? `<button type="button" class="asc-btn asc-btn-secondary" data-resend="${esc(email)}">Renvoyer l’e-mail</button>` : ""}
+      <h2 class="asc-h3" tabindex="-1">Vérifie ta boîte mail</h2>
+      ${reset
+        ? `<p>Si un compte TITAN existe pour <strong>${esc(email)}</strong>, un lien pour choisir un nouveau mot de passe vient de partir. Il ne sert qu’une fois.</p>
+      <ul class="auth-sent-help asc-small">
+        <li>Rien reçu après deux minutes ? Regarde dans les indésirables${urls.authSenderEmail ? ` : l’expéditeur est <strong>${esc(urls.authSenderEmail)}</strong>` : ""}.</li>
+        <li>Aucun e-mail ne part pour une adresse sans compte : vérifie que c’est bien celle de ton inscription.</li>
+        ${googleOn ? "<li>Inscrit avec Google ? Reviens à la connexion et utilise « Continuer avec Google ».</li>" : ""}
+      </ul>`
+        : `<p>Un lien de confirmation part vers <strong>${esc(email)}</strong>. Ouvre-le sur cet appareil pour activer ton compte.</p>
+      <p class="asc-small asc-muted">Rien reçu après quelques minutes ? Regarde dans les indésirables.</p>`}
+      <button type="button" class="asc-btn asc-btn-secondary" data-resend="${esc(email)}" data-resend-kind="${reset ? "reset" : "signup"}" aria-describedby="auth-resend-wait">${reset ? "Renvoyer le lien" : "Renvoyer l’e-mail"}</button>
+      <p class="asc-small asc-muted" id="auth-resend-wait" hidden></p>
       <button type="button" class="asc-btn asc-btn-ghost" data-mode="signin">Retour à la connexion</button>
+      ${reset ? `<p class="asc-small asc-muted">Toujours rien ? Écris à <a href="mailto:${esc(support)}">${esc(support)}</a>.</p>` : ""}
       <p class="auth-msg" role="alert"></p></div>`;
+    // The form is gone: the title takes the focus so a screen reader says what happened.
+    $("#auth .auth-sent h2")?.focus();
+    if (reset) holdResend($("#auth [data-resend]"));
+  }
+
+  /** Keeps the "send again" button on hold for the minute the server asks for, and says how long is left next to it. */
+  function holdResend(button, seconds = RESEND_WAIT_S) {
+    if (!button) return;
+    const wait = document.getElementById(button.getAttribute("aria-describedby") || "");
+    const until = Date.now() + seconds * 1000;
+    button.setAttribute("aria-disabled", "true");
+    const tick = () => {
+      if (!button.isConnected) return clearInterval(timer);
+      const left = Math.ceil((until - Date.now()) / 1000);
+      if (left > 0) {
+        if (wait) { wait.hidden = false; wait.textContent = `Nouvel envoi possible dans ${left} s.`; }
+        return;
+      }
+      clearInterval(timer);
+      button.removeAttribute("aria-disabled");
+      if (wait) { wait.hidden = true; wait.textContent = ""; }
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
   }
 
   /** A button to send the confirmation link again, under the message that says the address is not confirmed yet. */
@@ -241,7 +288,7 @@
     let failed = false;
     try {
       const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: `${SITE}/update-password` });
-      if (error) throw error;
+      if (error && !recentlyAsked(error)) throw error;
       sent(email, "reset");
     } catch (error) {
       failed = true;
@@ -299,31 +346,34 @@
   }
 
   async function resend(button) {
-    if (operation || button.disabled) return;
+    if (operation || button.disabled || button.getAttribute("aria-disabled") === "true") return;
+    const reset = button.dataset.resendKind === "reset";
     const task = begin("Envoi en cours…", button);
     if (!task) return;
     let sent = false;
     try {
-      const c = await ready();
+      await ready();
+      const c = reset ? window.initTitanRecoveryClient?.() : client();
       if (!c) throw new Error("SUPABASE_CLIENT_UNAVAILABLE");
-      const { error } = await c.auth.resend({ type: "signup", email: button.dataset.resend, options: { emailRedirectTo: `${SITE}/onboarding` } });
-      if (error) throw error;
-      message("E-mail renvoyé.", "ok");
+      const { error } = reset
+        ? await c.auth.resetPasswordForEmail(button.dataset.resend, { redirectTo: `${SITE}/update-password` })
+        : await c.auth.resend({ type: "signup", email: button.dataset.resend, options: { emailRedirectTo: `${SITE}/onboarding` } });
+      if (error && !(reset && recentlyAsked(error))) throw error;
+      // Same neutral answer as the first request: nothing here tells whether the address has an account.
+      message(reset ? "Demande prise en compte. Si un e-mail arrive, utilise le lien le plus récent." : "E-mail renvoyé.", "ok");
       sent = true;
     } catch (error) {
-      message(human(error));
+      message(error?.message === "SUPABASE_CLIENT_UNAVAILABLE" ? "Le service de connexion est indisponible. Vérifie ton réseau puis réessaie." : human(error));
     } finally {
-      finish(task, !sent);
-      if (sent) {
-        button.disabled = true;
-        setTimeout(() => { button.disabled = false; }, 30000);
-      }
+      // The button stays focusable while on hold (aria-disabled), so the keyboard keeps its place.
+      finish(task, true);
+      if (sent) holdResend(button);
     }
   }
 
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
-    if (!b || b.disabled || operation) return;
+    if (!b || b.disabled || b.getAttribute("aria-disabled") === "true" || operation) return;
     if (b.dataset.mode) {
       // Keep only the address in page memory; passwords and checkbox choices stay form-local.
       lastEmail = document.querySelector("#auth-form [name=email]")?.value ?? lastEmail;

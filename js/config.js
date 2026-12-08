@@ -67,6 +67,9 @@ window.TITAN_PLAY_BILLING = {
 };
 window.TITAN_EXTERNAL_URLS = {
     supportEmail: "titanteam.app@gmail.com",
+    // E1: the address the account e-mails (confirmation, new password) are sent from. It is set in the Supabase dashboard
+    // (Authentication > SMTP); the sign-in page shows it so a player can find the e-mail in the junk folder. Keep both in step.
+    authSenderEmail: "officielle.team@titan-app.fr",
     supportMailto: "mailto:titanteam.app@gmail.com?subject=Feedback%20TITAN%20OS",
     discord: "https://discord.gg/tbgQAAAxrU",
     adsEnabled: false,
@@ -116,7 +119,7 @@ window.initTitanRecoveryClient = function() {
     const url = new URL(window.location.href);
     const resetPage = /^\/update-password(?:\.html)?\/?$/.test(url.pathname);
     const fragment = new URLSearchParams(url.hash.slice(1));
-    if (resetPage && (fragment.has('access_token') || fragment.has('error') || url.searchParams.has('error') || url.searchParams.has('code'))) {
+    if (resetPage && (fragment.has('access_token') || fragment.has('error') || url.searchParams.has('error') || url.searchParams.has('code') || url.searchParams.has('token_hash'))) {
         window.clearTitanRecoverySession();
     }
     let storage;

@@ -113,11 +113,126 @@ test("auth pending actions: repeated recovery requests send once and failure ret
   assert.equal(await page.locator("[data-forgot]").isEnabled(), true);
   await page.evaluate(() => { window.authHold = []; });
   await page.locator("[data-forgot]").click();
-  await page.getByRole("heading", { name: "Lien envoyé" }).waitFor();
+  await page.getByRole("heading", { name: "Vérifie ta boîte mail" }).waitFor();
   await page.locator('.auth-sent [data-mode="signin"]').click();
   assert.equal(await page.locator('[name="email"]').inputValue(), "fixture@example.test");
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+// E1 (forgotten password, owner report of 08/12/2026): the screen after the request never claims an e-mail was sent, says what to
+// check when nothing arrives, and lets the person ask again once the minute the server imposes is over.
+test("auth recovery sent: neutral wording, what to check, support contact, and a resend held for the server minute", async t => {
+  const { page, context, errors } = await authPage();
+  t.after(() => context.close());
+  await page.clock.install();
+  await page.locator('[name="email"]').fill("fixture@example.test");
+  await page.locator("[data-forgot]").click();
+  const sent = page.locator(".auth-sent");
+  await sent.getByRole("heading", { name: "Vérifie ta boîte mail" }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.tagName), "H2", "the title takes the focus when the form is replaced");
+  const text = await sent.innerText();
+  assert.match(text, /Si un compte TITAN existe pour fixture@example\.test/);
+  assert.doesNotMatch(text, /Lien envoyé|E-mail envoyé|a été envoyé/, "no claim that an e-mail was sent");
+  assert.match(text, /indésirables/);
+  assert.match(text, /officielle\.team@titan-app\.fr/, "the sender to look for");
+  assert.match(text, /Aucun e-mail ne part pour une adresse sans compte/);
+  assert.doesNotMatch(text, /Google/, "the Google hint only shows when Google sign-in is on");
+  assert.equal(await sent.locator('a[href^="mailto:"]').getAttribute("href"), "mailto:titanteam.app@gmail.com");
+
+  const resend = sent.locator("[data-resend]");
+  assert.equal(await resend.getAttribute("aria-disabled"), "true");
+  assert.match(await sent.locator("#auth-resend-wait").textContent(), /Nouvel envoi possible dans 60 s\./);
+  await resend.focus(); await page.keyboard.press("Enter");
+  await resend.dispatchEvent("click");
+  assert.equal(await page.evaluate(() => window.authCalls.length), 1, "nothing is sent while on hold");
+  await page.clock.fastForward(30_000);
+  assert.match(await sent.locator("#auth-resend-wait").textContent(), /dans 30 s\./);
+  await page.clock.fastForward(31_000);
+  assert.equal(await resend.getAttribute("aria-disabled"), null);
+  assert.equal(await sent.locator("#auth-resend-wait").isHidden(), true);
+
+  await page.evaluate(() => { window.authHold = ["resetPasswordForEmail"]; });
+  await resend.focus(); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.authCalls.length === 2);
+  await page.getByRole("status").filter({ hasText: "Envoi en cours" }).waitFor();
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector("[data-resend]").dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  assert.equal(await page.evaluate(() => window.authCalls.length), 2, "one request per press");
+  assert.deepEqual(await page.evaluate(() => [window.authCalls[1].name, window.authCalls[1].params]), ["resetPasswordForEmail", "fixture@example.test"]);
+  await releaseAuth(page, 1);
+  await page.getByRole("alert").filter({ hasText: "Demande prise en compte" }).waitFor();
+  assert.equal(await page.locator(".auth-msg").getAttribute("data-kind"), "ok");
+  assert.equal(await resend.getAttribute("aria-disabled"), "true", "held again for a minute");
+  assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-resend")), true, "the keyboard keeps its place");
+  await sent.locator('[data-mode="signin"]').click();
+  assert.equal(await page.locator('[name="email"]').inputValue(), "fixture@example.test");
+  await page.clock.fastForward(61_000);
+  assert.deepEqual(errors, []);
+});
+
+test("auth recovery sent: a network failure can be retried at once, and the server minute is answered like an accepted request", async t => {
+  const { page, context, errors } = await authPage();
+  t.after(() => context.close());
+  await page.clock.install();
+  await page.locator('[name="email"]').fill("fixture@example.test");
+  await page.locator("[data-forgot]").click();
+  const resend = page.locator(".auth-sent [data-resend]");
+  await resend.waitFor();
+  await page.clock.fastForward(61_000);
+  await page.evaluate(() => { window.authResponses.resetPasswordForEmail = { error: { message: "Network failed to fetch" } }; });
+  await resend.click();
+  await page.getByRole("alert").filter({ hasText: "Vérifie ton réseau" }).waitFor();
+  assert.equal(await resend.getAttribute("aria-disabled"), null, "a network failure is not held");
+  // What production answers for an address that has an account, inside the minute (observed on 08/12/2026: HTTP 429).
+  await page.evaluate(() => { window.authResponses.resetPasswordForEmail = { error: { message: "For security purposes, you can only request this after 43 seconds.", status: 429, code: "over_email_send_rate_limit" } }; });
+  await resend.click();
+  await page.getByRole("alert").filter({ hasText: "Demande prise en compte" }).waitFor();
+  assert.doesNotMatch(await page.locator(".auth-sent").innerText(), /security|déjà|Trop de tentatives/, "nothing tells that the address has an account");
+  assert.equal(await resend.getAttribute("aria-disabled"), "true");
+  assert.equal(await page.evaluate(() => window.authCalls.length), 3);
+  // The hourly limit of the whole service is another matter: it is said, nothing pretends to have been sent.
+  await page.clock.fastForward(61_000);
+  await page.evaluate(() => { window.authResponses.resetPasswordForEmail = { error: { message: "email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" } }; });
+  await resend.click();
+  await page.getByRole("alert").filter({ hasText: "Trop de tentatives" }).waitFor();
+  assert.equal(await page.locator(".auth-msg").getAttribute("data-kind"), "err");
+  assert.deepEqual(errors, []);
+});
+
+test("auth recovery: a first request inside the server minute shows the same screen as an accepted one, the hourly limit keeps the form", async t => {
+  const { page, context, errors } = await authPage();
+  t.after(() => context.close());
+  await fillAuth(page);
+  await page.evaluate(() => { window.authResponses.resetPasswordForEmail = { error: { message: "email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" } }; });
+  await page.locator("[data-forgot]").click();
+  await page.getByRole("alert").filter({ hasText: "Trop de tentatives" }).waitFor();
+  assert.equal(await page.locator("#auth-form").isVisible(), true);
+  assert.equal(await page.locator('[name="email"]').inputValue(), "fixture@example.test");
+  await page.evaluate(() => { window.authResponses.resetPasswordForEmail = { error: { message: "For security purposes, you can only request this after 12 seconds.", status: 429, code: "over_email_send_rate_limit" } }; });
+  await page.locator("[data-forgot]").click();
+  await page.locator(".auth-sent").getByRole("heading", { name: "Vérifie ta boîte mail" }).waitFor();
+  assert.match(await page.locator(".auth-sent").innerText(), /Si un compte TITAN existe pour fixture@example\.test/);
+  assert.deepEqual(errors, []);
+});
+
+test("auth signup sent: the confirmation screen keeps its wording and its resend is held after a send", async t => {
+  const { page, context, errors } = await authPage({ signup: true });
+  t.after(() => context.close());
+  await page.clock.install();
+  await fillAuth(page, true);
+  await page.locator(".auth-submit").click();
+  const sent = page.locator(".auth-sent");
+  await sent.getByRole("heading", { name: "Vérifie ta boîte mail" }).waitFor();
+  assert.match(await sent.innerText(), /Un lien de confirmation part vers fixture@example\.test/);
+  const resend = sent.locator("[data-resend]");
+  assert.equal(await resend.getAttribute("aria-disabled"), null, "the first resend of a confirmation stays free, as before");
+  await resend.click();
+  await page.getByRole("alert").filter({ hasText: "E-mail renvoyé." }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.authCalls.at(-1).name), "resend");
+  assert.equal(await resend.getAttribute("aria-disabled"), "true");
+  await page.clock.fastForward(61_000);
+  assert.equal(await resend.getAttribute("aria-disabled"), null);
+  assert.deepEqual(errors, []);
 });
 
 test("auth pending actions: signing in cannot race a mode change recovery or discovery", async () => {
@@ -206,7 +321,11 @@ test("auth pending actions: a failed resend can retry immediately and a successf
   assert.equal(await page.locator("[data-resend]").isDisabled(), true);
   await page.evaluate(() => document.querySelector("[data-resend]").dispatchEvent(new MouseEvent("click", { bubbles: true })));
   assert.equal(await page.evaluate(() => window.authCalls.filter(c => c.name === "resend").length), 2);
+  // E1: the hold is the minute the server imposes between two e-mails to one address (it was 30 s: the button came back while the
+  // server still refused the request).
   await page.clock.fastForward(31000);
+  assert.equal(await page.locator("[data-resend]").isDisabled(), true);
+  await page.clock.fastForward(30000);
   assert.equal(await page.locator("[data-resend]").isEnabled(), true);
   assert.deepEqual(errors, []);
   await context.close();
@@ -463,10 +582,10 @@ test("auth journeys: successful signin follows a local destination and rejects a
   }
 });
 
-async function passwordPage({ hold = false, session = true, sessionError = false, width = 360, clock = false } = {}) {
+async function passwordPage({ hold = false, session = true, sessionError = false, width = 360, clock = false, query = "" } = {}) {
   const fixture = await newPage(width), { page } = fixture;
   await page.route("**/js/app/update-password.js?*", r => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(BASE + "/update-password", { waitUntil: "load" });
+  await page.goto(BASE + "/update-password" + query, { waitUntil: "load" });
   if (clock) await page.clock.install();
   await page.evaluate(({ hold, session, sessionError }) => {
     window.passwordCalls = [];
@@ -481,6 +600,13 @@ async function passwordPage({ hold = false, session = true, sessionError = false
     client.auth.getSession = async () => {
       if (sessionError) throw new Error("Network failed to fetch");
       return { data: { session: session ? { user: { id: "fixture-account" } } : null }, error: null };
+    };
+    window.verifyCalls = [];
+    window.verifyResponse = { data: { session: { user: { id: "fixture-account", email: "fixture@example.test" } } }, error: null };
+    client.auth.verifyOtp = params => {
+      const call = { params };
+      window.verifyCalls.push(call);
+      return window.verifyHold ? new Promise(resolve => { call.release = response => resolve(response || window.verifyResponse); }) : Promise.resolve(window.verifyResponse);
     };
     client.auth.updateUser = params => {
       const call = { params };
@@ -570,6 +696,81 @@ test("password validation: delayed session diagnostics preserve local field guid
   await page.clock.fastForward(1300);
   await passwordInvalidField(page,"pw","8 caractères");
   assert.deepEqual(errors, []);
+});
+
+// E1: a link that carries `token_hash` (the new recovery e-mail) is only used up when the person presses the button, so a mail scanner
+// that opens the link first does not spend it.
+const RECOVERY_QUERY = "?token_hash=0123456789abcdef0123456789abcdef0123456789abcdef01234567&type=recovery";
+
+test("password recovery link with token_hash: opening the page spends nothing, the button verifies once and opens the form", async t => {
+  const { page, context, errors } = await passwordPage({ session: false, clock: true, query: RECOVERY_QUERY });
+  t.after(() => context.close());
+  await page.locator("#pw-open").waitFor();
+  assert.equal(await page.locator("#pw-form").isHidden(), true);
+  await page.clock.fastForward(1300);
+  assert.equal(await page.evaluate(() => window.verifyCalls.length), 0, "no verification on arrival");
+  assert.equal(await page.locator("#pw-msg").isHidden(), true, "a link waiting for its button is not called expired");
+  assert.match(page.url(), /token_hash=/, "a reload before pressing keeps the link usable");
+  await page.evaluate(() => { window.verifyHold = true; });
+  await page.locator("#pw-open").focus(); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.verifyCalls.length === 1);
+  await page.getByRole("status").filter({ hasText: "Vérification du lien" }).waitFor();
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector("#pw-open").dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  assert.equal(await page.evaluate(() => window.verifyCalls.length), 1);
+  assert.deepEqual(await page.evaluate(() => window.verifyCalls[0].params), { token_hash: "0123456789abcdef0123456789abcdef0123456789abcdef01234567", type: "recovery" });
+  await page.evaluate(() => window.verifyCalls[0].release());
+  await page.locator("#pw-form").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#pw-gate").count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "pw");
+  assert.equal(new URL(page.url()).search, "", "the token leaves the address");
+  await page.getByText("Compte concerné par ce lien : fixture@example.test").waitFor();
+  assert.equal(await page.getByRole("status").count(), 0);
+  await fillPassword(page);
+  await page.evaluate(() => {
+    const client = window.initTitanRecoveryClient();
+    client.auth.getSession = async () => ({ data: { session: { user: { id: "fixture-account" } } }, error: null });
+    window.passwordResponse = { error: null };
+  });
+  await page.locator("#pw-save").click();
+  await page.getByRole("alert").filter({ hasText: "Mot de passe enregistré" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.passwordCalls.map(call => call.params)), [{ password: "synthetic-password" }]);
+  assert.deepEqual(errors, []);
+});
+
+test("password recovery link with token_hash: a spent link says so and offers a new one, a network failure can be retried", async t => {
+  const { page, context, errors } = await passwordPage({ session: false, query: RECOVERY_QUERY });
+  t.after(() => context.close());
+  await page.evaluate(() => { window.verifyResponse = { data: { session: null }, error: { message: "Network failed to fetch" } }; });
+  await page.locator("#pw-open").click();
+  await page.getByRole("alert").filter({ hasText: "Ce lien n’a pas pu être vérifié" }).waitFor();
+  assert.match(page.url(), /token_hash=/, "the link is kept for the retry");
+  assert.equal(await page.locator("#pw-open").isEnabled(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "pw-open");
+  assert.equal(await page.locator("#pw-renew").isHidden(), true);
+  await page.evaluate(() => { window.verifyResponse = { data: { session: null }, error: { message: "Email link is invalid or has expired", status: 403, code: "otp_expired" } }; });
+  await page.locator("#pw-open").click();
+  await page.getByRole("alert").filter({ hasText: "Ce lien a expiré ou a déjà servi" }).waitFor();
+  assert.equal(await page.locator("#pw-open").count(), 0);
+  assert.equal(await page.locator("#pw-form").isHidden(), true);
+  assert.equal(await page.locator("#pw-renew").getAttribute("href"), "/login?forgot=1");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "pw-renew");
+  assert.equal(new URL(page.url()).search, "");
+  assert.equal(await page.evaluate(() => window.passwordCalls.length), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("password recovery link with token_hash: a malformed token or another link type falls back to the plain page", async t => {
+  for (const query of ["?token_hash=short&type=recovery", "?token_hash=0123456789abcdef0123456789abcdef0123456789abcdef01234567&type=signup", "?token_hash=%3Cscript%3Ealert(1)%3C/script%3Eaaaaaaaaaaaaaaaa&type=recovery"]) {
+    const { page, context, errors } = await passwordPage({ session: false, clock: true, query });
+    try {
+      assert.equal(await page.locator("#pw-open").count(), 0, query);
+      assert.equal(await page.locator("#pw-form").isVisible(), true, query);
+      await page.clock.fastForward(1300);
+      await page.getByRole("alert").filter({ hasText: "Demande un nouveau lien" }).waitFor();
+      assert.equal(await page.evaluate(() => window.verifyCalls.length), 0, query);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
 
 test("password recovery: repeated submissions reserve one update before awaiting auth", async t => {
@@ -6375,7 +6576,7 @@ test("installed PWA: navigation and cosmetic resources bypass the previous cache
     .map(async ([path, marker]) => [path, marker, await (await fetch(BASE + path)).text(), (deployedRefs[marker] || []).filter(url => url.split("?")[0] === path)]));
   await page.evaluate(async (staleScripts) => {
     const cache = await caches.open("titan-os-v300-ascension");
-    await cache.put("/css/ascension-app.css?v=302.1", new Response(".rc-sport { display: block; }", { headers: { "content-type": "text/css" } }));
+    await cache.put("/css/ascension-app.css?v=302.2", new Response(".rc-sport { display: block; }", { headers: { "content-type": "text/css" } }));
     await cache.put("/service", new Response('<!doctype html><html lang="fr"><body><h1>Ancienne aide en cache</h1></body></html>', { headers: { "content-type": "text/html" } }));
     for (const version of ['300.0','300.1','300.2','300.3']) {
       await cache.put(`/js/app/analytics.js?v=${version}`, new Response('window.TitanAnalytics = {EVENTS: new Set(["first_session"]), track: async () => false};', { headers: { "content-type": "text/javascript" } }));
