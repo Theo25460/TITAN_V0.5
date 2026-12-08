@@ -44,7 +44,7 @@ test('signing material only comes from secrets, is never echoed and is removed w
 });
 
 test('it checks before it signs, uploads to TestFlight only, and never submits to review', () => {
-    const order = ['npx tsc --noEmit', 'npx jest --ci', 'ios:preflight', 'security create-keychain', 'archive >', 'binary-secrets.mjs', '-exportArchive', 'altool --upload-app'];
+    const order = ['npx tsc --noEmit', 'npx jest --ci', 'ios:preflight', 'binary-secrets.mjs "$RUNNER_TEMP/plain', 'security create-keychain', 'archive >', 'binary-secrets.mjs "$APP"', '-exportArchive', 'altool --upload-app'];
     let last = -1;
     for (const step of order) { const at = code.indexOf(step); assert.ok(at > last, `${step} comes in order`); last = at; }
     assert.match(code, /<key>method<\/key><string>app-store-connect<\/string>/);
@@ -55,4 +55,12 @@ test('it checks before it signs, uploads to TestFlight only, and never submits t
 test('the unsigned build workflow still signs and uploads nothing', () => {
     const native = fs.readFileSync(new URL('../.github/workflows/ios-native.yml', import.meta.url), 'utf8');
     assert.ok(!/altool|\$\{\{\s*secrets\.|exportArchive|\barchive >/.test(native));
+});
+
+test('the JavaScript is scanned for server secrets in clear text before it is compiled and signed (C3-P2-1)', () => {
+  const plain = code.indexOf('Aucun secret serveur dans le JavaScript en clair');
+  const sign = code.indexOf('Certificat et profil dans un trousseau temporaire');
+  assert.ok(plain > 0 && sign > plain, 'the clear-text scan runs before any signing material is read');
+  assert.match(code.slice(plain, sign), /expo export:embed --platform ios --dev false --minify false/);
+  assert.match(code.slice(plain, sign), /node scripts\/binary-secrets\.mjs "\$RUNNER_TEMP\/plain\/main\.jsbundle"/);
 });

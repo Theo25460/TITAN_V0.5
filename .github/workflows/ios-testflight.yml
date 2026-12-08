@@ -110,6 +110,15 @@ jobs:
           npx jest --ci --forceExit
           npx expo prebuild --platform ios --clean --no-install
           npm run ios:preflight -- --ios-dir ios
+      # C3-P2-1 : le binaire contient du bytecode Hermes, qu'un scan de texte lit mal. Le même JavaScript est donc scanné en clair,
+      # avec les mêmes options de build, avant d'être compilé. Un secret serveur trouvé arrête tout avant la signature.
+      - name: Aucun secret serveur dans le JavaScript en clair
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/plain"
+          npx expo export:embed --platform ios --dev false --minify false --entry-file index.ts \
+            --bundle-output "$RUNNER_TEMP/plain/main.jsbundle" --assets-dest "$RUNNER_TEMP/plain/assets"
+          node scripts/binary-secrets.mjs "$RUNNER_TEMP/plain/main.jsbundle"
       - name: CocoaPods
         working-directory: mobile/ios
         run: pod install
