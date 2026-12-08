@@ -255,7 +255,8 @@ export function CareerScreen() {
                   {t("progress.career.stepsEstimate", { period: inSentence((ranges.find((r) => r.value === range) ?? ranges[ranges.length - 1]).label) })}
                 </T>
                 <T variant="small">
-                  {t("progress.career.stepsDays", { count: c.steps.days })}
+                  {/* E3 (C2-P2-7): the iPhone names no Android counter or connector. */}
+                  {t(Platform.OS === "ios" ? "progress.career.stepsDaysIos" : "progress.career.stepsDays", { count: c.steps.days })}
                 </T>
                 <T variant="caption" tone="faint">
                   {t("progress.career.stepsKm", { km: Format.number(c.steps.estimatedKm, 0) })}

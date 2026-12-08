@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
@@ -38,7 +38,11 @@ const OUTCOMES = () => [{ value: "", label: t("settings.history.filter.all") }, 
 // i18n-dynamic: "settings.history.format."
 // i18n-dynamic: "settings.history.reason."
 // i18n-dynamic: "settings.history.outcome."
+// i18n-dynamic: "settings.history.reasonIos."
 const label = (prefix: string, code: string, web: string | undefined) => {
+  // E3: on iPhone a reason that names an Android-only connector has its own wording.
+  const ios = `settings.history.${prefix}Ios.${code}`;
+  if (Platform.OS === "ios" && hasMessage(ios)) return t(ios as MessageKey);
   const key = `settings.history.${prefix}.${code}`;
   return hasMessage(key) ? t(key as MessageKey) : web || code;
 };
