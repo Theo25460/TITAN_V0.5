@@ -10,8 +10,9 @@ Inputs (docs/v2/e-final/registry-sources/):
   R1-v15-v17.csv, R2-v18-v19-a.csv, R3-b-m-c-d.csv, R4-repo-reports.csv
       what every earlier report leaves open, one verifiable obligation per row, as the source states it
       (tabs of the tracking document read on 08/12/2026, reports of the repository at 6f89f71)
-  E1-rows.csv        rows opened by mission E1 itself
-  E1-decisions.csv   what mission E1 decided for a row and the proof (one line per id)
+  E1-rows.csv        rows opened by mission E1 itself (same for E2-rows.csv, E3-rows.csv, E4-rows.csv when they exist)
+  E1-decisions.csv   what mission E1 decided for a row and the proof (one line per id; same for E2, E3, E4 — a later mission
+                     that decides a row again has the last word)
 
 A row no mission has reconciled keeps a default state that says so: it is never counted as closed.
 """
@@ -31,6 +32,7 @@ EXTRACTS = ["R1-v15-v17.csv", "R2-v18-v19-a.csv", "R3-b-m-c-d.csv", "R4-repo-rep
 STATES = ["CORRIGÉ ET RETESTÉ", "DÉJÀ RÉSOLU SUR LE CANDIDAT", "NON APPLICABLE", "BLOCAGE EXTERNE RÉEL", "EN COURS"]
 CLOSED = set(STATES[:3])
 OWNERS = ["E1", "E2", "E3", "E4", "PROPRIETAIRE"]
+MISSIONS = ["E1", "E2", "E3", "E4"]
 SEVERITIES = ["P0", "P1", "P2", "P3", "info"]
 
 COLUMNS = [
@@ -69,9 +71,12 @@ def build():
         for r in read(name):
             r["_extract"] = name
             rows.append(r)
-    for r in read("E1-rows.csv"):
-        r["_extract"] = "E1-rows.csv"
-        rows.append(r)
+    for mission in MISSIONS:
+        name = f"{mission}-rows.csv"
+        if (SRC / name).exists():
+            for r in read(name):
+                r["_extract"] = name
+                rows.append(r)
 
     ids = [r["id"] for r in rows]
     dup = [i for i, n in Counter(ids).items() if n > 1]
@@ -79,7 +84,13 @@ def build():
         raise SystemExit(f"duplicate ids: {dup}")
     known = set(ids)
 
-    decisions = {d["id"]: d for d in read("E1-decisions.csv")}
+    # One decision file per mission, read in mission order: a later mission that takes a row over has the last word on it.
+    decisions = {}
+    for mission in MISSIONS:
+        name = f"{mission}-decisions.csv"
+        if (SRC / name).exists():
+            for d in read(name):
+                decisions[d["id"]] = dict(d, _mission=mission)
     unknown = sorted(set(decisions) - known)
     if unknown:
         raise SystemExit(f"decisions for unknown ids: {unknown}")
@@ -135,7 +146,7 @@ def build():
             owner = d["owner_mission"] or owner
             state = d["state"]
             row = dict(decision=d["decision"], action=d["action"], evidence=d["evidence"], fix_sha=d["fix_sha"],
-                       command_result=d["command_result"], blocking_reason=d["blocking_reason"], reconciled_by="E1")
+                       command_result=d["command_result"], blocking_reason=d["blocking_reason"], reconciled_by=d["_mission"])
         else:
             state, decision, action = DEFAULTS[owner]
             row = dict(decision=decision, action=action or r["obligation"], evidence="", fix_sha="", command_result="",
@@ -174,6 +185,7 @@ def summary(rows):
     return {
         "rows": len(rows),
         "reconciled_by_e1": sum(1 for r in rows if r["reconciled_by"] == "E1"),
+        "reconciled_by": {m: sum(1 for r in rows if r["reconciled_by"] == m) for m in MISSIONS},
         "by_state": {s: by_state.get(s, 0) for s in STATES},
         "by_owner_and_state": {o: {s: table[o].get(s, 0) for s in STATES} for o in OWNERS},
         "open_by_severity": {s: open_sev.get(s, 0) for s in SEVERITIES},

@@ -4,9 +4,9 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-371 lignes ouvertes.
+404 lignes ouvertes.
 
-## arbitrage_proprietaire (126)
+## arbitrage_proprietaire (127)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -51,6 +51,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | C3-16 | P2 | ios | Le lien vers l'espace coach sur iOS est conforme à 3.1.1 (pas de renvoi vers des offres du site) ou retiré. | C3-01 |  |
 | C3-18 | P2 | ios | Les réponses App Privacy (5 types collectés : e-mail, identifiant, forme physique, position précise, autre contenu) sont validées par le propriétaire et saisies dans App Store Connect. | C3-02 |  |
 | CAP-01 | P2 | tous | Le chantier transversal T2 est tranché par le propriétaire et sa décision (intégré ou écarté) est consignée dans le registre de clôture. | docs/v2/V20_ETAT_CLOTURE_V15_V19.md ; décision du propriétaire |  |
+| E3-18 | P2 | ios | Le propriétaire confirme ou ajuste les choix réversibles pris par délégation : bonus de 25 crédits par publicité choisie, 3 par jour, cadence 210 s, bannière 25 s, annonces non personnalisées sans demande de suivi, écart accepté sur iPhone SE. |  | E3 |
 | M1-11 | P2 | web | Le propriétaire a accepté (ou refusé) les 4 événements GA4 m1_example_used, m1_example_adventure, m1_example_to_record et m1_example_to_login. | décision du propriétaire |  |
 | M1-15 | P2 | web | Sur un appareil partagé, l'import de la découverte demande « ces séances sont-elles les tiennes ? » avant de les rattacher à un second compte, ou le risque est accepté. | décision du propriétaire ; flux d'import B2 |  |
 | REPO-A3-16 | P2 | android | Une décision écrite existe sur l'espace coach natif Android (créé, ou maintenu sur le Web via WebHub). |  |  |
@@ -137,7 +138,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-A3-49 | info | android | Le sort des visuels de fiche Play de claude/ecstatic-cerf-pae6fp est décidé (repris en docs ou écartés). |  |  |
 | REPO-B3-68 | info | tous | Le gel de 6 mois des nouvelles fonctionnalités V2.0 n'est déclenché qu'après validation humaine et appareil, sur décision du propriétaire. | REPO-A3-04 ; REPO-A3-05 |  |
 
-## production_non_faite (83)
+## production_non_faite (86)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -162,6 +163,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | D1-11 | P1 | web | Le code Web D1 (lecture de la version du catalogue avant la table sports, commit a2c457f4) est publié, sans quoi la migration appliquée n'économise rien. | D1-16 ; accord de publication |  |
 | D1-16 | P1 | tous | Une PR est ouverte depuis la branche D1, révisée et fusionnée dans la branche de sortie avec accord. | accord du propriétaire pour fusionner et publier | E1 |
 | E1-02 | P1 | serveur | Les cinq modèles d'e-mail de supabase/templates/ sont appliqués dans le projet Supabase après la publication du site, et un e-mail réel au nouveau format est reçu puis utilisé jusqu'à la reconnexion. | modifier la production et publier sont interdits à E1 sans accord | E1 |
+| E3-02 | P1 | serveur | Les quatre migrations proposées utiles à iOS sont appliquées en production dans l'ordre (20261207110100 signalement de message de guilde, 20261208210000 achats App Store, 20261208220000 modération, 20261208230000 récompense publicitaire), puis leurs drapeaux et variables d'environnement sont ouverts un par un. | Accord écrit du propriétaire requis. | E3 |
 | M1-30 | P1 | web | Le SHA final M1 5dc753c est fusionné dans la branche de sortie via une PR révisée, puis publié avec accord. | accord du propriétaire pour fusionner et publier | E1 |
 | REPO-A3-01 | P1 | serveur | Le paquet release-v2-09 (20261130106100 et 20261130106200) est appliqué en production, de sorte qu'aucune lecture du coach (export, table coach_assignments, portail, suivi, export des retours) ne donne l'identifiant de journal ni le jour de séance du sportif hors contrat de partage. | REPO-A3-02 ; accord propriétaire, sauvegarde, fenêtre de migration |  |
 | REPO-A3-02 | P1 | serveur | Les 9 paquets canoniques release-v2-01 à release-v2-09 (28 migrations) sont appliqués en production dans l'ordre, chaque 00-check-before et 99-check-after tout vrai, puis postflights v11, v13 et production tout vrais. | accord propriétaire ; sauvegarde PITR ou pg_dump ; fenêtre ; relecture du registre (tête attendue 20261122090000, 141 lignes) |  |
@@ -214,6 +216,8 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V196-02 | P1 | serveur | La migration coach_groups est appliquée en production après celles de V1.9.1 à V1.9.5, et screens.coach_groups est ouvert aux comptes du pilote une fois les cinq autres drapeaux coach ouverts, ou le maintien fermé est décidé par écrit. | V195-02 ; A3-25 (fenêtre de migration avec sauvegarde) |  |
 | V20F-01 | P1 | tous | La PR de consolidation #167 est sortie du brouillon et fusionnée dans main avec l’accord écrit du propriétaire, puis le Web (Netlify) et Android (Play) sont publiés depuis un SHA figé ; tant que ce n’est pas fait, le statut reste « candidat ». | A3-02 ; A3-03 ; A3-04 ; A3-25 ; A1-03 ; AV2SEO-01 |  |
 | C2-21 | P2 | tous | Les fiches App Store FR/EN/DE et Play EN/DE sont saisies dans App Store Connect et la Play Console après relecture. | C2-01 ; accès Play Console ; App Store Connect (C3-02) |  |
+| C3-23 | P2 | ios | Le SHA final C3 4094de0 est intégré à la branche de sortie par une PR distincte et la PR brouillon #168 est fermée sans fusion. | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
+| E3-08 | P2 | serveur | La table private.titan_catalog_versions (proposition D1 déjà appliquée en production) a la sécurité par ligne activée, comme le test canonique 300_admin_surface l'exige. | Écriture en production : accord du propriétaire. | E3 |
 | REPO-A2-04 | P2 | serveur | Un fournisseur de routage est choisi et ROUTING_PROVIDER / ROUTING_API_KEY sont posés dans Netlify (ou l'absence de planification d'itinéraire est assumée par écrit) ; le planificateur ne montre aucun faux itinéraire. | choix du fournisseur et coût ; console Netlify |  |
 | REPO-A2-06 | P2 | web | Les versions candidates des textes légaux (confidentialité v15, suppression de compte v5) sont publiées avec le candidat et legal-unpublished-versions.json ne contient plus d'entrée en attente. | publication Web |  |
 | REPO-A3-09 | P2 | tous | Chaque drapeau de lot (16 : screens.gps, screens.cordee_relay/reprise/suite, screens.club_season/match/match_versus/agenda, screens.coach_followup/feedback/review/programs/cycle_report/groups, ads.android, ads.android.interstitial) a une décision d'ouverture tracée après la recette du lot. | REPO-A3-02 ; REPO-A3-04 ; page « Drapeaux » du centre de contrôle |  |
@@ -225,7 +229,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-B3-04 | P3 | serveur | Les colonnes héritées profiles.total_xp et profiles.total_sessions et l'index idx_profiles_xp sont commentées puis retirées par une migration avec dry-run, sauvegarde et rollback, après accord du propriétaire. | accord du propriétaire ; REPO-A2-01 |  |
 | REPO-D1-14 | P3 | serveur | Après accord, la migration 20261208090000_d1_index_housekeeping.sql (5 index en double, 15 index de clés étrangères, purge de cron.job_run_details) est appliquée en une transaction et sa requête postflight exécutée. | accord du propriétaire ; accès production |  |
 
-## validation_appareil (48)
+## validation_appareil (57)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -235,7 +239,10 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | AV2ADS-02 | P1 | android | Sur S23 avec un build ads=test : annonce de test chargée et affichée, échec réseau, absence d’annonce, refus et modification du consentement, compte gratuit et comptes payants sans publicité, cycle de vie sans plantage, aucune annonce pendant une séance ; aucun clic sur une annonce réelle. | S23 ; build android-native.yml avec ads=test ; A3-22 |  |
 | AV2PART-02 | P1 | android | Sur S23 : carte de partage d’une séance manuelle, d’une séance GPS et d’un succès, données absentes, texte long, aperçu et export 9:16, annulation, sélecteur natif et enregistrement de l’image, ouverture depuis une application sociale ; le résultat avec Instagram est constaté (aucune promesse de story directe sans preuve). | S23 ; build Android du candidat ; Instagram installé ; AV2PART-01 |  |
 | B3-03 | P1 | android | La recette S23 est exécutée sur le build intégré (installation et mise à jour, journal, sources, import, RPG, communauté, coach) selon le protocole propriétaire du § 9. | Samsung S23 ; build Android de recette (B3-07) ; comptes de recette |  |
+| C1-10 | P1 | ios | Sur iPhone, l'enregistrement GPS démarre et continue écran verrouillé (mode d'arrière-plan location, autorisation « pendant l'utilisation »). | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| C2-17 | P1 | ios | VoiceOver, Dynamic Type et le clavier iOS (KeyboardAvoidingView) sont testés sur iPhone sur les écrans du parcours de lancement. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | C3-03 | P1 | ios | Les 17 parcours de recette iOS sont exécutés sur deux iPhone (dont un petit écran) en FR, EN et DE, sans P0 ni P1. | deux iPhone ; build signé (C3-08) ; compte de démonstration (C3-19) |  |
+| D1-05 | P1 | ios | Les correctifs D1 sont recettés sur iPhone (« rattrapage C3 toujours dû »). | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | REPO-A3-04 | P1 | android | Le protocole docs/V177_RECETTE_S23.md est déroulé sur un S23 réel (GPS réel, écran verrouillé, arrêt 20 min, sortie ≥ 2 h, batterie, mémoire, TalkBack, mode avion, installation neuve et mise à jour), chaque ligne notée OK / écart / non testé, GPX joint, 0 crash. | S23 ; APK de recette titan-android-<versionCode>-throwaway ; compte de test ; REPO-A3-39 |  |
 | REPO-A3-07 | P1 | android | La mise à jour de l'app Play 1.4.0 (1400) vers le candidat est vérifiée sur la piste de test interne Play (AAB signé upload, version_code > 1401), sans perte de données ni de session. | accord propriétaire ; piste de test interne Play ; android-native.yml signing=upload |  |
 | REPO-A3-27 | P1 | android | Un import Santé Connect réel sur téléphone est joué : séance liée à la saisie manuelle, rejeu = duplicate, XP et crédits inchangés. | téléphone Android réel avec Santé Connect |  |
@@ -244,6 +251,8 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-B1-01 | P1 | android | La navigation et les écrans issus de B1 (QG, pas, GPS, LIVE) sont vus sur un appareil Android réel (S23) et les écarts sont notés. | S23 |  |
 | REPO-B2-01 | P1 | android | Une passe sur Samsung S23 est faite avec screens.nav_b1 ouvert sur un compte de test : captures, TalkBack, texte à 200 %, temps de démarrage ; écarts notés. | S23 ; compte de test ; drapeau screens.nav_b1 ouvert pour ce compte |  |
 | REPO-B3-37 | P1 | android | La chaîne achat test → annulation → attente → restauration → révocation est déroulée sur Play avec un testeur de licence (REC-25/26), sans achat réel. | REPO-A3-06 ; Play Console ; testeur de licence |  |
+| REPO-C3-04 | P1 | ios | Les 17 parcours du §10 sont déroulés sur 2 iPhone (petit écran et Pro Max) en FR, EN et DE, sans P0 ni P1, avec VoiceOver, texte AX5, Réduire les animations, GPS écran verrouillé, mode avion et Instruments ; chaque résultat est consigné avec capture. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| REPO-D1-18 | P1 | ios | Le correctif GPS 5935683 est recetté sur iPhone (sortie GPS, écran verrouillé, reprise). | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | V16-03 | P1 | tous | Le même jeu de données est recetté sur le S23 et le Web : une séance hors ligne survit au redémarrage et à la perte de l'accusé de réception, un doublon n'augmente aucun total, deux efforts distincts restent séparés ; zéro perte et zéro double comptage. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 ; V161-01, V162-02, V163-02 |  |
 | V161-01 | P1 | tous | Sur le S23 et le Web avec un compte de test : un gravel saisi en mode avion, relance de l'application, retour du réseau, ouverture sur le Web ; la même référence apparaît des deux côtés et une seule séance est comptée. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 |  |
 | V162-02 | P1 | tous | Sur le S23 et le Web avec un compte de test : un VTT saisi puis l'import Santé Connect de la même sortie, deux sorties le même jour, une séparation puis une réunion, un réimport ; un seul total à chaque étape. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 ; vraie base Santé Connect ; V162-01 |  |
@@ -265,8 +274,12 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | A3-28 | P2 | tous | Un import Garmin avec une autorisation réelle est joué de bout en bout (connexion, import, rapprochement, séance comptée une seule fois). | Compte Garmin réel et autorisation |  |
 | A3-30 | P2 | android | Les essais physiques de la porte F5 sont faits : deux appareils et deux comptes (reprise multiappareil), stockage faible, cache ancien, perte réseau et mode avion sur téléphone. | Deux téléphones ; A3-02 |  |
 | A3-42 | P2 | tous | Les budgets de fluidité sont mesurés en conditions réelles : S23 (latence, défilement, mémoire, batterie) et Web sur réseau réel, avec des mesures répétées et comparables à la baseline. | S23 ; A3-02 |  |
+| C3-11 | P2 | ios | Le build signé dépasse l'écran de lancement sur iPhone (trousseau disponible) et affiche l'accueil. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| C3-25 | P2 | ios | Le poids mémoire et la fluidité de l'application iOS sont mesurés sur iPhone. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | REPO-A3-32 | P2 | android | Les annonces AdMob de test s'affichent sur appareil réel selon la politique (pas sans consentement, pas pour TITAN+, pas pendant une séance). | appareil ; build ads=test ; drapeaux ads.android |  |
 | REPO-B2-34 | P2 | android | Sur un téléphone avec l'app installée depuis Play, un lien https://titan-app.fr/social… ou /defi… s'ouvre dans l'application (assetlinks vérifié). | appareil ; build signé Play |  |
+| REPO-C2-06 | P2 | ios | Les 30 textes allemands longs signalés sont vérifiés sur iPhone SE : aucun n'est tronqué de façon gênante. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| REPO-C3-19 | P2 | ios | Sur un iPhone avec le build signé, l'app dépasse l'écran de lancement et affiche l'accueil. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | V164-02 | P2 | tous | Sur le S23 et le Web avec un compte de test : export TITAN d'un compte réimporté dans un autre, deux ans de course et de musculation en CSV avec un sport à classer, arrêt puis reprise le lendemain sur l'autre appareil, retrait du lot après une correction. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 ; V164-01 |  |
 | V165-04 | P2 | tous | Garmin est recetté avec une activité réelle autorisée (envoi, rattachement, retrait venu de Garmin) avant d'entrer dans le pilote ou d'être annoncé. | compte Garmin réel et activité autorisée |  |
 | V166-02 | P2 | tous | Sur le S23 et le Web de référence, compte chargé de 10 000 séances, réseau limité : premier journal utilisable en 2 s à chaud et filtre simple sous 500 ms au 95e percentile, séance ancienne retrouvée puis dénivelé corrigé sur un appareil et vu sur l'autre, réouverture hors ligne après effacement du cache ; mesures publiées avec l'écart aux agrégats de référence. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 ; V164-01 (import du profil) ; V166-01 |  |
@@ -278,14 +291,17 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V176-01 | P2 | tous | Sur le S23 et le Web de référence : comparaison « Vélo ou badminton » créée sur le site dans le bloc « Cyclo 100 km », semaine réduite et semaine en pause saisies, B adaptée puis appliquée depuis le téléphone avec le même calendrier sur le site ; annulation sur le site et calendrier d'avant relu sur le téléphone. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 |  |
 | V181-02 | P2 | android | assetlinks.json sur titan-app.fr contient l’empreinte de signature Play et un lien https://titan-app.fr/defi?t=… ouvre l’application (App Link vérifié) sur un vrai téléphone Android. | Empreinte de signature Play ; accès au site titan-app.fr ; téléphone Android ; A3-23 |  |
 
-## limite (35)
+## limite (42)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
+| C1-01 | P1 | ios | La V2.0 (B3) est validée par le propriétaire et le travail C1 est revérifié sur le SHA B3 final 8366861, avant de servir de base iOS. | Décision du propriétaire. | E3 |
 | D1-24 | P1 | serveur | Les seuils d'alerte 60/80/90 % sur l'egress Supabase sont suivis (ALERTS.md) et le premier plafond (~430 MAU, ~770 après publication du code Web) est connu du propriétaire. | D1-01 ; D1-11 |  |
 | REPO-A3-13 | P1 | android | L'état réel de Play Console (version publiée, pistes, revue, prix observés) est relevé et consigné. | accès Play Console |  |
 | REPO-D1-25 | P1 | serveur | Le plafond d'egress du plan Supabase Free (~430 MAU, ~770 après publication du backlog #6) est connu du propriétaire avant toute ouverture d'audience et un seuil de passage en Pro est décidé. | REPO-D1-03 ; REPO-D1-04 |  |
 | A2-03 | P2 | serveur | La séquence des 9 paquets est répétée sur une copie anonymisée représentative de la production (anciens comptes, abonnement, journal, RPG, coaching), ou le choix de s’en tenir à la réplique synthétique est accepté par écrit. | Copie anonymisée de production ; accord propriétaire |  |
+| C1-09 | P2 | ios | Un compte créé avec Google sur Android ou le Web dispose d'un moyen documenté de se connecter sur iPhone (mot de passe ou récupération), testé sur appareil. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| C3-21 | P2 | ios | Les écrans connectés de l'application iOS (QG, séance, journal, aventure, réglages) sont vus sur un build réel, pas seulement l'accueil. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | E1-06 | P2 | serveur | Le service d'authentification répond de la même façon pour une adresse avec et sans compte (aujourd'hui, une deuxième demande dans la minute rend 429 seulement si le compte existe). | comportement du service Supabase Auth, réglage au tableau de bord | E1 |
 | E1-07 | P2 | serveur | Les réglages d'authentification du tableau de bord (durée de validité du lien, limite d'envois par heure, liste des adresses de retour autorisées) sont relevés et consignés. | pas d'accès au tableau de bord ni à l'API de gestion | E1 |
 | REPO-A2-05 | P2 | tous | Les états AdMob et Search Console sont relevés par quelqu'un qui y a accès et consignés (Play Console : voir REPO-A3-13). | accès AdMob ; accès Search Console |  |
@@ -298,12 +314,16 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V195-05 | P2 | tous | Le fait qu’un fichier de bilan déjà téléchargé par le coach échappe aux retraits ultérieurs du sportif est accepté par écrit (information affichée et journalisée) et couvert par les textes légaux. | V195-07 |  |
 | A1-11 | P3 | tous | Le coût Netlify réel (minutes de build, Deploy Previews de la PR #167) est relevé dans la facturation Netlify et comparé au budget CI. | Accès facturation Netlify |  |
 | B2-08 | P3 | tous | Le stockage local (non synchronisé) des trois raccourcis épinglés est accepté par le propriétaire, ou une migration de synchronisation est décidée. | décision du propriétaire ; migration de production si synchronisation |  |
+| C1-08 | P3 | ios | Sur iOS, Garmin passe par le Web de secours et ce parcours est testé sur iPhone. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| C1-16 | P3 | ios | Les modules natifs iOS (localisation, notifications, Keychain, partage) sont exercés sur un build réel, pas seulement simulés sous Jest. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| C3-22 | P3 | ios | Les règles Apple 3.1.x, 4.8 et 5.1.1 sont relues en entier sur la page officielle avant la soumission. | accès réseau à developer.apple.com | E3 |
 | D1-25 | P3 | serveur | L'hypothèse de croissance de la base (500 Mo vers ~900 MAU sur un an) est remplacée par la croissance mesurée. | relevé périodique de la taille de base |  |
 | E1-14 | P3 | serveur | La politique DMARC du domaine d'envoi passe de « none » à « quarantine » après une période d'observation des rapports. | accès à la zone DNS | E1 |
 | E1-15 | P3 | serveur | Le nom d'expéditeur des e-mails de compte est « TITAN » et non « TITAN OS ». | accès au tableau de bord Supabase | E1 |
 | M1-19 | P3 | web | Le benchmark concurrentiel est refait en parcours réels, ou sa limite (extraits indexés) est acceptée. | accès réseau aux sites concurrents |  |
 | M1-26 | P3 | web | Le nom affiché obligatoire à l'inscription est accepté comme contrainte du contrat d'authentification. |  |  |
 | REPO-C2-08 | P3 | ios | La limite « une suggestion d'exercice choisie garde son nom français » est connue et acceptée par le propriétaire. |  |  |
+| REPO-C3-21 | P3 | ios | Les règles Apple 3.1.x, 4.8 et 5.1.1 sont relues en entier sur la page officielle avant la soumission. |  | E3 |
 | REPO-M1-07 | P3 | web | Le benchmark concurrent est refait en parcours manuels datés avec captures, une fois les domaines autorisés, avant toute décision produit qui s'y appuie. | accès réseau aux domaines concurrents |  |
 | REPO-M1-23 | P3 | web | La baseline M1 est complétée par les mesures d'audience réelles (GA4, analytics_events de production) et par la lecture de la fiche Play quand l'accès existe. | accès GA4 ; accès production ; accès Play |  |
 | V152-07 | P3 | tous | Le propriétaire accepte qu'un compte legacy (Veilleur franchi avant V1.5.1) n'ait aucun accès de conséquence, sauf à rejouer l'arc (V1.5.5). | V155-06 |  |
@@ -318,7 +338,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-C3-22 | info | ios | Les artefacts ios-c3-device et ios-c3-simulator sont téléchargés et archivés avant leur expiration (30 jours après le 08/12/2026) s'ils doivent servir de preuve. | accès GitHub Actions |  |
 | REPO-M1-22 | info | android | Aucun chiffre d'installation Android attribué à un clic n'est publié : les installations sont lues dans Play Console par « referrer ». | Play Console |  |
 
-## reste_a_faire (27)
+## reste_a_faire (31)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -329,9 +349,12 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | D1-03 | P1 | serveur | L'émetteur des rafales Chrome headless depuis AWS Irlande (1 198 requêtes sur 24 h) est identifié et limité. | journaux edge ; décision du propriétaire |  |
 | REPO-A3-10 | P1 | tous | La publication suit l'ordre documenté : paquets SQL avant les clients (Web puis AAB), sauf V1.8.2 et V1.8.3 pour lesquels les clients sont publiés avant la migration ; l'ordre réellement suivi est tracé. | REPO-A3-02 ; REPO-A2-03 |  |
 | AV2ADS-05 | P2 | android | Les déclarations Google Play liées à la publicité (identifiant publicitaire AD_ID, consentement, sécurité des données) sont vérifiées dans Play Console et consignées avec le diagnostic du chantier (branche, SHA, emplacements, méthode de consentement) dans l’onglet T3. | Accès Play Console (A3-04) |  |
+| C1-06 | P2 | ios | Les liens universels iOS fonctionnent : fichier apple-app-site-association servi par titan-app.fr avec le Team ID. | Team ID Apple inconnu (aucun compte Apple Developer). | E3 |
 | C3-19 | P2 | ios | Un compte de démonstration sans données réelles est créé pour l'examinateur Apple et pour la recette. | Supabase de production ou de recette |  |
+| C3-20 | P2 | ios | Les captures App Store FR/EN/DE sont prises sur le build signé (les 102 captures C2 viennent de l'aperçu Web). | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | REPO-A3-03 | P2 | serveur | Le registre de production (supabase_migrations.schema_migrations) est relu juste avant la fenêtre et vaut 141 lignes, tête 20261122090000 ; sinon la migration est arrêtée. | accès lecture Supabase production |  |
 | REPO-C3-12 | P2 | ios | Un compte de démonstration sans donnée réelle (e-mail confirmé, accueil terminé, 3 séances fictives, guilde de test) est créé et ses identifiants saisis uniquement dans App Store Connect. | REPO-C3-03 |  |
+| REPO-C3-14 | P2 | ios | Les captures App Store 6,9" des écrans connectés sont prises sur le build iOS signé, en FR, EN et DE, après relecture des langues ; aucune capture d'aperçu Web. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | REPO-D1-27 | P2 | serveur | Un relevé hebdomadaire des quotas (egress, taille de base, MAU, requêtes headless, RPC coûteuses, cron.job_run_details) est fait avec les seuils 60 / 80 / 90 % et consigné. | tableau de bord Supabase |  |
 | REPO-D1-29 | P2 | serveur | Sept jours après la publication Web, les requêtes par retour d'onglet (journaux edge) et l'egress (page Usage) sont mesurés et comparés à la baseline. | REPO-D1-01 |  |
 | REPO-M1-05 | P2 | web | Le filtre « trafic interne » et la rétention des données sont réglés dans la console GA4. | console GA4 |  |
@@ -339,6 +362,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | CAP-06 | P3 | web | Le suivi Observatoire SEO (impressions et clics Google sur 28 jours) est relevé après la mise en ligne de la nouvelle version et comparé à la base de 302 impressions et 15 clics. | accès Search Console / Observatoire SEO |  |
 | D1-20 | P3 | serveur | Le compute du plan Supabase Free et les quotas Netlify sont renseignés dans FINOPS_CAPACITY.md. | accès à netlify.com et au tableau de bord Netlify |  |
 | E1-18 | P3 | serveur | Le compte de recette « E1 Audit Test » créé en production pour ces essais est supprimé, ou conservé par décision écrite. | autorisation de modifier la production | E1 |
+| E3-14 | P3 | ios | La fiche App Store et les notes d'examen envoyées correspondent au build soumis : texte « gratuit, sans publicité, sans achat » pour le build par défaut, variantes fournies pour un build avec achats ou publicité. |  | E3 |
 | M1-17 | P3 | web | Le filtre « trafic interne » et la durée de rétention sont réglés dans la console GA4. | accès à la console GA4 |  |
 | REPO-D1-26 | P3 | serveur | La croissance réelle de la base est mesurée chaque mois (requête B d'ALERTS.md) et remplace l'hypothèse de 7 Ko/DAU/jour. | accès lecture production |  |
 | REPO-D1-30 | P3 | web | Les quotas et la consommation Netlify (crédits, bande passante, fonctions) sont lus sur la page de facturation et reportés dans FINOPS_CAPACITY.md. | accès facturation Netlify ; REPO-A1-06 |  |
@@ -350,7 +374,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V183-08 | P3 | serveur | La mesure private.titan_cordee_suite_measure est lue 14 jours après le pilote (ou affichée dans un tableau de bord) et consignée. | V183-02 ; rôle de service |  |
 | V184-07 | P3 | serveur | La mesure private.titan_club_season_measure est lue à la fin d’une saison pilote (ou affichée dans un tableau de bord) et consignée. | V184-02 ; rôle de service |  |
 
-## validation_humaine (20)
+## validation_humaine (26)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -360,12 +384,18 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | AV2ADS-01 | P1 | android | Dans la console AdMob, l’état de validation du compte, de l’application et des blocs publicitaires et l’association avec la fiche Google Play fr.titanapp.app sont vérifiés et consignés (configuré / approuvé). | Accès console AdMob ; accès Play Console (A3-04) |  |
 | C2-01 | P1 | tous | Les traductions EN et DE (6 025 clés) sont relues par un humain et review.json est renseigné ; d'ici là, EN/DE restent en test et la disponibilité multilingue n'est pas annoncée. | relecteurs EN et DE ; review-en.csv ; review-de.csv |  |
 | E1-01 | P1 | serveur | Le parcours « Mot de passe oublié » est prouvé de bout en bout sur une boîte Outlook/Hotmail et sur une boîte iCloud : e-mail réellement reçu, dossier d'arrivée noté, lien ouvert, nouveau mot de passe, reconnexion. | aucune boîte Outlook/Hotmail ou iCloud contrôlée dans cette session | E1 |
+| E3-01 | P1 | ios | Les achats App Store (TITAN+, Coach, Coach Ultra) sont prouvés en bac à sable Apple : achat, renouvellement, restauration, achat en attente, annulation, remboursement, révocation, expiration, période de grâce, et refus d'un second abonnement quand Google Play ou le site en porte déjà un. | Aucun compte Apple Developer ni iPhone. | E3 |
+| E3-03 | P1 | ios | AdMob iOS est configuré et prouvé : application iOS et cinq blocs créés (TITAN_iOS_Banner_Dashboard, TITAN_iOS_Banner_Statistics, TITAN_iOS_Native_Feed, TITAN_iOS_Native_Dashboard, TITAN_iOS_Rewarded_RPG), identifiants saisis dans le build, message de consentement iOS publié, rappel SSV enregistré, annonces de test vues sur iPhone avec la cadence de 210 s. | Aucun compte AdMob ni iPhone. | E3 |
+| E3-04 | P1 | ios | Sur iPhone, « Mot de passe oublié » est prouvé de bout en bout sur une boîte iCloud et une boîte Outlook/Hotmail : e-mail reçu dans Mail, lien ouvert dans Safari, nouveau mot de passe, retour dans l'application, connexion. | Aucun iPhone ni boîte iCloud/Outlook de recette. | E3 |
+| E3-05 | P1 | ios | Le workflow ios-testflight.yml est exécuté une première fois avec succès : archive signée, numéro de build croissant, envoi à TestFlight, build installé sur un iPhone. | Compte Apple Developer payant : dépense non autorisée ; branche non publiée. | E3 |
 | REPO-B3-47 | P1 | tous | Le propriétaire et un échantillon d'utilisateurs jugent la DA « premium, cohérente » (U3/U4). | REPO-A3-36 |  |
 | V183-04 | P1 | web | Les textes légaux modifiés par V1.8.3 (politique de confidentialité v15, page de suppression du compte v5) ont été relus juridiquement avant publication. | Relecteur juridique |  |
 | V184-03 | P1 | web | Les mentions légales ajoutées par V1.8.4 (participation et pauses de saison ; politique v16, page de suppression v6) ont été relues juridiquement avant publication. | Relecteur juridique ; V183-04 |  |
 | V185-07 | P1 | web | Les mentions légales ajoutées par V1.8.5 (participation, jours comptés, avis ; politique v17, page de suppression v7) ont été relues juridiquement avant publication. | Relecteur juridique ; V183-04 |  |
 | V186-05 | P1 | web | La politique de confidentialité v18 et la page de suppression du compte v8 (réponses, file d’attente, rappels, présences, séances associées) ont été relues juridiquement avant publication. | Relecteur juridique |  |
 | AV2SEO-04 | P2 | web | Une référence Search Console (28 jours et 7 jours : impressions, clics, CTR, position, pages, indexation) est exportée avant la publication V2, puis comparée à J+1, J+7, J+14 et J+28. | Accès Google Search Console ; publication V2 |  |
+| C2-10 | P2 | tous | Les 30 textes allemands longs sont vérifiés à l'écran sans troncature. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| E3-11 | P2 | ios | Les réponses App Privacy d'App Store Connect et la liste SKAdNetwork d'un build avec publicité sont saisies d'après ADMOB_IOS.md, puis comparées au rapport de confidentialité d'Xcode de l'archive. | Compte App Store Connect et archive Xcode absents. | E3 |
 | REPO-A3-30 | P2 | tous | Un pilote réel de club (saison, rencontre entre deux clubs, agenda) est mené avec des comptes pilotes, drapeaux screens.club_* ouverts pour eux. | REPO-A3-09 ; comptes pilotes ; arbitrage pilote V1.8.5 |  |
 | V191-06 | P2 | web | La relecture juridique a décidé si la politique de confidentialité doit mentionner explicitement la date déplacée, la « faite » déclarée et l’historique des changements des propositions coach, et le texte est mis à jour si oui. | Relecteur juridique ; V186-05 |  |
 | V192-05 | P2 | web | La relecture juridique a décidé si la politique de confidentialité doit mentionner explicitement les retours sur séance, et le texte est mis à jour si oui. | Relecteur juridique ; V186-05 |  |
@@ -375,7 +405,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | AV2ADS-04 | P3 | android | Après approbation AdMob et activation autorisée, les demandes, impressions, erreurs et le taux de remplissage sont vérifiés dans AdMob et l’état « diffusé en production » est consigné séparément de « configuré », « testé » et « approuvé ». | AV2ADS-03 |  |
 | AV2PART-04 | P3 | tous | Après publication, les ouvertures de l’aperçu, les exports réussis et les clics vers Google Play sont relevés (événements sans donnée sportive personnelle, sous consentement) et consignés. | AV2PART-01 ; AV2SITE-01 (lien Play du site) ; outil de mesure et consentement |  |
 
-## test_absent (13)
+## test_absent (14)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -388,6 +418,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-A2-01 | P1 | serveur | Une restauration de sauvegarde de production (PITR) a été répétée au moins une fois et son horodatage est consigné avant la fenêtre de migration. | accès Supabase production (PITR) |  |
 | REPO-A3-06 | P1 | android | La chaîne d'achat Play est jouée avec un compte testeur de licence : achat, renouvellement, expiration, annulation, restauration ; droits Coach/Ultra corrects ; boîte de notifications sans réessai infini. | accès Play Console ; compte testeur de licence ; AAB signing=upload billing=true |  |
 | REPO-A3-26 | P1 | serveur | Un import Garmin réel (compte et autorisation Garmin) est joué de bout en bout : séance comptée une fois, rapprochement, centre des sources. | autorisation / compte Garmin |  |
+| C1-02 | P2 | ios | L'étape Linux iOS de android-native.yml (prebuild, pré-contrôle, bundle Hermes) et le workflow ios-native.yml tournent en vert sur le candidat. | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | REPO-A3-25 | P2 | serveur | Les 9 paquets sont répétés sur une copie anonymisée de la vraie production (ou le renoncement est écrit par le propriétaire). | export anonymisé de production ; accord propriétaire |  |
 | REPO-B2-33 | P2 | android | La valeur d'EXPO_PUBLIC_TITAN_BILLING du build Android publié est relevée et l'achat natif (titan_plus, coach, coach_pro) est vérifié en conséquence. | accès au build publié / Play Console |  |
 | REPO-D1-24 | P2 | serveur | La tenue en pic de la base (26 req/s à 2 000 MAU, 132 req/s à 10 000 MAU en pointe ×10) est mesurée sur une réplique ou un projet de test, après accord du propriétaire. | accord du propriétaire ; projet de test payant |  |
@@ -409,6 +440,16 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V177-10 | P3 | tous | Le propriétaire accepte l'absence de carte hors ligne téléchargeable (seuls les parcours enregistrés ont une copie locale), ou un fournisseur sous licence adaptée est retenu. | V177-07 |  |
 | A1-01 | info | tous | L’écart d’effort des missions A1, A2 et A3 (effort « high » au lieu de « Extra élevé / maximum ») est accepté par le propriétaire, ou les points sensibles (sécurité, données) sont relus à l’effort demandé. |  |  |
 
+## anomalie (5)
+
+| ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
+|---|---|---|---|---|---|
+| C2-13 | P2 | ios | Sur iOS, aucun texte ne nomme Google Play ni Santé Connect (suppression du compte, ligne des pas de Carrière), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| M1-20 | P2 | web | Avec la confirmation par e-mail, l'intention (next, sport) est conservée jusqu'au premier écran (redirections autorisées Supabase Auth réglées). | console Supabase Auth (liste de redirection, emailRedirectTo) |  |
+| REPO-B3-67 | P2 | web | En production, le domaine secondaire redirige en 301 vers l'apex titan-app.fr. | accès Netlify (domaines) ; REPO-A1-03 |  |
+| B3-16 | P3 | serveur | L'écart historique de 907 XP d'un compte antérieur à v300 est réconcilié (dry-run, sauvegarde, accord) ou accepté par écrit. | accord du propriétaire ; accès production en écriture |  |
+| C1-14 | P3 | ios | Les graisses de police s'affichent correctement sur iOS (8 polices enregistrées dans UIAppFonts), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+
 ## contradiction (5)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
@@ -418,11 +459,3 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | A1-12 | P2 | tous | Le contenu des PR #159 et #161, marquées « NE PAS FUSIONNER » mais absorbées par #163 et présentes en production, est confirmé comme voulu par le propriétaire ou retiré. |  |  |
 | V177-20 | P3 | android | Le propriétaire confirme que la voix par kilomètre déjà existante peut rester (réglage déplacé) alors que le périmètre validé dit « aucune annonce vocale dans ce chantier ». |  |  |
 | V21-02 | P3 | ios | Le périmètre de lancement iOS est mis à jour : le GPS en arrière-plan, réservé « après le lancement » par le parent, a été activé par la décision A3 de C1. | C1-10 |  |
-
-## anomalie (3)
-
-| ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
-|---|---|---|---|---|---|
-| M1-20 | P2 | web | Avec la confirmation par e-mail, l'intention (next, sport) est conservée jusqu'au premier écran (redirections autorisées Supabase Auth réglées). | console Supabase Auth (liste de redirection, emailRedirectTo) |  |
-| REPO-B3-67 | P2 | web | En production, le domaine secondaire redirige en 301 vers l'apex titan-app.fr. | accès Netlify (domaines) ; REPO-A1-03 |  |
-| B3-16 | P3 | serveur | L'écart historique de 907 XP d'un compte antérieur à v300 est réconcilié (dry-run, sauvegarde, accord) ou accepté par écrit. | accord du propriétaire ; accès production en écriture |  |

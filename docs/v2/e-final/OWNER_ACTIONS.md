@@ -49,3 +49,24 @@ Le détail et les commandes de reprise sont dans `e1/CHECKPOINT.md`.
   migrations (D1-09, REPO-SUPA-01).
 - Le candidat ne contient pas la branche iOS C3 (D1-18) : à intégrer pendant E3.
 - Les lignes du registre attribuées à E1 par les rapports antérieurs n'ont pas toutes été rapprochées du code.
+
+## 5. Après E3 (iOS, 08/12/2026) — ce que le propriétaire est seul à pouvoir faire
+
+Le pas-à-pas complet, dans l'ordre et avec les retours arrière, est dans `e3/IOS_OWNER_HANDOFF.md`. Résumé par ligne
+du registre :
+
+| Ligne | Action | Dépend de |
+|---|---|---|
+| E3-02, E3-08 | appliquer les quatre migrations proposées, plus une instruction de sécurité sur une table D1 | ton accord écrit (production) |
+| E3-01 | créer les trois abonnements dans App Store Connect, donner la clé au serveur, essayer en bac à sable | compte Apple Developer (payant) |
+| E3-03, E3-11 | créer l'application iOS et les cinq blocs AdMob, saisir les identifiants, remplir « Confidentialité de l'app » | compte AdMob |
+| E3-05, C3-11 | lancer une première fois le workflow TestFlight | certificat, profil, clé App Store Connect |
+| E3-04, C1-09 | prouver « Mot de passe oublié » sur iCloud et Outlook depuis un iPhone | un iPhone, deux boîtes |
+| REPO-C3-04, C1-10, C2-17, D1-05 et les autres lignes « appareil » | recette sur iPhone (12 points) | un ou deux iPhone |
+| C1-06 | publier le fichier des liens universels | Team ID |
+| C3-23, C1-02 | publier la branche, ouvrir la PR, fermer la PR brouillon #168 | ton accord |
+| E3-14, C3-17 | coller la fiche et les notes qui correspondent au build soumis | — |
+| E3-18 | confirmer ou changer les choix pris par délégation (bonus, cadence, annonces non personnalisées, iPhone SE) | — |
+| C1-01 | valider la V2.0 | — |
+
+Rien de cela n'a été fait par E3 : aucune dépense, aucune publication, aucune écriture en production.

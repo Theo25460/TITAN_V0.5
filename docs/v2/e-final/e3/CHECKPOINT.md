@@ -1,27 +1,26 @@
-# E3 — Point de reprise (mis à jour au fil de la mission)
+# E3 — Point de reprise (état final de la session du 08/12/2026)
 
-- Branche locale `audit/e3-ios-fable` (non publiée). Base : fusion `8745e52` (E1 `63cb8e4` + C3 `4094de0`), puis `5bbedc5` (branche publique E2 `388689f`).
-- Modèle : Claude Fable 5.2, effort élevé, session cloud Linux (ni Mac, ni Xcode, ni iPhone, ni compte Apple ou AdMob).
-- Rien n'est fusionné, publié, migré ni activé. Les migrations sont dans `supabase/proposed/` (non appliquées).
+- Branche locale `audit/e3-ios-fable`, non publiée. Base `5bbedc5` (E1 `63cb8e4` + C3 `4094de0` + E2 public `388689f`).
+- Dernier SHA de code : `17ab9c7`. Verdict : PARTIEL (`FINAL_VERDICT.md`).
+- Rien n'est fusionné, publié, migré, activé ni dépensé. E4 n'a pas été lancé.
 
-## Fait et testé (voir `git log`)
+## Fait et testé
 
-1. Fuseau des tests Jest (`178e964`).
-2. Achats Apple : serveur (`78674e6`) et client iOS (`64163a2`).
-3. Modération : migration proposée (`978e2b2`) et contrôles Signaler/Bloquer (`3d1afbb`).
-4. En-tête `x-titan-client` iOS (`303709c`).
-5. Récompense publicitaire côté serveur, SSV AdMob (`faf0374`).
+Achats Apple (serveur et application), modération, publicité AdMob iPhone, récompense par SSV, récupération de compte,
+session après réinstallation, textes iPhone, en-tête client, workflow TestFlight, scan en clair, manifeste de
+confidentialité, registre commun (72 lignes), rapports de ce dossier.
 
-## En cours / à faire dans l'ordre
+## Reste à faire, dans l'ordre
 
-1. AdMob iOS côté app : configuration, cadence 210 s, emplacements, consentement, récompensée.
-2. Récupération de compte iOS (liens profonds), finitions de langue, workflow TestFlight manuel.
-3. Livrables `docs/v2/e-final/e3/`, registre, compte rendu dans l'onglet E3.
+1. Propriétaire : `IOS_OWNER_HANDOFF.md` §0 à §7 (comptes, migrations, build signé, recette iPhone).
+2. E4 : lignes transmises de `FINAL_VERDICT.md` §4 et relecture des changements partagés (`CHANGES.md` §3).
+3. Si une session E3 reprend avec un Mac ou un iPhone : dérouler `IOS_OWNER_HANDOFF.md` §7 et passer les lignes
+   bloquées du registre une par une.
 
 ## Commandes de contrôle
 
 ```bash
-cd mobile && npx tsc --noEmit && npx jest --ci --forceExit
+cd mobile && npx tsc --noEmit && npx jest --ci --forceExit && npm run i18n:check
 ```
 
 ```bash
@@ -31,3 +30,12 @@ pnpm test
 ```bash
 bash tools/db/test-proposed.sh
 ```
+
+```bash
+python3 docs/v2/e-final/tools/build_registry.py --check
+```
+
+## Régénérer les registres E3
+
+Les décisions E3 sont dans `../registry-sources/E3-rows.csv` et `E3-decisions.csv` ; le registre commun se reconstruit par
+`python3 docs/v2/e-final/tools/build_registry.py`. `ANOMALIES.csv` est l'extrait des lignes dont `reconciled_by` vaut E3.
