@@ -64,3 +64,26 @@ test("C2-P2-6 / REPO-C2-08: a suggested exercise shows in the app language and i
     setLocaleForTests("fr");
   }
 });
+
+test("REPO-C2-03 (LIVE): the twenty voies have their name and tagline in English and German", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { LiveText } = require("../src/core/live");
+  const { setLocaleForTests } = require("../src/i18n");
+  const V = require("../src/core/web/live-voies.js");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const voies = Object.values(V.VOIES) as { id: string; name: string; tagline: string }[];
+  expect(voies).toHaveLength(20);
+  try {
+    for (const lang of ["en", "de"]) {
+      setLocaleForTests(lang);
+      for (const v of voies) {
+        expect(LiveText.voie(v.id, "name", v.name)).not.toBe(v.name);
+        expect(LiveText.voie(v.id, "tagline", v.tagline)).not.toBe(v.tagline);
+      }
+    }
+    setLocaleForTests("fr");
+    expect(LiveText.voie("forge", "name", "La Forge")).toBe("La Forge");
+  } finally {
+    setLocaleForTests("fr");
+  }
+});

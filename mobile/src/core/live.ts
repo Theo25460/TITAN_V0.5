@@ -174,6 +174,13 @@ export const LiveText = {
     if (Platform.OS === "ios" && hasMessage(ios)) return t(ios as MessageKey);
     return engineText(`live.engine.fallback.${id}`, french);
   },
+  /** E3 (REPO-C2-03, LIVE part): a voie's name and its one-line promise in the app language (French kept as the engine writes it). */
+  // i18n-dynamic: "live.voie."
+  voie: (id: string, field: "name" | "tagline", french: string) => {
+    if (getLocale() === "fr") return french;
+    const key = `live.voie.${id}.${field}`;
+    return hasMessage(key) ? t(key as MessageKey) : french;
+  },
   intent: (id: Intent, field: "label" | "promise") => engineText(`live.engine.intent.${id}.${field}`, LiveVoies.INTENTS[id][field]),
   brings: (id: Intent) => LiveVoies.INTENTS[id].brings.map((b, i) => engineText(`live.engine.intent.${id}.brings${i + 1}`, b)),
   immersion: (id: Immersion, field: "label" | "hint") => engineText(`live.engine.immersion.${id}.${field}`, LiveVoies.IMMERSION[id][field]),
