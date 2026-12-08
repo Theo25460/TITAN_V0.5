@@ -1,0 +1,72 @@
+{
+  "note": "Built by tools/build-email-templates.mjs. Subjects and files to paste in the Supabase dashboard (Authentication > Emails); see README.md.",
+  "sender": {
+    "name": "TITAN",
+    "address": "officielle.team@titan-app.fr"
+  },
+  "templates": [
+    {
+      "key": "confirmation",
+      "dashboard": "Confirm sign up",
+      "file": "confirmation.html",
+      "subject": "Bienvenue sur TITAN — Confirme ton adresse e-mail",
+      "subjectField": "mailer_subjects_confirmation",
+      "contentField": "mailer_templates_confirmation_content",
+      "variables": [
+        "ConfirmationURL"
+      ],
+      "sentWhen": "création de compte par e-mail (Web et application), et « Renvoyer l’e-mail »"
+    },
+    {
+      "key": "recovery",
+      "dashboard": "Reset password",
+      "file": "recovery.html",
+      "subject": "TITAN — Choisis ton nouveau mot de passe",
+      "subjectField": "mailer_subjects_recovery",
+      "contentField": "mailer_templates_recovery_content",
+      "variables": [
+        "TokenHash",
+        "Email"
+      ],
+      "sentWhen": "« Mot de passe oublié ? » (Web et application) pour une adresse qui a un compte"
+    },
+    {
+      "key": "email_change",
+      "dashboard": "Change email address",
+      "file": "email_change.html",
+      "subject": "TITAN — Confirme ta nouvelle adresse e-mail",
+      "subjectField": "mailer_subjects_email_change",
+      "contentField": "mailer_templates_email_change_content",
+      "variables": [
+        "ConfirmationURL",
+        "NewEmail"
+      ],
+      "sentWhen": "ajout ou changement d’adresse sur un compte (application : passage du mode découverte à un compte)"
+    },
+    {
+      "key": "password_changed_notification",
+      "dashboard": "Password changed (notification de sécurité)",
+      "file": "password_changed_notification.html",
+      "subject": "TITAN — Ton mot de passe a été modifié",
+      "subjectField": "mailer_subjects_password_changed_notification",
+      "contentField": "mailer_templates_password_changed_notification_content",
+      "variables": [
+        "Email"
+      ],
+      "sentWhen": "après chaque changement de mot de passe réussi (reçu en production le 08/12/2026 avec le texte anglais par défaut)"
+    },
+    {
+      "key": "email_changed_notification",
+      "dashboard": "Email address changed (notification de sécurité)",
+      "file": "email_changed_notification.html",
+      "subject": "TITAN — L’adresse e-mail de ton compte a changé",
+      "subjectField": "mailer_subjects_email_changed_notification",
+      "contentField": "mailer_templates_email_changed_notification_content",
+      "variables": [
+        "Email",
+        "OldEmail"
+      ],
+      "sentWhen": "après un changement d’adresse confirmé, si cette notification est activée dans le projet (non observé en production)"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>Confirme ton adresse e-mail · TITAN</title>
+  <style>
+    @media only screen and (max-width: 620px) {
+      .email-shell { width: 100% !important; }
+      .email-pad { padding-left: 26px !important; padding-right: 26px !important; }
+      .hero-title { font-size: 34px !important; line-height: 1.12 !important; }
+      .email-outer { padding: 14px 8px !important; }
+      .email-button { display: block !important; text-align: center !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#05070a;color:#f7fafc;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
+  <div style="display:none;font-size:1px;color:#05070a;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Plus qu'une étape : confirme ton adresse e-mail pour activer ton compte TITAN.</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#05070a" style="width:100%;background-color:#05070a;border-collapse:collapse;">
+    <tr>
+      <td align="center" class="email-outer" style="padding:44px 14px 54px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" class="email-shell" style="width:560px;max-width:560px;border-collapse:separate;border-spacing:0;">
+          <tr>
+            <td class="email-pad" style="padding:0 36px 27px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td valign="middle" width="78" style="width:78px;"><img src="https://titan-app.fr/.netlify/images?url=%2Fimage%2Fapple-touch-icon.png" alt="TITAN" width="66" height="66" style="width:66px;height:66px;display:block;border:0;border-radius:12px;background-color:#05070a;color:#f7fafc;font-family:Arial,Helvetica,sans-serif;font-size:12px;"></td>
+                  <td valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:23px;font-weight:800;letter-spacing:3px;color:#f7fafc;">TITAN</td>
+                  <td valign="middle" align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:1.8px;color:#93a5af;">TON ESPACE SPORTIF</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#0c1117" style="border:1px solid #253039;border-radius:18px;background-color:#0c1117;overflow:hidden;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td style="height:3px;font-size:0;line-height:0;background-color:#39d5e1;">&nbsp;</td>
+                </tr>
+                <tr>
+                  <td class="email-pad" style="padding:43px 47px 0;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                      <tr>
+                        <td style="width:8px;height:8px;border-radius:50%;background-color:#39d5e1;font-size:0;line-height:0;">&nbsp;</td>
+                        <td style="padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:2.2px;color:#67cbd3;">ACTIVATION DU COMPTE</td>
+                      </tr>
+                    </table>
+                    <h1 class="hero-title" style="margin:30px 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:40px;line-height:1.12;letter-spacing:-1.4px;font-weight:800;color:#f7fafc;">Bienvenue<br>sur <span style="color:#39d5e1;">TITAN.</span></h1>
+                    <p style="margin:0 0 12px;font-size:17px;line-height:1.55;font-weight:700;color:#edf4f7;">Ta progression commence ici.</p>
+                    <p style="margin:0;font-size:15px;line-height:1.85;color:#aabac3;">Ton compte est presque prêt. Il ne reste qu'à confirmer ton adresse e-mail pour l'activer et commencer à enregistrer tes séances.</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="email-pad" style="padding:34px 47px 0;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:separate;">
+                      <tr>
+                        <td bgcolor="#39d5e1" align="center" style="border-radius:9px;background-color:#39d5e1;">
+                          <a href="{{ .ConfirmationURL }}" class="email-button" style="display:block;padding:19px 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;line-height:1.2;text-align:center;text-decoration:none;color:#061015;letter-spacing:.1px;">Confirmer mon adresse &nbsp; &#8594;</a>
+                        </td>
+                      </tr>
+                    </table>
+                    <p style="margin:17px 0 0;font-size:12px;line-height:1.7;text-align:center;color:#93a5af;">Ce bouton vérifie ton adresse et active ton compte. Il ne sert qu'une fois.</p>
+                    <p style="margin:14px 0 0;font-size:12px;line-height:1.7;color:#93a5af;">Le bouton ne s'ouvre pas ? Copie cette adresse dans ton navigateur :<br><a href="{{ .ConfirmationURL }}" style="color:#79cbd5;text-decoration:underline;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="email-pad" style="padding:37px 47px 43px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;border-top:1px solid #26343d;">
+                      <tr>
+                        <td style="padding-top:28px;">
+                          <p style="margin:0 0 10px;font-size:10px;font-weight:700;letter-spacing:2px;color:#f2b84b;">UN VRAI CARNET. UNE PROGRESSION DURABLE.</p>
+                          <p style="margin:0;font-size:13px;line-height:1.8;color:#aabac3;">Enregistre tes séances, retrouve tes records et vois tes progrès prendre forme, sport après sport. Ici, seul l'effort fait avancer.</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="email-pad" style="padding:25px 36px 0;">
+              <p style="margin:0;font-size:12px;line-height:1.8;text-align:center;color:#93a5af;">Tu n'as pas créé de compte TITAN ? Ignore simplement cet e-mail.</p>
+              <p style="margin:10px 0 0;font-size:12px;line-height:1.8;text-align:center;color:#93a5af;">© 2026 TITAN &nbsp;·&nbsp; <a href="https://titan-app.fr/service" style="color:#79cbd5;text-decoration:underline;">Aide et contact</a> &nbsp;·&nbsp; <a href="mailto:titanteam.app@gmail.com" style="color:#79cbd5;text-decoration:underline;">titanteam.app@gmail.com</a> &nbsp;·&nbsp; <a href="https://titan-app.fr/legal_privacy" style="color:#79cbd5;text-decoration:underline;">Confidentialité</a></p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
