@@ -44,3 +44,21 @@ export const reportGuildMessage = (owner: string, messageId: string, reason: Gui
 
 /** Blocks the author of a guild message with the existing block (titan_block_user): listed and undone in « Comptes bloqués ». */
 export const blockGuildAuthor = (owner: string, userId: string) => ownerRpc<boolean>(owner, "titan_block_user", { p_blocked_id: userId, p_reason: "guild_chat" });
+
+/* E3 (App Store rule 1.2, decision A7): reporting a player or their content anywhere it shows, and blocking anyone (not only a friend).
+   The server flag says whether the report function exists on the server (proposed migration 20261208220000_e3_content_moderation,
+   applied only with the owner's agreement); absent or false = closed: « Signaler » is then not offered. Blocking needs no flag: the
+   server function (titan_block_user) has always accepted any member. */
+export const CONTENT_REPORT_FLAG = "content_report_v1";
+export type ContentReportKind = "profile" | "moment" | "challenge" | "guild";
+
+/** Reports a player (their name) or one of their contents to the TITAN team. The server finds the author and copies the text itself,
+    refuses a report on oneself, keeps one open report per target and limits the pace. */
+export const reportContent = (owner: string, target: { kind: ContentReportKind; userId?: string | null; targetId?: string | null }, reason: GuildReportReason, details?: string | null) =>
+  ownerRpc<boolean>(owner, "titan_content_report_v1", {
+    p_kind: target.kind, p_target_user: target.userId ?? null, p_target_id: target.kind === "profile" ? null : target.targetId ?? null,
+    p_reason: reason, p_details: details?.trim() ? details.trim().slice(0, 300) : null,
+  });
+
+/** Blocks any player with the existing block: listed and undone in « Comptes bloqués ». `where` names the surface, for the team. */
+export const blockPlayer = (owner: string, userId: string, where: string) => ownerRpc<boolean>(owner, "titan_block_user", { p_blocked_id: userId, p_reason: where.slice(0, 40) });

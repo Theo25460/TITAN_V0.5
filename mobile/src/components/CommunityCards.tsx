@@ -17,6 +17,7 @@ import { space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Chip } from "./Chip";
+import { PlayerSafetyButton } from "./PlayerSafety";
 import { Field } from "./Field";
 import { ProgressBar } from "./Progress";
 import { T } from "./Text";
@@ -86,6 +87,7 @@ export function FriendsFeedCard() {
             <T variant="small" numberOfLines={2}>{m.title}</T>
           </View>
           <Chip label={m.cheered ? t("community.feed.cheered") : t("community.feed.cheer")} icon="heart" selected={m.cheered} onPress={() => { if (!m.cheered && online) cheer.mutate(m.id); }} />
+          <PlayerSafetyButton target={{ userId: m.author.id, name: m.author.name, kind: "moment", targetId: m.id, where: "qg_feed" }} testID={`safety-feed-${m.id}`} />
         </View>
       ))}
     </Card>
