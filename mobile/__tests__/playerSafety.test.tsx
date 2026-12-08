@@ -156,3 +156,20 @@ test("English and German: the same controls, in the app language", async () => {
     view.unmount();
   }
 });
+
+test("E3-12: a member reports a club announcement with a reason, through the club report function already on the server", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { ClubReportButton } = require("../src/components/PlayerSafety");
+  render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ToastProvider>
+        <ClubReportButton clubId="club-1" announcementId="ann-1" name="Les Coureurs" testID="club-report" />
+        <DialogHost />
+      </ToastProvider>
+    </SafeAreaProvider>,
+  );
+  fireEvent.press(screen.getByTestId("club-report"));
+  fireEvent.press(await screen.findByText("Spam"));
+  await waitFor(() => expect(calls("titan_club_report_v1")).toHaveLength(1));
+  expect(calls("titan_club_report_v1")[0]![1]).toEqual({ p_club: "club-1", p_announcement: "ann-1", p_reason: "spam", p_details: null });
+});

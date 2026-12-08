@@ -62,3 +62,8 @@ export const reportContent = (owner: string, target: { kind: ContentReportKind; 
 
 /** Blocks any player with the existing block: listed and undone in « Comptes bloqués ». `where` names the surface, for the team. */
 export const blockPlayer = (owner: string, userId: string, where: string) => ownerRpc<boolean>(owner, "titan_block_user", { p_blocked_id: userId, p_reason: where.slice(0, 40) });
+
+/** E3 (E3-12, rule 1.2): a club or one of its announcements reported to the team, with the server function already in production
+    (migration 20261030100000_club_reports): members only, one open report per reporter and target, a bounded pace. */
+export const reportClub = (owner: string, club: string, announcement: string | null, reason: GuildReportReason) =>
+  ownerRpc<boolean>(owner, "titan_club_report_v1", { p_club: club, p_announcement: announcement, p_reason: reason, p_details: null });

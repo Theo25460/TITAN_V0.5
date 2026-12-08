@@ -145,6 +145,8 @@ function IntentCardOpen({ now }: { now: Date }) {
         <View key={f.userId} style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
           <T variant="small" style={{ flex: 1 }}>{f.done ? "✓ " : ""}{t("community.intent.friend", { name: f.name, intent: f.intent })}</T>
           <Chip label={f.cheered ? t("community.feed.cheered") : t("community.intent.go")} selected={f.cheered} onPress={() => act.mutate(() => api.intentCheer(owner, f.userId, day, !f.cheered))} />
+          {/* E3-12: a friend's intent is their own text: the player can be reported or blocked from here too. */}
+          <PlayerSafetyButton target={{ userId: f.userId, name: f.name, where: "intent" }} testID={`safety-intent-${f.userId}`} />
         </View>
       ))}
     </Card>

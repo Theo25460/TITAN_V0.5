@@ -10,7 +10,7 @@ import { StyleSheet } from "react-native";
 import { useOwner } from "../data/auth";
 import { useServerFlag } from "../data/flags";
 import { t } from "../i18n";
-import { blockPlayer, CONTENT_REPORT_FLAG, GUILD_REPORT_REASONS, reportContent, type ContentReportKind } from "../lib/community";
+import { blockPlayer, CONTENT_REPORT_FLAG, GUILD_REPORT_REASONS, reportClub, reportContent, type ContentReportKind } from "../lib/community";
 import { errorMessage } from "../lib/errors";
 import { useOnline } from "../lib/network";
 import { colors } from "../theme/tokens";
@@ -33,7 +33,7 @@ export type SafetyTarget = {
 /** The server's refusal codes of the report function, in words; anything else is the generic error text. */
 function reportError(e: unknown): string {
   const raw = String((e as { message?: string })?.message ?? e ?? "");
-  if (raw.includes("CONTENT_NOT_FOUND")) return t("community.safety.reportGone");
+  if (raw.includes("CONTENT_NOT_FOUND") || raw.includes("CLUB_NOT_FOUND")) return t("community.safety.reportGone");
   if (raw.includes("CANNOT_REPORT_SELF")) return t("community.safety.reportSelf");
   if (raw.includes("RATE_LIMITED")) return t("community.guildChat.reportLimit");
   return errorMessage(e);
@@ -115,6 +115,34 @@ export function PlayerSafetyButton({ target, onBlocked, testID }: { target: Safe
       style={styles.button}
       testID={testID}
     >
+      <Icon name="more" size={20} color={colors.tx3} />
+    </Tap>
+  );
+}
+
+/** E3 (E3-12): « Signaler » next to a club and each of its announcements. The club report function is already on the server, so no
+    flag is needed; the club's administrators are never told who reported. */
+export function ClubReportButton({ clubId, announcementId = null, name, testID }: { clubId: string; announcementId?: string | null; name: string; testID?: string }) {
+  const owner = useOwner();
+  const online = useOnline();
+  const toast = useToast();
+  const report = () => Alert.alert(announcementId ? t("community.safety.reportContentTitle") : t("community.safety.reportTitle", { name }), t("community.safety.reportPrivacy"), [
+    ...GUILD_REPORT_REASONS.map((reason) => ({
+      text: t(`community.guildChat.reason.${reason}`),
+      onPress: async () => {
+        if (!online) return toast({ kind: "warn", title: t("community.common.connectionRequired") });
+        try {
+          await reportClub(owner, clubId, announcementId, reason);
+          toast({ kind: "ok", title: t("community.safety.reported") });
+        } catch (e) {
+          toast({ kind: "err", title: t("community.common.actionFailed"), message: reportError(e) });
+        }
+      },
+    })),
+    { text: t("common.cancel"), style: "cancel" as const },
+  ]);
+  return (
+    <Tap onPress={report} accessibilityLabel={announcementId ? t("community.safety.reportOnly") : t("community.safety.reportTitle", { name })} style={styles.button} testID={testID}>
       <Icon name="more" size={20} color={colors.tx3} />
     </Tap>
   );
