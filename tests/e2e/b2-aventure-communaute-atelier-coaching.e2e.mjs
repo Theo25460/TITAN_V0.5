@@ -32,7 +32,6 @@ async function page(path, { width = 390, height = 844, init } = {}) {
   if (path) await p.goto(BASE + path);
   return { page: p, context, errors };
 }
-const inView = (locator) => locator.evaluate((el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; });
 const noSideways = (p) => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 /* ---------------- 1. Aventure ---------------- */
@@ -54,8 +53,11 @@ test("aventure, new visitor at 1440 px: world, chapter, numbered goal, reward, w
     assert.match(await facts.innerText(), /Récompense\s+L’insigne « Éclaireur », cosmétique/);
     assert.match(await facts.innerText(), /Ensuite\s+Chapitre 2 · Le pont des possibles/);
     assert.match(await start.locator("[data-av-optional]").innerText(), /^Facultative/);
-    for (const el of [p.locator(".av-worlds"), p.locator(".av-map-caption"), start.locator("h2"), facts, start.locator("[data-av-optional]")])
-      assert.equal(await inView(el), true, "seen in the first view at 1440 × 900");
+    // Read in one step inside the page: the page redraws twice in the 130 ms after it is ready (measured in E1, 6 runs out of 6), and a
+    // locator resolved before a redraw then measured after it reports an empty box for a node that has left the document.
+    const seen = await p.evaluate(() => Object.fromEntries(Object.entries({ worlds: ".av-worlds", caption: ".av-map-caption", title: "[data-av-start] h2", facts: "[data-av-start] [data-av-facts]", optional: "[data-av-start] [data-av-optional]" })
+      .map(([name, selector]) => { const r = document.querySelector(selector)?.getBoundingClientRect(); return [name, !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight]; })));
+    assert.deepEqual(seen, { worlds: true, caption: true, title: true, facts: true, optional: true }, "seen in the first view at 1440 × 900");
     // How it works, in three steps, with the rule that changes the result said before the choice and the start.
     const steps = await start.locator("[data-av-how] li").allInnerTexts();
     assert.equal(steps.length, 3);
@@ -204,6 +206,9 @@ test("communauté, navigation A: the Communauté tab wears the number of answers
     assert.equal(await tab.getAttribute("aria-label"), "Communauté, 4 actions en attente");
     assert.equal(await tab.locator("span:last-child").innerText(), "Communauté");
     // B2 C2-06: a keyboard is on the Séance tab; the count changes, only the badge changes, the focus and the nodes stay.
+    // The nodes are kept once the shell has drawn the live account: its first frame shows the account the device remembers, and the
+    // rail (name, level, sync state) is drawn again when the live one arrives, sometimes after the badge (measured in E1, 2 runs in 14).
+    await p.waitForFunction(() => document.querySelector(".asc-rail .asc-sync")?.dataset.state === "cloud");
     await p.evaluate(() => {
       window.b2Nodes = { tabs: document.querySelector(".asc-tabbar"), seance: document.querySelector('.asc-tabbar a[href="/training"]'), social: document.querySelector('.asc-tabbar a[href="/social"]'), rail: document.querySelector('.asc-rail a[href="/social"]') };
       window.b2Nodes.seance.focus();
