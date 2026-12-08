@@ -13,8 +13,10 @@ import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { BILLING_BUILD, BillingError, buy, FREE_PLAN, mentionsAds, visiblePerks, loadCurrentPlayProduct, loadOffers, manageInPlay, messageFor, PLANS, restore, type Offer } from "../../lib/playBilling";
+import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { supabase } from "../../lib/supabase";
 import { colors } from "../../theme/tokens";
+import { TitanPlusIos } from "./TitanPlusIos";
 
 /* C2: the offer texts of playBilling.ts (French, the reference wording, also used by mentionsAds) are shown through these keys, in
    the same order: plan.perks[i] ↔ PERKS[plan][i]. */
@@ -28,9 +30,10 @@ const TAGLINES: Record<string, MessageKey> = { titan_plus: "settings.plus.plusTa
 /** The perks a build may show (visiblePerks on the French reference), in the app language. */
 const perksOf = (plan: string, perks: readonly string[]) => perks.map((p, i) => ({ p, i })).filter(({ p }) => visiblePerks([p], ADS_BUILD).length > 0).map(({ p, i }) => (PERKS[plan]?.[i] ? t(PERKS[plan][i]!) : p));
 
-/** C2 (iOS, decision A1, App Store rules 3.1.1 and 3.1.3(b)): the iPhone app sells nothing yet — no StoreKit purchase and no server check
-    of Apple transactions exist. On iPhone this page shows no price, no purchase button, no store name and no way to buy elsewhere: only
-    a neutral fact about the account. iOS builds never carry the billing flag (scripts/ios-preflight.mjs refuses it). */
+/** C2 (iOS, App Store rules 3.1.1 and 3.1.3(b)): an iPhone build WITHOUT the App Store billing switch sells nothing. This page then shows
+    no price, no purchase button, no store name and no way to buy elsewhere: only a neutral fact about the account.
+    E3 (owner decision A1): a build with EXPO_PUBLIC_TITAN_IOS_BILLING=1 sells the three offers through the App Store (TitanPlusIos).
+    The Google Play flag EXPO_PUBLIC_TITAN_BILLING is still refused on iOS (scripts/ios-preflight.mjs). */
 function IosPlanStatus({ active }: { active: boolean }) {
   return (
     <Screen>
@@ -49,7 +52,12 @@ function IosPlanStatus({ active }: { active: boolean }) {
 /** TITAN+ and the Coach offers. Without the billing build flag this is the honest "coming soon" page (no price, no payment).
     With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase with Google. */
 export function TitanPlusScreen() {
+  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos /> : <TitanPlusPlay />;
+}
+
+function TitanPlusPlay() {
   useLocale();
+  // The Google Play flag never ships in an iOS build (pre-flight); the Jest suite, which runs the iOS platform, sets it to exercise this page.
   const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
   const owner = useOwner();
   const qc = useQueryClient();
