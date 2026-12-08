@@ -5,9 +5,9 @@ const path = require("path");
 const { withAndroidManifest, withDangerousMod } = require("expo/config-plugins");
 
 const SHORTCUTS = [
-  { id: "seance", short: "Séance", long: "Nouvelle séance", url: "titan://seance" },
-  { id: "journal", short: "Journal", long: "Mon journal", url: "titan://journal" },
-  { id: "progres", short: "Progrès", long: "Mes progrès", url: "titan://progres" },
+  { id: "seance", labels: { fr: ["Séance", "Nouvelle séance"], en: ["Session", "New session"], de: ["Einheit", "Neue Einheit"] }, url: "titan://seance" },
+  { id: "journal", labels: { fr: ["Journal", "Mon journal"], en: ["Log", "My log"], de: ["Tagebuch", "Mein Tagebuch"] }, url: "titan://journal" },
+  { id: "progres", labels: { fr: ["Progrès", "Mes progrès"], en: ["Progress", "My progress"], de: ["Fortschritt", "Mein Fortschritt"] }, url: "titan://progres" },
 ];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;").replace(/'/g, "\\'");
@@ -19,8 +19,14 @@ function shortcutsXml(pkg) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n${items}\n</shortcuts>\n`;
 }
 
-function stringsXml() {
-  const rows = SHORTCUTS.flatMap((s) => [`  <string name="titan_shortcut_${s.id}_short">${esc(s.short)}</string>`, `  <string name="titan_shortcut_${s.id}_long">${esc(s.long)}</string>`]);
+function stringsXml(language = "fr") {
+  const rows = SHORTCUTS.flatMap(({ id, labels }) => {
+    const [short, long] = labels[language];
+    return [
+      `  <string name="titan_shortcut_${id}_short">${esc(short)}</string>`,
+      `  <string name="titan_shortcut_${id}_long">${esc(long)}</string>`,
+    ];
+  });
   return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${rows.join("\n")}\n</resources>\n`;
 }
 
@@ -45,9 +51,11 @@ module.exports = function withAppShortcuts(config) {
   return withDangerousMod(config, ["android", (c) => {
     const res = path.join(c.modRequest.platformProjectRoot, "app", "src", "main", "res");
     fs.mkdirSync(path.join(res, "xml"), { recursive: true });
-    fs.mkdirSync(path.join(res, "values"), { recursive: true });
     fs.writeFileSync(path.join(res, "xml", "shortcuts.xml"), shortcutsXml(pkg));
-    fs.writeFileSync(path.join(res, "values", "titan_shortcuts.xml"), stringsXml());
+    for (const [language, directory] of Object.entries({ en: "values", fr: "values-fr", de: "values-de" })) {
+      fs.mkdirSync(path.join(res, directory), { recursive: true });
+      fs.writeFileSync(path.join(res, directory, "titan_shortcuts.xml"), stringsXml(language));
+    }
     return c;
   }]);
 };
