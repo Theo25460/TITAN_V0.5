@@ -1,4 +1,5 @@
--- D1 (performance, 08/12/2026) — PROPOSÉE, NON APPLIQUÉE. Version du catalogue `public.sports`.
+-- D1 (performance, 08/12/2026) — APPLIQUÉE EN PRODUCTION le 08/12/2026 (hors registre, voir supabase/proposed/README.md).
+-- Version du catalogue `public.sports`.
 --
 -- Pourquoi : le Web relit `public.sports` en entier (277 lignes, ~880 Ko de JSON) dès que sa copie locale a plus de 10 minutes.
 -- `extra_fields` (480 Ko) et `tracking_summary` (112 Ko) sont lus par le client : réduire les colonnes ne gagne presque rien. On
