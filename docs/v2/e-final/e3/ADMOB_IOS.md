@@ -18,6 +18,15 @@ En mode `live`, `mobile/app.config.ts` et `mobile/src/ads/iosAdIds.ts` refusent 
 bloc de démonstration, ou un identifiant de l'application Android (`validLiveUnit`). Le pré-contrôle
 (`npm run ios:preflight`) refuse aussi un build iPhone qui porterait les commutateurs Android.
 
+## 1 bis. Intégrer les identifiants définitifs (E3-23)
+
+Un seul fichier à remplir : `mobile/config/ios-admob.json` (`appId`, `units` par nom AdMob, `skAdNetworkIds`). Il est
+vide dans le dépôt : un build `live` sans identifiant d'application s'arrête, un bloc vide ne demande aucune annonce.
+`npm run ios:ads:check` (et `-- --live` pour exiger les six valeurs) refuse les identifiants Android (lus dans
+`src/ads/adIds.ts` et l'identifiant d'application Android), ceux de démonstration de Google (`3940256099942544`), ceux
+d'un autre éditeur que l'application, les doublons, les noms inconnus et les SKAdNetwork mal formés. Une variable de
+build, si elle est donnée, passe avant le fichier. Aucun identifiant n'a été inventé.
+
 ## 2. Les cinq blocs
 
 | Bloc AdMob | Format | Écran | Variable |
@@ -83,6 +92,7 @@ officielle de Google lue le 08/12/2026 (collecte du SDK 13.12.0) et reprises dan
 | Données publicitaires | publicité tierce, analyse | non | non |
 | Données de plantage | publicité tierce, analyse | non | non |
 | Données de performance | publicité tierce, analyse | **oui** (Google les dit associées à l'utilisateur) | non |
+| Identifiant utilisateur (UUID du compte TITAN, jamais l'e-mail) — publicité avec récompense seulement | fonctionnalité de l'app (créditer le bonus au bon compte par le rappel SSV) | **oui** | non |
 
 À relire sur la page de Google avant chaque soumission, puis à comparer au rapport de confidentialité de l'archive Xcode.
 La liste `SKAdNetwork` des acheteurs n'est pas dans le dépôt : elle se colle dans `TITAN_IOS_SKADNETWORK_IDS` depuis la

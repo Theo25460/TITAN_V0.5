@@ -3,20 +3,26 @@
 Machine : session cloud Linux, Node 22.23, PostgreSQL 16 local. Aucune commande n'a touché la production.
 Tous les chiffres viennent des journaux de la session ; aucun n'est estimé.
 
-## 1. Résultats finaux (code au SHA `17ab9c7`)
+## 1. Résultats finaux (code au SHA `1c3ead5b`, finalisation du 08/12/2026)
 
 | Commande | Résultat |
 |---|---|
 | `cd mobile && npx tsc --noEmit` | 0 erreur |
-| `cd mobile && npx jest --ci --forceExit` | **201 suites sur 201, 1 743 tests sur 1 743** |
+| `cd mobile && npx jest --ci --forceExit` | **204 suites sur 204, 1 762 tests sur 1 762** (premier passage, `17ab9c7` : 201 / 1 743) |
 | `cd mobile && npm run i18n:check` | 0 traduction manquante |
-| `pnpm test` (racine : fonctions serveur, site, cohérence) | **1 404 tests, 0 échec** |
+| `pnpm test` (racine : fonctions serveur, site, cohérence) | **1 411 tests, 0 échec** (premier passage : 1 404) |
 | `bash tools/db/test-proposed.sh` | chaque migration proposée rejouée deux fois, tests des propositions verts, **163 tests SQL canoniques sur 163** |
 
 Point de départ, avant tout changement E3 : Jest 1 671 sur 1 672 (un test dépendait du fuseau de la machine, corrigé par
 `178e964`).
 
 ## 2. Tests ajoutés par E3
+
+Finalisation : `mobile/__tests__/e3IosHardening.test.tsx` (clavier, repli live, exercice, voies, mail),
+`coachOffersIos.test.tsx` (offres Coach, gestion de l'abonnement), `iosAdmobFile.test.ts` et
+`tests/ios-admob-check.test.mjs` (fichier AdMob et contrôle), `tests/admin-member-reports.test.mjs` (page de
+signalements) ; tests étendus : `appleBilling`, `titanPlusIos`, `playerSafety`, `b2Coach`, `rpgVisuals`, `shareStory`,
+`i18nAdventure`, `notificationChannels`, `secureStorageReinstall`, `authTransition`.
 
 | Fichier | Tests | Ce qu'ils prouvent |
 |---|---|---|
@@ -42,10 +48,11 @@ Point de départ, avant tout changement E3 : Jest 1 671 sur 1 672 (un test dépe
 
 | Contrôle | Résultat |
 |---|---|
-| `npx expo prebuild --platform ios --clean --no-install` puis `npm run ios:preflight -- --ios-dir ios` | 36 contrôles sur 36 (build par défaut) |
-| même chose avec `EXPO_PUBLIC_TITAN_IOS_ADS=test EXPO_PUBLIC_TITAN_IOS_BILLING=1` | 39 sur 39 |
+| `npx expo prebuild --platform ios --clean --no-install` puis `npm run ios:preflight -- --ios-dir ios` | 36 contrôles sur 36 (build par défaut) — rejoué à la finalisation sur `1c3ead5b` |
+| même chose avec `EXPO_PUBLIC_TITAN_IOS_ADS=test EXPO_PUBLIC_TITAN_IOS_BILLING=1` | 39 sur 39 (rejoué) |
+| `cd mobile && npm run ios:ads:check` | fichier vide accepté, aucune valeur étrangère ou mal formée |
 | pré-contrôle avec un commutateur Android dans un build iPhone | refus, comme attendu |
-| `npx expo export:embed --platform ios --dev false --minify false …` (publicité de test et achats activés) | bundle de 12,7 Mo écrit |
+| `npx expo export:embed --platform ios --dev false --minify false …` (publicité de test et achats activés) | bundle de 12,8 Mo écrit (rejoué à la finalisation) |
 | `node scripts/binary-secrets.mjs` sur ce bundle | « No server secret found » ; seule la clé `anon` publique |
 
 ## 4. Ce qui n'a pas été exécuté

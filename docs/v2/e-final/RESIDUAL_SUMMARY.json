@@ -1,18 +1,18 @@
 {
-  "rows": 983,
+  "rows": 991,
   "reconciled_by_e1": 70,
   "reconciled_by": {
     "E1": 70,
     "E2": 0,
-    "E3": 72,
+    "E3": 81,
     "E4": 0
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 36,
+    "CORRIGÉ ET RETESTÉ": 56,
     "DÉJÀ RÉSOLU SUR LE CANDIDAT": 9,
-    "NON APPLICABLE": 3,
-    "BLOCAGE EXTERNE RÉEL": 401,
-    "EN COURS": 534
+    "NON APPLICABLE": 4,
+    "BLOCAGE EXTERNE RÉEL": 403,
+    "EN COURS": 519
   },
   "by_owner_and_state": {
     "E1": {
@@ -30,9 +30,9 @@
       "EN COURS": 110
     },
     "E3": {
-      "CORRIGÉ ET RETESTÉ": 17,
+      "CORRIGÉ ET RETESTÉ": 37,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 2,
-      "NON APPLICABLE": 3,
+      "NON APPLICABLE": 4,
       "BLOCAGE EXTERNE RÉEL": 0,
       "EN COURS": 0
     },
@@ -41,21 +41,21 @@
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 1,
-      "EN COURS": 137
+      "EN COURS": 125
     },
     "PROPRIETAIRE": {
       "CORRIGÉ ET RETESTÉ": 0,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
-      "BLOCAGE EXTERNE RÉEL": 400,
-      "EN COURS": 4
+      "BLOCAGE EXTERNE RÉEL": 402,
+      "EN COURS": 1
     }
   },
   "open_by_severity": {
     "P0": 20,
     "P1": 243,
-    "P2": 362,
-    "P3": 265,
+    "P2": 355,
+    "P3": 259,
     "info": 45
   },
   "closed_ids": [
@@ -67,12 +67,17 @@
     "C1-12",
     "C1-13",
     "C1-15",
+    "C2-11",
+    "C2-12",
+    "C2-14",
+    "C2-18",
     "C2-22",
     "C3-06",
     "C3-12",
     "C3-14",
     "C3-15",
     "C3-17",
+    "C3-22",
     "D1-15",
     "D1-18",
     "D1-19",
@@ -86,20 +91,36 @@
     "E1-22",
     "E1-23",
     "E1-24",
+    "E3-06",
+    "E3-07",
+    "E3-09",
+    "E3-12",
     "E3-15",
     "E3-16",
+    "E3-17",
+    "E3-19",
+    "E3-20",
+    "E3-21",
+    "E3-22",
+    "E3-23",
+    "E3-24",
+    "E3-25",
     "M1-10",
     "REPO-A2-08",
     "REPO-B2-28",
     "REPO-B3-11",
     "REPO-C2-04",
+    "REPO-C2-07",
+    "REPO-C2-08",
     "REPO-C2-09",
+    "REPO-C2-11",
     "REPO-C2-15",
     "REPO-C3-08",
     "REPO-C3-10",
     "REPO-C3-15",
     "REPO-C3-17",
     "REPO-C3-18",
+    "REPO-C3-21",
     "REPO-C3-23",
     "REPO-D1-16",
     "REPO-D1-23",

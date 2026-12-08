@@ -24,9 +24,16 @@ Chaîne : l'application (`mobile/src/lib/appleBilling.ts`, StoreKit 2 par expo-i
 | Remboursement, révocation | droit retiré | `apple-billing.test.mjs` | manquante |
 | Notification rejouée ou en double | traitée une fois (boîte de réception par `notificationUUID`) | `apple-billing.test.mjs`, `e3_app_store_billing.sql` | manquante |
 | Abonnement déjà actif par Google Play ou le site | l'App Store refuse la vente et l'explique (`titan_apple_checkout_ready_v1` → `other_store`) ; Google Play refuse de même un abonné App Store | `e3_app_store_billing.sql`, `titanPlusIos.test.tsx` | manquante |
-| Abonné App Store qui veut payer sur le site | **non bloqué** aujourd'hui | — | transmis à E4 (E3-07) |
+| Abonné App Store qui veut payer sur le site | sans objet : le paiement Web est fermé (`js/config.js`, `webCheckout: false`, décision du 21/10/2026) ; à traiter avant toute réouverture | — | — (E3-07) |
 | Gérer / résilier | ouvre la gestion des abonnements d'Apple ; un abonnement pris ailleurs est dit « géré là où il a été pris » | `titanPlusIos.test.tsx` | manquante |
 | Build sans `EXPO_PUBLIC_TITAN_IOS_BILLING=1` | aucun prix, aucun achat, aucun lien d'achat | `iosStoreCompliance.test.ts` | — |
+
+Durcissement de la finalisation (E3-22, `93325f30`) : « déjà possédé » renvoie vers « Restaurer mes achats » ; panne
+réseau et panne du magasin ont leur message ; une transaction n'est terminée (`finishTransaction`) qu'une fois
+enregistrée par le serveur (sinon StoreKit la représente au lancement suivant) ; la réponse de `requestPurchase` est
+traitée comme l'écouteur ; un compte « découverte » voit « sauvegarde ton compte » au lieu d'acheter. Sur iPhone, l'espace
+coach mène aux offres Coach et l'écran de suppression ouvre la gestion des abonnements (E3-17, `24c1aa0f`). Tests :
+`appleBilling.test.ts`, `titanPlusIos.test.tsx`, `coachOffersIos.test.tsx`.
 
 Commutateurs : build `EXPO_PUBLIC_TITAN_IOS_BILLING=1` ; serveur `APPLE_BILLING_ENABLED`, `APPLE_CHECKOUT_ENABLED`,
 `APPLE_ALLOW_SANDBOX`. Tous fermés par défaut. Aucune clé Apple dans le dépôt : la clé privée n'existe que dans les

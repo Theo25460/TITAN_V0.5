@@ -119,17 +119,35 @@ Sans ce fichier, les liens s'ouvrent dans Safari : rien n'est cassé.
 5. D'abord un build **de test** : `EXPO_PUBLIC_TITAN_IOS_ADS=test` (blocs de démonstration de Google, aucun identifiant
    réel). Regarde sur iPhone : une publicité au plus par période de 3 min 30, jamais pendant une séance, aucune pour
    un compte TITAN+, Coach ou Coach Ultra.
-6. Ensuite seulement le build **réel** : `EXPO_PUBLIC_TITAN_IOS_ADS=live`, `TITAN_IOS_ADMOB_APP_ID=<identifiant de l'app>`,
-   les cinq variables du tableau, et `TITAN_IOS_SKADNETWORK_IDS=<liste>` (la liste à jour est sur la page « SKAdNetwork »
-   de la documentation AdMob iOS ; colle-la séparée par des virgules). Le build s'arrête avec un message clair si un
-   identifiant manque, est mal formé ou est un identifiant Android.
+6. Ensuite seulement le build **réel**. Le plus simple (ajouté à la finalisation, E3-23) : colle l'identifiant
+   d'application, les cinq identifiants de blocs (sous leur nom AdMob) et la liste SKAdNetwork dans
+   **`mobile/config/ios-admob.json`**, puis lance :
+
+   ```bash
+   cd mobile && npm run ios:ads:check -- --live
+   ```
+
+   Le contrôle refuse un identifiant Android, un identifiant de démonstration de Google, un identifiant d'un autre
+   éditeur que celui de l'application, un doublon ou une valeur mal formée, et affiche la valeur à donner à
+   `ADMOB_IOS_REWARDED_UNIT` (étape 3). Build : `EXPO_PUBLIC_TITAN_IOS_ADS=live`. Les variables du tableau et
+   `TITAN_IOS_ADMOB_APP_ID` / `TITAN_IOS_SKADNETWORK_IDS` restent possibles et passent avant le fichier. Le build
+   s'arrête avec un message clair si l'identifiant d'application manque ou est celui d'Android ; un bloc laissé vide
+   ne demande simplement aucune annonce à cet endroit.
 7. Ouvre les drapeaux serveur dans `titan-app.fr/admin` › Drapeaux : `ads.ios` (bannières et natifs), puis
    `ads.ios.rewarded` (publicité choisie). Absents = fermés.
 8. App Store Connect → Confidentialité de l'app : réponses dans `ADMOB_IOS.md` §6.
+9. Le rappel de validation côté serveur transmet à Google l'identifiant interne du compte TITAN (UUID, jamais l'e-mail)
+   pour créditer le bonus au bon compte : c'est déclaré dans `ADMOB_IOS.md` §6.
 
 Ne clique jamais sur une vraie publicité de ta propre application.
 
 Retour arrière immédiat : retire le drapeau `ads.ios` (toutes les publicités s'arrêtent sans nouveau build).
+
+## 4 bis. Modération avant toute soumission
+
+Après les migrations (§1), ouvre les drapeaux `content_report_v1` et `guild_report_v1` dans `titan-app.fr/admin` ›
+Drapeaux : sans eux, « Signaler » est masqué et la règle 1.2 d'Apple n'est pas remplie. Les signalements se traitent
+dans `titan-app.fr/admin` › **Signalements des membres** (classer ou masquer).
 
 ## 5. Premier build signé et TestFlight
 

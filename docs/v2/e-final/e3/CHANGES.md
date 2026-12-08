@@ -20,6 +20,17 @@ Base : `5bbedc5` (E1 `63cb8e4` + C3 `4094de0` + branche publique E2 `388689f`). 
 | `1b77e1d` | écran « Mot de passe oublié » avec renvoi |
 | `d421bb6` | scan du JavaScript en clair avant signature |
 | `17ab9c7` | manifeste de confidentialité d'un build avec publicité aligné sur la page de Google |
+| `88d188e` | rapports du premier passage (point de reprise) |
+| `2e266c41` | finalisation, lot 1 : clavier, accès au trousseau, action du rappel, Google réservé à Android, textes iPhone sans autre plateforme ; mondes 2 à 4 traduits |
+| `93325f30` | fichier unique des identifiants AdMob iOS + contrôle ; durcissement des achats App Store ; compte découverte |
+| `24c1aa0f` | offres Coach sur iPhone, gestion de l'abonnement avant suppression, page « Signalements des membres », base de test en UTC |
+| `b2ff26b3` | Signaler et Bloquer sur les surfaces sociales restantes |
+| `fd9a7d4d` | scène de niveau sur petit écran ; lignes traduites de la carte de partage ajustées |
+| `43bfa8a6` | suggestion d'exercice dans la langue de l'app |
+| `c9336ef6` | note OpenStreetMap et phrase d'horaire dans la langue de l'app |
+| `6ed0c76a` | noms et accroches des voies live traduits |
+| `5453248a` | adresse du support quand aucune app Mail ne s'ouvre |
+| `1c3ead5b` | Signaler et Bloquer sur les athlètes de l'espace coach |
 
 ## 2. Décisions prises par délégation (toutes réversibles)
 
@@ -55,6 +66,16 @@ Base : `5bbedc5` (E1 `63cb8e4` + C3 `4094de0` + branche publique E2 `388689f`). 
 | `functions/*.mjs`, `netlify/functions/*.mts` (Apple, AdMob) | nouvelles fonctions, inertes tant que leurs variables valent `false` |
 | `docs/third-party-hosts.json`, `docs/PRIVACY_TECHNICAL_INVENTORY.md`, `tests/coherence-offers.test.mjs`, `package.json` | inventaire et tests racine |
 | `docs/v2/e-final/tools/build_registry.py` | lit les décisions de chaque mission (E1 à E4) |
+| `mobile/src/components/Screen.tsx` | iOS seulement (`automaticallyAdjustKeyboardInsets`) ; Android inchangé |
+| `mobile/src/lib/secureStorage.ts` (finalisation) | option `keychainAccessible` ignorée par Android |
+| `mobile/src/data/auth.tsx` (`googleOffered`) | Android garde le bouton Google |
+| `mobile/src/i18n/messages/adventure.ts`, `live.ts`, `mobile/src/core/live.ts`, `shareStory.ts`, `session.ts`, `lib/poi.ts` | traductions et mises en page EN/DE visibles aussi sur Android |
+| `mobile/src/components/ProgressReveal.tsx` | scène de niveau redimensionnée sur toutes les plateformes |
+| `mobile/src/screens/community/*`, `components/DuoCard.tsx`, `CommunityPanels.tsx`, `CordeePanel.tsx`, `CoachScreen.tsx`, `lib/community.ts` (`reportClub`) | nouveaux boutons Signaler/Bloquer aussi sur Android ; `titan_club_report_v1` existe en production |
+| `js/admin.js` | nouvel onglet « Signalements des membres » (Web, administrateurs) |
+| `tools/db/test-migrations.sh` | base de test locale en UTC |
+| `mobile/src/lib/playBilling.ts` | type `BillingError` : valeur `ALREADY_OWNED` (utilisée par l'iPhone seulement) |
+| Non modifié, signalé pour Android : `playBilling.ts:91` | « Essai gratuit, puis … » reste en français en EN/DE sur Android (C2-18) |
 
 ## 4. Retour arrière
 

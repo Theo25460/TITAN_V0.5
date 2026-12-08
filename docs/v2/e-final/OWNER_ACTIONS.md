@@ -59,14 +59,20 @@ du registre :
 |---|---|---|
 | E3-02, E3-08 | appliquer les quatre migrations proposées, plus une instruction de sécurité sur une table D1 | ton accord écrit (production) |
 | E3-01 | créer les trois abonnements dans App Store Connect, donner la clé au serveur, essayer en bac à sable | compte Apple Developer (payant) |
-| E3-03, E3-11 | créer l'application iOS et les cinq blocs AdMob, saisir les identifiants, remplir « Confidentialité de l'app » | compte AdMob |
+| E3-03, E3-11, E3-23 | créer l'application iOS et les cinq blocs AdMob, coller les identifiants dans `mobile/config/ios-admob.json`, lancer `cd mobile && npm run ios:ads:check -- --live`, remplir « Confidentialité de l'app » | compte AdMob |
 | E3-05, C3-11 | lancer une première fois le workflow TestFlight | certificat, profil, clé App Store Connect |
 | E3-04, C1-09 | prouver « Mot de passe oublié » sur iCloud et Outlook depuis un iPhone | un iPhone, deux boîtes |
 | REPO-C3-04, C1-10, C2-17, D1-05 et les autres lignes « appareil » | recette sur iPhone (12 points) | un ou deux iPhone |
 | C1-06 | publier le fichier des liens universels | Team ID |
 | C3-23, C1-02 | publier la branche, ouvrir la PR, fermer la PR brouillon #168 | ton accord |
+| `content_report_v1`, `guild_report_v1` | ouvrir ces deux drapeaux (après E3-02) avant toute soumission : signaler et bloquer sont exigés par la règle 1.2 | ton accord (production) |
+| C3-13 | regarder la capture allemande AX5 de l'accueil (workflow ios-native.yml ou iPhone) | publication de la branche ou un iPhone |
 | E3-14, C3-17 | coller la fiche et les notes qui correspondent au build soumis | — |
 | E3-18 | confirmer ou changer les choix pris par délégation (bonus, cadence, annonces non personnalisées, iPhone SE) | — |
 | C1-01 | valider la V2.0 | — |
 
 Rien de cela n'a été fait par E3 : aucune dépense, aucune publication, aucune écriture en production.
+
+Mise à jour du 08/12/2026 au soir (finalisation E3) : les lignes E3-06, E3-09, E3-12, E3-17, C2-11, C2-12, C2-14, C2-18 et
+C3-22 sont corrigées dans le code et retestées ; E3-07 est sans objet tant que le paiement Web reste fermé. Restent pour E4 :
+le récit live en anglais et en allemand (E3-26, défaut ouvert) et la relecture croisée du code commun (E3-13).

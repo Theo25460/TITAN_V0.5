@@ -4,7 +4,7 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-404 lignes ouvertes.
+403 lignes ouvertes.
 
 ## arbitrage_proprietaire (127)
 
@@ -291,7 +291,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V176-01 | P2 | tous | Sur le S23 et le Web de référence : comparaison « Vélo ou badminton » créée sur le site dans le bloc « Cyclo 100 km », semaine réduite et semaine en pause saisies, B adaptée puis appliquée depuis le téléphone avec le même calendrier sur le site ; annulation sur le site et calendrier d'avant relu sur le téléphone. | S23 du propriétaire ; compte de test ; build Android du candidat 1e20904 |  |
 | V181-02 | P2 | android | assetlinks.json sur titan-app.fr contient l’empreinte de signature Play et un lien https://titan-app.fr/defi?t=… ouvre l’application (App Link vérifié) sur un vrai téléphone Android. | Empreinte de signature Play ; accès au site titan-app.fr ; téléphone Android ; A3-23 |  |
 
-## limite (42)
+## limite (39)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -316,14 +316,11 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | B2-08 | P3 | tous | Le stockage local (non synchronisé) des trois raccourcis épinglés est accepté par le propriétaire, ou une migration de synchronisation est décidée. | décision du propriétaire ; migration de production si synchronisation |  |
 | C1-08 | P3 | ios | Sur iOS, Garmin passe par le Web de secours et ce parcours est testé sur iPhone. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | C1-16 | P3 | ios | Les modules natifs iOS (localisation, notifications, Keychain, partage) sont exercés sur un build réel, pas seulement simulés sous Jest. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
-| C3-22 | P3 | ios | Les règles Apple 3.1.x, 4.8 et 5.1.1 sont relues en entier sur la page officielle avant la soumission. | accès réseau à developer.apple.com | E3 |
 | D1-25 | P3 | serveur | L'hypothèse de croissance de la base (500 Mo vers ~900 MAU sur un an) est remplacée par la croissance mesurée. | relevé périodique de la taille de base |  |
 | E1-14 | P3 | serveur | La politique DMARC du domaine d'envoi passe de « none » à « quarantine » après une période d'observation des rapports. | accès à la zone DNS | E1 |
 | E1-15 | P3 | serveur | Le nom d'expéditeur des e-mails de compte est « TITAN » et non « TITAN OS ». | accès au tableau de bord Supabase | E1 |
 | M1-19 | P3 | web | Le benchmark concurrentiel est refait en parcours réels, ou sa limite (extraits indexés) est acceptée. | accès réseau aux sites concurrents |  |
 | M1-26 | P3 | web | Le nom affiché obligatoire à l'inscription est accepté comme contrainte du contrat d'authentification. |  |  |
-| REPO-C2-08 | P3 | ios | La limite « une suggestion d'exercice choisie garde son nom français » est connue et acceptée par le propriétaire. |  |  |
-| REPO-C3-21 | P3 | ios | Les règles Apple 3.1.x, 4.8 et 5.1.1 sont relues en entier sur la page officielle avant la soumission. |  | E3 |
 | REPO-M1-07 | P3 | web | Le benchmark concurrent est refait en parcours manuels datés avec captures, une fois les domaines autorisés, avant toute décision produit qui s'y appuie. | accès réseau aux domaines concurrents |  |
 | REPO-M1-23 | P3 | web | La baseline M1 est complétée par les mesures d'audience réelles (GA4, analytics_events de production) et par la lecture de la fiche Play quand l'accès existe. | accès GA4 ; accès production ; accès Play |  |
 | V152-07 | P3 | tous | Le propriétaire accepte qu'un compte legacy (Veilleur franchi avant V1.5.1) n'ait aucun accès de conséquence, sauf à rejouer l'arc (V1.5.5). | V155-06 |  |
@@ -362,7 +359,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | CAP-06 | P3 | web | Le suivi Observatoire SEO (impressions et clics Google sur 28 jours) est relevé après la mise en ligne de la nouvelle version et comparé à la base de 302 impressions et 15 clics. | accès Search Console / Observatoire SEO |  |
 | D1-20 | P3 | serveur | Le compute du plan Supabase Free et les quotas Netlify sont renseignés dans FINOPS_CAPACITY.md. | accès à netlify.com et au tableau de bord Netlify |  |
 | E1-18 | P3 | serveur | Le compte de recette « E1 Audit Test » créé en production pour ces essais est supprimé, ou conservé par décision écrite. | autorisation de modifier la production | E1 |
-| E3-14 | P3 | ios | La fiche App Store et les notes d'examen envoyées correspondent au build soumis : texte « gratuit, sans publicité, sans achat » pour le build par défaut, variantes fournies pour un build avec achats ou publicité. |  | E3 |
+| E3-14 | P3 | ios | La fiche App Store et les notes d'examen envoyées correspondent au build soumis : texte « gratuit, sans publicité, sans achat » pour le build par défaut, variantes fournies pour un build avec achats ou publicité. | Compte App Store Connect absent. | E3 |
 | M1-17 | P3 | web | Le filtre « trafic interne » et la durée de rétention sont réglés dans la console GA4. | accès à la console GA4 |  |
 | REPO-D1-26 | P3 | serveur | La croissance réelle de la base est mesurée chaque mois (requête B d'ALERTS.md) et remplace l'hypothèse de 7 Ko/DAU/jour. | accès lecture production |  |
 | REPO-D1-30 | P3 | web | Les quotas et la consommation Netlify (crédits, bande passante, fonctions) sont lus sur la page de facturation et reportés dans FINOPS_CAPACITY.md. | accès facturation Netlify ; REPO-A1-06 |  |
@@ -440,13 +437,15 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V177-10 | P3 | tous | Le propriétaire accepte l'absence de carte hors ligne téléchargeable (seuls les parcours enregistrés ont une copie locale), ou un fournisseur sous licence adaptée est retenu. | V177-07 |  |
 | A1-01 | info | tous | L’écart d’effort des missions A1, A2 et A3 (effort « high » au lieu de « Extra élevé / maximum ») est accepté par le propriétaire, ou les points sensibles (sécurité, données) sont relus à l’effort demandé. |  |  |
 
-## anomalie (5)
+## anomalie (7)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
 | C2-13 | P2 | ios | Sur iOS, aucun texte ne nomme Google Play ni Santé Connect (suppression du compte, ligne des pas de Carrière), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| C3-13 | P2 | ios | En allemand à la taille AX5, le titre de l'accueil n'est pas coupé au milieu d'un mot. | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | M1-20 | P2 | web | Avec la confirmation par e-mail, l'intention (next, sport) est conservée jusqu'au premier écran (redirections autorisées Supabase Auth réglées). | console Supabase Auth (liste de redirection, emailRedirectTo) |  |
 | REPO-B3-67 | P2 | web | En production, le domaine secondaire redirige en 301 vers l'apex titan-app.fr. | accès Netlify (domaines) ; REPO-A1-03 |  |
+| REPO-C3-16 | P2 | ios | En allemand avec la taille de texte AX5, le titre de l'accueil n'est plus coupé au milieu d'un mot (césure ou taille maximale du titre). | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | B3-16 | P3 | serveur | L'écart historique de 907 XP d'un compte antérieur à v300 est réconcilié (dry-run, sauvegarde, accord) ou accepté par écrit. | accord du propriétaire ; accès production en écriture |  |
 | C1-14 | P3 | ios | Les graisses de police s'affichent correctement sur iOS (8 polices enregistrées dans UIAppFonts), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 

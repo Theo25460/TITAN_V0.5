@@ -1,7 +1,9 @@
 # E3 — Audit final iOS : dossier de preuves
 
 Mission d'implémentation, de correction et d'audit pour l'iPhone (React Native Expo, StoreKit, AdMob, App Store Connect,
-TestFlight) et le serveur que l'iPhone appelle. Verdict : **PARTIEL** (`FINAL_VERDICT.md`).
+TestFlight) et le serveur que l'iPhone appelle. Verdict : **TERMINÉ SUR LE PÉRIMÈTRE AUDIT ET DÉVELOPPEMENT**
+(`FINAL_VERDICT.md`, finalisation du 08/12/2026 au soir). Pas « prêt à soumettre » : validations Apple et AdMob,
+recette iPhone et production restent au propriétaire.
 
 ## 1. Par où commencer
 
@@ -9,7 +11,7 @@ TestFlight) et le serveur que l'iPhone appelle. Verdict : **PARTIEL** (`FINAL_VE
 |---|---|
 | savoir quoi faire, dans l'ordre | `IOS_OWNER_HANDOFF.md` |
 | le verdict et ce qui reste ouvert | `FINAL_VERDICT.md` |
-| les achats Apple et la publicité | `PAYMENTS_ADS.md`, `ADMOB_IOS.md` |
+| les achats Apple et la publicité | `PAYMENTS_ADS.md`, `ADMOB_IOS.md` (§1 bis : intégrer les identifiants AdMob définitifs) |
 | l'e-mail de mot de passe oublié | `EMAIL_AUTH_IOS.md` |
 | la sécurité, la vie privée, la modération | `SECURITY_PRIVACY.md` |
 | ce qui a changé, les décisions, le retour arrière | `CHANGES.md` |
@@ -54,5 +56,9 @@ dépense. Les workflows GitHub n'ont pas pu tourner sur la branche, non publiée
 4. Récupération de compte : écran refait, session effacée après réinstallation.
 5. Localisation iPhone, en-tête client, manifeste de confidentialité, notes pour l'examinateur sans champ vide.
 6. Workflow manuel et protégé vers TestFlight, avec scan de secrets avant signature.
+
+7. Finalisation : trousseau, clavier, achats durcis, fichier unique des identifiants AdMob et son contrôle, page
+   d'administration des signalements, Signaler/Bloquer partout, offres Coach et gestion de l'abonnement sur iPhone,
+   textes iPhone sans autre plateforme, traductions (aventure, voies live, exercices), petits écrans.
 
 Tout est fermé par défaut. Sans action du propriétaire, l'application iPhone reste celle de C3.

@@ -10,10 +10,10 @@ Faits vérifiables :
 
 | Fait | Valeur |
 |---|---|
-| Compactages du contexte pendant la mission | au moins un (la mission a repris sur un résumé, puis s'est poursuivie) |
+| Compactages du contexte pendant la mission | au moins deux (premier passage, puis finalisation reprise sur résumé) |
 | Agents secondaires lancés | aucun |
-| Fichiers créés ou modifiés par E3 (hors rapports) | 82, 5 715 lignes ajoutées, 84 retirées |
-| Lignes déclarées lues dans `FILE_REVIEW.csv` | 5 682 sur 134 214 du périmètre |
+| Fichiers créés ou modifiés par E3 (périmètre de `COVERAGE.json`) | 146, 9875 lignes ajoutées, 270 retirées |
+| Lignes déclarées lues dans `FILE_REVIEW.csv` | 15391 sur 139342 du périmètre |
 
 ## Pratiques suivies
 
@@ -24,6 +24,10 @@ Faits vérifiables :
 - Modifications groupées par script, tests ciblés d'abord, suite complète en arrière-plan ensuite.
 - Un point de reprise (`CHECKPOINT.md`) tenu à jour et committé avant les longues étapes.
 - Documents de suivi lus une fois, extraits sur disque, puis interrogés par recherche.
+
+Finalisation : reprise depuis `88d188e` sans refaire le travail fait ; balayages automatiques (API Android, `mailto:`,
+littéraux, noms de plateforme) pour choisir les fichiers à relire en entier ; traductions écrites par script dans les
+catalogues.
 
 ## Ce que cette économie a coûté
 
