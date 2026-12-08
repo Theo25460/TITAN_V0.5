@@ -23,6 +23,7 @@
         { id: 'dashboard', label: 'Dashboard', icon: 'ri-dashboard-3-line', custom: 'dashboard' },
         { id: 'users', label: 'Utilisateurs', icon: 'ri-user-3-line', custom: 'users' },
         { id: 'moderation', label: 'Modération', icon: 'ri-shield-user-line', custom: 'moderation' },
+        { id: 'member-reports', label: 'Signalements des membres', icon: 'ri-flag-2-line', custom: 'memberReports' },
         { id: 'appeals', label: 'Recours', icon: 'ri-scales-2-fill', custom: 'appeals' },
         { id: 'flags', label: 'Drapeaux', icon: 'ri-toggle-line', custom: 'flags' },
         { id: 'consultations', label: 'Votes et idées', icon: 'ri-bar-chart-horizontal-line', custom: 'consultations' },
@@ -859,6 +860,7 @@
             if (item.custom === 'dashboard') await renderDashboard(force);
             else if (item.custom === 'users') await renderUsers(force);
             else if (item.custom === 'moderation') await renderModeration(force);
+            else if (item.custom === 'memberReports') await renderMemberReports(force);
             else if (item.custom === 'appeals') await renderAppeals(force);
             else if (item.custom === 'flags') await renderFlags(force);
             else if (item.custom === 'consultations') await renderConsultations(force);
@@ -1504,6 +1506,8 @@
         if (trophyRevoke) { await revokeClubTrophy(trophyRevoke.dataset.trophyRevoke); return; }
         const pantheonHide = event.target.closest('[data-pantheon-hide]');
         if (pantheonHide) { await hidePantheon(pantheonHide.dataset.pantheonHide, pantheonHide.dataset.hide === 'true'); return; }
+        const memberReportAct = event.target.closest('[data-member-report-act]');
+        if (memberReportAct) { await resolveMemberReport(memberReportAct.dataset.queue, memberReportAct.dataset.report, memberReportAct.dataset.memberReportAct); return; }
         const reportAct = event.target.closest('[data-club-report-act]');
         if (reportAct) { await resolveClubReport(reportAct.dataset.report, reportAct.dataset.clubReportAct); return; }
         const goalCreate = event.target.closest('[data-wg-create]');
@@ -2604,6 +2608,57 @@
     }
 
     const REPORT_REASONS = { spam: 'Spam', harassment: 'Harcèlement', inappropriate: 'Inapproprié', other: 'Autre' };
+
+    /* E3 (App Store rule 1.2): the two queues the apps fill — reports of a member or of their content (titan_content_report_v1) and of a
+       guild message (titan_guild_message_report_v1). Each decision is human: dismiss, or hide the content for everyone (every open report
+       on the same target is closed with it). The reported person is never told who reported. The functions come from two proposed
+       migrations: on a server without them the view says which migration to apply. */
+    const MEMBER_REPORT_KINDS = { profile: 'Nom du joueur', moment: 'Moment', challenge: 'Défi', guild: 'Guilde' };
+    function memberReportRows(list, queue) {
+        return list.map((r) => {
+            const text = queue === 'guild' ? r.content : r.snapshot; // a copy of the text as it was when reported (500 characters at most)
+            const what = queue === 'guild' ? `Message de guilde${r.sender ? ` · ${escapeHtml(r.sender)}` : ''}` : escapeHtml(MEMBER_REPORT_KINDS[r.kind] || r.kind);
+            const hide = queue === 'guild' ? 'hide_message' : 'hide';
+            return `<tr data-member-report="${escapeHtml(r.id)}">
+                <td>${escapeHtml(formatDate(r.at))}${Number(r.sameTarget) > 1 ? `<br><small>${escapeHtml(r.sameTarget)} signalements sur ce contenu</small>` : ''}</td>
+                <td><strong>${what}</strong><br><small>« ${escapeHtml(String(text || '').slice(0, 300))} »</small></td>
+                <td>${escapeHtml(REPORT_REASONS[r.reason] || r.reason)}${r.details ? `<br><small>${escapeHtml(r.details)}</small>` : ''}</td>
+                <td>${buttonMarkup('Ignorer', 'ri-close-line', 'secondary', `data-member-report-act="dismiss" data-queue="${queue}" data-report="${escapeHtml(r.id)}"`)}
+                    ${buttonMarkup('Masquer pour tous', 'ri-eye-off-line', 'danger', `data-member-report-act="${hide}" data-queue="${queue}" data-report="${escapeHtml(r.id)}"`)}</td>
+            </tr>`;
+        }).join('');
+    }
+    function memberReportTable(result, queue, title, migration) {
+        if (result.error) {
+            const message = moderationUnavailable(result.error) ? `${title} : non disponible sur ce serveur (migration ${migration} à appliquer).`
+                : String(result.error.message || '').includes('ADMIN_REQUIRED') ? 'Cette file est réservée aux administrateurs.' : consultationError(result.error);
+            return `<div class="panel empty-state"><p>${escapeHtml(message)}</p></div>`;
+        }
+        const list = Array.isArray(result.data) ? result.data : [];
+        if (!list.length) return `<h3>${escapeHtml(title)}</h3><p><small>Aucun signalement ouvert.</small></p>`;
+        return `<h3>${escapeHtml(title)} (${list.length})</h3>${tableShell(`<table class="admin-table" data-member-reports="${queue}" aria-label="${escapeHtml(title)}"><thead><tr><th>Date</th><th>Contenu</th><th>Motif</th><th>Décision</th></tr></thead><tbody>${memberReportRows(list, queue)}</tbody></table>`)}`;
+    }
+    async function renderMemberReports() {
+        const head = sectionHead('Signalements des membres', 'Ce que les joueurs signalent depuis les applications et le site. L’équipe s’engage à lire cette file sous 24 heures (règles de la communauté). La personne signalée n’est jamais informée de l’auteur.', [
+            buttonMarkup('Actualiser', 'ri-refresh-line', 'secondary', 'data-refresh-current')
+        ]);
+        const [content, guild] = await Promise.all([state.client.rpc('titan_content_reports_admin_list_v1'), state.client.rpc('titan_guild_message_reports_admin_list_v1')]);
+        $('#admin-view').innerHTML = `${head}<div class="panel">${memberReportTable(content, 'content', 'Joueurs et contenus', '20261208220000_e3_content_moderation.sql')}</div>
+            <div class="panel">${memberReportTable(guild, 'guild', 'Messages de guilde', '20261207110100_guild_message_report.sql')}</div>`;
+    }
+    async function resolveMemberReport(queue, id, action) {
+        const hide = action !== 'dismiss';
+        const reason = await confirmSensitive({
+            title: hide ? 'Masquer ce contenu pour tous' : 'Ignorer ce signalement',
+            message: hide ? 'Le contenu disparaît des écrans de tous les joueurs (un nom redevient « Agent »). Les autres signalements sur ce contenu sont clos.' : 'Le signalement est clos sans autre effet.',
+            actionLabel: hide ? 'Masquer' : 'Ignorer', danger: hide, fieldLabel: 'Note interne (facultative)'
+        });
+        if (reason === null || reason === false || reason === undefined) return;
+        const fn = queue === 'guild' ? 'titan_guild_message_report_resolve_v1' : 'titan_content_report_resolve_v1';
+        const { error } = await state.client.rpc(fn, { p_report: id, p_action: action, p_note: typeof reason === 'string' && reason ? reason.slice(0, 300) : null });
+        if (error) notify('Décision refusée', consultationError(error), 'danger'); else notify('Décision enregistrée', hide ? 'Le contenu est masqué.' : 'Le signalement est clos.', 'success');
+        if (state.currentView === 'member-reports') await renderMemberReports();
+    }
     function clubReportsMarkup(result) {
         if (result.error) return `<div class="panel empty-state"><p>${escapeHtml(moderationUnavailable(result.error) ? 'Les signalements de clubs ne sont pas disponibles sur ce serveur : applique la migration 20261030100000_club_reports.sql.' : consultationError(result.error))}</p></div>`;
         const list = Array.isArray(result.data) ? result.data : [];

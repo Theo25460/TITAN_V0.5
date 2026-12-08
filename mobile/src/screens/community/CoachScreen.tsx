@@ -17,6 +17,7 @@ import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { webUrl } from "../../lib/webHub";
+import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { space } from "../../theme/tokens";
 
 export type CoachLink = { id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string; paused: boolean; sport?: string | null };
@@ -59,7 +60,7 @@ export function placesLine(owner: string, s: CoachSnapshot) {
   return paused ? t("community.coach.withPaused", { line: head, paused }) : head;
 }
 
-export function CoachScreen() {
+export function CoachScreen({ navigation }: { navigation?: { navigate: (screen: "TitanPlus") => void } } = {}) {
   useLocale();
   const owner = useOwner();
   const online = useOnline();
@@ -102,6 +103,9 @@ export function CoachScreen() {
           <T variant="small" accessibilityLiveRegion="polite" testID="coach-paused-note">{paused}</T>
           {/* C2, iOS anomaly P1-2 (App Store rule 3.1.1): no button towards the website's offers on iOS. Android unchanged. */}
           {Platform.OS !== "ios" ? <Button small kind="secondary" icon="globe" label={t("community.coach.seeOffers")} onPress={() => Linking.openURL(COACH_OFFERS_URL).catch(() => {})} testID="coach-offers" /> : null}
+          {/* E3 (decision A1, REPO-C2-05 / C3-16): an iPhone build that sells through the App Store points to its own in-app offers,
+              never to the website's. */}
+          {Platform.OS === "ios" && IOS_BILLING_BUILD && navigation ? <Button small kind="secondary" icon="crown" label={t("community.coach.seeOffersIos")} onPress={() => navigation.navigate("TitanPlus")} testID="coach-offers-ios" /> : null}
           <T variant="caption" tone="faint">{t("community.coach.stopFrees")}</T>
         </Card>
       ) : null}

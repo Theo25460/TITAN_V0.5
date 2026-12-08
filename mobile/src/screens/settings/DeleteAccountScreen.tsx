@@ -10,6 +10,7 @@ import { assertOwner, deleteOwnAccount } from "../../data/api";
 import { useAuth } from "../../data/auth";
 import { useQueue } from "../../data/queue";
 import { t, useLocale } from "../../i18n";
+import { IOS_BILLING_BUILD, manageInAppStore } from "../../lib/appleBilling";
 import { SUPPORT_EMAIL } from "../../lib/config";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
@@ -60,6 +61,11 @@ export function DeleteAccountScreen() {
       <Card tone="amber" style={{ gap: space.s1 }} testID="delete-subscription-warning">
         <T variant="bodyStrong">{t("settings.delete.subscriptionTitle")}</T>
         <T variant="small">{t(Platform.OS === "ios" ? "settings.delete.subscriptionIos" : "settings.delete.subscriptionAndroid")}</T>
+        {/* E3 (E3-17; Apple's account-deletion guidance): an iPhone build that sells opens Apple's own subscription management here,
+            so cancelling before deleting is one tap. A failure says where to find it by hand. */}
+        {Platform.OS === "ios" && IOS_BILLING_BUILD ? (
+          <Button small kind="secondary" label={t("settings.ios.manage")} onPress={() => manageInAppStore().catch(() => setError(t("settings.ios.manageFallback")))} testID="delete-manage-subscription" />
+        ) : null}
       </Card>
       {queue.items.length ? <T variant="small" tone="warn">{t("settings.delete.pending", { count: queue.items.length })}</T> : null}
       <Field label={t("settings.delete.confirmLabel", { word })} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
