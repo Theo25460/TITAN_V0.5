@@ -2,7 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import { Button } from "../../components/Button";
 import { LifeChapters } from "../../components/LifeChapters";
 import { useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Card } from "../../components/Card";
 import { ShareBar } from "../../components/Charts";
 import { RANK_ACCENT, RankCrest, rankIdOf } from "../../components/Crest";
@@ -333,7 +333,7 @@ export function CareerScreen() {
           </Section>
 
           <T variant="caption" tone="faint">
-            {t("progress.career.calories")}
+            {t(Platform.OS === "ios" ? "progress.career.caloriesIos" : "progress.career.calories")}
             {c.excluded > 0 ? ` ${t("progress.career.excluded", { count: c.excluded })}` : ""}
           </T>
         </>

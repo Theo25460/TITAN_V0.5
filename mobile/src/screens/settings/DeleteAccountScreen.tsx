@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -55,10 +55,11 @@ export function DeleteAccountScreen() {
         <T variant="small">{t("settings.delete.irreversible")}</T>
       </Card>
       {/* E-10: deleting the account does not stop a store subscription; said before the confirmation field, never after. The plans are
-          only sold through Google Play, so the same fact is stated on every platform (no purchase link, nothing to buy here). */}
+          only sold outside the iPhone app. C3 (App Store rule 2.3.10): the iPhone app names no other store; it says where to cancel in
+          neutral words (no purchase link, nothing to buy here). Android keeps the Google Play wording. */}
       <Card tone="amber" style={{ gap: space.s1 }} testID="delete-subscription-warning">
         <T variant="bodyStrong">{t("settings.delete.subscriptionTitle")}</T>
-        <T variant="small">{t("settings.delete.subscriptionAndroid")}</T>
+        <T variant="small">{t(Platform.OS === "ios" ? "settings.delete.subscriptionIos" : "settings.delete.subscriptionAndroid")}</T>
       </Card>
       {queue.items.length ? <T variant="small" tone="warn">{t("settings.delete.pending", { count: queue.items.length })}</T> : null}
       <Field label={t("settings.delete.confirmLabel", { word })} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
