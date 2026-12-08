@@ -1,0 +1,204 @@
+name: iOS TestFlight (manuel, signé)
+
+# E3 (C3-P1-2 / REPO-C3-10). Builds the SIGNED iOS archive and uploads it to App Store Connect (TestFlight processing).
+# This workflow is the ONLY place where anything is signed or sent to Apple, and it never runs by itself:
+#   - trigger: workflow_dispatch only (no push, no pull request, no schedule);
+#   - the person who starts it must type the confirmation sentence, otherwise the first step stops the run;
+#   - the job runs in the GitHub environment "testflight": the owner sets required reviewers on it (Settings › Environments), so a run
+#     waits for an explicit approval, and the signing secrets only exist inside that environment;
+#   - it uploads a build for TestFlight. It does NOT submit to App Review, does NOT release anything and changes no production setting.
+# Secrets of the "testflight" environment (never in the repository, a log or an artifact):
+#   IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD   Apple Distribution certificate (.p12, base64) and its password
+#   IOS_PROFILE_BASE64                           App Store provisioning profile for fr.titanapp.app (base64)
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64 App Store Connect API key (role App Manager) used for the upload only
+# Variables of the environment: TITAN_APPLE_TEAM_ID (10 characters). Optional, for a build with iPhone ads:
+#   TITAN_IOS_ADMOB_APP_ID, TITAN_IOS_SKADNETWORK_IDS and the five TITAN_IOS_AD_* unit ids (docs/v2/e-final/e3/IOS_OWNER_HANDOFF.md).
+# Build number: strictly increasing without any bookkeeping — 1000 + the run number of this workflow (unique and growing, even after
+# a failed or cancelled run), unless a larger number is typed. Apple refuses a build number it has already seen for a version.
+# NOT RUN YET: no Apple Developer account existed when this file was written (8 December 2026). Its steps are standard xcodebuild /
+# altool commands; the first real run is the proof, to be read step by step by the owner.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Écrire exactement : ENVOYER A TESTFLIGHT'
+        required: true
+        type: string
+      version:
+        description: 'Version affichée (ex. 1.0.0)'
+        required: true
+        default: '1.0.0'
+        type: string
+      build_number:
+        description: 'Numéro de build (vide = 1000 + numéro de cette exécution)'
+        required: false
+        type: string
+      billing:
+        description: 'Achats App Store dans ce build (EXPO_PUBLIC_TITAN_IOS_BILLING)'
+        required: true
+        default: false
+        type: boolean
+      ads:
+        description: 'Publicités iPhone : off, test (unités de test Google) ou live (identifiants du propriétaire)'
+        required: true
+        default: 'off'
+        type: choice
+        options: ['off', 'test', 'live']
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  testflight:
+    name: Archive signée et envoi à App Store Connect
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: testflight
+    env:
+      TITAN_APPLE_TEAM_ID: ${{ vars.TITAN_APPLE_TEAM_ID }}
+      TITAN_VERSION_NAME: ${{ inputs.version }}
+      EXPO_PUBLIC_TITAN_IOS_BILLING: ${{ inputs.billing && '1' || '' }}
+      EXPO_PUBLIC_TITAN_IOS_ADS: ${{ inputs.ads != 'off' && inputs.ads || '' }}
+      TITAN_IOS_ADMOB_APP_ID: ${{ vars.TITAN_IOS_ADMOB_APP_ID }}
+      TITAN_IOS_SKADNETWORK_IDS: ${{ vars.TITAN_IOS_SKADNETWORK_IDS }}
+      EXPO_PUBLIC_TITAN_IOS_AD_BANNER_DASHBOARD: ${{ vars.TITAN_IOS_AD_BANNER_DASHBOARD }}
+      EXPO_PUBLIC_TITAN_IOS_AD_BANNER_STATISTICS: ${{ vars.TITAN_IOS_AD_BANNER_STATISTICS }}
+      EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_FEED: ${{ vars.TITAN_IOS_AD_NATIVE_FEED }}
+      EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_DASHBOARD: ${{ vars.TITAN_IOS_AD_NATIVE_DASHBOARD }}
+      EXPO_PUBLIC_TITAN_IOS_AD_REWARDED_RPG: ${{ vars.TITAN_IOS_AD_REWARDED_RPG }}
+    steps:
+      - name: Confirmation explicite
+        working-directory: .
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          VERSION: ${{ inputs.version }}
+          TYPED_BUILD: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          if [ "$CONFIRMATION" != "ENVOYER A TESTFLIGHT" ]; then echo "Confirmation absente ou inexacte : rien n'est construit, rien n'est envoyé."; exit 1; fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version attendue : X.Y.Z"; exit 1; }
+          echo "${TITAN_APPLE_TEAM_ID:-}" | grep -Eq '^[A-Z0-9]{10}$' || { echo "Variable TITAN_APPLE_TEAM_ID absente ou mal formée (10 caractères)."; exit 1; }
+          AUTO=$((1000 + GITHUB_RUN_NUMBER))
+          if [ -n "$TYPED_BUILD" ]; then
+            echo "$TYPED_BUILD" | grep -Eq '^[0-9]{1,9}$' || { echo "Numéro de build : chiffres uniquement"; exit 1; }
+            [ "$TYPED_BUILD" -ge "$AUTO" ] || { echo "Numéro de build $TYPED_BUILD inférieur au minimum $AUTO de cette exécution : refusé pour rester strictement croissant."; exit 1; }
+            BUILD="$TYPED_BUILD"
+          else
+            BUILD="$AUTO"
+          fi
+          echo "TITAN_IOS_BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+          echo "Version $VERSION, build $BUILD, achats: ${EXPO_PUBLIC_TITAN_IOS_BILLING:-non}, publicités: ${EXPO_PUBLIC_TITAN_IOS_ADS:-off}"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Contrôles avant signature (types, tests, pré-contrôle iOS)
+        run: |
+          set -euo pipefail
+          npx tsc --noEmit
+          npx jest --ci --forceExit
+          npx expo prebuild --platform ios --clean --no-install
+          npm run ios:preflight -- --ios-dir ios
+      - name: CocoaPods
+        working-directory: mobile/ios
+        run: pod install
+      - name: Certificat et profil dans un trousseau temporaire
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$P12_BASE64" && test -n "$P12_PASSWORD" && test -n "$PROFILE_BASE64" || { echo "Secrets de signature absents de l'environnement testflight."; exit 1; }
+          KEYCHAIN="$RUNNER_TEMP/titan-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/titan.mobileprovision"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 5400 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN" > /dev/null
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          PROFILE_UUID=$(security cms -D -i "$RUNNER_TEMP/titan.mobileprovision" | plutil -extract UUID raw -)
+          PROFILE_NAME=$(security cms -D -i "$RUNNER_TEMP/titan.mobileprovision" | plutil -extract Name raw -)
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/titan.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/dist.p12"
+      - name: Archive signée
+        run: |
+          set -euo pipefail
+          mkdir -p ../ios-out
+          xcodebuild -workspace ios/TITAN.xcworkspace -scheme TITAN -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/TITAN.xcarchive" \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$TITAN_APPLE_TEAM_ID" CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            archive > ../ios-out/xcodebuild-archive.log 2>&1 || { tail -n 200 ../ios-out/xcodebuild-archive.log; exit 1; }
+          tail -n 15 ../ios-out/xcodebuild-archive.log
+      - name: Contrôle de l'archive (identité, version, aucun secret serveur)
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/TITAN.xcarchive/Products/Applications/TITAN.app"
+          test -d "$APP"
+          test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "fr.titanapp.app"
+          test "$(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")" = "$TITAN_VERSION_NAME"
+          test "$(plutil -extract CFBundleVersion raw "$APP/Info.plist")" = "$TITAN_IOS_BUILD_NUMBER"
+          codesign --verify --strict "$APP"
+          node scripts/binary-secrets.mjs "$APP"
+      - name: Export App Store Connect
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${TITAN_APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>fr.titanapp.app</key><string>${PROFILE_NAME}</string></dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TITAN.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            > ../ios-out/xcodebuild-export.log 2>&1 || { tail -n 120 ../ios-out/xcodebuild-export.log; exit 1; }
+          ls -la "$RUNNER_TEMP/export"
+      - name: Envoi à App Store Connect (TestFlight ; aucune soumission à la revue)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID" && test -n "$ASC_KEY_P8_BASE64" || { echo "Clé App Store Connect absente de l'environnement testflight."; exit 1; }
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          IPA=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)
+          test -n "$IPA"
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "Build $TITAN_IOS_BUILD_NUMBER ($TITAN_VERSION_NAME) envoyé. Il apparaît dans TestFlight après le traitement d'Apple ; rien n'est soumis à la revue."
+      - name: Effacer les secrets du runner
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/titan-signing.keychain-db" 2>/dev/null || true
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/titan.mobileprovision" "$RUNNER_TEMP/dist.p12" "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null || true
+      - name: Journaux (sans secret)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-testflight-${{ github.run_number }}
+          path: ios-out/
+          retention-days: 30
+          if-no-files-found: ignore
