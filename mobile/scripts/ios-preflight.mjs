@@ -63,6 +63,10 @@ if (iosArg > 0) {
     check(typeof info.NSLocationWhenInUseUsageDescription === "string" && /TITAN/.test(info.NSLocationWhenInUseUsageDescription), "when-in-use location text is TITAN's", "the default English library text would be shown");
     check(info.ITSAppUsesNonExemptEncryption === false, "export compliance answered", "ITSAppUsesNonExemptEncryption must be false");
     check(!!privacy && privacy.NSPrivacyTracking === false && (privacy.NSPrivacyAccessedAPITypes || []).length >= 4, "privacy manifest present, no tracking", "PrivacyInfo.xcprivacy missing or incomplete");
+    // C3: the collected data types must match the App Privacy answers (docs/C3_TESTFLIGHT_SORTIE_IOS.md §6): none for tracking.
+    const collected = (privacy?.NSPrivacyCollectedDataTypes || []).map((d) => d.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", "")).sort();
+    check(JSON.stringify(collected) === JSON.stringify(["EmailAddress", "Fitness", "OtherUserContent", "PreciseLocation", "UserID"]), "collected data types declared (5)", `NSPrivacyCollectedDataTypes is [${collected}]`);
+    check((privacy?.NSPrivacyCollectedDataTypes || []).every((d) => d.NSPrivacyCollectedDataTypeTracking === false), "no collected data used for tracking", "a collected data type is marked for tracking");
     const fonts = info.UIAppFonts || [];
     check(fonts.length === 8, "8 TITAN fonts registered", `UIAppFonts has ${fonts.length} entries`);
     check(!("GADApplicationIdentifier" in info) || !linked.has("react-native-google-mobile-ads"), "AdMob absent or configured", "AdMob linked without an app id would abort at launch");
