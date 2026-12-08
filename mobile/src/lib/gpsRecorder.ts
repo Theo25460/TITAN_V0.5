@@ -121,9 +121,26 @@ export function createRecorder(deps: Deps) {
   };
   const listeners = new Set<(r: Recording | null) => void>();
   const emit = (r: Recording | null) => listeners.forEach((l) => l(r));
-  const read = async (owner: string) => upgradeRecording(await deps.read(recKey(owner)));
+  /* D1: the last recording this process wrote (or read) is kept in memory, so a batch of fixes no longer reads and parses the whole
+     stored recording before writing it again (a 2 h outing at one fix every 2 s is ~3 600 batches over a growing trace). Every write
+     still goes to the device first: durability is unchanged. The copy is only trusted after a confirmed write or read; a failed
+     write forgets it, and `forget` drops it when the account is erased, so the next read comes from the device again. Recordings are
+     never mutated in place (every step builds a new object), so sharing the reference is safe. */
+  const memo = new Map<string, Recording | null>();
+  const read = async (owner: string) => {
+    if (memo.has(owner)) return memo.get(owner)!;
+    const r = upgradeRecording(await deps.read(recKey(owner)));
+    memo.set(owner, r);
+    return r;
+  };
   const save = async (r: Recording | null, owner: string) => {
-    await deps.write(recKey(owner), r);
+    try {
+      await deps.write(recKey(owner), r);
+    } catch (e) {
+      memo.delete(owner); // the device may hold the old or the new value: read it again next time
+      throw e;
+    }
+    memo.set(owner, r);
     emit(r);
   };
   const lastFix = (r: Recording) => r.track.segs.at(-1)?.at(-1) ?? null;
@@ -200,6 +217,8 @@ export function createRecorder(deps: Deps) {
     },
     activeMs,
     load: (owner: string) => lock(() => read(owner)),
+    /** Drops the in-memory copy of an account's recording (the account was erased from this phone): the next read asks the device. */
+    forget: (owner: string) => void memo.delete(owner),
 
     start: (owner: string, sport: string, setup: StartSetup = {}) =>
       lock(async () => {

@@ -8,6 +8,7 @@ import { createRecorder, KEY_ACTIVE, type Deps, type RawFix, type Recording, typ
 import { compactFix, type Fix } from "./gpsTrack";
 import { loadRouteForFollow } from "./routeLibrary";
 import { t } from "../i18n";
+import { onAccountErased } from "./storage";
 
 export const GPS_TASK = "titan-gps-recording";
 export const ALERT_STEP = [0, 160, 120, 160];
@@ -56,6 +57,8 @@ const deps: Deps = {
 };
 
 export const recorder = createRecorder(deps);
+// An erased account leaves no recording in memory either (its keys are removed from the device right after).
+onAccountErased((owner) => recorder.forget(owner));
 
 export const toFix = (l: Location.LocationObject): Fix => compactFix({
   lat: l.coords.latitude,
