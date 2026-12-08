@@ -292,7 +292,9 @@ window.titanMaybeSubmitCacheReconciliation = async function(localStateSnapshot) 
         const payload = titanBuildCacheReconciliationPayload(localStateSnapshot);
         if (!payload) return null;
 
-        signature = titanHashString(JSON.stringify(payload));
+        // D1: the dedup signature leaves out meta.updatedAt, which saveState moves on every preference write and every sync: with it,
+        // the 24 h dedup never held and a report was sent on every full sync (797 rows in production). The payload sent is unchanged.
+        signature = titanHashString(JSON.stringify({ ...payload, meta: { ...payload.meta, updatedAt: null } }));
         storageKey = `titan_cache_reconciliation_${window.TITAN_CACHE_RECONCILIATION_VERSION}_${userId}`;
         const previous = safeObject(localStorage.getItem(storageKey));
         if (previous.signature === signature && Date.now() - Number(previous.sentAt || 0) < 24 * 60 * 60 * 1000) {
