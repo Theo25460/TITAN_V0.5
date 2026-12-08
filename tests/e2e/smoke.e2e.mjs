@@ -5558,8 +5558,13 @@ async function publicCardActionsPage(t, { holdSession = false, rollover = false 
   await page.evaluate(({ holdSession, rollover }) => {
     window.profileWriteSettled = 0; window.cardWriteAuthCalls = 0;
     window.cardWriteSessionOwner = "a";
+    // The calls are counted from the first press. The page also reads the session on its own (the adventure engine refreshes in the
+    // background): counted, such a read took the held or the first answer in place of the card's preflight, and the scenario shifted
+    // (E1: 3 failures in 10 and 2 in 10 under load). The preflight is asked in the task of the press, so it is always call 1.
+    window.cardWritePressed = false;
+    document.addEventListener("click", () => { window.cardWritePressed = true; }, { capture: true, once: true });
     window.titanClient.auth.getSession = async () => {
-      const call = ++window.cardWriteAuthCalls;
+      const call = window.cardWritePressed ? ++window.cardWriteAuthCalls : 0;
       const letter = rollover && call > 1 ? "b" : window.cardWriteSessionOwner;
       const session = { user: { id: window.readOwnerId(letter) }, access_token: `read-${letter}-token` };
       if (holdSession && call === 1) await new Promise(resolve => { window.releaseCardWriteSession = resolve; });
