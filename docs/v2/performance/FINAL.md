@@ -99,3 +99,7 @@ La tenue en pic n'a pas été mesurée, faute d'autorisation de test de charge.
 | P3 | Quotas Netlify à renseigner (site inaccessible depuis la session) |
 
 Coûts engagés : 0 €.
+
+## Addendum — relance de `smoke` (08/12/2026)
+
+`tests/e2e/smoke.e2e.mjs` a été relancé seul, sur un `dist/` reconstruit depuis la branche, sans autre processus touchant `dist/` : **356/356, 0 échec, code de sortie 0**, y compris « public card actions: stale preflight session starts no mutation ». L'unique échec de l'e2e ciblé est donc instable, pas une régression. Une relance précédente, invalide parce que `dist/` a été reconstruit pendant l'exécution, a été arrêtée et n'est pas comptée.
