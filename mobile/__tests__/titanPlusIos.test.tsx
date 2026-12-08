@@ -7,7 +7,8 @@ process.env.EXPO_PUBLIC_TITAN_IOS_BILLING = "1";
 const OWNER = "00000000-0000-4000-8000-0000000000a1";
 const mockProfile = { data: { is_elite: false, is_suspended: false } as { is_elite: boolean; is_suspended?: boolean } | undefined };
 const mockPlan = { own: true, viaCoach: false };
-jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1" }));
+let mockDiscovery = false;
+jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1", useAuth: () => ({ isDiscovery: mockDiscovery }) }));
 jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile }));
 jest.mock("../src/data/api", () => ({ fetchProfile: async () => mockProfile.data ?? null, fetchMyPlan: async () => ({ titanPlus: true, ...mockPlan }) }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "t", user: { id: "00000000-0000-4000-8000-0000000000a1" } } } }) } } }));
@@ -124,4 +125,20 @@ test("the subscription of this Apple account can be managed and changed; one mad
   show();
   expect((await screen.findByTestId("plus-note")).props.children).toMatch(/autre compte TITAN/);
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
+});
+
+test("E3 review: a discovery account sees why it cannot subscribe yet and where to save its account; no payment sheet is offered", async () => {
+  fake();
+  mockDiscovery = true;
+  const go = jest.fn();
+  try {
+    render(<SafeAreaProvider initialMetrics={metrics}><TitanPlusScreen navigation={{ navigate: go }} /></SafeAreaProvider>);
+    expect(await screen.findByText("4,99 € / mois")).toBeTruthy();
+    expect(screen.getByTestId("plus-ios-discovery")).toBeTruthy();
+    expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
+    fireEvent.press(screen.getByTestId("plus-ios-save-account"));
+    expect(go).toHaveBeenCalledWith("SaveAccount");
+  } finally {
+    mockDiscovery = false;
+  }
 });

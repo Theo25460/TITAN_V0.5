@@ -50,7 +50,7 @@ export type AppleProduct = {
 export type AppleIap = {
   initConnection(): Promise<boolean>;
   fetchProducts(a: { skus: string[]; type: "subs" }): Promise<AppleProduct[] | null | undefined>;
-  requestPurchase(a: { request: { apple: { sku: string; appAccountToken: string; andDangerouslyFinishTransactionAutomatically: false } }; type: "subs" }): Promise<unknown>;
+  requestPurchase(a: { request: { apple: { sku: string; appAccountToken: string; andDangerouslyFinishTransactionAutomatically: false } }; type: "subs" }): Promise<unknown>; // the dispatched purchase payload
   getAvailablePurchases(options?: { onlyIncludeActiveItemsIOS?: boolean }): Promise<ApplePurchase[]>;
   finishTransaction(a: { purchase: ApplePurchase; isConsumable: boolean }): Promise<unknown>;
   purchaseUpdatedListener(l: (p: ApplePurchase) => void): { remove(): void };
@@ -201,15 +201,25 @@ export type AppleOutcome =
   | { kind: "cancelled" }
   | { kind: "error"; error: BillingError | Error };
 
-function purchaseFailure(error?: { code?: string; message?: string }): AppleOutcome {
-  if (error?.code === "user-cancelled") return { kind: "cancelled" };
+/** expo-iap 6 error codes (ErrorCode in its types) mapped to what the screen can say. */
+const STORE_DOWN = ["billing-unavailable", "feature-not-supported", "iap-not-available", "service-error", "item-unavailable", "sku-not-found", "query-product", "not-prepared", "init-connection"];
+const NETWORK_DOWN = ["network-error", "service-timeout", "service-disconnected", "connection-closed", "remote-error", "interrupted"];
+export function purchaseFailure(error?: { code?: string; message?: string }): AppleOutcome {
+  const code = error?.code || "";
+  if (code === "user-cancelled") return { kind: "cancelled" };
   // Ask to Buy or a bank confirmation: Apple delivers the transaction later; nothing is opened meanwhile.
-  if (error?.code === "deferred-payment" || error?.code === "pending") return { kind: "pending" };
-  if (["billing-unavailable", "feature-not-supported", "iap-not-available", "service-error"].includes(error?.code || "")) {
-    return { kind: "error", error: new BillingError("STORE_UNAVAILABLE") };
-  }
+  if (code === "deferred-payment" || code === "pending") return { kind: "pending" };
+  if (STORE_DOWN.includes(code)) return { kind: "error", error: new BillingError("STORE_UNAVAILABLE") };
+  // The payment may have gone through: « Restaurer mes achats » (or the next start) hands it to the server.
+  if (NETWORK_DOWN.includes(code)) return { kind: "error", error: new BillingError("NETWORK") };
+  // Already subscribed with this Apple account: the subscription exists, the server is told by « Restaurer mes achats ».
+  if (code === "already-owned" || code === "duplicate-purchase") return { kind: "error", error: new BillingError("ALREADY_OWNED") };
   return { kind: "error", error: new Error(error?.message || "PURCHASE_ERROR") };
 }
+
+/** The server has recorded what Apple says about this transaction (active, expired or revoked alike): StoreKit may stop delivering it.
+    An access the server could not record is never finished, so StoreKit delivers the transaction again at the next launch. */
+const recorded = (v: Verdict) => v.acknowledged === true;
 
 type AppleCheckoutOptions = { store?: AppleIap; verify?: typeof verifyAppleOnServer; check?: typeof checkAppleCheckout };
 
@@ -248,8 +258,8 @@ async function appleCheckout(offer: AppleOffer, owner: string, getAccessToken: (
       e.remove();
       resolve(o);
     };
-    const u = l.purchaseUpdatedListener(async (p) => {
-      if (done || verifying || p.productId !== offer.id) return;
+    const handle = async (p: ApplePurchase) => {
+      if (done || verifying || !p || p.productId !== offer.id) return;
       if (p.purchaseState && p.purchaseState.toLowerCase() === "pending") return finish({ kind: "pending" });
       if (!p.purchaseToken) return finish({ kind: "error", error: new BillingError("REFUSED") });
       verifying = true;
@@ -258,16 +268,24 @@ async function appleCheckout(offer: AppleOffer, owner: string, getAccessToken: (
         if (!access) return finish({ kind: "error", error: new BillingError("AUTH") });
         const verdict = await verify(p.purchaseToken, p.productId, access);
         if (!(await getAccessToken())) return finish({ kind: "error", error: new BillingError("AUTH") });
-        // Finished only once the server has recorded the access: an unfinished transaction is delivered again by StoreKit at the next launch.
-        if (verdict.active) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
+        // Finished only once the server has recorded the transaction: an unfinished transaction is delivered again by StoreKit at the next launch.
+        if (recorded(verdict)) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
         finish({ kind: "active", verdict });
       } catch (err) {
         finish({ kind: "error", error: err as Error });
       }
-    });
+    };
+    const u = l.purchaseUpdatedListener((p) => { void handle(p); });
     const reportStoreError = (err: { code?: string; message?: string }) => { if (!verifying) finish(purchaseFailure(err)); };
     const e = l.purchaseErrorListener(reportStoreError);
-    l.requestPurchase({ request: { apple: { sku: offer.id, appAccountToken: owner, andDangerouslyFinishTransactionAutomatically: false } }, type: "subs" }).catch(reportStoreError);
+    // The listener is the documented channel; the dispatched payload is handled too (same guard), so a missed event never leaves the
+    // sheet's caller waiting forever.
+    l.requestPurchase({ request: { apple: { sku: offer.id, appAccountToken: owner, andDangerouslyFinishTransactionAutomatically: false } }, type: "subs" })
+      .then((r) => {
+        const p = (Array.isArray(r) ? r[0] : r) as ApplePurchase | null | undefined;
+        if (p && typeof p === "object" && typeof p.productId === "string" && p.purchaseToken) void handle(p);
+      })
+      .catch(reportStoreError);
   });
 }
 
@@ -290,10 +308,8 @@ export async function restoreApple(getAccessToken: () => Promise<string | null>,
       try {
         const v = await verify(p.purchaseToken as string, p.productId, access);
         if (!(await getAccessToken())) throw new BillingError("AUTH");
-        if (v.active) {
-          active++;
-          await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
-        }
+        if (v.active) active++;
+        if (recorded(v)) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
       } catch (err) {
         // A subscription bought for another TITAN account, or without this account's id, is not ours to attach.
         if (transient(err)) throw err;
@@ -332,10 +348,8 @@ export async function recoverApplePurchases(
       try {
         const verdict = await verify(p.purchaseToken as string, p.productId, access);
         if (!(await getAccessToken())) break;
-        if (verdict.active) {
-          recovered++;
-          await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
-        }
+        if (verdict.active) recovered++;
+        if (recorded(verdict)) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
       } catch (err) {
         // The service is down or the session ended: the next foreground tries again. Any other refusal concerns this transaction only.
         if (transient(err)) break;
@@ -358,6 +372,7 @@ export const appleMessageFor = (e: unknown): string => {
       STORE_UNAVAILABLE: "settings.ios.storeUnavailable",
       OTHER_ACCOUNT: "settings.ios.otherAccount",
       OTHER_STORE: "settings.ios.otherStore",
+      ALREADY_OWNED: "settings.ios.alreadyOwned",
       AUTH: "settings.billing.auth",
       ALREADY_USED: "settings.billing.alreadyUsed",
       NOT_BOUND: "settings.billing.notBound",

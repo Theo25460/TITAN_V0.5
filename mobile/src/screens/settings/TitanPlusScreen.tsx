@@ -51,8 +51,8 @@ function IosPlanStatus({ active }: { active: boolean }) {
 
 /** TITAN+ and the Coach offers. Without the billing build flag this is the honest "coming soon" page (no price, no payment).
     With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase with Google. */
-export function TitanPlusScreen() {
-  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos /> : <TitanPlusPlay />;
+export function TitanPlusScreen({ navigation }: { navigation?: { navigate: (screen: "SaveAccount") => void } } = {}) {
+  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay />;
 }
 
 function TitanPlusPlay() {

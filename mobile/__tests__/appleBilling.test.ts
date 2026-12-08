@@ -105,8 +105,10 @@ test("a purchase carries the TITAN account, is verified by the server, and is fi
   expect(appleCheckoutInFlight()).toBe(false);
 });
 
-test("an access the server did not confirm is never finished in StoreKit, so Apple delivers the transaction again", async () => {
-  for (const verify of [async () => ({ ...active, active: false, status: "expired" }), async () => { throw new BillingError("VERIFICATION_UNAVAILABLE"); }]) {
+test("a transaction the server did not record is never finished in StoreKit, so Apple delivers it again", async () => {
+  // E3 review: a transaction the server RECORDED (even expired) is finished: StoreKit keeps listing current subscriptions anyway, and an
+  // unfinished transaction would be delivered again at every launch. Only an unrecorded one stays unfinished.
+  for (const verify of [async () => ({ ...active, active: false, status: "expired", acknowledged: false }), async () => { throw new BillingError("VERIFICATION_UNAVAILABLE"); }]) {
     const store = fakeStore();
     const pending = buyApple(offer, OWNER, token, { store: store.lib, verify, check: ready });
     await store.requested;
@@ -209,4 +211,40 @@ test("no iPhone message names another store, and each code has its own sentence 
     expect(new Set(sentences).size).toBe(sentences.length);
     for (const s of sentences) expect(s).not.toMatch(/google|play store|android|paddle|titan-app\.fr/i);
   }
+});
+
+describe("E3 review: store answers that used to be lost", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const apple = require("../src/lib/appleBilling") as typeof import("../src/lib/appleBilling");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  test("a network failure, an item the store does not sell and a subscription already owned each get their own reason", () => {
+    const code = (c: string) => { const o = apple.purchaseFailure({ code: c }); return o.kind === "error" ? (o.error as { code?: string }).code : o.kind; };
+    expect(code("network-error")).toBe("NETWORK");
+    expect(code("service-timeout")).toBe("NETWORK");
+    expect(code("item-unavailable")).toBe("STORE_UNAVAILABLE");
+    expect(code("already-owned")).toBe("ALREADY_OWNED");
+    expect(code("user-cancelled")).toBe("cancelled");
+    expect(code("deferred-payment")).toBe("pending");
+    expect(apple.appleMessageFor(new (require("../src/lib/playBilling").BillingError)("ALREADY_OWNED"))).toMatch(/Restaurer mes achats/); // eslint-disable-line @typescript-eslint/no-require-imports
+  });
+
+  test("the purchase payload returned by the store is enough when no event arrives; a recorded but inactive transaction is finished", async () => {
+    const finished: string[] = [];
+    const store = {
+      initConnection: async () => true,
+      fetchProducts: async () => [],
+      getAvailablePurchases: async () => [],
+      finishTransaction: async ({ purchase }: { purchase: { id?: string } }) => { finished.push(purchase.id ?? ""); },
+      purchaseUpdatedListener: () => ({ remove() {} }),
+      purchaseErrorListener: () => ({ remove() {} }),
+      deepLinkToSubscriptions: async () => undefined,
+      requestPurchase: async () => ({ id: "t1", productId: "titan01", purchaseToken: "jws", purchaseState: "purchased" }),
+    };
+    const verify = jest.fn(async () => ({ active: false, status: "expired", ends_at: null, acknowledged: true }));
+    const out = await apple.buyApple({ id: "titan01", plan: "titan_plus", name: "TITAN+", price: "" }, "11111111-1111-1111-1111-111111111111", async () => "token",
+      { store: store as never, verify: verify as never, check: async () => undefined });
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(out).toMatchObject({ kind: "active", verdict: { active: false } });
+    expect(finished).toEqual(["t1"]);
+  });
 });

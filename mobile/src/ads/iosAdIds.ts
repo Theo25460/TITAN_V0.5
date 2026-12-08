@@ -3,7 +3,8 @@
    the owner's units, not identifiers. Three modes, chosen at build time:
    - default: the iOS app carries NO advertising SDK at all (the pod is not even linked, react-native.config.js);
    - EXPO_PUBLIC_TITAN_IOS_ADS=test: Google's documented TEST units only (safe to tap, no revenue, no policy risk);
-   - EXPO_PUBLIC_TITAN_IOS_ADS=live: the owner's real iOS units, each given by its own variable; never in a development build.
+   - EXPO_PUBLIC_TITAN_IOS_ADS=live: the owner's real iOS units, from mobile/config/ios-admob.json (or one variable each); never in a
+     development build.
      A unit whose variable is missing or malformed is simply never requested (the other placements keep working).
    Android ids (adIds.ts) are never reused on iOS: a live value equal to an Android unit or to a test unit is refused. */
 import { Platform } from "react-native";
@@ -42,14 +43,20 @@ const FORBIDDEN = new Set<string>([...Object.values(LIVE_UNITS), ...Object.value
 /** A live unit id as the owner typed it in the build environment, or null when absent, malformed, an Android unit or a test unit. */
 export const validLiveUnit = (value: string | undefined): string | null => (value && UNIT.test(value) && !FORBIDDEN.has(value) ? value : null);
 
-// One literal `process.env.EXPO_PUBLIC_…` per unit: Expo only inlines variables that are read by their full name.
+/* The owner fills mobile/config/ios-admob.json once (npm run ios:ads:check validates it). A build variable, when set, wins over it.
+   One literal `process.env.EXPO_PUBLIC_…` per unit: Expo only inlines variables that are read by their full name. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const FILE = (require("../../config/ios-admob.json") as { units?: Partial<Record<string, string>> }).units ?? {};
+const pick = (variable: string | undefined, unit: IosAdUnit) => validLiveUnit(variable || FILE[IOS_UNIT_NAMES[unit]] || undefined);
 const LIVE: Record<IosAdUnit, string | null> = {
-  dashboardBanner: validLiveUnit(process.env.EXPO_PUBLIC_TITAN_IOS_AD_BANNER_DASHBOARD),
-  statisticsBanner: validLiveUnit(process.env.EXPO_PUBLIC_TITAN_IOS_AD_BANNER_STATISTICS),
-  feedNative: validLiveUnit(process.env.EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_FEED),
-  dashboardNative: validLiveUnit(process.env.EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_DASHBOARD),
-  rewardedRpg: validLiveUnit(process.env.EXPO_PUBLIC_TITAN_IOS_AD_REWARDED_RPG),
+  dashboardBanner: pick(process.env.EXPO_PUBLIC_TITAN_IOS_AD_BANNER_DASHBOARD, "dashboardBanner"),
+  statisticsBanner: pick(process.env.EXPO_PUBLIC_TITAN_IOS_AD_BANNER_STATISTICS, "statisticsBanner"),
+  feedNative: pick(process.env.EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_FEED, "feedNative"),
+  dashboardNative: pick(process.env.EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_DASHBOARD, "dashboardNative"),
+  rewardedRpg: pick(process.env.EXPO_PUBLIC_TITAN_IOS_AD_REWARDED_RPG, "rewardedRpg"),
 };
+/** Tests and the build check only: the live ids this build would request. */
+export const _liveUnitsForTests = () => ({ ...LIVE });
 
 /** The unit id to request for a placement, or null: off, or live without a valid id for this placement (then nothing is requested). */
 export function iosUnitId(unit: IosAdUnit, mode: "off" | "test" | "live" = IOS_ADS_MODE, live: Record<IosAdUnit, string | null> = LIVE): string | null {

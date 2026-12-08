@@ -8,7 +8,7 @@ import { Icon } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
 import { fetchMyPlan, fetchProfile } from "../../data/api";
-import { useOwner } from "../../data/auth";
+import { useAuth, useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -34,9 +34,11 @@ const perksOf = (plan: string, perks: readonly string[]) => perks.map((p, i) => 
     The page carries what Apple requires next to an auto-renewable subscription: name, price per period, renewal terms, "Restore
     purchases", and working links to the terms of use and the privacy policy. It names no other store and links to no other way to pay.
     An account whose plan was bought elsewhere keeps it here (multiplatform service) and is told to manage it where it was bought. */
-export function TitanPlusIos() {
+export function TitanPlusIos({ onSaveAccount }: { onSaveAccount?: () => void } = {}) {
   useLocale();
   const owner = useOwner();
+  // A discovery account (anonymous sign-in) cannot hold a subscription: it is saved with an e-mail first (the server refuses it too).
+  const discovery = useAuth().isDiscovery;
   const qc = useQueryClient();
   const profile = useProfile().data;
   const [offers, setOffers] = useState<AppleOffer[] | null>(null);
@@ -152,7 +154,7 @@ export function TitanPlusIos() {
   const sellable = offers !== null && offers.length > 0;
   /** The plan is active but this Apple account does not hold it: it was taken out elsewhere (or offered). */
   const elsewhere = profile?.is_elite === true && plan?.own === true && current === null;
-  const canSubscribe = !!profile && !profile.is_suspended && current === null && (profile.is_elite === false || plan?.own === false);
+  const canSubscribe = !discovery && !!profile && !profile.is_suspended && current === null && (profile.is_elite === false || plan?.own === false);
   const canChange = !!profile && !profile.is_suspended && typeof current === "string";
   const manage = () => manageInAppStore().catch(() => setNote(t("settings.ios.manageFallback")));
   return (
@@ -170,6 +172,12 @@ export function TitanPlusIos() {
           {seatOnly ? <T variant="small" tone="muted">{t("settings.plus.seatBody")}</T> : null}
           {elsewhere ? <T variant="small" tone="muted" testID="plus-ios-elsewhere">{t("settings.ios.elsewhere")}</T> : null}
           {typeof current === "string" ? <Button small kind="secondary" label={t("settings.ios.manage")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
+        </Card>
+      ) : null}
+      {discovery ? (
+        <Card tone="accent" style={{ gap: 8 }} testID="plus-ios-discovery">
+          <T variant="small">{t("settings.ios.discovery")}</T>
+          {onSaveAccount ? <Button small kind="secondary" label={t("settings.ios.discoverySave")} onPress={onSaveAccount} testID="plus-ios-save-account" /> : null}
         </Card>
       ) : null}
       <Card style={{ gap: 6 }} testID="plan-free">

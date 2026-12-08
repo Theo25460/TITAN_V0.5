@@ -24,16 +24,21 @@ const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/.test(process.env.TITAN_APPLE_TEAM_ID ?? "
 const ANDROID_ADMOB_APP_ID = "ca-app-pub-8126986266950187~1902494129";
 const IOS_ADMOB_TEST_APP_ID = "ca-app-pub-3940256099942544~1458002511";
 const IOS_ADS_MODE = process.env.EXPO_PUBLIC_TITAN_IOS_ADS === "live" ? "live" : process.env.EXPO_PUBLIC_TITAN_IOS_ADS === "test" ? "test" : "off";
-const OWNER_IOS_ADMOB_APP_ID = /^ca-app-pub-\d{16}~\d{10}$/.test(process.env.TITAN_IOS_ADMOB_APP_ID ?? "") ? (process.env.TITAN_IOS_ADMOB_APP_ID as string) : undefined;
+// The owner's identifiers live in config/ios-admob.json (npm run ios:ads:check); a build variable, when set, wins over the file.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const IOS_ADMOB_FILE = require("./config/ios-admob.json") as { appId?: string; skAdNetworkIds?: string[] };
+const IOS_ADMOB_APP_ID_INPUT = process.env.TITAN_IOS_ADMOB_APP_ID || IOS_ADMOB_FILE.appId || "";
+const OWNER_IOS_ADMOB_APP_ID = /^ca-app-pub-\d{16}~\d{10}$/.test(IOS_ADMOB_APP_ID_INPUT) ? IOS_ADMOB_APP_ID_INPUT : undefined;
 if (IOS_ADS_MODE === "live" && (!OWNER_IOS_ADMOB_APP_ID || OWNER_IOS_ADMOB_APP_ID === ANDROID_ADMOB_APP_ID || OWNER_IOS_ADMOB_APP_ID === IOS_ADMOB_TEST_APP_ID)) {
-  throw new Error("EXPO_PUBLIC_TITAN_IOS_ADS=live needs TITAN_IOS_ADMOB_APP_ID: the iOS app id of TITAN in AdMob (ca-app-pub-…~…), not the Android app id nor Google's sample id.");
+  throw new Error("EXPO_PUBLIC_TITAN_IOS_ADS=live needs the iOS app id of TITAN in AdMob (ca-app-pub-…~…) in config/ios-admob.json or TITAN_IOS_ADMOB_APP_ID, not the Android app id nor Google's sample id. Check with: npm run ios:ads:check");
 }
 const IOS_ADMOB_APP_ID = IOS_ADS_MODE === "live" ? OWNER_IOS_ADMOB_APP_ID : IOS_ADS_MODE === "test" ? IOS_ADMOB_TEST_APP_ID : undefined;
 // SKAdNetwork: Google's own identifier is always declared with ads; the buyers' identifiers Google lists
 // (https://developers.google.com/admob/ios/quick-start, "Update your Info.plist") are pasted by the owner into
 // TITAN_IOS_SKADNETWORK_IDS (comma-separated) so the list can follow Google's page without a code change.
 const SKADNETWORK = /^[a-z0-9]{6,20}\.skadnetwork$/;
-const IOS_SKADNETWORK_IDS = [...new Set(["cstr6suwn9.skadnetwork", ...(process.env.TITAN_IOS_SKADNETWORK_IDS ?? "").split(",").map((v: string) => v.trim().toLowerCase()).filter((v: string) => SKADNETWORK.test(v))])];
+const IOS_SKADNETWORK_INPUT: string[] = process.env.TITAN_IOS_SKADNETWORK_IDS ? process.env.TITAN_IOS_SKADNETWORK_IDS.split(",") : Array.isArray(IOS_ADMOB_FILE.skAdNetworkIds) ? IOS_ADMOB_FILE.skAdNetworkIds : [];
+const IOS_SKADNETWORK_IDS = [...new Set(["cstr6suwn9.skadnetwork", ...IOS_SKADNETWORK_INPUT.map((v: string) => String(v).trim().toLowerCase()).filter((v: string) => SKADNETWORK.test(v))])];
 // What the Google Mobile Ads SDK collects in a build with ads, declared next to TITAN's own five types. No tracking: the app asks for no
 // tracking permission and requests non-personalised ads only (src/ads/sdk.ts). Source: Google's page
 // (https://developers.google.com/admob/ios/privacy/data-disclosure), to be read again before each submission, and mirrored in the App Privacy answers (docs/v2/e-final/e3/ADMOB_IOS.md).
