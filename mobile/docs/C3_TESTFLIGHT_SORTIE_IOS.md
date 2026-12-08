@@ -19,8 +19,8 @@ sortie iOS FR/EN/DE n'est **pas** tenue tant que ces blocages et les P1 du §11 
 | Codé (corrections C3) | oui (§5) |
 | Intégré au candidat | oui, branche C3 (au-dessus de C2) |
 | Testé automatiquement | oui (§13) |
-| Compilé iOS (Xcode, non signé) | voir §2 (runner macOS GitHub) |
-| Lancé au simulateur iOS | voir §2 |
+| Compilé iOS (Xcode, non signé) | **oui** : iPhone arm64 et simulateur, exécution 48004222513 (§2) |
+| Lancé au simulateur iOS | **oui** : iPhone 17 / iOS 26.5, aucun plantage (§2) |
 | Signé | **non** : aucun compte Apple Developer |
 | Testé sur iPhone / par un humain | **non** |
 | Distribué TestFlight | **non** |
@@ -49,7 +49,31 @@ au simulateur (25 s sans plantage) → **captures du build réel** FR/EN/DE sur 
 375×667 pt si le runtime le propose) et taille de texte AX5 en allemand. Preuves : artefacts `ios-c3-device` et
 `ios-c3-simulator` de l'exécution.
 
-RÉSULTATS_CI
+Exécution de référence : **48004222513** (PR #168, commit `288edd4`, 08/12/2026, `success`),
+https://github.com/Theo25460/TITAN_V0.5/actions/runs/48004222513 — runner macOS 26.7.2, **Xcode 26.6**, SDK iOS 26.5,
+CocoaPods 1.17.0.
+
+| Tâche | Résultat |
+|---|---|
+| `expo prebuild` + pré-contrôle iOS | 32/32 |
+| `pod install` | OK (agrégation du manifeste de confidentialité par Expo) |
+| `xcodebuild` Release **iPhone arm64, sans signature** | **BUILD SUCCEEDED** — `TITAN.app` 51 Mo, binaire `arm64`, `main.jsbundle` 9,0 Mo (Hermes), 8 polices, `PrivacyInfo.xcprivacy` avec les 5 types collectés, `CFBundleIdentifier fr.titanapp.app`, `1.0.0 (1)`, `MinimumOSVersion 16.4`, `ITSAppUsesNonExemptEncryption false`, `UIBackgroundModes [location]`, texte de localisation TITAN |
+| `xcodebuild` Release **simulateur** | **BUILD SUCCEEDED** |
+| Lancement au simulateur (iPhone 17, iOS 26.5) | processus vivant après 25 s, **aucun rapport de plantage** (avant et après les captures) |
+| Scan de secrets du `.app` (132 fichiers iPhone, 161 simulateur) | aucun secret serveur. **Limite** : le bundle compilé est du bytecode Hermes où le scan n'a pas retrouvé non plus la clé publique `anon` ; la preuve de référence reste le scan du bundle JS en clair (§6) |
+| Captures (iPhone 17 Pro Max, iPhone SE 3ᵉ gén. créé sur iOS 26.5) | 7 fichiers produits ; les 4 captures grand écran (fr, en, de, AX5) sont **identiques octet pour octet** (98 442 o) après 14 s : vraisemblablement l'écran de lancement, pas l'accueil → **non probantes** ; les 3 captures petit écran diffèrent selon la langue. Relance avec 30 s d'attente et vignettes lisibles dans le journal : CAPTURES_RUN2 |
+
+Artefacts (30 jours) : `ios-c3-device`, `ios-c3-simulator` sur la page de l'exécution (non téléchargeables depuis le bac à sable :
+stockage d'artefacts bloqué par le proxy).
+
+Autres workflows sur la PR (même commit) — **non causés par C3** (C3 ne touche ni le site ni un chemin Android) et jamais
+rejoués en entier sur C2 :
+- `Qualite` 48004222888 : migrations sur réplique vide OK, tests et build public OK, bouclier SEO Deploy Preview OK ;
+  **Parcours navigateur : 8 échecs** (aventure 1440 px, « Voir le détail des pas » du QG, 6 personas « rien de plus large que
+  l'écran / cible trop petite » à 320 px, petit téléphone, tablettes, pliants) → C3-P1-7.
+- `Android natif` 48004222453 : types et tests OK, APK/AAB release OK ; **parcours émulateur Maestro en échec**
+  (`01-first-session` : « tour is visible » faux ; `03b-gps-recording` : « tab-record is visible » faux) → C3-P1-8.
+- `Sonde production` / `Audit du site publié` : échec attendu, la production ne contient pas encore les pages EN/DE (§7).
 
 Ce que ce build ne prouve pas : signature, comportement sur iPhone réel (GPS écran verrouillé, VoiceOver, clavier, mémoire,
 fluidité), parcours connectés au-delà de l'écran d'accueil (le simulateur n'est piloté que pour le lancement et les langues).
@@ -277,6 +301,9 @@ Langues : FR, EN, DE (réglage iOS par app). Chaque ligne × appareils × langue
 | C2-P2-9 | P2 | Écran de niveau : dépassement de 23 px à 375 pt | ouvert |
 | C2-P2-3 | P2 | Lien « espace coach sur le site » visible sur iOS (aucune offre ni prix) | arbitrage |
 | C2-P2-2 | P2 | Mention Google Play à la suppression de compte sur iOS | **corrigé en C3** |
+| C3-P1-7 | P1 (candidat, Web) | 8 parcours navigateur en échec dans la CI complète (§2) ; antérieur à C3 | à corriger avant fusion (hors C3) |
+| C3-P1-8 | P1 (candidat, Android) | parcours émulateur Maestro `01-first-session` en échec (§2) ; antérieur à C3 | à corriger avant fusion (hors C3) |
+| C3-P2-2 | P2 | Captures grand écran du workflow non probantes (écran de lancement), scan de secrets peu sensible au bytecode Hermes | relance faite (§2) ; vérifier sur iPhone |
 | C3-P1-6 | P1 (conformité, bloque la soumission) | 1.2 : pas de signalement sur iOS, blocage limité aux amis, pas de filtrage de mots (§4 bis) | arbitrage + migration serveur à autoriser |
 
 Aucun P0 connu.
@@ -301,7 +328,19 @@ autorisés, n'annoncer iOS qu'à sa publication effective, et ne pas annoncer EN
 
 ## 13. Commandes et résultats (Linux, Node 22)
 
-RESULTATS_COMMANDES
+| Commande | Résultat |
+|---|---|
+| `git merge --ff-only 710ee76` (base C2) | OK, aucun conflit |
+| `cd mobile && npm ci` | OK |
+| `npx tsc --noEmit` | 0 erreur |
+| `npx jest --ci` | **188/188 suites, 1 658/1 658 tests** (C2 : 187/1 639 ; + `iosStoreCompliance` 18 tests, + 1 cas iOS/Android) |
+| `npm run i18n:check` | 0 traduction manquante |
+| `node docs/store/check-store-limits.mjs` | OK (5 fichiers, 33 champs) |
+| `pnpm test` (racine) | **1 360/1 360** |
+| `npx expo prebuild --platform ios --clean --no-install` + `node scripts/ios-preflight.mjs --ios-dir ios` | **32/32** |
+| `npx expo export:embed --platform ios --dev false` + `node scripts/binary-secrets.mjs` | bundle 5,9 Mo + 1,3 Mo d'images ; 45 fichiers ; seule la clé `anon` publique |
+| Workflow macOS `ios-native.yml` | §2 |
+| `curl https://titan-app.fr/...` | impossible (proxy du bac à sable) |
 
 ## 14. Arbitrages, coûts, étapes manuelles, limites
 
