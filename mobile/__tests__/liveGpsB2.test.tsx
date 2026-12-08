@@ -65,6 +65,7 @@ const minHeight = (id: string) => {
 beforeEach(() => {
   mockStore.clear();
   mockGps.clear();
+  mockRecorder.forget("owner-a"); // D1: the recorder keeps the copy it last wrote; a cleared store is a new process here
   mockState.updates = false;
   mockState.active = null;
 });
