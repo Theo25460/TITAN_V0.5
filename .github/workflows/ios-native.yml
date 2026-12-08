@@ -114,7 +114,7 @@ jobs:
           shoot() { # $1 udid, $2 label, $3 lang, $4 locale
             xcrun simctl terminate "$1" fr.titanapp.app || true
             xcrun simctl launch "$1" fr.titanapp.app -AppleLanguages "($3)" -AppleLocale "$4" > /dev/null
-            sleep 14
+            sleep 30
             xcrun simctl io "$1" screenshot "../ios-out/shots/$2-$3.png"
           }
           BIG=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;const all=Object.entries(d).filter(([r])=>/iOS/.test(r)).flatMap(([,v])=>v);const p=all.find(x=>/Pro Max$/.test(x.name))||all.find(x=>/^iPhone/.test(x.name));console.log(p.udid+" "+p.name)')
@@ -142,6 +142,11 @@ jobs:
             echo "no small-screen simulator type available" | tee -a ../ios-out/simulator.txt
           fi
           ls -la ../ios-out/shots | tee -a ../ios-out/simulator.txt
+          # Small JPEG thumbnails printed in the log (base64), so the evidence can be read where the artifact storage is unreachable.
+          for f in ../ios-out/shots/*.png ../ios-out/simulator-launch.png; do
+            sips -s format jpeg -s formatOptions 35 -Z 420 "$f" --out /tmp/thumb.jpg > /dev/null
+            echo "THUMB-BEGIN $(basename "$f") $(shasum -a 256 "$f" | cut -c1-12)"; base64 -i /tmp/thumb.jpg | fold -w 1000; echo "THUMB-END"
+          done
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found after screenshots"; exit 1; } || echo "no crash report after screenshots" | tee -a ../ios-out/simulator.txt
       - name: Preuves
         if: always()
