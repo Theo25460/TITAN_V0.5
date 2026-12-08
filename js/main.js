@@ -291,11 +291,13 @@ window.flushPendingTrainingLogs = function(options = {}) {
         if (!current() || session?.user?.id !== ownerId) return empty();
         let sent = 0;
         let remaining = 0;
+        let seen = 0;
         do {
             const retry = job.retry;
             job.rescan = false;
             job.retry = false;
             const items = await window.TitanQueue.refresh(ownerId);
+            seen += items.filter(item => item.ownerId === ownerId).length;
             const pass = await sendPass(items, session, retry);
             sent += pass.sent;
             remaining = items.filter(item => item.ownerId === ownerId).length - pass.sent;
@@ -303,7 +305,9 @@ window.flushPendingTrainingLogs = function(options = {}) {
         } while (job.rescan && current());
         if (!current()) return { sent, remaining };
         window.saveState?.();
-        window.dispatchEvent(new CustomEvent('titan:history-updated'));
+        // D1: with nothing waiting for this account the history has not changed; announcing it would make every listener
+        // (flags, ranking, partner, workshop…) read the server again for nothing on each sign-in event.
+        if (seen || sent) window.dispatchEvent(new CustomEvent('titan:history-updated'));
         remaining = readPendingTrainingLogs().length;
         window.titanSetSyncStatus?.(remaining ? 'pending' : 'cloud', remaining ? `${remaining} séance(s) sur cet appareil` : 'Séances synchronisées');
         return { sent, remaining };
@@ -400,6 +404,21 @@ document.addEventListener('DOMContentLoaded', () => {
     setupTitanAuthListener();
 });
 
+// D1: how long a return to the tab for the same account reuses the last full read (see setupTitanAuthListener).
+const TITAN_SAME_ACCOUNT_RESYNC_MS = 5 * 60 * 1000;
+// Full account read, stamped for that reuse. The stamp is taken at the start (a sign-in event during the first read does not
+// start a second one) and only kept when the read succeeded, under the account actually read: a failed or interrupted read
+// leaves no stamp, so the next return reads again.
+async function titanFullAccountRead(userId) {
+    if (typeof window.syncWithSupabase !== 'function') return;
+    const stamp = { userId, at: Date.now() };
+    window.titanLastAccountRefresh = stamp;
+    let result = null;
+    try { result = await window.syncWithSupabase(); }
+    finally {
+        if (window.titanLastAccountRefresh === stamp) window.titanLastAccountRefresh = result?.ok ? { userId: result.owner || null, at: stamp.at } : null;
+    }
+}
 async function setupTitanAuthListener() {
     if (window.__titanAuthListenerBound) return;
     if (!window.titanClient && typeof window.waitForTitanSupabase === 'function') {
@@ -415,7 +434,17 @@ async function setupTitanAuthListener() {
         }
         setTimeout(async()=>{
         if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-            if(typeof window.syncWithSupabase === 'function') await window.syncWithSupabase();
+            // D1: supabase-js emits SIGNED_IN on every return to the tab (visibilitychange → _recoverAndRefresh), for the same account.
+            // A full re-read (profile, atelier, history manifest, progression) within TITAN_SAME_ACCOUNT_RESYNC_MS of the last one for
+            // that account is skipped; sessions waiting on this device are still sent at once. Another account, USER_UPDATED, or an
+            // older read still go the full way.
+            const userId = session?.user?.id || null, last = window.titanLastAccountRefresh;
+            const recent = event === 'SIGNED_IN' && userId && last && last.userId === userId && Date.now() - last.at < TITAN_SAME_ACCOUNT_RESYNC_MS;
+            if (recent) {
+                if (typeof window.flushPendingTrainingLogs === 'function' && readPendingTrainingLogs().length) await window.flushPendingTrainingLogs({ progressionLater: true });
+                return;
+            }
+            await titanFullAccountRead(userId);
             if(typeof window.flushPendingTrainingLogs === 'function') await window.flushPendingTrainingLogs({ progressionLater: true });
             if(typeof window.titanRefreshProgressionSnapshot === 'function') await window.titanRefreshProgressionSnapshot({ silent: true });
         }
@@ -439,7 +468,7 @@ async function initSystem() {
         if (typeof window.renderShop === 'function') window.renderShop(); // Si présent dans boutique.html
 
         // 3. Sync & Reset
-        if(typeof window.syncWithSupabase === 'function') await window.syncWithSupabase();
+        await titanFullAccountRead(window.state?.user?.id || null);
         if(typeof window.flushPendingTrainingLogs === 'function') await window.flushPendingTrainingLogs({ progressionLater: true });
         if(typeof window.titanRefreshProgressionSnapshot === 'function') await window.titanRefreshProgressionSnapshot({ silent: true });
         if(typeof window.checkDailyReset === 'function') await window.checkDailyReset();
