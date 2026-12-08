@@ -494,6 +494,8 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
   const ok = {}; // a write that the capture never sends, answered so a stray call is not reported as missing
   const rpc = {
     titan_feature_flags_v1: { flags, version: set.version },
+    // D1: production answers the sports catalogue version (applied on 8 Dec 2026); the client asks it before the sports table.
+    titan_catalog_version_v1: { sports: "1.1796720670" },
     titan_get_progression_snapshot: progression,
     titan_my_verification_requests_v1: { version: 1, open: 0, requests: [] },
     titan_submit_cache_reconciliation: { reportId: null, differences: {} },
