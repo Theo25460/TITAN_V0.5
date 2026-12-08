@@ -101,6 +101,8 @@ export const ShareStory = g.TitanShareStory as {
   availableOptions(input: SessionStoryInput | AchievementStoryInput, style?: StoryStyle): StoryOption[];
   fileName(kind: "session" | "achievement"): string;
   layout(model: StoryCardModel, style: StoryStyle): { width: number; height: number; style: StoryStyle; ops: StoryOp[] };
+  /** Estimated width of a text on the 1080 × 1920 grid (the layout's own measure). */
+  measure(text: string, font: string, size: number, tracking?: number): number;
 };
 
 const SportContracts = g.TitanSportContracts as { entryFields(sport: string, fields: unknown[], o: { values: Record<string, unknown> }): unknown[] } | undefined;
@@ -190,7 +192,19 @@ export function storyLayout(model: StoryCardModel, style: StoryStyle): ReturnTyp
       if (typeof value === "string" && typeof label === "string" && !fields.has(label)) fields.set(label, metricOptionLabel(value));
     }
   }
-  return { ...plan, ops: plan.ops.map((op) => (op.t === "text" ? { ...op, text: storyText(op.text, model, fields) } : op)) };
+  return { ...plan, ops: plan.ops.map((op) => (op.t === "text" ? refit({ ...op, text: storyText(op.text, model, fields) }, op.text) : op)) };
+}
+
+/** C2-P2-5 (E3): the layout fitted each line to its French text. A translated line that is wider than its box is drawn smaller (down
+    to 60 % of the fitted size, as the layout itself allows) instead of being cut by « … » on the card. */
+function refit<T extends Extract<StoryOp, { t: "text" }>>(op: T, french: string): T {
+  if (op.text === french) return op;
+  const tracking = op.tracking || 0;
+  if (ShareStory.measure(op.text, op.font, op.size, tracking) <= op.w) return op;
+  const floor = Math.max(18, Math.floor(op.size * 0.6));
+  let size = op.size;
+  while (size > floor && ShareStory.measure(op.text, op.font, size, tracking) > op.w) size -= 2;
+  return { ...op, size };
 }
 
 /** The week of a session as « le programme » draws it, its day and its sport's line marked. */

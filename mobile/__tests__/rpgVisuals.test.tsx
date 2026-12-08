@@ -109,3 +109,25 @@ test("a sport glyph passes its colour to the SVG root, so solid parts (heads, ba
   expect(svg.props.color).toBe("#3DD9E8");
   expect(svg.props.stroke).toBe("#3DD9E8");
 });
+
+test("C2-P2-9 (E3): on an iPhone SE the level scene fits — the ring follows the window height — and it scrolls under large text", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const RN = require("react-native");
+  mockReduced = false;
+  const dims = jest.spyOn(RN, "useWindowDimensions");
+  const ringOf = (height: number) => {
+    dims.mockReturnValue({ width: 375, height, scale: 2, fontScale: 1 });
+    const view = render(<ProgressReveal input={{ ...base, level: 8, levelXp: 240, leveledUp: true }} onDone={() => undefined} />);
+    const size = (view.getByTestId("progress-ring").props.style as { width: number }).width;
+    expect(view.getByTestId("progress-reveal-scroll")).toBeTruthy();
+    view.unmount();
+    return size;
+  };
+  try {
+    expect(ringOf(932)).toBe(216);
+    expect(ringOf(667)).toBe(193);
+    expect(ringOf(480)).toBe(160);
+  } finally {
+    dims.mockRestore();
+  }
+});
