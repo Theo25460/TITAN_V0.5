@@ -216,7 +216,9 @@ test("advertising: the texts describe what the Android ad code and the website r
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
   const claiming = [...mobileSources("mobile/src/screens"), ["tour.ts", tour]].filter(([, text]) => adClaim.test(text));
   assert.ok(claiming.length >= 5, "the screens that talk about ads are found");
-  for (const [file, text] of claiming) assert.match(text, /\bADS_BUILD\b/, `${file}: a sentence about ads is shown whatever the build`);
+  // E3: SHOWS_ADS is the same question asked for either phone (the Android switch, or the iPhone one on an iPhone).
+  assert.match(read("mobile/src/ads/iosAdIds.ts"), /export const SHOWS_ADS = ADS_BUILD \|\| \(Platform\.OS === "ios" && IOS_ADS_BUILD\);/);
+  for (const [file, text] of claiming) assert.match(text, /\b(?:ADS_BUILD|IOS_ADS_BUILD|SHOWS_ADS)\b/, `${file}: a sentence about ads is shown whatever the build`);
   assert.match(tour, /adsBuild \? "TITAN\+ retire les publicités et ajoute des analyses\.[^"]*" : "TITAN\+ ajoute des analyses\./);
   assert.match(billing, /visiblePerks = \(perks: readonly string\[\], adsBuild: boolean\) => perks\.filter\(\(p\) => adsBuild \|\| !mentionsAds\(p\)\)/);
 });

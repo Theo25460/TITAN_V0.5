@@ -84,6 +84,7 @@ security definer
 set search_path = ''
 as $function$
 declare
+  c_bonus_credits constant integer := 25; -- same value as in titan_ad_reward_grant_v1: change both together
   c_daily_max constant integer := 3;
   v_uid uuid := auth.uid();
   v_today integer;
@@ -93,7 +94,7 @@ begin
   select count(*) into v_today from private.titan_ad_rewards r
    where r.user_id = v_uid and r.outcome = 'granted' and r.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc';
   select r.created_at, r.credits_granted, r.outcome into v_last from private.titan_ad_rewards r where r.user_id = v_uid order by r.created_at desc limit 1;
-  return jsonb_build_object('today', v_today, 'dailyMax', c_daily_max, 'left', greatest(0, c_daily_max - v_today),
+  return jsonb_build_object('today', v_today, 'dailyMax', c_daily_max, 'left', greatest(0, c_daily_max - v_today), 'bonusCredits', c_bonus_credits,
     'lastAt', v_last.created_at, 'lastCredits', v_last.credits_granted, 'lastOutcome', v_last.outcome);
 end;
 $function$;

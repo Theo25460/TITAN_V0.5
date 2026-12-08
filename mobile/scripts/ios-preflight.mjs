@@ -2,8 +2,9 @@
 /* V2.1 / C1 — iOS pre-flight (docs/IOS_ARCHITECTURE_C1.md). Read-only: it signs, uploads and spends nothing.
    Run before any iOS build:   node scripts/ios-preflight.mjs [--ios-dir ios]
    Checks
-   1. build switches that must stay OFF on iOS until their iOS path exists (ads, Google Play Billing, Google sign-in);
-   2. what autolinking would put in the iOS app: no Android-only or deferred native module;
+   1. build switches: the Android ones (ads, Google Play Billing, Google sign-in) stay OFF on iOS; the iPhone ones (E3: ads off/test/live
+      with the owner's ids in live mode, App Store billing) are coherent;
+   2. what autolinking would put in the iOS app: no Android-only module, and the advertising SDK only in a build with ads;
    3. with --ios-dir (after `npm run prebuild:ios`): bundle id, deployment target, privacy manifest, the location background mode
       only, and no push entitlement, background fetch, Face ID or "always" location text that TITAN does not use.
    Exit code 0 = all checks pass, 1 = at least one failure (each one is printed with its reason). */
@@ -18,12 +19,33 @@ const failures = [];
 const passes = [];
 const check = (ok, label, why) => (ok ? passes.push(label) : failures.push(`${label} — ${why}`));
 
-// 1. Build switches.
+// 1. Build switches. The Android switches never ship in an iOS build; iOS has its own (E3).
 for (const [name, why] of [
-  ["EXPO_PUBLIC_TITAN_ADS", "AdMob is not linked on iOS (no iOS AdMob app, no ATT flow): ads are deferred"],
-  ["EXPO_PUBLIC_TITAN_BILLING", "src/lib/playBilling.ts is the Google Play flow; the iOS StoreKit adapter and the server check of Apple transactions (decision A1) do not exist yet (C2)"],
+  ["EXPO_PUBLIC_TITAN_ADS", "this is the Android advertising switch (Android units, interstitial): the iPhone switch is EXPO_PUBLIC_TITAN_IOS_ADS"],
+  ["EXPO_PUBLIC_TITAN_BILLING", "src/lib/playBilling.ts is the Google Play flow: the iPhone switch is EXPO_PUBLIC_TITAN_IOS_BILLING (App Store, src/lib/appleBilling.ts)"],
   ["EXPO_PUBLIC_TITAN_GOOGLE", "decision A2: no Google sign-in on iOS (guideline 4.8 would require Sign in with Apple next to it)"],
 ]) check(process.env[name] !== "1", `${name} is off`, why);
+// E3 — iPhone advertising (decision of 8 December 2026): off, test (Google's sample app id and test units) or live (the owner's ids).
+const iosAds = ["test", "live"].includes(process.env.EXPO_PUBLIC_TITAN_IOS_ADS ?? "") ? process.env.EXPO_PUBLIC_TITAN_IOS_ADS : "off";
+check(["", "test", "live"].includes(process.env.EXPO_PUBLIC_TITAN_IOS_ADS ?? ""), "EXPO_PUBLIC_TITAN_IOS_ADS is unset, test or live", `unexpected value "${process.env.EXPO_PUBLIC_TITAN_IOS_ADS}"`);
+const UNIT = /^ca-app-pub-\d{16}\/\d{10}$/;
+const TEST_PUBLISHER = "ca-app-pub-3940256099942544";
+const ANDROID_PUBLISHER_APP = "ca-app-pub-8126986266950187~1902494129";
+if (iosAds === "live") {
+  const appId = process.env.TITAN_IOS_ADMOB_APP_ID ?? "";
+  check(/^ca-app-pub-\d{16}~\d{10}$/.test(appId) && appId !== ANDROID_PUBLISHER_APP && !appId.startsWith(TEST_PUBLISHER), "live ads: TITAN_IOS_ADMOB_APP_ID is the owner's iOS app id", "missing, malformed, the Android app id or Google's sample id");
+  for (const name of ["BANNER_DASHBOARD", "BANNER_STATISTICS", "NATIVE_FEED", "NATIVE_DASHBOARD", "REWARDED_RPG"]) {
+    const value = process.env[`EXPO_PUBLIC_TITAN_IOS_AD_${name}`] ?? "";
+    check(UNIT.test(value) && !value.startsWith(TEST_PUBLISHER), `live ads: EXPO_PUBLIC_TITAN_IOS_AD_${name} is a real unit id`, value ? "malformed or a Google test unit" : "missing: this placement would never be requested");
+  }
+}
+for (const name of ["EXPO_PUBLIC_TITAN_IOS_AD_INTERVAL_SEC", "EXPO_PUBLIC_TITAN_IOS_AD_BANNER_SEC"]) {
+  const raw = process.env[name];
+  const [min, max] = name.endsWith("INTERVAL_SEC") ? [180, 240] : [20, 30];
+  check(raw === undefined || raw === "" || (/^\d+$/.test(raw) && Number(raw) >= min && Number(raw) <= max), `${name} unset or within ${min}–${max} s`, `"${raw}" is outside the owner's range (the app would clamp it)`);
+}
+// E3 — iPhone purchases (decision A1): the switch is 1 or unset; product ids are optional overrides of the shared ids.
+check(["", "1"].includes(process.env.EXPO_PUBLIC_TITAN_IOS_BILLING ?? ""), "EXPO_PUBLIC_TITAN_IOS_BILLING is unset or 1", `unexpected value "${process.env.EXPO_PUBLIC_TITAN_IOS_BILLING}"`);
 
 // 2. Autolinking for iOS.
 const autolinking = (...args) => JSON.parse(execFileSync(process.execPath, [require.resolve("expo-modules-autolinking/bin/expo-modules-autolinking.js"), ...args], { cwd: root, encoding: "utf8" }));
@@ -32,10 +54,12 @@ const rnModules = Object.entries(autolinking("react-native-config", "--platform"
   .filter(([, v]) => v.platforms?.ios)
   .map(([k]) => k);
 const linked = new Set([...expoModules, ...rnModules]);
-for (const pkg of ["react-native-google-mobile-ads", "react-native-health-connect", "titan-pedometer"]) {
-  check(!linked.has(pkg), `${pkg} not linked on iOS`, "Android-only or deferred on iOS; linking it adds an unused (or crashing) native SDK");
+for (const pkg of ["react-native-health-connect", "titan-pedometer"]) {
+  check(!linked.has(pkg), `${pkg} not linked on iOS`, "Android-only; linking it adds an unused (or crashing) native SDK");
 }
-// expo-iap stays linked: it is the StoreKit 2 client chosen for the iOS subscriptions (decision A1), inactive until the C2 adapter.
+// E3: the advertising SDK is linked in an iPhone build with ads, and only there.
+check(linked.has("react-native-google-mobile-ads") === (iosAds !== "off"), iosAds === "off" ? "react-native-google-mobile-ads not linked on iOS (build without ads)" : `react-native-google-mobile-ads linked on iOS (ads: ${iosAds})`, "the pod and the EXPO_PUBLIC_TITAN_IOS_ADS switch disagree (react-native.config.js)");
+// expo-iap stays linked: it is the StoreKit 2 client of the iOS subscriptions (decision A1, src/lib/appleBilling.ts).
 for (const pkg of ["expo-iap", "expo-location", "expo-notifications", "expo-secure-store", "react-native-safe-area-context", "react-native-screens"]) {
   check(linked.has(pkg), `${pkg} linked on iOS`, "a module the shared screens need is missing from the iOS link list");
 }
@@ -65,11 +89,22 @@ if (iosArg > 0) {
     check(!!privacy && privacy.NSPrivacyTracking === false && (privacy.NSPrivacyAccessedAPITypes || []).length >= 4, "privacy manifest present, no tracking", "PrivacyInfo.xcprivacy missing or incomplete");
     // C3: the collected data types must match the App Privacy answers (docs/C3_TESTFLIGHT_SORTIE_IOS.md §6): none for tracking.
     const collected = (privacy?.NSPrivacyCollectedDataTypes || []).map((d) => d.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", "")).sort();
-    check(JSON.stringify(collected) === JSON.stringify(["EmailAddress", "Fitness", "OtherUserContent", "PreciseLocation", "UserID"]), "collected data types declared (5)", `NSPrivacyCollectedDataTypes is [${collected}]`);
+    const own = ["EmailAddress", "Fitness", "OtherUserContent", "PreciseLocation", "UserID"];
+    const ads = ["AdvertisingData", "CoarseLocation", "CrashData", "DeviceID", "PerformanceData", "ProductInteraction"];
+    const expected = (iosAds === "off" ? own : [...own, ...ads]).sort();
+    check(JSON.stringify(collected) === JSON.stringify(expected), `collected data types declared (${expected.length})`, `NSPrivacyCollectedDataTypes is [${collected}]`);
     check((privacy?.NSPrivacyCollectedDataTypes || []).every((d) => d.NSPrivacyCollectedDataTypeTracking === false), "no collected data used for tracking", "a collected data type is marked for tracking");
     const fonts = info.UIAppFonts || [];
     check(fonts.length === 8, "8 TITAN fonts registered", `UIAppFonts has ${fonts.length} entries`);
-    check(!("GADApplicationIdentifier" in info) || !linked.has("react-native-google-mobile-ads"), "AdMob absent or configured", "AdMob linked without an app id would abort at launch");
+    // E3: the SDK and its app id go together. Linked without an id it aborts at launch; an id without the SDK is a leftover.
+    const gad = info.GADApplicationIdentifier;
+    if (iosAds === "off") check(gad === undefined, "no AdMob app id in a build without ads", "GADApplicationIdentifier is set although the SDK is not linked");
+    else {
+      check(typeof gad === "string" && /^ca-app-pub-\d{16}~\d{10}$/.test(gad) && gad !== ANDROID_PUBLISHER_APP, "AdMob iOS app id present", "GADApplicationIdentifier missing, malformed or the Android app id: the SDK would abort at launch or serve the wrong app");
+      check(iosAds === "live" ? !String(gad).startsWith(TEST_PUBLISHER) : String(gad).startsWith(TEST_PUBLISHER), iosAds === "live" ? "live ads use the owner's app id" : "test ads use Google's sample app id", "the app id does not match the advertising mode");
+      check((info.SKAdNetworkItems || []).some((i) => i.SKAdNetworkIdentifier === "cstr6suwn9.skadnetwork"), "Google's SKAdNetwork identifier declared", "SKAdNetworkItems must list cstr6suwn9.skadnetwork");
+      check(!info.NSUserTrackingUsageDescription, "no tracking permission text", "the app requests non-personalised ads only and must not ask for tracking");
+    }
     // C2: three languages, each with its localized system strings (app name, location prompt) in the Xcode project.
     const langs = ["fr", "en", "de"];
     check(JSON.stringify(info.CFBundleLocalizations || []) === JSON.stringify(langs), "app languages fr, en, de declared", "CFBundleLocalizations drives the per-app language list in iOS Settings");

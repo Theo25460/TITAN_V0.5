@@ -145,6 +145,31 @@
       "host": "support.google.com",
       "kind": "link",
       "note": "Outbound Google Play support links from the legal pages."
+    },
+    {
+      "host": "api.storekit.itunes.apple.com",
+      "kind": "server-side",
+      "note": "App Store Server API: status of an App Store subscription read by functions/apple-api.mjs only (disabled unless APPLE_BILLING_ENABLED=true; mission E3, decision A1). Never contacted by the browser."
+    },
+    {
+      "host": "api.storekit-sandbox.itunes.apple.com",
+      "kind": "server-side",
+      "note": "App Store Server API, sandbox environment (TestFlight and sandbox purchases), functions/apple-api.mjs only, and only when APPLE_ALLOW_SANDBOX=true."
+    },
+    {
+      "host": "www.gstatic.com",
+      "kind": "server-side",
+      "note": "Public keys that authenticate an AdMob rewarded-ad callback (server-side verification), fetched by functions/admob-ssv.mjs only (disabled unless ADMOB_SSV_ENABLED=true). No player data is sent."
+    },
+    {
+      "host": "developers.google.com",
+      "kind": "reference",
+      "note": "Link to Google's AdMob server-side verification documentation in a comment of functions/admob-ssv.mjs; no request is made to this address."
+    },
+    {
+      "host": "www.apple.com",
+      "kind": "reference",
+      "note": "Link to Apple's certificate authority page in a comment of functions/apple-jws.mjs (source of the pinned root fingerprint); no request is made to this address."
     }
   ],
   "openAllowances": []

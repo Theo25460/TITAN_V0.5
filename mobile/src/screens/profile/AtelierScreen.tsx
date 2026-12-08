@@ -5,6 +5,7 @@ import { Alert } from "../../components/Dialog";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { RpgBonusCard } from "../../components/RpgBonusCard";
 import { Sheet } from "../../components/Sheet";
 import { ProgressBar } from "../../components/Progress";
 import { Screen } from "../../components/Screen";
@@ -138,6 +139,8 @@ export function AtelierScreen() {
           <ProgressBar value={a.week_credits / Math.max(1, a.week_credit_cap)} color={colors.am} height={5} accessibilityLabel={t("adventure.atelier.weekA11y")} />
         </View>
       </Card>
+      {/* E3, iPhone only: the optional rewarded ad (server switch ads.ios.rewarded). Renders nothing anywhere else. */}
+      {Platform.OS === "ios" ? <RpgBonusCard /> : null}
       <Segmented value={slot} onChange={setSlot} options={SLOTS.map((s) => ({ value: s, label: slotLabel(s) }))} accessibilityLabel={t("adventure.atelier.category")} />
       {!online ? <T variant="caption" tone="warn">{t("adventure.atelier.offline")}</T> : null}
       <Section title={slotLabel(slot)}>

@@ -15,6 +15,41 @@ const IOS_BUNDLE_ID = process.env.TITAN_IOS_BUNDLE_ID || PACKAGE;
 const IOS_BUILD_NUMBER = String(Math.max(1, Number.parseInt(process.env.TITAN_IOS_BUILD_NUMBER ?? "", 10) || 1));
 const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/.test(process.env.TITAN_APPLE_TEAM_ID ?? "") ? process.env.TITAN_APPLE_TEAM_ID : undefined;
 
+// E3 — AdMob on iPhone (owner decision of 8 December 2026). Three build modes, the same switch as src/ads/iosAdIds.ts:
+//   unset : no advertising SDK in the iOS app (react-native.config.js removes the pod), nothing below is written;
+//   test  : Google's sample app id (https://developers.google.com/admob/ios/quick-start) and test units only;
+//   live  : the owner's own iOS AdMob app id, given by TITAN_IOS_ADMOB_APP_ID. It is never guessed and never the Android one:
+//           a live build without a valid iOS app id fails HERE, at configuration time, instead of shipping an app that would
+//           abort at launch or serve the wrong account.
+const ANDROID_ADMOB_APP_ID = "ca-app-pub-8126986266950187~1902494129";
+const IOS_ADMOB_TEST_APP_ID = "ca-app-pub-3940256099942544~1458002511";
+const IOS_ADS_MODE = process.env.EXPO_PUBLIC_TITAN_IOS_ADS === "live" ? "live" : process.env.EXPO_PUBLIC_TITAN_IOS_ADS === "test" ? "test" : "off";
+const OWNER_IOS_ADMOB_APP_ID = /^ca-app-pub-\d{16}~\d{10}$/.test(process.env.TITAN_IOS_ADMOB_APP_ID ?? "") ? (process.env.TITAN_IOS_ADMOB_APP_ID as string) : undefined;
+if (IOS_ADS_MODE === "live" && (!OWNER_IOS_ADMOB_APP_ID || OWNER_IOS_ADMOB_APP_ID === ANDROID_ADMOB_APP_ID || OWNER_IOS_ADMOB_APP_ID === IOS_ADMOB_TEST_APP_ID)) {
+  throw new Error("EXPO_PUBLIC_TITAN_IOS_ADS=live needs TITAN_IOS_ADMOB_APP_ID: the iOS app id of TITAN in AdMob (ca-app-pub-…~…), not the Android app id nor Google's sample id.");
+}
+const IOS_ADMOB_APP_ID = IOS_ADS_MODE === "live" ? OWNER_IOS_ADMOB_APP_ID : IOS_ADS_MODE === "test" ? IOS_ADMOB_TEST_APP_ID : undefined;
+// SKAdNetwork: Google's own identifier is always declared with ads; the buyers' identifiers Google lists
+// (https://developers.google.com/admob/ios/quick-start, "Update your Info.plist") are pasted by the owner into
+// TITAN_IOS_SKADNETWORK_IDS (comma-separated) so the list can follow Google's page without a code change.
+const SKADNETWORK = /^[a-z0-9]{6,20}\.skadnetwork$/;
+const IOS_SKADNETWORK_IDS = [...new Set(["cstr6suwn9.skadnetwork", ...(process.env.TITAN_IOS_SKADNETWORK_IDS ?? "").split(",").map((v: string) => v.trim().toLowerCase()).filter((v: string) => SKADNETWORK.test(v))])];
+// What the Google Mobile Ads SDK collects in a build with ads, declared next to TITAN's own five types. No tracking: the app asks for no
+// tracking permission and requests non-personalised ads only (src/ads/sdk.ts). To be checked against Google's page before submission
+// (https://developers.google.com/admob/ios/privacy/data-disclosure) and mirrored in the App Privacy answers (docs/v2/e-final/e3/ADMOB_IOS.md).
+const ADVERTISING = ["NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising"];
+const DIAGNOSTICS = ["NSPrivacyCollectedDataTypePurposeAnalytics"];
+const IOS_ADS_COLLECTED: { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeLinked: boolean; NSPrivacyCollectedDataTypeTracking: boolean; NSPrivacyCollectedDataTypePurposes: string[] }[] = IOS_ADMOB_APP_ID
+  ? ([
+      ["NSPrivacyCollectedDataTypeCoarseLocation", ADVERTISING],
+      ["NSPrivacyCollectedDataTypeDeviceID", ADVERTISING],
+      ["NSPrivacyCollectedDataTypeProductInteraction", ADVERTISING],
+      ["NSPrivacyCollectedDataTypeAdvertisingData", ADVERTISING],
+      ["NSPrivacyCollectedDataTypeCrashData", DIAGNOSTICS],
+      ["NSPrivacyCollectedDataTypePerformanceData", DIAGNOSTICS],
+    ] as [string, string[]][]).map(([type, purposes]) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: false, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: purposes }))
+  : [];
+
 const BG = "#05070A";
 
 const config: ExpoConfig = {
@@ -55,17 +90,21 @@ const config: ExpoConfig = {
       NSPrivacyTracking: false,
       NSPrivacyTrackingDomains: [],
       NSPrivacyCollectedDataTypes: [
-        "NSPrivacyCollectedDataTypeEmailAddress",
-        "NSPrivacyCollectedDataTypeUserID",
-        "NSPrivacyCollectedDataTypeFitness",
-        "NSPrivacyCollectedDataTypePreciseLocation",
-        "NSPrivacyCollectedDataTypeOtherUserContent",
-      ].map((type) => ({
-        NSPrivacyCollectedDataType: type,
-        NSPrivacyCollectedDataTypeLinked: true,
-        NSPrivacyCollectedDataTypeTracking: false,
-        NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
-      })),
+        ...[
+          "NSPrivacyCollectedDataTypeEmailAddress",
+          "NSPrivacyCollectedDataTypeUserID",
+          "NSPrivacyCollectedDataTypeFitness",
+          "NSPrivacyCollectedDataTypePreciseLocation",
+          "NSPrivacyCollectedDataTypeOtherUserContent",
+        ].map((type) => ({
+          NSPrivacyCollectedDataType: type,
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        })),
+        // E3: only in an iPhone build with ads (empty otherwise, so the manifest of a build without ads is unchanged).
+        ...IOS_ADS_COLLECTED,
+      ],
       NSPrivacyAccessedAPITypes: [
         { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
         { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"] },
@@ -155,7 +194,9 @@ const config: ExpoConfig = {
       "react-native-google-mobile-ads",
       {
         // Final AdMob application id (owner-provided). It is the app id, NOT an ad unit id.
-        androidAppId: "ca-app-pub-8126986266950187~1902494129",
+        androidAppId: ANDROID_ADMOB_APP_ID,
+        // E3: written only in an iPhone build with ads; iOS keys only, the Android project is unchanged.
+        ...(IOS_ADMOB_APP_ID ? { iosAppId: IOS_ADMOB_APP_ID, skAdNetworkItems: IOS_SKADNETWORK_IDS } : {}),
         // Nothing starts before Google's consent form has run (see src/ads/manager.ts).
         delayAppMeasurementInit: true,
         optimizeInitialization: true,

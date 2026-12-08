@@ -58,7 +58,7 @@ declare a uuid := current_setting('titan.ar_a')::uuid; s jsonb; ok boolean;
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   s := public.titan_ad_reward_status_v1();
-  assert (s->>'today')::integer = 2 and (s->>'dailyMax')::integer = 3 and (s->>'left')::integer = 1, 'own status: ' || s::text;
+  assert (s->>'today')::integer = 2 and (s->>'dailyMax')::integer = 3 and (s->>'left')::integer = 1 and (s->>'bonusCredits')::integer = 25, 'own status: ' || s::text;
   -- (Every row of this test shares the transaction's clock, so "the last one" is any of today's granted rows.)
   assert s->>'lastOutcome' = 'granted' and (s->>'lastCredits')::integer in (0, 25) and s->>'lastAt' is not null, 'the last reward and what it gave: ' || s::text;
   ok := false; begin perform public.titan_ad_reward_grant_v1(a, 'txn-00000000z', null, null, 1); exception when insufficient_privilege then ok := true; end;

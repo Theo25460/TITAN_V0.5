@@ -2,7 +2,7 @@
    Nothing is forced, no permission is requested by the tour itself (each permission is asked only on the screen where its use is
    obvious), and there is no advertising anywhere in it. */
 import { Platform } from "react-native";
-import { ADS_BUILD } from "../ads/adIds";
+import { SHOWS_ADS } from "../ads/iosAdIds";
 import type { IconName } from "../components/Icon";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -61,7 +61,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   step({ id: "community", icon: "group", title: "home.guide.communityTitle", text: () => t("home.guide.communityText"), action: { label: "home.guide.communityAction", target: "community" } }),
   step({ id: "goals", icon: "target", title: "home.guide.goalsTitle", text: () => t("home.guide.goalsText"), action: { label: "home.guide.goalsAction", target: "goals" } }),
   // iOS (C1 A1, App Store 3.1.1): no button leads to the offers. GuideScreen also replaces this step's text on iOS with a neutral one.
-  step({ id: "plans", icon: "crown", title: "home.guide.plansTitle", text: () => plansText(ADS_BUILD), action: IOS ? undefined : { label: "home.guide.plansAction", target: "plus" }, optional: true }),
+  step({ id: "plans", icon: "crown", title: "home.guide.plansTitle", text: () => plansText(SHOWS_ADS), action: IOS ? undefined : { label: "home.guide.plansAction", target: "plus" }, optional: true }),
   step({ id: "first", icon: "check", title: "home.guide.firstTitle", text: () => t("home.guide.firstText"), action: { label: "home.guide.firstAction", target: "record" } }),
 ];
 

@@ -13,6 +13,7 @@ import { PickerHost } from "./components/Picker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastProvider } from "./components/Toast";
 import { AuthProvider } from "./data/auth";
+import { IosAdsClock } from "./ads/IosAdsClock";
 import { BillingRecovery } from "./data/BillingRecovery";
 import { persister, PERSIST_BUSTER, queryClient, shouldPersist } from "./data/queryClient";
 import { SyncManager } from "./data/SyncManager";
@@ -62,6 +63,7 @@ export default function App() {
                 <StatusBar style="light" />
                 <SyncManager />
                 <BillingRecovery />
+                <IosAdsClock />
                 <GpsAccountGuard />
                 <LiveSync />
                 <ErrorBoundary>

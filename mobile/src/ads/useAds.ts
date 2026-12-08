@@ -8,6 +8,7 @@ import { useGpsRecording } from "../lib/useGpsRecording";
 import { useOnline } from "../lib/network";
 import { useServerFlag } from "../data/flags";
 import { ADS_BUILD, ADS_FLAG, INTERSTITIAL_FLAG } from "./adIds";
+import { IOS_ADS_BUILD, IOS_ADS_FLAG, IOS_REWARDED_FLAG } from "./iosAdIds";
 import { adsManager } from "./sdk";
 import { bannerAllowed, type Context, type Verdict } from "./policy";
 
@@ -18,12 +19,22 @@ export function useEffortActive(): boolean {
   return !loaded || (loaded.rec !== null && loaded.rec.status !== "ended");
 }
 
-/** The build switch AND the server switches. Nothing is read from the server in a build without ads. */
+/** The build switch AND the server switches. Nothing is read from the server in a build without ads.
+    E3: an iPhone build with ads reads its own switch (ads.ios) and never has an interstitial. */
 export function useAdsRemote(): { banners: boolean; interstitial: boolean } {
-  const built = ADS_BUILD && Platform.OS === "android";
-  const banners = useServerFlag(ADS_FLAG, built);
-  const interstitial = useServerFlag(INTERSTITIAL_FLAG, built);
-  return { banners: built && banners, interstitial: built && banners && interstitial };
+  const ios = Platform.OS === "ios";
+  const built = ios ? IOS_ADS_BUILD : ADS_BUILD && Platform.OS === "android";
+  const banners = useServerFlag(ios ? IOS_ADS_FLAG : ADS_FLAG, built);
+  const interstitial = useServerFlag(INTERSTITIAL_FLAG, built && !ios);
+  return { banners: built && banners, interstitial: built && !ios && banners && interstitial };
+}
+
+/** The optional rewarded ad of the Atelier (iPhone): its own server switch, on top of ads.ios. */
+export function useIosRewardedRemote(): boolean {
+  const built = Platform.OS === "ios" && IOS_ADS_BUILD;
+  const ads = useServerFlag(IOS_ADS_FLAG, built);
+  const rewarded = useServerFlag(IOS_REWARDED_FLAG, built);
+  return built && ads && rewarded;
 }
 
 /** What the advertising policy needs to know right now. Premium comes from the server-validated profile (is_elite also covers a seat included by a coach). */

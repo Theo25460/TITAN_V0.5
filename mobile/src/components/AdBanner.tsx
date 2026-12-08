@@ -1,16 +1,24 @@
 import { memo, useEffect, useState } from "react";
-import { LayoutAnimation, View } from "react-native";
+import { LayoutAnimation, Platform, View } from "react-native";
 import { bannerUnit, type Placement } from "../ads/adIds";
 import { bannerParts } from "../ads/sdk";
 import { useAdContext, useAdsStart, verdictFor } from "../ads/useAds";
 import { colors, radius, space } from "../theme/tokens";
+import { IosAdSlot } from "./IosAdSlot";
 import { T } from "./Text";
 import { t } from "../i18n";
 
 /** A discreet, clearly labelled, inline adaptive banner. Nothing is rendered unless the whole policy allows it (free account,
     consent given, SDK ready, online, no effort in progress). Space is reserved only while the ad is loading (6 s at most) and
     collapses at once if there is no ad, so the screen never keeps a hole. Premium accounts never see this component's output. */
+const IOS_SCREEN = { hq: "dashboard", stats: "statistics", journal: "feed" } as const;
+
+/** Android: the banner below. iPhone (E3): the same three screens host at most one occasional ad per window (IosAdSlot). */
 export const AdBanner = memo(function AdBanner({ placement }: { placement: Placement }) {
+  return Platform.OS === "ios" ? <IosAdSlot screen={IOS_SCREEN[placement]} /> : <AndroidBanner placement={placement} />;
+});
+
+const AndroidBanner = memo(function AndroidBanner({ placement }: { placement: Placement }) {
   const c = useAdContext();
   useAdsStart(c);
   const ok = verdictFor(c).ok;

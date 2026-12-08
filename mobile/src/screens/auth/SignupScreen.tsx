@@ -1,4 +1,4 @@
-import { ADS_BUILD } from "../../ads/adIds";
+import { SHOWS_ADS } from "../../ads/iosAdIds";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
 import { Linking, type TextInput, View } from "react-native";
@@ -88,7 +88,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
     <Screen keyboard>
       <View style={{ gap: space.s2 }}>
         <T variant="h1">{t("auth.signup.title")}</T>
-        <T tone="muted">{ADS_BUILD ? t("auth.signup.pitchAds") : t("auth.signup.pitchNoAds")}</T>
+        <T tone="muted">{SHOWS_ADS ? t("auth.signup.pitchAds") : t("auth.signup.pitchNoAds")}</T>
       </View>
       <Field ref={nameRef} label={t("auth.signup.name")} value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} testID="signup-name" />
       <Field ref={emailRef} label={t("auth.field.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="signup-email" />

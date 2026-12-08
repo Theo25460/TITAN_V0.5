@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Linking, Platform } from "react-native";
 import { ADS_BUILD } from "../../ads/adIds";
+import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
 import { adsManager } from "../../ads/sdk";
 import { useAdsRemote } from "../../ads/useAds";
 import { Button } from "../../components/Button";
@@ -72,13 +73,13 @@ export function PrivacyScreen() {
         <Button small kind="secondary" icon="globe" label={t("settings.privacy.coachSite")} testID="privacy-coaching" onPress={() => Linking.openURL(localizedWebUrl(webUrl("/coaching"))).catch(() => {})} />
       </Card>
       <T variant="caption" tone="faint">
-        {ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
+        {Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
       </T>
       {adsRemote.banners && !p.is_elite ? (
         <Card style={{ gap: space.s3 }}>
           <T variant="bodyStrong">{t("settings.privacy.adsTitle")}</T>
           <T variant="small" tone="muted">
-            {t("settings.privacy.adsBody")}
+            {Platform.OS === "ios" ? t("settings.privacy.adsBodyIos") : t("settings.privacy.adsBody")}
           </T>
           <Button
             small
