@@ -165,7 +165,40 @@
     if (s.empty) return "";
     return s.today ? `${n(s.today.steps)} pas aujourd’hui` : "Pas encore de donnée aujourd’hui";
   }
-  window.TitanStepsCard = { html, brief, monthHtml, refresh, goal };
+  /** B2 (SIM-04, P0-1 of B1): today's steps in the first view of the QG, with their source and freshness, or the honest reason why
+      there is no number. One line, never a card; the full card stays in « Autour de ta pratique ». A day without data is never zero. */
+  function glance() {
+    sync();
+    const row = (value, sub, href, label) => `<a class="qg-glance asc-appear" data-steps-glance href="${href}" aria-label="${esc(label)}">${icon("gauge")}<span class="qg-glance-main"><span class="qg-glance-value">${value}</span><span class="qg-glance-sub">${sub}</span></span>${icon("chevron")}</a>`;
+    if (guest()) return row("Pas du jour", "Comptés par l’application Android, avec ton accord, une fois connecté.", "/profile#sources", "Pas du jour : comptés par l’application Android une fois connecté. Voir les sources.");
+    if (missing || !S()) return "";
+    // Critique C-07: a failed read says so instead of « Lecture en cours… » forever.
+    if (!days) return row("Pas du jour", !navigator.onLine ? "Hors ligne : aucune valeur connue sur cet appareil." : failure ? "Lecture impossible pour l’instant : aucune valeur connue sur cet appareil. Nouvel essai au prochain passage." : "Lecture en cours…", "/profile#sources", failure ? "Pas du jour : lecture impossible pour l’instant. Voir les sources." : "Pas du jour : en attente. Voir les sources.");
+    const s = S().summarize(days, { today: dayKey(), goal: goal() });
+    if (s.empty) return row("Pas du jour", "Aucun pas reçu. Relie Santé Connect ou le compteur TITAN dans l’application Android.", "/profile#sources", "Pas du jour : aucun pas reçu. Voir les sources.");
+    const stamp = when(s.lastUpdate || "");
+    const late = failure || !navigator.onLine ? " · dernière valeur connue" : "";
+    if (!s.today) return row("Pas du jour", `Pas encore de donnée aujourd’hui${stamp ? ` · dernière réception ${esc(stamp)}` : ""}${late}`, "/profile#sources", `Pas du jour : pas encore de donnée${stamp ? `, dernière réception ${stamp}` : ""}.`);
+    const source = S().sourceName(s.today.sources?.[0]);
+    const pct = s.goalPercent !== null ? ` · ${s.goalPercent} % de l’objectif` : "";
+    return row(`<strong class="asc-num">${n(s.today.steps)}</strong> pas aujourd’hui`, `${esc(source)}${stamp ? ` · ${esc(stamp)}` : ""}${pct}${late}`, "#qg-more-pas", `${n(s.today.steps)} pas aujourd’hui, source ${source}${stamp ? `, mis à jour ${stamp}` : ""}${pct}. Voir le détail des pas.`);
+  }
+  /* B2 R-16 (C-17): « Voir le détail des pas » leads to a fold of the QG. A link to a closed <details> only scrolls to its summary:
+     the fold is opened (and remembered open, by the QG's own toggle listener), then its summary takes the focus. */
+  function openFold(id, smooth) {
+    const fold = document.getElementById(id);
+    if (!(fold instanceof HTMLDetailsElement)) return false;
+    fold.open = true;
+    const reduced = document.documentElement.getAttribute("data-motion") === "reduced" || matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    fold.scrollIntoView({ block: "start", behavior: smooth && !reduced ? "smooth" : "auto" });
+    fold.querySelector("summary")?.focus({ preventScroll: true });
+    return true;
+  }
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.('a[data-steps-glance][href="#qg-more-pas"]');
+    if (link && openFold("qg-more-pas", true)) e.preventDefault();
+  });
+  window.TitanStepsCard = { html, brief, glance, monthHtml, refresh, goal };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(() => refresh(), 0));
   else setTimeout(() => refresh(), 0);
 })();

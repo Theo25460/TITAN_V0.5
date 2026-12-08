@@ -2,6 +2,8 @@
    reminders on the days the user chooses. Nothing is scheduled until the user turns it on. Training reminders are
    re-planned whenever the journal changes or the app returns to the foreground (ReminderSync), skipping active days. */
 import * as Notifications from "expo-notifications";
+import { Format } from "../core";
+import { getLocale, t } from "../i18n";
 import { ACCENT, CATEGORY_REMINDER, CHANNELS, ensureChannels } from "./notificationChannels";
 
 export type ReminderSettings = { weeklyRecap: boolean; training: boolean; days: number[]; hour: number; minute: number };
@@ -48,28 +50,32 @@ export function planTrainingReminders(s: ReminderSettings, now: Date, activeDays
 
 /** AUD-32: what a reminder says, from the week as it will stand on that day (days already active before it, the player's own goal). */
 export function reminderText(at: Date, activeDays: ReadonlySet<string>, target = 0): { title: string; body: string } {
-  if (target < 1) return { title: "Un créneau pour bouger ?", body: "Même une courte séance fait avancer ta semaine et ton aventure." };
+  if (target < 1) return { title: t("settings.reminders.slotTitle"), body: t("settings.reminders.slotBody") };
   const monday = new Date(at.getFullYear(), at.getMonth(), at.getDate() - ((at.getDay() + 6) % 7));
   let done = 0;
   for (let d = new Date(monday); d < at; d.setDate(d.getDate() + 1)) if (activeDays.has(localDayOf(d))) done++;
   const left = Math.max(0, target - done);
   const daysLeftInWeek = 7 - ((at.getDay() + 6) % 7);
-  if (left === 0) return { title: "Ta semaine est déjà tenue", body: "Tout ce qui suit est du bonus. Une séance douce ou du repos : les deux comptent." };
-  if (left === 1) return { title: "Plus qu’un jour pour tenir ta semaine", body: "Une séance courte suffit : 20 minutes comptent autant qu’une autre." };
-  if (left >= daysLeftInWeek) return { title: "Un créneau pour bouger ?", body: `Encore ${left} jours actifs possibles cette semaine. Sans pression : la semaine prochaine repart de zéro.` };
-  return { title: "Un créneau pour bouger ?", body: `Encore ${left} jours actifs pour tenir ta semaine. Même une courte séance compte.` };
+  if (left === 0) return { title: t("settings.reminders.heldTitle"), body: t("settings.reminders.heldBody") };
+  if (left === 1) return { title: t("settings.reminders.oneLeftTitle"), body: t("settings.reminders.oneLeftBody") };
+  if (left >= daysLeftInWeek) return { title: t("settings.reminders.slotTitle"), body: t("settings.reminders.possibleBody", { left }) };
+  return { title: t("settings.reminders.slotTitle"), body: t("settings.reminders.leftBody", { left }) };
 }
 
 export type WeekStats = { sessions: number; minutes: number; activeDays: number };
 
 /** AUD-47: the Monday recap says what this week really was (re-planned after every session), never a generic sentence. */
 export function recapText(week: WeekStats | null, target = 0): { title: string; body: string } {
-  if (!week || !week.sessions) return { title: "Ta semaine TITAN", body: "Une nouvelle semaine commence : une séance suffit pour la lancer." };
-  const h = week.minutes >= 60 ? `${Math.floor(week.minutes / 60)} h ${String(Math.round(week.minutes % 60)).padStart(2, "0")}` : `${Math.round(week.minutes)} min`;
+  if (!week || !week.sessions) return { title: t("settings.reminders.weekTitle"), body: t("settings.reminders.weekEmpty") };
+  const h = getLocale() !== "fr" ? Format.duration(week.minutes) : week.minutes >= 60 ? `${Math.floor(week.minutes / 60)} h ${String(Math.round(week.minutes % 60)).padStart(2, "0")}` : `${Math.round(week.minutes)} min`;
   const held = target > 0 && week.activeDays >= target;
   return {
-    title: held ? "Semaine tenue !" : "Ta semaine TITAN",
-    body: `${week.activeDays}${target ? `/${target}` : ""} jour${week.activeDays > 1 ? "s" : ""} actif${week.activeDays > 1 ? "s" : ""} · ${week.sessions} séance${week.sessions > 1 ? "s" : ""} · ${h} d’effort. Ton récap complet t’attend.`,
+    title: held ? t("settings.reminders.weekHeld") : t("settings.reminders.weekTitle"),
+    body: t("settings.reminders.recapBody", {
+      days: t("settings.reminders.activeDays", { count: week.activeDays, days: `${week.activeDays}${target ? `/${target}` : ""}` }),
+      sessions: t("common.sessions", { count: week.sessions }),
+      effort: h,
+    }),
   };
 }
 
@@ -112,8 +118,8 @@ export async function applyReminders(s: ReminderSettings, { activeDays = new Set
     const base = reminderText(at, activeDays, weekTarget);
     const planned = habits.planned?.(at);
     const text = {
-      title: habits.intention ? `Ton créneau : ${habits.intention}` : base.title,
-      body: planned ? `Prévu aujourd’hui : ${planned}. ${base.body}` : base.body,
+      title: habits.intention ? t("settings.reminders.intention", { intention: habits.intention }) : base.title,
+      body: planned ? t("settings.reminders.planned", { planned, body: base.body }) : base.body,
     };
     await Notifications.scheduleNotificationAsync({
       content: { ...text, data: { url: "titan://seance" }, color: ACCENT, categoryIdentifier: CATEGORY_REMINDER },
@@ -124,15 +130,15 @@ export async function applyReminders(s: ReminderSettings, { activeDays = new Set
     for (const [i, at] of (habits.comeback ?? []).entries())
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: i === 0 ? "On reprend ensemble ?" : "Ta place t’attend",
-          body: i === 0 ? "Ta dernière séance date de 5 jours. 15 minutes suffisent pour relancer ta semaine." : "Une pause, ça arrive. Une séance courte, et ta régularité repart. Rien n’est perdu.",
+          title: i === 0 ? t("settings.reminders.comeback1Title") : t("settings.reminders.comeback2Title"),
+          body: i === 0 ? t("settings.reminders.comeback1Body") : t("settings.reminders.comeback2Body"),
           data: { url: "titan://seance" }, color: ACCENT, categoryIdentifier: CATEGORY_REMINDER,
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNELS.reminders.id },
       });
   if (s.training || s.weeklyRecap)
     await Notifications.scheduleNotificationAsync({
-      content: { title: "Prépare ta semaine en 30 secondes", body: "Choisis tes jours et tes sports : une semaine prévue est une semaine qui se tient.", data: { url: "titan://plan" }, color: ACCENT },
+      content: { title: t("settings.reminders.planTitle"), body: t("settings.reminders.planBody"), data: { url: "titan://plan" }, color: ACCENT },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: nextSundayEvening(now), channelId: CHANNELS.recap.id },
     });
 }

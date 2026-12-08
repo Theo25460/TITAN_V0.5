@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Prototype interne B1 de navigation TITAN, banc de comparaison non publié.">
+<title>TITAN B1 · prototype de navigation</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="bench" id="bench">
+  <aside class="ctl" aria-label="Commandes du prototype">
+    <h1>TITAN B1 · prototype</h1>
+    <p>Données d’exemple synthétiques. Maquette de travail validée par l’agent, <b>pas</b> par un utilisateur.</p>
+    <form id="ctl"></form>
+  </aside>
+  <div class="stagewrap"><div id="stage"></div></div>
+</div>
+<!-- Code réel du dépôt (lecture seule) -->
+<script src="../../../../js/core/sports-catalog.js"></script>
+<script src="../../../../js/core/sports.js"></script>
+<script src="../../../../js/core/gps-engine.js"></script>
+<script src="../../../../js/renaissance-catalog.js"></script>
+<script src="../../../../js/app/icons.js"></script>
+<script src="../../../../js/app/sport-icons.js"></script>
+<!-- Prototype -->
+<script src="shell.js"></script>
+<script src="data.js"></script>
+<script src="search-b1.js"></script>
+<script src="screens-core.js"></script>
+<script src="screens-more.js"></script>
+<script>
+(function () {
+  "use strict";
+  const B1 = window.B1;
+  if (window.TitanSports) window.TitanSports.ensure();
+  const OPTS = {
+    plat: [["android", "Android"], ["webm", "Web mobile"], ["tablet", "Tablette"], ["desktop", "Web bureau"]],
+    w: { android: ["320", "360", "390", "412"], webm: ["320", "360", "390", "412"], tablet: ["768", "1024"], desktop: ["1024", "1280", "1440"] },
+    arch: [["A", "A · Journal + Communauté"], ["B", "B · Progrès + Profil"]],
+    role: [["sportif", "Sportif"], ["suivi", "Sportif suivi"], ["coach", "Coach"], ["ultra", "Coach Ultra"], ["expire", "Coach expiré"]],
+    acct: [["riche", "Compte riche"], ["neuf", "Compte neuf"], ["invite", "Découverte"]],
+    cond: [["normal", "Normal"], ["chargement", "Chargement"], ["vide", "Vide"], ["erreur", "Erreur"], ["offline", "Hors ligne"], ["limite", "Accès limité"],
+      ["actif", "Sortie en cours"], ["finnc", "Sortie non enregistrée"], ["pause", "GPS · pause"], ["faible", "GPS · signal faible"], ["perdu", "GPS · signal perdu"], ["deviation", "GPS · écart parcours"], ["arret", "GPS · à l’arrêt"],
+      ["balise", "Aventure · balise prête"], ["solde", "Atelier · solde insuffisant"], ["achat", "Atelier · achat en cours"], ["achete", "Atelier · achat réussi"], ["envoi", "Coach · aperçu avant envoi"]],
+    screen: [["qg", "QG"], ["pas", "Mes pas"], ["seance", "Séance"], ["sport-sheet", "Feuille d’un sport"], ["gps-pre", "GPS · avant départ"], ["live", "GPS LIVE"], ["fin", "GPS · fin"], ["resultat", "Retour après séance"], ["cap", "Cap facultatif"], ["retour", "Retour après absence"], ["import", "Import GPX"],
+      ["journal", "Journal"], ["journal-detail", "Séance du journal"], ["journal-edit", "Corriger"], ["progres", "Progrès"], ["records", "Records"], ["aventure", "Aventure"], ["monde", "Monde"],
+      ["communaute", "Communauté"], ["suivis", "Mes suivis"], ["boutique", "Atelier"], ["profil", "Profil"], ["sources", "Sources"], ["coach", "Coach"], ["coach-athlete", "Sportif suivi (coach)"], ["fonctions", "Toutes les fonctions"]],
+  };
+  const LEG = { plat: "Plateforme", w: "Largeur (px)", arch: "Architecture", role: "Rôle", acct: "Compte", cond: "État", screen: "Écran" };
+  const form = document.getElementById("ctl");
+  function build() {
+    const s = B1.state;
+    form.innerHTML = Object.keys(LEG).map((k) => {
+      const list = k === "w" ? OPTS.w[s.plat].map((v) => [v, v]) : OPTS[k];
+      return `<fieldset><legend>${LEG[k]}</legend><div class="opts">${list.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}" ${String(s[k]) === v ? "checked" : ""}>${l}</label>`).join("")}</div></fieldset>`;
+    }).join("");
+  }
+  B1.syncControls = build;
+  form.addEventListener("change", (e) => {
+    const k = e.target.name, v = e.target.value;
+    const extra = { [k]: v };
+    if (k === "plat") { extra.w = { android: "412", webm: "390", tablet: "768", desktop: "1440" }[v]; extra.h = { android: "915", webm: "844", tablet: "1024", desktop: "900" }[v]; }
+    if (k === "screen") { B1.go(v, extra); return; }
+    Object.assign(B1.state, extra);
+    B1.go(B1.state.screen, { sel: B1.state.sel, q: B1.state.q, ...extra });
+  });
+  if (B1.state.capture) document.getElementById("bench").classList.add("capture");
+  document.addEventListener("keydown", (e) => { if (e.key === "/" && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); B1.go("fonctions"); } });
+  B1.render();
+})();
+</script>
+</body>
+</html>

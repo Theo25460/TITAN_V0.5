@@ -7,10 +7,14 @@ import { test } from "node:test";
 const root = new URL("..", import.meta.url).pathname;
 const sitemap = readFileSync(`${root}sitemap.xml`, "utf8");
 const routes = [...sitemap.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => m[1] || "/");
-const publicFiles = new Set(routes.map((r) => (r === "/" ? "index.html" : `${r.replace(/^\//, "")}.html`)));
+// "/en/" and "/de/" are language folders served by their index.html (C2, tools/build-public-i18n.mjs).
+const publicFiles = new Set(routes.map((r) => (r === "/" ? "index.html" : r.endsWith("/") ? `${r.slice(1)}index.html` : `${r.replace(/^\//, "")}.html`)));
 // Verification file of the search console and the retired console page (blocked in robots.txt and answered 404).
 const EXEMPT = new Set(["googleb8fedd43e28cf7d4.html", "sys_core_override_99.html"]);
-const pages = readdirSync(root).filter((f) => f.endsWith(".html"));
+const pages = [
+  ...readdirSync(root).filter((f) => f.endsWith(".html")),
+  ...["en", "de"].flatMap((dir) => readdirSync(`${root}${dir}`).filter((f) => f.endsWith(".html")).map((f) => `${dir}/${f}`)),
+];
 const noindex = (file) => {
   const html = readFileSync(`${root}${file}`, "utf8");
   return [...html.matchAll(/<meta\b[^>]*>/gi)].some((m) => /name=["']robots["']/i.test(m[0]) && /content=["'][^"']*noindex/i.test(m[0]));

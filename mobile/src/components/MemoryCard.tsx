@@ -7,6 +7,7 @@ import { memoryOfTheDay, selfVsLastYear } from "../lib/memories";
 import { Card } from "./Card";
 import { sessionHeadline } from "./SessionRow";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 export function MemoryCard({ logs }: { logs: TrainingLog[] }) {
   const navigation = useNavigation();
@@ -14,10 +15,10 @@ export function MemoryCard({ logs }: { logs: TrainingLog[] }) {
   if (!memory) return null;
   const { log } = memory;
   return (
-    <Card onPress={() => navigation.navigate("SessionDetail", { id: log.id })} accessibilityLabel={`${memory.label} : ${Sports.label(log.sport)}, ${sessionHeadline(log)}. Revoir la séance.`} testID="qg-memory">
+    <Card onPress={() => navigation.navigate("SessionDetail", { id: log.id })} accessibilityLabel={t("home.memory.a11y", { label: memory.label, sport: Sports.label(log.sport), headline: sessionHeadline(log) })} testID="qg-memory">
       <T variant="eyebrow" tone="amber">{memory.label}</T>
       <T variant="bodyStrong">{Sports.label(log.sport)} · {sessionHeadline(log)}</T>
-      <T variant="small">{memory.yearsAgo ? "Ton historique se souvient de tout ce que tu as construit." : "Un mois de plus sur ton chemin."}</T>
+      <T variant="small">{memory.yearsAgo ? t("home.memory.yearsText") : t("home.memory.monthText")}</T>
     </Card>
   );
 }
@@ -27,13 +28,13 @@ export function SelfComparisonCard({ logs }: { logs: TrainingLog[] }) {
   const c = useMemo(() => selfVsLastYear(logs), [logs]);
   if (!c) return null;
   const pct = Math.round(c.ratio * 100);
-  const line = Math.abs(pct) < 3 ? "Aussi régulier que l’an dernier." : pct > 0 ? `+${pct} % d’effort par rapport à l’an dernier.` : `${pct} % d’effort par rapport à l’an dernier : chaque saison a son rythme.`;
+  const line = Math.abs(pct) < 3 ? t("home.memory.selfSame") : pct > 0 ? t("home.memory.selfUp", { pct }) : t("home.memory.selfDown", { pct });
   return (
     <Card tone="ruled" style={{ gap: 6 }} testID="self-vs-last-year">
-      <T variant="title">Toi contre toi · 30 derniers jours</T>
+      <T variant="title">{t("home.memory.selfTitle")}</T>
       <T variant="bodyStrong">{line}</T>
       <T variant="small">
-        {c.sessions[0]} séance{c.sessions[0] > 1 ? "s" : ""} contre {c.sessions[1]} · {c.activeDays[0]} jour{c.activeDays[0] > 1 ? "s" : ""} actif{c.activeDays[0] > 1 ? "s" : ""} contre {c.activeDays[1]} · {Math.round(c.minutes[0] / 60)} h contre {Math.round(c.minutes[1] / 60)} h
+        {t("home.memory.selfSessions", { count: c.sessions[0], before: c.sessions[1] })} · {t("home.memory.selfDays", { count: c.activeDays[0], before: c.activeDays[1] })} · {t("home.memory.selfHours", { now: Math.round(c.minutes[0] / 60), before: Math.round(c.minutes[1] / 60) })}
       </T>
     </Card>
   );

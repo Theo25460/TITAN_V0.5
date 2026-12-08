@@ -71,5 +71,5 @@ function ToastView({ toast, onDone }: { toast: Toast; onDone: () => void }) {
 const styles = StyleSheet.create({
   wrap: { position: "absolute", left: space.s4, right: space.s4 },
   action: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: space.s3, alignItems: "center", justifyContent: "center", borderRadius: radius.r2 },
-  toast: { flexDirection: "row", gap: space.s3, alignItems: "center", padding: space.s4, borderRadius: radius.r2, backgroundColor: colors.bg3, borderWidth: 1, elevation: 8 },
+  toast: { flexDirection: "row", gap: space.s3, alignItems: "center", padding: space.s4, borderRadius: radius.r2, backgroundColor: colors.bg3, borderWidth: 1, elevation: 8, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
 });

@@ -8,7 +8,8 @@ import { Field } from "../../components/Field";
 import { Tap } from "../../components/Pressable";
 import { T } from "../../components/Text";
 import { Format, Sports } from "../../core";
-import type { LiveConfig, LiveInput, LiveView } from "../../core/live";
+import { LiveText, type LiveConfig, type LiveInput, type LiveView } from "../../core/live";
+import { getLocale, getLocaleTag, t } from "../../i18n";
 import { colors, radius, space } from "../../theme/tokens";
 
 export type PanelProps = {
@@ -36,19 +37,19 @@ function BigTap({ label, sub, onPress, tone = "default", testID, disabled }: { l
 
 function Locked({ view }: { view: LiveView }) {
   if (view.tapsAllowed) return null;
-  return <T variant="small" tone="muted" center>Pendant l’effort, rien à toucher. Mets en pause pour noter, ou note tout à la fin.</T>;
+  return <T variant="small" tone="muted" center>{t("live.panel.locked")}</T>;
 }
 
 /** Endurance with a route: distance, pace or speed, elevation; the trail does the rest. */
 export function RoutePanel({ view, config }: PanelProps) {
   const km = view.gps.distanceM / 1000;
   const minutes = view.activeS / 60;
-  const pace = km > 0.05 ? (Sports.paceMode(config.sport) === "pace" ? Format.pace(km, minutes) : `${((km / Math.max(minutes, 0.1)) * 60).toFixed(1).replace(".", ",")} km/h`) : "–";
+  const pace = km > 0.05 ? (Sports.paceMode(config.sport) === "pace" ? Format.pace(km, minutes) : `${decimal((km / Math.max(minutes, 0.1)) * 60, 1)} km/h`) : "–";
   return (
     <View style={{ flexDirection: "row", gap: space.s3 }}>
-      <Metric label="Distance" value={view.gps.available ? `${km.toFixed(2).replace(".", ",")} km` : "sans GPS"} />
-      <Metric label={Sports.paceMode(config.sport) === "pace" ? "Allure moy." : "Vitesse moy."} value={view.gps.available ? pace : "–"} />
-      <Metric label="Montée" value={view.gps.elevationM ? `${Math.round(view.gps.elevationM)} m` : "–"} />
+      <Metric label={t("live.panel.distance")} value={view.gps.available ? `${decimal(km, 2)} km` : t("live.panel.noGps")} />
+      <Metric label={Sports.paceMode(config.sport) === "pace" ? t("live.panel.avgPace") : t("live.panel.avgSpeed")} value={view.gps.available ? pace : "–"} />
+      <Metric label={t("live.panel.climb")} value={view.gps.elevationM ? `${Math.round(view.gps.elevationM)} m` : "–"} />
     </View>
   );
 }
@@ -72,8 +73,8 @@ export function SetsPanel({ view, config, send, known, referenceFor }: PanelProp
   // A sport fact shown for every intent, read again at each keystroke so it follows the exercise being typed; the step
   // above it only exists when surpassing was chosen (the engine decides).
   const ref = referenceFor(exercise);
-  const refLast = ref ? `La dernière fois : ${ref.last}.` : "";
-  const refSuggest = ref?.suggest ? `Seuil du jour : ${ref.suggest}.` : "";
+  const refLast = ref ? t("live.panel.refLast", { last: ref.last }) : "";
+  const refSuggest = ref?.suggest ? t("live.panel.refSuggest", { suggest: ref.suggest }) : "";
   const log = () => {
     const data: Record<string, unknown> = { exercise: exercise.trim().slice(0, 40) || "Exercice", reps: Number(reps.replace(",", ".")) || 0 };
     if (load) data.load = Number(load.replace(",", ".")) || 0;
@@ -84,52 +85,52 @@ export function SetsPanel({ view, config, send, known, referenceFor }: PanelProp
     <View style={{ gap: space.s3 }}>
       {view.restLeftS !== null ? (
         <View style={{ alignItems: "center", gap: space.s1 }}>
-          <T variant="eyebrow" tone={view.restLeftS > 0 ? "muted" : "accent"}>{view.restLeftS > 0 ? "La braise refroidit" : "Prêt pour la frappe suivante"}</T>
+          <T variant="eyebrow" tone={view.restLeftS > 0 ? "muted" : "accent"}>{view.restLeftS > 0 ? t("live.panel.restCooling") : t("live.panel.restReady")}</T>
           <T variant="numLarge">{clock(view.restLeftS)}</T>
           <View style={{ flexDirection: "row", gap: space.s2 }}>
             <Chip label="+15 s" onPress={() => send({ type: "rest_start", targetS: (view.restLeftS ?? 0) + 15 })} />
-            <Chip label="Passer" onPress={() => send({ type: "rest_start", targetS: 10 })} />
+            <Chip label={t("live.panel.skip")} onPress={() => send({ type: "rest_start", targetS: 10 })} />
           </View>
         </View>
       ) : null}
       <View style={{ gap: space.s1 }}>
-        <Field label="Exercice" value={exercise} onChangeText={setExercise} placeholder={hold ? "Pompes, gainage…" : "Squat, développé couché…"} accessibilityHint={ref ? `${refLast}${refSuggest ? ` ${refSuggest}` : ""}` : undefined} testID="live-exercise" />
+        <Field label={t("live.panel.exercise")} value={exercise} onChangeText={setExercise} placeholder={hold ? t("live.panel.exerciseBodyweight") : t("live.panel.exerciseWeighted")} accessibilityHint={ref ? `${refLast}${refSuggest ? ` ${refSuggest}` : ""}` : undefined} testID="live-exercise" />
         {ref ? <T variant="small" tone="muted" testID="live-ref">{refLast}</T> : null}
         {refSuggest ? <T variant="small" tone="default" testID="live-ref-suggest">{refSuggest}</T> : null}
       </View>
       {known.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>{known.slice(0, 6).map((k) => <Chip key={k} label={k} selected={k === exercise} onPress={() => setExercise(k)} />)}</View> : null}
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <View style={{ flex: 1 }}><Field compact label={hold ? "Répétitions ou secondes" : "Répétitions"} value={reps} onChangeText={setReps} keyboardType="number-pad" /></View>
-        {!hold ? <View style={{ flex: 1 }}><Field compact label="Charge" value={load} onChangeText={setLoad} keyboardType="decimal-pad" suffix="kg" placeholder="–" /></View> : null}
+        <View style={{ flex: 1 }}><Field compact label={hold ? t("live.panel.repsOrSeconds") : t("live.panel.reps")} value={reps} onChangeText={setReps} keyboardType="number-pad" /></View>
+        {!hold ? <View style={{ flex: 1 }}><Field compact label={t("live.panel.load")} value={load} onChangeText={setLoad} keyboardType="decimal-pad" suffix="kg" placeholder="–" /></View> : null}
       </View>
-      <T variant="caption" tone="muted">Répétitions en réserve (une frappe nette en garde 1 à 3)</T>
+      <T variant="caption" tone="muted">{t("live.panel.rir")}</T>
       <View style={{ flexDirection: "row", gap: space.s2 }}>
         {[0, 1, 2, 3, 4].map((r) => <Chip key={r} label={r === 4 ? "4+" : String(r)} selected={rir === r} onPress={() => setRir(rir === r ? null : r)} />)}
       </View>
-      <Button label={`Valider la ${config.beat.one}`} icon="check" onPress={log} testID="live-log-set" />
-      <T variant="caption" tone="faint" center>{view.beats} {view.beatLabel}{view.planCount ? ` sur ${view.planCount} prévues` : ""}</T>
+      <Button label={t("live.panel.logBeat", { beat: LiveText.beat(config.beat, false) })} icon="check" onPress={log} testID="live-log-set" />
+      <T variant="caption" tone="faint" center>{view.planCount ? t("live.panel.beatsPlanned", { n: view.beats, beat: beatLabel(view, config), plan: view.planCount }) : t("live.panel.beats", { n: view.beats, beat: beatLabel(view, config) })}</T>
     </View>
   );
 }
 
 /** Climbing: between attempts only. */
-export function WallPanel({ view, send }: PanelProps) {
+export function WallPanel({ view, config, send }: PanelProps) {
   const [grade, setGrade] = useState("");
   const [project, setProject] = useState(false);
   const log = (result: "flash" | "send" | "fall") => send({ type: "beat", kind: "attempt", data: { result, grade: grade.trim().slice(0, 8), project } });
   return (
     <View style={{ gap: space.s3 }}>
-      {view.restLeftS ? <T variant="small" tone="muted" center>Repos conseillé : encore {clock(view.restLeftS)}</T> : null}
+      {view.restLeftS ? <T variant="small" tone="muted" center>{t("live.panel.restLeft", { time: clock(view.restLeftS) })}</T> : null}
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <View style={{ flex: 1 }}><Field compact label="Cotation (facultatif)" value={grade} onChangeText={setGrade} autoCapitalize="none" placeholder="6a, V3…" /></View>
-        <View style={{ justifyContent: "flex-end" }}><Chip label="Projet" selected={project} onPress={() => setProject(!project)} /></View>
+        <View style={{ flex: 1 }}><Field compact label={t("live.panel.grade")} value={grade} onChangeText={setGrade} autoCapitalize="none" placeholder="6a, V3…" /></View>
+        <View style={{ justifyContent: "flex-end" }}><Chip label={t("live.panel.project")} selected={project} onPress={() => setProject(!project)} /></View>
       </View>
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <BigTap label="Flash" sub="du premier coup" onPress={() => log("flash")} tone="accent" testID="live-flash" />
-        <BigTap label="Réussite" onPress={() => log("send")} testID="live-send" />
-        <BigTap label="Chute" sub="prise révélée" onPress={() => log("fall")} testID="live-fall" />
+        <BigTap label={t("live.panel.flash")} sub={t("live.panel.flashSub")} onPress={() => log("flash")} tone="accent" testID="live-flash" />
+        <BigTap label={t("live.panel.send")} onPress={() => log("send")} testID="live-send" />
+        <BigTap label={t("live.panel.fall")} sub={t("live.panel.fallSub")} onPress={() => log("fall")} testID="live-fall" />
       </View>
-      <T variant="caption" tone="faint" center>{view.beats} {view.beatLabel} · {Number(view.fields.sends || 0)} réussites · {Number(view.fields.falls || 0)} prises révélées</T>
+      <T variant="caption" tone="faint" center>{t("live.panel.wallTally", { n: view.beats, beat: beatLabel(view, config), sends: Number(view.fields.sends || 0), falls: Number(view.fields.falls || 0) })}</T>
     </View>
   );
 }
@@ -141,17 +142,17 @@ export function ScorePanel({ view, config, send }: PanelProps) {
     return (
       <View style={{ gap: space.s3 }}>
         <Locked view={view} />
-        <BigTap label={`${capital(config.beat.one)} terminée`} sub={`${view.beats}${view.planCount ? ` sur ${view.planCount}` : ""}`} onPress={() => send({ type: "beat", kind: "period" })} disabled={!view.tapsAllowed} testID="live-period" />
+        <BigTap label={t("live.panel.beatDone", { beat: capital(LiveText.beat(config.beat, false)) })} sub={view.planCount ? t("live.panel.ofPlan", { n: view.beats, plan: view.planCount }) : `${view.beats}`} onPress={() => send({ type: "beat", kind: "period" })} disabled={!view.tapsAllowed} testID="live-period" />
       </View>
     );
   }
   if (config.voie === "cible") {
     return (
       <View style={{ gap: space.s3 }}>
-        <T variant="small" tone="muted" center>TITAN se tait pendant le tir. Note ta {config.beat.one} quand elle est terminée.</T>
-        <Field label={`Score de la ${config.beat.one} (facultatif)`} value={score} onChangeText={setScore} keyboardType="decimal-pad" testID="live-end-score" />
-        <Button label={`${capital(config.beat.one)} terminée`} icon="target" onPress={() => { const s = Number(score.replace(",", ".")); send({ type: "beat", kind: "end", data: Number.isFinite(s) && score ? { score: s } : {} }); setScore(""); }} testID="live-end" />
-        <T variant="caption" tone="faint" center>{view.beats} {view.beatLabel} · constellation la plus longue : {Number(view.fields.steadyEnds || 0)}</T>
+        <T variant="small" tone="muted" center>{t("live.panel.targetQuiet", { beat: LiveText.beat(config.beat, false) })}</T>
+        <Field label={t("live.panel.targetScore", { beat: LiveText.beat(config.beat, false) })} value={score} onChangeText={setScore} keyboardType="decimal-pad" testID="live-end-score" />
+        <Button label={t("live.panel.beatDone", { beat: capital(LiveText.beat(config.beat, false)) })} icon="target" onPress={() => { const s = Number(score.replace(",", ".")); send({ type: "beat", kind: "end", data: Number.isFinite(s) && score ? { score: s } : {} }); setScore(""); }} testID="live-end" />
+        <T variant="caption" tone="faint" center>{t("live.panel.targetTally", { n: view.beats, beat: beatLabel(view, config), steady: Number(view.fields.steadyEnds || 0) })}</T>
       </View>
     );
   }
@@ -159,14 +160,14 @@ export function ScorePanel({ view, config, send }: PanelProps) {
   return (
     <View style={{ gap: space.s3 }}>
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <BigTap label={`Point pour moi · ${won}`} onPress={() => send({ type: "beat", kind: "point", data: { won: true } })} tone="accent" testID="live-point-won" />
-        <BigTap label={`Point adverse · ${lost}`} onPress={() => send({ type: "beat", kind: "point", data: { won: false } })} testID="live-point-lost" />
+        <BigTap label={t("live.panel.pointMine", { n: won })} onPress={() => send({ type: "beat", kind: "point", data: { won: true } })} tone="accent" testID="live-point-won" />
+        <BigTap label={t("live.panel.pointTheirs", { n: lost })} onPress={() => send({ type: "beat", kind: "point", data: { won: false } })} testID="live-point-lost" />
       </View>
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <Button small kind="secondary" label={`${capital(config.beat.one)} gagnée`} onPress={() => send({ type: "beat", kind: "game", data: { won: true, trailing: lost > won } })} style={{ flex: 1 }} />
-        <Button small kind="secondary" label={`${capital(config.beat.one)} perdue`} onPress={() => send({ type: "beat", kind: "game", data: { won: false } })} style={{ flex: 1 }} />
+        <Button small kind="secondary" label={t("live.panel.beatWon", { beat: capital(LiveText.beat(config.beat, false)) })} onPress={() => send({ type: "beat", kind: "game", data: { won: true, trailing: lost > won } })} style={{ flex: 1 }} />
+        <Button small kind="secondary" label={t("live.panel.beatLost", { beat: capital(LiveText.beat(config.beat, false)) })} onPress={() => send({ type: "beat", kind: "game", data: { won: false } })} style={{ flex: 1 }} />
       </View>
-      <T variant="caption" tone="faint" center>Facultatif : sans score, la séance se découpe en {config.beat.many} de 10 minutes.</T>
+      <T variant="caption" tone="faint" center>{t("live.panel.scoreOptional", { beats: LiveText.beat(config.beat, true) })}</T>
     </View>
   );
 }
@@ -177,9 +178,9 @@ export function RoundsPanel({ view, config, send }: PanelProps) {
   if (config.voie === "stade") {
     return (
       <View style={{ gap: space.s3 }}>
-        {view.restLeftS ? <T variant="small" tone="muted" center>Récupération : encore {clock(view.restLeftS)} pour une tentative pleine</T> : null}
-        <Field label="Marque (facultatif)" value={mark} onChangeText={setMark} keyboardType="decimal-pad" placeholder="12,4 s · 5,20 m" />
-        <Button label="Tentative notée" icon="flag" onPress={() => { send({ type: "beat", kind: "attempt", data: mark ? { mark: Number(mark.replace(",", ".")) || 0 } : {} }); setMark(""); }} testID="live-attempt" />
+        {view.restLeftS ? <T variant="small" tone="muted" center>{t("live.panel.stadeRest", { time: clock(view.restLeftS) })}</T> : null}
+        <Field label={t("live.panel.mark")} value={mark} onChangeText={setMark} keyboardType="decimal-pad" placeholder={t("live.panel.markPlaceholder")} />
+        <Button label={t("live.panel.attemptLogged")} icon="flag" onPress={() => { send({ type: "beat", kind: "attempt", data: mark ? { mark: Number(mark.replace(",", ".")) || 0 } : {} }); setMark(""); }} testID="live-attempt" />
       </View>
     );
   }
@@ -188,21 +189,21 @@ export function RoundsPanel({ view, config, send }: PanelProps) {
     <View style={{ alignItems: "center", gap: space.s2 }}>
       {bell ? (
         <>
-          <T variant="eyebrow" tone={bell.phase === "work" ? "accent" : "muted"}>{bell.phase === "work" ? `${capital(config.beat.one)} ${bell.round} sur ${bell.of}` : bell.phase === "rest" ? "Repos · rempart" : "Format terminé"}</T>
+          <T variant="eyebrow" tone={bell.phase === "work" ? "accent" : "muted"}>{bell.phase === "work" ? t("live.panel.roundOf", { beat: capital(LiveText.beat(config.beat, false)), round: bell.round, of: bell.of }) : bell.phase === "rest" ? t("live.panel.bellRest") : t("live.panel.bellDone")}</T>
           <T variant="numLarge">{clock(bell.leftS)}</T>
         </>
-      ) : <T tone="muted">Sans cloche : note tes {config.beat.many} à la fin.</T>}
+      ) : <T tone="muted">{t("live.panel.noBell", { beats: LiveText.beat(config.beat, true) })}</T>}
       {config.voie === "dojo" ? <TechniqueNote send={send} /> : null}
     </View>
   );
 }
 
 function TechniqueNote({ send }: { send: PanelProps["send"] }) {
-  const [t, setT] = useState("");
+  const [note, setNote] = useState("");
   return (
     <View style={{ alignSelf: "stretch", flexDirection: "row", gap: space.s2, alignItems: "flex-end" }}>
-      <View style={{ flex: 1 }}><Field compact label="Technique travaillée (facultatif)" value={t} onChangeText={setT} placeholder="Jab-cross, o-soto-gari…" /></View>
-      <Button small kind="secondary" label="Noter" onPress={() => { if (t.trim()) send({ type: "field", id: "technique_note", value: t.trim().slice(0, 40) }); setT(""); }} />
+      <View style={{ flex: 1 }}><Field compact label={t("live.panel.technique")} value={note} onChangeText={setNote} placeholder="Jab-cross, o-soto-gari…" /></View>
+      <Button small kind="secondary" label={t("live.panel.note")} onPress={() => { if (note.trim()) send({ type: "field", id: "technique_note", value: note.trim().slice(0, 40) }); setNote(""); }} />
     </View>
   );
 }
@@ -212,16 +213,16 @@ export function FlowPanel({ view, config, send }: PanelProps) {
   if (config.voie === "scene") {
     return (
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <BigTap label="Passage complet" sub="sans arrêt" tone="accent" onPress={() => send({ type: "beat", kind: "routine", data: { clean: true } })} testID="live-routine-clean" />
-        <BigTap label="Passage travaillé" sub="avec arrêts" onPress={() => send({ type: "beat", kind: "routine", data: { clean: false } })} testID="live-routine" />
+        <BigTap label={t("live.panel.routineClean")} sub={t("live.panel.routineCleanSub")} tone="accent" onPress={() => send({ type: "beat", kind: "routine", data: { clean: true } })} testID="live-routine-clean" />
+        <BigTap label={t("live.panel.routineWorked")} sub={t("live.panel.routineWorkedSub")} onPress={() => send({ type: "beat", kind: "routine", data: { clean: false } })} testID="live-routine" />
       </View>
     );
   }
-  const phase = view.activeS % 10 < 4 ? "Inspire" : "Expire";
+  const phase = view.activeS % 10 < 4 ? t("live.panel.inhale") : t("live.panel.exhale");
   return (
     <View style={{ alignItems: "center", gap: space.s2, paddingVertical: space.s4 }}>
       <T variant="h2" tone="accent">{phase}</T>
-      <T variant="caption" tone="muted">Guide facultatif : 4 temps pour inspirer, 6 pour expirer.</T>
+      <T variant="caption" tone="muted">{t("live.panel.breathGuide")}</T>
     </View>
   );
 }
@@ -230,17 +231,21 @@ export function FlowPanel({ view, config, send }: PanelProps) {
 export function LogPanel({ config }: PanelProps) {
   return (
     <View style={{ gap: space.s2, padding: space.s3, borderRadius: radius.r2, backgroundColor: colors.bg2 }}>
-      <T variant="bodyStrong">{config.safetyLabel}</T>
-      <T variant="small" tone="muted">{config.safetyWhy}</T>
-      <T variant="small" tone="muted">Le chrono tourne même écran verrouillé. Tes {config.beat.many} se notent au retour.</T>
+      <T variant="bodyStrong">{LiveText.safety(config.safety, "label", config.safetyLabel)}</T>
+      <T variant="small" tone="muted">{LiveText.safety(config.safety, "why", config.safetyWhy)}</T>
+      <T variant="small" tone="muted">{t("live.panel.logLater", { beats: LiveText.beat(config.beat, true) })}</T>
     </View>
   );
 }
 
 export function LegsPanel({ view, send }: PanelProps) {
-  return <BigTap label="Segment suivant" sub={`segment ${view.beats + 1}`} onPress={() => send({ type: "beat", kind: "leg" })} disabled={!view.tapsAllowed} testID="live-leg" />;
+  return <BigTap label={t("live.panel.nextLeg")} sub={t("live.panel.legN", { n: view.beats + 1 })} onPress={() => send({ type: "beat", kind: "leg" })} disabled={!view.tapsAllowed} testID="live-leg" />;
 }
 
 export const PANELS = { route: RoutePanel, sets: SetsPanel, wall: WallPanel, score: ScorePanel, rounds: RoundsPanel, flow: FlowPanel, log: LogPanel, legs: LegsPanel } as const;
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The engine's beat word for the count on screen (its own label in French). */
+const beatLabel = (view: LiveView, config: LiveConfig) => (getLocale() === "fr" ? view.beatLabel : LiveText.beat(config.beat, view.beats > 1));
+/** « 2,35 » in French and German, « 2.35 » in English. */
+const decimal = (v: number, digits: number) => (getLocale() === "fr" ? v.toFixed(digits).replace(".", ",") : new Intl.NumberFormat(getLocaleTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v));

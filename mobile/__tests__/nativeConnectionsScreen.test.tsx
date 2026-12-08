@@ -22,7 +22,12 @@ test("Garmin cannot connect before explicit consent and preserves an honest fail
   await waitFor(() => expect(mockConnect).toHaveBeenCalledTimes(1));
   expect(await screen.findByText(/La demande n’a pas été confirmée/)).toBeTruthy();
 });
+const RN = require("react-native"); // eslint-disable-line @typescript-eslint/no-require-imports
+const IOS = RN.Platform.OS;
+const onAndroid = () => { RN.Platform.OS = "android"; };
+afterEach(() => { RN.Platform.OS = IOS; });
 test("guild duplicate taps send once and a failed send retains the message", async () => {
+  onAndroid(); // C2: on iOS the guild chat stays hidden until the report function and its flag exist (guildReport.test)
   let reject!: (e: Error) => void;
   mockPost.mockImplementation(() => new Promise((_r, j) => { reject = j; }));
   show(<GuildChat />); await screen.findByText("Aucun message récent.");
@@ -34,6 +39,7 @@ test("guild duplicate taps send once and a failed send retains the message", asy
   expect(screen.getByText(/Envoi non confirmé/)).toBeTruthy();
 });
 test("guild ignores a delayed previous account's private messages", async () => {
+  onAndroid(); // C2: on iOS the guild chat stays hidden until the report function and its flag exist (guildReport.test)
   let release!: (r: unknown) => void;
   mockLoad.mockImplementationOnce(() => new Promise((r) => { release = r; }));
   const view = show(<GuildChat />); mockOwner = "b"; view.rerender(<GuildChat />);

@@ -9,12 +9,14 @@ import { T } from "../../components/Text";
 import { SocialDigestWords, type DigestLine } from "../../core/cordee";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
+import { t, useLocale } from "../../i18n";
 import { loadLastVisit } from "../../lib/visit";
 import { colors, space } from "../../theme/tokens";
 
 const ICON = { celebrate: "medal", together: "route", circle: "heart", memory: "compass", suggest: "sparkle" } as const;
 
 export function CircleDigestCard({ owner, online }: { owner: string; online: boolean }) {
+  useLocale();
   const enabled = useServerFlag("screens.digest");
   const q = useQuery({
     queryKey: ["social-digest", owner],
@@ -30,7 +32,7 @@ export function CircleDigestCard({ owner, online }: { owner: string; online: boo
   const lines: DigestLine[] = SocialDigestWords.lines(q.data).filter((l) => l.kind !== "suggest");
   return (
     <Card style={{ gap: space.s2 }} testID="circle-digest">
-      <T variant="h3">Dans ton cercle depuis ta dernière visite</T>
+      <T variant="h3">{t("community.digest.title")}</T>
       {lines.map((l) => (
         <View key={l.id} style={{ flexDirection: "row", gap: space.s2, alignItems: "flex-start" }}>
           <Icon name={ICON[l.kind]} size={18} color={l.kind === "celebrate" ? colors.cy : colors.tx3} />

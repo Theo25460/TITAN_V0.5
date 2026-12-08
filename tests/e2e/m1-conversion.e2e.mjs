@@ -1,0 +1,208 @@
+// M1 — conversion without pressure: the example on the public home and sport pages (HTML and CSS only, nothing stored, no request,
+// no XP credited), the sport intent carried to the first screen, the discovery status in its first view, the return to what the person
+// was doing after creating an account, the erasure of discovery data, and the shop-window funnel events sent only after GA4 consent.
+// Built site (dist/), Chromium, every request outside 127.0.0.1 cut; synthetic data only. Automated checks, not a human test.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { after, before, test } from "node:test";
+import vm from "node:vm";
+import { chromium } from "playwright";
+
+const ROOT = new URL("../..", import.meta.url).pathname;
+const sandbox = { window: {} };
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+for (const f of ["js/core/effort.js", "js/core/sports-catalog.js"]) vm.runInContext(readFileSync(ROOT + f, "utf8"), sandbox);
+const E = sandbox.window.TitanEffort || sandbox.TitanEffort;
+const CAT = new Map(sandbox.window.TITAN_SPORTS_SNAPSHOT.map((r) => [r[0], r]));
+const xpOf = (id, value, minutes, rpe) => { const r = CAT.get(id); return Math.min(E.effort({ sport: id, profile: r[3], unit: r[2], val: value, details: { duration: minutes, bio: { rpe } } }).xp, E.DAILY_XP_CAP); };
+
+let server, browser, BASE;
+before(async () => {
+  const port = await new Promise((ok) => { const s = createServer(); s.listen(0, () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+  BASE = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
+  let ready = false;
+  for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise((r) => setTimeout(r, 100)); }
+  assert.ok(ready);
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.kill(); });
+
+async function open(width = 390, init = null) {
+  const context = await browser.newContext({ viewport: { width, height: width > 900 ? 900 : 844 }, serviceWorkers: "block", locale: "fr-FR" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  if (init) await context.addInitScript(init.fn, init.arg);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(6000);
+  return { page, context, errors };
+}
+const shown = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((el) => el.getClientRects().length > 0).map((el) => el.textContent.trim()), sel);
+const inFirstView = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); if (!el) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.top < innerHeight; }, sel);
+
+for (const width of [320, 390, 1440]) {
+  test(`example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at ${width}px`, async () => {
+    const { page, context, errors } = await open(width);
+    try {
+      await page.goto(BASE + "/");
+      assert.equal(await page.locator('.pub-hero .pub-cta a[href="#essayer"]').textContent(), "Essayer un exemple");
+      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/pwa.js"], "no script added to the shop window");
+      const requests = [];
+      page.on("request", (r) => requests.push(r.url()));
+      // Default: the first sport, a moderate effort, the adventure layer closed (sport value first).
+      assert.deepEqual(await shown(page, "#essayer .m1-card-head h3 [data-m1-for]"), ["Course à pied"]);
+      assert.deepEqual(await shown(page, "#essayer [data-m1-xp] > span"), [], "the adventure layer is optional and closed by default");
+      await page.locator('#essayer label[for="m1-sport-cycling"]').click();
+      await page.locator('#essayer label[for="m1-effort-8"]').click();
+      assert.deepEqual(await shown(page, "#essayer .m1-card-head h3 [data-m1-for]"), ["Vélo"]);
+      assert.deepEqual(await shown(page, "#essayer a[data-m1-cta=record]"), ["Enregistrer une vraie séance de vélo"]);
+      assert.equal(await page.locator("#essayer a[data-m1-cta=record][data-m1-for=cycling]").getAttribute("href"), "/onboarding?sport=cycling");
+      assert.equal(await page.locator("#essayer a[data-m1-cta=login][data-m1-for=cycling]").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
+      assert.match((await shown(page, "#essayer [data-m1-label]"))[0], /Exemple · données fictives · rien n’est enregistré/i);
+      // The adventure layer: one estimate, the server rule's number, said to be an estimate that credits nothing.
+      await page.locator('#essayer label[for="m1-rpg"]').click();
+      const xp = await shown(page, "#essayer [data-m1-xp] > span");
+      assert.equal(xp.length, 1);
+      assert.equal(xp[0], `≈ ${xpOf("cycling", 32, 75, 8).toLocaleString("fr-FR")} XP estimés pour 75 min d’effort intense.`);
+      assert.match(await page.locator("#essayer [data-m1-xp]").textContent(), /calcul officiel est fait par le serveur.*un exemple ne rapporte rien/);
+      // Keyboard: the radios are in the tab order and the arrows change the sport.
+      await page.locator("#m1-sport-cycling").focus();
+      await page.keyboard.press("ArrowRight");
+      assert.deepEqual(await shown(page, "#essayer .m1-card-head h3 [data-m1-for]"), ["Musculation"]);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('label[for="m1-sport-muscu_gym"]')).outlineStyle), "solid", "focus is visible on the chip");
+      assert.deepEqual(requests, [], "the example makes no request");
+      assert.deepEqual(await page.evaluate(() => [Object.keys(localStorage).filter((k) => !k.startsWith("titan_ga4")), Object.keys(sessionStorage)]), [[], []], "the example stores nothing");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal scroll");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  });
+}
+
+test("example: every sport and effort of the home page matches the server rule mirror, capped like everyone", async () => {
+  const { page, context } = await open(1440);
+  try {
+    await page.goto(BASE + "/");
+    const rows = await page.evaluate(() => [...document.querySelectorAll("#essayer [data-m1-xp] > span")].map((s) => ({ sport: s.dataset.m1For, rpe: Number(s.dataset.effort), text: s.textContent })));
+    assert.equal(rows.length, 18);
+    const values = { running: [8, 45], cycling: [32, 75], muscu_gym: [0, 60], swimming: [1500, 40], bouldering: [90, 90], hiking: [12, 180] };
+    for (const r of rows) assert.ok(r.text.startsWith(`≈ ${xpOf(r.sport, ...values[r.sport], r.rpe).toLocaleString("fr-FR")} XP`), `${r.sport} ${r.rpe}: ${r.text}`);
+  } finally { await context.close(); }
+});
+
+test("sport page: the guide carries its sport; the first screen opens on it, says « sans compte » in its first view, ignores a sport that is not in the catalogue", async () => {
+  const { page, context, errors } = await open(390);
+  try {
+    await page.goto(BASE + "/suivi-velo");
+    assert.deepEqual(await shown(page, "#essayer .m1-card-head h3 [data-m1-for]"), ["Vélo"], "the example is the page's sport");
+    await Promise.all([page.waitForURL("**/onboarding?sport=cycling"), page.locator("header.pub-page-head .pub-cta a.asc-btn-primary").click()]);
+    await page.locator("[data-intent-sport=cycling] a").waitFor();
+    assert.equal(await page.locator("[data-intent-sport=cycling] a").getAttribute("href"), "/training?sport=cycling");
+    assert.equal(await page.locator('.ob-start a.seance-chip[href="/training?sport=cycling"]').count(), 0, "no second button for the same sport");
+    assert.ok(await inFirstView(page, "[data-discovery-status]"), "the discovery status is in the first view");
+    assert.ok(await inFirstView(page, "[data-intent-sport]"), "the sport asked for is in the first view");
+    assert.equal(await page.locator("[data-discovery-status] a").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
+    for (const bad of ["unknown_sport", "%3Cscript%3E", "running%22onmouseover", ""]) {
+      await page.goto(BASE + "/onboarding?sport=" + bad);
+      await page.getByRole("heading", { level: 1, name: /Par quoi commences-tu/ }).waitFor();
+      assert.equal(await page.locator("[data-intent-sport]").count(), 0, `ignored: ${bad}`);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("sport intent: someone who already recorded a session goes straight to that sport's form; the optional heading is not lost", async () => {
+  const { page, context, errors } = await open(390);
+  try {
+    await page.goto(BASE + "/training?sport=running");
+    await page.waitForFunction(() => window.TitanQueue && window.TitanAdventure?.status === "ready");
+    await page.locator('[data-k="distance"]').fill("5");
+    await page.locator('[data-k="durM"]').fill("30");
+    await page.locator('[data-act="save"]').click();
+    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.goto(BASE + "/onboarding?sport=cycling");
+    await page.waitForURL("**/training?sport=cycling");
+    await page.goto(BASE + "/onboarding?cap=1");
+    await page.getByRole("heading", { level: 1, name: /Un cap pour la suite/ }).waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("account offer: the QG of discovery asks for an account with a return to the QG; the profile says how long sessions stay and erases them on request", async () => {
+  const { page, context, errors } = await open(390);
+  try {
+    await page.goto(BASE + "/training?sport=running");
+    await page.waitForFunction(() => window.TitanQueue && window.TitanAdventure?.status === "ready");
+    const guestId = await page.evaluate(() => window.state.user.id);
+    assert.match(guestId, /^guest_/);
+    await page.locator('[data-k="distance"]').fill("5");
+    await page.locator('[data-k="durM"]').fill("30");
+    await page.locator('[data-act="save"]').click();
+    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.goto(BASE + "/aujourdhui");
+    assert.equal(await page.locator('.qg-guest a[href^="/login"]').first().getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
+    await page.goto(BASE + "/profile#compte");
+    await page.locator("[data-guest-retention]").waitFor();
+    assert.match(await page.locator("[data-guest-retention]").textContent(), /restent sur cet appareil jusqu’à ce que tu les ajoutes à un compte, que tu les effaces/);
+    assert.equal((await page.evaluate((id) => window.TitanQueue.readHistory(id), guestId)).length, 1);
+    // Cancel first: nothing changes.
+    await page.locator("[data-guest-erase]").click();
+    await page.locator("[data-cancel]").click();
+    assert.equal((await page.evaluate((id) => window.TitanQueue.readHistory(id), guestId)).length, 1, "cancel erases nothing");
+    await page.locator("[data-guest-erase]").click();
+    await Promise.all([page.waitForURL(BASE + "/"), page.locator("[data-ok]").click()]);
+    await page.goto(BASE + "/journal");
+    await page.waitForFunction(() => window.TitanQueue && window.state?.user?.id);
+    const after = await page.evaluate(async (old) => ({ id: window.state.user.id, old: await window.TitanQueue.readHistory(old), mine: await window.TitanQueue.readHistory(window.state.user.id) }), guestId);
+    assert.notEqual(after.id, guestId, "a new discovery identity");
+    assert.deepEqual(after.old, [], "the erased sessions are gone");
+    assert.deepEqual(after.mine, []);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("account creation: back to the page asked for (same site only); without it, the first screen as before", async () => {
+  for (const [next, expected] of [["%2Faujourdhui", "/aujourdhui"], ["%2Ftraining%3Fsport%3Dcycling", "/training?sport=cycling"], ["https%3A%2F%2Fevil.example%2Fx", "/onboarding"], ["%2F%2Fevil.example", "/onboarding"], [null, "/onboarding"]]) {
+    const { page, context } = await open(390);
+    try {
+      await page.goto(BASE + "/login?mode=signup" + (next ? `&next=${next}` : ""), { waitUntil: "load" });
+      await page.evaluate(() => {
+        const client = window.initTitanSupabaseClient(), user = { id: "00000000-0000-4000-8000-000000000321" };
+        client.auth.signUp = async () => ({ data: { user, session: { user, access_token: "fixture-token" } }, error: null });
+        client.auth.getSession = async () => ({ data: { session: null } });
+      });
+      // The form asks for three fields and two boxes, none ticked in advance.
+      assert.equal(await page.locator("#auth-form input[type=checkbox]:checked").count(), 0);
+      await page.fill("[name=name]", "Test M1"); await page.fill("[name=email]", "fixture@example.test");
+      await page.fill("[name=password]", "synthetic-password"); await page.check("[name=terms]");
+      await page.route("**/*", (r) => (new URL(r.request().url()).origin === BASE ? r.continue() : r.abort()));
+      const nav = page.waitForRequest((r) => r.isNavigationRequest() && !r.url().includes("/login"));
+      await page.click(".auth-submit");
+      const url = new URL((await nav).url());
+      assert.equal(url.origin + url.pathname + url.search, BASE + expected, `next=${next}`);
+    } finally { await context.close(); }
+  }
+});
+
+for (const [consent, expected] of [["granted", ["m1_example_used", "m1_example_adventure", "m1_example_to_record"]], ["denied", []], [null, []]]) {
+  test(`funnel: GA4 ${consent ?? "without answer"} — ${expected.length ? "names only, once per page" : "no event at all"}`, async () => {
+    const { page, context, errors } = await open(1440, { fn: (c) => { if (c) localStorage.setItem("titan_ga4_consent_v1", c); else localStorage.removeItem("titan_ga4_consent_v1"); }, arg: consent });
+    try {
+      await page.goto(BASE + "/");
+      await page.waitForTimeout(300);
+      await page.locator('#essayer label[for="m1-sport-cycling"]').click();
+      await page.locator('#essayer label[for="m1-sport-swimming"]').click();
+      await page.locator('#essayer label[for="m1-rpg"]').click();
+      await page.evaluate(() => document.querySelectorAll("#essayer a[data-m1-cta=record]").forEach((a) => a.addEventListener("click", (e) => e.preventDefault())));
+      await page.locator('#essayer a[data-m1-cta=record][data-m1-for="swimming"]').click();
+      await page.locator('#essayer a[data-m1-cta=record][data-m1-for="swimming"]').click();
+      const events = await page.evaluate(() => (window.dataLayer || []).map((a) => [...a]).filter((a) => a[0] === "event" && String(a[1]).startsWith("m1_")));
+      assert.deepEqual(events.map((e) => e[1]), expected);
+      assert.ok(events.every((e) => e.length === 2), "no parameter: the name only");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  });
+}

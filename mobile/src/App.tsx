@@ -1,7 +1,9 @@
-import { DarkTheme, NavigationContainer, type Theme } from "@react-navigation/native";
+import { DarkTheme, NavigationContainer, type NavigationState, type Theme } from "@react-navigation/native";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./core";
@@ -20,6 +22,10 @@ import { linking } from "./navigation/linking";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { colors, fonts } from "./theme/tokens";
 import { LiveSync } from "./data/live";
+import { loadLocalePreference, refreshDeviceLocale, useLocale } from "./i18n";
+
+// C2: the player's language choice (Réglages › Langue) is read during the splash screen.
+loadLocalePreference().catch(() => {});
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -35,6 +41,14 @@ const theme: Theme = {
 };
 
 export default function App() {
+  /* C2: a language change re-creates the navigation tree (titles, tab labels, every screen re-reads its sentences) and
+     puts the player back on the screen they were on; the phone's own language is re-read when the app comes back. */
+  const locale = useLocale();
+  const navState = useRef<NavigationState | undefined>(undefined);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") refreshDeviceLocale(); });
+    return () => sub.remove();
+  }, []);
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider>
@@ -44,7 +58,7 @@ export default function App() {
         >
           <AuthProvider>
             <ToastProvider>
-              <NavigationContainer theme={theme} linking={linking}>
+              <NavigationContainer key={locale} theme={theme} linking={linking} initialState={navState.current} onStateChange={(st) => { navState.current = st; }}>
                 <StatusBar style="light" />
                 <SyncManager />
                 <BillingRecovery />

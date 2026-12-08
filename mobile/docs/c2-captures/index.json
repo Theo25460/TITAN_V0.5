@@ -1,0 +1,671 @@
+{
+ "screens": [
+  "Welcome",
+  "Login",
+  "Signup",
+  "Forgot",
+  "Onboarding&state=new",
+  "QG",
+  "QG&state=empty",
+  "Record",
+  "SessionForm?sport=running",
+  "SessionForm?sport=muscu_gym",
+  "SessionResult?eventId=record",
+  "SessionResult?eventId=levelup",
+  "SessionDetail?id=p0000000-0000-4000-8000-000000000001",
+  "Pending",
+  "Journal",
+  "Progress",
+  "Records",
+  "Adventure",
+  "World?id=aube",
+  "Profile",
+  "Settings",
+  "Account",
+  "Privacy",
+  "Notifications",
+  "Help",
+  "DeleteAccount"
+ ],
+ "langs": [
+  "fr",
+  "en",
+  "de"
+ ],
+ "devices": [
+  {
+   "id": "se",
+   "width": 375,
+   "height": 667,
+   "dsf": 2,
+   "all": true
+  },
+  {
+   "id": "promax",
+   "width": 440,
+   "height": 956,
+   "dsf": 1,
+   "all": false
+  }
+ ],
+ "shots": [
+  {
+   "screen": "Welcome",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Welcome-fr-se.jpg"
+  },
+  {
+   "screen": "Welcome",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Welcome-en-se.jpg"
+  },
+  {
+   "screen": "Welcome",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Welcome-de-se.jpg"
+  },
+  {
+   "screen": "Login",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Login-fr-se.jpg"
+  },
+  {
+   "screen": "Login",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Login-en-se.jpg"
+  },
+  {
+   "screen": "Login",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Login-de-se.jpg"
+  },
+  {
+   "screen": "Signup",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Signup-fr-se.jpg"
+  },
+  {
+   "screen": "Signup",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Signup-en-se.jpg"
+  },
+  {
+   "screen": "Signup",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Signup-de-se.jpg"
+  },
+  {
+   "screen": "Forgot",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Forgot-fr-se.jpg"
+  },
+  {
+   "screen": "Forgot",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Forgot-en-se.jpg"
+  },
+  {
+   "screen": "Forgot",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Forgot-de-se.jpg"
+  },
+  {
+   "screen": "Onboarding&state=new",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Onboarding_state_new-fr-se.jpg"
+  },
+  {
+   "screen": "Onboarding&state=new",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Onboarding_state_new-en-se.jpg"
+  },
+  {
+   "screen": "Onboarding&state=new",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Onboarding_state_new-de-se.jpg"
+  },
+  {
+   "screen": "QG",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "QG-fr-se.jpg"
+  },
+  {
+   "screen": "QG",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "QG-en-se.jpg"
+  },
+  {
+   "screen": "QG",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "QG-de-se.jpg"
+  },
+  {
+   "screen": "QG&state=empty",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "QG_state_empty-fr-se.jpg"
+  },
+  {
+   "screen": "QG&state=empty",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "QG_state_empty-en-se.jpg"
+  },
+  {
+   "screen": "QG&state=empty",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "QG_state_empty-de-se.jpg"
+  },
+  {
+   "screen": "Record",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Record-fr-se.jpg"
+  },
+  {
+   "screen": "Record",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Record-en-se.jpg"
+  },
+  {
+   "screen": "Record",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Record-de-se.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=running",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "SessionForm_sport_running-fr-se.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=running",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "SessionForm_sport_running-en-se.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=running",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "SessionForm_sport_running-de-se.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=muscu_gym",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "SessionForm_sport_muscu_gym-fr-se.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=muscu_gym",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "SessionForm_sport_muscu_gym-en-se.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=muscu_gym",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "SessionForm_sport_muscu_gym-de-se.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=record",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "SessionResult_eventId_record-fr-se.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=record",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "SessionResult_eventId_record-en-se.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=record",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "SessionResult_eventId_record-de-se.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=levelup",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "SessionResult_eventId_levelup-fr-se.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=levelup",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "SessionResult_eventId_levelup-en-se.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=levelup",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "SessionResult_eventId_levelup-de-se.jpg"
+  },
+  {
+   "screen": "SessionDetail?id=p0000000-0000-4000-8000-000000000001",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "SessionDetail_id_p0000000-0000-4000-8000-000000000001-fr-se.jpg"
+  },
+  {
+   "screen": "SessionDetail?id=p0000000-0000-4000-8000-000000000001",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "SessionDetail_id_p0000000-0000-4000-8000-000000000001-en-se.jpg"
+  },
+  {
+   "screen": "SessionDetail?id=p0000000-0000-4000-8000-000000000001",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "SessionDetail_id_p0000000-0000-4000-8000-000000000001-de-se.jpg"
+  },
+  {
+   "screen": "Pending",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Pending-fr-se.jpg"
+  },
+  {
+   "screen": "Pending",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Pending-en-se.jpg"
+  },
+  {
+   "screen": "Pending",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Pending-de-se.jpg"
+  },
+  {
+   "screen": "Journal",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Journal-fr-se.jpg"
+  },
+  {
+   "screen": "Journal",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Journal-en-se.jpg"
+  },
+  {
+   "screen": "Journal",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Journal-de-se.jpg"
+  },
+  {
+   "screen": "Progress",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Progress-fr-se.jpg"
+  },
+  {
+   "screen": "Progress",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Progress-en-se.jpg"
+  },
+  {
+   "screen": "Progress",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Progress-de-se.jpg"
+  },
+  {
+   "screen": "Records",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Records-fr-se.jpg"
+  },
+  {
+   "screen": "Records",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Records-en-se.jpg"
+  },
+  {
+   "screen": "Records",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Records-de-se.jpg"
+  },
+  {
+   "screen": "Adventure",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Adventure-fr-se.jpg"
+  },
+  {
+   "screen": "Adventure",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Adventure-en-se.jpg"
+  },
+  {
+   "screen": "Adventure",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Adventure-de-se.jpg"
+  },
+  {
+   "screen": "World?id=aube",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "World_id_aube-fr-se.jpg"
+  },
+  {
+   "screen": "World?id=aube",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "World_id_aube-en-se.jpg"
+  },
+  {
+   "screen": "World?id=aube",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "World_id_aube-de-se.jpg"
+  },
+  {
+   "screen": "Profile",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Profile-fr-se.jpg"
+  },
+  {
+   "screen": "Profile",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Profile-en-se.jpg"
+  },
+  {
+   "screen": "Profile",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Profile-de-se.jpg"
+  },
+  {
+   "screen": "Settings",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Settings-fr-se.jpg"
+  },
+  {
+   "screen": "Settings",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Settings-en-se.jpg"
+  },
+  {
+   "screen": "Settings",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Settings-de-se.jpg"
+  },
+  {
+   "screen": "Account",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Account-fr-se.jpg"
+  },
+  {
+   "screen": "Account",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Account-en-se.jpg"
+  },
+  {
+   "screen": "Account",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Account-de-se.jpg"
+  },
+  {
+   "screen": "Privacy",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Privacy-fr-se.jpg"
+  },
+  {
+   "screen": "Privacy",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Privacy-en-se.jpg"
+  },
+  {
+   "screen": "Privacy",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Privacy-de-se.jpg"
+  },
+  {
+   "screen": "Notifications",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Notifications-fr-se.jpg"
+  },
+  {
+   "screen": "Notifications",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Notifications-en-se.jpg"
+  },
+  {
+   "screen": "Notifications",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Notifications-de-se.jpg"
+  },
+  {
+   "screen": "Help",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "Help-fr-se.jpg"
+  },
+  {
+   "screen": "Help",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "Help-en-se.jpg"
+  },
+  {
+   "screen": "Help",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "Help-de-se.jpg"
+  },
+  {
+   "screen": "DeleteAccount",
+   "lang": "fr",
+   "device": "se 375×667",
+   "file": "DeleteAccount-fr-se.jpg"
+  },
+  {
+   "screen": "DeleteAccount",
+   "lang": "en",
+   "device": "se 375×667",
+   "file": "DeleteAccount-en-se.jpg"
+  },
+  {
+   "screen": "DeleteAccount",
+   "lang": "de",
+   "device": "se 375×667",
+   "file": "DeleteAccount-de-se.jpg"
+  },
+  {
+   "screen": "Welcome",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "Welcome-fr-promax.jpg"
+  },
+  {
+   "screen": "Welcome",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "Welcome-en-promax.jpg"
+  },
+  {
+   "screen": "Welcome",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "Welcome-de-promax.jpg"
+  },
+  {
+   "screen": "QG",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "QG-fr-promax.jpg"
+  },
+  {
+   "screen": "QG",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "QG-en-promax.jpg"
+  },
+  {
+   "screen": "QG",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "QG-de-promax.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=running",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "SessionForm_sport_running-fr-promax.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=running",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "SessionForm_sport_running-en-promax.jpg"
+  },
+  {
+   "screen": "SessionForm?sport=running",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "SessionForm_sport_running-de-promax.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=record",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "SessionResult_eventId_record-fr-promax.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=record",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "SessionResult_eventId_record-en-promax.jpg"
+  },
+  {
+   "screen": "SessionResult?eventId=record",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "SessionResult_eventId_record-de-promax.jpg"
+  },
+  {
+   "screen": "Journal",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "Journal-fr-promax.jpg"
+  },
+  {
+   "screen": "Journal",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "Journal-en-promax.jpg"
+  },
+  {
+   "screen": "Journal",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "Journal-de-promax.jpg"
+  },
+  {
+   "screen": "Adventure",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "Adventure-fr-promax.jpg"
+  },
+  {
+   "screen": "Adventure",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "Adventure-en-promax.jpg"
+  },
+  {
+   "screen": "Adventure",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "Adventure-de-promax.jpg"
+  },
+  {
+   "screen": "Settings",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "Settings-fr-promax.jpg"
+  },
+  {
+   "screen": "Settings",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "Settings-en-promax.jpg"
+  },
+  {
+   "screen": "Settings",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "Settings-de-promax.jpg"
+  },
+  {
+   "screen": "DeleteAccount",
+   "lang": "fr",
+   "device": "promax 440×956",
+   "file": "DeleteAccount-fr-promax.jpg"
+  },
+  {
+   "screen": "DeleteAccount",
+   "lang": "en",
+   "device": "promax 440×956",
+   "file": "DeleteAccount-en-promax.jpg"
+  },
+  {
+   "screen": "DeleteAccount",
+   "lang": "de",
+   "device": "promax 440×956",
+   "file": "DeleteAccount-de-promax.jpg"
+  }
+ ],
+ "layout": [
+  "SessionResult?eventId=levelup [fr, se 375pt]: page 397px > 375px",
+  "SessionResult?eventId=levelup [en, se 375pt]: page 397px > 375px",
+  "SessionResult?eventId=levelup [de, se 375pt]: page 397px > 375px"
+ ],
+ "errors": []
+}

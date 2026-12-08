@@ -1,10 +1,15 @@
 /* V11-79: the in-app feedback (a problem or an idea) is written here and sent by the user from their own mail app. Nothing is sent by TITAN,
    no ticket is created and nothing is confirmed on the user's behalf: the user reads the message, then sends it. Technical details
-   (app, Android and phone model) are added only when the user ticks the box, and they never include the account, the e-mail or any session. */
+   (app, system version and phone model) are added only when the user ticks the box, and they never include the account, the e-mail or any session.
+   C2: the subject and the labels follow the app language and name the real system (Android or iOS, P2-3). */
+import { t } from "../i18n";
 import { SUPPORT_EMAIL } from "./config";
 
 export type FeedbackKind = "problem" | "idea";
+/** `android` holds the system version line (its historical name): Android's release and API level, or the iOS version. */
 export type TechnicalInfo = { app: string; android: string; device: string };
+/** The system named in the subject and in the technical lines. */
+export type PlatformName = "Android" | "iOS";
 
 export const FEEDBACK_MIN = 10;
 export const FEEDBACK_MAX = 1500;
@@ -13,15 +18,15 @@ export const clean = (text: string) => text.replace(/[\u0000-\u0008\u000b\u000c\
 
 /** null when the message can be written, otherwise the sentence to show. */
 export function problemWith(text: string): string | null {
-  const t = clean(text);
-  if (t.length < FEEDBACK_MIN) return `Décris ton retour en au moins ${FEEDBACK_MIN} caractères.`;
-  if (t.length > FEEDBACK_MAX) return `Ton retour dépasse ${FEEDBACK_MAX} caractères : garde l’essentiel.`;
+  const c = clean(text);
+  if (c.length < FEEDBACK_MIN) return t("settings.feedback.tooShort", { min: String(FEEDBACK_MIN) });
+  if (c.length > FEEDBACK_MAX) return t("settings.feedback.tooLong", { max: String(FEEDBACK_MAX) });
   return null;
 }
 
-export function composeMail(kind: FeedbackKind, text: string, info: TechnicalInfo | null): { to: string; subject: string; body: string; url: string } {
-  const subject = kind === "problem" ? "TITAN Android — Problème" : "TITAN Android — Idée";
-  const body = [clean(text).slice(0, FEEDBACK_MAX), info ? `\n— Informations techniques (facultatives) —\nApplication : ${info.app}\nAndroid : ${info.android}\nTéléphone : ${info.device}` : ""].join("");
+export function composeMail(kind: FeedbackKind, text: string, info: TechnicalInfo | null, platform: PlatformName = "Android"): { to: string; subject: string; body: string; url: string } {
+  const subject = kind === "problem" ? t("settings.feedback.subjectProblem", { platform }) : t("settings.feedback.subjectIdea", { platform });
+  const body = [clean(text).slice(0, FEEDBACK_MAX), info ? t("settings.feedback.infoBlock", { app: info.app, platform, system: info.android, device: info.device }) : ""].join("");
   const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return { to: SUPPORT_EMAIL, subject, body, url };
 }

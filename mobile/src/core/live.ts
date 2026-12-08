@@ -1,6 +1,8 @@
 /* Typed façade over the website's TITAN LIVE modules (src/core/web/live-*.js, copied unchanged by
    scripts/sync-web-core.mjs). The engine is the same on both platforms; only the screens differ. */
 import "./index";
+import { formatNumber, getLocale, hasMessage, t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
 import type { LiveJournal } from "./liveJournal";
 import type { TrainingLog } from "./types";
 
@@ -149,4 +151,32 @@ export type LiveSceneShape = {
 /** « L'Expédition »: the shared geometry of the adventure view (js/core/live-scene.js on the website). */
 export const LiveScene = g.TitanLiveScene as {
   scene(input: { beats: number; planCount?: number | null; echoBeats?: number | null; goalRatio?: number | null; elan?: { value: number; max: number }; seed: string; ended?: boolean }): LiveSceneShape;
+};
+
+/* ---------------------------------------------------------------- C2: the engine's fixed words in the app's language */
+/* The shared engine (live-voies.js, live-engine.js) writes in French. Its fixed words — intents, immersion levels, safety
+   classes, essences, beats — have English and German entries under « live.engine », keyed by the engine's ids. French keeps
+   the engine's own text; an id the catalogue lacks keeps the French word (never the key). Missions, events, Voie names and
+   stories stay as the engine writes them (listed in the C2 report). */
+// i18n-dynamic: "live.engine."
+export function engineText(key: string, french: string): string {
+  if (getLocale() === "fr") return french;
+  return hasMessage(key) ? t(key as MessageKey) : french;
+}
+type Beat = { id: string; one: string; many: string };
+export const LiveText = {
+  intent: (id: Intent, field: "label" | "promise") => engineText(`live.engine.intent.${id}.${field}`, LiveVoies.INTENTS[id][field]),
+  brings: (id: Intent) => LiveVoies.INTENTS[id].brings.map((b, i) => engineText(`live.engine.intent.${id}.brings${i + 1}`, b)),
+  immersion: (id: Immersion, field: "label" | "hint") => engineText(`live.engine.immersion.${id}.${field}`, LiveVoies.IMMERSION[id][field]),
+  safety: (id: string, field: "label" | "why", french: string) => engineText(`live.engine.safety.${id}.${field}`, french),
+  essence: (id: string | null | undefined) => engineText(`live.engine.essence.${id ?? ""}`, LiveVoies.ESSENCES[id ?? ""]?.label ?? ""),
+  /** The beat word: « many » for more than one, as the engine does. */
+  beat: (beat: Beat, many: boolean) => engineText(`live.engine.beat.${beat.id}.${many ? "many" : "one"}`, many ? beat.many : beat.one),
+  /** A stage of « Atteindre »: the engine's label in French, rebuilt from its figure otherwise. */
+  stage: (stage: { at: number; label: string }, kind: "time" | "distance" | "beats", beat: Beat) => {
+    if (getLocale() === "fr") return stage.label;
+    if (kind === "time") return t("live.engine.stageMinutes", { n: formatNumber(stage.at) });
+    if (kind === "distance") return t("live.engine.stageKm", { n: formatNumber(stage.at, 1) });
+    return `${formatNumber(stage.at)} ${LiveText.beat(beat, stage.at > 1)}`;
+  },
 };

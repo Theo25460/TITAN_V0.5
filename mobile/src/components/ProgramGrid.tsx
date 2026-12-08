@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Format, Sports } from "../core";
 import type { ProgramCell, ProgramSpan, ProgramWeek } from "../core/program";
 import { Program } from "../core/program";
+import { formatDate, getLocale, t } from "../i18n";
 import { unbreakable } from "../lib/typography";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, fonts, space } from "../theme/tokens";
@@ -48,13 +49,16 @@ const SHORT = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "
     its first week (and over the first column), and the week or two before the current one stay bare so labels never meet.
     A phone's columns are narrower than a date, so the other weeks carry no number: a whole label or none, never a fragment. */
 function spanLabel(c: ProgramSpan["columns"][number], i: number, all: ProgramSpan["columns"]) {
-  if (c.current) return "Sem.";
+  if (c.current) return t("progress.main.weekShort");
   if (i === all.length - 2 || (all.length > 10 && i === all.length - 3) || (i === 0 && (all[1]?.date ?? 99) <= 7)) return "";
-  return i === 0 || c.date <= 7 ? SHORT[c.month] ?? "" : "";
+  return i === 0 || c.date <= 7 ? monthShort(c.month) : "";
 }
 
-// « 3 séances · 1 h 05 » may break at the middle dot only.
-const sessions = (n: number) => `${n}\u00a0séance${n > 1 ? "s" : ""}`;
+/** French keeps its four-letter month (« janv »); English and German take the calendar's short month. */
+const monthShort = (m: number) => (getLocale() === "fr" ? SHORT[m] ?? "" : formatDate(new Date(2024, m, 15), { month: "short" }).replace(/\.$/, ""));
+
+// « 3 séances · 1 h 05 » may break at the middle dot only (the catalogue keeps a no-break space between the number and the word).
+const sessions = (n: number) => t("progress.program.sessions", { count: n });
 const duration = (minutes: number) => unbreakable(Format.duration(minutes));
 
 export function ProgramGrid({ grid, testID }: { grid: ProgramWeek | ProgramSpan; testID?: string }) {
@@ -69,7 +73,7 @@ export function ProgramGrid({ grid, testID }: { grid: ProgramWeek | ProgramSpan;
     return list;
   }, []) : [];
   return (
-    <View testID={testID} accessible accessibilityRole="image" accessibilityLabel={`${week ? "Programme de la semaine" : `Programme des ${columns} dernières semaines`}. ${Program.describe(grid)}`} style={{ gap: 2 }}>
+    <View testID={testID} accessible accessibilityRole="image" accessibilityLabel={`${week ? t("progress.program.a11yWeek") : t("progress.program.a11ySpan", { count: columns })}. ${Program.describe(grid)}`} style={{ gap: 2 }}>
       <View style={styles.line}>
         <View style={styles.name} />
         <View style={styles.cells}>
@@ -98,17 +102,17 @@ export function ProgramGrid({ grid, testID }: { grid: ProgramWeek | ProgramSpan;
         </Line>
       ))}
       {plannedOnly.map((p) => (
-        <Line key={`plan-${p.sport}`} icon={Sports.iconOf(p.sport)} label={p.label} sub="Prévu cette semaine" color={familyColors[p.family] ?? colors.tx2}>
+        <Line key={`plan-${p.sport}`} icon={Sports.iconOf(p.sport)} label={p.label} sub={t("progress.program.plannedThisWeek")} color={familyColors[p.family] ?? colors.tx2}>
           {week!.days.map((d) => <Cell key={d.key} cell={null} color={familyColors[p.family] ?? colors.tx2} planned={p.days.includes(d.index)} future mark={d.today} />)}
         </Line>
       ))}
       {grid.more ? (
-        <Line label={`${grid.more.sports} autre${grid.more.sports > 1 ? "s" : ""} sport${grid.more.sports > 1 ? "s" : ""}`} sub={`${sessions(grid.more.sessions)} · ${duration(Math.round(grid.more.minutes))}`} color={colors.tx3}>
+        <Line label={t("progress.program.otherSports", { count: grid.more.sports })} sub={`${sessions(grid.more.sessions)} · ${duration(Math.round(grid.more.minutes))}`} color={colors.tx3}>
           {grid.more.cells.map((c, i) => <Cell key={i} cell={c} color={colors.tx2} future={week ? week.days[i]!.future : false} mark={week ? week.days[i]!.today : (grid as ProgramSpan).columns[i]!.current} />)}
         </Line>
       ) : null}
       {empty && !plannedOnly.length ? (
-        <Line label="Aucune séance" sub={week ? "Rien encore cette semaine" : "sur cette période"} color={colors.tx4}>
+        <Line label={t("progress.program.noSession")} sub={week ? t("progress.program.nothingYet") : t("progress.program.overPeriod")} color={colors.tx4}>
           {Array.from({ length: columns }, (_, i) => <Cell key={i} cell={null} color={colors.tx4} future={week ? week.days[i]!.future : false} mark={week ? week.days[i]!.today : false} />)}
         </Line>
       ) : null}

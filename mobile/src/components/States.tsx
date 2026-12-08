@@ -6,6 +6,7 @@ import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /* eslint-disable-next-line @typescript-eslint/no-require-imports */
 const mark = require("../../assets/brand/mark.png");
@@ -34,7 +35,7 @@ export function EmptyState({ icon = "compass", title, text, action, onAction, br
   );
 }
 
-export function ErrorState({ error, onRetry, title = "Impossible de charger ces données" }: { error: unknown; onRetry?: () => void; title?: string }) {
+export function ErrorState({ error, onRetry, title = t("common.loadError") }: { error: unknown; onRetry?: () => void; title?: string }) {
   return (
     <View style={styles.box} accessibilityRole="alert">
       <View style={[styles.badge, { backgroundColor: colors.errSoft }]}>
@@ -46,7 +47,7 @@ export function ErrorState({ error, onRetry, title = "Impossible de charger ces 
       <T variant="small" center>
         {errorMessage(error)}
       </T>
-      {onRetry ? <Button label="Réessayer" kind="secondary" icon="restore" onPress={onRetry} style={{ alignSelf: "stretch", marginTop: space.s2 }} /> : null}
+      {onRetry ? <Button label={t("common.retry")} kind="secondary" icon="restore" onPress={onRetry} style={{ alignSelf: "stretch", marginTop: space.s2 }} /> : null}
     </View>
   );
 }
@@ -63,7 +64,7 @@ export function Skeleton({ height = 18, width = "100%", style }: { height?: numb
   return <Animated.View style={[{ height, width, borderRadius: radius.r1, backgroundColor: colors.bg3, opacity: pulse }, style]} />;
 }
 
-export function LoadingCards({ count = 3, label = "Chargement" }: { count?: number; label?: string }) {
+export function LoadingCards({ count = 3, label = t("common.loadingLabel") }: { count?: number; label?: string }) {
   return (
     <View style={{ gap: space.s4 }} accessibilityLabel={label} accessibilityRole="progressbar">
       {Array.from({ length: count }, (_, i) => (

@@ -6,6 +6,7 @@ import { colors, space } from "../theme/tokens";
 import { Brand } from "./Brand";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 export type ShareCardData = {
   eyebrow: string;
@@ -47,7 +48,7 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
         ) : null}
         {data.week ? (
           <View style={{ gap: space.s2 }}>
-            <T variant="caption" color={colors.tx3}>Ma semaine · {data.week.done}/{data.week.target} jours actifs</T>
+            <T variant="caption" color={colors.tx3}>{t("session.shareCard.week", { done: data.week.done, goal: data.week.target })}</T>
             <View style={styles.row}>
               {Array.from({ length: notches }, (_, i) => (
                 <View key={i} style={[styles.notch, i < data.week!.done && { backgroundColor: accent, borderColor: accent }]} />
@@ -57,7 +58,7 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
         ) : null}
       </View>
       <View style={{ gap: 2 }}>
-        <T variant="bodyStrong" color={colors.tx}>Tous tes sports. Une seule progression.</T>
+        <T variant="bodyStrong" color={colors.tx}>{t("session.shareCard.tagline")}</T>
         <T variant="caption" color={colors.tx3}>titan-app.fr</T>
       </View>
     </View>

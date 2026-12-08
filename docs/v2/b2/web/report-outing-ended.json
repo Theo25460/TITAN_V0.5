@@ -1,0 +1,33 @@
+{
+ "generated": "2026-12-07T08:50:16.597Z",
+ "note": "dist/ local, outside network cut, clock 30/11/2026, same data as A3; Chromium headless: relative values, not a phone",
+ "results": [
+  {
+   "page": "qg",
+   "path": "/aujourdhui",
+   "state": "guest",
+   "width": 390,
+   "flags": [],
+   "setup": "outing-ended",
+   "title": "QG — TITAN",
+   "overflowX": false,
+   "scrollHeight": 1995,
+   "tabs": [
+    "QG",
+    "Progrès",
+    "Séance",
+    "Aventure",
+    "Profil"
+   ],
+   "rail": [],
+   "smallTargets": [],
+   "smallCount": 0,
+   "heroInFirstView": true,
+   "heroBottom": 672,
+   "stepsInFirstView": true,
+   "heroTitle": "Ta sortie de course à pied attend d’être enregistrée",
+   "axe": [],
+   "errors": []
+  }
+ ]
+}

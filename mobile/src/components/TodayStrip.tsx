@@ -1,7 +1,8 @@
 import { useEffect } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useOwner } from "../data/auth";
 import { useSteps } from "../data/steps";
+import { formatNumber, getLocale, t } from "../i18n";
 import { localDay, stepsText } from "../lib/steps";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { StepsCardView } from "./StepsCard";
@@ -21,7 +22,7 @@ function useGoalCheer(reached: boolean, steps: number | null) {
     readJSON<string | null>(ownerKey("steps-cheered", owner), null).then((last) => {
       if (!live || !shouldCheer(last, today, reached)) return;
       writeJSON(ownerKey("steps-cheered", owner), today).catch(() => {});
-      toast({ kind: "ok", title: "Objectif de pas atteint", message: `${stepsText(steps)} pas aujourd’hui : bien marché.` });
+      toast({ kind: "ok", title: t("home.steps.cheerTitle"), message: t("home.steps.cheerMessage", { steps: getLocale() === "fr" ? stepsText(steps) : formatNumber(steps) }) });
     });
     return () => {
       live = false;
@@ -39,6 +40,9 @@ function useGoalCheer(reached: boolean, steps: number | null) {
 export function TodayStrip({ steps: s }: { steps: ReturnType<typeof useSteps> }) {
   const hasNumber = !s.failed && !s.loading && s.hasAny;
   useGoalCheer(hasNumber && s.view.ratio !== null && s.view.ratio >= 1, s.view.today);
+  // iOS (C1): no step counter and no Health link on iPhone yet, so the QG shows steps only when the account already holds real ones
+  // (imported, with their source). No invitation, no loading or failure line, no number made up.
+  if (Platform.OS === "ios" && !s.hasAny) return <View testID="today-strip" />;
   return (
     <View testID="today-strip">
       <StepsCardView s={s} quiet />

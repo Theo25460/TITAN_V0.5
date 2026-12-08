@@ -60,6 +60,9 @@
   let chosen = null; // the scene the player opened; otherwise the liveliest one is featured
   let navHtml = null;
   let duoHtml = null;
+  let todoHtml = null;
+  /* FF-12: the rules of the community, where blocking and reporting are decided (/regles-communaute, a public page). */
+  const RULES_LINK = `<p class="asc-small asc-muted cm-rules"><a class="asc-link" href="/regles-communaute" data-cm-rules>Règles de la communauté</a> : ce qui est interdit, comment signaler un contenu, bloquer une personne ou contester une décision.</p>`;
   let shown = null; // the scene on screen
   let wanted = null; // an anchor asked for before its block was drawn (a cordée link, a Duo)
 
@@ -318,6 +321,18 @@
   function paintLive() {
     const scene = root?.querySelector(".cm-live");
     if (!scene || status !== "ready") return;
+    // « À traiter » follows the Cordée and the Duo too, which answer after the overview.
+    const todo = root.querySelector("[data-cm-todo]");
+    const door = doorHtml();
+    if (todo && todoHtml !== door) {
+      const active = todo.contains(document.activeElement) ? document.activeElement : null;
+      const held = active ? [...active.attributes].find((a) => /^data-(accept|decline|todo|accept-invitation|ignore-invitation)$/.test(a.name)) : null;
+      todo.innerHTML = door;
+      todoHtml = door;
+      if (held) todo.querySelector(`[${held.name}="${CSS.escape(held.value)}"]`)?.focus({ preventScroll: true });
+      if (sending()) lockControls(mutation, todo);
+    }
+    window.dispatchEvent(new CustomEvent("titan:community-updated"));
     const duo = scene.querySelector("#duo");
     const html = window.TitanBuddy?.html?.() || "";
     if (duo && duoHtml !== html) {
@@ -365,7 +380,7 @@
   function liveHtml() {
     const x = data?.expedition;
     return `<section class="cm-live" id="ensemble" aria-labelledby="cm-live-title">
-      <div class="asc-section-head"><h2 id="cm-live-title">Ensemble, en ce moment</h2></div>
+      <div class="asc-section-head"><h2 id="cm-live-title">En cours</h2><span class="asc-small asc-muted">Ce que vous faites ensemble</span></div>
       <nav class="cm-live-nav" aria-label="Dans la communauté"></nav>
       <div class="cm-live-panel" data-live-panel="cordee" hidden><div data-cm-mount="cordee"></div></div>
       ${x ? `<div class="cm-live-panel" data-live-panel="expedition" hidden>${expeditionHtml()}</div>` : ""}
@@ -398,13 +413,44 @@
     </section>`;
   }
 
-  /* Who knocks: an opened invitation link and the requests received. First thing of the page, each answered with one thumb. */
+  /* B2 (B1 § 6.1, § 10.3) — « À traiter »: everything that waits for this person's answer, first thing of the page. An opened
+     invitation link and the friend requests are answered here with one thumb; an invitation inside a collective scene (Cordée, Duo,
+     challenge) is one row that opens its scene, where it is answered. Nothing here is fetched: it is read from the overview and from
+     the Cordée and Duo modules. The same count feeds the badge of the Communauté in navigation A (shell-nav.js). */
+  const invitationPending = () => !!(INVITE.invitation && invitation && !invitation.done && invitation.valid && !invitation.own && !invitation.friends);
+  function sceneInvitations() {
+    const rows = [];
+    const k = window.TitanCordeeView?.state?.() || null;
+    const cordees = k?.on ? (k.cordees || []).filter((c) => c.status === "active" && c.myStatus === "invited") : [];
+    if (cordees.length) rows.push({ id: "cordee", icon: "route", title: cordees.length > 1 ? `${cordees.length} invitations à une Cordée` : "Une invitation à une Cordée", sub: cordees.length > 1 ? "Ouvre la Cordée pour répondre à chacune" : cordees[0].title || "Ouvre la Cordée pour répondre" });
+    const b = window.TitanBuddy?.state?.() || null;
+    if (b?.status === "pending" && b.role === "invitee") rows.push({ id: "duo", icon: "group", title: "Une invitation à un Duo", sub: window.TitanBuddy?.brief?.() || "14 jours à deux" });
+    const asked = (data?.challenges || []).filter((c) => c.my_status === "invited" && c.status !== "ended");
+    if (asked.length) rows.push({ id: "defis", icon: "target", title: asked.length > 1 ? `${asked.length} invitations à un défi` : "Une invitation à un défi", sub: asked.length > 1 ? "Relever ou décliner, chacun à son tour" : asked[0].title || "Relever ou décliner" });
+    return { rows, count: cordees.length + (rows.some((r) => r.id === "duo") ? 1 : 0) + asked.length };
+  }
+  function pendingCount() {
+    if (status !== "ready" || !data) return null;
+    // B2 C2-06: one counting rule for « À traiter » and the badge of navigation A (js/app/shell-nav.js pendingCount), fed here with
+    // everything this page holds. Away from this page the badge holds only the Cordée and the Duo (friend requests and challenge
+    // invitations come with the overview of this page; the badge never fetches it).
+    const shared = window.titanShellNav?.pendingCount;
+    if (typeof shared === "function") {
+      const k = window.TitanCordeeView?.state?.() || null;
+      return shared({ requestsIn: (data.requests_in || []).length, invitation: invitationPending(), challenges: data.challenges || [], cordees: k?.on ? k.cordees || [] : [], buddy: window.TitanBuddy?.state?.() || null });
+    }
+    return (data.requests_in || []).length + (invitationPending() ? 1 : 0) + sceneInvitations().count;
+  }
+  window.TitanCommunityPending = pendingCount;
   function doorHtml() {
     const list = data?.requests_in || [];
     const card = invitationHtml();
-    if (!list.length && !card) return "";
-    return `<section class="cm-door"${list.length ? ' aria-labelledby="cm-requests-title"' : ' aria-label="Invitation"'}>${card}
-      ${list.length ? `<div class="cm-requests"><h2 id="cm-requests-title">${list.length > 1 ? `${list.length} demandes d’amis` : "Une demande d’ami"}</h2>
+    const scenes = sceneInvitations().rows;
+    if (!list.length && !card && !scenes.length) return "";
+    const count = pendingCount() || 0;
+    return `<section class="cm-door" id="a-traiter" aria-labelledby="cm-todo-title"><div class="cm-todo-head"><h2 id="cm-todo-title">À traiter</h2>${count ? `<span class="cm-todo-count" aria-label="${count} en attente de ta réponse">${count}</span>` : ""}</div>${card}
+      ${scenes.length ? `<div class="asc-list cm-todo-scenes">${scenes.map((r) => `<a class="asc-row" href="#${r.id}" data-live="${r.id}" data-todo="${r.id}"><span class="asc-row-icon">${icon(r.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(r.title)}</span><span class="asc-row-sub">${esc(r.sub)}</span></span>${icon("chevron")}</a>`).join("")}</div>` : ""}
+      ${list.length ? `<div class="cm-requests"><h3 id="cm-requests-title">${list.length > 1 ? `${list.length} demandes d’amis` : "Une demande d’ami"}</h3>
         <p class="asc-small asc-muted">En acceptant, vous voyez seulement ce que chacun a choisi de partager. Refuser ne prévient personne.</p>
         <div class="asc-list">${list
           .map((r) => `<div class="asc-row cm-request"><span class="cm-avatar"><img src="/assets/renaissance/${esc(r.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span><span class="asc-row-sub">veut t’ajouter</span></span>
@@ -461,6 +507,7 @@
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cancel-request="${esc(r.id)}" aria-label="Annuler la demande à ${esc(r.name)}">Annuler</button></div>`).join("")}</div></div>` : ""}
       </div>
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm cm-blocks" data-blocks>${icon("lock")} Comptes bloqués</button>
+      ${RULES_LINK}
     </section>`;
   }
 
@@ -471,7 +518,7 @@
     if (invitation.own) return `<div class="asc-note cm-invitation" role="status">${icon("userPlus")}<span>${esc(MESSAGES.LINK_OWN)}</span></div>`;
     if (invitation.friends) return `<div class="asc-note cm-invitation" role="status">${icon("check")}<span>Vous êtes déjà amis avec ${esc(invitation.inviter?.name || "cette personne")}.</span></div>`;
     return `<div class="cm-invitation cm-request" role="group" aria-labelledby="cm-invitation-title"><span class="cm-avatar"><img src="/assets/renaissance/${esc(invitation.inviter?.avatar || "scout")}-s.webp" alt="" width="56" height="56" loading="lazy"></span>
-      <div class="asc-row-main"><h2 id="cm-invitation-title" class="asc-row-title">${esc(invitation.inviter?.name || "Un athlète")} t’invite à devenir ami</h2>
+      <div class="asc-row-main"><h3 id="cm-invitation-title" class="asc-row-title">${esc(invitation.inviter?.name || "Un athlète")} t’invite à devenir ami</h3>
         <p class="asc-row-sub">En acceptant, vous voyez ce que chacun a choisi de partager. Tu peux retirer ou bloquer à tout moment.</p></div>
       <span class="cm-actions"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-accept-invitation>Accepter</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-ignore-invitation>Ignorer</button></span></div>`;
   }
@@ -497,6 +544,7 @@
     const draw = () => {
       body.innerHTML = list.length ? `<p class="asc-small asc-muted">Débloquer permet de nouveau les demandes et les liens. L’amitié n’est pas rétablie : il faudra se redemander.</p><div class="asc-list">${list.map((b) => `<div class="asc-row"><span class="asc-row-main"><span class="asc-row-title">${esc(b.name)}</span><span class="asc-row-sub">Bloqué ${esc(F().relativeDay(b.at))}</span></span><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-unblock="${esc(b.id)}">Débloquer</button></div>`).join("")}</div>`
         : `<p class="asc-small asc-muted">Tu n’as bloqué personne.</p>`;
+      body.insertAdjacentHTML("beforeend", RULES_LINK);
     };
     draw();
     const d = window.titanShell.sheet({ title: "Comptes bloqués", eyebrow: "Confidentialité", body });
@@ -598,7 +646,7 @@
     const park = document.getElementById("cm-park");
     if (park) MOUNTS.forEach((id) => { const el = document.getElementById(id); if (el && root.contains(el)) park.append(el); });
     root.innerHTML = html;
-    navHtml = duoHtml = null;
+    navHtml = duoHtml = todoHtml = null;
     return () => {
       if (!park || !show) return;
       MOUNTS.forEach((id) => {
@@ -614,6 +662,7 @@
     paintCircle();
     root.setAttribute("aria-busy", String(status === "loading"));
     root.dataset.state = status;
+    if (status !== "ready") window.dispatchEvent(new CustomEvent("titan:community-updated"));
     if (status === "transition") {
       paint('<p class="asc-empty" role="status">La session a changé. La communauté revient après la synchronisation du compte.</p>', false);
       return;
@@ -628,7 +677,7 @@
         ${INVITE.invitation ? `<p class="asc-note">${icon("userPlus")}<span>On t’a envoyé une invitation personnelle sur TITAN. Crée ton compte ou connecte-toi : tu verras qui t’invite, puis tu choisiras d’accepter.</span></p>`
           : INVITE.ami || INVITE.guilde ? `<p class="asc-note">${icon("userPlus")}<span>On t’a invité ${INVITE.guilde ? "dans une guilde" : "à devenir ami"} sur TITAN. Crée ton compte ou connecte-toi : le code ${esc(INVITE.ami || INVITE.guilde)} sera prêt.</span></p>` : ""}
         <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/login?mode=signup${inviteNext() ? `&${inviteNext()}` : ""}">Créer un compte</a><a class="asc-btn asc-btn-ghost" href="/login${inviteNext() ? `?${inviteNext()}` : ""}">Se connecter</a></div>
-        <p class="asc-small asc-muted">En mode découverte, rien ne quitte ton appareil.</p>
+        <p class="asc-small asc-muted">En mode découverte, rien ne quitte ton appareil.</p>${RULES_LINK}
         <ul class="cm-preview">${SECTIONS.map(s => `<li>${icon(s.icon)}<div><strong>${s.title}</strong><p>${s.description}</p></div></li>`).join("")}</ul></section>`, false);
       return;
     }
@@ -646,7 +695,7 @@
       root.setAttribute("aria-busy", "false");
       return;
     }
-    const mount = paint(`<div class="cm-col cm-col-main">${doorHtml()}${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
+    const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
     paintLive();

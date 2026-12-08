@@ -40,6 +40,7 @@
   let garminLinked = null; // true/false once titan_garmin_status_v1 answered (an authorised source is not necessarily linked); null = unknown
   let garminDailiesAuthorized = false;
   let sources = null; // connected activity sources [{source,granted,imported,...}] (server, V11-30); null until read
+  let center = null; // V1.6.5: titan_source_center_v1 (consent, runs, coverage, batch); null on a server without bundle v24
   let sourcesTask = null;
   let pioneer = null; // Pionnier badge {granted, cohort} (server, V11-60); null until read
   const guest = () => D().isGuest();
@@ -51,6 +52,19 @@
     ["titles", "Mes titres d’expédition et insignes", ""],
   ];
   const logs = () => window.state?.history || [];
+  /* B2 C2-05: the CSV of the journal promises every session only when this device holds the whole history of the account (the coverage
+     that makes the journal say « Totaux partiels »); a discovery visitor's sessions live on this device and are whole. */
+  function csvScope() {
+    const all = logs().length + (window.state?.archivedHistory || []).length;
+    const owner = window.state?.user?.id;
+    const cov = guest() || !owner ? null : window.titanHistoryCoverageOf?.(owner) || null;
+    return { all, complete: guest() || !owner || Boolean(cov && window.TitanHistoryWindow?.covers?.(cov)) };
+  }
+  function csvScopeText() {
+    const { all, complete } = csvScope();
+    if (complete) return "Tableur CSV, lisible partout : toutes tes séances, archives comprises";
+    return `Tableur CSV : les ${F().number(all)} séance${all > 1 ? "s" : ""} de cet appareil, historique incomplet. Pour tout ton journal et ses archives, sois en ligne et laisse l’historique se charger.`;
+  }
 
   function heroHtml() {
     const pr = D().progression();
@@ -248,6 +262,11 @@
       const fresh = await context.client.rpc("titan_sources_v1").setHeader("Authorization", `Bearer ${session.access_token}`);
       if (sourcesTask !== job || !bitsCurrent(job)) return false;
       if (!fresh.error && Array.isArray(fresh.data)) sources = fresh.data.filter((x) => x && typeof x.source === "string");
+      if (center) {
+        const again = await context.client.rpc("titan_source_center_v1").setHeader("Authorization", `Bearer ${session.access_token}`);
+        if (sourcesTask !== job || !bitsCurrent(job)) return false;
+        if (!again.error && again.data && Array.isArray(again.data.sources)) center = again.data;
+      }
       if (kind === "revoke" && source === "garmin") {
         garminLinked = false;
         garminDailiesAuthorized = false;
@@ -322,7 +341,50 @@
       ${garminDailiesAuthorized ? '<p class="asc-small">Pas Garmin autorisés</p>' : `<button type="button" class="asc-btn asc-btn-secondary" data-garmin-connect="dailies"${busy}>${activityConnect ? "Connecter Garmin et autoriser les pas" : "Autoriser les pas Garmin"}</button>`}` : ""}</section>`;
   }
 
+  /* V1.6.5 — Centre des sources: one row per source with what it really provides, where it stopped and what to do
+     (js/core/source-center.js, the same diagnosis as the Android app). The website cannot read Santé Connect: it shows the state the
+     phone reported and sends the athlete to the app to resume. « Connecté » only for an access that works. */
+  function centerHtml() {
+    const TS = window.TitanSources;
+    const known = center.sources.map((x) => x.source);
+    const order = [...["health_connect", "garmin"].filter((x) => known.includes(x)), ...(center.batch ? ["archive"] : [])];
+    if (!order.length) return "";
+    const busy = sourcesTask ? " disabled" : "";
+    const label = (id) => window.TitanSports?.label?.(id) || id;
+    const rows = TS.center(center, { now: Date.now(), here: false, order }).map((d) => {
+      const entry = center.sources.find((x) => x.source === d.source) || null;
+      const got = d.coverage.fields.filter((f) => f.covered).map((f) => f.label);
+      const missing = d.coverage.fields.filter((f) => !f.covered && f.note).map((f) => `${f.label} (${f.note.replace(/\.$/, "")})`);
+      const facts = [
+        d.lastSuccessText ? `<li><span>Dernière réussite</span> ${esc(d.lastSuccessText)}</li>` : d.kind !== "file_batch" ? "<li><span>Dernière réussite</span> aucune</li>" : "",
+        d.lastAttemptText && d.lastAttemptText !== d.lastSuccessText ? `<li><span>Dernière tentative</span> ${esc(d.lastAttemptText)}</li>` : "",
+        d.kind !== "file_batch" ? `<li><span>Reçu</span> ${esc(got.join(", "))}</li>` : "",
+        missing.length ? `<li><span>Non transmis</span> ${esc(missing.join(" ; "))}</li>` : "",
+        d.coverage.sports.length ? `<li><span>Sports reçus</span> ${esc(d.coverage.sports.map((x) => `${label(x.sport)} (${x.n})`).join(", "))}</li>` : "",
+        d.exclusions.length ? `<li data-source-exclusions><span>Exclues à la dernière lecture</span> ${esc(d.exclusions.map((x) => `${x.n} ${x.label}`).join(", "))}</li>` : "",
+        d.kind === "device_read" ? `<li><span>Reprise</span> ${esc(d.replayNote)} Elle se fait dans l’application Android : Sources et capteurs › Santé Connect.</li>` : d.kind === "push" ? `<li><span>Reprise</span> ${esc(d.replayNote)}</li>` : "",
+      ].join("");
+      const actions = [
+        ...d.actions.filter((a) => a.id === "review").map((a) => `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/journal" data-source-review="${esc(d.source)}">${esc(a.label)} (${a.n})</a>`),
+        ...d.actions.filter((a) => a.id === "resume_batch" || a.id === "open_import").map((a) => `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/journal" data-source-import>${esc(a.label)}</a>`),
+        entry?.consent?.granted ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-source-revoke="${esc(d.source)}"${busy}>Retirer l’accès</button>` : "",
+        d.counts.imported > 0 ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-source-archive="${esc(d.source)}"${busy}>Archiver ce que ${esc(d.name)} a apporté</button>` : "",
+      ].join("");
+      const garminHint = d.actions.some((a) => a.id === "connect_garmin" || a.id === "finish_garmin") && garminOn() ? "<p class=\"asc-small\">Utilise « Connecter Garmin » ci-dessus.</p>" : "";
+      return `<div class="asc-row pf-source" data-source="${esc(d.source)}" data-source-state="${esc(d.state)}"><span class="asc-row-icon">${icon(d.kind === "file_batch" ? "upload" : "cloudUp")}</span><span class="asc-row-main">
+          <span class="asc-row-title">${esc(d.name)} <span class="asc-chip pf-source-chip" data-tone="${esc(d.tone)}">${esc(d.label)}</span></span>
+          <span class="asc-row-sub">${esc(d.detail)}</span></span></div>
+        <ul class="pf-source-facts">${facts}</ul>${garminHint}<div class="asc-row-flex">${actions}</div>`;
+    }).join("");
+    return `<section id="sources-connectees" class="asc-section" data-sources-block data-source-center aria-labelledby="pf-sources"><div class="asc-section-head"><h2 id="pf-sources">Centre des sources</h2></div>
+      ${garminWithdrawal !== undefined ? `<p class="asc-note${garminWithdrawal === "withdrawn" ? "" : " warn"}" role="status" data-garmin-withdrawal="${esc(garminWithdrawal || "unconfirmed")}">${icon(garminWithdrawal === "withdrawn" ? "check" : "info")}<span>${esc(garminWithdrawalMessage(garminWithdrawal))}</span></p>` : ""}
+      <p class="asc-small asc-muted">Ce que chaque source fournit vraiment, où elle s’est arrêtée et comment reprendre. « Connecté » n’est dit que pour un accès qui fonctionne.</p>
+      <div class="asc-list">${rows}</div>
+      <p class="asc-small asc-faint">Une séance déjà dans ton journal n’est jamais modifiée par une source : tes corrections restent. Retirer l’accès arrête la collecte ; archiver retire seulement les séances reçues du journal.</p></section>`;
+  }
+
   function sourcesBlockHtml() {
+    if (!guest() && center && window.TitanSources) return centerHtml();
     if (guest() || !sources || !sources.length) return "";
     return `<section id="sources-connectees" class="asc-section" data-sources-block aria-labelledby="pf-sources"><div class="asc-section-head"><h2 id="pf-sources">Sources connectées</h2></div>
       ${garminWithdrawal !== undefined ? `<p class="asc-note${garminWithdrawal === "withdrawn" ? "" : " warn"}" role="status" data-garmin-withdrawal="${esc(garminWithdrawal || "unconfirmed")}">${icon(garminWithdrawal === "withdrawn" ? "check" : "info")}<span>${esc(garminWithdrawalMessage(garminWithdrawal))}</span></p>` : ""}
@@ -493,6 +555,17 @@
   }
 
   const GROUP_ICONS = { identity: "user", sport: "run", account: "link", preferences: "settings" };
+  /* B2 SIM-15: the categories of the profile named as one looks for them, each a link that opens the group that holds it (onClick and
+     hashchange call revealSection). Nothing moves: the four groups stay, this is their table of contents. A visitor sees the
+     categories that exist for a visitor. */
+  function categoriesHtml() {
+    const list = [
+      ["public", "Profil public", "share", !guest()], ["compte", guest() ? "Garder mes séances" : "Compte et données", "download", true],
+      ["reglages", "Confidentialité", "shield", true], ["sources", "Sources", "link", true], ["notifications", "Rappels", "bell", true],
+      ["personnage", "Personnalisation", "sparkle", true], ["abonnement", "Abonnement", "star", !guest()], ["aide", "Aide", "help", true],
+    ].filter((c) => c[3]);
+    return `<nav class="pf-categories" aria-label="Rubriques du profil">${list.map(([id, label, glyph]) => `<a href="#${id}" data-profile-category="${id}">${icon(glyph)}<span>${label}</span></a>`).join("")}</nav>`;
+  }
   function profileGroup(id, title, subtitle, body, opened) {
     return `<details class="pf-passport-group" data-profile-group="${id}"${opened.has(id) ? " open" : ""}>
       <summary><i class="pf-group-icon" aria-hidden="true">${icon(GROUP_ICONS[id] || "dot")}</i><span><strong>${title}</strong><small>${subtitle}</small></span>${icon("chevron")}</summary>
@@ -501,7 +574,7 @@
 
   function publicHtml() {
     if (guest()) return "";
-    if (!card) return `<section class="asc-section" id="public"><div class="asc-section-head"><h2>Profil public</h2></div><p class="asc-small asc-muted">${cardUnavailable ? "La carte d’athlète publique est momentanément indisponible." : !navigator.onLine ? "Disponible avec le réseau." : cardFailed || !window.titanClient ? "Profil public indisponible pour le moment. Réessaie plus tard." : "Chargement…"}</p></section>`;
+    if (!card) return `<section class="asc-section" id="public"><div class="asc-section-head"><h2>Profil public</h2></div><p class="asc-small asc-muted">${cardUnavailable ? "La carte d’athlète publique est momentanément indisponible." : !navigator.onLine ? "Disponible avec le réseau." : cardFailed || !window.titanClient ? "Profil public indisponible pour le moment. Réessaie plus tard." : "Chargement…"}</p>${cardUnavailable || cardFailed || !window.titanClient ? `<p class="asc-small asc-faint" data-profile-help="public">Toujours indisponible ? <a href="/service">Contacte l’Assistance</a>.</p>` : ""}</section>`;
     const url = card.slug ? `https://titan-app.fr/u/${card.slug}` : "";
     let qr = "";
     if (card.enabled && url && !window.qrcode) window.TitanCard?.loadQr().then((q) => q && render());
@@ -584,6 +657,7 @@
     showcase = null;
     showcaseTask = null;
     sources = null;
+    center = null;
     garminLinked = null;
     garminDailiesAuthorized = false;
     pioneer = null;
@@ -656,6 +730,13 @@
         await readBitsSession(job);
         if (bitsCurrent(job) && !v.error && Array.isArray(v.data)) sources = v.data.filter((x) => x && typeof x.source === "string");
       } catch {}
+      // V1.6.5: the center (runs, coverage, who withdrew) once bundle v24 is applied; without it, the list above is shown as before.
+      try {
+        const v = await within(job.context.client.rpc("titan_source_center_v1").setHeader("Authorization", `Bearer ${session.access_token}`));
+        if (!bitsCurrent(job)) return;
+        await readBitsSession(job);
+        if (bitsCurrent(job)) center = !v.error && v.data && Array.isArray(v.data.sources) ? v.data : null;
+      } catch {}
       // The consent is given BEFORE the Garmin screen: when the player leaves that screen without finishing, the source is authorised but not
       // linked. The real link state decides whether "Connecter Garmin" stays offered.
       try {
@@ -701,30 +782,37 @@
       : plus === false ? "Consulter les offres et la gestion de l’abonnement"
       : "Accès non vérifié · consulter les offres";
     return `<section class="asc-section" id="compte"><div class="asc-section-head"><h2>${guest() ? "Garder tes séances" : "Compte et données"}</h2></div>
-      ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai déjà un compte</a></div>` : `<div class="asc-list">
-        <a class="asc-row" href="${plus ? "/boutique" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
+      ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login?next=%2Faujourdhui">J’ai déjà un compte</a></div>
+        <div class="asc-small asc-muted" data-guest-retention>Elles restent sur cet appareil jusqu’à ce que tu les ajoutes à un compte, que tu les effaces ci-dessous ou que ton navigateur efface ses données. Rien n’est envoyé tant que tu n’as pas de compte.</div>` : `<div class="asc-list">
+        <a class="asc-row" id="abonnement" href="${plus ? "/boutique" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/recours"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Séances contrôlées et recours</span><span class="asc-row-sub">Voir une séance mise de côté et contester la décision.</span></span>${icon("chevron")}</a>
       </div>`}
       ${garminConnectHtml()}
       ${sourcesBlockHtml()}
       <div class="asc-list pf-data">
         <button type="button" class="asc-row" id="pf-export-json" data-export-json${exportTask ? " disabled" : ""}><span class="asc-row-icon">${icon("download")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter toutes mes données</span><span class="asc-row-sub">Fichier JSON : profil, séances, objectifs${guest() ? " (données de cet appareil)" : ""}</span></span></button>
-        <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub">Tableur CSV, lisible partout</span></span></button>
-      </div>${exportTask ? `<p class="asc-small asc-muted" role="status" data-export-progress>Préparation de l’export…</p>` : ""}</section>`;
+        <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub" data-export-csv-scope="${csvScope().complete ? "complete" : "partial"}">${esc(csvScopeText())}</span></span></button>
+      </div>${exportTask ? `<p class="asc-small asc-muted" role="status" data-export-progress>Préparation de l’export…</p>` : ""}
+      <p class="asc-small asc-faint" data-profile-help="export">Un export ou une séance contrôlée te bloque ? <a href="/service">L’Assistance</a> répond aux questions de compte et de données.</p></section>`;
   }
 
   /* The one irreversible action of the page stands alone at the end of its group, away from the exports a thumb reaches for. */
   function dangerHtml() {
-    return guest() ? "" : `<section class="asc-section pf-danger-zone" aria-labelledby="pf-danger-title"><div class="asc-section-head"><h2 id="pf-danger-title">Quitter TITAN</h2></div>
+    // M1: discovery without account had no way to erase what it kept on this device; it has one now, at the same place.
+    if (guest()) return `<section class="asc-section pf-danger-zone" aria-labelledby="pf-guest-erase-title"><div class="asc-section-head"><h2 id="pf-guest-erase-title">Effacer la découverte</h2></div>
+      <div class="asc-list"><button type="button" class="asc-row pf-danger" data-guest-erase><span class="asc-row-icon">${icon("trash")}</span><span class="asc-row-main"><span class="asc-row-title">Effacer mes séances de découverte</span><span class="asc-row-sub">Séances, objectifs et préférences de cet appareil. Rien n’existe ailleurs : aucun compte n’a été créé.</span></span></button></div>
+      <p class="asc-small asc-faint">Exporte-les d’abord si tu veux les garder. Une confirmation est demandée.</p></section>`;
+    return `<section class="asc-section pf-danger-zone" aria-labelledby="pf-danger-title"><div class="asc-section-head"><h2 id="pf-danger-title">Quitter TITAN</h2></div>
       <div class="asc-list"><button type="button" class="asc-row pf-danger" data-delete><span class="asc-row-icon">${icon("trash")}</span><span class="asc-row-main"><span class="asc-row-title">Supprimer mon compte</span><span class="asc-row-sub">Définitif : séances, objectifs, progression</span></span></button></div>
-      <p class="asc-small asc-faint">Une confirmation écrite est demandée avant toute suppression. Exporte d’abord tes données si tu veux les garder.</p></section>`;
+      <p class="asc-small asc-faint">Une confirmation écrite est demandée avant toute suppression. Exporte d’abord tes données si tu veux les garder. Une question avant de partir ? <a href="/service" data-profile-help="delete">Assistance</a>.</p></section>`;
   }
 
   function preferencesHtml() {
     return `<section class="asc-section" id="preferences"><div class="asc-list">
-        <a class="asc-row" href="/prevoir"><span class="asc-row-icon">${icon("bell")}</span><span class="asc-row-main"><span class="asc-row-title">Planning et rappels</span><span class="asc-row-sub">Prévoir mes prochaines séances</span></span>${icon("chevron")}</a>
+        <a class="asc-row" id="notifications" href="/prevoir"><span class="asc-row-icon">${icon("bell")}</span><span class="asc-row-main"><span class="asc-row-title">Planning et rappels</span><span class="asc-row-sub">Prévoir mes prochaines séances. Les notifications du téléphone se règlent dans l’application Android.</span></span>${icon("chevron")}</a>
         <button type="button" class="asc-row" data-motion-toggle aria-pressed="${(() => { try { return localStorage.getItem("titan_motion_v1") === "reduced"; } catch { return false; } })()}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">Limite les mouvements dans TITAN (en plus du réglage de ton appareil)</span></span></button>
-        <a class="asc-row" href="/service"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Assistance</span><span class="asc-row-sub">Aide, problème technique, compte, données</span></span>${icon("chevron")}</a>
+        <a class="asc-row" id="aide" href="/service"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Assistance</span><span class="asc-row-sub">Aide, problème technique, compte, données</span></span>${icon("chevron")}</a>
+        <a class="asc-row" href="/fonctions" data-profile-directory><span class="asc-row-icon">${icon("search")}</span><span class="asc-row-main"><span class="asc-row-title">Toutes les fonctions</span><span class="asc-row-sub">Retrouver une fonction avec tes mots : « export », « amis », « records »…</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/legal_hub"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Informations légales</span></span>${icon("chevron")}</a>
         <button type="button" class="asc-row" data-clear-cache><span class="asc-row-icon">${icon("restore")}</span><span class="asc-row-main"><span class="asc-row-title">Vider le cache de cet appareil</span><span class="asc-row-sub">Les séances en attente sont conservées</span></span></button>
       </div></section>`;
@@ -749,6 +837,39 @@
     } catch (_) { return null; }
   }
 
+  /* B2 R-18: the profile is drawn again on every history, queue, adventure and account event (about ten times while it loads). The
+     redraw now changes only what differs from the page on screen: a node whose markup is identical stays the same node, so a link
+     being read, measured or focused is never swapped under the reader. A form control whose state differs from its markup (a switch
+     a failed save must put back) is still redrawn from the markup, as before. */
+  const CONTROL = "input, select, textarea";
+  function dirty(el) {
+    if (el.nodeType !== 1) return false;
+    const controls = el.matches(CONTROL) ? [el] : [...el.querySelectorAll(CONTROL)];
+    return controls.some((c) => c.tagName === "SELECT" ? [...c.options].some((o) => o.selected !== o.defaultSelected)
+      : c.type === "checkbox" || c.type === "radio" ? c.checked !== c.defaultChecked : c.value !== c.defaultValue);
+  }
+  function sameShell(a, b) {
+    if (a.nodeType !== 1 || b.nodeType !== 1 || a.tagName !== b.tagName || a.matches(CONTROL) || a.attributes.length !== b.attributes.length) return false;
+    for (const { name, value } of a.attributes) if (b.getAttribute(name) !== value) return false;
+    return true;
+  }
+  function patchChildren(current, next) {
+    const before = [...current.childNodes], after = [...next.childNodes];
+    if (before.length !== after.length) return current.replaceChildren(...after);
+    before.forEach((node, i) => {
+      const wanted = after[i];
+      if (node.isEqualNode(wanted) && !dirty(node)) return;
+      if (node.nodeType === 3 && wanted.nodeType === 3) { node.nodeValue = wanted.nodeValue; return; }
+      if (sameShell(node, wanted)) return patchChildren(node, wanted);
+      node.replaceWith(wanted);
+    });
+  }
+  function paint(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    patchChildren(root, template.content);
+  }
+
   function render() {
     if (!root) return;
     // Capture focus at render time so a late avatar response cannot reclaim it.
@@ -761,17 +882,18 @@
     const place = !attribute && root.contains(document.activeElement) && !document.activeElement.id ? focusPlace(document.activeElement) : null;
     // Short on purpose: identity, three figures, the programme, one line each for what was earned, then the groups. What Progrès
     // and Aventure already show is one tap away, not repeated; the career milestones live in « Mon identité ».
-    B().preserveFocus(() => { root.innerHTML = `${heroHtml()}
+    B().preserveFocus(() => paint(`${heroHtml()}
       <div class="pf-body">${passportStatsHtml()}
       ${sportsHtml()}
       ${earnedHtml()}
+      ${categoriesHtml()}
       <div class="pf-groups">
-      ${profileGroup("identity", "Mon identité", "Personnage, titres, collection et jalons", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
+      ${profileGroup("identity", "Mon identité", "Personnage, titres, collection, jalons et profil public", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
       ${profileGroup("sport", "Mon sport", "Favoris, objectifs et historique", `<nav class="pf-sport-links" aria-label="Mon sport"><a class="asc-btn asc-btn-secondary" href="/objectifs">Mes objectifs</a><a class="asc-btn asc-btn-secondary" href="/journal">Mon historique</a></nav>${cadenceHtml()}${masteryHtml()}${dnaHtml()}`, opened)}
-      ${profileGroup("account", "Connexions &amp; compte", "Sources, confidentialité et abonnement", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
-      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage et assistance", preferencesHtml(), opened)}
+      ${profileGroup("account", "Connexions &amp; compte", "Sources, données et export, recours, abonnement, confidentialité", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
+      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage, assistance et toutes les fonctions", preferencesHtml(), opened)}
       </div>
-      ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`; });
+      ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`));
     window.TitanJourneyPanel?.mount(root.querySelector("[data-profile-career]"), "career");
     if (attribute && document.activeElement === document.body) {
       const next = [...root.querySelectorAll(`[role="radio"][${attribute}]`)].find(radio => radio.getAttribute(attribute) === value && radio.getAttribute("aria-disabled") !== "true");
@@ -991,6 +1113,32 @@
     }).finally(() => { if (cacheConfirmation === confirmation) cacheConfirmation = null; });
   }
 
+  /* M1 — erase what discovery kept on this device: the local sessions (TitanQueue.deleteOwner leaves only an « erased » marker that
+     refuses late writes), the drafts, the local preferences, and the device's discovery identity, so the next discovery starts empty
+     under a new one. Only for discovery: an account erases through « Supprimer mon compte ». Nothing is sent anywhere. */
+  function eraseDiscovery() {
+    if (!guest() || window.titanAccountTransition?.active) return;
+    const guestId = window.state?.user?.id;
+    return window.titanShell.confirm({
+      title: "Effacer la découverte ?",
+      message: "Tes séances, objectifs et préférences de découverte sont effacés de cet appareil. Ce n’est pas réversible, et rien n’en existe ailleurs.",
+      confirmLabel: "Effacer",
+      danger: true,
+      action: async () => {
+        if (!guest() || window.state?.user?.id !== guestId) throw new Error("Le mode a changé. Ferme cette fenêtre, puis réessaie.");
+        try {
+          if (!window.TitanQueue?.deleteOwner || typeof window.titanSafeClearCache !== "function") throw new Error("ERASE_UNAVAILABLE");
+          await window.TitanQueue.deleteOwner(guestId);
+          window.titanSafeClearCache();
+          for (const key of ["titan_guest_device_id_v1", "titan_guest_imported_v1"]) localStorage.removeItem(key);
+        } catch {
+          throw new Error("L’effacement n’a pas pu être terminé. Réessaie, ou efface les données du site dans ton navigateur.");
+        }
+        location.replace("/");
+      },
+    });
+  }
+
   async function selectAvatar(avatar) {
     if (avatarTask && !avatarContextCurrent(avatarTask)) avatarTask = null;
     if (window.titanAccountTransition?.active) return;
@@ -1106,8 +1254,10 @@
       }).finally(() => { if (cardConfirmation === confirmation) cardConfirmation = null; });
     }
     if (b.hasAttribute("data-export-json")) return exportJson();
-    if (b.hasAttribute("data-export-csv")) return window.titanExportSessionsCSV?.(logs());
+    // V1.6.3: « Tout ton journal » — the journal and its archives, each row with its state (js/core/history-ledger.js).
+    if (b.hasAttribute("data-export-csv")) return window.titanExportSessionsCSV?.([...logs(), ...(window.state?.archivedHistory || [])]);
     if (b.hasAttribute("data-clear-cache")) return clearCache();
+    if (b.hasAttribute("data-guest-erase")) return eraseDiscovery();
     if (b.hasAttribute("data-signout"))
       return window.titanShell.confirm({
         title: "Se déconnecter ?",
@@ -1125,7 +1275,13 @@
     const sourceKind = b.dataset.sourceRevoke !== undefined ? "revoke" : b.dataset.sourceArchive !== undefined ? "archive" : null;
     if (sourceKind) {
       const source = sourceKind === "revoke" ? b.dataset.sourceRevoke : b.dataset.sourceArchive;
-      return sourceAction(sourceKind, source)
+      // V1.6.5: a withdrawal says what stops, what stays and how to archive before it happens (same words as the Android app).
+      const entry = (center?.sources || []).find((x) => x.source === source) || (sources || []).find((x) => x.source === source) || null;
+      const lines = sourceKind === "revoke" ? window.TitanSources?.withdrawText?.(source, entry ? { counts: entry.counts || { imported: entry.imported } } : null) || [] : [];
+      const asked = sourceKind === "revoke" && lines.length
+        ? window.titanShell.confirm({ title: `Retirer ${SOURCE_NAMES[source] || source} ?`, message: lines[0], detail: lines.slice(1).join(" "), confirmLabel: "Retirer l’accès", danger: true })
+        : Promise.resolve(true);
+      return asked.then((yes) => (yes ? sourceAction(sourceKind, source) : false))
         .then((done) => {
           if (!done) return done;
           const garmin = sourceKind === "revoke" && source === "garmin";

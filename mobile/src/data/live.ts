@@ -9,6 +9,8 @@ import { ownerKey, readJSON, remove, writeJSON } from "../lib/storage";
 import { toAppError } from "../lib/errors";
 import { ownerRpc } from "./api";
 import { useAuth, useOwner } from "./auth";
+import { flagsKey } from "./flags";
+import { queryClient } from "./queryClient";
 
 export type LiveWorldSnapshot = {
   version: 1; enabled: boolean;
@@ -122,9 +124,17 @@ const flagListeners = new Set<() => void>();
 const setFlag = (next: typeof flag) => { flag = next; flagListeners.forEach((l) => l()); };
 const subscribeFlag = (l: () => void) => { flagListeners.add(l); listeners.add(l); return () => { flagListeners.delete(l); listeners.delete(l); }; };
 
+/* D1: the flag comes from the shared server-flags cache (same key and 10-minute freshness as every other screen), so a return to
+   TITAN no longer sends its own titan_feature_flags_v1 call each time: one read serves the whole app, and a stale copy is read again. */
+const FLAGS_FRESH_MS = 10 * 60_000;
 export async function refreshLiveFlag(owner: string) {
   try {
-    const flags = await ownerRpc<{ flags?: Record<string, boolean> }>(owner, "titan_feature_flags_v1", {});
+    const flags = await queryClient.fetchQuery({
+      queryKey: flagsKey(owner),
+      queryFn: () => ownerRpc<{ flags?: Record<string, boolean> }>(owner, "titan_feature_flags_v1", {}),
+      staleTime: FLAGS_FRESH_MS,
+      retry: false,
+    });
     setFlag({ owner, enabled: flags?.flags?.["screens.live"] === true });
   } catch {
     if (flag.owner !== owner) setFlag({ owner, enabled: false }); // offline at start-up: stays off until the next check
@@ -149,6 +159,8 @@ export function LiveSync() {
 }
 
 export const useLiveFlag = () => useSyncExternalStore(subscribeFlag, () => flag.enabled);
+/** B2: whether the flag has been read for this account yet (online or not): a deep link must not decide on the initial « off ». */
+export const useLiveFlagKnown = (owner: string) => useSyncExternalStore(subscribeFlag, () => flag.owner === owner);
 /** The live session saved on this phone for the signed-in account, if any. */
 export const useSavedLive = () => useSyncExternalStore(subscribeFlag, () => (flag.owner && current.owner === flag.owner ? current.stored?.state ?? null : null));
 

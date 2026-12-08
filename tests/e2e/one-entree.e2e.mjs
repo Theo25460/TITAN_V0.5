@@ -91,6 +91,8 @@ test("onboarding and sign-in open on the valley, usable at 320 px and on a wide 
   for (const [width, height] of [[320, 640], [1440, 900]]) {
     const ob = await open("/onboarding", { width, height });
     try {
+      // B2 SIM-03: the first screen opens on the session itself; the four steps are one touch away.
+      await ob.page.locator(".ob-start [data-customize]").click();
       await ob.page.locator(".ob-steps[role=progressbar]").waitFor();
       assert.ok(await ob.page.evaluate(async () => { const img = document.querySelector(".ob-art > img"); await img.decode().catch(() => {}); return img.naturalWidth > 0; }));
       assert.ok(await overflow(ob.page) <= 0, `onboarding ${width}`);

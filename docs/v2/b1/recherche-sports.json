@@ -1,0 +1,567 @@
+{
+ "total": 260,
+ "families": {
+  "jeu": 81,
+  "endurance": 106,
+  "force": 23,
+  "technique": 44,
+  "mobilite": 6
+ },
+ "forms": {
+  "practice": 186,
+  "distance": 50,
+  "bodyweight": 8,
+  "climbing": 5,
+  "strength": 7,
+  "swim": 4
+ },
+ "rows": [
+  {
+   "q": "course",
+   "kind": "courante",
+   "current": 7,
+   "currentTop": [
+    "Course à pied",
+    "Course à obstacles",
+    "Course d’orientation"
+   ],
+   "b1": 8,
+   "b1Top": [
+    "Course à pied",
+    "Course à obstacles",
+    "Course d’orientation"
+   ]
+  },
+  {
+   "q": "courir",
+   "kind": "verbe",
+   "current": 2,
+   "currentTop": [
+    "Course à pied",
+    "Trail"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Course à pied",
+    "Trail"
+   ]
+  },
+  {
+   "q": "vélo",
+   "kind": "accent",
+   "current": 6,
+   "currentTop": [
+    "Vélo",
+    "Cyclisme sur route",
+    "VTT"
+   ],
+   "b1": 6,
+   "b1Top": [
+    "Vélo",
+    "Cyclisme sur route",
+    "VTT"
+   ]
+  },
+  {
+   "q": "velo",
+   "kind": "sans accent",
+   "current": 6,
+   "currentTop": [
+    "Vélo",
+    "Cyclisme sur route",
+    "VTT"
+   ],
+   "b1": 6,
+   "b1Top": [
+    "Vélo",
+    "Cyclisme sur route",
+    "VTT"
+   ]
+  },
+  {
+   "q": "VTT",
+   "kind": "sigle",
+   "current": 1,
+   "currentTop": [
+    "VTT"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "VTT"
+   ]
+  },
+  {
+   "q": "muscu",
+   "kind": "abréviation",
+   "current": 3,
+   "currentTop": [
+    "Musculation en salle",
+    "Musculation",
+    "Musculation à la maison"
+   ],
+   "b1": 3,
+   "b1Top": [
+    "Musculation en salle",
+    "Musculation",
+    "Musculation à la maison"
+   ]
+  },
+  {
+   "q": "salle",
+   "kind": "lieu",
+   "current": 1,
+   "currentTop": [
+    "Musculation en salle"
+   ],
+   "b1": 3,
+   "b1Top": [
+    "Musculation en salle",
+    "Danse classique*",
+    "Sac de sable*"
+   ]
+  },
+  {
+   "q": "escalade",
+   "kind": "famille",
+   "current": 4,
+   "currentTop": [
+    "Escalade bloc",
+    "Escalade voie",
+    "Escalade sportive"
+   ],
+   "b1": 4,
+   "b1Top": [
+    "Escalade bloc",
+    "Escalade voie",
+    "Escalade sportive"
+   ]
+  },
+  {
+   "q": "bloc",
+   "kind": "alias",
+   "current": 1,
+   "currentTop": [
+    "Escalade bloc"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Escalade bloc"
+   ]
+  },
+  {
+   "q": "natation",
+   "kind": "courante",
+   "current": 3,
+   "currentTop": [
+    "Natation",
+    "Natation artistique",
+    "Para-natation"
+   ],
+   "b1": 3,
+   "b1Top": [
+    "Natation",
+    "Natation artistique",
+    "Para-natation"
+   ]
+  },
+  {
+   "q": "nage",
+   "kind": "synonyme",
+   "current": 7,
+   "currentTop": [
+    "Natation",
+    "Nage avec palmes",
+    "Nage en eau libre"
+   ],
+   "b1": 7,
+   "b1Top": [
+    "Natation",
+    "Nage avec palmes",
+    "Nage en eau libre"
+   ]
+  },
+  {
+   "q": "padel",
+   "kind": "courante",
+   "current": 1,
+   "currentTop": [
+    "Padel"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Padel",
+    "Paddle*"
+   ]
+  },
+  {
+   "q": "paddle",
+   "kind": "homonyme",
+   "current": 2,
+   "currentTop": [
+    "Padel",
+    "Paddle"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Padel",
+    "Paddle"
+   ]
+  },
+  {
+   "q": "badminton",
+   "kind": "non-GPS",
+   "current": 1,
+   "currentTop": [
+    "Badminton"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Badminton"
+   ]
+  },
+  {
+   "q": "badmington",
+   "kind": "faute fréquente",
+   "current": 0,
+   "currentTop": [],
+   "b1": 1,
+   "b1Top": [
+    "Badminton*"
+   ]
+  },
+  {
+   "q": "pétanque",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Pétanque"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Pétanque"
+   ]
+  },
+  {
+   "q": "curling",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Curling"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Curling",
+    "Hurling*"
+   ]
+  },
+  {
+   "q": "kite",
+   "kind": "abréviation rare",
+   "current": 1,
+   "currentTop": [
+    "Kitesurf"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Kitesurf"
+   ]
+  },
+  {
+   "q": "sumo",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Sumo"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Sumo"
+   ]
+  },
+  {
+   "q": "hockey",
+   "kind": "plusieurs variantes",
+   "current": 4,
+   "currentTop": [
+    "Hockey subaquatique",
+    "Hockey sur gazon",
+    "Hockey sur glace"
+   ],
+   "b1": 4,
+   "b1Top": [
+    "Hockey subaquatique",
+    "Hockey sur gazon",
+    "Hockey sur glace"
+   ]
+  },
+  {
+   "q": "foot",
+   "kind": "abréviation",
+   "current": 8,
+   "currentTop": [
+    "Football",
+    "Football américain",
+    "Football australien"
+   ],
+   "b1": 8,
+   "b1Top": [
+    "Football",
+    "Football américain",
+    "Football australien"
+   ]
+  },
+  {
+   "q": "football americain",
+   "kind": "deux mots sans accent",
+   "current": 1,
+   "currentTop": [
+    "Football américain"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Football américain"
+   ]
+  },
+  {
+   "q": "aviron",
+   "kind": "courante",
+   "current": 2,
+   "currentTop": [
+    "Aviron",
+    "Aviron de mer"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Aviron",
+    "Aviron de mer"
+   ]
+  },
+  {
+   "q": "rameur",
+   "kind": "appareil",
+   "current": 1,
+   "currentTop": [
+    "Rameur"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Rameur"
+   ]
+  },
+  {
+   "q": "zumba",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Zumba"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Zumba"
+   ]
+  },
+  {
+   "q": "crossfit",
+   "kind": "marque",
+   "current": 1,
+   "currentTop": [
+    "CrossFit"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "CrossFit"
+   ]
+  },
+  {
+   "q": "pilate",
+   "kind": "faute (singulier)",
+   "current": 1,
+   "currentTop": [
+    "Pilates"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Pilates"
+   ]
+  },
+  {
+   "q": "marathon",
+   "kind": "épreuve",
+   "current": 0,
+   "currentTop": [],
+   "b1": 0,
+   "b1Top": []
+  },
+  {
+   "q": "ski de fond",
+   "kind": "trois mots",
+   "current": 1,
+   "currentTop": [
+    "Ski de fond"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Ski de fond"
+   ]
+  },
+  {
+   "q": "roller",
+   "kind": "rare",
+   "current": 5,
+   "currentTop": [
+    "Roller",
+    "Roller de vitesse",
+    "Roller derby"
+   ],
+   "b1": 5,
+   "b1Top": [
+    "Roller",
+    "Roller de vitesse",
+    "Roller derby"
+   ]
+  },
+  {
+   "q": "équitation",
+   "kind": "accent",
+   "current": 1,
+   "currentTop": [
+    "Équitation"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Équitation"
+   ]
+  },
+  {
+   "q": "cheval",
+   "kind": "synonyme",
+   "current": 1,
+   "currentTop": [
+    "Équitation"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Équitation"
+   ]
+  },
+  {
+   "q": "plongée",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Plongée"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Plongée",
+    "Plongeon*"
+   ]
+  },
+  {
+   "q": "apnée",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Apnée"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Apnée"
+   ]
+  },
+  {
+   "q": "jiu jitsu",
+   "kind": "variante",
+   "current": 1,
+   "currentTop": [
+    "Jiu-jitsu brésilien"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Jiu-jitsu brésilien"
+   ]
+  },
+  {
+   "q": "bjj",
+   "kind": "sigle",
+   "current": 1,
+   "currentTop": [
+    "Jiu-jitsu brésilien"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Jiu-jitsu brésilien"
+   ]
+  },
+  {
+   "q": "tir à l'arc",
+   "kind": "apostrophe",
+   "current": 1,
+   "currentTop": [
+    "Tir à l’arc"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Tir à l’arc"
+   ]
+  },
+  {
+   "q": "parapente",
+   "kind": "rare",
+   "current": 1,
+   "currentTop": [
+    "Parapente"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Parapente"
+   ]
+  },
+  {
+   "q": "orientation",
+   "kind": "partiel",
+   "current": 2,
+   "currentTop": [
+    "Orientation à ski",
+    "Course d’orientation"
+   ],
+   "b1": 2,
+   "b1Top": [
+    "Orientation à ski",
+    "Course d’orientation"
+   ]
+  },
+  {
+   "q": "triathlon",
+   "kind": "multisport",
+   "current": 1,
+   "currentTop": [
+    "Triathlon"
+   ],
+   "b1": 1,
+   "b1Top": [
+    "Triathlon"
+   ]
+  },
+  {
+   "q": "natatoin",
+   "kind": "faute (inversion)",
+   "current": 0,
+   "currentTop": [],
+   "b1": 3,
+   "b1Top": [
+    "Natation*",
+    "Natation artistique*",
+    "Para-natation*"
+   ]
+  },
+  {
+   "q": "xyzzy",
+   "kind": "aucun résultat attendu",
+   "current": 0,
+   "currentTop": [],
+   "b1": 0,
+   "b1Top": []
+  }
+ ]
+}

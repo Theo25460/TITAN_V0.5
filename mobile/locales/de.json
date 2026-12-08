@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "TITAN",
+    "NSLocationWhenInUseUsageDescription": "TITAN nutzt deinen Standort nur während einer Einheit, die du aufzeichnest."
+  }
+}

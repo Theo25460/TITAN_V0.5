@@ -5,7 +5,8 @@ import { Icon, type IconName } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
 
-export function ListRow({ icon, title, subtitle, value, onPress, danger, right, testID, last }: { icon?: IconName; title: string; subtitle?: string; value?: string; onPress?: () => void; danger?: boolean; right?: React.ReactNode; testID?: string; last?: boolean }) {
+/** `selected` (true/false) turns the row into one choice of a list: a check mark instead of the chevron, read as « selected » by VoiceOver and TalkBack. */
+export function ListRow({ icon, title, subtitle, value, onPress, danger, right, testID, last, selected }: { icon?: IconName; title: string; subtitle?: string; value?: string; onPress?: () => void; danger?: boolean; right?: React.ReactNode; testID?: string; last?: boolean; selected?: boolean }) {
   const theme = useSpace();
   const content = (
     <View style={[styles.row, !last && styles.border]}>
@@ -26,12 +27,12 @@ export function ListRow({ icon, title, subtitle, value, onPress, danger, right, 
         </T>
       ) : null}
       {right}
-      {onPress ? <Icon name="chevron" size={18} color={colors.tx4} /> : null}
+      {selected !== undefined ? (selected ? <Icon name="check" size={20} color={theme.accent} /> : <View style={{ width: 20 }} />) : onPress ? <Icon name="chevron" size={18} color={colors.tx4} /> : null}
     </View>
   );
   if (!onPress) return content;
   return (
-    <Tap onPress={onPress} testID={testID} accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}>
+    <Tap onPress={onPress} testID={testID} accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title} accessibilityRole={selected !== undefined ? "radio" : "button"} accessibilityState={selected !== undefined ? { selected, checked: selected } : undefined}>
       {content}
     </Tap>
   );

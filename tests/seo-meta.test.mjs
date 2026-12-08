@@ -7,7 +7,8 @@ import { test } from "node:test";
 const root = new URL("..", import.meta.url).pathname;
 const sitemap = readFileSync(`${root}sitemap.xml`, "utf8");
 const entries = [...sitemap.matchAll(/<loc>(https?:\/\/[^/]+)([^<]*)<\/loc>/g)].map((m) => ({ origin: m[1], path: m[2] || "/" }));
-const file = (path) => (path === "/" ? "index.html" : `${path.replace(/^\//, "")}.html`);
+// "/en/" is a language folder served by its index.html (C2, tools/build-public-i18n.mjs).
+const file = (path) => (path === "/" ? "index.html" : path.endsWith("/") ? `${path.slice(1)}index.html` : `${path.replace(/^\//, "")}.html`);
 const read = (path) => readFileSync(`${root}${file(path)}`, "utf8");
 const attr = (html, re) => (html.match(re) || [])[1];
 const meta = (html, key) => attr(html, new RegExp(`<meta[^>]+(?:name|property)=["']${key}["'][^>]+content=["']([^"']*)["']`, "i"))

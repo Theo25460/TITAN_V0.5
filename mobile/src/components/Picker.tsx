@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { addMonths, allowed, monthGrid, monthReachable, MONTHS, sameDay, startOfDay, WEEKDAYS, withDay, withTime } from "../lib/calendar";
+import { formatDate, getLocale, t } from "../i18n";
+import { addMonths, allowed, monthGrid, monthName, monthReachable, MONTHS, sameDay, startOfDay, weekdayInitials, withDay, withTime } from "../lib/calendar";
 import { haptic } from "../lib/haptics";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Button } from "./Button";
@@ -12,6 +13,12 @@ import { T } from "./Text";
 /* TITAN's own date and time pickers: a calendar and two wheels in a TITAN sheet, instead of Android's system dialogs.
    The signature is the one of the system picker's `open`, so a call site only changes its import:
    DateTimePickerAndroid.open({ value, mode: "date" | "time", maximumDate, minimumDate, onChange: (event, date) => … }). */
+
+/** Day cell label for screen readers: « 12 mars » in French (unchanged), the localised day and month elsewhere. */
+function dayLabel(day: Date, isToday: boolean): string {
+  const date = getLocale() === "fr" ? `${day.getDate()} ${MONTHS[day.getMonth()]}` : formatDate(day, { day: "numeric", month: "long" });
+  return isToday ? t("common.picker.dayToday", { date }) : date;
+}
 
 export type PickerEvent = { type: "set" | "dismissed" };
 export type PickerRequest = { value: Date; mode: "date" | "time"; maximumDate?: Date; minimumDate?: Date; is24Hour?: boolean; onChange: (event: PickerEvent, date?: Date) => void };
@@ -68,27 +75,27 @@ export function DateSheet({ req, onDone }: { req: PickerRequest; onDone: (d?: Da
     <Sheet
       visible
       onClose={() => onDone()}
-      title="Choisis le jour"
+      title={t("common.picker.dayTitle")}
       footer={
         <View style={styles.footer}>
-          {todayOk ? <Button kind="ghost" label="Aujourd’hui" onPress={() => { setPicked(startOfDay(today)); setView({ year: today.getFullYear(), month: today.getMonth() }); }} style={{ flex: 1 }} testID="picker-today" /> : null}
-          <Button label="Valider" icon="check" onPress={() => onDone(withDay(req.value, picked))} style={{ flex: 1.4 }} testID="picker-ok" />
+          {todayOk ? <Button kind="ghost" label={t("common.picker.today")} onPress={() => { setPicked(startOfDay(today)); setView({ year: today.getFullYear(), month: today.getMonth() }); }} style={{ flex: 1 }} testID="picker-today" /> : null}
+          <Button label={t("common.picker.ok")} icon="check" onPress={() => onDone(withDay(req.value, picked))} style={{ flex: 1.4 }} testID="picker-ok" />
         </View>
       }
     >
       <View style={styles.monthRow}>
-        <Tap onPress={() => canPrev && setView(prev)} disabled={!canPrev} accessibilityLabel="Mois précédent" style={styles.arrow} testID="picker-prev">
+        <Tap onPress={() => canPrev && setView(prev)} disabled={!canPrev} accessibilityLabel={t("common.picker.prevMonth")} style={styles.arrow} testID="picker-prev">
           <Icon name="chevronLeft" size={22} color={canPrev ? colors.tx : colors.tx4} />
         </Tap>
         <T variant="h3" center style={{ flex: 1 }} accessibilityLiveRegion="polite" testID="picker-month">
-          {MONTHS[view.month]} {view.year}
+          {monthName(view.month)} {view.year}
         </T>
-        <Tap onPress={() => canNext && setView(next)} disabled={!canNext} accessibilityLabel="Mois suivant" style={styles.arrow} testID="picker-next">
+        <Tap onPress={() => canNext && setView(next)} disabled={!canNext} accessibilityLabel={t("common.picker.nextMonth")} style={styles.arrow} testID="picker-next">
           <Icon name="chevron" size={22} color={canNext ? colors.tx : colors.tx4} />
         </Tap>
       </View>
       <View style={styles.week}>
-        {WEEKDAYS.map((d, i) => (
+        {weekdayInitials().map((d, i) => (
           <T key={i} variant="caption" tone="faint" center style={{ flex: 1 }}>
             {d}
           </T>
@@ -110,7 +117,7 @@ export function DateSheet({ req, onDone }: { req: PickerRequest; onDone: (d?: Da
                   haptic("selection");
                   setPicked(day);
                 }}
-                accessibilityLabel={`${day.getDate()} ${MONTHS[day.getMonth()]}${isToday ? ", aujourd’hui" : ""}`}
+                accessibilityLabel={dayLabel(day, isToday)}
                 accessibilityState={{ selected: on, disabled: !ok }}
                 style={[styles.cell, on && styles.cellOn, !on && isToday && styles.cellToday, !ok && { opacity: 0.3 }]}
                 testID={`picker-day-${day.getDate()}`}
@@ -192,13 +199,13 @@ export function TimeSheet({ req, onDone }: { req: PickerRequest; onDone: (d?: Da
   const [h, setH] = useState(req.value.getHours());
   const [m, setM] = useState(req.value.getMinutes());
   return (
-    <Sheet visible onClose={() => onDone()} title="Choisis l’heure" footer={<Button label="Valider" icon="check" onPress={() => onDone(withTime(req.value, h, m))} testID="picker-ok" />}>
+    <Sheet visible onClose={() => onDone()} title={t("common.picker.timeTitle")} footer={<Button label={t("common.picker.ok")} icon="check" onPress={() => onDone(withTime(req.value, h, m))} testID="picker-ok" />}>
       <View style={styles.wheels}>
-        <Wheel count={24} value={h} onChange={setH} label="Heures" testID="wheel-h" />
+        <Wheel count={24} value={h} onChange={setH} label={t("common.picker.hours")} testID="wheel-h" />
         <T variant="h2" tone="faint">
           :
         </T>
-        <Wheel count={60} value={m} onChange={setM} label="Minutes" testID="wheel-m" />
+        <Wheel count={60} value={m} onChange={setM} label={t("common.picker.minutes")} testID="wheel-m" />
       </View>
     </Sheet>
   );

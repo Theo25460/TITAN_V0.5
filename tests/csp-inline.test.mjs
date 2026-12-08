@@ -7,6 +7,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const EXCLUDED = new Set(["sys_core_override_99.html", "googleb8fedd43e28cf7d4.html"]);
 const files = [
   ...readdirSync(ROOT).filter((f) => f.endsWith(".html") && !EXCLUDED.has(f)),
+  ...["en", "de"].flatMap((dir) => readdirSync(`${ROOT}${dir}`).filter((f) => f.endsWith(".html")).map((f) => `${dir}/${f}`)),
   ...readdirSync(`${ROOT}js`).filter((f) => f.endsWith(".js")).map((f) => `js/${f}`),
   ...["app", "core"].flatMap((dir) => readdirSync(`${ROOT}js/${dir}`).filter((f) => f.endsWith(".js")).map((f) => `js/${dir}/${f}`)),
 ];

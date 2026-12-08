@@ -1,6 +1,20 @@
 /* Pure calendar helpers for TITAN's own date picker (no system dialog). Weeks start on Monday, the way the app (and French calendars) do. */
+import { formatDate, getLocale } from "../i18n";
 export const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] as const;
 export const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"] as const;
+
+/** C2: month name in the app language (French keeps MONTHS byte for byte; other languages ask Intl). */
+export function monthName(month: number): string {
+  if (getLocale() === "fr") return MONTHS[month];
+  return formatDate(new Date(2024, month, 1), { month: "long" });
+}
+
+/** C2: the seven weekday initials, Monday first, in the app language (French keeps WEEKDAYS). */
+export function weekdayInitials(): string[] {
+  if (getLocale() === "fr") return [...WEEKDAYS];
+  // 1 January 2024 was a Monday.
+  return Array.from({ length: 7 }, (_, i) => formatDate(new Date(2024, 0, 1 + i), { weekday: "narrow" }));
+}
 
 export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

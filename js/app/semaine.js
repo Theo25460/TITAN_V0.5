@@ -12,10 +12,45 @@
   const DAYS = ["L", "M", "M", "J", "V", "S", "D"];
 
   let root = null;
-  let offset = 0; // 0 = this week, 1 = last week…
+  /* B2 SIM-11: the week, month and year chosen live in the address (?semaine=, ?mois=, ?annee=), so « Retour » from the journal
+     opened on their sessions finds the same figures. « ?mois=1 » (the QG's link to last month) keeps its meaning. */
+  const addressed = (key, max) => { const v = Number(new URLSearchParams(location.search).get(key)); return Number.isInteger(v) && v > 0 ? Math.min(max, v) : 0; };
+  let offset = addressed("semaine", 520); // 0 = this week, 1 = last week…
   let goalsCache = [];
-  let yearOffset = 0; // V11-29: 0 = this year in progress, 1 = last year…
-  let monthOffset = /[?&]mois=1\b/.test(location.search) ? 1 : 0; // 0 = this month in progress, 1 = last month…
+  let yearOffset = addressed("annee", 10); // V11-29: 0 = this year in progress, 1 = last year…
+  let monthOffset = addressed("mois", 24); // 0 = this month in progress, 1 = last month…
+  function keepAddress() {
+    try {
+      const params = new URLSearchParams(location.search);
+      const wanted = [["semaine", offset], ["mois", monthOffset], ["annee", yearOffset]];
+      // Only the three period keys are ever rewritten, and only when they changed: the rest of the address is left as typed.
+      if (wanted.every(([key, value]) => (params.get(key) || "") === (value ? String(value) : ""))) return;
+      for (const [key, value] of wanted) value ? params.set(key, String(value)) : params.delete(key);
+      const search = params.toString();
+      const next = `${location.pathname}${search ? `?${search}` : ""}${location.hash}`;
+      if (next !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, "", next);
+    } catch {}
+  }
+  /** The sessions behind a figure, in the journal: the same days, both included (js/app/journal.js « ?du=&au= »). */
+  const journalHref = (from, lastDay) => `/journal?du=${F().dateKey(from)}&au=${F().dateKey(lastDay)}`;
+  /* B2 C2-08: the number on the link is the number of sessions the journal shows for those days: opened on a range, the journal reads
+     every session of this device on them (archives apart), whatever its family or its state (a saved family or period does not apply,
+     js/app/journal.js). The figures above count only the sessions that count (confirmed, or recorded on this device in discovery):
+     when the journal shows more, the link says how many of them stay out of the figures. */
+  function journalCount(from, lastDay) {
+    const a = F().dateKey(from), b = F().dateKey(lastDay);
+    return logs().filter((l) => {
+      if (!l || !Number.isFinite(new Date(l.date).getTime())) return false;
+      const k = F().dateKey(l.date);
+      return k >= a && k <= b;
+    }).length;
+  }
+  function sourcesLink(from, lastDay, n, what) {
+    const shown = journalCount(from, lastDay);
+    if (!shown) return "";
+    const apart = Math.max(0, shown - (Number(n) || 0));
+    return `<a class="asc-btn asc-btn-ghost asc-btn-sm" data-stat-sources href="${esc(journalHref(from, lastDay))}">${icon("journal")} Voir ${shown > 1 ? `les ${shown} séances` : "la séance"} ${esc(what)} dans le journal${apart ? `, dont ${apart} hors de ces chiffres` : ""}</a>`;
+  }
 
   const logs = () => window.state?.history || [];
   const chapterLogs = () => P().weekChapterLogs(logs(), window.state?.user?.id);
@@ -89,7 +124,7 @@
     const V = window.TitanProgramView;
     const active = P().activeLogs(logs());
     const grid = V && window.TitanProgram && active.length
-      ? V.week(active, { now: new Date(), start: r.from, plan: offset === 0 && D().plan ? D().plan().map((p) => p.sport) : null }) : null;
+      ? V.week(active, { now: new Date(), start: r.from, plan: offset === 0 && D().weekPlanSports ? D().weekPlanSports() : null }) : null;
     return `<section class="wk-hero" aria-labelledby="wk-title">
       <div class="wk-hero-copy">
       <div class="wk-nav"><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" id="wk-previous" data-week="${offset + 1}" aria-label="Semaine précédente" ${offset >= Math.max(max, 1) ? "disabled" : ""}>${icon("chevronLeft")}</button>
@@ -102,9 +137,11 @@
       <a class="asc-btn asc-btn-ghost asc-btn-sm" href="${esc(h.next.href)}">${esc(h.next.label)}</a>
       <dl class="wk-stats">
         <div><dt>Jours actifs</dt><dd class="asc-num">${w.activeDays}${h.paused ? "" : `<small>/${settings.target}</small>`}</dd></div>
-        <div><dt>Temps</dt><dd class="asc-num">${w.minutes ? esc(F().duration(w.minutes)) : "—"}</dd></div>
+        <div><dt>Temps</dt><dd class="asc-num">${w.minutes ? esc(F().duration(w.minutes)) : `—<small class="wk-why" data-stat-missing>${w.sessions ? "durée non renseignée" : "aucune séance"}</small>`}</dd></div>
         ${w.distance ? `<div><dt>Distance</dt><dd class="asc-num">${esc(F().distance(w.distance))}</dd></div>` : `<div><dt>Séances</dt><dd class="asc-num">${w.sessions}</dd></div>`}
       </dl>
+      <p class="asc-small asc-faint" data-stat-source>Du ${esc(r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))} au ${esc(r.to.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))} · source : ${String(window.state?.user?.id || "").startsWith("guest_") ? "les séances de cet appareil" : "tes séances confirmées"}, archives exclues · jours actifs sur ta cadence de ${settings.target} par semaine.</p>
+      ${sourcesLink(r.from, r.to, w.sessions, "de cette semaine")}
       </div>
       <div class="wk-hero-figure">
       ${grid ? V.html(grid, { label: offset === 0 ? "Programme de la semaine" : `Programme de la semaine du ${r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` }) : ""}
@@ -177,7 +214,7 @@
     return `<section class="asc-section ${Y ? "wk-year" : "wk-month"}" aria-labelledby="${id}"><div class="asc-section-head"><h2 id="${id}" tabindex="-1">Bilan de ${esc(m.label)}</h2>
         <span class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${attr}="${off + 1}" aria-label="${Y ? "Année précédente" : "Mois précédent"}">${icon("chevron")}</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${attr}="${off - 1}" aria-label="${Y ? "Année suivante" : "Mois suivant"}" ${off === 0 ? "disabled" : ""}>${icon("chevron")}</button></span></div>
       <p class="asc-lead">${esc(d.title)} ${esc(d.text)}</p>
-      ${m.sessions ? `<dl class="wk-stats"><div><dt>Séances</dt><dd class="asc-num">${m.sessions}</dd></div><div><dt>Jours actifs</dt><dd class="asc-num">${m.activeDays}</dd></div><div><dt>Temps</dt><dd class="asc-num">${m.minutes ? esc(F().duration(m.minutes)) : "—"}</dd></div></dl><div class="asc-list">${rows}</div>` : ""}
+      ${m.sessions ? `<dl class="wk-stats"><div><dt>Séances</dt><dd class="asc-num">${m.sessions}</dd></div><div><dt>Jours actifs</dt><dd class="asc-num">${m.activeDays}</dd></div><div><dt>Temps</dt><dd class="asc-num">${m.minutes ? esc(F().duration(m.minutes)) : `—<small class="wk-why" data-stat-missing>durée non renseignée</small>`}</dd></div></dl><div class="asc-list">${rows}</div>${sourcesLink(m.from, new Date(m.to.getTime() - 1), m.sessions, Y ? "de cette année" : "de ce mois")}` : ""}
       ${monthHighlights(m)}
       ${d.notes.map((n) => `<p class="asc-small asc-faint">${esc(n)}</p>`).join("")}
       ${m.sessions && window.TitanCard ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${Y ? "data-year-card" : "data-month-card"}>${icon("share")} Image de ${Y ? "mon année" : "mon mois"}</button>` : ""}
@@ -365,22 +402,61 @@
     return card("Combien de semaines ai-je tenues ?", `<strong>${c.held} sur ${c.window}</strong> ces 8 dernières semaines, ${c.lifetimeHeld} depuis le début.`, `<div class="asc-notches" aria-hidden="true">${notches}</div>`, `Une semaine est tenue avec ${s.target} jour${s.target > 1 ? "s" : ""} actif${s.target > 1 ? "s" : ""}. Les semaines en pause ne comptent pas.`);
   }
 
+  /* V1.7.2 — the week chosen above as planned on its Monday, the changes and the result (js/app/week-plan-view.js). Decisions stay
+     possible on the weeks kept (26), so a question left open can still be answered on the bilan. */
+  const planView = () => (D().weekPlan ? D().weekPlan(recapFor(offset).from) : null);
+  function planHtml() {
+    const v = planView();
+    if (!v || !window.TitanWeekPlanView || v.week < window.TitanWeekPlan.addDays(window.TitanWeekPlan.weekOf(F().dateKey(new Date())), -7 * (window.TitanWeekPlan.MAX_WEEKS - 1))) return "";
+    return window.TitanWeekPlanView.html(v, { title: offset === 0 ? "Prévu et réalisé" : "Prévu et réalisé cette semaine-là" });
+  }
+
+  /* V1.7.3 — the bilan of the week chosen above: one observation and its source sessions, then a choice for the week after it
+     (js/app/week-review-view.js). Older weeks are read only. */
+  const reviewView = () => (D().weekReview ? D().weekReview(recapFor(offset).from) : null);
+  function reviewHtml() {
+    const r = reviewView();
+    if (!r || !window.TitanWeekReviewView) return "";
+    if (!r.actions.open && !r.actions.decided && !r.followUp) return "";
+    return window.TitanWeekReviewView.html(r, { title: offset === 0 ? "Bilan de la semaine et ajustement" : "Bilan et ajustement" });
+  }
+
+  /* V1.7.4 — the training block of the week chosen above: its week of the block, the source and the effect of the changes that reach
+     it, and its milestones (js/app/training-block-view.js). */
+  function blockHtml() {
+    if (!window.TitanTrainingBlockView) return "";
+    // V1.7.6: the scenario applied on that week, read again at the bilan (js/app/block-scenario-view.js).
+    return `${window.TitanTrainingBlockView.contextHtml(recapFor(offset).from)}${window.TitanBlockScenarioView ? window.TitanBlockScenarioView.contextHtml(recapFor(offset).from) : ""}`;
+  }
+
   function render() {
     if (!root) return;
     const active = document.activeElement;
     const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next"].includes(active.id) ? active.id : null;
+    // V2.0 (A2): a re-render that lands just after a change of the V1.7.5 analysis controls (a refresh of the journal, a plan read)
+    // used to drop the focus the control had just been given; the same control gets it back, whatever render redrew it.
+    const analysisKey = root.contains(active) && active?.matches?.("[data-analysis] select, [data-analysis-discipline]")
+      ? ["data-analysis-sport", "data-analysis-group", "data-analysis-weeks", "data-analysis-reference"].find((a) => active.hasAttribute(a))
+        || (active.dataset.analysisDiscipline ? `data-analysis-discipline="${active.dataset.analysisDiscipline}"` : null)
+      : null;
     const r = recapFor(offset);
     const questions = [qVolume(), qShare(), qPeriods(), qPace(), qStrength(), qClimb(), qDisciplines(), qLoad(), qCadence()].filter(Boolean);
     const any = P().activeLogs(logs()).length > 0;
     fieldFigures();
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
     root.innerHTML = `${heroHtml(r)}
+      ${planHtml(r)}
+      ${reviewHtml()}
+      ${blockHtml()}
       ${programHtml()}
       <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
       ${any ? `<section class="asc-section"><div class="asc-section-head"><h2>Tes questions</h2></div><div class="wk-questions">${questions.join("")}</div></section>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
+      ${any ? window.TitanDisciplineAnalysisView?.html?.() || "" : ""}
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;
     root.setAttribute("aria-busy", "false");
+    keepAddress();
+    if (analysisKey) root.querySelector(`[${analysisKey}]`)?.focus({ preventScroll: true });
     if (focusId) {
       const target = document.getElementById(focusId);
       (target?.disabled ? root.querySelector("#wk-title") : target)?.focus();
@@ -404,6 +480,10 @@
       booted = true;
       SP().ensure();
       window.TitanPeriodicQuests?.refresh();
+      window.TitanWeekPlanView?.bind(root, planView);
+      window.TitanWeekReviewView?.bind(root, reviewView, () => render());
+      // V1.7.5 — Analyse avancée par discipline (js/app/discipline-analysis-view.js).
+      window.TitanDisciplineAnalysisView?.bind(root, () => render());
       root.addEventListener("click", (e) => {
         if (e.target.closest("[data-week-card]")) return weekCard();
         if (e.target.closest("[data-month-card]")) return monthCard();

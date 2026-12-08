@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
+import type { StoryRequest } from "../core/shareStory";
 import type { TrainingPayload } from "../core/types";
 
 export type TabParams = {
@@ -7,6 +8,9 @@ export type TabParams = {
   Record: undefined;
   Adventure: undefined;
   Profile: undefined;
+  /** B2 navigation A (screens.nav_b1): the Journal and the Communauté as tabs. */
+  JournalTab: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
+  CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
 };
 
 export type RootParams = {
@@ -20,24 +24,35 @@ export type RootParams = {
   // Signed in
   Onboarding: undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
-  SessionForm: { sport: string; duplicateOf?: string; quickMinutes?: number } ;
-  GpsRecord: { sport: string };
+  /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1).
+      B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle (sheet of a sport). */
+  SessionForm: { sport: string; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean } ;
+  /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
+  GpsRecord: { sport: string; follow?: string };
   LiveSession: { sport: string };
   Camp: undefined;
-  Routes: undefined;
+  /** `importGpx`: opened to import a file at once (from the planner, when no routing service exists). */
+  Routes: { importGpx?: boolean } | undefined;
+  /** `id`: a server route id, or the id made on this phone for a route the server has not confirmed yet. */
   Route: { id: string };
+  /** V1.7.7 — planning a route (`sport` preselects the routing profile). */
+  RoutePlanner: { sport?: string } | undefined;
+  /** V1.7.7 — personal points and the useful points nearby. */
+  Places: undefined;
   SessionResult: { eventId: string; stored?: { owner: string; payload: TrainingPayload } };
   SessionDetail: { id: string };
+  /** « Partager » (before V2): the preview of a story card; the request holds only values the opening screen already shows. */
+  ShareStory: StoryRequest;
   SessionEdit: { id: string };
-  Journal: { sport?: string; weekStart?: number } | undefined;
+  Journal: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
   Records: undefined;
   Career: undefined;
   Goals: undefined;
   Plan: undefined;
-  World: { id: string };
+  World: { id: string; focus?: "retour" | "indices" | "chroniques" };
   Sentiers: undefined;
   Atelier: undefined;
-  Community: { ami?: string; guilde?: string; invitation?: string } | undefined;
+  Community: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
   Events: undefined;
   Retro: { year?: number; month?: number } | undefined;
   SaveAccount: undefined;
@@ -59,6 +74,10 @@ export type RootParams = {
   Feedback: undefined;
   Legal: undefined;
   About: undefined;
+  /** B2: « Toutes les fonctions », the directory with synonyms. */
+  Fonctions: undefined;
+  /** B2 P0-4: the minimal native coach space (read-only; decisions on the website). */
+  Coach: undefined;
   TitanPlus: undefined;
   DeleteAccount: undefined;
   Pending: undefined;

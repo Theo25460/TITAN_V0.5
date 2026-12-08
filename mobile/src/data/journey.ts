@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { journeyModel, type JourneySnapshot } from '../lib/journey';
 import { assertOwner, ownerRpc } from './api';
 import { useOwner } from './auth';
+import { t } from "../i18n";
 
 const confirmations = new Set<string>();
 
@@ -36,11 +37,11 @@ export function useJourney() {
       qc.setQueryData(key, s);
       return s;
     } catch {
-      if (isCurrent()) setOp({ owner, busy: false, error: 'La confirmation est indisponible. Tes découvertes acquises sont conservées.' });
+      if (isCurrent()) setOp({ owner, busy: false, error: t("home.journey.confirmUnavailable") });
     } finally {
       confirmations.delete(owner);
       if (isCurrent()) setOp(v => ({ ...v, busy: false }));
     }
   };
-  return { snapshot: q.data?.owner === owner ? q.data : null, loading: q.isPending && q.isFetching, busy: op.owner === owner && op.busy, error: (op.owner === owner ? op.error : null) || (q.error ? 'Les sentiers sont momentanément indisponibles.' : null), refresh: () => q.refetch(), sync };
+  return { snapshot: q.data?.owner === owner ? q.data : null, loading: q.isPending && q.isFetching, busy: op.owner === owner && op.busy, error: (op.owner === owner ? op.error : null) || (q.error ? t("home.journey.unavailable") : null), refresh: () => q.refetch(), sync };
 }

@@ -12,6 +12,19 @@
   const idOf = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
   const current = (log) => (window.state?.history || []).find((l) => idOf(l) === idOf(log)) || log;
   const isGuest = () => String(window.state?.user?.id || "").startsWith("guest_");
+  /** B2 SIM-03 (B1 § 6.1): after a first session of an athlete who skipped the first-launch steps, an optional heading is offered
+      once, as a quiet link (never a step to clear). « Plus tard » on that page is remembered per account on this device. */
+  function capOffered() {
+    const u = window.state?.user;
+    if (!u?.id || u.onboardingComplete) return false;
+    try {
+      // B2 C2-01: the first screen of /onboarding marks the account onboarded (onboardedAt) before the session; on that device the
+      // heading it skipped stays offered (titan_onboarding_cap_offer_v1) until it is kept or put off.
+      if (u.onboardedAt && !localStorage.getItem(`titan_onboarding_cap_offer_v1:${u.id}`)) return false;
+      if (localStorage.getItem(`titan_onboarding_cap_later_v1:${u.id}`)) return false;
+    } catch { return !u.onboardedAt; }
+    return true;
+  }
 
   function metrics(log) {
     const d = log.details || {};
@@ -273,7 +286,9 @@
       ${adventureHtml(log)}
       <h3 class="moment-label">Et ensuite ?</h3>
       <p class="moment-next">${esc(nextStep(log, rw))}</p>
+      ${capOffered() ? `<a class="asc-row moment-cap" href="/onboarding?cap=1" data-moment-cap><span class="asc-row-icon">${icon("target")}</span><span class="asc-row-main"><span class="asc-row-title">Te fixer un cap</span><span class="asc-row-sub">Facultatif : sport principal, jours par semaine, objectif daté.</span></span>${icon("chevron")}</a>` : ""}
       <div class="moment-actions">
+        ${window.TitanStory && log.syncStatus !== "error" ? `<button type="button" class="asc-btn asc-btn-secondary moment-story" data-moment="story">${icon("share")} Partager</button>` : ""}
         ${window.TitanShare?.available() && !E().isHistorical(log.date) ? `<button type="button" class="asc-btn asc-btn-ghost moment-share" data-moment="share">${icon("send")} Partager avec mes amis</button>` : ""}
         ${isGuest() ? `<a class="asc-btn asc-btn-primary" href="/login?mode=signup" data-moment-signup>${icon("user")} Créer un compte et garder ma séance</a>` : ""}
         <button type="button" class="asc-btn ${isGuest() ? "asc-btn-secondary" : "asc-btn-primary"}" data-moment="done">Terminé</button>
@@ -352,6 +367,11 @@
       // The sheet opens under the pointer that just saved: the second click of a double click on « Enregistrer » is not a choice made here.
       if (e.detail > 1 && performance.now() - openedAt < 700) return;
       if (e.target.closest("[data-moment='done']")) dialog.close();
+      // « Partager » (before V2): the story card of this session, opened on its preview; nothing leaves the device without a choice.
+      if (e.target.closest("[data-moment='story']")) {
+        void window.TitanStory.open({ kind: "session", input: window.TitanStory.sessionInput(current(log)) }, { isCurrent: () => live(), route: window.TitanStory.routeOf(current(log)) })
+          .then((sheet) => { if (sheet?.open) sheet.addEventListener("close", () => restoreAction("[data-moment='story']"), { once: true }); else restoreAction("[data-moment='story']"); });
+      }
       if (e.target.closest("[data-moment='share']")) {
         const l = current(log);
         const rec = records(l).find((r) => !r.first);
@@ -376,5 +396,5 @@
     return dialog;
   }
 
-  window.TitanMoment = { open, metrics, reward };
+  window.TitanMoment = { open, metrics, reward, records };
 })();

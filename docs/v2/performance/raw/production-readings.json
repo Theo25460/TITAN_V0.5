@@ -1,0 +1,193 @@
+{
+  "what": "D1 bounded read-only readings of the production Supabase project (oubmftfufwwzwpgvrcag), 08/12/2026 between 07:15 and 08:00 UTC. Aggregates only: no row of personal data was exported.",
+  "plan": {
+    "organization_plan": "free",
+    "source": "Supabase management API (get_organization)",
+    "region": "eu-west-1",
+    "postgres": "17.6.1.054"
+  },
+  "quotas_free_plan": {
+    "source": "https://supabase.com/docs/guides/platform/billing-on-supabase and https://supabase.com/docs/guides/platform/manage-your-usage/egress (read through the Supabase docs search on 08/12/2026)",
+    "egress_uncached_gb_month": 5,
+    "egress_cached_gb_month": 5,
+    "database_size_mb_per_project": 500,
+    "mau": 50000,
+    "storage_gb": 1,
+    "edge_function_invocations_month": 500000,
+    "realtime_messages_month": 2000000,
+    "realtime_peak_connections": 200,
+    "over_quota": "notification to the billing email and grace period (Fair Use Policy); no overage billing on Free",
+    "pausing": "Free projects with low activity over 7 days are paused (https://supabase.com/docs/guides/platform/free-project-pausing)",
+    "compute_connections": "UNKNOWN (not verified on 08/12/2026)",
+    "netlify": "UNKNOWN: netlify.com unreachable from the session (DNS refused by the network policy); to fill in from the Netlify billing page"
+  },
+  "database": {
+    "size": "36 MB",
+    "largest": {
+      "cron.job_run_details": "2560 kB, 7732 rows since 2025-12-17",
+      "public.sports": "1712 kB, 277 rows, 879,997 bytes of row JSON",
+      "public.titan_cache_reconciliation_reports": "1032 kB, 304 rows (36 in the last 7 days, 13 accounts)"
+    }
+  },
+  "edge_logs_24h": {
+    "window": "the 24 h before the reading, about 2026-12-07T07:50Z..2026-12-08T07:50Z (query_logs default window)",
+    "total": 3576,
+    "by_referer": {
+      "local automation (http://127.0.0.1 / localhost)": 2003,
+      "titan-app.fr, HeadlessChrome": 1496,
+      "no referer, server/script user agent": 72,
+      "no referer, other": 5
+    },
+    "titan_app_fr_headless_by_network": {
+      "Amazon Data Services Ireland (4 IPs)": 1198,
+      "Microsoft Corporation (1 IP, GitHub runners: probe-prod every 6 h + audit-live daily)": 298
+    },
+    "real_browser_requests": 0,
+    "local_automation_top_paths": {
+      "/rest/v1/achievements_config": 502,
+      "/rest/v1/sports": 501,
+      "/rest/v1/global_config": 500,
+      "/rest/v1/rpc/titan_feature_flags_v1": 498
+    },
+    "titan_app_fr_headless_top_paths": {
+      "/rest/v1/rpc/titan_feature_flags_v1": 300,
+      "/rest/v1/achievements_config": 270,
+      "/rest/v1/sports": 269,
+      "/rest/v1/global_config": 269
+    },
+    "avg_origin_ms": {
+      "local automation": 110.9,
+      "titan-app.fr": 153.3,
+      "server/script": 632.3
+    },
+    "response_bytes": "UNKNOWN: edge logs carry no response size; sports row JSON is 880 KB uncompressed (the shipped catalogue js/core/sports-catalog.js compresses 13.6x with gzip -9: 416,356 -> 30,600 bytes)",
+    "local_automation_attribution": {
+      "network": "Anthropic, PBC (agent sessions)",
+      "bursts": [
+        {
+          "port": 36137,
+          "n": 647,
+          "utc": "2026-12-07 16:53-16:58"
+        },
+        {
+          "port": 37909,
+          "n": 646,
+          "utc": "2026-12-07 16:48-16:53"
+        },
+        {
+          "port": 37505,
+          "n": 330,
+          "utc": "2026-12-07 11:31-11:33"
+        },
+        {
+          "port": 45589,
+          "n": 328,
+          "utc": "2026-12-07 11:33-11:36"
+        },
+        {
+          "port": 41743,
+          "n": 40,
+          "utc": "2026-12-07 11:10"
+        },
+        {
+          "port": 4791,
+          "n": 8,
+          "utc": "2026-12-07 09:52"
+        },
+        {
+          "port": 4792,
+          "n": 4,
+          "utc": "2026-12-07 10:06"
+        }
+      ],
+      "tool": "UNKNOWN; not the repository e2e suite: every e2e file routes requests and aborts non-local hosts (static check), and a guard in the e2e preload answered 0 Supabase calls over the first 9 files / 77 tests (raw/e2e-guard-probe.tsv)"
+    }
+  },
+  "pg_stat_statements": {
+    "tracking": "top, since 2025-11-26 (cumulative, about 377 days)",
+    "top_by_total_time_api_roles": [
+      {
+        "query": "PostgREST per-request set_config preamble",
+        "calls": 786606075,
+        "total_s": 26866,
+        "mean_ms": 0.03
+      },
+      {
+        "query": "SELECT name FROM pg_timezone_names (PostgREST/dashboard metadata)",
+        "calls": 491,
+        "total_s": 312,
+        "mean_ms": 635
+      },
+      {
+        "query": "sports select * (paged)",
+        "calls": 2925,
+        "total_s": 72,
+        "mean_ms": 24.6
+      },
+      {
+        "query": "titan_adventure_snapshot()",
+        "calls": 1005,
+        "total_s": 39,
+        "mean_ms": 38.9
+      },
+      {
+        "query": "PostgREST schema cache (2 queries)",
+        "calls": 979,
+        "total_s": 61,
+        "mean_ms": 63
+      },
+      {
+        "query": "titan_submit_cache_reconciliation(p_local_state)",
+        "calls": 798,
+        "total_s": 20,
+        "mean_ms": 25.0
+      },
+      {
+        "query": "titan_feature_flags_v1()",
+        "calls": 2870,
+        "total_s": 13.8,
+        "mean_ms": 4.8
+      },
+      {
+        "query": "titan_social_overview()",
+        "calls": 155,
+        "total_s": 13.5,
+        "mean_ms": 87.1
+      },
+      {
+        "query": "titan_save_profile_state(...)",
+        "calls": 636,
+        "total_s": 11.0,
+        "mean_ms": 17.2
+      },
+      {
+        "query": "analytics_events insert",
+        "calls": 385,
+        "total_s": 9.1,
+        "mean_ms": 23.6
+      },
+      {
+        "query": "titan_atelier()",
+        "calls": 204,
+        "total_s": 6.0,
+        "mean_ms": 29.2
+      }
+    ],
+    "cache_hit": "100.0 % on every API query listed"
+  },
+  "indexes": {
+    "duplicate_plain_indexes": [
+      "titan_cache_reconciliation_user_created_idx",
+      "guild_members_user_idx",
+      "titan_weekly_reward_usage_user_week_idx",
+      "site_settings_key_idx",
+      "contest_draws_key_idx"
+    ],
+    "duplicate_in_auth_schema_left_alone": [
+      "auth.custom_oauth_providers_identifier_idx"
+    ],
+    "unindexed_foreign_keys_outside_platform_schemas": 23,
+    "of_which_on_erasure_paths": 15
+  },
+  "cron_jobs": 10
+}

@@ -259,6 +259,9 @@ test("moments: a new level and a record are scenes of what the server confirmed,
     await sheet.locator(".moment-ascent .ma-trail").waitFor({ state: "attached" });
     assert.equal(await sheet.locator(".moment-ascent .ma-ridge").count(), 3);
     assert.match(await sheet.locator(".moment-scene-copy").innerText(), /15/);
+    // The scene is redrawn once the ascent arrives (fetched when the moment opens): read the crest of the drawn scene, not of the one
+    // being replaced, whose detached node reports an empty opacity (the inherited instability of this journey, A2/A3). Same expectation.
+    await page.waitForFunction(() => { const el = document.querySelector("dialog.moment-sheet .moment-scene .moment-crest"); return el && el.isConnected && getComputedStyle(el).opacity === "1"; }, null, { timeout: 5000 }).catch(() => {});
     assert.equal(await sheet.locator(".moment-scene .moment-crest").evaluate((el) => getComputedStyle(el).opacity), "1", "reduced motion shows the final frame");
     assert.equal(await sheet.locator(".moment-hero").getAttribute("data-play"), "0");
     assert.match(await sheet.locator(".moment-reward").innerText(), /Niveau 15/, "the words say the level; the scene is decorative");

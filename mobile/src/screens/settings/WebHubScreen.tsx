@@ -3,21 +3,23 @@ import { Card } from "../../components/Card";
 import { Group, ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
-import { WEB_FEATURES, webUrl } from "../../lib/webHub";
+import { t, useLocale } from "../../i18n";
+import { localizedWebUrl, WEB_FEATURES, webUrl } from "../../lib/webHub";
 
 /** TITAN on the website: the complete tool. The app is the pocket companion (record, sensors, today), and keeps a door to the rest. */
 export function WebHubScreen() {
+  useLocale();
   return (
     <Screen>
-      <T tone="muted">Le site titan-app.fr est TITAN au complet, avec le même compte. L’application garde l’essentiel à portée de main ; le reste s’ouvre dans ton navigateur.</T>
-      <Group title="Sur le site">
+      <T tone="muted">{t("settings.webHub.intro")}</T>
+      <Group title={t("settings.webHub.onSite")}>
         {WEB_FEATURES.map((f, i) => (
-          <ListRow key={f.id} icon={f.icon} title={f.title} subtitle={f.text} onPress={() => Linking.openURL(webUrl(f.path))} testID={`web-${f.id}`} last={i === WEB_FEATURES.length - 1} />
+          <ListRow key={f.id} icon={f.icon} title={f.title} subtitle={f.text} onPress={() => Linking.openURL(localizedWebUrl(webUrl(f.path)))} testID={`web-${f.id}`} last={i === WEB_FEATURES.length - 1} />
         ))}
       </Group>
       <Card tone="flat" style={{ gap: 6 }}>
-        <T variant="bodyStrong">Même compte, mêmes règles</T>
-        <T variant="small">Ta progression, tes séances et ton aventure sont les mêmes sur le site et dans l’application. Les gains sont toujours confirmés par le serveur.</T>
+        <T variant="bodyStrong">{t("settings.webHub.sameTitle")}</T>
+        <T variant="small">{t("settings.webHub.sameBody")}</T>
       </Card>
     </Screen>
   );

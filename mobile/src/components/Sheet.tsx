@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KEYBOARD_BEHAVIOR } from "./Screen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../lib/motion";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /** Bottom sheet: closes with the Android back gesture, a tap outside or the close button. */
 export function Sheet({ visible, onClose, title, children, footer }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; footer?: ReactNode }) {
@@ -13,7 +15,7 @@ export function Sheet({ visible, onClose, title, children, footer }: { visible: 
   const reduced = useReducedMotion();
   return (
     <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="height" style={styles.wrap}>
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={styles.wrap}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no-hide-descendants">
           <View style={styles.scrim} />
         </Pressable>
@@ -27,7 +29,7 @@ export function Sheet({ visible, onClose, title, children, footer }: { visible: 
             ) : (
               <View style={{ flex: 1 }} />
             )}
-            <Tap onPress={onClose} accessibilityLabel="Fermer" style={styles.close} haptics={false}>
+            <Tap onPress={onClose} accessibilityLabel={t("common.close")} style={styles.close} haptics={false}>
               <Icon name="close" size={20} color={colors.tx2} />
             </Tap>
           </View>

@@ -1,11 +1,15 @@
 import { useHeaderHeight } from "@react-navigation/elements";
 import { forwardRef, useEffect, useState, type ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRoute } from "@react-navigation/native";
 import { SpaceProvider, spaceOfRoute } from "../theme/space";
 import { colors, space, type SpaceId } from "../theme/tokens";
 import { OfflineBanner } from "./OfflineBanner";
+
+/* C2 (P1-4): Android already resizes the window for the keyboard, so "height" only adjusts; iOS does not, and "padding"
+   is the reliable way to keep the focused field and the action button above it. */
+export const KEYBOARD_BEHAVIOR = Platform.OS === "ios" ? "padding" : "height";
 
 /** Window height (dp) under which the footer stops being fixed. */
 export const SHORT_WINDOW = 520;
@@ -78,7 +82,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
   if (!keyboard) return <SpaceProvider space={theme}>{body}</SpaceProvider>;
   return (
     <SpaceProvider space={theme}>
-      <KeyboardAvoidingView style={styles.root} behavior="height" keyboardVerticalOffset={headerHeight}>
+      <KeyboardAvoidingView style={styles.root} behavior={KEYBOARD_BEHAVIOR} keyboardVerticalOffset={headerHeight}>
         {body}
       </KeyboardAvoidingView>
     </SpaceProvider>

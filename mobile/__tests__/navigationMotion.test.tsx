@@ -12,6 +12,8 @@ jest.mock("../src/lib/motion", () => ({ ...jest.requireActual("../src/lib/motion
 jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ owner: "a", status: "signedIn" }) }));
 jest.mock("../src/data/hooks", () => ({ useProfile: () => ({ data: null }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ items: [] }) }));
+// B2: the tab bar reads the server flag screens.nav_b1 (closed here, as by default).
+jest.mock("../src/data/flags", () => ({ ...jest.requireActual("../src/data/flags"), useServerFlag: () => false }));
 jest.mock("../src/lib/reminders", () => ({}));
 jest.mock("../src/data/ReminderSync", () => ({ ReminderSync: () => null }));
 jest.mock("@react-navigation/native-stack", () => ({ createNativeStackNavigator: () => ({

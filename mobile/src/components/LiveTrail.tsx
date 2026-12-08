@@ -6,6 +6,7 @@ import { memo, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { LiveScene } from "../core/live";
+import { t } from "../i18n";
 import { colors, familyColors, radius, space } from "../theme/tokens";
 import { T } from "./Text";
 
@@ -29,17 +30,18 @@ export const LiveTrail = memo(function LiveTrail({ lit, planned, echo, beatOne, 
     [lit, planned, echo, goalRatio, elanValue, elanMax, seed, ended],
   );
   const fam = familyColors[family ?? "endurance"] ?? colors.cy;
-  const t = s.traveller;
-  const onSummit = t.x === s.summit.x && t.y === s.summit.y;
+  const tr = s.traveller;
+  const onSummit = tr.x === s.summit.x && tr.y === s.summit.y;
   const flag = s.summit.reached ? colors.am : colors.tx3;
-  const words = `${lit} ${lit > 1 ? beatMany : beatOne}${planned ? ` sur ${planned}` : ""}`;
+  const words = planned ? t("live.trail.wordsPlanned", { n: lit, beat: lit > 1 ? beatMany : beatOne, plan: planned }) : t("live.trail.words", { n: lit, beat: lit > 1 ? beatMany : beatOne });
+  const summit = s.summit.reached ? t("live.trail.a11ySummit") : "";
   return (
     <View
       accessible
       accessibilityRole="image"
       accessibilityLabel={numbers
-        ? `${label} : ${words}, élan du jour ${Math.round(elanValue)} sur ${elanMax}${echo != null ? `, Écho à ${echo}` : ""}${s.summit.reached ? ", sommet atteint" : ""}`
-        : `${label} : le sentier avance avec ta pratique${s.summit.reached ? ", sommet atteint" : ""}`}
+        ? `${t("live.trail.a11y", { label, words, elan: Math.round(elanValue), max: elanMax })}${echo != null ? t("live.trail.a11yEcho", { echo }) : ""}${summit}`
+        : `${t("live.trail.a11yFree", { label })}${summit}`}
       style={{ gap: space.s2 }}
       testID="live-expedition"
     >
@@ -68,17 +70,17 @@ export const LiveTrail = memo(function LiveTrail({ lit, planned, echo, beatOne, 
           ))}
           {s.echo ? <Circle cx={s.echo.x} cy={s.echo.y} r={10} fill="none" stroke={colors.cy2} strokeWidth={1.5} strokeDasharray="2 3" /> : null}
           <Path d={`M${s.camp.x - 7} ${s.camp.y + 4} l7 -11 l7 11 z`} fill={colors.bg3} stroke={colors.tx3} strokeWidth={1.5} strokeLinejoin="round" />
-          <Circle cx={t.x} cy={t.y} r={9} fill="none" stroke={colors.tx} strokeWidth={1.5} opacity={0.9} />
+          <Circle cx={tr.x} cy={tr.y} r={9} fill="none" stroke={colors.tx} strokeWidth={1.5} opacity={0.9} />
           {onSummit ? null : (
             <>
-              <Path d={`M${t.x - 6} ${t.y - 13} l6 -6 l6 6`} stroke={colors.tx} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d={`M${t.x - 6} ${t.y - 20} l6 -6 l6 6`} stroke={colors.tx} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.5} />
+              <Path d={`M${tr.x - 6} ${tr.y - 13} l6 -6 l6 6`} stroke={colors.tx} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d={`M${tr.x - 6} ${tr.y - 20} l6 -6 l6 6`} stroke={colors.tx} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.5} />
             </>
           )}
         </Svg>
       </View>
       <T variant="caption" tone="muted" center>
-        {numbers ? `${words}${echo != null ? ` · Écho : ${echo}` : ""}` : "Le sentier avance avec ta pratique."}
+        {numbers ? `${words}${echo != null ? t("live.trail.echo", { echo }) : ""}` : t("live.trail.free")}
       </T>
     </View>
   );

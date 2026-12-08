@@ -5,6 +5,7 @@ import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /* TITAN dialogs (V12-08). One drop-in replacement for the system alert so every confirmation looks and behaves like TITAN:
    dark card, cyan primary action, red only for what is really destructive, 48 dp buttons that wrap on large fonts, the Android back
@@ -23,7 +24,7 @@ const emit = () => listener?.(queue[0] ?? null);
 /** The dialog API: same shape as the system Alert so call sites could be migrated mechanically. Nothing here ever opens a system dialog. */
 export const Alert = {
   alert(title: string, message?: string, buttons?: DialogButton[]) {
-    const list = buttons?.length ? buttons : [{ text: "OK", style: "default" as const }];
+    const list = buttons?.length ? buttons : [{ text: t("common.ok"), style: "default" as const }];
     // No system fallback, ever: if the host is not mounted yet (very early start), the question waits and appears the moment it is.
     queue.push({ id: ++counter, title, message, buttons: list });
     if (queue.length === 1) emit();
@@ -31,7 +32,7 @@ export const Alert = {
 };
 
 /** A yes/no question in a TITAN dialog, as a promise: `true` only when the confirm button was chosen (back, tap outside and cancel are `false`). */
-export function ask(title: string, message: string, { confirmLabel = "Continuer", cancelLabel = "Pas maintenant" }: { confirmLabel?: string; cancelLabel?: string } = {}): Promise<boolean> {
+export function ask(title: string, message: string, { confirmLabel = t("common.continue"), cancelLabel = t("common.notNow") }: { confirmLabel?: string; cancelLabel?: string } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(title, message, [
       { text: cancelLabel, style: "cancel", onPress: () => resolve(false) },
@@ -95,7 +96,7 @@ function DialogView({ entry }: { entry: Entry }) {
   return (
     <Modal visible transparent animationType={reduced ? "none" : "fade"} onRequestClose={dismiss} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.wrap} testID="titan-dialog">
-        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel="Fermer" accessibilityRole="button">
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel={t("common.close")} accessibilityRole="button">
           <View style={styles.scrim} />
         </Pressable>
         <View style={[styles.card, destructive && styles.cardDanger]} accessibilityViewIsModal accessibilityRole="alert">
@@ -135,7 +136,7 @@ function DialogView({ entry }: { entry: Entry }) {
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.s5, paddingVertical: space.s6 },
   scrim: { flex: 1, backgroundColor: colors.scrim },
-  card: { width: "100%", maxWidth: 420, maxHeight: "92%", gap: space.s3, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line2, elevation: 12 },
+  card: { width: "100%", maxWidth: 420, maxHeight: "92%", gap: space.s3, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line2, elevation: 12, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
   cardDanger: { borderColor: "rgba(242,102,95,0.4)" },
   badge: { alignSelf: "center", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.cySoft },
   body: { flexGrow: 0 },

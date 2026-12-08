@@ -7,6 +7,7 @@ import { Field } from "./Field";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { getLocale, t } from "../i18n";
 
 /** Sport chip with its family colour; 260 sports available offline from the website catalogue. */
 export function SportChip({ id, selected, onPress, testID }: { id: string; selected?: boolean; onPress: () => void; testID?: string }) {
@@ -21,13 +22,14 @@ export function SportChip({ id, selected, onPress, testID }: { id: string; selec
   );
 }
 
-export function SportSearch({ onPick, selected = [], placeholder = "Padel, natation, escalade…", limit = 10 }: { onPick: (id: string) => void; selected?: string[]; placeholder?: string; limit?: number }) {
+export function SportSearch({ onPick, selected = [], placeholder = t("session.sportSearch.placeholder"), limit = 10 }: { onPick: (id: string) => void; selected?: string[]; placeholder?: string; limit?: number }) {
   const [query, setQuery] = useState("");
   const results: SportEntry[] = useMemo(() => (query.trim() ? Sports.search(query, { limit }) : []), [query, limit]);
   return (
     <View style={{ gap: space.s3 }}>
-      <Field value={query} onChangeText={setQuery} placeholder={placeholder} accessibilityLabel="Rechercher un sport" autoCorrect={false} returnKeyType="search" testID="sport-search" />
-      {query.trim() && !results.length ? <T variant="small">Aucun sport ne correspond. Essaie un autre mot (« vélo », « muscu », « rando »…).</T> : null}
+      <Field value={query} onChangeText={setQuery} placeholder={placeholder} accessibilityLabel={t("session.sportSearch.a11y")} autoCorrect={false} returnKeyType="search" testID="sport-search" />
+      {query.trim() && !results.length ? <T variant="small">{t("session.sportSearch.none")}</T> : null}
+      {results[0]?.approximate ? <T variant="small" testID="sport-search-approx">{t("session.sportSearch.approx", { query: query.trim() })}</T> : null}
       {results.length ? (
         <View style={styles.wrap}>
           {results.map((r) => (
@@ -43,7 +45,7 @@ export function SportSearch({ onPick, selected = [], placeholder = "Padel, natat
 export function SportFamilyPicker({ onPick }: { onPick: (id: string) => void }) {
   const [family, setFamily] = useState<SportEntry["family"] | null>(null);
   const groups = useMemo(() => {
-    const catalog = Sports.all().sort((a, b) => a.label.localeCompare(b.label, "fr"));
+    const catalog = Sports.all().sort((a, b) => a.label.localeCompare(b.label, getLocale()));
     const byFamily = new Map<SportEntry["family"], string[]>();
     for (const sport of catalog) {
       const ids = byFamily.get(sport.family) ?? [];
@@ -51,7 +53,7 @@ export function SportFamilyPicker({ onPick }: { onPick: (id: string) => void }) 
       byFamily.set(sport.family, ids);
     }
     return byFamily;
-  }, []);
+  }, [getLocale()]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ gap: space.s3 }}>
       <View style={styles.wrap}>

@@ -8,12 +8,14 @@ import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Sports } from "../../core";
 import { usePrefs, useSavePrefs } from "../../data/hooks";
+import { t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { space } from "../../theme/tokens";
 
 /** Favourite sports (same preference as the website onboarding): shown first when recording a session. */
 export function SportsScreen() {
+  useLocale();
   const prefs = usePrefs();
   const save = useSavePrefs();
   const toast = useToast();
@@ -30,28 +32,28 @@ export function SportsScreen() {
     <Screen
       footer={
         <Button
-          label="Enregistrer mes sports"
+          label={t("settings.sports.save")}
           loading={save.isPending}
           disabled={!changed || !online}
           onPress={() =>
             save
               .mutateAsync({ prefs: { favoriteSports: picked } })
-              .then(() => toast({ kind: "ok", title: "Sports enregistrés" }))
-              .catch((e) => toast({ kind: "err", title: "Non enregistré", message: errorMessage(e) }))
+              .then(() => toast({ kind: "ok", title: t("settings.sports.saved") }))
+              .catch((e) => toast({ kind: "err", title: t("settings.sports.notSaved"), message: errorMessage(e) }))
           }
         />
       }
     >
-      <T tone="muted">Jusqu’à 5 sports, proposés en premier quand tu enregistres une séance. Tu peux toujours en pratiquer d’autres : 260 sports sont disponibles.</T>
-      <Section title={`Mes sports (${picked.length}/5)`}>
-        {picked.length ? <SportGrid ids={picked} selected={picked} onPick={toggle} /> : <T variant="small">Aucun sport favori.</T>}
-        {limit ? <T variant="caption" tone="warn">5 sports maximum : retire-en un pour en choisir un autre.</T> : null}
+      <T tone="muted">{t("settings.sports.intro")}</T>
+      <Section title={t("settings.sports.mine", { n: picked.length })}>
+        {picked.length ? <SportGrid ids={picked} selected={picked} onPick={toggle} /> : <T variant="small">{t("settings.sports.none")}</T>}
+        {limit ? <T variant="caption" tone="warn">{t("settings.sports.limit")}</T> : null}
       </Section>
       <View style={{ gap: space.s3 }}>
         <SportSearch onPick={toggle} selected={picked} />
         <SportGrid ids={Sports.POPULAR.filter((s) => !picked.includes(s))} onPick={toggle} />
       </View>
-      {!online ? <T variant="caption" tone="warn">Hors ligne : les préférences s’enregistrent avec une connexion.</T> : null}
+      {!online ? <T variant="caption" tone="warn">{t("settings.sports.offline")}</T> : null}
     </Screen>
   );
 }

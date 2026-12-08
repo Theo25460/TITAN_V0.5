@@ -982,3 +982,13 @@
   .tp-compare tr.tp-all td::before { content: none; }
   .tp-compare tr.tp-all td { color: var(--tx-2); }
 }
+
+/* ---------- B2 Journal / Progrès / Compte ---------- */
+/* SIM-15: the table of contents of the profile, one chip per category; each opens the group that holds it. 44 px targets. */
+#profil .pf-categories { display: flex; flex-wrap: wrap; gap: var(--s2); margin-block: var(--s3); }
+#profil .pf-categories a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s3);
+  border: 1px solid var(--line-2); border-radius: var(--r2, 10px); color: var(--tx); font-size: 14px; font-weight: 600; text-decoration: none;
+}
+#profil .pf-categories a:hover { border-color: var(--line-3); }
+#profil .pf-categories .t-icon { width: 16px; height: 16px; flex: none; }

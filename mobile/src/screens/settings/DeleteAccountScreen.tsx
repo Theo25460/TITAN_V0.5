@@ -8,16 +8,18 @@ import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
 import { assertOwner, deleteOwnAccount } from "../../data/api";
 import { useAuth } from "../../data/auth";
-import { Format } from "../../core";
 import { useQueue } from "../../data/queue";
+import { t, useLocale } from "../../i18n";
 import { SUPPORT_EMAIL } from "../../lib/config";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { cancelReminders } from "../../lib/reminders";
 import { space } from "../../theme/tokens";
 
-/** Account deletion from inside the app (Google Play requirement), through the same server function as the website. */
+/** Account deletion from inside the app (Google Play requirement, App Store rule 5.1.1(v)), through the same server function as the website.
+    C2: the confirmation word follows the app language (SUPPRIMER, DELETE, LÖSCHEN). */
 export function DeleteAccountScreen() {
+  useLocale();
   const { owner, signOut } = useAuth();
   const online = useOnline();
   const queue = useQueue();
@@ -33,36 +35,38 @@ export function DeleteAccountScreen() {
       await deleteOwnAccount(owner);
       await assertOwner(owner).then(cancelReminders).catch(() => {});
       await signOut({ forget: true });
-      Alert.alert("Compte supprimé", "Ton compte TITAN et ses données ont été supprimés. Merci d’avoir fait du sport avec TITAN.");
+      Alert.alert(t("settings.delete.doneTitle"), t("settings.delete.doneMessage"));
     } catch (e) {
-      setError(`${errorMessage(e)} Si le problème persiste, écris à ${SUPPORT_EMAIL} : la suppression sera traitée à la main.`);
+      setError(t("settings.delete.error", { error: errorMessage(e), email: SUPPORT_EMAIL }));
       setBusy(false);
     }
   }
 
+  const word = t("settings.delete.confirmWord");
   return (
     <Screen keyboard>
-      <T variant="h2">Supprimer définitivement ton compte</T>
+      <T variant="h2">{t("settings.delete.title")}</T>
       <Card style={{ gap: space.s2 }}>
-        <T>Cette action efface ton compte TITAN sur l’application et sur titan-app.fr :</T>
-        <T variant="small">• ton profil, ton journal de séances, tes objectifs et ta progression (niveau, XP, crédits, aventure) ;</T>
-        <T variant="small">• tes amitiés, tes Moments et tes défis ;</T>
-        <T variant="small">• tes parcours GPS et tes pas ;</T>
-        <T variant="small">• les données de ce téléphone liées au compte.</T>
-        <T variant="small">Elle est irréversible. Pense à exporter ton journal avant (Compte › Mes données).</T>
+        <T>{t("settings.delete.intro")}</T>
+        <T variant="small">{t("settings.delete.item1")}</T>
+        <T variant="small">{t("settings.delete.item2")}</T>
+        <T variant="small">{t("settings.delete.item3")}</T>
+        <T variant="small">{t("settings.delete.item4")}</T>
+        <T variant="small">{t("settings.delete.irreversible")}</T>
       </Card>
-      {/* E-10: deleting the account does not stop a store subscription; said before the confirmation field, never after. */}
+      {/* E-10: deleting the account does not stop a store subscription; said before the confirmation field, never after. The plans are
+          only sold through Google Play, so the same fact is stated on every platform (no purchase link, nothing to buy here). */}
       <Card tone="amber" style={{ gap: space.s1 }} testID="delete-subscription-warning">
-        <T variant="bodyStrong">Supprimer ton compte ne résilie pas un abonnement.</T>
-        <T variant="small">Si tu as TITAN+, Coach ou Coach Ultra, arrête-le d’abord dans tes abonnements Google Play : sinon il continue d’être facturé.</T>
+        <T variant="bodyStrong">{t("settings.delete.subscriptionTitle")}</T>
+        <T variant="small">{t("settings.delete.subscriptionAndroid")}</T>
       </Card>
-      {queue.items.length ? <T variant="small" tone="warn">{Format.plural(queue.items.length, "séance non envoyée sera aussi effacée", "séances non envoyées seront aussi effacées")} de ce téléphone.</T> : null}
-      <Field label="Pour confirmer, écris SUPPRIMER" value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
+      {queue.items.length ? <T variant="small" tone="warn">{t("settings.delete.pending", { count: queue.items.length })}</T> : null}
+      <Field label={t("settings.delete.confirmLabel", { word })} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
       {error ? <T variant="small" tone="err" accessibilityRole="alert">{error}</T> : null}
-      <Button kind="danger" label="Supprimer mon compte" icon="trash" loading={busy} disabled={!online || confirm.trim().toUpperCase() !== "SUPPRIMER"} onPress={() => Alert.alert("Dernière confirmation", "Supprimer définitivement ton compte TITAN ?", [{ text: "Annuler", style: "cancel" }, { text: "Supprimer", style: "destructive", onPress: run }])} />
-      {!online ? <T variant="caption" tone="warn">La suppression demande une connexion.</T> : null}
+      <Button kind="danger" label={t("settings.delete.button")} icon="trash" loading={busy} disabled={!online || confirm.trim().toUpperCase() !== word} onPress={() => Alert.alert(t("settings.delete.lastTitle"), t("settings.delete.lastMessage"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.delete"), style: "destructive", onPress: run }])} testID="delete-account-submit" />
+      {!online ? <T variant="caption" tone="warn">{t("settings.delete.offline")}</T> : null}
       <View>
-        <Button kind="ghost" label="Une question avant ? Écrire à l’équipe" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("TITAN — Suppression de compte")}`)} />
+        <Button kind="ghost" label={t("settings.delete.ask")} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("settings.delete.mailSubject"))}`)} />
       </View>
     </Screen>
   );

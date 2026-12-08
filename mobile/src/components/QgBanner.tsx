@@ -10,6 +10,7 @@ import { Tap } from "./Pressable";
 import { ProgressBar } from "./Progress";
 import { Shade } from "./Shade";
 import { T } from "./Text";
+import { rich, t } from "../i18n";
 
 const fr = (n: number) => Format.number(Math.round(n));
 
@@ -40,7 +41,7 @@ export function QgBanner({ greeting, line, level, rankName, xp, need, avatar, fr
       <Shade from={0.28} start={0.18} to={1} />
       <View style={styles.top}>
         <Brand size={26} />
-        <Tap onPress={onProfile} accessibilityLabel={level === undefined ? "Profil" : `Profil, niveau ${level}, ${rankName}`} style={styles.me} testID="qg-profile">
+        <Tap onPress={onProfile} accessibilityLabel={level === undefined ? t("common.tab.profile") : t("home.banner.profileA11y", { level, rank: rankName })} style={styles.me} testID="qg-profile">
           <Avatar id={avatar && avatarImages[avatar] ? avatar : "scout"} frame={frame} size={38} />
         </Tap>
       </View>
@@ -51,13 +52,13 @@ export function QgBanner({ greeting, line, level, rankName, xp, need, avatar, fr
           <View style={styles.identity} testID="qg-identity">
             <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
               <T variant="title">
-                Niveau {level} · <T variant="title" color={accent ?? colors.cy2}>{rankName}</T>
+                {rich("common.levelRank", { level, rank: <T variant="title" color={accent ?? colors.cy2}>{rankName}</T> })}
               </T>
               {hasXp ? (
                 <>
-                  <ProgressBar value={xp! / need!} height={4} track="rgba(241,243,239,0.2)" accessibilityLabel={`Progression vers le niveau ${level + 1}`} />
+                  <ProgressBar value={xp! / need!} height={4} track="rgba(241,243,239,0.2)" accessibilityLabel={t("home.banner.xpA11y", { level: level + 1 })} />
                   <T variant="caption" tone="default" style={{ opacity: 0.86 }}>
-                    {fr(xp!)} / {fr(need!)} XP vers le niveau {level + 1}
+                    {t("home.banner.xpLine", { xp: fr(xp!), need: fr(need!), level: level + 1 })}
                   </T>
                 </>
               ) : null}

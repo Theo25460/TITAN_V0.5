@@ -29,7 +29,8 @@ async function fixture(width=360,blocked=false){
  if(blocked)await context.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('titan_onboarding_draft_v1:'))throw Error('Synthetic draft storage failure');return set.call(this,k,v);};});
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(2500);
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Content Security Policy/i.test(m.text()))errors.push(m.text());});
- await page.goto(BASE+'/onboarding');await page.locator('[data-next]').waitFor();
+ // B2 SIM-03: a first visit opens on « Par quoi commences-tu ? »; the four steps are one touch away (« Régler d'abord… »).
+ await page.goto(BASE+'/onboarding');await page.locator('[data-customize]').click();await page.locator('[data-next]').waitFor();
  const owner=await page.evaluate(()=>window.state.user.id);
  return {page,context,errors,owner};
 }
@@ -88,9 +89,12 @@ test('onboarding resume: expired, future, malformed and foreign drafts never sup
     if(bad==='step')d.step=99;if(bad==='target')d.target=0;if(bad==='sport')d.sports=['invented'];if(bad==='duplicate')d.sports=['running','running'];
     localStorage.setItem(key,bad==='syntax'?'{':JSON.stringify(d));
    },{key:PREFIX+owner,owner,bad});
-   await page.reload();await page.locator('[data-next]').waitFor();await step(page,1);
-   assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'false',bad);
+   // B2 SIM-03: without a usable draft the page opens on its first screen; the bad draft is already discarded there, and
+   // entering the four steps (which writes a fresh draft of its own) restores none of its choices.
+   await page.reload();await page.locator('[data-customize]').waitFor();
    assert.equal(await page.evaluate(key=>localStorage.getItem(key),PREFIX+owner),null,bad);
+   await page.locator('[data-customize]').click();await page.locator('[data-next]').waitFor();await step(page,1);
+   assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'false',bad);
   }
   assert.deepEqual(errors,[]);
  }finally{await close(context);}

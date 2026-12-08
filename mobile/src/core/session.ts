@@ -1,9 +1,11 @@
 /* Session form → server payload. Port of js/app/seance.js build() and titanSanitizeSessionDetails() from the website,
    so a session recorded on Android has exactly the same shape as one recorded on titan-app.fr: same units, same
    val/val1/val2/duration fields, same exercise rows, same bounds. The server recomputes effort and rewards. */
-import { Insights, Sports, Training, type GpxResult, type SportForm } from "./index";
+import { Insights, SessionMatch, Sports, Training, type GpxResult, type SportForm } from "./index";
 import type { Exercise, SessionDetails, TrainingLog, TrainingPayload } from "./types";
-import { metricFields, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
+import { catalogSlug, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
+import { formatNumber, getLocale, hasMessage, t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
 import { sanitizeLiveJournal, type LiveJournal } from "./liveJournal";
 
 export type SetDraft = { weight: string; reps: string; rir: string; seconds: string };
@@ -11,7 +13,11 @@ export type ExerciseDraft = { name: string; variant: string; kind: "weighted" | 
 export type ClimbingDraft = { discipline: "Bloc" | "Voie"; location: "Salle" | "Extérieur"; system: string; belay: string; attempts: string; successes: string; best: string };
 
 type AnalysedGpx = Extract<GpxResult, { ok: true }>;
-type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start">>;
+/** B2 C2-10: `fileKm` is the distance read in the file (or measured by TITAN's GPS recording) when it was imported, kept apart from the
+    Distance field the athlete may correct; `kind` and `routeType` say what the file is (recorded track, track without times, planned
+    route), as the parser read it. Display only: none of them is sent with the session (gpxStats lists its own fields). Drafts stored
+    before them simply lack them. */
+type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType">> & { fileKm?: number | null };
 
 export type SessionDraft = {
   sport: string;
@@ -34,8 +40,15 @@ export type SessionDraft = {
   gpx?: DraftGpx | null;
   gpxDurationEdited?: boolean;
   gpsRouteId?: string;
+  /** V1.7.7: what TITAN's own GPS recording measured (the engine's digest, the structured session and the goal when there were
+      any). Travels to `details.gps` with the session; holds totals only, never a position. */
+  gps?: Record<string, unknown> | null;
+  /** Queue key of a session the server refused, that this draft corrects (« Corriger et renvoyer », V1.6.1). Kept with the draft. */
+  replaces?: string;
   /** TITAN LIVE journal of the session, settled by the server after saving (cosmetic world progression only). */
   live?: LiveJournal | null;
+  /** V1.6.2: journal entries the athlete said are OTHER efforts (« Ce sont deux séances »); saved with the session. */
+  distinctFrom?: string[];
 };
 
 export const GRADE_SYSTEMS = { Bloc: ["Fontainebleau bloc", "V-scale bloc"], Voie: ["Français voie"] } as const;
@@ -46,9 +59,26 @@ export const GRADE_LADDER: Record<string, string[]> = {
   "V-scale bloc": ["VB", "V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12"],
   "Français voie": ["4b", "4c", "5a", "5b", "5c", "6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+", "8b"],
 };
-export const RPE_TEXT: Record<number, string> = { 1: "Très facile", 2: "Très facile", 3: "Facile", 4: "Facile", 5: "Modéré", 6: "Modéré", 7: "Difficile", 8: "Difficile", 9: "Très difficile", 10: "Maximal" };
+/** The words of a perceived effort from 1 to 10 (display only: the session stores the number). */
+// i18n-dynamic: "session.rpe."
+export const rpeText = (n: number): string | undefined => (Number.isInteger(n) && n >= 1 && n <= 10 ? t(`session.rpe.${n}` as MessageKey) : undefined);
 export const COMMON_EXERCISES = ["Développé couché", "Squat", "Soulevé de terre", "Développé militaire", "Rowing barre", "Tractions", "Dips", "Fentes", "Presse à cuisses", "Hip thrust", "Tirage vertical", "Tirage horizontal", "Curl biceps", "Extension triceps", "Élévations latérales", "Leg curl", "Leg extension", "Mollets", "Pompes", "Gainage"];
 export const COMMON_MOVES = ["Pompes", "Tractions", "Dips", "Squats", "Fentes", "Gainage (planche)", "Planche latérale", "Burpees", "Relevés de jambes", "Muscle-up", "Pistol squat", "L-sit", "Front lever", "Handstand"];
+
+/* C2 — the suggested exercise names, the climbing grade systems, belays, disciplines and places are STORED values (sent to the
+   server; exercise names also key the records through exerciseKey). The canonical French value is always the one stored; only its
+   display follows the language, from a table indexed by the French value. A name typed freely is never translated. */
+// i18n-dynamic: "session.exercise."
+// i18n-dynamic: "session.climb."
+function storedLabel(prefix: string, value: string): string {
+  if (getLocale() === "fr" || !value) return value;
+  const key = `${prefix}${catalogSlug(value)}`;
+  return hasMessage(key) ? t(key as MessageKey) : value;
+}
+/** A suggested exercise or move, as shown on its chip (the French name is what the session keeps). */
+export const exerciseLabel = (name: string) => storedLabel("session.exercise.", name);
+/** Bloc, Voie, Salle, Extérieur, a grade system or a belay, as shown (the French value is what the session keeps). */
+export const climbLabel = (value: string) => storedLabel("session.climb.", value);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const localDateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -113,11 +143,13 @@ function gpxDate(start: string | null | undefined, now: Date) {
 
 /** Copy only measured values. Replacing a trace must not reuse its time or erase manual edits. */
 export function applyGpxImport(draft: SessionDraft, result: AnalysedGpx, now = new Date()): SessionDraft {
-  const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start } = result;
+  const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType } = result;
+  const fileKm = Number.isFinite(result.distanceKm) ? result.distanceKm : null;
   const next: SessionDraft = {
     ...draft,
     gpsRouteId: undefined,
-    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start },
+    gps: undefined,
+    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, fileKm },
     distance: String(result.distanceKm).replace(".", ","),
   };
   if ((movingMinutes ?? 0) > 0 || hasDerivedDuration(draft)) {
@@ -133,7 +165,7 @@ export function applyGpxImport(draft: SessionDraft, result: AnalysedGpx, now = n
 }
 
 export function removeGpxImport(draft: SessionDraft): SessionDraft {
-  return { ...draft, ...(hasDerivedDuration(draft) ? durationFields(null) : {}), gpx: null, gpsRouteId: undefined };
+  return { ...draft, ...(hasDerivedDuration(draft) ? durationFields(null) : {}), gpx: null, gpsRouteId: undefined, gps: undefined };
 }
 
 export function performedAt(d: SessionDraft, now = new Date()): Date | null {
@@ -195,8 +227,9 @@ export function lastPerformance(logs: TrainingLog[], name: string): LastPerforma
     if (ex.kind === "hold") summary = `${n} × ${Math.max(...rows.map((r) => r.seconds || 0))} s`;
     else {
       const top = rows.reduce((best, r) => ((r.weight || 0) > (best.weight || 0) || ((r.weight || 0) === (best.weight || 0) && (r.reps || 0) > (best.reps || 0)) ? r : best), rows[0]);
-      const load = top.weight ? `${String(top.weight).replace(".", ",")} kg × ${top.reps || 0}` : `${top.reps || 0} répét.`;
-      summary = `${n} série${n > 1 ? "s" : ""} · ${load}`;
+      const weight = getLocale() === "fr" ? String(top.weight).replace(".", ",") : formatNumber(Number(top.weight), 2);
+      const load = top.weight ? `${weight} kg × ${top.reps || 0}` : t("session.last.reps", { reps: top.reps || 0 });
+      summary = t("session.last.sets", { count: n, load });
     }
     return { date: log.date, sets, summary };
   }
@@ -209,10 +242,19 @@ export function exerciseDraftError(exercises: ExerciseDraft[]): string | null {
     for (const [raw, min, max, integer] of values) {
       if (raw === "") continue;
       const n = num(raw);
-      if (n === null || n < Number(min) || n > Number(max) || (integer && !Number.isInteger(n))) return e.kind === "hold" ? "Un maintien dure de 1 à 3 600 secondes entières ; la charge va de 0 à 1 000 kg." : "Vérifie les séries : 1 à 500 répétitions entières, 0 à 1 000 kg et RIR de 0 à 10.";
+      if (n === null || n < Number(min) || n > Number(max) || (integer && !Number.isInteger(n))) return e.kind === "hold" ? t("session.error.holdRange") : t("session.error.setRange");
     }
   }
   return null;
+}
+
+/** « Vérifie « label » (min à max unit). »: the bounds of a catalogue number field, in the app language. */
+export function metricCheck(field: { id: string; label: string; type: string; min?: number; max?: number; unit?: string }): string {
+  const label = metricLabel(field);
+  if (field.type !== "number") return t("session.error.metric", { label });
+  const n = (v: number) => (getLocale() === "fr" ? String(v) : formatNumber(v, 2));
+  const range = { label, min: n(field.min ?? 0), max: n(field.max ?? 1000000) };
+  return field.unit ? t("session.error.metricRangeUnit", { ...range, unit: metricUnitLabel(field.unit) }) : t("session.error.metricRange", range);
 }
 
 export type BuildResult = { details: SessionDetails; errors: { message: string; field: string | null }[]; unit: string; val: number; at: Date | null; form: SportForm };
@@ -230,13 +272,13 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   if (exerciseError) fail(exerciseError, "exercises");
   for (const field of metricFields(sport, true)) {
     const value = d.extras?.[field.id];
-    if (value !== undefined && value !== null && value !== "" && metricVisible(field, d.extras || {}) && metricValue(field, value) === undefined) fail(`Vérifie « ${field.label} »${field.type === "number" ? ` (${field.min ?? 0} à ${field.max ?? 1000000}${field.unit ? ` ${field.unit}` : ""})` : ""}.`, `extras.${field.id}`);
+    if (value !== undefined && value !== null && value !== "" && metricVisible(field, d.extras || {}) && metricValue(field, value) === undefined) fail(metricCheck(field), `extras.${field.id}`);
   }
-  if (!at) fail("Choisis une date valide.", "date");
-  else if (at.getTime() > now.getTime() + 60000) fail("La date ne peut pas être dans le futur.", d.when === "other" ? "date" : "time");
+  if (!at) fail(t("session.error.date"), "date");
+  else if (at.getTime() > now.getTime() + 60000) fail(t("session.error.future"), d.when === "other" ? "date" : "time");
   else data.performedAt = at.toISOString();
   if (dur !== null) {
-    if (dur > 1440) fail("Une séance dure au maximum 24 h.", "duration");
+    if (dur > 1440) fail(t("session.error.maxDuration"), "duration");
     data.val2 = Math.round(dur * 100) / 100;
     data.duration = data.val2;
   }
@@ -249,7 +291,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
       data.val1 = dur;
       (data.extras as Record<string, unknown>).distance_unknown = true;
     } else {
-      if (!(km !== null && km > 0)) fail("Indique la distance, ou au moins la durée.", "distance");
+      if (!(km !== null && km > 0)) fail(t("session.error.distance"), "distance");
       // Shared bounds (js/training-store.js), aligned on the server trigger: 1000 km, duration beyond 300 km, plausible speed.
       else for (const issue of Training.measureIssues({ km, minutes: dur })) fail(issue.message, issue.field);
       data.val1 = km ?? undefined;
@@ -258,20 +300,26 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     if (elev !== null) data.elevation = Math.min(12000, Math.max(0, elev));
     if (d.gpx) {
       const { movingMinutes, elapsedMinutes, ascent, descent, points } = d.gpx;
-      if (!(movingMinutes !== null && movingMinutes > 0)) fail("Ce GPX ne fournit pas de durée sportive exploitable. Repars en saisie manuelle pour déclarer ton activité.", "duration");
+      if (!(movingMinutes !== null && movingMinutes > 0)) fail(t("session.error.gpxDuration"), "duration");
       data.hasGpx = true;
       data.gpxStats = { movingMinutes, elapsedMinutes, ascent, descent, points };
+      // V1.6.2: the same file imported again is recognised as such (shared with the website, src/core/web/session-match.js).
+      const analysed = d.gpx as DraftGpx & { distanceKm?: number | null };
+      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.distanceKm ?? num(d.distance), points });
+      if (fingerprint) data.gpxFingerprint = fingerprint;
+      const gps = gpsDetails(d.gps);
+      if (gps) data.gps = gps;
     }
   } else if (form === "swim") {
     const m = num(d.meters);
-    if (!(m !== null && m > 0)) fail("Indique la distance nagée.", "meters");
+    if (!(m !== null && m > 0)) fail(t("session.error.meters"), "meters");
     else for (const issue of Training.measureIssues({ meters: m })) fail(issue.message, issue.field);
     data.val1 = m ?? undefined;
     (data.extras as Record<string, unknown>).pool = d.pool;
   } else if (form === "strength") {
     data.exercises = exerciseDraftPayload(d.exercises);
     for (const issue of Training.measureIssues({ exercises: data.exercises })) fail(issue.message, "exercises");
-    if (!data.exercises.length && dur === null) fail("Ajoute au moins une série complète (exercice et répétitions), ou une durée.", "exercises");
+    if (!data.exercises.length && dur === null) fail(t("session.error.strength"), "exercises");
     if (!data.exercises.length && dur !== null) {
       data.unitOverride = "min";
       data.val1 = dur;
@@ -292,11 +340,11 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     } else {
       const seconds = data.exercises.reduce((n, e) => n + e.setRows.reduce((sum, s) => sum + (s.seconds || 0), 0), 0);
       if (seconds > 0) { data.val1 = Math.round(seconds / 60 * 100) / 100; data.unitOverride = "min"; }
-      else fail("Ajoute des répétitions, des maintiens avec une durée, ou une durée.", "exercises");
+      else fail(t("session.error.bodyweight"), "exercises");
     }
   } else if (form === "climbing") {
     const c = d.climbing;
-    if (dur === null) fail("Indique la durée de la séance.", "duration");
+    if (dur === null) fail(t("session.error.duration"), "duration");
     data.unitOverride = "min";
     data.val1 = dur ?? undefined;
     const extras: Record<string, unknown> = { climbing_discipline: c.discipline, location: c.location, grade_system: c.system };
@@ -305,24 +353,24 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     const successes = num(c.successes);
     if (attempts !== null) extras.attempts = Math.round(attempts);
     if (successes !== null) extras.successful_routes = Math.round(successes);
-    if (successes !== null && attempts !== null && successes > attempts) fail("Les réussites ne peuvent pas dépasser les essais.", "climbing.successes");
+    if (successes !== null && attempts !== null && successes > attempts) fail(t("session.error.successes"), "climbing.successes");
     if (c.best.trim()) {
       // The same grade reader as records and the website: a « V5 » typed under Fontainebleau would never count as a record.
-      if (!Insights.grade(c.best.trim(), c.system)) fail(`Cotation « ${c.best.trim()} » non reconnue pour ${c.system}.`, "climbing.best");
+      if (!Insights.grade(c.best.trim(), c.system)) fail(t("session.error.grade", { grade: c.best.trim(), system: climbLabel(c.system) }), "climbing.best");
       else extras.max_done = c.best.trim();
     }
     data.extras = extras;
   } else {
     if (!["min", "h"].includes(unit)) {
       const v = num(d.value);
-      if (!(v !== null && v > 0) && dur === null) fail("Indique une valeur ou une durée.", "value");
+      if (!(v !== null && v > 0) && dur === null) fail(t("session.error.value"), "value");
       if (v !== null && v > 0) data.val1 = v;
       else {
         data.unitOverride = "min";
         data.val1 = dur ?? undefined;
       }
     } else {
-      if (dur === null) fail("Indique la durée de la séance.", "duration");
+      if (dur === null) fail(t("session.error.duration"), "duration");
       data.val1 = dur ?? undefined;
       if (unit === "h" && dur) data.unitOverride = "min";
     }
@@ -333,6 +381,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   data.extras = extras;
   const live = sanitizeLiveJournal(d.live);
   if (live) data.live = live;
+  if (d.distinctFrom?.length) data.match = { distinct_from: [...new Set(d.distinctFrom.map(String))].slice(0, 4), decided_at: now.toISOString() };
   unit = data.unitOverride || unit;
   let val = Number(data.val1) || 0;
   if (!val && data.exercises?.length) {
@@ -417,6 +466,40 @@ function sanitizeExtras(extras: unknown, sport: string, plus = false): Record<st
   return clean;
 }
 
+const GPS_STEP_KINDS = ["warmup", "work", "recover", "cooldown", "free"];
+/** `details.gps` (V1.7.7), bounded: the engine's digest of a recording made by TITAN, plus the laps of a structured session and the
+    goal when there were any. Whole numbers inside known limits, at most 60 laps, no free text and no position: under 3 kB at the very
+    most, 400 bytes for an ordinary outing. Null when the value is not a digest. */
+export function gpsDetails(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const g = raw as Record<string, unknown>;
+  if (g.v !== 1 || typeof g.rules !== "string" || typeof g.family !== "string") return null;
+  const int = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const climb = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : int(v, 30000));
+  const out: Record<string, unknown> = {
+    v: 1, rules: g.rules.slice(0, 24), family: g.family.slice(0, 8), autoPause: g.autoPause !== false,
+    elapsedS: int(g.elapsedS, 172800), movingS: int(g.movingS, 172800), stoppedS: int(g.stoppedS, 172800), pausedS: int(g.pausedS, 172800), missingS: int(g.missingS, 172800),
+    distanceM: int(g.distanceM, 1000000), gapDistanceM: int(g.gapDistanceM, 1000000), ascentM: climb(g.ascentM), descentM: climb(g.descentM),
+    altitude: g.altitude === "gnss" ? "gnss" : "unreliable", points: int(g.points, 20000), rejected: int(g.rejected, 1000000),
+  };
+  const plan = g.plan as { total?: unknown; done?: unknown; laps?: unknown } | null | undefined;
+  if (plan && typeof plan === "object" && Array.isArray(plan.laps)) {
+    const laps = plan.laps.slice(0, 60).flatMap((l) => {
+      const lap = l as { k?: unknown; s?: unknown; m?: unknown; x?: unknown };
+      return lap && GPS_STEP_KINDS.includes(String(lap.k)) ? [{ k: String(lap.k), s: int(lap.s, 86400), m: int(lap.m, 1000000), ...(lap.x ? { x: 1 } : {}) }] : [];
+    });
+    const total = int(plan.total, 60);
+    if (total > 0) out.plan = { total, done: Math.min(total, laps.length), laps };
+  }
+  const goal = g.goal as { kind?: unknown; km?: unknown; minutes?: unknown; at?: unknown; reached?: unknown } | null | undefined;
+  if (goal && typeof goal === "object") {
+    if (goal.kind === "distance" && Number(goal.km) > 0) out.goal = { kind: "distance", km: Math.min(1000, Math.round(Number(goal.km) * 10) / 10), reached: goal.reached === true };
+    else if (goal.kind === "time" && Number(goal.minutes) > 0) out.goal = { kind: "time", minutes: int(goal.minutes, 1440), reached: goal.reached === true };
+    else if (goal.kind === "return" && Number.isFinite(Number(goal.at))) out.goal = { kind: "return", at: Math.round(Number(goal.at)), reached: goal.reached === true };
+  }
+  return out;
+}
+
 export function sanitizeDetails(details: SessionDetails, sport: string, now = Date.now(), plus = false): SessionDetails {
   const out: SessionDetails = { ...details };
   out.val1 = Math.max(0, Math.min(toNumber(details.val1, 0), 1000000));
@@ -446,6 +529,11 @@ export function sanitizeDetails(details: SessionDetails, sport: string, now = Da
       points: Math.min(parseInt(String(details.gpxStats.points || 0), 10) || 0, plus ? 900 : 320),
     };
   }
+  if ("gps" in details) {
+    const gps = gpsDetails(details.gps);
+    if (gps) out.gps = gps;
+    else delete out.gps;
+  }
   return out;
 }
 
@@ -455,7 +543,7 @@ export function toPayload(build: BuildResult, sport: string, clientEventId: stri
   const weighted = (details.exercises || []).reduce((n, e) => n + (Number(e.volume) || 0), 0);
   const reps = (details.exercises || []).reduce((n, e) => n + (Number(e.totalReps) || 0), 0);
   const value = Number(details.val1) || (weighted > 0 ? weighted : reps);
-  if (!Number.isFinite(value) || value <= 0) throw new Error("Renseigne une valeur supérieure à zéro.");
+  if (!Number.isFinite(value) || value <= 0) throw new Error(t("session.error.positive"));
   details.client_event_id = clientEventId;
   details.schemaVersion = 2;
   details.timezone = timezone;

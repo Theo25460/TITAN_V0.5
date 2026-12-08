@@ -59,11 +59,12 @@
     const label = a.eyebrow || (a.tone === "err" || a.tone === "am" ? tone.eyebrow : "");
     return `<section class="asc-hero qg-hero ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
       ${label ? `<p class="asc-eyebrow qg-hero-label">${esc(label)}</p>` : ""}
-      <h2 id="qg-hero-title" class="qg-hero-title">${esc(a.title)}</h2>
+      <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${esc(a.title)}</h2>
       ${a.value ? `<p class="qg-hero-figure asc-num" aria-label="${esc(a.value)}">${esc(a.value)}</p>` : ""}
       <p class="asc-lead">${esc(a.text)}</p>
       <div class="asc-actions qg-hero-actions">
         <a id="qg-hero-cta" class="asc-btn asc-btn-primary" href="${esc(a.cta.href)}">${esc(a.cta.label)} ${icon("arrow")}</a>
+        ${a.secondary?.action === "discard-draft" ? `<button type="button" class="asc-btn asc-btn-ghost qg-hero-second" data-action="discard-draft">${esc(a.secondary.label)}</button>` : ""}
         ${a.why ? `<details class="qg-why"><summary>Pourquoi ce repère ?</summary><p>${esc(a.why)}</p></details>` : ""}
       </div>
     </section>`;
@@ -125,7 +126,7 @@
     const V = window.TitanProgramView;
     const now = new Date();
     const list = P().activeLogs(D().logs());
-    const plan = D().plan ? D().plan().map((p) => p.sport) : null;
+    const plan = D().weekPlanSports ? D().weekPlanSports(now) : D().plan ? D().plan().map((p) => p.sport) : null;
     const grid = V && window.TitanProgram ? V.week(list, { now, plan }) : null;
     const days = cad.currentDays, target = cad.target;
     const minutes = recapNow.week.minutes;
@@ -146,7 +147,7 @@
     if (!V || !window.TitanProgram || !hasSessions) return "";
     const now = new Date();
     const list = P().activeLogs(D().logs());
-    const plan = D().plan ? D().plan().map((p) => p.sport) : null;
+    const plan = D().weekPlanSports ? D().weekPlanSports(now) : D().plan ? D().plan().map((p) => p.sport) : null;
     const grid = V.week(list, { now, plan });
     const before = new Date(now); before.setDate(before.getDate() - 7);
     const previous = grid.totals.sessions === 0 ? V.week(list, { now, start: before }) : null;
@@ -159,7 +160,6 @@
   function ascentHtml(p) {
     const f = F();
     const pct = Math.max(0, Math.min(100, Math.round((p.xp / Math.max(1, p.next)) * 100)));
-    const nextRank = p.nextRank ? `Prochain rang : <strong>${esc(p.nextRank.name)}</strong> au niveau ${p.nextRank.level}.` : "Tu as atteint le dernier rang. La progression continue.";
     const u = window.titanShell?.user?.();
     const known = p.guest || p.confirmed;
     const portrait = u ? `<span class="qg-portrait" style="--p:${known ? pct : 0}%" aria-hidden="true"><img src="/assets/renaissance/${esc(u.avatar)}-s.webp" alt="" width="64" height="64" decoding="async"></span>` : "";
@@ -174,11 +174,17 @@
         </div>
         ${window.TitanCrest ? `<div class="qg-rank-reward"><span class="qg-crest">${window.TitanCrest.svg(window.TitanCrest.rankIdOf(p.level), 64)}</span></div>` : ""}
       </div>
-      <div class="qg-ascent-foot">
+    </section>`;
+  }
+
+  /* B2 (R-13): « Pourquoi mon niveau monte ? » and the Profil link follow the action of the day, so the rank strip above it stays
+     one compact row and the first view holds rank, steps and the action (B1 6.1 and 10.1). Nothing is removed. */
+  function ascentFootHtml(p) {
+    const nextRank = p.nextRank ? `Prochain rang : <strong>${esc(p.nextRank.name)}</strong> au niveau ${p.nextRank.level}.` : "Tu as atteint le dernier rang. La progression continue.";
+    return `<div class="qg-ascent-foot asc-appear">
         <details class="qg-why"><summary>Pourquoi mon niveau monte ?</summary><p>${nextRank} Ton niveau monte avec l’effort réel (durée × ressenti), pas avec le nombre de séances. ${D().rulesV300() ? "1 minute d’effort modéré ≈ 10 XP, quel que soit ton sport." : "L’XP est calculée par le serveur à chaque séance."} Les mêmes plafonds par jour et par semaine s’appliquent à tout le monde, et un jour de repos ne te retire rien.${p.guest ? " En mode découverte, le calcul est fait sur cet appareil et reste indicatif." : ""}</p></details>
         <a class="asc-link asc-small" href="/profile">Profil ${icon("chevron")}</a>
-      </div>
-    </section>`;
+      </div>`;
   }
 
   /* What a session brought, said only as far as it is known: official XP once the server confirmed, an estimate in discovery mode,
@@ -295,7 +301,7 @@
   }
 
   function guestHtml() {
-    return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · tes séances restent sur cet appareil. <a class="asc-link" href="/login?mode=signup">Créer un compte</a> pour les sauvegarder et les reprendre partout.</div></div>`;
+    return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · tes séances restent sur cet appareil. <a class="asc-link" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a> pour les sauvegarder et les reprendre partout.</div></div>`;
   }
 
   /* The navigation already reaches Séance, Aventure and Progrès from every page. The QG shows the two places it does not: the
@@ -305,7 +311,19 @@
     return `<nav class="qg-doors" aria-label="Raccourcis du QG">
       ${door("/social", "group", "Ma communauté", "Amis, défis, clubs")}
       ${door("/prevoir", "calendar", "Prévoir ma semaine", "Tes jours de sport, à l’avance")}
+      ${b1Doors(door)}
     </nav>`;
+  }
+  /* Navigation A (screens.nav_b1): the functions the player pinned in « Toutes les fonctions » (three at most, only those still
+     listed for this account), then the directory itself. Off, the QG keeps its two doors. */
+  function b1Doors(door) {
+    if (!window.titanShellNav?.b1?.() || !window.TitanDirectory) return "";
+    const enabled = (k) => window.titanFlags?.enabled?.(k, false) === true;
+    const byId = new Map(window.TitanDirectory.list("web", enabled).map((e) => [e.id, e]));
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem("titan_pins_v1:" + (window.state?.user?.id || "anon")) || "[]"); } catch {}
+    const pins = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean).slice(0, 3);
+    return pins.map((e) => door(esc(e.web), "pin", esc(e.label), e.hint)).join("") + door("/fonctions", "search", "Toutes les fonctions", "Tout TITAN, cherchable avec tes mots");
   }
 
   /* The painting at the top of the page is the world in progress (the valley until one is chosen). */
@@ -448,7 +466,7 @@
     const ctx = {
       logs: D().logs(), goals: goalsCache, now, cadenceTarget: settings.target, pauses: settings.pauses,
       adventure: online || guest ? window.TitanAdventure?.snapshot : null,
-      pending: D().pending(), plan: D().planToday?.(now), draftSport: D().sessionDraft()?.sport,
+      pending: D().pending(), plan: D().planToday?.(now), draft: D().sessionDraft(), outing: D().outing?.() || null,
       online, guest, historyAvailable: online || guest || list.length > 0,
     };
     const action = P().nextAction(ctx);
@@ -468,10 +486,12 @@
       <div class="qg-status">
         ${list.length ? pulseHtml(cad, recapNow) : ""}
         ${ascentHtml(D().progression())}
+        ${window.TitanStepsCard?.glance?.() || ""}
       </div>
       <div class="qg-cols">
         <div class="qg-col qg-col-main">
           ${heroHtml(action)}
+          ${ascentFootHtml(D().progression())}
           ${!online ? `<div class="asc-note qg-offline">${icon("offline")}<span><strong>Hors ligne.</strong> Tes séances saisies ici restent sur cet appareil.</span></div>` : ""}
           ${guest ? guestHtml() : ""}
           ${!D().isGuest() && guestToImport ? `<div class="asc-note qg-guest">${icon("upload")}<div><strong>${guestToImport} séance${guestToImport > 1 ? "s" : ""} de découverte</strong> sur cet appareil. <button type="button" class="asc-link" data-action="import-guest" ${importJob ? 'disabled aria-busy="true"' : ''} style="background:none;border:0;padding:0">${importJob ? "Import en cours…" : "Les ajouter à mon compte"}</button>${D().rulesV300() ? `<p class="asc-small asc-faint">Celles de plus de 30 jours entrent dans ton historique, sans XP.</p>` : ""}</div></div>` : ""}
@@ -546,6 +566,14 @@
 
   document.addEventListener("click", async (e) => {
     if (e.target.closest('[data-action="cadence"]')) cadenceSheet();
+    // « Écarter ce brouillon » says what it removes and asks once; the session form of this account only, never a GPS outing.
+    if (e.target.closest('[data-action="discard-draft"]')) {
+      const draft = D().sessionDraft();
+      if (draft) window.titanShell.confirm({ title: "Écarter ce brouillon ?", message: `Les mesures saisies pour ${window.TitanSports.label(draft.sport).toLowerCase()} seront effacées de cet appareil. Rien n’a encore été envoyé à ton journal.`, confirmLabel: "Écarter", danger: true, action: () => { D().discardSessionDraft(); queue(); } })
+        // Critique C-12: the dialog gives the focus back to its opener when it closes; the opener is gone, so the focus goes to the
+        // new action's title once the dialog is closed, not while it is still open.
+        .then((done) => { if (done) setTimeout(() => requestAnimationFrame(() => document.getElementById("qg-hero-title")?.focus?.()), 0); });
+    }
     if (e.target.closest('[data-action="dismiss-month"]')) {
       try { localStorage.setItem(monthKey(new Date()), "1"); } catch { /* the prompt may come back on reload */ }
       queue();
@@ -571,8 +599,12 @@
   });
   window.addEventListener("titan:pending-changed", queue);
   ["online", "offline", "pageshow"].forEach(ev => window.addEventListener(ev, queue));
-  window.addEventListener("storage", (e) => { if (e.key === D()?.sessionDraftKey()) queue(); });
+  /* B2 R-16 (C-18): another page of this account changed what the hero reads: the session form or its stopwatch (/training), the GPS
+     outing marker (/sortie). `null` is a storage cleared at once. Other accounts' keys never wake this page. */
+  const resumeKeys = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, D().outingKey?.()] : []; };
+  window.addEventListener("storage", (e) => { if (e.key === null || resumeKeys().includes(e.key)) queue(); });
   window.addEventListener("titan:steps-updated", queue);
+  window.addEventListener("titan:flags-updated", queue);
   window.addEventListener("titan:intents-updated", queue);
   window.addEventListener("titan:common-quest-updated", queue);
   window.addEventListener("titan:world-goal-updated", queue);

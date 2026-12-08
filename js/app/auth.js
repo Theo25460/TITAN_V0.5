@@ -7,6 +7,8 @@
   const icon = (n) => window.titanIcon(n);
   const $ = (s) => document.querySelector(s);
   let mode = new URLSearchParams(location.search).get("mode") === "signup" ? "signup" : "signin";
+  // B2 SIM-03: coming from an expired password link (`/login?forgot=1`), the way to get a new one is said above the form.
+  const forgotHint = new URLSearchParams(location.search).has("forgot");
   let operation = null;
   let lastEmail = "";
   let validationField = null;
@@ -30,7 +32,7 @@
 
   const MESSAGES = [
     [/invalid login|invalid credentials/i, "E-mail ou mot de passe incorrect."],
-    [/email not confirmed/i, "Confirme d’abord ton adresse : le lien est dans l’e-mail de bienvenue."],
+    [/email not confirmed/i, "Ton adresse n’est pas encore confirmée. Ouvre le lien de l’e-mail de bienvenue ; s’il a expiré, demande-en un nouveau ci-dessous."],
     [/already registered|already exists/i, "Un compte existe déjà avec cet e-mail. Connecte-toi ou réinitialise ton mot de passe."],
     [/password.*(6|8)|weak password/i, "Choisis un mot de passe d’au moins 8 caractères."],
     [/rate limit|too many/i, "Trop de tentatives. Patiente une minute avant de réessayer."],
@@ -45,6 +47,7 @@
         <button type="button" data-mode="signin" aria-pressed="${!signup}">Se connecter</button>
         <button type="button" data-mode="signup" aria-pressed="${signup}">Créer un compte</button>
       </div>
+      ${forgotHint && !signup ? `<p class="asc-note auth-forgot-hint">${icon("info")}<span>Pour recevoir un nouveau lien, indique ton e-mail puis touche « Mot de passe oublié ? ».</span></p>` : ""}
       <form id="auth-form" class="asc-stack" novalidate>
         ${signup ? `<label class="asc-field"><span>Nom affiché</span><input class="asc-input" name="name" autocomplete="nickname" maxlength="24" minlength="2" required placeholder="Ton prénom ou un pseudo"><small>Visible seulement si tu partages quelque chose. Ton profil est privé par défaut.</small></label>` : ""}
         <label class="asc-field"><span>E-mail</span><input class="asc-input" name="email" type="email" autocomplete="email" inputmode="email" required value="${esc(lastEmail)}"></label>
@@ -155,6 +158,18 @@
       <p class="auth-msg" role="alert"></p></div>`;
   }
 
+  /** A button to send the confirmation link again, under the message that says the address is not confirmed yet. */
+  function offerResend(email) {
+    const anchor = document.getElementById("auth-validation-error");
+    if (!anchor || document.querySelector("#auth-form [data-resend]")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "asc-btn asc-btn-secondary asc-btn-block";
+    button.dataset.resend = email;
+    button.textContent = "Renvoyer le lien de confirmation";
+    anchor.after(button);
+  }
+
   async function submit(form) {
     if (operation) return;
     clearValidation();
@@ -190,10 +205,12 @@
       if (data?.user) window.TitanGa4?.conversion("sign_up"); // the server accepted the account; GA4 itself only acts with its own consent
       if (data?.session) {
         if (!consentSaved) {
-          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.</p><a class="asc-btn asc-btn-primary" href="/onboarding">Continuer</a></div>`;
+          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.</p><a class="asc-btn asc-btn-primary" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
           return;
         }
-        location.href = "/onboarding";
+        // M1: back to what the person was doing when they chose to create the account (`next`, same site only, as for sign-in and
+        // Google); without it, the first screen as before. A confirmation e-mail still opens /onboarding (Supabase redirect list).
+        location.href = nextUrl("/onboarding");
         return;
       }
       sent(email, "signup");
@@ -203,6 +220,8 @@
       // An account created with Google has no password: say so instead of leaving the person guessing one.
       const wrong = mode === "signin" && /invalid login|invalid credentials/i.test(String(error?.message || error));
       message(wrong && googleOn ? `${human(error)} Si tu t’es inscrit avec Google, utilise « Continuer avec Google ».` : human(error));
+      // B2 SIM-03: an address never confirmed (the link expired or was lost) gets its way out on the spot: a new link.
+      if (mode === "signin" && /email not confirmed/i.test(String(error?.message || error))) offerResend(email);
     } finally {
       finish(task, failed);
     }

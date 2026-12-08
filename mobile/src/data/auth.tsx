@@ -5,11 +5,13 @@ import { Linking } from "react-native";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SITE_URL } from "../lib/config";
 import { toAppError } from "../lib/errors";
-import { createReturnWatch, exchange, GOOGLE_NO_RETURN, googleEnabled, parseCallback, startGoogle, watchAppState } from "../lib/googleAuth";
+import { t } from "../i18n";
+import { createReturnWatch, exchange, googleEnabled, googleNoReturn, parseCallback, startGoogle, watchAppState } from "../lib/googleAuth";
 import { isOnline } from "../lib/network";
 import { forgetAccountCache } from "../lib/storage";
 import { supabase } from "../lib/supabase";
 import { createProfile, fetchProfile } from "./api";
+import { setCoverage } from "./historyCoverage";
 import { readLogsCache } from "./logsCache";
 import { loadQueue } from "./queue";
 import { queryClient } from "./queryClient";
@@ -61,7 +63,10 @@ async function enterAccount(owner: string | null, previous: string | null) {
   await loadQueue(owner);
   if (owner) {
     const cached = await readLogsCache(owner);
-    if (cached && !queryClient.getQueryData(["logs", owner])) queryClient.setQueryData(["logs", owner], cached.logs, { updatedAt: cached.savedAt });
+    if (cached && !queryClient.getQueryData(["logs", owner])) {
+      setCoverage(owner, cached.coverage);
+      queryClient.setQueryData(["logs", owner], cached.logs, { updatedAt: cached.savedAt });
+    }
   }
 }
 
@@ -92,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       if (!current()) return;
       // The unread queue refuses new writes, protecting the existing sessions.
-      setNotice("Ton stockage local est indisponible. Tes séances en attente ne seront pas écrasées. Redémarre TITAN pour réessayer avant d’enregistrer une nouvelle séance.");
+      setNotice(t("auth.notice.storage"));
     }
     if (owner && isOnline()) {
       // First connection of a brand-new account: create its profile row through the server function.
@@ -103,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const meta = transition.session?.user.user_metadata ?? {};
           await createProfile(owner, String(meta.username || meta.full_name || "Agent").slice(0, 24));
         } else if (profile.is_suspended) {
-          setNotice(profile.suspension_reason || "Ce compte est suspendu. Contacte l’assistance TITAN.");
+          setNotice(profile.suspension_reason || t("auth.notice.suspended"));
           explicitSignOut.current = true;
           await supabase.auth.signOut();
           return;
@@ -125,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The subscription provides the initial session. A late initial read must never undo a live auth event.
       if (event === "INITIAL_SESSION" && receivedLiveEvent) return;
       if (event !== "INITIAL_SESSION") receivedLiveEvent = true;
-      if (event === "SIGNED_OUT" && account.current?.owner && !explicitSignOut.current) setNotice("Ta session a expiré. Reconnecte-toi pour retrouver tes données.");
+      if (event === "SIGNED_OUT" && account.current?.owner && !explicitSignOut.current) setNotice(t("auth.notice.expired"));
       if (event === "SIGNED_OUT") explicitSignOut.current = false;
       // Never call Supabase inside this callback (documented deadlock): defer the work.
       setTimeout(() => {
@@ -141,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // One Google attempt at a time is watched: back in the app without the callback = told, never silent (V12-03).
   const googleWatch = useRef<ReturnType<typeof createReturnWatch> | null>(null);
-  if (!googleWatch.current) googleWatch.current = createReturnWatch({ onMissing: () => setNotice(GOOGLE_NO_RETURN) });
+  if (!googleWatch.current) googleWatch.current = createReturnWatch({ onMissing: () => setNotice(googleNoReturn()) });
   useEffect(() => (googleEnabled() ? watchAppState(googleWatch.current!) : undefined), []);
 
   // The browser comes back with titan://auth-callback?code=…: the code becomes a session (a failure is told, never silent).
@@ -161,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.setSession(tokens);
         if (error) throw error;
       } catch (e) {
-        if (alive) setNotice(`La connexion avec Google n’a pas abouti : ${toAppError(e).message}`);
+        if (alive) setNotice(t("auth.notice.googleFailed", { reason: toAppError(e).message }));
       }
     };
     Linking.getInitialURL().then(handle).catch(() => {});
@@ -196,7 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async startDiscovery() {
         const { error } = await supabase.auth.signInAnonymously({ options: { data: { username: "Athlète" } } });
-        if (error) throw new Error(/disabled/i.test(error.message) ? "Le mode découverte n’est pas encore ouvert. Crée ton compte en quelques secondes." : toAppError(error).message);
+        if (error) throw new Error(/disabled/i.test(error.message) ? t("auth.notice.discoveryClosed") : toAppError(error).message);
       },
       async saveDiscovery(name, email, password) {
         const { data, error } = await supabase.auth.updateUser(

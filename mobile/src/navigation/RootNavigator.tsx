@@ -28,6 +28,8 @@ import { PendingScreen } from "../screens/session/PendingScreen";
 import { SessionDetailScreen } from "../screens/session/SessionDetailScreen";
 import { SessionEditScreen } from "../screens/session/SessionEditScreen";
 import { RouteDetailScreen, RoutesScreen } from "../screens/session/RoutesScreen";
+import { RoutePlannerScreen } from "../screens/session/RoutePlannerScreen";
+import { PlacesScreen } from "../screens/session/PlacesScreen";
 import { WebHubScreen } from "../screens/settings/WebHubScreen";
 import { SourcesScreen } from "../screens/settings/SourcesScreen";
 import { CareerScreen } from "../screens/progress/CareerScreen";
@@ -35,7 +37,10 @@ import { StepsScreen } from "../screens/steps/StepsScreen";
 import { GpsRecordScreen } from "../screens/session/GpsRecordScreen";
 import { SessionFormScreen } from "../screens/session/SessionFormScreen";
 import { SessionResultScreen } from "../screens/session/SessionResultScreen";
+import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
 import { AboutScreen } from "../screens/settings/AboutScreen";
+import { FonctionsScreen } from "../screens/settings/FonctionsScreen";
+import { CoachScreen } from "../screens/community/CoachScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
 import { FeedbackScreen } from "../screens/settings/FeedbackScreen";
@@ -50,12 +55,13 @@ import { SettingsScreen } from "../screens/settings/SettingsScreen";
 import { SportsScreen } from "../screens/settings/SportsScreen";
 import { TitanPlusScreen } from "../screens/settings/TitanPlusScreen";
 import { Tabs } from "./Tabs";
-import { LiveSessionScreen } from "../screens/live/LiveSessionScreen";
+import { LiveSessionGate } from "../screens/live/LiveSessionScreen";
 import { CampScreen } from "../screens/live/CampScreen";
 import { useReducedMotion } from "../lib/motion";
 import { TourScreen } from "../screens/auth/TourScreen";
 import { useFirstVisit } from "../lib/firstVisit";
 import type { RootParams } from "./types";
+import { t } from "../i18n";
 
 const Stack = createNativeStackNavigator<RootParams>();
 
@@ -73,7 +79,8 @@ export function RootNavigator() {
   const { status, owner } = useAuth();
   const reduced = useReducedMotion();
   const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
-  // First opening on this phone: the guided visit comes before the welcome screen. The splash stays until both answers are known.
+  // First opening on this phone: the welcome screen comes first and offers the guided visit (B2 SIM-03); only a visit interrupted
+  // at a later stop resumes by itself. The splash stays until both answers are known.
   // A signed-in phone does not wait for that answer: the visit only matters on the signed-out side.
   const signedIn = status === "signedIn" && !!owner;
   const visit = useFirstVisit(signedIn);
@@ -87,9 +94,9 @@ export function RootNavigator() {
       <Stack.Navigator screenOptions={options} initialRouteName={visit?.seen ? "Welcome" : "Tour"}>
         <Stack.Screen name="Tour" component={TourScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade" }} />
         <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Login" component={LoginScreen} options={{ title: "Connexion" }} />
-        <Stack.Screen name="Signup" component={SignupScreen} options={{ title: "Créer un compte" }} />
-        <Stack.Screen name="Forgot" component={ForgotScreen} options={{ title: "Mot de passe oublié" }} />
+        <Stack.Screen name="Login" component={LoginScreen} options={{ title: t("auth.nav.login") }} />
+        <Stack.Screen name="Signup" component={SignupScreen} options={{ title: t("auth.nav.signup") }} />
+        <Stack.Screen name="Forgot" component={ForgotScreen} options={{ title: t("auth.nav.forgot") }} />
       </Stack.Navigator>
     );
   return <SignedIn key={owner} options={options} reduced={reduced} />;
@@ -105,49 +112,54 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
     <Stack.Navigator screenOptions={options}>
       {needsOnboarding ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-      <Stack.Screen name="Routes" component={RoutesScreen} options={{ title: "Mes parcours" }} />
-      <Stack.Screen name="Route" component={RouteDetailScreen} options={{ title: "Parcours" }} />
-      <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: "Enregistrement GPS" }} />
-      <Stack.Screen name="LiveSession" component={LiveSessionScreen} options={{ title: "Séance live" }} />
-      <Stack.Screen name="Camp" component={CampScreen} options={{ title: "Camp de base" }} />
-      <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: "Séance" }} />
+      <Stack.Screen name="Routes" component={RoutesScreen} options={{ title: t("common.nav.routes") }} />
+      <Stack.Screen name="Route" component={RouteDetailScreen} options={{ title: t("common.nav.route") }} />
+      <Stack.Screen name="RoutePlanner" component={RoutePlannerScreen} options={{ title: t("common.nav.routePlanner") }} />
+      <Stack.Screen name="Places" component={PlacesScreen} options={{ title: t("common.nav.places") }} />
+      <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: t("common.nav.gpsRecord") }} />
+      <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: t("common.nav.liveSession") }} />
+      <Stack.Screen name="Camp" component={CampScreen} options={{ title: t("common.nav.camp") }} />
+      <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: t("common.nav.session") }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
-      <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: "Séance" }} />
-      <Stack.Screen name="SessionEdit" component={SessionEditScreen} options={{ title: "Corriger la séance", presentation: "modal" }} />
-      <Stack.Screen name="Pending" component={PendingScreen} options={{ title: "Envois en attente" }} />
-      <Stack.Screen name="Journal" component={JournalScreen} options={{ title: "Journal" }} />
-      <Stack.Screen name="Records" component={RecordsScreen} options={{ title: "Records" }} />
-      <Stack.Screen name="Career" component={CareerScreen} options={{ title: "Ma carrière" }} />
-      <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: "Objectifs" }} />
-      <Stack.Screen name="Plan" component={PlanScreen} options={{ title: "Ma semaine type" }} />
-      <Stack.Screen name="World" component={WorldScreen} options={{ title: "Aventure" }} />
-      <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: "Les Sentiers du Titan" }} />
-      <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: "Atelier" }} />
-      <Stack.Screen name="Community" component={CommunityScreen} options={{ title: "Communauté" }} />
-      <Stack.Screen name="Events" component={EventsScreen} options={{ title: "Quêtes et événements" }} />
-      <Stack.Screen name="Retro" component={RetroScreen} options={{ title: "TITAN Rétro" }} />
-      <Stack.Screen name="SaveAccount" component={SaveAccountScreen} options={{ title: "Sauvegarder mon compte" }} />
-      <Stack.Screen name="Capsules" component={CapsuleScreen} options={{ title: "Lettres à moi-même" }} />
-      <Stack.Screen name="HistoryImport" component={HistoryImportScreen} options={{ title: "Importer mon historique" }} />
-      <Stack.Screen name="PublicCard" component={PublicCardScreen} options={{ title: "Carte publique" }} />
-      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Réglages" }} />
-      <Stack.Screen name="Account" component={AccountScreen} options={{ title: "Compte" }} />
-      <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: "Confidentialité" }} />
-      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: "Rappels" }} />
-      <Stack.Screen name="Sports" component={SportsScreen} options={{ title: "Mes sports" }} />
-      <Stack.Screen name="Help" component={HelpScreen} options={{ title: "Assistance" }} />
-      <Stack.Screen name="WebHub" component={WebHubScreen} options={{ title: "TITAN sur le site" }} />
-      <Stack.Screen name="Sources" component={SourcesScreen} options={{ title: "Sources et capteurs" }} />
-      <Stack.Screen name="Steps" component={StepsScreen} options={{ title: "Mes pas" }} />
-      <Stack.Screen name="HealthConnect" component={HealthConnectScreen} options={{ title: "Santé Connect" }} />
+      <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t("common.nav.session") }} />
+      <Stack.Screen name="ShareStory" component={ShareStoryScreen} options={{ title: t("common.nav.share"), presentation: "modal" }} />
+      <Stack.Screen name="SessionEdit" component={SessionEditScreen} options={{ title: t("common.nav.sessionEdit"), presentation: "modal" }} />
+      <Stack.Screen name="Pending" component={PendingScreen} options={{ title: t("common.nav.pending") }} />
+      <Stack.Screen name="Journal" component={JournalScreen} options={{ title: t("common.nav.journal") }} />
+      <Stack.Screen name="Records" component={RecordsScreen} options={{ title: t("common.nav.records") }} />
+      <Stack.Screen name="Career" component={CareerScreen} options={{ title: t("common.nav.career") }} />
+      <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t("common.nav.goals") }} />
+      <Stack.Screen name="Plan" component={PlanScreen} options={{ title: t("common.nav.plan") }} />
+      <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world") }} />
+      <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("common.nav.sentiers") }} />
+      <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
+      <Stack.Screen name="Community" component={CommunityScreen} options={{ title: t("common.nav.community") }} />
+      <Stack.Screen name="Events" component={EventsScreen} options={{ title: t("common.nav.events") }} />
+      <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />
+      <Stack.Screen name="SaveAccount" component={SaveAccountScreen} options={{ title: t("common.nav.saveAccount") }} />
+      <Stack.Screen name="Capsules" component={CapsuleScreen} options={{ title: t("common.nav.capsules") }} />
+      <Stack.Screen name="HistoryImport" component={HistoryImportScreen} options={{ title: t("common.nav.historyImport") }} />
+      <Stack.Screen name="PublicCard" component={PublicCardScreen} options={{ title: t("common.nav.publicCard") }} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t("common.nav.settings") }} />
+      <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
+      <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t("common.nav.notifications") }} />
+      <Stack.Screen name="Sports" component={SportsScreen} options={{ title: t("common.nav.sports") }} />
+      <Stack.Screen name="Help" component={HelpScreen} options={{ title: t("common.nav.help") }} />
+      <Stack.Screen name="WebHub" component={WebHubScreen} options={{ title: t("common.nav.webHub") }} />
+      <Stack.Screen name="Sources" component={SourcesScreen} options={{ title: t("common.nav.sources") }} />
+      <Stack.Screen name="Steps" component={StepsScreen} options={{ title: t("common.nav.steps") }} />
+      <Stack.Screen name="HealthConnect" component={HealthConnectScreen} options={{ title: t("common.nav.healthConnect") }} />
       <Stack.Screen name="Garmin" component={GarminScreen} options={{ title: "Garmin" }} />
-      <Stack.Screen name="Guide" component={GuideScreen} options={{ title: "Bien démarrer" }} />
+      <Stack.Screen name="Guide" component={GuideScreen} options={{ title: t("common.nav.guide") }} />
       <Stack.Screen name="Tour" component={TourScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade" }} />
-      <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: "Un retour" }} />
-      <Stack.Screen name="Legal" component={LegalScreen} options={{ title: "Informations légales" }} />
-      <Stack.Screen name="About" component={AboutScreen} options={{ title: "À propos" }} />
+      <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: t("common.nav.feedback") }} />
+      <Stack.Screen name="Legal" component={LegalScreen} options={{ title: t("common.nav.legal") }} />
+      <Stack.Screen name="About" component={AboutScreen} options={{ title: t("common.nav.about") }} />
+      <Stack.Screen name="Fonctions" component={FonctionsScreen} options={{ title: t("common.nav.fonctions") }} />
+      <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("common.nav.coach") }} />
       <Stack.Screen name="TitanPlus" component={TitanPlusScreen} options={{ title: "TITAN+" }} />
-      <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: "Supprimer mon compte" }} />
+      <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: t("common.nav.deleteAccount") }} />
     </Stack.Navigator>
     </>
   );

@@ -25,7 +25,7 @@ export function navigateHref(navigation: Nav, href: string) {
       return navigation.navigate("Tabs", { screen: "Progress" });
     case "/adventure":
       if (fragment === "sentiers") return navigation.navigate("Sentiers");
-      if (params.world) return navigation.navigate("World", { id: params.world });
+      if (params.world) return navigation.navigate("World", fragment === "retour" ? { id: params.world, focus: "retour" } : { id: params.world });
       return navigation.navigate("Tabs", { screen: "Adventure" });
     case "/profile":
       return navigation.navigate("Tabs", { screen: "Profile" });
@@ -33,6 +33,10 @@ export function navigateHref(navigation: Nav, href: string) {
       return navigation.navigate("Community");
     case "/boutique":
       return navigation.navigate("Atelier");
+    case "/sortie":
+      // A GPS outing to resume or to save (QG, B2 SIM-04): the recording screen opens the stored outing whatever the sport asked.
+      if (params.sport) return navigation.navigate("GpsRecord", { sport: params.sport });
+      return navigation.navigate("Tabs", { screen: "Record" });
     case "/aujourdhui":
       return navigation.navigate("Tabs", { screen: "QG" });
     default:

@@ -1,0 +1,250 @@
+{
+  "tool": "tools/perf/web-request-budget.mjs",
+  "sha": "59bfdb0736337583827d493230ef529f59d0f548",
+  "date": "2026-12-08T07:53:54.697Z",
+  "chromium": "158.0.8127.88",
+  "viewport": "390x844",
+  "network": "local loopback, no throttling",
+  "state": "cold context per repetition (no HTTP cache, no localStorage catalogue)",
+  "reps": 10,
+  "returns": 3,
+  "pages": {
+    "aujourdhui": {
+      "loadRequests": {
+        "median": 19,
+        "p95": 19,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_feature_flags_v1": 2,
+          "GET /rest/v1/sports": 1,
+          "GET /rest/v1/achievements_config": 1,
+          "GET /rest/v1/global_config": 1,
+          "GET /rest/v1/profiles": 1,
+          "POST /rest/v1/rpc/titan_my_verification_requests_v1": 1,
+          "POST /rest/v1/rpc/titan_daily_activity_v1": 1,
+          "POST /rest/v1/rpc/titan_atelier": 1,
+          "GET /rest/v1/sport_goals": 1,
+          "POST /rest/v1/rpc/titan_intents_v1": 1,
+          "POST /rest/v1/rpc/titan_common_quest_v1": 1,
+          "POST /rest/v1/rpc/titan_world_goal_v1": 1,
+          "POST /rest/v1/rpc/titan_season_v1": 1,
+          "POST /rest/v1/rpc/titan_ranking_v1": 1,
+          "POST /rest/v1/rpc/titan_buddy_v1": 1,
+          "GET /rest/v1/training_logs": 1,
+          "POST /rest/v1/rpc/titan_get_progression_snapshot": 1,
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 1
+        }
+      },
+      "requestsPerReturn": {
+        "median": 1,
+        "p95": 1,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 3
+        }
+      },
+      "dclMs": {
+        "median": 174,
+        "p95": 234
+      },
+      "loadMs": {
+        "median": 179,
+        "p95": 241
+      },
+      "localKB": 2120
+    },
+    "journal": {
+      "loadRequests": {
+        "median": 12,
+        "p95": 12,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_feature_flags_v1": 2,
+          "GET /rest/v1/sports": 1,
+          "GET /rest/v1/achievements_config": 1,
+          "GET /rest/v1/global_config": 1,
+          "GET /rest/v1/profiles": 1,
+          "POST /rest/v1/rpc/titan_my_verification_requests_v1": 1,
+          "POST /rest/v1/rpc/titan_atelier": 1,
+          "POST /rest/v1/rpc/titan_session_matches_v1": 1,
+          "GET /rest/v1/training_logs": 1,
+          "POST /rest/v1/rpc/titan_get_progression_snapshot": 1,
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 1
+        }
+      },
+      "requestsPerReturn": {
+        "median": 1,
+        "p95": 1,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 3
+        }
+      },
+      "dclMs": {
+        "median": 162,
+        "p95": 251
+      },
+      "loadMs": {
+        "median": 163,
+        "p95": 253
+      },
+      "localKB": 2491
+    },
+    "stats": {
+      "loadRequests": {
+        "median": 14,
+        "p95": 14,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_feature_flags_v1": 2,
+          "GET /rest/v1/sports": 1,
+          "GET /rest/v1/achievements_config": 1,
+          "GET /rest/v1/global_config": 1,
+          "POST /rest/v1/analytics_events": 1,
+          "GET /rest/v1/profiles": 1,
+          "POST /rest/v1/rpc/titan_my_verification_requests_v1": 1,
+          "POST /rest/v1/rpc/titan_daily_activity_v1": 1,
+          "POST /rest/v1/rpc/titan_atelier": 1,
+          "GET /rest/v1/training_logs": 1,
+          "POST /rest/v1/rpc/titan_periodic_quests_v1": 1,
+          "POST /rest/v1/rpc/titan_get_progression_snapshot": 1,
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 1
+        }
+      },
+      "requestsPerReturn": {
+        "median": 1,
+        "p95": 1,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 3
+        }
+      },
+      "dclMs": {
+        "median": 181,
+        "p95": 213
+      },
+      "loadMs": {
+        "median": 221,
+        "p95": 254
+      },
+      "localKB": 2425
+    },
+    "training": {
+      "loadRequests": {
+        "median": 11,
+        "p95": 11,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_feature_flags_v1": 2,
+          "GET /rest/v1/sports": 1,
+          "GET /rest/v1/achievements_config": 1,
+          "GET /rest/v1/global_config": 1,
+          "GET /rest/v1/profiles": 1,
+          "POST /rest/v1/rpc/titan_my_verification_requests_v1": 1,
+          "POST /rest/v1/rpc/titan_atelier": 1,
+          "GET /rest/v1/training_logs": 1,
+          "POST /rest/v1/rpc/titan_get_progression_snapshot": 1,
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 1
+        }
+      },
+      "requestsPerReturn": {
+        "median": 1,
+        "p95": 1,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 3
+        }
+      },
+      "dclMs": {
+        "median": 153,
+        "p95": 196
+      },
+      "loadMs": {
+        "median": 157,
+        "p95": 202
+      },
+      "localKB": 2190
+    },
+    "profile": {
+      "loadRequests": {
+        "median": 19,
+        "p95": 19,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_feature_flags_v1": 2,
+          "GET /rest/v1/sports": 1,
+          "GET /rest/v1/achievements_config": 1,
+          "GET /rest/v1/global_config": 1,
+          "GET /rest/v1/profiles": 1,
+          "POST /rest/v1/rpc/titan_my_verification_requests_v1": 1,
+          "POST /rest/v1/rpc/titan_atelier": 1,
+          "POST /rest/v1/rpc/titan_journey_snapshot_v1": 1,
+          "POST /rest/v1/rpc/titan_public_card_settings": 1,
+          "POST /rest/v1/rpc/titan_expedition_titles": 1,
+          "POST /rest/v1/rpc/titan_displayed_title": 1,
+          "GET /rest/v1/training_logs": 1,
+          "POST /rest/v1/rpc/titan_showcase_v1": 1,
+          "POST /rest/v1/rpc/titan_pioneer_v1": 1,
+          "POST /rest/v1/rpc/titan_sources_v1": 1,
+          "POST /rest/v1/rpc/titan_source_center_v1": 1,
+          "POST /rest/v1/rpc/titan_get_progression_snapshot": 1,
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 1
+        }
+      },
+      "requestsPerReturn": {
+        "median": 1,
+        "p95": 1,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 3
+        }
+      },
+      "dclMs": {
+        "median": 153,
+        "p95": 214
+      },
+      "loadMs": {
+        "median": 156,
+        "p95": 216
+      },
+      "localKB": 2091
+    },
+    "social": {
+      "loadRequests": {
+        "median": 23,
+        "p95": 24,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_feature_flags_v1": 2,
+          "GET /rest/v1/sports": 1,
+          "GET /rest/v1/achievements_config": 1,
+          "GET /rest/v1/global_config": 1,
+          "GET /rest/v1/profiles": 1,
+          "POST /rest/v1/rpc/titan_my_verification_requests_v1": 1,
+          "POST /rest/v1/rpc/titan_atelier": 1,
+          "POST /rest/v1/rpc/titan_social_overview": 1,
+          "POST /rest/v1/rpc/titan_polls_v1": 1,
+          "POST /rest/v1/rpc/titan_roadmap_v1": 1,
+          "POST /rest/v1/rpc/titan_challenge_links_v1": 1,
+          "POST /rest/v1/rpc/titan_club_trophy_sync_v1": 1,
+          "POST /rest/v1/rpc/titan_faction_v1": 1,
+          "POST /rest/v1/rpc/titan_pantheon_v1": 1,
+          "POST /rest/v1/rpc/titan_cordees_v1": 1,
+          "POST /rest/v1/rpc/titan_social_digest_v1": 1,
+          "POST /rest/v1/rpc/titan_buddy_v1": 1,
+          "GET /rest/v1/training_logs": 1,
+          "POST /rest/v1/rpc/titan_club_my_v1": 1,
+          "POST /rest/v1/rpc/titan_club_discover_v1": 1,
+          "POST /rest/v1/rpc/titan_get_progression_snapshot": 1,
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 1
+        }
+      },
+      "requestsPerReturn": {
+        "median": 1,
+        "p95": 1,
+        "byEndpoint": {
+          "POST /rest/v1/rpc/titan_adventure_snapshot": 3
+        }
+      },
+      "dclMs": {
+        "median": 174,
+        "p95": 206
+      },
+      "loadMs": {
+        "median": 177,
+        "p95": 209
+      },
+      "localKB": 2277
+    }
+  },
+  "sha_note": "run started at 5935683c31d9e9ec93ab75fe528ee192b7f822a3 with the web fixes not yet committed; js/ and the built dist/ were byte-identical to commit 59bfdb0736337583827d493230ef529f59d0f548 (perf(web) a tab return reuses a recent read), which is the commit these numbers measure"
+}

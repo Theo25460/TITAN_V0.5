@@ -27,4 +27,14 @@
   <url><loc>https://titan-app.fr/legal_hub</loc><priority>0.2</priority></url>
   <url><loc>https://titan-app.fr/regles-communaute</loc><priority>0.3</priority></url>
   <url><loc>https://titan-app.fr/supprimer-mon-compte</loc><priority>0.3</priority></url>
+  <url><loc>https://titan-app.fr/en/</loc><priority>1.0</priority></url>
+  <url><loc>https://titan-app.fr/en/getting-started</loc><priority>0.8</priority></url>
+  <url><loc>https://titan-app.fr/en/support</loc><priority>0.4</priority></url>
+  <url><loc>https://titan-app.fr/en/delete-account</loc><priority>0.3</priority></url>
+  <url><loc>https://titan-app.fr/en/privacy</loc><priority>0.3</priority></url>
+  <url><loc>https://titan-app.fr/de/</loc><priority>1.0</priority></url>
+  <url><loc>https://titan-app.fr/de/erste-schritte</loc><priority>0.8</priority></url>
+  <url><loc>https://titan-app.fr/de/hilfe</loc><priority>0.4</priority></url>
+  <url><loc>https://titan-app.fr/de/konto-loeschen</loc><priority>0.3</priority></url>
+  <url><loc>https://titan-app.fr/de/datenschutz</loc><priority>0.3</priority></url>
 </urlset>

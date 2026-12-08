@@ -1,0 +1,53 @@
+{
+  "tool": "mobile/__tests__/gpsRecorderIo.test.ts — jest (node), counting in-memory key-value store; cpuMs is node on the CI/sandbox CPU, not a phone",
+  "sha": "805df264+wt",
+  "date": "2026-12-08T07:33:55.422Z",
+  "rows": [
+    {
+      "outing": "2h",
+      "before": {
+        "batches": 3600,
+        "reads": 3601,
+        "readMB": 543.67,
+        "writes": 3601,
+        "writeMB": 543.97,
+        "points": 3600,
+        "finalKB": 301.6,
+        "cpuMs": 5453
+      },
+      "after": {
+        "batches": 3600,
+        "reads": 3601,
+        "readMB": 0.06,
+        "writes": 7202,
+        "writeMB": 544.03,
+        "points": 3600,
+        "finalKB": 301.6,
+        "cpuMs": 3903
+      }
+    },
+    {
+      "outing": "4h",
+      "before": {
+        "batches": 7200,
+        "reads": 7201,
+        "readMB": 2171.45,
+        "writes": 7201,
+        "writeMB": 2172.05,
+        "points": 7200,
+        "finalKB": 602.8,
+        "cpuMs": 19888
+      },
+      "after": {
+        "batches": 7200,
+        "reads": 7201,
+        "readMB": 0.12,
+        "writes": 14402,
+        "writeMB": 2172.17,
+        "points": 7200,
+        "finalKB": 602.8,
+        "cpuMs": 11741
+      }
+    }
+  ]
+}

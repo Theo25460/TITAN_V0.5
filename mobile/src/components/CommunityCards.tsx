@@ -7,7 +7,9 @@ import { useState } from "react";
 import { View } from "react-native";
 import * as api from "../data/api";
 import { useOwner } from "../data/auth";
+import { useServerFlag } from "../data/flags";
 import { keys, useSocial } from "../data/hooks";
+import { t, useLocale } from "../i18n";
 import { dayKey } from "../lib/habits";
 import { errorMessage } from "../lib/errors";
 import { useOnline } from "../lib/network";
@@ -22,6 +24,7 @@ import { useToast } from "./Toast";
 
 /** C1 + C8 + C10: one card that says what the circle is doing for you right now. */
 export function CircleCard() {
+  useLocale();
   const navigation = useNavigation();
   const owner = useOwner();
   const s = useSocial().data;
@@ -35,23 +38,23 @@ export function CircleCard() {
   const guildDone = !!g && g.minutes >= g.target;
   const d = duo.data && duo.data.status === "active" ? duo.data : null;
   const lines = [
-    s.requests_in.length ? `${s.requests_in.length} demande${s.requests_in.length > 1 ? "s" : ""} d’ami en attente` : null,
-    cheers ? `${cheers} encouragement${cheers > 1 ? "s" : ""} reçu${cheers > 1 ? "s" : ""} cette semaine` : null,
-    invited ? `${invited} défi${invited > 1 ? "s" : ""} t’attend${invited > 1 ? "ent" : ""}` : null,
-    challenges ? `${challenges} défi${challenges > 1 ? "s" : ""} en cours` : null,
-    d ? `Duo avec ${d.partner.name} : ${d.together} jour${d.together > 1 ? "s" : ""} ensemble, ${d.daysLeft} jour${d.daysLeft > 1 ? "s" : ""} restants` : null,
+    s.requests_in.length ? t("community.circle.requests", { count: s.requests_in.length }) : null,
+    cheers ? t("community.circle.cheers", { count: cheers }) : null,
+    invited ? t("community.circle.invited", { count: invited }) : null,
+    challenges ? t("community.circle.challenges", { count: challenges }) : null,
+    d ? t("community.circle.duo", { name: d.partner.name, together: t("community.circle.together", { count: d.together }), left: t("community.circle.left", { count: d.daysLeft }) }) : null,
   ].filter(Boolean) as string[];
   if (!lines.length && !g) return null;
   return (
-    <Card onPress={() => navigation.navigate("Community")} tone={guildDone ? "amber" : "ruled"} style={{ gap: 6 }} accessibilityLabel={`Ton cercle. ${lines.join(". ")}`} testID="qg-circle">
-      <T variant="title" tone={guildDone ? "amber" : "default"}>Ton cercle</T>
+    <Card onPress={() => navigation.navigate("Community")} tone={guildDone ? "amber" : "ruled"} style={{ gap: 6 }} accessibilityLabel={t("community.circle.a11y", { lines: lines.join(". ") })} testID="qg-circle">
+      <T variant="title" tone={guildDone ? "amber" : "default"}>{t("community.circle.title")}</T>
       {lines.map((l) => <T key={l} variant="small">{l}</T>)}
       {g ? (
         <View style={{ gap: 4 }}>
           <T variant="small" tone={guildDone ? "amber" : undefined} testID="qg-guild">
-            {guildDone ? `Objectif de la guilde atteint ensemble : ${g.minutes} / ${g.target} min. Bravo à tous !` : `Guilde : ${g.minutes} / ${g.target} min cette semaine`}
+            {guildDone ? t("community.circle.guildDone", { minutes: g.minutes, goal: g.target }) : t("community.circle.guildWeek", { minutes: g.minutes, goal: g.target })}
           </T>
-          <ProgressBar value={g.minutes / Math.max(1, g.target)} height={5} accessibilityLabel="Semaine de la guilde" />
+          <ProgressBar value={g.minutes / Math.max(1, g.target)} height={5} accessibilityLabel={t("community.circle.guildProgress")} />
         </View>
       ) : null}
     </Card>
@@ -60,6 +63,7 @@ export function CircleCard() {
 
 /** C2: the latest moments of friends, with one-tap encouragement. */
 export function FriendsFeedCard() {
+  useLocale();
   const owner = useOwner();
   const qc = useQueryClient();
   const online = useOnline();
@@ -68,28 +72,34 @@ export function FriendsFeedCard() {
   const cheer = useMutation({
     mutationFn: (id: string) => api.momentCheer(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.social(owner) }),
-    onError: (e) => toast({ kind: "err", title: "Encouragement non envoyé", message: errorMessage(e) }),
+    onError: (e) => toast({ kind: "err", title: t("community.feed.cheerFailed"), message: errorMessage(e) }),
   });
   const items = (s?.moments ?? []).filter((m) => !m.mine).slice(0, 3);
   if (!items.length) return null;
   return (
     <Card tone="ruled" style={{ gap: space.s2 }} testID="qg-feed">
-      <T variant="title">Tes amis bougent</T>
+      <T variant="title">{t("community.feed.title")}</T>
       {items.map((m) => (
         <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
           <View style={{ flex: 1 }}>
             <T variant="bodyStrong" numberOfLines={1}>{m.author.name}</T>
             <T variant="small" numberOfLines={2}>{m.title}</T>
           </View>
-          <Chip label={m.cheered ? "Encouragé" : "Encourager"} icon="heart" selected={m.cheered} onPress={() => { if (!m.cheered && online) cheer.mutate(m.id); }} />
+          <Chip label={m.cheered ? t("community.feed.cheered") : t("community.feed.cheer")} icon="heart" selected={m.cheered} onPress={() => { if (!m.cheered && online) cheer.mutate(m.id); }} />
         </View>
       ))}
     </Card>
   );
 }
 
-/** C5: today's intention (« Ce soir : 30 min de vélo »), shared with friends if wanted, and friends' intentions to encourage. */
+/** C5: today's intention (« Ce soir : 30 min de vélo »), shared with friends if wanted, and friends' intentions to encourage.
+    FF-05: behind the server flag screens.intents, closed by default as on the website (rendez-vous.js): closed, nothing is read. */
 export function IntentCard({ now = new Date() }: { now?: Date }) {
+  return useServerFlag("screens.intents") ? <IntentCardOpen now={now} /> : null;
+}
+
+function IntentCardOpen({ now }: { now: Date }) {
+  useLocale();
   const owner = useOwner();
   const qc = useQueryClient();
   const online = useOnline();
@@ -100,39 +110,39 @@ export function IntentCard({ now = new Date() }: { now?: Date }) {
   const [share, setShare] = useState(true);
   const act = useMutation({
     mutationFn: async (fn: () => Promise<unknown>) => {
-      if (!online) throw new Error("Connexion requise.");
+      if (!online) throw new Error(t("community.common.offline"));
       return fn();
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["intents", owner, day] }),
-    onError: (e) => toast({ kind: "err", title: "Action impossible", message: errorMessage(e) }),
+    onError: (e) => toast({ kind: "err", title: t("community.common.actionFailed"), message: errorMessage(e) }),
   });
   if (q.data === null) return null;
   const mine = q.data?.mine;
   const friends = q.data?.friends ?? [];
   return (
     <Card tone="ruled" style={{ gap: space.s2 }} testID="qg-intent">
-      <T variant="title">Mon intention du jour</T>
+      <T variant="title">{t("community.intent.title")}</T>
       {mine ? (
         <View style={{ gap: 4 }}>
           <T variant="bodyStrong">{mine.done ? "✓ " : ""}{mine.intent}</T>
-          <T variant="caption" tone="muted">{mine.visibility === "friends" ? `Partagée avec tes amis${mine.cheers ? ` · ${mine.cheers} encouragement${mine.cheers > 1 ? "s" : ""}` : ""}` : "Pour toi seul"}</T>
-          {!mine.done ? <Button small kind="ghost" label="C’est fait" onPress={() => act.mutate(() => api.intentDone(owner, day, true))} testID="intent-done" /> : null}
+          <T variant="caption" tone="muted">{mine.visibility === "friends" ? (mine.cheers ? t("community.intent.sharedCheers", { cheers: t("community.main.cheers", { count: mine.cheers }) }) : t("community.intent.shared")) : t("community.intent.private")}</T>
+          {!mine.done ? <Button small kind="ghost" label={t("community.intent.done")} onPress={() => act.mutate(() => api.intentDone(owner, day, true))} testID="intent-done" /> : null}
         </View>
       ) : (
         <View style={{ gap: 6 }}>
-          <Field value={text} onChangeText={setText} maxLength={80} placeholder="Ce soir : 30 min de vélo" testID="intent-text" />
+          <Field value={text} onChangeText={setText} maxLength={80} placeholder={t("community.intent.placeholder")} testID="intent-text" />
           <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
-            <Chip label="Partager avec mes amis" selected={share} onPress={() => setShare(!share)} />
+            <Chip label={t("community.intent.shareFriends")} selected={share} onPress={() => setShare(!share)} />
             <View style={{ flex: 1 }} />
-            <Button small label="Annoncer" disabled={text.trim().length < 3} loading={act.isPending} onPress={() => act.mutate(() => api.intentSet(owner, day, text.trim(), share))} testID="intent-set" />
+            <Button small label={t("community.intent.announce")} disabled={text.trim().length < 3} loading={act.isPending} onPress={() => act.mutate(() => api.intentSet(owner, day, text.trim(), share))} testID="intent-set" />
           </View>
-          <T variant="caption" tone="faint">Dire ce qu’on va faire, c’est déjà à moitié le faire.</T>
+          <T variant="caption" tone="faint">{t("community.intent.hint")}</T>
         </View>
       )}
       {friends.slice(0, 4).map((f) => (
         <View key={f.userId} style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-          <T variant="small" style={{ flex: 1 }}>{f.done ? "✓ " : ""}{f.name} : {f.intent}</T>
-          <Chip label={f.cheered ? "Encouragé" : "Allez !"} selected={f.cheered} onPress={() => act.mutate(() => api.intentCheer(owner, f.userId, day, !f.cheered))} />
+          <T variant="small" style={{ flex: 1 }}>{f.done ? "✓ " : ""}{t("community.intent.friend", { name: f.name, intent: f.intent })}</T>
+          <Chip label={f.cheered ? t("community.feed.cheered") : t("community.intent.go")} selected={f.cheered} onPress={() => act.mutate(() => api.intentCheer(owner, f.userId, day, !f.cheered))} />
         </View>
       ))}
     </Card>

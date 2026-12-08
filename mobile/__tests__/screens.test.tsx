@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { Sports } from "../src/core";
 import { buildSession, freshDraft, toPayload } from "../src/core/session";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { discardDraft, draftCleanup, loadDrafts, saveDraft } from "../src/data/drafts";
+import { discardDraft, draftCleanup, loadDrafts, saveDraft, setStopwatch } from "../src/data/drafts";
 import { ownerKey } from "../src/lib/storage";
 import { discard, enqueue, loadQueue } from "../src/data/queue";
 import * as network from "../src/lib/network";
@@ -160,6 +160,68 @@ describe("with account data", () => {
       await cleanup();
     }
   });
+  test("QG : un sport seulement choisi n’est pas un brouillon à reprendre (B2 SIM-04)", async () => {
+    const draft = freshDraft("yoga");
+    await loadDrafts("owner-a");
+    await saveDraft("owner-a", draft);
+    const cleanup = draftCleanup("owner-a", draft);
+    const view = show(<S.Home />);
+    try {
+      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
+      expect(screen.queryByTestId("qg-hero-discard")).toBeNull();
+    } finally {
+      view.unmount();
+      await cleanup();
+    }
+  });
+  test("QG : un brouillon rempli peut être écarté, après confirmation (B2 SIM-04)", async () => {
+    const { Alert } = require("../src/components/Dialog"); // eslint-disable-line @typescript-eslint/no-require-imports
+    const spy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const draft = { ...freshDraft("running"), distance: "5" };
+    await loadDrafts("owner-a");
+    await saveDraft("owner-a", draft);
+    setStopwatch("owner-a", { elapsed: 12 * 60_000, started: null });
+    const view = show(<S.Home />);
+    try {
+      expect(screen.getByText(/Ta séance de course à pied à terminer/)).toBeTruthy();
+      await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft-timer", "owner-a"))).not.toBeNull());
+      fireEvent.press(screen.getByTestId("qg-hero-discard"));
+      const [title, , buttons] = spy.mock.calls[0] as [string, string, { text: string; onPress?: () => unknown }[]];
+      expect(title).toBe("Écarter ce brouillon ?");
+      // Nothing is lost before the confirmation.
+      expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).not.toBeNull();
+      await buttons.find((b) => b.text === "Écarter")!.onPress!();
+      expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).toBeNull();
+      // Critique C-06: the stopwatch is erased too, as on the website (the confirmation says what was entered is erased).
+      await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft-timer", "owner-a"))).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId("qg-hero-discard")).toBeNull());
+    } finally {
+      view.unmount();
+      spy.mockRestore();
+      await discardDraft("owner-a");
+    }
+  });
+  test("QG : une sortie GPS non enregistrée passe avant un brouillon et rouvre l’enregistrement (B2 SIM-04)", async () => {
+    const draft = { ...freshDraft("yoga"), durM: "25" };
+    await loadDrafts("owner-a");
+    await saveDraft("owner-a", draft);
+    await AsyncStorage.setItem("titan.gps.v1:owner-a", JSON.stringify({ v: 1, owner: "owner-a", sport: "cycling", status: "ended", startedAt: REFERENCE_NOW.getTime() - 3_600_000, activeMs: 3_000_000, runStart: null, newSegment: false, interrupted: false, track: { segs: [], rejected: 0, why: [], every: 1 } }));
+    const view = show(<S.Home />);
+    try {
+      await waitFor(() => expect(screen.getByText(/Ta sortie de vélo attend d’être enregistrée/)).toBeTruthy());
+      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
+      fireEvent.press(screen.getByTestId("qg-hero-cta"));
+      expect(mockNav.navigate).toHaveBeenLastCalledWith("GpsRecord", { sport: "cycling" });
+    } finally {
+      view.unmount();
+      await AsyncStorage.removeItem("titan.gps.v1:owner-a");
+      await discardDraft("owner-a");
+    }
+  });
+  test("QG : les pas du jour sont dans la première vue, pas dans « Mon suivi personnel » (B2 SIM-04)", () => {
+    show(<S.Home />);
+    expect(screen.getByTestId("today-strip")).toBeTruthy();
+  });
   test("QG montre les 8 dernières semaines et la séance à refaire (AUD-24)", () => {
     show(<S.Home />);
     expect(screen.queryByTestId("qg-cadence")).toBeNull();
@@ -295,6 +357,12 @@ describe("with account data", () => {
     show(<S.World {...props({ id: "forge" })} />);
     expect(screen.getByText("Disponibilité à confirmer")).toBeTruthy();
   });
+  test("Profil : « Mes objectifs » ouvre les objectifs, pas la semaine (B2 FF-04)", () => {
+    show(<S.Profile />);
+    fireEvent.press(screen.getByLabelText("Mon sport"));
+    fireEvent.press(screen.getByText("Mes objectifs"));
+    expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
+  });
   test("Profil, Atelier, carte publique", () => {
     show(<S.Profile />);
     expect(screen.getByText(/TN-ABCD/)).toBeTruthy();
@@ -393,7 +461,10 @@ describe("with account data", () => {
     show(<S.Signup {...props()} />);
     fireEvent.press(screen.getByTestId("signup-submit"));
     expect(screen.getByText("Accepte les conditions pour créer ton compte.")).toBeTruthy();
+    // B2 SIM-03 (changed on purpose): onboarding opens on the first useful action; the sports step is one touch away.
     show(<S.Onboarding />);
+    expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("onboarding-customize"));
     expect(screen.getByText("Qu’est-ce que tu pratiques ?")).toBeTruthy();
   });
 });
@@ -558,5 +629,45 @@ describe("audit · séance GPS en attente", () => {
     } finally {
       await act(async () => { await discardDraft("owner-a"); });
     }
+  });
+});
+
+describe("V1.6.1 · état de synchronisation", () => {
+  test("fiche refusée : l’état, le motif et « Corriger et renvoyer » ouvrent le formulaire prérempli qui remplace la séance refusée", async () => {
+    const { provisionalLogs } = jest.requireActual("../src/data/queue");
+    const payload = { sport: "gravel", category: "cardio", val: 4200, unit: "km", date: "2026-11-22T07:30:00.000Z", details: { client_event_id: "refused-1", schemaVersion: 2, duration: 150, note: "Sortie sans réseau" } };
+    const item = { key: "owner-a:refused-1", ownerId: "owner-a", payload, status: "error", reason: "La valeur saisie est hors des limites acceptées.", code: "TRAINING_VALUE_OUT_OF_RANGE", queuedAt: "2026-11-22T10:00:00.000Z", attempts: 1, lastAttemptAt: "2026-11-22T10:01:00.000Z" };
+    await AsyncStorage.setItem(ownerKey("queue", "owner-a"), JSON.stringify([item]));
+    await loadQueue("owner-a");
+    mockState.logs = [...provisionalLogs([item], new Set()), ...logs];
+    nav.navigate.mockClear();
+    try {
+      const detail = show(<S.Detail {...props({ id: "refused-1" })} />);
+      expect(screen.getAllByText("Refusée : à corriger")).toHaveLength(2); // header chip + « Synchronisation »
+      expect(within(screen.getByTestId("sync-card")).getByTestId("sync-state").props.children).toBe("Refusée : à corriger");
+      expect(screen.getByText("La valeur saisie est hors des limites acceptées.")).toBeTruthy();
+      expect(screen.queryByText("Corriger")).toBeNull(); // the server edit needs a confirmed row
+      fireEvent.press(screen.getByTestId("sync-correct"));
+      expect(nav.navigate).toHaveBeenLastCalledWith("SessionForm", { sport: "gravel", duplicateOf: "refused-1", replaces: "owner-a:refused-1" });
+      detail.unmount();
+      show(<S.Form {...props({ sport: "gravel", duplicateOf: "refused-1", replaces: "owner-a:refused-1" })} />);
+      expect(screen.getByTestId("correction-notice")).toBeTruthy();
+      expect(screen.getByTestId("distance").props.value).toBe("4200");
+      expect(screen.getByDisplayValue("Sortie sans réseau")).toBeTruthy();
+      show(<S.Pending />);
+      expect(screen.getByTestId("pending-correct")).toBeTruthy();
+      expect(screen.getAllByText("Refusée : à corriger").length).toBeGreaterThanOrEqual(1);
+    } finally {
+      await act(async () => { await discard("owner-a", item.key); await discardDraft("owner-a"); });
+    }
+  });
+
+  test("fiche confirmée : « Confirmée dans ton compte », le reçu du serveur et la référence de la séance", () => {
+    show(<S.Detail {...props({ id: logs[0].id })} />);
+    const card = within(screen.getByTestId("sync-card"));
+    expect(card.getByTestId("sync-state").props.children).toBe("Confirmée dans ton compte");
+    expect(card.getByText("Reçu du serveur")).toBeTruthy();
+    expect(card.getByText("Référence")).toBeTruthy();
+    expect(screen.getAllByText("Confirmée dans ton compte")).toHaveLength(1); // no header chip once confirmed
   });
 });

@@ -36,7 +36,8 @@ let answers: Record<string, unknown> = {};
 beforeEach(() => {
   jest.clearAllMocks();
   mockStore.clear();
-  answers = {};
+  // B2 FF-05: intentions, the fair ranking and clubs each sit behind their server flag (closed by default, as on the website).
+  answers = { titan_feature_flags_v1: { flags: { "screens.intents": true, "screens.ranking": true, "screens.clubs": true } } };
   mockSocial.mockReturnValue(social);
   mockRpc.mockImplementation((name: string) => {
     const r = { data: name in answers ? answers[name] : null, error: null };
@@ -137,6 +138,21 @@ test("C7: my clubs show members, announcements and trophies; a club is joined by
   fireEvent.changeText(screen.getByTestId("club-code"), "abcd-12");
   fireEvent.press(screen.getByTestId("club-join"));
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_club_join_v1", { p_code: "ABCD-12", p_club: null }), slow);
+});
+
+test("FF-05: with their flags closed (the default, as on the website), intentions, the ranking and clubs show nothing and read nothing", async () => {
+  answers.titan_feature_flags_v1 = { flags: {} };
+  answers.titan_intents_v1 = { mine: null, friends: [] };
+  answers.titan_ranking_v1 = { optedIn: false };
+  answers.titan_club_my_v1 = [{ id: "k", name: "Run Lyon 7", description: null, role: "member", members: 14, code: null, announcements: [], trophies: [] }];
+  wrap(<><IntentCard now={new Date(2026, 10, 18, 9)} /><RankingPanel /><ClubsPanel /></>);
+  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_feature_flags_v1", {}), slow);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByTestId("qg-intent")).toBeNull();
+  expect(screen.queryByTestId("ranking")).toBeNull();
+  expect(screen.queryByTestId("clubs")).toBeNull();
+  const names = mockRpc.mock.calls.map(([n]) => n);
+  for (const n of ["titan_intents_v1", "titan_ranking_v1", "titan_club_my_v1"]) expect(names).not.toContain(n);
 });
 
 test("social lot B: a club shows its common goal of the week as a total, never a name", async () => {

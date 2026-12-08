@@ -14,15 +14,21 @@ test("regenerating the public pages changes nothing in the repository", () => {
   const dir = mkdtempSync(join(tmpdir(), "titan-public-"));
   try {
     for (const input of ["js", "tools"]) cpSync(join(ROOT, input), join(dir, input), { recursive: true });
-    for (const generator of ["tools/build-public-site.mjs", "tools/build-public-docs.mjs"]) {
+    for (const generator of ["tools/build-public-site.mjs", "tools/build-public-docs.mjs", "tools/build-public-i18n.mjs"]) {
       execFileSync(process.execPath, [generator], { cwd: dir, stdio: "pipe" });
     }
-    const pages = readdirSync(dir).filter((f) => f.endsWith(".html"));
+    // The English and German pages (C2) are generated in their language folder.
+    const pages = [
+      ...readdirSync(dir).filter((f) => f.endsWith(".html")),
+      ...["en", "de"].flatMap((lang) => readdirSync(join(dir, lang)).filter((f) => f.endsWith(".html")).map((f) => `${lang}/${f}`)),
+    ];
     assert.ok(pages.length >= 25, `generators wrote ${pages.length} pages`);
     assert.ok(pages.includes("service.html"), "the help centre is generated");
+    assert.equal(pages.filter((f) => /^(en|de)\//.test(f)).length, ["en", "de"].flatMap((lang) => readdirSync(join(ROOT, lang)).filter((f) => f.endsWith(".html"))).length, "every committed translated page is generated");
     for (const page of pages) {
       assert.equal(readFileSync(join(dir, page), "utf8"), readFileSync(join(ROOT, page), "utf8"), `${page} differs from its generator: edit the source, then rebuild`);
     }
+    assert.equal(readFileSync(join(dir, "sitemap.xml"), "utf8"), readFileSync(join(ROOT, "sitemap.xml"), "utf8"), "sitemap.xml differs from its generator: rebuild it");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

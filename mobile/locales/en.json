@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "TITAN",
+    "NSLocationWhenInUseUsageDescription": "TITAN uses your location only during a session you are recording."
+  }
+}

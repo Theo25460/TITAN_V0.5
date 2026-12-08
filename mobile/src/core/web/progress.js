@@ -465,7 +465,7 @@
           eyebrow: "Prévu aujourd’hui",
           title: label,
           text: plan.minutes ? `${f.duration(plan.minutes)} prévues${plan.note ? ` · ${plan.note}` : ""}.` : plan.note || "Enregistre-la quand c’est fait, même plus courte que prévu.",
-          why: `Ta semaine type prévoit ${label.toLowerCase()} le ${dayName}. Tu peux la modifier dans Séance › Prévoir.`,
+          why: plan.moved ? `Tu as placé ${label.toLowerCase()} ce ${dayName} dans ta semaine. Tu peux changer ce choix dans Séance › Prévoir.` : `Ta semaine type prévoit ${label.toLowerCase()} le ${dayName}. Tu peux la modifier dans Séance › Prévoir.`,
           cta: { label: "Enregistrer cette séance", href: `/training?sport=${encodeURIComponent(plan.sport)}` },
         });
       }
@@ -607,7 +607,7 @@
           title: `${m.label} : maîtrise ${m.next.level} en vue`,
           text: `${m.next.name}, à ${needH > 0 ? f.duration(needH * 60) : ""}${needH > 0 && needW > 0 ? " et " : ""}${needW > 0 ? f.plural(needW, "semaine", "semaines") : ""} de pratique.`,
           why: `La maîtrise mesure la pratique (heures et semaines), jamais la performance. Actuellement : ${f.number(m.hours, 1)} h sur ${m.weeks} semaines.`,
-          cta: { label: "Voir mes maîtrises", href: "/profile#maitrises" },
+          cta: { label: "Voir mes maîtrises", href: "/profile#maitrise" },
         });
         break;
       }
@@ -630,22 +630,62 @@
     return out.sort((a, b) => b.priority - a.priority);
   }
 
-  /** The one thing that deserves attention now (QG hero). */
+  /** B2 (SIM-04, REC-03): a draft is a draft once something was really entered — a measure, a note, a felt effort, an exercise or
+      a set, a climbing count, an imported trace, a GPS or LIVE measure, or a started stopwatch. Opening a sport, the date and the
+      defaults of the form (pool length, climbing system, an empty exercise row) are not a draft and never promise saved measures. */
+  function draftHasContent(d, timer) {
+    if (timer && (Number(timer.elapsed) > 0 || timer.started)) return true;
+    if (!d || typeof d !== "object") return false;
+    const filled = (v) => v !== null && v !== undefined && String(v).trim() !== "";
+    if (["distance", "meters", "value", "durH", "durM", "durS", "elevation", "note"].some((k) => filled(d[k]))) return true;
+    if (d.rpe !== null && d.rpe !== undefined && d.rpe !== "") return true;
+    if (d.gpx || d.gpsRouteId || d.gps || d.live) return true;
+    if (Array.isArray(d.exercises) && d.exercises.some((e) => e && (filled(e.name) || filled(e.variant) || (Array.isArray(e.sets) && e.sets.some((x) => x && ["weight", "reps", "rir", "seconds"].some((k) => filled(x[k]))))))) return true;
+    const c = d.climbing;
+    if (c && ["attempts", "successes", "best"].some((k) => filled(c[k]))) return true;
+    if (d.extras && typeof d.extras === "object" && Object.values(d.extras).some((v) => (Array.isArray(v) ? v.length > 0 : filled(v) && v !== false))) return true;
+    return false;
+  }
+
+  /** The one thing that deserves attention now (QG hero). Priority (B2, SIM-04): a GPS outing still running or paused, an outing
+      stopped but not yet saved, a real draft, then the sync, the plan and the rest. */
   function nextAction(ctx = {}) {
     const { draftSport, online = true, guest = false, historyAvailable = true } = ctx;
-    if (draftSport)
+    const outing = ctx.outing && typeof ctx.outing === "object" && ctx.outing.sport ? ctx.outing : null;
+    if (outing && (outing.status === "recording" || outing.status === "paused" || outing.status === "ended")) {
+      const label = sportMeta(outing.sport).label.toLowerCase();
+      const since = Number.isFinite(Number(outing.startedAt)) ? ` Commencée à ${F().time ? F().time(new Date(Number(outing.startedAt))) : ""}.` : "";
+      if (outing.status === "ended")
+        return { id: "outing-unsaved", tone: "cy", eyebrow: "À enregistrer", title: `Ta sortie de ${label} attend d’être enregistrée`, text: `Elle est arrêtée et gardée sur cet appareil, pas encore dans ton journal.${since}`, cta: { label: "Vérifier et enregistrer", href: `/sortie?sport=${encodeURIComponent(outing.sport)}` } };
+      // `live`: the recording really runs now (Android background service). On the website the page holds the GPS: away from it,
+      // a recording marked as running is not measuring, so it is never called « en cours » there.
+      const state = outing.status === "paused" ? "est en pause" : outing.live ? "est en cours" : "n’est pas terminée";
+      const text = outing.live && outing.status === "recording" ? `L’enregistrement GPS continue sur cet appareil.${since}` : `Elle est gardée sur cet appareil, pas encore dans ton journal.${since}`;
+      return { id: "outing-active", tone: "cy", eyebrow: outing.status === "paused" ? "En pause" : outing.live ? "En cours" : "À reprendre", title: `Ta sortie de ${label} ${state}`, text, cta: { label: outing.live && outing.status === "recording" ? "Revenir à la sortie" : "Reprendre la sortie", href: `/sortie?sport=${encodeURIComponent(outing.sport)}` } };
+    }
+    const draft = ctx.draft && typeof ctx.draft === "object" && ctx.draft.sport ? ctx.draft : draftSport ? { sport: draftSport } : null;
+    if (draft) {
+      const f = F();
+      const day = draft.date && f.longDate ? f.longDate(new Date(`${draft.date}T12:00:00`)) : "";
+      const edited = Number(draft.updatedAt) > 0 && f.time ? f.time(new Date(Number(draft.updatedAt))) : "";
       return {
         id: "session-draft",
         tone: "cy",
         eyebrow: "À reprendre",
-        title: `Ton brouillon de ${sportMeta(draftSport).label.toLowerCase()}`,
-        text: "Retrouve les mesures déjà saisies sur cet appareil.",
-        cta: { label: "Reprendre le brouillon", href: `/training?sport=${encodeURIComponent(draftSport)}` },
+        title: `Ta séance de ${sportMeta(draft.sport).label.toLowerCase()} à terminer`,
+        text: day || edited ? `Séance du ${day || "jour"}${edited ? `, modifiée à ${edited}` : ""}. Les mesures saisies sont gardées sur cet appareil, pas encore dans ton journal.` : "Retrouve les mesures déjà saisies sur cet appareil.",
+        cta: { label: "Reprendre le brouillon", href: `/training?sport=${encodeURIComponent(draft.sport)}` },
+        secondary: { label: "Écarter ce brouillon", action: "discard-draft" },
       };
+    }
     const pending = guest ? [] : (ctx.pending || []);
-    const top = insights({ ...ctx, pending }).find(({ id }) => id === "sync-error"
-      || ((online || guest) && id.startsWith("chapter-"))
-      || id.startsWith("goal-") || ["plan-today", "cadence", "return"].includes(id));
+    // B2 R-2 (B1 § 6.1, P0-2): the sport comes first. A ready chapter waits behind today's plan, a goal within reach, the active day
+    // missing to hold the week and the return after a pause; it leads only when none of them applies (or before the first session,
+    // in discovery, where the chapter itself is the next step).
+    const found = insights({ ...ctx, pending });
+    const forSport = ({ id }) => id.startsWith("goal-") || ["plan-today", "cadence", "return"].includes(id);
+    const top = found.find(({ id }) => id === "sync-error") || found.find(forSport)
+      || found.find(({ id }) => (online || guest) && id.startsWith("chapter-"));
     if (top?.id === "sync-error") return top;
     const waiting = pending.filter(({ status }) => status === "pending").length;
     if (waiting)
@@ -726,6 +766,7 @@
     weekChapter,
     dna,
     insights,
+    draftHasContent,
     nextAction,
   };
   root.TitanProgress = api;

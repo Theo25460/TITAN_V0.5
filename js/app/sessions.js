@@ -16,18 +16,34 @@
     return all().find((l) => idOf(l) === key || String(l.id) === key) || null;
   }
 
-  /** Source links can address sessions older than the bounded device history. No cache write. */
-  async function resolve(id) {
+  /** Source links can address sessions older than the bounded device history. No cache write.
+      B2 C2-04: what was really searched is said with the answer, so a page never claims more than it checked:
+      { log, checked: "device" | "account" } — "account" only when the server answered (archives included, by id or by the
+      client_event_id that links often carry). Offline or without a client: an error with code "OFFLINE"; a server failure: "SERVER". */
+  async function lookup(id) {
     const owner = window.state?.user?.id;
-    const local = find(id);
-    if (local && (!local.user_id || local.user_id === owner)) return local;
-    if (!owner || isGuest() || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id))) return null;
-    if (!navigator.onLine || !window.titanClient) throw new Error("Hors ligne : ouvre cette séance une fois la connexion revenue.");
-    const { data, error } = await window.titanClient.from("training_logs").select("*").eq("id", id).eq("user_id", owner).maybeSingle();
-    if (window.state?.user?.id !== owner) return null;
-    if (error) throw new Error("La séance n’a pas répondu. Réessaie dans un instant.");
-    if (!data || data.user_id !== owner || data.id !== id) return null;
-    return { ...data, cat: data.category || data.cat, syncStatus: "confirmed" };
+    const key = String(id || "");
+    const local = find(key);
+    if (local && (!local.user_id || local.user_id === owner)) return { log: local, checked: "device" };
+    if (!owner || isGuest() || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)) return { log: null, checked: "device" };
+    if (!navigator.onLine || !window.titanClient) throw Object.assign(new Error("Hors ligne : impossible de vérifier cette séance pour l’instant."), { code: "OFFLINE" });
+    // The same read of training_logs as before, on the id; when no row has that id, one more read on the client_event_id that
+    // links often carry (unique per owner: training_event_unique). Each answer is checked against the owner and the identifier.
+    const read = async (col) => {
+      const { data, error } = await window.titanClient.from("training_logs").select("*").eq(col, key).eq("user_id", owner).maybeSingle();
+      if (window.state?.user?.id !== owner) return { moved: true };
+      if (error) throw Object.assign(new Error("La séance n’a pas répondu. Réessaie dans un instant."), { code: "SERVER" });
+      return { data };
+    };
+    let answer = await read("id");
+    if (!answer.moved && !answer.data) answer = await read("client_event_id");
+    if (answer.moved) return { log: null, checked: "device" };
+    const data = answer.data;
+    const row = data && data.user_id === owner && (String(data.id) === key || String(data.client_event_id || "") === key) ? data : null;
+    return { log: row ? { ...row, cat: row.category || row.cat, syncStatus: "confirmed" } : null, checked: "account" };
+  }
+  async function resolve(id) {
+    return (await lookup(id)).log;
   }
 
   function place(row) {
@@ -62,6 +78,10 @@
       row.details.performedAt = patch.date;
     }
     if ("note" in patch) row.details.note = patch.note;
+    if ("elevation" in patch) {
+      if (patch.elevation === null) delete row.details.elevation;
+      else row.details.elevation = patch.elevation;
+    }
     if ("exercises" in patch) {
       row.details.exercises = summarizeExercises(patch.exercises);
       const volume = row.details.exercises.reduce((n, ex) => n + ex.volume, 0);
@@ -93,7 +113,10 @@
     RIR_INVALID: "Le RIR va de 0 à 10, ou reste vide.",
     DURATION_INVALID: "La durée va de 1 minute à 24 heures.",
     EXTRAS_INVALID: "Une mesure du sport n’est pas valide.",
+    ELEVATION_INVALID: "Le dénivelé va de 0 à 12 000 m, pour une séance mesurée en km.",
+    PATCH_INVALID: "Le serveur n’accepte pas encore cette correction. Réessaie après sa prochaine mise à jour.",
     RATE_LIMITED: "Beaucoup de modifications en peu de temps. Réessaie dans un moment.",
+    SESSION_MATCH_JOINED: "Cette séance a été réunie avec une autre : la restaurer la compterait deux fois. Ouvre « Sources » et choisis « Séparer en deux séances ».",
     TRAINING_RATE_LIMIT: "Beaucoup de séances ou de modifications en peu de temps. Réessaie dans un moment.",
   };
   function humanize(error) {
@@ -141,9 +164,11 @@
   const archive = (log) => update(log, { archived: true });
   const restore = (log) => update(log, { archived: false });
 
-  function duplicate(log) {
+  /** « Refaire » opens the entry form prefilled. With { replaces }, it is « Corriger et renvoyer » of a refused session: the form keeps
+      its date, time and note, and saving it replaces that refused entry (js/main.js logActivity). */
+  function duplicate(log, { replaces = null } = {}) {
     try {
-      sessionStorage.setItem("titan_duplicate_session", JSON.stringify({ ownerId: window.state.user.id, log }));
+      sessionStorage.setItem("titan_duplicate_session", JSON.stringify({ ownerId: window.state.user.id, log, replaces }));
     } catch {}
     location.href = `/training?sport=${encodeURIComponent(log.sport)}`;
   }
@@ -156,5 +181,5 @@
       .sort((a, b) => new Date(b.date) - new Date(a.date))[0] || null;
   }
 
-  window.TitanSessions = { idOf, find, resolve, update, archive, restore, duplicate, previousOf, applyLocally, humanize };
+  window.TitanSessions = { idOf, find, lookup, resolve, update, archive, restore, duplicate, previousOf, applyLocally, humanize, place };
 })();

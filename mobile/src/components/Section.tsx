@@ -4,6 +4,7 @@ import { useSpace } from "../theme/space";
 import { colors, space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { getLocale, t } from "../i18n";
 
 /* A section opens like a line of a printed programme: a rule across the column, then its title set as a real heading. The rule
    carries the structure, so the blocks under it do not each need a box. */
@@ -28,9 +29,12 @@ export function Section({ title, action, onAction, children, rule = true }: { ti
   );
 }
 
-/** French count labels: "1 séance", "0 jour actif" (0 and 1 take the singular), plural otherwise. */
+/** Count labels: in French "1 séance", "0 jour actif" (0 and 1 take the singular), in English only 1 does ("1 session", "0 sessions"),
+    plural otherwise. German plurals are not a trailing "s": the label is left as given. */
 export function countLabel(label: string, value: string) {
-  if (!/^[01]$/.test(value.trim())) return label;
+  const locale = getLocale();
+  if (locale === "de") return label;
+  if (!(locale === "fr" ? /^[01]$/ : /^1$/).test(value.trim())) return label;
   return label.replace(/\b([A-Za-zÀ-ÿ’]+?)s\b/g, (w, stem: string) => (stem.length > 1 ? stem : w));
 }
 
@@ -40,7 +44,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: string
   const flat = useContext(FlatRow);
   label = countLabel(label, value);
   return (
-    <View style={flat ? styles.statFlat : styles.stat} accessible accessibilityLabel={`${label} : ${value}${sub ? ", " + sub : ""}`}>
+    <View style={flat ? styles.statFlat : styles.stat} accessible accessibilityLabel={sub ? t("common.statA11ySub", { label, value, sub }) : t("common.statA11y", { label, value })}>
       <T variant="num" tone={tone === "accent" ? "accent" : tone === "amber" ? "amber" : "default"} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </T>

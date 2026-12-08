@@ -1,0 +1,111 @@
+{
+ "sha": "8e3abb085c3af72c8f597f4888213713db14cd40",
+ "date": "2026-12-07T15:32:38.212Z",
+ "base": "dist/ local, texte du héros remplacé dans le navigateur seulement",
+ "variants": [
+  {
+   "id": "R",
+   "name": "Retenue : marque actuelle + « Essayer un exemple »",
+   "width": 390,
+   "h1": "Ton sport réel.Une progression qui dure.",
+   "wordsInFirstView": 85,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": true
+  },
+  {
+   "id": "R",
+   "name": "Retenue : marque actuelle + « Essayer un exemple »",
+   "width": 1440,
+   "h1": "Ton sport réel.Une progression qui dure.",
+   "wordsInFirstView": 131,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": true
+  },
+  {
+   "id": "A",
+   "name": "A · progression sportive",
+   "width": 390,
+   "h1": "Chaque séance devientun repère à battre.",
+   "wordsInFirstView": 73,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": true
+  },
+  {
+   "id": "A",
+   "name": "A · progression sportive",
+   "width": 1440,
+   "h1": "Chaque séance devientun repère à battre.",
+   "wordsInFirstView": 119,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": true
+  },
+  {
+   "id": "B",
+   "name": "B · l’activité devient une aventure",
+   "width": 390,
+   "h1": "Tes efforts réelsfont avancer ton aventure.",
+   "wordsInFirstView": 78,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": false
+  },
+  {
+   "id": "B",
+   "name": "B · l’activité devient une aventure",
+   "width": 1440,
+   "h1": "Tes efforts réelsfont avancer ton aventure.",
+   "wordsInFirstView": 116,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": false
+  },
+  {
+   "id": "C",
+   "name": "C · besoin concret, aventure en second",
+   "width": 390,
+   "h1": "Tous tes sports,un seul journal.",
+   "wordsInFirstView": 73,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": true
+  },
+  {
+   "id": "C",
+   "name": "C · besoin concret, aventure en second",
+   "width": 1440,
+   "h1": "Tous tes sports,un seul journal.",
+   "wordsInFirstView": 111,
+   "actionsInFirstView": [
+    "Commencer · 2 minutes",
+    "Essayer un exemple"
+   ],
+   "saysNoAccount": true,
+   "sportBeforeAdventure": true
+  }
+ ]
+}

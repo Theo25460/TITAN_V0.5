@@ -9,6 +9,7 @@ import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { t } from "../i18n";
 
 /** Last-visit time of the account, read once when the QG opens (before the data arrives, so the card never pops in late) and written
     when the app leaves the foreground or the card is closed. */
@@ -42,14 +43,14 @@ export function SinceCard({ logs, since, onClose }: { logs: TrainingLog[]; since
   const [hidden, setHidden] = useState(false);
   const s = hidden || since === undefined ? null : sinceLastVisit(logs, since, Date.now());
   if (!s) return null;
-  const parts = [`${s.sessions} séance${s.sessions > 1 ? "s" : ""} enregistrée${s.sessions > 1 ? "s" : ""}`, s.minutes ? Format.duration(s.minutes) : null, s.xp ? `+${Format.number(s.xp)} XP` : null].filter(Boolean);
+  const parts = [t("home.since.sessions", { count: s.sessions }), s.minutes ? Format.duration(s.minutes) : null, s.xp ? `+${Format.number(s.xp)} XP` : null].filter(Boolean);
   return (
-    <Card tone="flat" testID="since-card" accessibilityLabel={`Depuis ta dernière visite : ${parts.join(", ")}`}>
+    <Card tone="flat" testID="since-card" accessibilityLabel={t("home.since.a11y", { summary: parts.join(", ") })}>
       <View style={styles.row}>
         <Icon name="check" size={20} color={colors.ok} />
         <View style={{ flex: 1 }}>
           <T variant="caption" tone="faint">
-            Depuis ta dernière visite ({s.away})
+            {t("home.since.caption", { away: s.away })}
           </T>
           <T variant="bodyStrong">{parts.join(" · ")}</T>
         </View>
@@ -58,7 +59,7 @@ export function SinceCard({ logs, since, onClose }: { logs: TrainingLog[]; since
             setHidden(true);
             onClose();
           }}
-          accessibilityLabel="Fermer ce résumé"
+          accessibilityLabel={t("home.since.close")}
           style={styles.close}
           testID="since-close"
         >

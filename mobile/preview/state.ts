@@ -1,12 +1,14 @@
 /* Preview only: the screen and data state come from the URL hash, e.g. #World?id=aube or #QG&state=empty. */
 const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
 const [route, query = ""] = hash.split("?");
-const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "")));
+const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "")));
 const state = (hash.match(/[?&]state=([a-z]+)/) || [])[1] || "full";
 
 export const AUTH_SCREENS = ["Tour", "Welcome", "Login", "Signup", "Forgot"];
 export const previewState = {
   route: (route.split("&")[0] || "QG") as string,
+  /** C2: language of the capture (`&lang=en|de`), applied by preview/boot.ts before any screen loads. */
+  lang: ((hash.match(/[?&]lang=(fr|en|de)\b/) || [])[1] || "fr") as "fr" | "en" | "de",
   params: params as Record<string, string>,
   empty: state === "empty" || state === "new",
   fresh: state === "new", // account never onboarded

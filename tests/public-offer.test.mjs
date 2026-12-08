@@ -116,13 +116,15 @@ test("generated sitemap uses each public page's own canonical exactly once", () 
   const urls = sitemapUrls();
   assert.equal(new Set(urls).size, urls.length, "no duplicate canonical");
   const expected = [];
-  for (const file of readdirSync(root).filter(file => file.endsWith(".html") && !["sys_core_override_99.html", "googleb8fedd43e28cf7d4.html"].includes(file))) {
+  // The English and German pages (C2, tools/build-public-i18n.mjs) are public pages too, in their language folder.
+  const translated = ["en", "de"].flatMap(dir => readdirSync(join(root, dir)).filter(file => file.endsWith(".html")).map(file => dir + "/" + file));
+  for (const file of [...readdirSync(root).filter(file => file.endsWith(".html") && !["sys_core_override_99.html", "googleb8fedd43e28cf7d4.html"].includes(file)), ...translated]) {
     // The generator owns some public pages; the other served pages remain authored files.
     const html = existsSync(join(output, file)) ? generated(file) : readFileSync(join(root, file), "utf8");
     const directives = metaDirectives(html);
     // Indexing is allowed by default even when no robots tag is present.
     if (directives.includes("noindex") || directives.includes("none")) continue;
-    const route = file === "index.html" ? "/" : "/" + file.replace(/\.html$/, "");
+    const route = "/" + file.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
     const canonicals = headTags(html, "link").filter(tag => tag.rel?.toLowerCase() === "canonical").map(tag => tag.href);
     assert.deepEqual(canonicals, ["https://titan-app.fr" + route], file + ": canonical matches its own public route");
     expected.push(canonicals[0]);
@@ -133,7 +135,7 @@ test("generated sitemap uses each public page's own canonical exactly once", () 
 
 test("account, application and shared-card HTML keep noindex and stay out of the generated sitemap", () => {
   const urls = new Set(sitemapUrls());
-  const privatePages = ["404", "admin", "adventure", "athlete", "aujourdhui", "boutique", "coaching", "dynamic-page", "journal", "login", "network-error", "objectifs", "onboarding", "prevoir", "profile", "records", "social", "stats", "training", "update-password"];
+  const privatePages = ["404", "admin", "adventure", "athlete", "aujourdhui", "boutique", "coaching", "dynamic-page", "journal", "login", "network-error", "objectifs", "onboarding", "prevoir", "profile", "records", "social", "sortie", "stats", "training", "update-password"];
   for (const page of privatePages) {
     const html = readFileSync(join(root, page + ".html"), "utf8");
     const genericRobots = headTags(html, "meta").filter(tag => tag.name?.toLowerCase() === "robots")
@@ -158,7 +160,7 @@ test("documented search and social previews match the current homepage metadata"
 test("all public share heads use current branding and agree with page metadata", () => {
   for (const url of sitemapUrls()) {
     const route = new URL(url).pathname;
-    const file = route === "/" ? "index.html" : route.slice(1) + ".html";
+    const file = route.endsWith("/") ? route.slice(1) + "index.html" : route.slice(1) + ".html";
     const html = existsSync(join(output, file)) ? generated(file) : readFileSync(join(root, file), "utf8");
     const meta = headTags(html, "meta");
     const value = key => {

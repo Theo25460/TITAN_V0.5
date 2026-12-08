@@ -1,5 +1,7 @@
 import { assertOwner, ownerRpc } from "../data/api";
 import { SITE_URL } from "./config";
+import { t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
 
 type Network = typeof fetch;
 type Current = () => boolean;
@@ -73,39 +75,40 @@ export async function disconnectGarmin(owner: string, network: Network = fetch, 
 }
 /** What the athlete is told after « Déconnecter ». The tokens are erased with the link, so TITAN cannot retry the Garmin side later. */
 export function garminWithdrawalMessage(result: GarminWithdrawal): string {
-  return result === "withdrawn"
-    ? "Garmin est déconnecté : TITAN a été retiré de ton compte Garmin et plus aucune activité n’est importée. Les séances déjà importées restent dans ton journal."
-    : "L’autorisation Garmin a été retirée dans TITAN : plus aucune activité n’est importée. Garmin n’a pas confirmé le retrait de son côté : pour le terminer, retire TITAN des applications connectées de ton compte Garmin Connect. Les séances déjà importées restent dans ton journal.";
+  return result === "withdrawn" ? t("settings.garmin.withdrawn") : t("settings.garmin.unconfirmed");
 }
 
 /** Only public diagnostic codes are shown. Provider bodies and tokens never enter the UI. */
 export function garminFailureMessage(error: unknown): string {
   const code = error instanceof Error ? error.message : "";
-  if (code === "AUTH_REQUIRED") return "Ta session a expiré ou changé. Reconnecte-toi à TITAN avant de relancer Garmin.";
-  if (code === "CONSENT_REQUIRED") return "Autorise d’abord l’import de tes activités Garmin dans TITAN.";
-  if (code === "GARMIN_CONFIGURATION") return "La configuration Garmin de TITAN est indisponible. Contacte l’assistance avec le code GARMIN_CONFIGURATION.";
-  if (code === "GARMIN_REDIRECT_INVALID") return "L’adresse reçue pour Garmin n’a pas pu être vérifiée. Contacte l’assistance avec le code GARMIN_REDIRECT_INVALID.";
-  return "La demande n’a pas été confirmée. Actualise l’état avant de réessayer. Si la liaison reste impossible, contacte l’assistance avec le code GARMIN_UNAVAILABLE.";
+  if (code === "AUTH_REQUIRED") return t("settings.garmin.authRequired");
+  if (code === "CONSENT_REQUIRED") return t("settings.garmin.consentRequired");
+  if (code === "GARMIN_CONFIGURATION") return t("settings.garmin.configuration");
+  if (code === "GARMIN_REDIRECT_INVALID") return t("settings.garmin.redirectInvalid");
+  return t("settings.garmin.unavailable");
 }
-const garminStages = new Map([
-  ["state", "Ce retour Garmin a expiré ou n’a pas pu être vérifié. Relance la connexion et termine-la dans les dix minutes."],
-  ["code", "Le code d’autorisation Garmin est absent ou invalide. Relance la connexion depuis TITAN."],
-  ["token", "L’échange d’autorisation avec Garmin a échoué. Réessaie une fois, puis contacte l’assistance avec le code GARMIN_TOKEN."],
-  ["identity", "L’identité du compte Garmin n’a pas été confirmée. Relance la connexion. Si cela persiste, contacte l’assistance avec le code GARMIN_IDENTITY."],
-  ["permissions", "Les permissions Garmin n’ont pas pu être vérifiées. Relance la connexion et autorise les activités. Code GARMIN_PERMISSIONS."],
-  ["link", "La liaison n’a pas pu être enregistrée dans TITAN. Actualise l’état avant de réessayer. Code GARMIN_LINK."],
-  ["storage", "L’enregistrement sécurisé de l’autorisation a échoué. Actualise l’état avant de relancer la connexion. Code GARMIN_STORAGE."],
+// Server reason → message key. The map is read at display time, so the notice follows the chosen language.
+const garminStages = new Map<string, MessageKey>([
+  ["state", "settings.garmin.stageState"],
+  ["code", "settings.garmin.stageCode"],
+  ["token", "settings.garmin.stageToken"],
+  ["identity", "settings.garmin.stageIdentity"],
+  ["permissions", "settings.garmin.stagePermissions"],
+  ["link", "settings.garmin.stageLink"],
+  ["storage", "settings.garmin.stageStorage"],
 ]);
-export const GARMIN_CHECKING = "Retour Garmin reçu. Vérification de l’état du compte en cours.";
+/** Evaluated when shown, so the notice is in the athlete’s language. */
+export const garminChecking = () => t("settings.garmin.checking");
 const GARMIN_HANDOFF = /^[A-Za-z0-9_-]{32,4096}$/;
 
 function garminNotice(status: string, reason?: string | null): string {
-  if (status === "ok") return GARMIN_CHECKING;
-  if (status === "refused") return "L’autorisation Garmin a été refusée ou interrompue. Tu peux relancer la connexion quand tu le souhaites.";
-  if (status === "permission") return "Garmin n’a pas accordé l’accès aux activités. Relance la connexion et autorise leur import.";
-  if (status === "conflict") return "Ce compte Garmin est déjà associé à un autre compte TITAN. Contacte l’assistance pour vérifier la liaison.";
-  if (status === "consent") return "L’import n’est pas autorisé dans TITAN. Autorise-le ici puis relance la connexion Garmin.";
-  return garminStages.get(reason ?? "") ?? garminFailureMessage(null);
+  if (status === "ok") return garminChecking();
+  if (status === "refused") return t("settings.garmin.refused");
+  if (status === "permission") return t("settings.garmin.permission");
+  if (status === "conflict") return t("settings.garmin.conflict");
+  if (status === "consent") return t("settings.garmin.consent");
+  const stage = garminStages.get(reason ?? "");
+  return stage ? t(stage) : garminFailureMessage(null);
 }
 
 export function parseGarminReturn(value: string | null): { notice: string; handoff: string | null } | null {
@@ -117,7 +120,7 @@ export function parseGarminReturn(value: string | null): { notice: string; hando
   if (!status) return null;
   if (status === "complete") {
     const handoff = url.hash.startsWith("#handoff=") ? url.hash.slice("#handoff=".length) : "";
-    return GARMIN_HANDOFF.test(handoff) ? { notice: GARMIN_CHECKING, handoff } : null;
+    return GARMIN_HANDOFF.test(handoff) ? { notice: garminChecking(), handoff } : null;
   }
   if (url.hash) return null;
   return { notice: garminNotice(status, url.searchParams.get("garmin_reason")), handoff: null };

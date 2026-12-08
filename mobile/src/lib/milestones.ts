@@ -4,8 +4,11 @@
 import { Format, Progress, type Cadence } from "../core";
 import type { TrainingLog } from "../core/types";
 import type { ShareCardData } from "../components/ShareCard";
+import { formatDate, t as tr } from "../i18n";
 
 const DAY = 86_400_000;
+/** « 12 mars 2025 » in the app language (French unchanged). */
+const longDate = (d: Date) => formatDate(d, { day: "numeric", month: "long", year: "numeric" });
 const SESSION_STEPS = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
 const HOUR_STEPS = [10, 25, 50, 100, 200, 300, 500, 750, 1000];
 const WEEK_STEPS = [4, 12, 26, 52, 78, 104, 156, 208];
@@ -25,7 +28,7 @@ export function recentMilestone(logs: TrainingLog[], { cadence = null, now = new
     const day = new Date(first.getFullYear() + years, first.getMonth(), first.getDate(), 12);
     if (day.getTime() > now.getTime()) break;
     if (day.getTime() >= since)
-      found.push({ id: `anniversary-${years}`, date: day, card: { eyebrow: "Anniversaire TITAN", title: years === 1 ? "Un an sur TITAN" : `${years} ans sur TITAN`, value: `${years} an${years > 1 ? "s" : ""}`, caption: `Depuis ma première séance, le ${first.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} : ${Format.number(list.filter((l) => new Date(l.date).getTime() <= now.getTime()).length)} séances.`, icon: "crown", record: true } });
+      found.push({ id: `anniversary-${years}`, date: day, card: { eyebrow: tr("home.milestone.anniversaryEyebrow"), title: years === 1 ? tr("home.milestone.oneYear") : tr("home.milestone.years", { years }), value: tr("home.milestone.yearsValue", { count: years }), caption: tr("home.milestone.anniversaryCaption", { date: longDate(first), sessions: Format.number(list.filter((l) => new Date(l.date).getTime() <= now.getTime()).length) }), icon: "crown", record: true } });
   }
 
   // Round numbers of sessions and hours: the session that crossed the step dates the milestone.
@@ -36,14 +39,14 @@ export function recentMilestone(logs: TrainingLog[], { cadence = null, now = new
     minutes += Progress.minutesOf(l).minutes;
     if (t < since || t > now.getTime()) return;
     const n = i + 1;
-    if (SESSION_STEPS.includes(n)) found.push({ id: `sessions-${n}`, date: new Date(t), card: { eyebrow: "Jalon", title: `Ma ${n}e séance`, value: `${n}`, caption: `${n} séances enregistrées depuis le ${first.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.`, icon: "medal" } });
+    if (SESSION_STEPS.includes(n)) found.push({ id: `sessions-${n}`, date: new Date(t), card: { eyebrow: tr("home.milestone.eyebrow"), title: tr("home.milestone.sessionTitle", { n }), value: `${n}`, caption: tr("home.milestone.sessionCaption", { n, date: longDate(first) }), icon: "medal" } });
     const h = HOUR_STEPS.find((s) => before < s * 60 && minutes >= s * 60);
-    if (h) found.push({ id: `hours-${h}`, date: new Date(t), card: { eyebrow: "Jalon", title: `${h} heures d’effort`, value: `${h} h`, caption: "Tous sports confondus, chaque minute comptée.", icon: "bolt" } });
+    if (h) found.push({ id: `hours-${h}`, date: new Date(t), card: { eyebrow: tr("home.milestone.eyebrow"), title: tr("home.milestone.hoursTitle", { hours: h }), value: `${h} h`, caption: tr("home.milestone.hoursCaption"), icon: "bolt" } });
   });
 
   // Held weeks: the lifetime count shown when it lands exactly on a step this week.
   if (cadence && WEEK_STEPS.includes(cadence.lifetimeHeld) && cadence.currentDays >= cadence.target)
-    found.push({ id: `weeks-${cadence.lifetimeHeld}`, date: now, card: { eyebrow: "Jalon", title: `${cadence.lifetimeHeld} semaines tenues`, value: `${cadence.lifetimeHeld}`, caption: "La régularité, sans jamais culpabiliser une pause.", icon: "ascent" } });
+    found.push({ id: `weeks-${cadence.lifetimeHeld}`, date: now, card: { eyebrow: tr("home.milestone.eyebrow"), title: tr("home.milestone.weeksTitle", { weeks: cadence.lifetimeHeld }), value: `${cadence.lifetimeHeld}`, caption: tr("home.milestone.weeksCaption"), icon: "ascent" } });
 
   if (!found.length) return null;
   return found.sort((a, b) => (a.id.startsWith("anniversary") ? -1 : 0) - (b.id.startsWith("anniversary") ? -1 : 0) || b.date.getTime() - a.date.getTime())[0];

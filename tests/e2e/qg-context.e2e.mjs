@@ -302,7 +302,8 @@ test('a confirmed progression arriving late keeps the open ascent explanation an
    window.TitanData.progression=()=>({...read(),guest:false,confirmed:window.qgConfirmed});
    window.dispatchEvent(new Event('titan:steps-updated'));
   });await settle(page);
-  const detail=page.locator('.qg-ascent details');await detail.locator('summary').click();await detail.locator('summary').focus();
+  // B2 (R-13): the explanation now follows the action of the day (.qg-ascent-foot); the behaviour checked is unchanged.
+  const detail=page.locator('.qg-ascent-foot details');await detail.locator('summary').click();await detail.locator('summary').focus();
   await detail.evaluate(el=>window.qgExplanation=el);
   await page.evaluate(()=>{window.qgConfirmed=true;window.dispatchEvent(new Event('titan:steps-updated'));});await settle(page);await settle(page);
   assert.equal(await detail.evaluate(el=>el===window.qgExplanation),true);

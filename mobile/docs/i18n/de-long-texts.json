@@ -1,0 +1,122 @@
+[
+ {
+  "key": "adventure.encounter.forge.7.name",
+  "ratio": 2.38
+ },
+ {
+  "key": "session.field.max_attempted",
+  "ratio": 2.17
+ },
+ {
+  "key": "session.field.max_done",
+  "ratio": 2.08
+ },
+ {
+  "key": "live.poi.paid",
+  "ratio": 2.07
+ },
+ {
+  "key": "home.since.close",
+  "ratio": 1.94
+ },
+ {
+  "key": "community.proposals.linkNotAdded",
+  "ratio": 1.93
+ },
+ {
+  "key": "settings.sources.accessBack",
+  "ratio": 1.92
+ },
+ {
+  "key": "progress.figure.speed",
+  "ratio": 1.87
+ },
+ {
+  "key": "live.routes.avgSpeed",
+  "ratio": 1.87
+ },
+ {
+  "key": "settings.history.withdraw",
+  "ratio": 1.86
+ },
+ {
+  "key": "settings.directory.group.suivi",
+  "ratio": 1.83
+ },
+ {
+  "key": "settings.directory.hint.guide",
+  "ratio": 1.83
+ },
+ {
+  "key": "community.proposals.unlink",
+  "ratio": 1.8
+ },
+ {
+  "key": "settings.history.plan.link",
+  "ratio": 1.73
+ },
+ {
+  "key": "adventure.encounter.aurores.8.name",
+  "ratio": 1.73
+ },
+ {
+  "key": "home.journey.observedEyebrow",
+  "ratio": 1.7
+ },
+ {
+  "key": "progress.plan.toastReset",
+  "ratio": 1.69
+ },
+ {
+  "key": "settings.history.withdrawTitle",
+  "ratio": 1.69
+ },
+ {
+  "key": "session.result.seeJournal",
+  "ratio": 1.67
+ },
+ {
+  "key": "adventure.encounters.canRetry",
+  "ratio": 1.67
+ },
+ {
+  "key": "adventure.encounter.marees.2.name",
+  "ratio": 1.67
+ },
+ {
+  "key": "adventure.web.guardian.route.corniche.outcome.name",
+  "ratio": 1.67
+ },
+ {
+  "key": "adventure.web.consequence.passage_rouvert.camp.title",
+  "ratio": 1.67
+ },
+ {
+  "key": "community.cycles.validate",
+  "ratio": 1.67
+ },
+ {
+  "key": "live.gps.lapManual",
+  "ratio": 1.67
+ },
+ {
+  "key": "community.proposals.unlinkTitle",
+  "ratio": 1.65
+ },
+ {
+  "key": "progress.plan.reset",
+  "ratio": 1.63
+ },
+ {
+  "key": "adventure.chapter.marees-2.name",
+  "ratio": 1.63
+ },
+ {
+  "key": "adventure.chapter.aurores-9.name",
+  "ratio": 1.63
+ },
+ {
+  "key": "live.rec.skipFailed",
+  "ratio": 1.63
+ }
+]

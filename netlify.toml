@@ -1,5 +1,8 @@
+# The SEO guard checks the built dist/ with these very rules before Netlify publishes it (docs/seo/SEO_GUARD.md): a P0 (public page
+# missing, unexpected noindex, robots block, canonical off-site, preview noindex leaking into production…) fails the build, and Netlify
+# keeps serving the previous deploy. P1 drift needs an approval in the pull request (CI), not here.
 [build]
-  command = "node tools/check-release-guard.mjs && node tools/build-public.mjs"
+  command = "node tools/check-release-guard.mjs && node tools/build-public.mjs && node tools/seo-guard.mjs check --dist dist --context \"$CONTEXT\" --fail-on p0"
   publish = "dist"
 
 [build.environment]
@@ -9,6 +12,21 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+# Duplicate hosts of the production deploy (measured 26/11/2026: both answered 200, indexable, canonical to titan-app.fr): one permanent
+# hop to the production origin. Deploy Previews and deploy permalinks (deploy-preview-N--, <id>--) are other hosts: not matched, they keep
+# Netlify's own X-Robots-Tag: noindex. Nothing external uses these hosts (Play, Garmin, OAuth and Pub/Sub all name titan-app.fr).
+[[redirects]]
+from = "https://titano-app.netlify.app/*"
+to = "https://titan-app.fr/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "https://main--titano-app.netlify.app/*"
+to = "https://titan-app.fr/:splat"
+status = 301
+force = true
 
 [[redirects]]
 from = "/personnage"
@@ -129,6 +147,17 @@ from = "/prevoir"
 to = "/prevoir.html"
 status = 200
 
+[[redirects]]
+from = "/sortie.html"
+to = "/sortie"
+status = 301
+force = true
+
+[[redirects]]
+from = "/sortie"
+to = "/sortie.html"
+status = 200
+
 # Garmin OAuth return address, registered exactly like this at Garmin: served by the Garmin function (code, state and error are passed along).
 [[redirects]]
 from = "/auth/garmin/callback"
@@ -175,6 +204,18 @@ force = true
 [[redirects]]
 from = "/objectifs"
 to = "/objectifs.html"
+status = 200
+
+# B2: « Toutes les fonctions », the directory of what TITAN does (searchable, synonyms).
+[[redirects]]
+from = "/fonctions.html"
+to = "/fonctions"
+status = 301
+force = true
+
+[[redirects]]
+from = "/fonctions"
+to = "/fonctions.html"
 status = 200
 
 [[redirects]]
@@ -780,6 +821,109 @@ from = "/pour-les-coachs"
 to = "/pour-les-coachs.html"
 status = 200
 
+# Translated public pages (C2, V2.1, tools/build-public-i18n.mjs): /en/ and /de/ are served by their index.html (Netlify's own directory
+# handling; no "/en" -> "/en/" rule here: Netlify matches rules without regard to a trailing slash, such a rule would loop). Each page
+# keeps the French convention: one clean address, the .html variant answers 301 to it.
+[[redirects]]
+from = "/en/index.html"
+to = "/en/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/index.html"
+to = "/de/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/getting-started.html"
+to = "/en/getting-started"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/getting-started"
+to = "/en/getting-started.html"
+status = 200
+
+[[redirects]]
+from = "/en/support.html"
+to = "/en/support"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/support"
+to = "/en/support.html"
+status = 200
+
+[[redirects]]
+from = "/en/delete-account.html"
+to = "/en/delete-account"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/delete-account"
+to = "/en/delete-account.html"
+status = 200
+
+[[redirects]]
+from = "/en/privacy.html"
+to = "/en/privacy"
+status = 301
+force = true
+
+[[redirects]]
+from = "/en/privacy"
+to = "/en/privacy.html"
+status = 200
+
+[[redirects]]
+from = "/de/erste-schritte.html"
+to = "/de/erste-schritte"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/erste-schritte"
+to = "/de/erste-schritte.html"
+status = 200
+
+[[redirects]]
+from = "/de/hilfe.html"
+to = "/de/hilfe"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/hilfe"
+to = "/de/hilfe.html"
+status = 200
+
+[[redirects]]
+from = "/de/konto-loeschen.html"
+to = "/de/konto-loeschen"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/konto-loeschen"
+to = "/de/konto-loeschen.html"
+status = 200
+
+[[redirects]]
+from = "/de/datenschutz.html"
+to = "/de/datenschutz"
+status = 301
+force = true
+
+[[redirects]]
+from = "/de/datenschutz"
+to = "/de/datenschutz.html"
+status = 200
+
 [[redirects]]
   from = "/*"
   to = "/404.html"
@@ -833,6 +977,13 @@ status = 200
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache, max-age=0"
+
+# Which commit and Netlify deploy is online (tools/lib/build-context.mjs): always revalidated, never a search result.
+[[headers]]
+  for = "/build-info.json"
+  [headers.values]
+    Cache-Control = "no-cache, max-age=0"
+    X-Robots-Tag = "noindex"
 
 [[headers]]
   for = "/manifest.json"
@@ -1091,6 +1242,16 @@ X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
 for = "/objectifs"
+[headers.values]
+X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+for = "/fonctions"
+[headers.values]
+X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+for = "/fonctions.html"
 [headers.values]
 X-Robots-Tag = "noindex, nofollow"
 

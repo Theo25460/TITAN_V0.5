@@ -83,8 +83,27 @@ const footer = `<footer class="pub-footer"><div class="pub-wrap"><div class="pub
 // Each scrollable table is a focusable region with its own name (WCAG: keyboard access, unique landmarks).
 const numberTables = (html) => {
   let n = 0;
-  return html.replace(/aria-label="Tableau"/g, () => `aria-label="Tableau ${++n}"`);
+  return html.replace(/aria-label="(Tableau|Table|Tabelle)"/g, (_, label) => `aria-label="${label} ${++n}"`);
 };
+
+/* ---------- Languages (C2, V2.1) ----------
+   French is the reference language and keeps its addresses. A French page that has a translation lists it here: the English and German
+   pages are written by tools/build-public-i18n.mjs (texts in tools/content/i18n/), and both sides declare the same hreflang set
+   (fr, en, de, x-default = fr), which the SEO guard checks for reciprocity. A page outside this table has no hreflang at all. */
+const LANGS = ["fr", "en", "de"];
+const TRANSLATIONS = {
+  "/": { en: "/en/", de: "/de/" },
+  "/debuter-titan": { en: "/en/getting-started", de: "/de/erste-schritte" },
+  "/service": { en: "/en/support", de: "/de/hilfe" },
+  "/supprimer-mon-compte": { en: "/en/delete-account", de: "/de/konto-loeschen" },
+  "/legal_privacy": { en: "/en/privacy", de: "/de/datenschutz" },
+};
+const LOCALE = { fr: { tag: "fr-FR", og: "fr_FR", name: "Français", nav: "Langue" }, en: { tag: "en", og: "en_GB", name: "English", nav: "Language" }, de: { tag: "de", og: "de_DE", name: "Deutsch", nav: "Sprache" } };
+const alternatesOf = (source) => (TRANSLATIONS[source] ? { fr: source, ...TRANSLATIONS[source] } : null);
+// Plain links, no script: the current language is named, not linked.
+const languageSwitcher = (alternates, lang) => `<nav class="pub-wrap pub-fine" aria-label="${LOCALE[lang].nav}" style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:16px;padding-top:12px;padding-bottom:4px">${LANGS.map((l) => (l === lang
+  ? `<span lang="${l}" aria-current="page" style="color:var(--tx)">${LOCALE[l].name}</span>`
+  : `<a href="${alternates[l]}" hreflang="${l}" lang="${l}">${LOCALE[l].name}</a>`)).join("")}</nav>`;
 
 export function breadcrumbTrail(route, label, parent) {
   const trail = [["/", "Accueil"], ...(parent ? [parent] : []), [route, label]];
@@ -101,28 +120,33 @@ export function breadcrumbTrail(route, label, parent) {
   };
 }
 
-function page({ route, title, description, image = "valley", body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [] }) {
+// lang/source: a translated page names its language and the French page it translates (TRANSLATIONS); headerHtml/footerHtml/ogImageAlt
+// replace the French layout on those pages. A French page passes none of them and is written exactly as before, plus its hreflang.
+function page({ route, title, description, image = "valley", body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, headerHtml, footerHtml, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
   const url = `${SITE}${route}`;
+  const alternates = indexable ? alternatesOf(source) : null;
+  if (lang !== "fr" && alternates?.[lang] !== route) throw new Error(`public-template: ${route} is not the ${lang} translation of ${source} (TRANSLATIONS)`);
+  const hreflang = alternates ? `\n${[...LANGS.map((l) => [l, alternates[l]]), ["x-default", alternates.fr]].map(([l, path]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${path}">`).join("")}` : "";
   const graph = [
     { "@type": "Organization", "@id": `${SITE}/#organization`, name: "TITAN", url: `${SITE}/`, logo: `${SITE}/image/logo-192.png` },
     { "@type": "WebSite", "@id": `${SITE}/#website`, name: "TITAN", url: `${SITE}/`, inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` } },
-    { "@type": "WebPage", "@id": `${url}#page`, url, name: title, description, inLanguage: "fr-FR", isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#organization` } },
+    { "@type": "WebPage", "@id": `${url}#page`, url, name: title, description, inLanguage: LOCALE[lang].tag, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#organization` } },
     ...(PLAY && route === "/" ? [{ "@type": "MobileApplication", name: "TITAN", operatingSystem: "ANDROID", applicationCategory: "HealthApplication", downloadUrl: PLAY, installUrl: PLAY, inLanguage: "fr-FR" }] : []),
     ...schema,
     ...(breadcrumb ? [breadcrumb.schema] : []),
   ];
   return `<!doctype html>
-<html lang="fr" class="asc-root">
+<html lang="${lang}" class="asc-root">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow"}">
-<link rel="canonical" href="${url}">
+<link rel="canonical" href="${url}">${hreflang}
 <meta name="theme-color" content="#05070a">
-<meta property="og:site_name" content="TITAN"><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="TITAN"><meta property="og:type" content="website"><meta property="og:locale" content="${LOCALE[lang].og}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE}/image/og-titan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="TITAN — Ton sport réel. Une progression qui dure.">
+<meta property="og:image" content="${SITE}/image/og-titan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(ogImageAlt)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE}/image/og-titan.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/image/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -131,7 +155,7 @@ function page({ route, title, description, image = "valley", body, schema = [], 
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>
 <script src="/js/passage.js?v=1"></script>
 </head>
-<body class="asc pub">${header(route)}<main id="contenu">${numberTables(body)}</main>${footer}</body>
+<body class="asc pub">${headerHtml ?? header(route)}<main id="contenu">${alternates ? languageSwitcher(alternates, lang) : ""}${numberTables(body)}</main>${footerHtml ?? footer}</body>
 </html>
 `;
 }
@@ -140,11 +164,11 @@ const faq = (items, title = "Les questions qu’on nous pose") => ({
   html: `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">FAQ</p><h2>${title}</h2></div><div class="pub-faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></div></section>`,
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
-const finalCta = (image = "archipelago") => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final"><img src="/assets/renaissance/${image}-small.webp" width="800" height="450" alt="" loading="lazy" decoding="async">
+const finalCta = (image = "archipelago", sport = null) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final"><img src="/assets/renaissance/${image}-small.webp" width="800" height="450" alt="" loading="lazy" decoding="async">
   <p class="pub-eyebrow">Deux minutes pour commencer</p><h2>Ta prochaine séance<br>compte déjà.</h2><p class="pub-lead">Choisis tes sports et ton rythme, enregistre ta première séance. Sans compte pour essayer, sans carte bancaire pour rester.</p>
-  <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Commencer ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai un compte</a></div></div></div></section>`;
+  <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;
 
 
-export { playStoreUrl, PLAY_URL_RE, W, C, E, SITE, V, esc, levelTotals, typical, weekXp, monthsTo, fmtMonths, MASTERY, NAV, header, footer, page, faq, finalCta, cards, mark };
+export { LANGS, TRANSLATIONS, LOCALE, alternatesOf, playStoreUrl, PLAY_URL_RE, W, C, E, SITE, V, esc, levelTotals, typical, weekXp, monthsTo, fmtMonths, MASTERY, NAV, header, footer, page, faq, finalCta, cards, mark };

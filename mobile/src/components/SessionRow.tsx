@@ -5,12 +5,14 @@ import { colors, familyColors, space } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { describeSync } from "../data/history";
+import { t } from "../i18n";
 
 export function sessionHeadline(log: TrainingLog) {
   const ex = log.details?.exercises;
   if (log.unit === "km") return Format.distance(Number(log.val));
   if (log.unit === "m") return `${Format.number(Number(log.val))} m`;
-  if (ex?.length) return `${ex.length} exercice${ex.length > 1 ? "s" : ""}`;
+  if (ex?.length) return t("session.row.exercises", { count: ex.length });
   if (log.unit === "min") return Format.duration(Number(log.val));
   if (log.unit === "h") return Format.duration(Number(log.val) * 60);
   return `${Format.number(Number(log.val))} ${log.unit || ""}`.trim();
@@ -20,9 +22,11 @@ export function SessionRow({ log, onPress, record = false }: { log: TrainingLog;
   const fam = Sports.familyOf(log.sport);
   const m = Progress.minutesOf(log);
   const pending = log.syncStatus && log.syncStatus !== "confirmed";
-  const detail = [m.minutes ? `${Format.duration(m.minutes)}${m.estimated ? " est." : ""}` : null, log.syncStatus === "confirmed" && log.xp ? `+${log.xp} XP` : null].filter(Boolean).join(" · ");
+  // V1.6.1: the words of the website journal (src/core/web/sync-state.js), from what the provisional entry carries.
+  const sync = pending ? describeSync({ log, item: { status: log.syncStatus === "error" ? "error" : "pending", attempts: log.syncAttempts, reason: log.syncReason, code: log.syncCode } }) : null;
+  const detail = [m.minutes ? m.estimated ? t("session.row.estimated", { duration: Format.duration(m.minutes) }) : Format.duration(m.minutes) : null, log.syncStatus === "confirmed" && log.xp ? `+${log.xp} XP` : null, sync ? sync.short : null].filter(Boolean).join(" · ");
   return (
-    <Tap onPress={onPress} accessibilityLabel={`${Sports.label(log.sport)}, ${sessionHeadline(log)}, ${Format.relativeDay(log.date)}${record ? ", record actuel" : ""}${pending ? ", en attente d’envoi" : ""}`} style={styles.tap}>
+    <Tap onPress={onPress} accessibilityLabel={[Sports.label(log.sport), sessionHeadline(log), Format.relativeDay(log.date), record ? t("session.row.currentRecord") : null, sync ? sync.label.toLowerCase() : null].filter(Boolean).join(", ")} style={styles.tap}>
       <View style={styles.row}>
         <View style={styles.icon}>
           <Icon name={Sports.iconOf(log.sport)} size={20} color={familyColors[fam]} />

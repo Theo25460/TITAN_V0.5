@@ -1,0 +1,25 @@
+/* Registry of the message domains. Adding a domain: create its file with defineMessages and list it here. */
+import adventure from "./adventure";
+import auth from "./auth";
+import common from "./common";
+import community from "./community";
+import home from "./home";
+import live from "./live";
+import progress from "./progress";
+import session from "./session";
+import settings from "./settings";
+import type { Catalog, Plural } from "../define";
+
+export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live };
+
+type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr;
+export type MessageKey = keyof FR & string;
+/** Keys whose message has plural forms: they need a {count}. */
+export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];
+
+function merge(lang: "fr" | "en" | "de"): Catalog {
+  const out: Catalog = {};
+  for (const d of Object.values(DOMAINS)) Object.assign(out, d[lang] as Catalog);
+  return out;
+}
+export const CATALOGS: Record<"fr" | "en" | "de", Catalog> = { fr: merge("fr"), en: merge("en"), de: merge("de") };

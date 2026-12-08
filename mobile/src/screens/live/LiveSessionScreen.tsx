@@ -20,13 +20,15 @@ import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Sports } from "../../core";
-import { LiveEngine, LivePrepare, LiveVoies, LiveWorld, type Immersion, type Intent, type LiveConfig, type LiveCue, type LiveInput, type LiveOut, type LiveState, type LiveView, type PublicMission } from "../../core/live";
+import { GpsEngine, GpsSession, Sports } from "../../core";
+import { GpsSignalChip } from "../../components/GpsDashboard";
+import { getLocale, t } from "../../i18n";
+import { LiveEngine, LivePrepare, LiveText, LiveVoies, LiveWorld, type Immersion, type Intent, type LiveConfig, type LiveCue, type LiveInput, type LiveOut, type LiveState, type LiveView, type PublicMission } from "../../core/live";
 import { freshDraft, type SessionDraft } from "../../core/session";
 import { useOwner } from "../../data/auth";
 import { saveDraft } from "../../data/drafts";
 import { useLogs } from "../../data/hooks";
-import { loadLive, saveLive, useLiveSession, useLiveWorld } from "../../data/live";
+import { loadLive, saveLive, useLiveFlag, useLiveFlagKnown, useLiveSession, useLiveWorld } from "../../data/live";
 import { routeLink, routeSave } from "../../data/api";
 import { ensureLocationPermission, getActiveOwner, recorder, setActiveOwner } from "../../lib/gpsNative";
 import { PERMISSION_COPY } from "../../lib/permissionCopy";
@@ -43,6 +45,20 @@ import { clock, PANELS } from "./LivePanels";
 type Props = NativeStackScreenProps<RootParams, "LiveSession">;
 const PERSIST_EVERY_MS = 10000;
 const uuid = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === "x" ? r : (r & 0x3) | 0x8).toString(16); });
+
+/** B2 (critique C-01): titan://seance-live/<sport> is a public scheme, so the screen itself honours screens.live. Closed flag → the
+    Séance tab, as before the link existed; while the flag is unread, nothing is started. */
+export function LiveSessionGate(props: Props) {
+  const owner = useOwner();
+  const enabled = useLiveFlag();
+  const known = useLiveFlagKnown(owner);
+  const { navigation } = props;
+  useEffect(() => {
+    if (known && !enabled) navigation.replace("Tabs", { screen: "Record" });
+  }, [known, enabled, navigation]);
+  if (!enabled) return <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityLabel={t("live.session.gateA11y")} testID="live-gate" />;
+  return <LiveSessionScreen {...props} />;
+}
 
 export function LiveSessionScreen({ navigation, route }: Props) {
   const owner = useOwner();
@@ -80,21 +96,21 @@ export function LiveSessionScreen({ navigation, route }: Props) {
   }, [owner, sport]);
 
   const persist = useCallback((s: LiveState | null, force = false) => {
-    const t = Date.now();
-    if (!force && t - lastPersist.current < PERSIST_EVERY_MS) return;
-    lastPersist.current = t;
+    const now = Date.now();
+    if (!force && now - lastPersist.current < PERSIST_EVERY_MS) return;
+    lastPersist.current = now;
     void saveLive(owner, s);
   }, [owner]);
 
   const handle = useCallback((outs: LiveOut[], s: LiveState) => {
-    const shown = deliver(outs, { title: `${config.voieName} · ${config.label}`, level: s.level });
+    const shown = deliver(outs, { title: `${config.voieName} · ${Sports.label(sport)}`, level: s.level, sport });
     if (shown.length) setCue(shown[shown.length - 1]);
     for (const o of outs) {
       if (o.type === "mission_offer") setOffer(o.mission);
-      if (o.type === "mission_done" && viewingAdventure.current) toast({ kind: "ok", title: "Mission accomplie", message: o.mission.label });
-      if (o.type === "event" && s.level >= 1) setCue({ id: o.event.id, at: Date.now(), text: o.event.text, why: "Événement de la Voie", channels: ["screen"], priority: 0 });
+      if (o.type === "mission_done" && viewingAdventure.current) toast({ kind: "ok", title: t("live.session.missionDone"), message: o.mission.label });
+      if (o.type === "event" && s.level >= 1) setCue({ id: o.event.id, at: Date.now(), text: o.event.text, why: t("live.session.eventWhy"), channels: ["screen"], priority: 0 });
     }
-  }, [config, toast]);
+  }, [config, toast, sport]);
 
   const send = useCallback((input: LiveInput) => {
     const s = stateRef.current;
@@ -189,9 +205,9 @@ export function LiveSessionScreen({ navigation, route }: Props) {
           cells.current = await knownCells(owner);
           setRec(await recorder.start(owner, sport));
         } catch (e) {
-          toast({ kind: "warn", title: "GPS indisponible", message: (e as Error).message === "ALREADY_RECORDING" ? "Un suivi GPS est déjà en cours." : "La séance continue au chrono, sans carte réelle." });
+          toast({ kind: "warn", title: t("live.session.gpsUnavailable"), message: (e as Error).message === "ALREADY_RECORDING" ? t("live.session.gpsAlready") : t("live.session.gpsFallback") });
         }
-      } else toast({ kind: "warn", title: "Sans GPS", message: "La séance continue au chrono : la carte d’aventure avance pareil." });
+      } else toast({ kind: "warn", title: t("live.session.noGps"), message: t("live.session.noGpsMessage") });
     }
     const r = LiveEngine.step(s0, { type: "start", missions: picked }, Date.now());
     stateRef.current = r.state;
@@ -221,7 +237,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
         send({ type: "resume" });
       }
     } catch {
-      toast({ kind: "warn", title: "Le suivi GPS n’a pas confirmé la commande", message: "Réessaie avant de poursuivre." });
+      toast({ kind: "warn", title: t("live.session.gpsNoConfirm"), message: t("live.session.gpsNoConfirmMessage") });
     } finally {
       changing.current = false;
       setIsChanging(false);
@@ -244,7 +260,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
     try {
       await keepDraft();
     } catch {
-      toast({ kind: "err", title: "Enregistrement interrompu", message: "Réessaie pour ouvrir le formulaire de validation." });
+      toast({ kind: "err", title: t("live.session.keepFailed"), message: t("live.session.keepFailedMessage") });
     } finally {
       keeping.current = false;
       setIsKeeping(false);
@@ -255,10 +271,10 @@ export function LiveSessionScreen({ navigation, route }: Props) {
     const s0 = stateRef.current;
     if (!s0) return;
     let s = s0;
-    const t = Date.now();
+    const now = Date.now();
     for (const [id, raw] of Object.entries(report)) {
       const v = Number(raw.replace(",", "."));
-      if (raw !== "" && Number.isFinite(v)) s = LiveEngine.step(s, { type: "field", id: `r_${id}`, value: v }, t).state;
+      if (raw !== "" && Number.isFinite(v)) s = LiveEngine.step(s, { type: "field", id: `r_${id}`, value: v }, now).state;
     }
     const ld = LiveEngine.toDraft({ ...s, ended: { ...(s.ended as object), rpe } } as LiveState);
     let draft: SessionDraft = freshDraft(sport);
@@ -282,7 +298,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
     // A GPS recording of another sport may be pinned as the draft: then nothing of this live session is released (recording, live
     // journal) and the athlete is told what to do first.
     if (!(await saveDraft(owner, draft, { release: true }))) {
-      await ask("Une autre séance attend d’être enregistrée", "Une séance GPS terminée attend dans la saisie. Enregistre-la ou abandonne-la, puis reviens ici : cette séance live reste sur ce téléphone.", { confirmLabel: "Compris" });
+      await ask(t("live.session.pinnedTitle"), t("live.session.pinnedMessage"), { confirmLabel: t("live.session.pinnedOk") });
       return;
     }
     if (rec) { await recorder.discard(owner); await setActiveOwner(null, owner); flushRoutes(owner, (r) => routeSave(owner, r), (id, event) => routeLink(owner, id, event)).catch(() => {}); }
@@ -291,7 +307,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
   }
 
   async function abandon() {
-    if (!(await ask("Abandonner la séance live ?", "Le chrono et le journal de cette séance seront effacés de ce téléphone. Rien n’est envoyé.", { confirmLabel: "Abandonner" }))) return;
+    if (!(await ask(t("live.session.abandonTitle"), t("live.session.abandonMessage"), { confirmLabel: t("live.session.abandonConfirm") }))) return;
     if (rec) { await recorder.discard(owner); await setActiveOwner(null, owner); }
     await saveLive(owner, null);
     clearLiveNotification();
@@ -300,54 +316,54 @@ export function LiveSessionScreen({ navigation, route }: Props) {
 
   /* ---------------- render ---------------- */
   if (!state || state.status === "ready") {
-    const goalChoices = [{ value: "none" as const, label: "Aucun" }, { value: "time" as const, label: "Durée" },
-      ...(config.data.gps ? [{ value: "distance" as const, label: "Distance" }] : []), { value: "beats" as const, label: capital(config.beat.many) }];
+    const goalChoices = [{ value: "none" as const, label: t("live.session.goalNone") }, { value: "time" as const, label: t("live.session.goalTime") },
+      ...(config.data.gps ? [{ value: "distance" as const, label: t("live.session.goalDistance") }] : []), { value: "beats" as const, label: capital(LiveText.beat(config.beat, true)) }];
     const immersions = (Object.keys(LiveVoies.IMMERSION) as Immersion[]).filter((k) => LiveVoies.IMMERSION[k].level <= config.maxImmersion);
     return (
-      <Screen footer={<Button label="Commencer" loading={isStarting} icon="play" onPress={() => void start()} testID="live-start" />}>
+      <Screen footer={<Button label={t("live.session.start")} loading={isStarting} icon="play" onPress={() => void start()} testID="live-start" />}>
         <View style={{ gap: 4 }}>
           <T variant="eyebrow" tone="accent">{config.voieName}</T>
-          <T variant="h1">{config.label}</T>
+          <T variant="h1">{Sports.label(sport)}</T>
           <T tone="muted">{config.signature}</T>
         </View>
-        <Section title="Ton intention">
+        <Section title={t("live.session.intent")}>
           <View style={{ gap: space.s2 }}>
             {(Object.keys(LiveVoies.INTENTS) as Intent[]).map((k) => (
-              <Card key={k} tone={intent === k ? "accent" : "default"} onPress={() => { setIntent(k); if (k === "explorer") setGoalKind("none"); }} accessibilityLabel={`${LiveVoies.INTENTS[k].label}. ${LiveVoies.INTENTS[k].promise}`}>
-                <T variant="bodyStrong">{LiveVoies.INTENTS[k].label}</T>
-                <T variant="small" tone="muted">{LiveVoies.INTENTS[k].promise}</T>
+              <Card key={k} tone={intent === k ? "accent" : "default"} onPress={() => { setIntent(k); if (k === "explorer") setGoalKind("none"); }} accessibilityLabel={`${LiveText.intent(k, "label")}. ${LiveText.intent(k, "promise")}`}>
+                <T variant="bodyStrong">{LiveText.intent(k, "label")}</T>
+                <T variant="small" tone="muted">{LiveText.intent(k, "promise")}</T>
               </Card>
             ))}
           </View>
           <IntentPreview intent={intent} draft={draftState} config={config} basis={ctx.basis} />
         </Section>
         {free ? null : (
-          <Section title="Objectif (facultatif)">
-            <Segmented options={goalChoices} value={goalKind} onChange={setGoalKind} accessibilityLabel="Type d’objectif" />
-            {goalKind !== "none" ? <Field label={goalKind === "time" ? "Durée" : goalKind === "distance" ? "Distance" : capital(config.beat.many)} value={goalValue} onChangeText={setGoalValue} keyboardType="decimal-pad" suffix={goalKind === "time" ? "min" : goalKind === "distance" ? "km" : undefined} testID="live-goal" /> : <T variant="small" tone="muted">Sans objectif, {config.plan.count ? "ton plan sert de cap." : "la séance reste libre."}</T>}
+          <Section title={t("live.session.goalTitle")}>
+            <Segmented options={goalChoices} value={goalKind} onChange={setGoalKind} accessibilityLabel={t("live.session.goalKindA11y")} />
+            {goalKind !== "none" ? <Field label={goalKind === "time" ? t("live.session.goalTime") : goalKind === "distance" ? t("live.session.goalDistance") : capital(LiveText.beat(config.beat, true))} value={goalValue} onChangeText={setGoalValue} keyboardType="decimal-pad" suffix={goalKind === "time" ? t("live.session.unitMin") : goalKind === "distance" ? "km" : undefined} testID="live-goal" /> : <T variant="small" tone="muted">{config.plan.count ? t("live.session.noGoalPlan") : t("live.session.noGoalFree")}</T>}
           </Section>
         )}
         {!free && config.plan.count ? (
-          <Section title={`Plan : ${planCount} ${planCount > 1 ? config.beat.many : config.beat.one}`}>
+          <Section title={t("live.session.plan", { n: planCount, beat: LiveText.beat(config.beat, planCount > 1) })}>
             <View style={{ flexDirection: "row", gap: space.s2 }}>
-              <Button small kind="secondary" icon="minus" label="Moins" onPress={() => setPlanCount(Math.max(1, planCount - 1))} style={{ flex: 1 }} />
-              <Button small kind="secondary" icon="plus" label="Plus" onPress={() => setPlanCount(Math.min(60, planCount + 1))} style={{ flex: 1 }} />
+              <Button small kind="secondary" icon="minus" label={t("live.session.less")} onPress={() => setPlanCount(Math.max(1, planCount - 1))} style={{ flex: 1 }} />
+              <Button small kind="secondary" icon="plus" label={t("live.session.more")} onPress={() => setPlanCount(Math.min(60, planCount + 1))} style={{ flex: 1 }} />
             </View>
-            {config.plan.workS ? <T variant="small" tone="muted">Cloche : {clock(config.plan.workS)} de travail, {clock(config.plan.restS ?? 0)} de repos.</T> : null}
+            {config.plan.workS ? <T variant="small" tone="muted">{t("live.session.bell", { work: clock(config.plan.workS), rest: clock(config.plan.restS ?? 0) })}</T> : null}
           </Section>
         ) : null}
-        <Section title="Immersion">
-          <Segmented options={immersions.map((k) => ({ value: k, label: LiveVoies.IMMERSION[k].label }))} value={immersion} onChange={setImmersion} accessibilityLabel="Niveau d’immersion" />
-          <T variant="small" tone="muted">{LiveVoies.IMMERSION[immersion].hint}</T>
-          {config.maxImmersion < 3 ? <T variant="small" tone="muted">{config.safetyLabel} : {config.safetyWhy}</T> : null}
+        <Section title={t("live.session.immersion")}>
+          <Segmented options={immersions.map((k) => ({ value: k, label: LiveText.immersion(k, "label") }))} value={immersion} onChange={setImmersion} accessibilityLabel={t("live.session.immersionA11y")} />
+          <T variant="small" tone="muted">{LiveText.immersion(immersion, "hint")}</T>
+          {config.maxImmersion < 3 ? <T variant="small" tone="muted">{t("live.session.safety", { label: LiveText.safety(config.safety, "label", config.safetyLabel), why: LiveText.safety(config.safety, "why", config.safetyWhy) })}</T> : null}
         </Section>
-        <Section title={config.offerMode === "before" ? "Missions (choisies maintenant)" : "Missions (facultatives)"}>
-          <T variant="small" tone="muted">{config.offerMode === "before" ? "Pendant l’effort, TITAN ne te sollicitera pas. Choisis jusqu’à deux missions ; elles se valident à la fin." : "Choisis-en jusqu’à deux maintenant, ou laisse TITAN t’en proposer au bon moment."}</T>
+        <Section title={config.offerMode === "before" ? t("live.session.missionsBefore") : t("live.session.missionsOptional")}>
+          <T variant="small" tone="muted">{config.offerMode === "before" ? t("live.session.missionsBeforeHint") : t("live.session.missionsOptionalHint")}</T>
           <View style={{ gap: space.s2 }}>
             {preparable.slice(0, 8).map((m) => {
               const on = picked.includes(m.id);
               return (
-                <Card key={m.id} tone={on ? "accent" : "flat"} onPress={() => setPicked(on ? picked.filter((x) => x !== m.id) : picked.length < 2 ? [...picked, m.id] : picked)} accessibilityLabel={`${m.label}. ${m.text}${on ? ". Choisie" : ""}`}>
+                <Card key={m.id} tone={on ? "accent" : "flat"} onPress={() => setPicked(on ? picked.filter((x) => x !== m.id) : picked.length < 2 ? [...picked, m.id] : picked)} accessibilityLabel={on ? t("live.session.missionPickedA11y", { label: m.label, text: m.text }) : `${m.label}. ${m.text}`}>
                   <T variant="bodyStrong">{m.label}</T>
                   <T variant="small" tone="muted">{m.text}</T>
                   {m.safetyNote ? <T variant="caption" tone="faint">{m.safetyNote}</T> : null}
@@ -356,13 +372,13 @@ export function LiveSessionScreen({ navigation, route }: Props) {
             })}
           </View>
         </Section>
-        <ToggleRow label="Séance de récupération" hint="Aucune mission de dépassement, un accompagnement calme." value={recovery} onChange={setRecovery} />
-        {config.voie === "paroi" ? <ToggleRow label="Je travaille un projet" hint="Les essais marqués « projet » s’ajoutent à sa mémoire." value={project} onChange={setProject} /> : null}
-        <Section title="Ce que cette séance fait avancer">
+        <ToggleRow label={t("live.session.recovery")} hint={t("live.session.recoveryHint")} value={recovery} onChange={setRecovery} />
+        {config.voie === "paroi" ? <ToggleRow label={t("live.session.project")} hint={t("live.session.projectHint")} value={project} onChange={setProject} /> : null}
+        <Section title={t("live.session.stake")}>
           <View style={{ gap: space.s1 }} testID="live-stake">
             {stake.lines.map((l) => <T key={l} variant="small" tone="default">• {l}</T>)}
           </View>
-          <T variant="small" tone="muted">La séance compte pour ton suivi sportif même si tu n’ouvres jamais le Camp de base.</T>
+          <T variant="small" tone="muted">{t("live.session.stakeNote")}</T>
         </Section>
         <T variant="caption" tone="faint">{config.fallback}</T>
       </Screen>
@@ -375,33 +391,33 @@ export function LiveSessionScreen({ navigation, route }: Props) {
     const done = state.missions.done.length;
     const recap = LiveEngine.recap(state);
     return (
-      <Screen footer={<Button label="Vérifier et enregistrer" loading={isKeeping} icon="check" onPress={() => void keep()} testID="live-keep" />}>
+      <Screen footer={<Button label={t("live.session.keep")} loading={isKeeping} icon="check" onPress={() => void keep()} testID="live-keep" />}>
         <View style={{ gap: 4 }}>
-          <T variant="eyebrow" tone="accent">{config.voieName} · séance terminée</T>
+          <T variant="eyebrow" tone="accent">{t("live.session.ended", { voie: config.voieName })}</T>
           <T variant="h1">{clock(v.activeS)}</T>
         </View>
-        <Section title="Le récit de ta séance">
+        <Section title={t("live.session.recap")}>
           <View style={{ gap: space.s2 }} testID="live-recap">
             {recap.lines.map((l, i) => <T key={i} variant={i ? "small" : "body"} tone={i ? "muted" : "default"}>{l}</T>)}
           </View>
         </Section>
         {/* A session without numbers (« Explorer ») is told by its story alone. */}
-        {recap.numbers ? <T tone="muted" testID="live-figures">{v.beats} {v.beatLabel} · {done} mission{done > 1 ? "s" : ""} accomplie{done > 1 ? "s" : ""} · {(state.events as unknown[] | undefined)?.length ?? 0} événements</T> : null}
-        <Section title="Effort ressenti">
+        {recap.numbers ? <T tone="muted" testID="live-figures">{t("live.session.figures", { n: v.beats, beat: beatLabelOf(v, config), count: done, events: (state.events as unknown[] | undefined)?.length ?? 0 })}</T> : null}
+        <Section title={t("live.session.rpe")}>
           <RpeSelector value={rpe} onChange={setRpe} />
         </Section>
         {reportFields.length ? (
-          <Section title="Rapport">
+          <Section title={t("live.session.report")}>
             {reportFields.map((f) => <Field key={f} label={fieldLabel(config, f)} value={report[f] ?? ""} onChangeText={(x) => setReport({ ...report, [f]: x })} keyboardType="decimal-pad" testID={`live-report-${f}`} />)}
           </Section>
         ) : null}
         {declaredMissions.length ? (
-          <Section title="Missions à confirmer">
-            {declaredMissions.map((m) => <Card key={m.id} onPress={() => send({ type: "declare", id: m.id })} accessibilityLabel={`Je l’ai fait : ${m.label}`}><T variant="bodyStrong">{m.label}</T><T variant="small" tone="muted">{m.text}</T><T variant="caption" tone="accent">Toucher pour confirmer</T></Card>)}
+          <Section title={t("live.session.declare")}>
+            {declaredMissions.map((m) => <Card key={m.id} onPress={() => send({ type: "declare", id: m.id })} accessibilityLabel={t("live.session.declareA11y", { label: m.label })}><T variant="bodyStrong">{m.label}</T><T variant="small" tone="muted">{m.text}</T><T variant="caption" tone="accent">{t("live.session.declareTap")}</T></Card>)}
           </Section>
         ) : null}
-        <T variant="small" tone="muted">Tu vérifies ensuite la séance dans le formulaire habituel. Les récompenses du monde sont confirmées par le serveur après l’envoi.</T>
-        <Button kind="ghost" label="Abandonner la séance" onPress={() => void abandon()} />
+        <T variant="small" tone="muted">{t("live.session.keepNote")}</T>
+        <Button kind="ghost" label={t("live.session.abandon")} onPress={() => void abandon()} />
       </Screen>
     );
   }
@@ -409,29 +425,30 @@ export function LiveSessionScreen({ navigation, route }: Props) {
   return (
     <Screen footer={
       <View style={{ flexDirection: "row", gap: space.s2 }}>
-        <Button kind="secondary" icon={state.status === "active" ? "pause" : "play"} label={state.status === "active" ? "Pause" : "Reprendre"} disabled={isChanging} onPress={() => void changeSession("toggle")} style={{ flex: 1 }} testID="live-pause" />
-        <Button kind="primary" icon="stop" label="Terminer" disabled={isChanging} onPress={() => void changeSession("finish")} style={{ flex: 1 }} testID="live-finish" />
+        <Button kind="secondary" icon={state.status === "active" ? "pause" : "play"} label={state.status === "active" ? t("live.session.pause") : t("live.session.resume")} disabled={isChanging} onPress={() => void changeSession("toggle")} style={{ flex: 1, minHeight: LIVE_CONTROL_MIN }} testID="live-pause" />
+        <Button kind="primary" icon="stop" label={t("live.session.finish")} disabled={isChanging} onPress={() => void changeSession("finish")} style={{ flex: 1, minHeight: LIVE_CONTROL_MIN }} testID="live-finish" />
       </View>
     }>
-      <Segmented options={[{ value: "sport", label: "Vue sportive" }, { value: "aventure", label: "Vue aventure" }]} value={view} onChange={(next) => {
+      <Segmented options={[{ value: "sport", label: t("live.session.viewSport") }, { value: "aventure", label: t("live.session.viewAdventure") }]} value={view} onChange={(next) => {
         viewingAdventure.current = next === "aventure";
         setViewMode(next);
-      }} accessibilityLabel="Changer de vue" />
+      }} accessibilityLabel={t("live.session.viewA11y")} />
       {interrupted ? (
         <Card tone="amber">
-          <T variant="bodyStrong">Séance retrouvée</T>
-          <T variant="small" tone="muted">L’application a été fermée pendant {Math.round(interrupted.gapS / 60)} min. Le chrono a continué.</T>
+          <T variant="bodyStrong">{t("live.session.restored")}</T>
+          <T variant="small" tone="muted">{t("live.session.restoredGap", { min: Math.round(interrupted.gapS / 60) })}</T>
           <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Button small kind="secondary" label="J’étais à l’arrêt" onPress={() => { const s = LiveEngine.trimGap(state, interrupted.since, Date.now()); setState(s); persist(s, true); setInterrupted(null); }} style={{ flex: 1 }} />
-            <Button small kind="secondary" label="Je continuais" onPress={() => setInterrupted(null)} style={{ flex: 1 }} />
+            <Button small kind="secondary" label={t("live.session.wasStopped")} onPress={() => { const s = LiveEngine.trimGap(state, interrupted.since, Date.now()); setState(s); persist(s, true); setInterrupted(null); }} style={{ flex: 1 }} />
+            <Button small kind="secondary" label={t("live.session.kept")} onPress={() => setInterrupted(null)} style={{ flex: 1 }} />
           </View>
         </Card>
       ) : null}
       <View style={{ alignItems: "center", gap: 2 }}>
-        <T variant="eyebrow" tone={state.status === "active" ? "accent" : "muted"}>{state.status === "active" ? config.label : "En pause"}</T>
-        <T variant="display" accessibilityLabel={`Temps actif ${clock(v.activeS)}`}>{clock(v.activeS)}</T>
-        {v.goal ? <View style={{ alignSelf: "stretch", gap: 4 }}><ProgressBar value={v.goal.ratio} accessibilityLabel="Progression de l’objectif" /><T variant="caption" tone="muted" center>Cap : {Math.round(v.goal.ratio * 100)} %</T></View> : null}
+        <T variant="eyebrow" tone={state.status === "active" ? "accent" : "muted"}>{state.status === "active" ? Sports.label(sport) : t("live.session.paused")}</T>
+        <T variant="display" accessibilityLabel={t("live.session.activeA11y", { time: clock(v.activeS) })}>{clock(v.activeS)}</T>
+        {v.goal ? <View style={{ alignSelf: "stretch", gap: 4 }}><ProgressBar value={v.goal.ratio} accessibilityLabel={t("live.session.goalA11y")} /><T variant="caption" tone="muted" center>{t("live.session.goalPct", { pct: Math.round(v.goal.ratio * 100) })}</T></View> : null}
       </View>
+      {rec && rec.status !== "ended" ? <LiveGpsTime rec={rec} now={now} /> : null}
       <View style={view === "aventure" ? { display: "none" } : undefined}
         importantForAccessibility={view === "aventure" ? "no-hide-descendants" : "auto"}>
         <Panel view={v} config={config} send={send} known={suggested} referenceFor={(name) => LiveEngine.referenceFor(state, name)} />
@@ -439,10 +456,10 @@ export function LiveSessionScreen({ navigation, route }: Props) {
       {view === "aventure" ? (
         <>
           <View style={{ gap: space.s3 }}>
-            <LiveTrail lit={v.beats} planned={v.planCount} echo={v.echo?.beats ?? null} beatOne={v.beatOne} beatMany={v.beatMany} label={config.voieName} seed={config.sport} family={config.family} goalRatio={v.goal?.ratio ?? null} elanValue={v.elan.value} elanMax={v.elan.max} numbers={v.numbers} />
+            <LiveTrail lit={v.beats} planned={v.planCount} echo={v.echo?.beats ?? null} beatOne={LiveText.beat(config.beat, false)} beatMany={LiveText.beat(config.beat, true)} label={config.voieName} seed={config.sport} family={config.family} goalRatio={v.goal?.ratio ?? null} elanValue={v.elan.value} elanMax={v.elan.max} numbers={v.numbers} />
             {v.numbers ? (
               <View style={{ gap: 4 }}>
-                <T variant="caption" tone="muted">Élan du jour : {Math.round(v.elan.value)} / {v.elan.max}</T>
+                <T variant="caption" tone="muted">{t("live.session.elan", { n: Math.round(v.elan.value), max: v.elan.max })}</T>
                 <ProgressBar value={v.elan.value / v.elan.max} color={colors.cy2} />
               </View>
             ) : null}
@@ -450,38 +467,38 @@ export function LiveSessionScreen({ navigation, route }: Props) {
             {v.lastEvent && ((cue && state.level >= 1 && cue.text === v.lastEvent.text) || (!v.numbers && /\d/.test(v.lastEvent.text))) ? null
               : v.lastEvent ? <T variant="small" tone="muted">{v.lastEvent.text}</T> : <T variant="small" tone="faint">{config.tagline}</T>}
           </View>
-          <IntentBlock view={v} />
+          <IntentBlock view={v} goalKind={state.goal?.kind ?? "beats"} config={config} />
           {/* The calm line between two efforts: plain text, not a live region, so it is never announced nor spoken. */}
           {v.interlude ? <T variant="small" tone="muted" center testID="live-interlude">{v.interlude.text}</T> : null}
           {cue && state.level >= 1 ? (
             <View style={{ padding: space.s3, borderRadius: radius.r2, backgroundColor: colors.bg2, borderLeftWidth: 3, borderLeftColor: colors.cy }} accessibilityLiveRegion="polite">
               <T variant="bodyStrong">{cue.text}</T>
-              <T variant="caption" tone="faint">Pourquoi : {cue.why}</T>
+              <T variant="caption" tone="faint">{t("live.session.why", { why: cue.why })}</T>
             </View>
           ) : null}
           {offer && v.tapsAllowed ? (
             <Card tone="accent">
-              <T variant="eyebrow" tone="accent">Mission proposée</T>
+              <T variant="eyebrow" tone="accent">{t("live.session.offer")}</T>
               <T variant="bodyStrong">{offer.label}</T>
               <T variant="small" tone="muted">{offer.text}</T>
               <View style={{ flexDirection: "row", gap: space.s2 }}>
-                <Button small label="Accepter" onPress={() => { send({ type: "accept", id: offer.id }); setOffer(null); }} style={{ flex: 1 }} testID="live-accept" />
-                <Button small kind="ghost" label="Pas aujourd’hui" onPress={() => { send({ type: "decline", id: offer.id }); setOffer(null); }} style={{ flex: 1 }} />
+                <Button small label={t("live.session.accept")} onPress={() => { send({ type: "accept", id: offer.id }); setOffer(null); }} style={{ flex: 1 }} testID="live-accept" />
+                <Button small kind="ghost" label={t("live.session.decline")} onPress={() => { send({ type: "decline", id: offer.id }); setOffer(null); }} style={{ flex: 1 }} />
               </View>
             </Card>
           ) : null}
           {v.missions.active.map((m) => (
             <View key={m.id} style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line2, gap: 2 }}>
-              <T variant="caption" tone="accent">Mission en cours</T>
+              <T variant="caption" tone="accent">{t("live.session.missionActive")}</T>
               <T variant="bodyStrong">{m.label}</T>
-              <T variant="small" tone="muted">{m.metric === "declared" ? "À confirmer à la fin." : m.metric === "report" ? "Se vérifie au rapport." : m.target != null ? `${m.value ?? 0} / ${Math.ceil(m.target)}` : m.text}</T>
+              <T variant="small" tone="muted">{m.metric === "declared" ? t("live.session.missionDeclared") : m.metric === "report" ? t("live.session.missionReport") : m.target != null ? `${m.value ?? 0} / ${Math.ceil(m.target)}` : m.text}</T>
             </View>
           ))}
         </>
       ) : null}
       {v.tapsAllowed ? (
         <View style={{ gap: space.s2 }}>
-          <T variant="caption" tone="muted">Effort ressenti (facultatif)</T>
+          <T variant="caption" tone="muted">{t("live.session.feel")}</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
             {[3, 5, 7, 8, 9].map((x) => <Chip key={x} label={`${x}/10`} selected={state.feel === x} onPress={() => send({ type: "feel", value: x })} />)}
           </View>
@@ -492,6 +509,47 @@ export function LiveSessionScreen({ navigation, route }: Props) {
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The engine's beat word for the count on screen (its own label in French). */
+const beatLabelOf = (v: LiveView, config: LiveConfig) => (getLocale() === "fr" ? v.beatLabel : LiveText.beat(config.beat, v.beats > 1));
+/** B1 § 6.1: the controls of a session in progress, 72 dp. */
+export const LIVE_CONTROL_MIN = 72;
+
+/** B2 (P1-5, R-6): for a GPS sport, where the time went and how precise the position is, read from the GPS recorder (the same
+    engine as the outing screen). The LIVE engine itself only knows its active time: a session without GPS shows no breakdown. */
+function LiveGpsTime({ rec, now: liveNow }: { rec: Recording; now: number }) {
+  // The session clock stops ticking in pause; the pause itself keeps growing here, as on the outing screen.
+  const [pausedNow, setPausedNow] = useState(Date.now());
+  const paused = rec.status === "paused";
+  useEffect(() => {
+    if (!paused) return;
+    setPausedNow(Date.now());
+    const id = setInterval(() => setPausedNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [paused]);
+  const now = paused ? Math.max(pausedNow, liveNow) : liveNow;
+  const a = recorder.analysis(rec, now);
+  const rows: [string, string, string][] = [
+    ["moving", t("live.session.gpsMoving"), GpsSession.chrono(a.movingS)],
+    ["stopped", t("live.session.gpsStopped"), GpsSession.chrono(a.stoppedS)],
+    ["paused", t("live.session.gpsPaused"), GpsSession.chrono(a.pausedS + a.interruptedS)],
+  ];
+  return (
+    <View style={block} testID="live-gps-time">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
+        <T variant="caption" tone="muted" style={{ flex: 1 }}>{t("live.session.gpsTitle")}</T>
+        {rec.status === "recording" ? <GpsSignalChip signal={GpsEngine.signal(rec.live, now)} /> : null}
+      </View>
+      <View style={{ flexDirection: "row", gap: space.s3 }}>
+        {rows.map(([key, label, value]) => (
+          <View key={key} style={{ flex: 1, minWidth: 0 }} accessible accessibilityRole="text" accessibilityLabel={t("live.space.figure", { label, value })} testID={`live-gps-${key}`}>
+            <T variant="caption" tone="muted" numberOfLines={1}>{label}</T>
+            <T variant="num" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 22 }}>{value}</T>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 const block = { padding: space.s3, borderRadius: radius.r2, backgroundColor: colors.bg2, gap: space.s2 } as const;
 const strong = { fontFamily: fonts.textSemi } as const;
 
@@ -501,38 +559,38 @@ function IntentPreview({ intent, draft, config, basis }: { intent: Intent; draft
   const threshold = intent === "depasser" ? LiveEngine.thresholdOf(draft, 0) : null;
   return (
     <View style={block} testID={`live-preview-${intent}`}>
-      <T variant="caption" tone="muted">Avec « {LiveVoies.INTENTS[intent].label} »</T>
+      <T variant="caption" tone="muted">{t("live.session.with", { intent: LiveText.intent(intent, "label") })}</T>
       <View style={{ gap: space.s1 }}>
-        {LiveVoies.INTENTS[intent].brings.map((b) => <T key={b} variant="small" tone="default">• {b}</T>)}
+        {LiveText.brings(intent).map((b) => <T key={b} variant="small" tone="default">• {b}</T>)}
       </View>
       {intent === "atteindre" ? (
-        stages ? <T variant="small" tone="default"><T variant="small" tone="default" style={strong}>Tes étapes : </T>{stages.list.map((x) => x.label).join(" · ")}</T>
-          : <T variant="small" tone="muted">Choisis un objectif ou un plan : il sera découpé en étapes.</T>
+        stages ? <T variant="small" tone="default"><T variant="small" tone="default" style={strong}>{t("live.session.stagesLabel")}</T>{stages.list.map((x) => LiveText.stage(x, draft.goal?.kind ?? "beats", config.beat)).join(" · ")}</T>
+          : <T variant="small" tone="muted">{t("live.session.stagesNone")}</T>
       ) : threshold ? (
         <>
-          <T variant="small" tone="default"><T variant="small" tone="default" style={strong}>{threshold.status === "open" ? "Ton seuil" : "Aujourd’hui"} : </T>{threshold.text}</T>
+          <T variant="small" tone="default"><T variant="small" tone="default" style={strong}>{threshold.status === "open" ? t("live.session.thresholdLabel") : t("live.session.todayLabel")}</T>{threshold.text}</T>
           {config.serene ? null : <T variant="small" tone="muted">{basis}</T>}
         </>
       ) : (
-        <T variant="small" tone="muted">Rien à régler : ni objectif, ni plan chiffré.{config.curios.length ? " Le monde se révèle au fil de la pratique." : ""}</T>
+        <T variant="small" tone="muted">{config.curios.length ? t("live.session.nothingToSetCurios") : t("live.session.nothingToSet")}</T>
       )}
     </View>
   );
 }
 
 /** Live: the part of the adventure view that belongs to the intent — stages to tick, one threshold, or discoveries without a figure. */
-function IntentBlock({ view }: { view: LiveView }) {
+function IntentBlock({ view, goalKind, config }: { view: LiveView; goalKind: "time" | "distance" | "beats"; config: LiveConfig }) {
   if (view.stages) {
     return (
       <View style={block} testID="live-intent-atteindre">
-        <T variant="caption" tone="muted">Tes étapes · {view.stages.reached} sur {view.stages.of}</T>
+        <T variant="caption" tone="muted">{t("live.session.stagesOf", { n: view.stages.reached, of: view.stages.of })}</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
           {view.stages.list.map((x) => (
             // A reached stage is said in words to a screen reader: the check mark and the colour only repeat it.
-            <View key={x.index} accessible accessibilityLabel={`Étape ${x.index} : ${x.label}, ${x.reached ? "franchie" : "à venir"}`} testID={`live-stage-${x.index}`}
+            <View key={x.index} accessible accessibilityLabel={t(x.reached ? "live.session.stageReachedA11y" : "live.session.stageNextA11y", { i: x.index, label: LiveText.stage(x, goalKind, config.beat) })} testID={`live-stage-${x.index}`}
               style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.r1, backgroundColor: x.reached ? colors.cySoft : colors.bg3 }}>
               {x.reached ? <Icon name="check" size={14} color={colors.cy} strokeWidth={2.4} /> : <T variant="caption" tone="faint">{x.index}</T>}
-              <T variant="caption" tone={x.reached ? "default" : "muted"}>{x.label}</T>
+              <T variant="caption" tone={x.reached ? "default" : "muted"}>{LiveText.stage(x, goalKind, config.beat)}</T>
             </View>
           ))}
         </View>
@@ -543,7 +601,7 @@ function IntentBlock({ view }: { view: LiveView }) {
     const th = view.threshold;
     return (
       <View style={block} testID="live-intent-depasser">
-        <T variant="caption" tone={th.status === "done" ? "accent" : "muted"}>{th.status === "done" ? "Seuil franchi" : th.status === "aside" ? "Seuil mis de côté" : "Un seul seuil"}</T>
+        <T variant="caption" tone={th.status === "done" ? "accent" : "muted"}>{th.status === "done" ? t("live.session.thresholdDone") : th.status === "aside" ? t("live.session.thresholdAside") : t("live.session.thresholdOne")}</T>
         <T variant="small" tone="default">{th.text}</T>
       </View>
     );
@@ -551,9 +609,9 @@ function IntentBlock({ view }: { view: LiveView }) {
   if (view.discoveries) {
     return (
       <View style={block} testID="live-intent-explorer">
-        <T variant="caption" tone="muted">Carnet de découvertes</T>
+        <T variant="caption" tone="muted">{t("live.session.discoveries")}</T>
         {view.discoveries.length ? view.discoveries.map((d, i) => <T key={i} variant="small" tone="default">• {capital(d)}</T>)
-          : <T variant="small" tone="muted">Rien à atteindre. Pratique : le monde se révèle en chemin.</T>}
+          : <T variant="small" tone="muted">{t("live.session.discoveriesNone")}</T>}
       </View>
     );
   }

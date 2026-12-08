@@ -14,42 +14,41 @@ import { useToast } from "../../components/Toast";
 import { Format } from "../../core";
 import * as api from "../../data/api";
 import { keys } from "../../data/hooks";
+import { t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { friendLinkMessage } from "../../lib/invite";
 import { space } from "../../theme/tokens";
 
-const LINK_MESSAGES: Record<string, string> = {
-  LINK_INVALID: "Ce lien n’est plus valable : il a déjà servi, a expiré ou a été retiré. Demande un nouveau lien.",
-  LINK_OWN: "C’est ton propre lien : envoie-le à la personne que tu veux inviter.",
-  LINK_LIMIT_5: "Tu as déjà 5 liens en attente. Attends qu’ils servent ou qu’ils expirent.",
-  SOCIAL_RATE_LIMIT: "Beaucoup d’invitations en peu de temps. Réessaie plus tard.",
-};
+/* i18n-dynamic: "community.friendLink.error." (one sentence per server refusal code) */
+const LINK_CODES = ["LINK_INVALID", "LINK_OWN", "LINK_LIMIT_5", "SOCIAL_RATE_LIMIT"] as const;
+const linkText = (code: (typeof LINK_CODES)[number]) => t(`community.friendLink.error.${code}`);
 export function linkMessage(error: unknown): string {
   const raw = String((error as { message?: string })?.message ?? error ?? "");
-  const key = Object.keys(LINK_MESSAGES).find((k) => raw.includes(k));
-  return key ? LINK_MESSAGES[key] : errorMessage(error);
+  const key = LINK_CODES.find((k) => raw.includes(k));
+  return key ? linkText(key) : errorMessage(error);
 }
 
 export function InvitationCard({ owner, token, online, onDone }: { owner: string; token: string; online: boolean; onDone: () => void }) {
+  useLocale();
   const qc = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const preview = useQuery({ queryKey: ["friend-link", owner, token], queryFn: () => api.friendLinkPreview(owner, token), enabled: online, retry: false, staleTime: Infinity });
   const p = preview.data;
-  if (!online) return <Card><T variant="small">Reconnecte-toi pour voir l’invitation que tu as reçue.</T></Card>;
-  if (preview.isLoading) return <Card><T variant="small">Lecture de l’invitation…</T></Card>;
-  if (preview.isError || !p?.valid) return <Card testID="invitation-invalid"><T variant="small">{LINK_MESSAGES.LINK_INVALID}</T><Button small kind="ghost" label="Fermer" onPress={onDone} /></Card>;
-  if (p.own) return <Card><T variant="small">{LINK_MESSAGES.LINK_OWN}</T><Button small kind="ghost" label="Fermer" onPress={onDone} /></Card>;
-  if (p.friends) return <Card><T variant="small">Vous êtes déjà amis avec {p.inviter?.name ?? "cette personne"}.</T><Button small kind="ghost" label="Fermer" onPress={onDone} /></Card>;
+  if (!online) return <Card><T variant="small">{t("community.invite.offlineInvitation")}</T></Card>;
+  if (preview.isLoading) return <Card><T variant="small">{t("community.invite.reading")}</T></Card>;
+  if (preview.isError || !p?.valid) return <Card testID="invitation-invalid"><T variant="small">{linkText("LINK_INVALID")}</T><Button small kind="ghost" label={t("common.close")} onPress={onDone} /></Card>;
+  if (p.own) return <Card><T variant="small">{linkText("LINK_OWN")}</T><Button small kind="ghost" label={t("common.close")} onPress={onDone} /></Card>;
+  if (p.friends) return <Card><T variant="small">{t("community.friendLink.alreadyFriends", { name: p.inviter?.name ?? t("community.friendLink.thisPerson") })}</T><Button small kind="ghost" label={t("common.close")} onPress={onDone} /></Card>;
   async function accept() {
     setBusy(true);
     try {
       const r = await api.friendLinkAccept(owner, token);
-      toast({ kind: "ok", title: `Toi et ${r.name} êtes amis`, message: "Vous voyez maintenant ce que chacun partage." });
+      toast({ kind: "ok", title: t("community.friendLink.nowFriends", { name: r.name }), message: t("community.friendLink.nowFriendsText") });
       await qc.invalidateQueries({ queryKey: keys.social(owner) });
       onDone();
     } catch (e) {
-      toast({ kind: "err", title: "Invitation impossible", message: linkMessage(e) });
+      toast({ kind: "err", title: t("community.friendLink.acceptFailed"), message: linkMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -58,42 +57,44 @@ export function InvitationCard({ owner, token, online, onDone }: { owner: string
     <Card style={{ gap: space.s3 }} testID="invitation-card">
       <View style={styles.row}>
         <Avatar id={p.inviter?.avatar ?? "scout"} size={44} />
-        <T variant="bodyStrong" style={{ flex: 1 }}>{p.inviter?.name ?? "Un athlète"} t’invite à devenir ami</T>
+        <T variant="bodyStrong" style={{ flex: 1 }}>{t("community.friendLink.invites", { name: p.inviter?.name ?? t("community.friendLink.anAthlete") })}</T>
       </View>
-      <T variant="small">En acceptant, vous voyez ce que chacun a choisi de partager. Tu peux retirer ou bloquer à tout moment.</T>
+      <T variant="small">{t("community.friendLink.acceptHint")}</T>
       <View style={styles.row}>
-        <Button small label="Accepter" loading={busy} onPress={accept} testID="invitation-accept" />
-        <Button small kind="ghost" label="Ignorer" disabled={busy} onPress={onDone} testID="invitation-ignore" />
+        <Button small label={t("community.main.accept")} loading={busy} onPress={accept} testID="invitation-accept" />
+        <Button small kind="ghost" label={t("community.friendLink.ignore")} disabled={busy} onPress={onDone} testID="invitation-ignore" />
       </View>
     </Card>
   );
 }
 
 export function FriendLinkCard({ owner, online }: { owner: string; online: boolean }) {
+  useLocale();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   async function create() {
-    if (!online) return toast({ kind: "warn", title: "Connexion requise", message: "Créer un lien demande Internet." });
+    if (!online) return toast({ kind: "warn", title: t("community.common.connectionRequired"), message: t("community.friendLink.createOffline") });
     setBusy(true);
     try {
       const r = await api.friendLinkCreate(owner);
       await Share.share({ message: friendLinkMessage(r.token) }).catch(() => {});
     } catch (e) {
-      toast({ kind: "err", title: "Lien non créé", message: linkMessage(e) });
+      toast({ kind: "err", title: t("community.friendLink.notCreated"), message: linkMessage(e) });
     } finally {
       setBusy(false);
     }
   }
   return (
     <Card style={{ gap: space.s2 }} testID="friend-link-card">
-      <T variant="bodyStrong">Inviter un ami par lien</T>
-      <T variant="small">Un lien pour une seule personne, valable 7 jours. Ton profil reste privé : seule la personne qui l’ouvre te voit et choisit d’accepter.</T>
-      <Button small icon="share" label="Créer et partager un lien" loading={busy} onPress={create} testID="friend-link-create" />
+      <T variant="bodyStrong">{t("community.friendLink.title")}</T>
+      <T variant="small">{t("community.friendLink.hint")}</T>
+      <Button small icon="share" label={t("community.friendLink.create")} loading={busy} onPress={create} testID="friend-link-create" />
     </Card>
   );
 }
 
 export function BlockedAccounts({ owner, online }: { owner: string; online: boolean }) {
+  useLocale();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const q = useQuery({ queryKey: ["blocks", owner], queryFn: () => api.fetchBlocks(owner), enabled: open && online, retry: false, staleTime: 0 });
@@ -102,10 +103,10 @@ export function BlockedAccounts({ owner, online }: { owner: string; online: bool
     setBusy(id);
     try {
       await api.unblockUser(owner, id);
-      toast({ kind: "ok", title: "Compte débloqué" });
+      toast({ kind: "ok", title: t("community.blocked.unblocked") });
       await q.refetch();
     } catch (e) {
-      toast({ kind: "err", title: "Action impossible", message: errorMessage(e) });
+      toast({ kind: "err", title: t("community.common.actionFailed"), message: errorMessage(e) });
     } finally {
       setBusy(null);
     }
@@ -113,22 +114,22 @@ export function BlockedAccounts({ owner, online }: { owner: string; online: bool
   const list = q.data ?? [];
   return (
     <>
-      <Button small kind="ghost" icon="lock" label="Comptes bloqués" onPress={() => setOpen(true)} testID="blocked-open" />
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Comptes bloqués">
-        {!online ? <T variant="small">Reconnecte-toi pour voir tes blocages.</T>
-          : q.isLoading ? <T variant="small">Chargement…</T>
+      <Button small kind="ghost" icon="lock" label={t("community.blocked.title")} onPress={() => setOpen(true)} testID="blocked-open" />
+      <Sheet visible={open} onClose={() => setOpen(false)} title={t("community.blocked.title")}>
+        {!online ? <T variant="small">{t("community.blocked.offline")}</T>
+          : q.isLoading ? <T variant="small">{t("common.loading")}</T>
           : q.isError ? <T variant="small">{errorMessage(q.error)}</T>
-          : !list.length ? <T variant="small">Tu n’as bloqué personne.</T>
+          : !list.length ? <T variant="small">{t("community.blocked.none")}</T>
           : (
             <View style={{ gap: space.s3 }}>
-              <T variant="caption" tone="muted">Débloquer permet de nouveau les demandes et les liens. L’amitié n’est pas rétablie : il faudra se redemander.</T>
+              <T variant="caption" tone="muted">{t("community.blocked.hint")}</T>
               {list.map((b) => (
                 <View key={b.id} style={styles.row}>
                   <View style={{ flex: 1 }}>
                     <T variant="bodyStrong">{b.name}</T>
-                    <T variant="caption" tone="faint">Bloqué {Format.relativeDay(b.at)}</T>
+                    <T variant="caption" tone="faint">{t("community.blocked.when", { when: Format.relativeDay(b.at) })}</T>
                   </View>
-                  <Button small kind="secondary" label="Débloquer" loading={busy === b.id} onPress={() => unblock(b.id)} testID={`unblock-${b.id}`} />
+                  <Button small kind="secondary" label={t("community.blocked.unblock")} loading={busy === b.id} onPress={() => unblock(b.id)} testID={`unblock-${b.id}`} />
                 </View>
               ))}
             </View>

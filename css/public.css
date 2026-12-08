@@ -1154,3 +1154,148 @@ a.pub-card:hover {
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
+
+/* ---------- B2 Accessibilité (SIM-17) ----------
+   Measured by tools/v2/b2-contrast.mjs (docs/v2/b2/B2_CONTRASTE.json). Same rule as the application (EQ-016): 44 px on a phone
+   or a touch screen, the compact sizes with a mouse — but never under the 24 px of WCAG 2.5.8.
+   The footer links keep their place on a wide screen: one pixel of padding above and below, two pixels less of gap, so each link
+   is 24 px high and the column does not move; the links of the header row (centred in it) are 24 px high as well. The address of
+   the team, alone in its paragraph, is a target too. */
+.pub-footer nav { gap: 6px; }
+.pub-footer nav a { padding-block: 1px; }
+.pub-nav a { display: inline-flex; align-items: center; min-height: 24px; }
+.help-contact-copy p > a[href^="mailto:"]:only-child { display: inline-flex; align-items: center; min-height: 24px; }
+@media (max-width: 959px), (pointer: coarse) {
+  .pub-footer nav { gap: 0; }
+  .pub-footer nav a { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
+  .help-contact-copy p > a[href^="mailto:"]:only-child { min-height: 44px; }
+  .pub-menu summary { width: 44px; height: 44px; }
+  .pub-actions .asc-btn { min-height: 44px; }
+}
+
+/* M1 — « Essayer un exemple » (tools/lib/m1-preview.mjs). HTML and CSS only: radios pick the sport and the felt effort, a checkbox adds
+   the adventure layer, :has() shows the matching panel. Without :has() every panel stays visible (a static gallery) and the choices,
+   which would then change nothing, are not shown. Nothing moves on its own; no animation. */
+.m1-try {
+  display: grid;
+  gap: var(--s5);
+}
+/* Phone: the example sits right under the sport just chosen, so a touch shows its answer without scrolling; the effort and the adventure
+   layer follow. Wide screens: the choices on the left, the example on the right. Document order = reading order on the phone. */
+@media (min-width: 960px) {
+  .m1-try {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-areas: "sport result" "effort result" "switch result" ". result";
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+  }
+  .m1-try.is-single { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); grid-template-areas: "effort result" "switch result" ". result"; grid-template-rows: auto auto 1fr; }
+  .m1-sport { grid-area: sport; }
+  .m1-effort { grid-area: effort; }
+  .m1-switch { grid-area: switch; }
+  .m1-result { grid-area: result; }
+}
+.m1-choices { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s2); min-width: 0; }
+.m1-choices legend { padding: 0; margin-bottom: var(--s2); font-weight: 800; color: var(--tx); font-size: 15px; }
+.m1-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* The inputs stay in the page and in the keyboard order; only their native look is replaced by the label next to them. */
+.m1-in { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.m1-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 var(--s4);
+  border-radius: 999px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  color: var(--tx);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+}
+.m1-chip .t-icon { width: 18px; height: 18px; color: var(--tx-2); }
+.m1-chip:hover { background: var(--bg-3); }
+.m1-in:checked + .m1-chip { background: var(--cy-soft); border-color: var(--cy-line); color: var(--cy-2); }
+.m1-in:checked + .m1-chip .t-icon { color: var(--cy); }
+.m1-in:focus-visible + .m1-chip,
+.m1-in:focus-visible + label { outline: 2px solid var(--cy); outline-offset: 2px; }
+.m1-switch label {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: var(--s3);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: var(--r2);
+}
+.m1-switch label::before {
+  content: "";
+  grid-row: span 2;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--bg-4) radial-gradient(circle at 12px 50%, var(--tx-2) 0 8px, transparent 8.5px);
+  border: 1px solid var(--line-3);
+}
+.m1-switch .m1-in:checked + label::before { background: var(--cy-soft) radial-gradient(circle at 28px 50%, var(--cy) 0 8px, transparent 8.5px); border-color: var(--cy-line); }
+.m1-switch span { font-weight: 700; color: var(--tx); }
+.m1-switch small { color: var(--tx-3); font-size: 13px; }
+.m1-result { display: grid; gap: var(--s4); min-width: 0; }
+.m1-card {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+  border-radius: var(--r3);
+  background: var(--bg-2);
+}
+.m1-card-tag {
+  justify-self: start;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tx-3);
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.m1-card-head { display: flex; gap: var(--s3); align-items: center; }
+.m1-card-head > .t-icon { width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: var(--bg-3); color: var(--cy); flex: none; }
+.m1-card-head h3 { margin: 0; font-size: 20px; }
+.m1-card-head p { margin: 2px 0 0; color: var(--tx-2); font-size: 15px; }
+.m1-gets { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.m1-gets li { display: grid; grid-template-columns: 22px 1fr; gap: var(--s3); color: var(--tx-2); font-size: 15px; line-height: 1.5; }
+.m1-gets li > .t-icon { width: 20px; height: 20px; color: var(--cy); margin-top: 2px; }
+.m1-gets strong { color: var(--tx); font-weight: 700; }
+.m1-rpg-layer { display: grid; gap: var(--s2); padding: var(--s4); border-radius: var(--r2); background: var(--bg-3); }
+.m1-rpg-layer p { margin: 0; color: var(--tx-2); font-size: 15px; line-height: 1.5; }
+.m1-rpg-layer .pub-eyebrow { color: var(--am); }
+.m1-rpg-layer strong { color: var(--tx); }
+.m1-next { display: grid; gap: var(--s2); justify-items: start; }
+.m1-next .asc-btn { white-space: normal; text-align: left; }
+.m1-next .pub-fine { margin: 0; max-width: 60ch; }
+/* One sport, one effort, the adventure layer on request: the parts of the other sports and efforts are hidden. */
+@supports selector(:has(*)) {
+  .m1-rpg-layer { display: none; }
+  .m1-try:has(#m1-rpg:checked) .m1-rpg-layer { display: grid; }
+  .m1-try:has(#m1-sport-running:checked) [data-m1-for]:not([data-m1-for="running"]),
+  .m1-try:has(#m1-sport-cycling:checked) [data-m1-for]:not([data-m1-for="cycling"]),
+  .m1-try:has(#m1-sport-muscu_gym:checked) [data-m1-for]:not([data-m1-for="muscu_gym"]),
+  .m1-try:has(#m1-sport-swimming:checked) [data-m1-for]:not([data-m1-for="swimming"]),
+  .m1-try:has(#m1-sport-bouldering:checked) [data-m1-for]:not([data-m1-for="bouldering"]),
+  .m1-try:has(#m1-sport-hiking:checked) [data-m1-for]:not([data-m1-for="hiking"]),
+  .m1-try:has(#m1-effort-3:checked) [data-effort]:not([data-effort="3"]),
+  .m1-try:has(#m1-effort-6:checked) [data-effort]:not([data-effort="6"]),
+  .m1-try:has(#m1-effort-8:checked) [data-effort]:not([data-effort="8"]) { display: none; }
+}
+/* Without :has(): the first example, a moderate effort and the adventure layer, as a still picture; the choices are not shown. */
+@supports not selector(:has(*)) {
+  .m1-sport,
+  .m1-effort,
+  .m1-switch,
+  .m1-try [data-m1-alt],
+  .m1-try [data-effort]:not([data-effort="6"]) { display: none; }
+}

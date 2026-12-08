@@ -1,0 +1,651 @@
+{
+ "sha": "16f38804b1958bb8ad7512563a183a2ff340a8d8",
+ "date": "2026-12-07T15:01:41.936Z",
+ "base": "dist/ local, réseau externe coupé, aucun compte",
+ "journeys": [
+  {
+   "id": "J1",
+   "title": "Visiteur froid : première vue de l’accueil",
+   "width": 390,
+   "steps": [
+    {
+     "step": "home",
+     "loadMs": 67,
+     "requests": 10,
+     "bytes": 327538,
+     "lcp": 100,
+     "cls": 0,
+     "scripts": [
+      "/js/pwa.js",
+      "/js/passage.js",
+      "/js/ga4-consent.js"
+     ],
+     "htmlBytes": 43509,
+     "first": {
+      "h1": [
+       "Ton sport réel. Une progression qui dure."
+      ],
+      "headings": [],
+      "actions": [
+       {
+        "text": "TITAN",
+        "href": "/"
+       },
+       {
+        "text": "Commencer",
+        "href": "/onboarding"
+       },
+       {
+        "text": "Commencer · 2 minutes",
+        "href": "/onboarding"
+       },
+       {
+        "text": "Voir comment ça marche",
+        "href": "#boucle"
+       },
+       {
+        "text": "Confidentialité",
+        "href": "/legal_privacy"
+       },
+       {
+        "text": "Refuser",
+        "href": null
+       },
+       {
+        "text": "Accepter",
+        "href": null
+       }
+      ],
+      "preview": false,
+      "previewInView": false,
+      "discoveryNoticeInView": false,
+      "consentBannerInView": false,
+      "overflow": false
+     }
+    },
+    {
+     "step": "onboarding-links",
+     "count": 4
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J2",
+   "title": "Accueil → « Commencer » → premier écran",
+   "width": 390,
+   "steps": [
+    {
+     "step": "onboarding",
+     "url": "/onboarding",
+     "first": {
+      "h1": [
+       "Par quoi commences-tu ?"
+      ],
+      "headings": [
+       "J’ai fini une séance"
+      ],
+      "actions": [
+       {
+        "text": "TITAN",
+        "href": "/aujourdhui"
+       },
+       {
+        "text": "Course à pied",
+        "href": "/training?sport=running"
+       },
+       {
+        "text": "Marche",
+        "href": "/training?sport=walking"
+       },
+       {
+        "text": "Vélo",
+        "href": "/training?sport=cycling"
+       },
+       {
+        "text": "Musculation en salle",
+        "href": "/training?sport=muscu_gym"
+       },
+       {
+        "text": "Natation",
+        "href": "/training?sport=swimming"
+       },
+       {
+        "text": "Trail",
+        "href": "/training?sport=trail"
+       },
+       {
+        "text": "Randonnée",
+        "href": "/training?sport=hiking"
+       },
+       {
+        "text": "Escalade bloc",
+        "href": "/training?sport=bouldering"
+       },
+       {
+        "text": "Parcourir les 260 sports",
+        "href": "/training"
+       },
+       {
+        "text": "Démarrer une séance Choisis ton sport, puis lance le chrono ",
+        "href": "/training"
+       },
+       {
+        "text": "Importer des séances Ton historique (export TITAN, CSV, Stra",
+        "href": "/journal"
+       },
+       {
+        "text": "Confidentialité",
+        "href": "/legal_privacy"
+       },
+       {
+        "text": "Refuser",
+        "href": null
+       },
+       {
+        "text": "Accepter",
+        "href": null
+       }
+      ],
+      "preview": false,
+      "previewInView": false,
+      "discoveryNoticeInView": false,
+      "consentBannerInView": false,
+      "overflow": false
+     }
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J3",
+   "title": "Essayer un exemple sans compte",
+   "width": 390,
+   "steps": [
+    {
+     "step": "preview-present",
+     "present": false
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J4",
+   "title": "Entrée SEO vélo → « Commencer »",
+   "width": 390,
+   "steps": [
+    {
+     "step": "sport-intent",
+     "ctaHref": "/onboarding",
+     "url": "/onboarding",
+     "firstChip": "/training?sport=running",
+     "highlighted": 0,
+     "first": {
+      "h1": [
+       "Par quoi commences-tu ?"
+      ],
+      "headings": [
+       "J’ai fini une séance"
+      ],
+      "actions": [
+       {
+        "text": "TITAN",
+        "href": "/aujourdhui"
+       },
+       {
+        "text": "Course à pied",
+        "href": "/training?sport=running"
+       },
+       {
+        "text": "Marche",
+        "href": "/training?sport=walking"
+       },
+       {
+        "text": "Vélo",
+        "href": "/training?sport=cycling"
+       },
+       {
+        "text": "Musculation en salle",
+        "href": "/training?sport=muscu_gym"
+       },
+       {
+        "text": "Natation",
+        "href": "/training?sport=swimming"
+       },
+       {
+        "text": "Trail",
+        "href": "/training?sport=trail"
+       },
+       {
+        "text": "Randonnée",
+        "href": "/training?sport=hiking"
+       },
+       {
+        "text": "Escalade bloc",
+        "href": "/training?sport=bouldering"
+       },
+       {
+        "text": "Parcourir les 260 sports",
+        "href": "/training"
+       },
+       {
+        "text": "Démarrer une séance Choisis ton sport, puis lance le chrono ",
+        "href": "/training"
+       },
+       {
+        "text": "Importer des séances Ton historique (export TITAN, CSV, Stra",
+        "href": "/journal"
+       },
+       {
+        "text": "Confidentialité",
+        "href": "/legal_privacy"
+       },
+       {
+        "text": "Refuser",
+        "href": null
+       },
+       {
+        "text": "Accepter",
+        "href": null
+       }
+      ],
+      "preview": false,
+      "previewInView": false,
+      "discoveryNoticeInView": false,
+      "consentBannerInView": false,
+      "overflow": false
+     }
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J5",
+   "title": "Première vraie séance sans compte puis proposition de compte",
+   "width": 390,
+   "steps": [
+    {
+     "step": "first-real-session",
+     "actions": 5,
+     "msOnThisMachine": 2119,
+     "sheet": "Séance enregistrée · aujourd’hui Course à pied Tu as fait 5 km Distance Durée 30 min Allure 6:00 /km Distance 5 km Premier repère Durée sur 5 km 30 min ta référence pour la suite Ce que ça change Gardée sur cet appareil Tu pourras ajouter cette séance à ton compte après inscription. Ta semaine 1/3 jours actifs Encore 2 jours actifs pour tenir ta semaine. Maîtrise · Course à pied Découverte 25 % ve"
+    },
+    {
+     "step": "qg-guest",
+     "text": "Mode découverte · tes séances restent sur cet appareil. Créer un compte pour les sauvegarder et les reprendre partout.",
+     "signupHref": "/login?mode=signup"
+    },
+    {
+     "step": "guest-account",
+     "eraseAction": 0,
+     "text": "Garder tes séances Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste. Créer un compte J’ai déjà un compte Exporter toutes mes données Fichier JSON : profil, séances, objectifs (données de cet appareil) Exporter mon journal Tableur CSV, lisible partout : toutes tes séances, archives comprises Un export ou une séance contrôlée te bloque ? L’Assistance répond aux questions de compte et de données."
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J6",
+   "title": "Compte existant : accès direct à la connexion",
+   "width": 390,
+   "steps": [
+    {
+     "step": "login-links",
+     "fromHomeHeader": 2,
+     "fromFirstScreen": 1
+    },
+    {
+     "step": "signup-form",
+     "fields": 3,
+     "checkboxes": 2,
+     "precheckedOptIns": 0,
+     "guestButton": 1
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J1",
+   "title": "Visiteur froid : première vue de l’accueil",
+   "width": 1440,
+   "steps": [
+    {
+     "step": "home",
+     "loadMs": 69,
+     "requests": 10,
+     "bytes": 420566,
+     "lcp": 92,
+     "cls": 0,
+     "scripts": [
+      "/js/pwa.js",
+      "/js/passage.js",
+      "/js/ga4-consent.js"
+     ],
+     "htmlBytes": 43509,
+     "first": {
+      "h1": [
+       "Ton sport réel. Une progression qui dure."
+      ],
+      "headings": [],
+      "actions": [
+       {
+        "text": "TITAN",
+        "href": "/"
+       },
+       {
+        "text": "Fonctionnalités",
+        "href": "/fonctionnalites"
+       },
+       {
+        "text": "Progression",
+        "href": "/niveaux-et-xp"
+       },
+       {
+        "text": "Aventure",
+        "href": "/aventures-sportives"
+       },
+       {
+        "text": "Coachs",
+        "href": "/pour-les-coachs"
+       },
+       {
+        "text": "TITAN+",
+        "href": "/titan-plus"
+       },
+       {
+        "text": "Se connecter",
+        "href": "/login"
+       },
+       {
+        "text": "Commencer",
+        "href": "/onboarding"
+       },
+       {
+        "text": "Commencer · 2 minutes",
+        "href": "/onboarding"
+       },
+       {
+        "text": "Voir comment ça marche",
+        "href": "#boucle"
+       },
+       {
+        "text": "Confidentialité",
+        "href": "/legal_privacy"
+       },
+       {
+        "text": "Refuser",
+        "href": null
+       },
+       {
+        "text": "Accepter",
+        "href": null
+       }
+      ],
+      "preview": false,
+      "previewInView": false,
+      "discoveryNoticeInView": false,
+      "consentBannerInView": false,
+      "overflow": false
+     }
+    },
+    {
+     "step": "onboarding-links",
+     "count": 4
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J2",
+   "title": "Accueil → « Commencer » → premier écran",
+   "width": 1440,
+   "steps": [
+    {
+     "step": "onboarding",
+     "url": "/onboarding",
+     "first": {
+      "h1": [
+       "Par quoi commences-tu ?"
+      ],
+      "headings": [
+       "J’ai fini une séance"
+      ],
+      "actions": [
+       {
+        "text": "TITAN",
+        "href": "/aujourdhui"
+       },
+       {
+        "text": "Course à pied",
+        "href": "/training?sport=running"
+       },
+       {
+        "text": "Marche",
+        "href": "/training?sport=walking"
+       },
+       {
+        "text": "Vélo",
+        "href": "/training?sport=cycling"
+       },
+       {
+        "text": "Musculation en salle",
+        "href": "/training?sport=muscu_gym"
+       },
+       {
+        "text": "Natation",
+        "href": "/training?sport=swimming"
+       },
+       {
+        "text": "Trail",
+        "href": "/training?sport=trail"
+       },
+       {
+        "text": "Randonnée",
+        "href": "/training?sport=hiking"
+       },
+       {
+        "text": "Escalade bloc",
+        "href": "/training?sport=bouldering"
+       },
+       {
+        "text": "Parcourir les 260 sports",
+        "href": "/training"
+       },
+       {
+        "text": "Démarrer une séance Choisis ton sport, puis lance le chrono ",
+        "href": "/training"
+       },
+       {
+        "text": "Importer des séances Ton historique (export TITAN, CSV, Stra",
+        "href": "/journal"
+       },
+       {
+        "text": "J’ai déjà un compte",
+        "href": "/login"
+       },
+       {
+        "text": "Régler d’abord mes sports, mon rythme et ma confidentialité",
+        "href": null
+       },
+       {
+        "text": "Confidentialité",
+        "href": "/legal_privacy"
+       },
+       {
+        "text": "Refuser",
+        "href": null
+       }
+      ],
+      "preview": false,
+      "previewInView": false,
+      "discoveryNoticeInView": true,
+      "consentBannerInView": false,
+      "overflow": false
+     }
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J3",
+   "title": "Essayer un exemple sans compte",
+   "width": 1440,
+   "steps": [
+    {
+     "step": "preview-present",
+     "present": false
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J4",
+   "title": "Entrée SEO vélo → « Commencer »",
+   "width": 1440,
+   "steps": [
+    {
+     "step": "sport-intent",
+     "ctaHref": "/onboarding",
+     "url": "/onboarding",
+     "firstChip": "/training?sport=running",
+     "highlighted": 0,
+     "first": {
+      "h1": [
+       "Par quoi commences-tu ?"
+      ],
+      "headings": [
+       "J’ai fini une séance"
+      ],
+      "actions": [
+       {
+        "text": "TITAN",
+        "href": "/aujourdhui"
+       },
+       {
+        "text": "Course à pied",
+        "href": "/training?sport=running"
+       },
+       {
+        "text": "Marche",
+        "href": "/training?sport=walking"
+       },
+       {
+        "text": "Vélo",
+        "href": "/training?sport=cycling"
+       },
+       {
+        "text": "Musculation en salle",
+        "href": "/training?sport=muscu_gym"
+       },
+       {
+        "text": "Natation",
+        "href": "/training?sport=swimming"
+       },
+       {
+        "text": "Trail",
+        "href": "/training?sport=trail"
+       },
+       {
+        "text": "Randonnée",
+        "href": "/training?sport=hiking"
+       },
+       {
+        "text": "Escalade bloc",
+        "href": "/training?sport=bouldering"
+       },
+       {
+        "text": "Parcourir les 260 sports",
+        "href": "/training"
+       },
+       {
+        "text": "Démarrer une séance Choisis ton sport, puis lance le chrono ",
+        "href": "/training"
+       },
+       {
+        "text": "Importer des séances Ton historique (export TITAN, CSV, Stra",
+        "href": "/journal"
+       },
+       {
+        "text": "J’ai déjà un compte",
+        "href": "/login"
+       },
+       {
+        "text": "Régler d’abord mes sports, mon rythme et ma confidentialité",
+        "href": null
+       },
+       {
+        "text": "Confidentialité",
+        "href": "/legal_privacy"
+       },
+       {
+        "text": "Refuser",
+        "href": null
+       }
+      ],
+      "preview": false,
+      "previewInView": false,
+      "discoveryNoticeInView": true,
+      "consentBannerInView": false,
+      "overflow": false
+     }
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J5",
+   "title": "Première vraie séance sans compte puis proposition de compte",
+   "width": 1440,
+   "steps": [
+    {
+     "step": "first-real-session",
+     "actions": 5,
+     "msOnThisMachine": 1710,
+     "sheet": "Séance enregistrée · aujourd’hui Course à pied Tu as fait 5 km Distance Durée 30 min Allure 6:00 /km Distance 5 km Premier repère Durée sur 5 km 30 min ta référence pour la suite Ce que ça change Gardée sur cet appareil Tu pourras ajouter cette séance à ton compte après inscription. Ta semaine 1/3 jours actifs Encore 2 jours actifs pour tenir ta semaine. Maîtrise · Course à pied Découverte 25 % ve"
+    },
+    {
+     "step": "qg-guest",
+     "text": "Mode découverte · tes séances restent sur cet appareil. Créer un compte pour les sauvegarder et les reprendre partout.",
+     "signupHref": "/login?mode=signup"
+    },
+    {
+     "step": "guest-account",
+     "eraseAction": 0,
+     "text": "Garder tes séances Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste. Créer un compte J’ai déjà un compte Exporter toutes mes données Fichier JSON : profil, séances, objectifs (données de cet appareil) Exporter mon journal Tableur CSV, lisible partout : toutes tes séances, archives comprises Un export ou une séance contrôlée te bloque ? L’Assistance répond aux questions de compte et de données."
+    }
+   ],
+   "errors": [],
+   "ok": true
+  },
+  {
+   "id": "J6",
+   "title": "Compte existant : accès direct à la connexion",
+   "width": 1440,
+   "steps": [
+    {
+     "step": "login-links",
+     "fromHomeHeader": 2,
+     "fromFirstScreen": 1
+    },
+    {
+     "step": "signup-form",
+     "fields": 3,
+     "checkboxes": 2,
+     "precheckedOptIns": 0,
+     "guestButton": 1
+    }
+   ],
+   "errors": [],
+   "ok": true
+  }
+ ]
+}

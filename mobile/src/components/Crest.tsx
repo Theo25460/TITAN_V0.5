@@ -7,6 +7,8 @@ import { Image } from "react-native";
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
 import { EffortRules } from "../core";
 import { rankImages } from "../core/images";
+import { t } from "../i18n";
+import { rankName } from "../lib/adventureAccess";
 import { colors } from "../theme/tokens";
 
 export const RANK_IDS = ["eclaireur", "explorateur", "sentinelle", "gardien", "champion", "titan", "legende"] as const;
@@ -31,11 +33,12 @@ const LARGE_BADGE_FROM = 86;
     An approved badge fills the same box, so a screen keeps its layout whichever rank is shown. `vector` forces the drawn crest. */
 export function RankCrest({ rank, size = 96, glow = true, vector = false }: { rank: RankId; size?: number; glow?: boolean; vector?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const t = RANK_IDS.indexOf(rank);
+  const tier = RANK_IDS.indexOf(rank);
   const accent = RANK_ACCENT[rank];
   const chevrons = CHEVRONS[rank];
   const h = (size * 182) / 172;
-  const label = `Blason ${EffortRules.RANKS.find((r: { id: string }) => r.id === rank)?.name ?? ""}`;
+  const def = EffortRules.RANKS.find((r: { id: string }) => r.id === rank) as { level: number; name: string } | undefined;
+  const label = t("adventure.crest.label", { rank: def ? rankName(def.level, def.name) : "" });
   const badge = vector ? undefined : rankImages[rank];
   if (badge) {
     return (
@@ -56,7 +59,7 @@ export function RankCrest({ rank, size = 96, glow = true, vector = false }: { ra
     <Svg width={size} height={h} viewBox="-26 -16 172 182" accessibilityLabel={label}>
       <Defs>
         <RadialGradient id={`g${uid}`} cx="60" cy="72" r="70" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={accent} stopOpacity={0.18 + t * 0.05} />
+          <Stop offset="0" stopColor={accent} stopOpacity={0.18 + tier * 0.05} />
           <Stop offset="1" stopColor={accent} stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id={`f${uid}`} x1="0" y1="0" x2="0" y2="1">
@@ -70,7 +73,7 @@ export function RankCrest({ rank, size = 96, glow = true, vector = false }: { ra
       </Defs>
       {glow ? <Circle cx="60" cy="72" r="70" fill={`url(#g${uid})`} /> : null}
       {/* The legend is surrounded by rays. */}
-      {t >= 6
+      {tier >= 6
         ? Array.from({ length: 16 }, (_, i) => {
             const a = (i / 16) * Math.PI * 2;
             const r1 = 66;
@@ -79,13 +82,13 @@ export function RankCrest({ rank, size = 96, glow = true, vector = false }: { ra
           })
         : null}
       {/* Wings from the Gardien on; a second, longer pair for the Titan and the Legend. */}
-      {t >= 3 ? <Wings accent={accent} long={t >= 5} /> : null}
+      {tier >= 3 ? <Wings accent={accent} long={tier >= 5} /> : null}
       {/* Crown spikes for the Titan and the Legend. */}
-      {t >= 5 ? <Polygon points="38,22 44,4 52,18 60,-6 68,18 76,4 82,22" fill={accent} stroke={colors.bg} strokeWidth={1.5} strokeLinejoin="round" /> : null}
+      {tier >= 5 ? <Polygon points="38,22 44,4 52,18 60,-6 68,18 76,4 82,22" fill={accent} stroke={colors.bg} strokeWidth={1.5} strokeLinejoin="round" /> : null}
       <Path d={SHIELD} fill={`url(#f${uid})`} stroke={accent} strokeWidth={4} strokeLinejoin="round" />
       <Path d={INNER} fill={`url(#m${uid})`} stroke={accent} strokeOpacity={0.45} strokeWidth={1.5} strokeLinejoin="round" />
       {/* Laurel branches from the Champion on. */}
-      {t >= 4 ? (
+      {tier >= 4 ? (
         <G stroke={accent} strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.9}>
           <Path d="M36 104 C24 90 23 72 31 56" />
           <Path d="M84 104 C96 90 97 72 89 56" />
@@ -101,8 +104,8 @@ export function RankCrest({ rank, size = 96, glow = true, vector = false }: { ra
         })}
       </G>
       {/* A gem at the top from the Sentinelle on. */}
-      {t >= 2 ? <Circle cx="60" cy="46" r={t >= 5 ? 7 : 6} fill={accent} stroke={colors.bg} strokeWidth={2} /> : null}
-      {t >= 2 ? <Circle cx="58" cy="44" r="2" fill="#fff" opacity={0.85} /> : null}
+      {tier >= 2 ? <Circle cx="60" cy="46" r={tier >= 5 ? 7 : 6} fill={accent} stroke={colors.bg} strokeWidth={2} /> : null}
+      {tier >= 2 ? <Circle cx="58" cy="44" r="2" fill="#fff" opacity={0.85} /> : null}
     </Svg>
   );
 }
@@ -127,7 +130,7 @@ function Wings({ accent, long }: { accent: string; long: boolean }) {
 export function BeaconEmblem({ color = colors.cy, size = 96, lit = true }: { color?: string; size?: number; lit?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel={lit ? "Balise allumée" : "Balise éteinte"}>
+    <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel={lit ? t("adventure.crest.beaconLit") : t("adventure.crest.beaconOff")}>
       <Defs>
         <RadialGradient id={`b${uid}`} cx="60" cy="46" r="48" gradientUnits="userSpaceOnUse">
           <Stop offset="0" stopColor={color} stopOpacity={lit ? 0.55 : 0.08} />

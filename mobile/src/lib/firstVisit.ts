@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { readJSON, writeJSON } from "./storage";
 
-/* The guided visit shown before sign-up, the first time TITAN is opened on a phone. Its state belongs to the phone, not to an
+/* The guided visit before sign-up. Since B2 (SIM-03) it is offered on the welcome screen instead of opening by itself the first
+   time TITAN is opened on a phone; only a visit interrupted at a later stop resumes by itself. Its state belongs to the phone, not to an
    account: there is no account yet. It holds two things only, whether the visit is behind us (finished, skipped, or the phone
    already had an account) and, when it was interrupted, the step to resume at. Nothing here talks to the server. */
 export const FIRST_VISIT_KEY = "titan.first-visit.v1";
@@ -36,7 +37,12 @@ export function useFirstVisit(signedIn: boolean): FirstVisit | undefined {
       if (signedIn && !v.seen) {
         closeFirstVisit();
         setState({ seen: true, step: 0 });
-      } else setState(v);
+      } else if (!v.seen && v.step === 0) {
+        // B2 SIM-03: the visit no longer comes before the first useful action. A new phone opens on the welcome screen, where
+        // « La visite guidée » stays one touch away (and under Assistance once signed in); nothing is written for it.
+        setState({ seen: true, step: 0 });
+      } else setState(v); // a visit already interrupted at a later stop still resumes there
+
     });
     return () => {
       alive = false;

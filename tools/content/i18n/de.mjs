@@ -1,0 +1,357 @@
+// German texts of the translated public pages (tools/build-public-i18n.mjs). MACHINE TRANSLATION of the French pages, not reviewed by a
+// person. Same sources and rules as en.mjs: keep the meaning, figures and data categories of the French text; never add a fact.
+// Glossary (mobile/src/i18n/glossary.ts): Einheit (Trainingseinheit), Trainingstagebuch, Basis, XP, Level, Credits, Abenteuer, Welt,
+// Wächter, Quest, Chronik, Gilde, Seilschaft, Rekord, Ziel, offline, Synchronisierung, Kontolöschung, Werkstatt, Rückblick, Konto,
+// Passwort, Datenschutz, Einwilligung, Berechtigung. Informal « du ».
+export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPORT, docLayout, guideLayout, finalCta, table, frLink }) {
+  const nb = (n) => n.toLocaleString("de-DE");
+  const months = (m) => (m < 1.5 ? "wenigen Wochen" : m < 12 ? `${Math.round(m)} Monaten` : ((y) => (y === 1 ? "einem Jahr" : `${String(y).replace(".", ",")} Jahren`))(Math.round((m / 12) * 2) / 2));
+  const chrome = {
+    skip: "Zum Inhalt springen",
+    brandHome: "TITAN, Startseite",
+    mainNav: "Hauptnavigation",
+    menu: "Menü",
+    login: "Anmelden",
+    start: "Loslegen",
+    nav: { start: "Erste Schritte", support: "Hilfe", privacy: "Datenschutz", deletion: "Konto löschen" },
+    tagline: "Dein echter Sport, ein langer, sichtbarer und ehrlicher Fortschritt. Made in France.",
+    foot: { help: "Hilfe", trust: "Vertrauen", terms: "Nutzungsbedingungen (auf Französisch)", notice: "Impressum (auf Französisch)", rules: "Community-Regeln (auf Französisch)", french: "Auf Französisch", features: "Funktionen", levels: "Level und XP", changelog: "Neuigkeiten" },
+    play: "Bei Google Play herunterladen",
+    machine: "Die deutschen Seiten dieser Website sind eine maschinelle Übersetzung der französischen Seiten und wurden noch nicht von einem Menschen geprüft. Maßgeblich ist die französische Fassung.",
+    copyright: "© 2026 TITAN · Website ohne Werbung",
+    onThisPage: "Auf dieser Seite",
+    inFrench: "auf Französisch",
+    final: { eyebrow: "Zwei Minuten zum Start", h2: "Deine nächste Einheit<br>zählt schon.", lead: "Wähle deine Sportarten und deinen Rhythmus, trag deine erste Einheit ein. Ohne Konto zum Ausprobieren, ohne Kreditkarte zum Bleiben.", start: "Loslegen", login: "Ich habe ein Konto" },
+  };
+  const t = { ...chrome, chrome };
+  const inFrench = "Die TITAN-Web-App und die übrigen Seiten dieser Website sind vorerst auf Französisch.";
+  const legalNotice = (fr) => `<p class="pub-note" data-i18n-notice><strong>Hinweis zur Übersetzung.</strong> Diese Seite ist eine maschinelle Übersetzung des <a href="${fr}" hreflang="fr" lang="fr">französischen Originals</a> und wurde noch nicht von einem Menschen geprüft. Bei Abweichungen ist die französische Fassung maßgeblich.</p>`;
+  const legalNav = `<nav class="pub-toc" aria-label="Dokumente" style="margin-bottom:32px"><a href="${R["/legal_privacy"]}">Datenschutz</a><a href="/legal_cgu" hreflang="fr">Nutzungsbedingungen (auf Französisch)</a><a href="/legal_mentions" hreflang="fr">Impressum (auf Französisch)</a><a href="/legal_hub" hreflang="fr">Vertrauenszentrum (auf Französisch)</a><a href="/regles-communaute" hreflang="fr">Community-Regeln (auf Französisch)</a><a href="${R["/supprimer-mon-compte"]}">Konto löschen</a></nav>`;
+  const mail = `<a href="mailto:${SUPPORT}">${SUPPORT}</a>`;
+
+  /* ------------------------------------------------------------------ Landing */
+  const RANKS = { "Éclaireur": "Späher", "Légende": "Legende", "Sentinelle": "Wachposten", "Gardien": "Wächter", "Titan": "Titan" };
+  const WORLDS = {
+    aube: ["Das Tal der Morgenröte", "Neuen Schwung finden", "Der Steinerne Wächter"],
+    marees: ["Der Archipel der Gezeiten", "Auf eigene Art erkunden", "Die Wächterin der Strömungen"],
+    forge: ["Die Obsidian-Schmieden", "Deine Orientierung schärfen", "Der Glutschmied"],
+    aurores: ["Die Zitadelle der Polarlichter", "Auf Dauer aufbauen", "Die Himmelswächterin"],
+  };
+  const homeFaq = faq([
+    ["Ist das ein Trainingstagebuch oder ein Spiel?", "Zuerst ein Trainingstagebuch: deine Einheiten, deine Messwerte, deine Rekorde, mit ihrer Quelle. Der Fortschritt (Rang, Meisterschaft, Abenteuer) speist sich aus diesen echten Einheiten. Das Spiel gibt dir einen roten Faden; es ersetzt nie die Daten."],
+    ["Wie werden XP berechnet?", `Aus der Anstrengung: die Minuten der Einheit, bis 90 voll gezählt, danach zur Hälfte, multipliziert mit der gefühlten Intensität. Eine typische Einheit von 45 Minuten bringt etwa ${typical.xp} XP. Die Obergrenzen sind für alle gleich: ${nb(E.DAILY_XP_CAP)} XP pro Tag und ${nb(E.WEEKLY_XP_CAP)} pro Woche. ${frLink("/niveaux-et-xp", "Alle Regeln", t)}.`],
+    ["Was passiert, wenn ich eine Pause mache?", "Nichts geht verloren: weder Level noch Meisterschaft noch Abzeichen. Du wählst deinen Rhythmus (1 bis 7 aktive Tage pro Woche) und kannst eine Woche als Pause markieren. Keine Serie, die zusammenbricht, kein schlechtes Gewissen."],
+    ["Sind meine Daten öffentlich?", "Nein. Alles ist standardmäßig privat. Freunde fragen nach deiner Einwilligung, Momente werden einzeln geteilt, und das öffentliche Profil bleibt aus, bis du es einschaltest. Niemals Gesundheitsdaten, Gewicht, GPS oder Notizen in der Community oder im öffentlichen Profil."],
+    ["Funktioniert es offline?", "Ja. Eine ohne Netz gespeicherte Einheit bleibt auf deinem Handy und wird von selbst gesendet, sobald die Verbindung zurück ist. Die App lässt sich auf dem Startbildschirm installieren."],
+    ["Kann man schummeln?", "Es bringt nichts. Belohnungen werden vom Server berechnet und gedeckelt, und eine Einheit, die mehr als 30 Tage nach ihrem Datum eingetragen wird, kommt ohne XP in deinen Verlauf. Dein Trainingstagebuch bleibt deins; der Fortschritt bleibt fair."],
+  ], "Die Fragen, die man uns stellt");
+  const l11 = E.levelRequirement(11);
+  const heroMock = `<div class="pub-mock" aria-label="Beispiel eines TITAN-Bildschirms mit erfundenen Daten">
+  <span class="pub-mock-tag">Beispiel · erfundene Daten</span>
+  <div class="pub-mock-card"><div class="pub-mock-id"><img src="/assets/renaissance/navigator-s.webp" alt="" width="104" height="104"><div><strong>Wächter · Level&nbsp;11</strong><small>Nächster Rang: Champion ab Level 15</small></div><img class="pub-mock-crest" src="/assets/ranks/gardien-256.webp" alt="" width="64" height="64" decoding="async"></div><div class="pub-bar"><span style="--p:62%"></span></div><div class="pub-row"><span>Level 11</span><strong>${nb(Math.round(l11 * 0.62))} / ${nb(l11)} XP</strong></div></div>
+  <div class="pub-mock-card"><div class="pub-row"><span>Diese Woche</span><strong>3 von 4 geplanten Tagen</strong></div><div class="pub-days"><span class="on">M</span><span>D</span><span class="on">M</span><span>D</span><span class="on">F</span><span>S</span><span>S</span></div></div>
+  <div class="pub-mock-card pub-mock-record"><p class="pub-eyebrow">${icon("star")} Rekord · Laufen</p><strong class="big">10 km · 47:12</strong><div class="pub-row"><span>Vorher: 49:03</span><span>Quelleinheit vom 3. Okt.</span></div></div>
+  <div class="pub-mock-card"><div class="pub-row"><span>Laufen · Meisterschaft</span><strong>Erfahrung · 6/10</strong></div><div class="pub-bar"><span style="--p:58%"></span></div></div>
+</div>`;
+  const FREE = [
+    "Vollständiges Multisport-Trainingstagebuch: 260 Sportarten, Liste, Kalender, Bearbeitung, Export als CSV und JSON",
+    "Rekorde mit ihrer Quelleinheit, datierte Ziele, Wochenrückblick",
+    "Rang, Meisterschaft pro Sportart, gewählter Rhythmus, Sammlung",
+    "Vier vollständige Kampagnen: 36 Kapitel, 4 Wächter",
+    "Community: Freunde mit Einwilligung, Momente, Herausforderungen ohne Einsatz, Expeditionen, Gilde",
+    "Werkstatt: Rahmen, Kartenstile und Karten, verdient mit deinen Credits",
+    "5 Routinen, Coaching für bis zu 3 Sportler, öffentliches Profil (optional)",
+  ];
+  const PLUS = [
+    "Alles aus Klassisch, mit genau denselben Regeln für XP und Credits",
+    "Vergleiche über 4, 12 oder 26 Wochen, alle Sportarten oder eine Sportart",
+    "Monats- und Jahresrückblicke mit zusammengefasster CSV",
+    "10 private Analyseansichten, um deine Filter wiederzufinden",
+    "20 benannte Routinen statt 5",
+    "Bis zu 20 Sportler im Coach-Bereich",
+    "Vorübergehender Zugang zu Aegis, Givre, Aurores und Obsidienne, die man auch kostenlos mit Aktivitäts-Credits verdienen kann",
+    "Nie Werbung, auch falls einmal eine kostenlose Version der Android-App mit Werbung erscheint",
+  ];
+  const check = (items) => `<ul>${items.map((x) => `<li>${icon("check")}<span>${x}</span></li>`).join("")}</ul>`;
+  const offers = `<div class="pub-grid cols-2" style="margin-bottom:16px">
+  <article class="pub-card" data-availability="now"><h3>Gleich loslegen</h3><p>Probier es ohne Konto aus: dein Multisport-Trainingstagebuch und deine ersten Orientierungspunkte bleiben auf diesem Gerät. Leg danach kostenlos ein Konto an, um deine Einheiten auch anderswo wiederzufinden. Das Trainingstagebuch und seine Exporte brauchen kein TITAN+.</p></article>
+  <article class="pub-card" data-availability="planned"><h3>Die Abos</h3><p>TITAN+ und die Coach-Angebote kann man nur in der Android-App kaufen, über Google Play: Die Website verkauft nichts und zeigt keine Werbung. Solange der Kauf dort nicht freigeschaltet ist, bleiben sie als „bald verfügbar“ markiert und keine Zahlung ist möglich. Alles unter „Klassisch“ ist jetzt verfügbar.</p></article>
+</div><div class="pub-grid cols-2" style="margin-bottom:16px">
+  <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach</p><h3>Begleite 5 Sportler.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(["Du + 5 Sportler mit TITAN+ inklusive, solange sie mit dir verbunden sind", "Die ganze Coach-Suite: begleitete Sportler, Kalender, vorgeschlagene Einheiten, Nachrichten, Check-ins, Rückblicke", "TITAN+ für dich"])}</article>
+  <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Begleite 15 Sportler.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(["Du + 15 Sportler mit TITAN+ inklusive, solange sie mit dir verbunden sind", "Genau dieselbe Suite wie Coach: Du bezahlst die Kapazität, nicht die Funktionen", "TITAN+ für dich"])}</article>
+</div><p class="pub-fine" style="margin-bottom:16px">Ein TITAN+-Platz ist nur aktiv, solange der Sportler die Begleitung annimmt und das Angebot des Coachs aktiv ist; danach erhält der Sportler seine persönlichen Rechte zurück, ohne etwas von seinem Verlauf zu verlieren. Mit Coach oder Coach Ultra entspricht die Zahl der begleiteten Sportler dem Angebot (5 oder 15); mit TITAN+ allein kannst du 20 begleiten, ohne TITAN+ für sie. Ein Coach sieht keine privaten Daten ohne die Einwilligung des Sportlers, für jede geteilte Angabe. Der für dein Konto geltende Preis wird von Google Play vor jedem Kauf angezeigt.</p><div class="pub-grid cols-2">
+  <article class="pub-card"><p class="pub-eyebrow">Klassisch</p><h3>Alles, was dich weiterbringt.</h3><p class="pub-price">0 € <small>ohne zeitliche Begrenzung</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Kostenlos loslegen</a></article>
+  <article class="pub-card is-plus"><p class="pub-eyebrow" style="color:var(--am)">TITAN+</p><h3>Mehr Überblick über dein Training.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(PLUS)}<p class="pub-fine">Das Abo wird nur in der Android-App über Google Play abgeschlossen, das den Preis vor jedem Kauf anzeigt. Solange der Kauf dort nicht freigeschaltet ist, ist keine Zahlung möglich.</p></article>
+</div>
+<div class="pub-card" style="margin-top:12px"><p class="pub-eyebrow">Was TITAN+ nie ändert</p><p>Keine zusätzlichen XP, keine zusätzlichen Credits, keine angehobene Obergrenze, kein Vorsprung bei Wächtern, Ranglisten oder Expeditionen. Wir verkaufen keinen Fortschritt.</p></div>`;
+  const home = {
+    title: "TITAN — Kostenloses Trainingstagebuch für alle Sportarten",
+    description: "Kostenlose Sport-App: ein Trainingstagebuch für 260 Sportarten, deine Statistiken, deine Rekorde und Fortschritt wie in einem Rollenspiel. Standardmäßig privat.",
+    schema: [homeFaq.schema],
+    body: `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
+  <div class="pub-wrap"><div class="pub-hero-copy"><p class="pub-eyebrow">${icon("bolt")} Multisport-Trainingstagebuch · Fortschritt · Abenteuer</p>
+    <h1>Dein echter Sport.<br><em>Ein Fortschritt, der bleibt.</em></h1>
+    <p class="pub-lead">Laufen, Krafttraining, Klettern, Schwimmen, Padel: Trag ein, was du wirklich machst. TITAN macht daraus klare Orientierungspunkte, eine Meisterschaft, die Sportart für Sportart wächst, und ein Abenteuer, das mit deinen Einheiten vorankommt. Hier bringt dich nur die Anstrengung weiter.</p>
+    <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Loslegen · 2 Minuten ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#kreislauf">So funktioniert es</a></div>
+    <p class="pub-fine">Kostenlos · Website ohne Werbung · Ohne Kreditkarte · Ausprobieren ohne Konto</p><p class="pub-fine">${inFrench}</p></div>${heroMock}</div></section>
+  <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 Sportarten, jede mit ihren Messwerten</span><span>${icon("offline")} Funktioniert offline</span><span>${icon("lock")} Standardmäßig privat</span><span>${icon("shield")} Kein Fortschritt zu kaufen</span></div></div>
+
+  <section class="pub-section" id="kreislauf"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Der Kreislauf</p><h2>Planen. Bewegen. Verstehen.<br>Und mit Lust wiederkommen.</h2><p class="pub-lead">Jede Einheit dreht denselben Kreislauf, ohne überflüssigen Bildschirm zwischen dir und deinem Training.</p></div>
+    <ol class="pub-loop"><li><div><strong>Ich plane</strong><span>Eine typische Woche, Sportart für Sportart. Die Basis zeigt dir, was heute geplant ist.</span></div></li><li><div><strong>Ich bewege mich</strong><span>Der Sport, den du liebst, in deinem Rhythmus. TITAN schreibt dir weder Pace noch Belastung vor.</span></div></li><li><div><strong>Ich trage ein</strong><span>In wenigen Sekunden, auch ohne Netz. Die Felder passen sich der Sportart an.</span></div></li><li><div><strong>Ich verstehe</strong><span>Der Wochenrückblick beantwortet echte Fragen, mit den Quelleinheiten.</span></div></li><li><div><strong>Ich komme voran</strong><span>Rang, Meisterschaft pro Sportart, datierte Rekorde. Ein langer Fortschritt, nie gekauft.</span></div></li><li><div><strong>Die Welt reagiert</strong><span>Ein Leuchtfeuer geht an, ein Wächter weicht zurück, eine Expedition kommt mit den anderen voran.</span></div></li></ol></div></section>
+
+  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Ein echtes Trainingstagebuch</p><h2>Jede Sportart behält<br>ihre eigenen Messwerte.</h2><p class="pub-lead">Ein fehlender Wert bleibt fehlend: TITAN erfindet nichts, um ein Diagramm zu füllen.</p></div>
+    ${cards([
+      ["weight", "Krafttraining", "Übungen, Sätze, Gewichte, Wiederholungen, RIR. Wiederverwendbare Routinen, Fortschritt pro Übung und pro Variante."],
+      ["run", "Laufen", "Distanz, Dauer auf die Sekunde, Pace und GPX-Import. Rekorde über 1, 5, 10, 21,1 und 42,2 km mit der Quelleinheit."],
+      ["mountain", "Klettern", "Bouldern oder Route, französische Grade, Fontainebleau und V-Skala getrennt geführt. Versuche und Durchstiege."],
+      ["wave", "Und 250 weitere", "Schwimmen, Padel, Yoga, Kampfsport, Ski… Jede Sportart hat ihre Familie, ihre Felder und ihre Orientierungspunkte."],
+    ], 4)}</div></section>
+
+  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Statistiken, die antworten</p><h2>Keine Diagramme.<br>Antworten.</h2><p class="pub-lead">Jede Woche beantwortet TITAN die Fragen, die du dir wirklich stellst, und sagt, worauf die Antwort beruht.</p></div>
+    <div class="pub-grid cols-3">${[
+      ["Komme ich voran?", "„5 h 20 in den letzten 4 Wochen, 40 Min. mehr als in den 4 davor.“"],
+      ["Wohin geht meine Zeit?", "„Ausdauer macht über 12 Wochen 62 % deiner Zeit aus, danach Kraft (24 %).“"],
+      ["Ist meine Woche anstrengend?", "„Belastung vergleichbar mit deinem Durchschnitt: nichts Ungewöhnliches.“"],
+      ["Wird meine Pace besser?", "„Bei deinen Läufen von 8 bis 12 km 5:02 /km gegenüber 5:14 vor zwei Monaten.“"],
+      ["Wird meine Kraft besser?", "„Kniebeuge mit Langhantel: bester Satz mit 85 kg × 5, gegenüber 80 kg × 5 im August.“"],
+      ["Halte ich meinen Rhythmus?", "„3 aktive Tage von 3 geplanten, 6 gehaltene Wochen von den letzten 8.“"],
+    ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine" style="margin-top:16px">Beispielformulierungen mit erfundenen Werten.</p></div></section>
+
+  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Ein langer und ehrlicher Fortschritt</p><h2>Fünf Ebenen.<br>Keine ist käuflich.</h2></div>
+    ${cards([
+      ["crown", "Der Rang", `Sieben Ränge, vom ${RANKS["Éclaireur"]} bis zur ${RANKS["Légende"]}. Mit drei Einheiten von 45 Minuten pro Woche: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
+      ["target", "Die Meisterschaft", "Zehn Stufen pro Sportart, die Stunden <strong>und</strong> Wochen an Übung verlangen. Referenz: 160 Stunden über 90 Wochen."],
+      ["calendar", "Der Rhythmus", "Du wählst, wie viele aktive Tage du anpeilst. Eine Pausenwoche zählt weder für noch gegen dich. Keine toxische Serie."],
+      ["compass", "Das Abenteuer", "Vier Welten, sechsunddreißig Leuchtfeuer, vier Wächter, die eher Beständigkeit als eine Heldentat verlangen."],
+      ["star", "Die Sammlung", "Abzeichen, Meilensteine, Rekorde, Expeditionstitel, Rangrahmen: dein Weg, erzählt, ohne etwas aufzublasen."],
+      ["shield", "Die Fairness", "Dieselben Obergrenzen für alle, Abonnenten eingeschlossen. Eine Einheit, die mehr als 30 Tage nach ihrem Datum eingetragen wird, kommt ohne XP ins Trainingstagebuch."],
+    ])}</div></section>
+
+  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Das Abenteuer</p><h2>Vier Welten.<br>Dein Sport bringt sie wieder zum Leuchten.</h2><p class="pub-lead">Starte eine Kampagne vor deiner nächsten Einheit: Deine aktiven Tage können dann ihre Leuchtfeuer voranbringen. Neue Kapitel folgen deinem jüngsten Rhythmus. Der Wächter verlangt mindestens zwei verschiedene Tage und die zu Beginn festgelegte Anstrengung, höchstens 90 Minuten pro Tag.</p></div>
+    <div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "KOSTENLOS"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div></div></section>
+
+  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Gemeinsam, ohne Druck</p><h2>Mit anderen vorankommen.<br>Ohne alles zu zeigen.</h2></div>
+    ${cards([
+      ["send", "Momente", "Ein Rekord, ein Leuchtfeuer, eine starke Woche: Du entscheidest, was deine Freunde sehen, Moment für Moment. Sie können dich anfeuern."],
+      ["flag", "Herausforderungen ohne Einsatz", "Unter Freunden, in Minuten Anstrengung oder in aktiven Tagen. Keine Credits im Spiel, höchstens 90 Minuten pro Tag gezählt."],
+      ["mountain", "Expeditionen", "Eine Saison, ein Wächter, die ganze Community. Jede Minute Anstrengung zählt gleich, egal bei welcher Sportart."],
+      ["group", "Gilde", "Ein gemeinsames wöchentliches Ziel an Anstrengung und ein Gesprächsfaden, ohne Eintrittskosten."],
+      ["shield", "Coaching mit Einwilligung", "Der Sportler wählt den Zeitraum, die Sportart und die geteilten Details. Der Coach schlägt vor, er ändert nie das Trainingstagebuch."],
+      ["lock", "Standardmäßig privat", "Freunde nur auf angenommene Anfrage, öffentliches Profil aus, Nutzungsstatistiken nur mit deiner Einwilligung mit deinem Konto verknüpft."],
+    ])}</div></section>
+
+  <section class="pub-section" id="angebote"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Kostenlos und TITAN+</p><h2>Der Kern ist kostenlos.<br>Für immer.</h2><p class="pub-lead">TITAN+ unterstützt das Projekt mit mehr Routinen, mehr Kapazität für Coaches und mehr Personalisierung. Die vier Welten gehören zum kostenlosen Angebot; kein Abo kauft Fortschritt.</p></div>${offers}</div></section>
+  ${homeFaq.html}${finalCta(t, "valley")}`,
+  };
+
+  /* ------------------------------------------------------------------ Erste Schritte */
+  const start = guideLayout(t, {
+    eyebrow: "Erste Schritte",
+    h1: "Dein erster Tag,<br>in zwei Minuten",
+    lead: "Du musst nicht alles einstellen. Vier Fragen, eine Einheit, und TITAN kann dir schon helfen.",
+    note: `<p class="pub-note">${inFrench} Auf titan-app.fr heißt die Basis „QG“, Fortschritt „Progrès“ und Profil „Profil“.</p>`,
+    sections: [
+      ["willkommen", "1. Vier Fragen", "<p>Deine Sportarten (höchstens fünf), dein Rhythmus (aktive Tage, die du pro Woche anpeilst), dein Datenschutz und deine erste Einheit. Du kannst ohne Konto ausprobieren: Alles bleibt auf deinem Gerät, klar als Entdeckung gekennzeichnet.</p>"],
+      ["einheit", "2. Eintragen, was du wirklich gemacht hast", `<p>Wähle die Sportart, das Datum, dann die nützlichen Felder: Distanz und Dauer für einen Lauf, Übungen und Sätze beim Krafttraining, Grade beim Klettern. Eine echte Dauer ist mehr wert als eine erfundene Distanz.</p><p class="pub-note">Kein Netz? Speichere trotzdem: Die Einheit wird von selbst gesendet, sobald die Verbindung zurück ist.</p>`],
+      ["basis", "3. Deine Basis lesen", "<p>Die Basis zeigt immer nur eine wichtige Sache: die nächste sinnvolle Aktion, deine Woche im Vergleich zu deinem Rhythmus und was sich seit deinem letzten Besuch verändert hat. Jede Empfehlung sagt, warum sie dir vorgeschlagen wird.</p>"],
+      ["woche", "4. Deine Woche verstehen", "<p>Unter Fortschritt beantwortet der Rückblick konkrete Fragen: Komme ich voran, wohin geht meine Zeit, ist meine Woche anstrengend. Jede Antwort nennt die Einheiten, auf denen sie beruht.</p>"],
+      ["konto", "5. Deine Einheiten behalten", "<p>Leg ein Konto an, wann du willst: Deine Entdeckungs-Einheiten können übernommen werden. Das Konto synchronisiert deine Geräte und macht deinen Fortschritt offiziell. Du kannst deine Daten jederzeit unter Profil exportieren oder löschen.</p>"],
+    ],
+    faqTitle: "Häufige Fragen",
+    faqItems: [
+      ["Was kostet das erste Ausprobieren?", "Nichts. Das Ausprobieren, das Trainingstagebuch, die Analysen, der Fortschritt und vier vollständige Kampagnen sind kostenlos, ohne Kreditkarte."],
+      ["Kann ich TITAN auf meinem Handy installieren?", "Ja: im Browser „Zum Startbildschirm hinzufügen“. TITAN öffnet sich dann wie eine App und funktioniert offline."],
+    ],
+  });
+
+  /* ------------------------------------------------------------------ Hilfe (help centre, without the support form) */
+  const subject = (topic) => `mailto:${SUPPORT}?subject=${encodeURIComponent(`TITAN — Hilfe — ${topic}`)}`;
+  const topic = (id, title, lead, items, extra, actions) => `<section class="pub-section help-topic" aria-labelledby="help-${id}"><div class="pub-wrap">
+        <div class="pub-head"><h2 id="help-${id}" tabindex="-1">${title}</h2><p class="pub-lead">${lead}</p></div>
+        ${items.length ? `<div class="pub-faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>` : ""}${extra}
+        ${actions ? `<div class="pub-cta">${actions}</div>` : ""}
+        <div class="pub-cta help-contact-row"><a class="asc-btn asc-btn-primary" href="${subject(title)}">E-Mail an das Team</a><a class="asc-btn asc-btn-ghost" href="#help-categories">Zurück zu den Kategorien</a></div>
+      </div></section>`;
+  const HELP = {
+    bug: ["Fehler oder technisches Problem", "Eine Einheit, die auf Übertragung wartet, Installation oder ein zu korrigierender Messwert.", [
+      ["Meine Einheit zeigt „wartet auf Übertragung“: Ist sie verloren?", "Nein. Sie ist auf deinem Gerät gespeichert und wird von selbst gesendet, sobald das Netz zurück ist. Die Anzeige der Synchronisierung (oben in der App) zeigt den Stand. Trag sie nicht ein zweites Mal ein."],
+      ["Warum hat diese Einheit keine XP gebracht?", "Drei mögliche Gründe: Die Tages- oder Wochenobergrenze war erreicht, die Einheit wurde mehr als 30 Tage nach ihrem Datum eingetragen (sie zählt dann als Verlauf), oder sie wartet noch auf die Bestätigung durch den Server."],
+      ["Wie korrigiere oder lösche ich eine Einheit?", "Trainingstagebuch, dann die Einheit: „Bearbeiten“ oder „Archivieren“. Analysen und Rekorde werden aktualisiert; die XP werden nicht erneut vergeben."],
+      ["Wie installiere ich TITAN auf meinem Handy?", "Android (Chrome): Menü ⋮, dann „App installieren“. iPhone (Safari): Teilen-Taste, dann „Zum Home-Bildschirm“."],
+    ]],
+    account: ["Konto und Anmeldung", "Bestätigung, Passwort oder Zugang zu deinem Konto.", [
+      ["Ich habe die Bestätigungs-E-Mail nicht bekommen.", "Sieh im Spam-Ordner nach und nutze dann „E-Mail erneut senden“ auf dem Anmeldebildschirm. Der Link führt dich direkt zum Rest der Registrierung."],
+      ["Ich habe mein Passwort vergessen.", "Auf dem Anmeldebildschirm schickt dir „Passwort vergessen“ einen Link zum Zurücksetzen."],
+    ]],
+    plus: ["TITAN+ und Erstattung", "Abo, Zahlung oder Antrag auf Erstattung.", [
+      ["Wie beende ich TITAN+?", "Das Abo wird in Google Play verwaltet, mit dem Google-Konto, das beim Kauf verwendet wurde: Beende die Verlängerung in deinen Google-Play-Abos; der Zugang bleibt bis zum Ende des bezahlten Zeitraums aktiv. Solange der Kauf in der Android-App nicht freigeschaltet ist, ist TITAN+ noch nicht im Verkauf und es gibt nichts zu beenden."],
+    ]],
+    data: ["Daten und Datenschutz", "Export, Löschung und persönliche Angaben.", [
+      ["Wie exportiere oder lösche ich meine Daten?", "Profil, Bereich Konto und Daten: vollständiger JSON-Export, CSV-Export des Trainingstagebuchs, endgültige Löschung des Kontos."],
+    ]],
+    community: ["Community und Meldungen", "Blockieren, problematisches Verhalten oder Meldung.", [
+      ["Jemand belästigt mich.", "Blockiere die Person in der Community (Menü des Freundes) und schreib uns dann mit dem angezeigten Namen und dem, was passiert ist."],
+      ["Eine meiner Einheiten wurde ausgeschlossen oder mein Konto gesperrt, zu Unrecht.", `Du kannst widersprechen: Melde dich an und öffne dann die Seite ${frLink("/recours", "Widerspruch", t)}. Erkläre, was passiert ist; eine Person aus dem Team liest deine Anfrage und antwortet dir mit einer Notiz.`],
+    ]],
+  };
+  const helpItems = Object.values(HELP).flatMap(([, , items]) => items);
+  const helpSchema = faq(helpItems.map(([q, a]) => [q, a]), "").schema;
+  const support = {
+    title: "TITAN-Hilfe: Anmeldung, Hilfe und Kontakt zur Sport-App",
+    description: "Hilfe zu TITAN, der App für dein Sporttraining: Anmeldung, wartende Einheiten, XP, TITAN+, Daten, Meldungen. Finde deine Antwort oder schreib dem Team.",
+    schema: [helpSchema],
+    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Hilfe und Kontakt</p><h1>Hilfe</h1><p class="pub-lead">Die Hilfe zu TITAN, der App für dein Sporttraining. Wähle das Thema, das dich betrifft: Du findest dort die Antworten und die verfügbaren Aktionen und kannst danach dem Team schreiben, wenn du noch Hilfe brauchst.</p>
+      <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="#help-categories">Kategorie wählen</a><a class="asc-btn asc-btn-secondary" href="#help-contact">Kontakt</a></div><p class="pub-fine">${inFrench}</p></div></header>
+      <section class="pub-section" aria-labelledby="help-categories"><div class="pub-wrap"><div class="pub-head"><h2 id="help-categories" tabindex="-1">Was brauchst du?</h2></div><nav class="pub-grid cols-3 help-topics" aria-label="Kategorie wählen">${Object.entries(HELP).map(([id, [title, lead]]) => `<a class="pub-card" href="#help-${id}"><h3>${title}</h3><p>${lead}</p></a>`).join("")}<a class="pub-card" href="#help-other"><h3>Andere Frage</h3><p>Eine Funktion verstehen oder eine andere Frage stellen.</p></a></nav></div></section>
+      ${topic("bug", ...HELP.bug, "", `<a class="asc-btn asc-btn-secondary" href="${R["/debuter-titan"]}">Installation und erste Schritte</a>`)}
+      ${topic("account", ...HELP.account, "", `<a class="asc-btn asc-btn-secondary" href="/login" hreflang="fr">Anmeldung öffnen</a>`)}
+      ${topic("plus", ...HELP.plus, `<p class="pub-lead">Bei einem Kauf über Google Play folgt ein Antrag auf Erstattung zuerst dem Verfahren von Google Play (siehe die ${frLink("/legal_cgu", "Nutzungsbedingungen", t)}, § 4.4). Bei einem bezahlten, aber nicht freigeschalteten Zugang oder einem anderen Zahlungsproblem schreib dem Team. Eine Erstattung erfolgt nicht automatisch: Jeder Antrag wird geprüft.</p>`, "")}
+      ${topic("data", ...HELP.data, "", `<a class="asc-btn asc-btn-secondary" href="${R["/supprimer-mon-compte"]}">Konto löschen</a><a class="asc-btn asc-btn-secondary" href="${R["/legal_privacy"]}">Datenschutzerklärung lesen</a>`)}
+      ${topic("community", ...HELP.community, "", "")}
+      ${topic("other", "Andere Frage", "Eine Funktion verstehen oder eine andere Frage stellen.", [], `<p class="pub-lead">Die Anleitungen können dir helfen, eine Funktion wiederzufinden. Wenn deine Frage offen bleibt, beschreib sie dem Team per E-Mail.</p>`, `<a class="asc-btn asc-btn-secondary" href="${R["/debuter-titan"]}">Erste Schritte</a>`)}
+      <section class="pub-section" aria-labelledby="help-contact"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Kontakt</p><h2 id="help-contact" tabindex="-1">Dem Team schreiben</h2></div><div class="help-contact-copy">
+        <p class="pub-lead">Der Link öffnet deine E-Mail-App mit dem gewählten Betreff. Nichts wird gesendet, bevor du die E-Mail selbst abschickst. Wenn sich keine App öffnet, kopiere die Adresse unten in dein E-Mail-Programm.</p>
+        <p>${mail}</p>
+        <p class="pub-fine">Beschreibe das Problem und was du tun wolltest. Schick niemals eine Kartennummer, ein Passwort, ein Token oder einen geheimen Schlüssel. Wenn du einen Screenshot anhängst, verdecke persönliche Angaben.</p>
+      </div></div></section>`,
+  };
+
+  /* ------------------------------------------------------------------ Kontolöschung */
+  const deletion = {
+    title: "TITAN-Konto und Daten löschen | TITAN",
+    description: "So löschst du dein TITAN-Konto und deine Daten in der App oder per E-Mail: was sofort gelöscht wird, was aufbewahrt wird und wie lange.",
+    body: docLayout({
+      eyebrow: "Vertrauen",
+      h1: "Dein TITAN-Konto löschen",
+      ref: "Version 5 des französischen Textes · aktualisiert am 26. November 2026",
+      body: `${legalNotice("/supprimer-mon-compte")}${legalNav}
+<h2>In der App oder auf der Website</h2>
+<ol><li>Melde dich bei TITAN an (Android-App oder <a href="/login" hreflang="fr">titan-app.fr</a>).</li><li>Öffne <strong>Profil</strong> und dann den Bereich <strong>Konto und Daten</strong> („Profil“, „Compte et données“ auf Französisch).</li><li>Wenn du eine Kopie behalten willst, wähle zuerst <strong>Alle meine Daten exportieren</strong>.</li><li>Wähle <strong>Mein Konto löschen</strong>, gib zur Bestätigung das auf dem Bildschirm angezeigte Wort ein (<strong>SUPPRIMER</strong> in der französischen Version) und bestätige.</li></ol>
+<p>Die Löschung erfolgt sofort und endgültig: Sie kann nicht rückgängig gemacht werden.</p>
+<h2>Wenn du dich nicht mehr anmelden kannst</h2>
+<p>Schreib an ${mail} <strong>von der E-Mail-Adresse des Kontos</strong>, mit dem Betreff „Suppression de compte“ (Kontolöschung). Wir löschen das Konto und bestätigen es dir per E-Mail, spätestens innerhalb eines Monats.</p>
+<h2>Wenn du TITAN+ abonniert hast</h2>
+<p>Das Löschen des Kontos kündigt das Abo nicht. Wenn du in der Android-App abonniert hast, kündige es zuerst in <a href="https://play.google.com/store/account/subscriptions" rel="noopener">deinen Google-Play-Abos</a>, damit dir nichts mehr berechnet wird. Ein älteres, auf der Website abgeschlossenes Abo kündigst du bei dem auf deinem Beleg genannten Anbieter. Wenn du Coach bist, enden die TITAN+-Plätze deiner Sportler mit deinem Konto.</p>
+<h2>Was sofort gelöscht wird</h2>
+<ul><li>Dein Profil, deine Einheiten, deine Ziele, dein Fortschritt, deine Werkstatt-Stücke und deine Sammlung.</li><li>Deine Briefe an dich selbst, deine Lebenskapitel, deine beanspruchten gehaltenen Wochen und deine TITAN-LIVE-Welt (Ressourcen, Gebäude, Funde).</li><li>Deine GPS-Strecken, deine persönlichen Orte, deine auf dem Server gespeicherten Schritte, deine Verbindungen zu Health Connect und Garmin (die Garmin-Tokens werden gelöscht) und das Protokoll ihrer Synchronisierungen, deine Verlaufsimporte und ihre Berichte.</li><li>Deine Freundschaften, deine Einladungslinks, deine Herausforderungen, deine Seilschaften und deine Wegtitel, deine Antworten auf Vorschläge, wieder gemeinsam aufzubrechen, deine Teilnahmen an privaten Club-Saisons und ihre Pausen, deine Teilnahmen an Begegnungen zwischen Clubs und deine Bewertungen, deine Antworten auf Club-Treffen, deine angegebene Anwesenheit und die Einheiten, die du ihnen zugeordnet hast, deine Nachrichten, deine Coaching-Verbindungen und deine Mitgliedschaft in einer Gilde (wenn du ihr Anführer warst, geht sie an das älteste Mitglied über).</li><li>Deine Hilfeanfragen, deine Widersprüche, deine Fehlermeldungen und deine Kontaktnachrichten.</li><li>Die technischen Kopien deiner Nachrichten im Audit-Protokoll.</li><li>Die auf deinem Gerät gespeicherten Daten deines Kontos.</li></ul>
+<h2>Was ohne deine Identität aufbewahrt wird, und wie lange</h2>
+${table("Tabelle", ["Daten", "Was bleibt", "Dauer"], [
+  ["Nutzungsstatistiken", "anonyme Ereignisse", "13 Monate"],
+  ["Technische Kopie der Abrechnungsereignisse", "technische Kennungen; der Inhalt des Ereignisses wird geleert, wenn das Konto gelöscht wird", "13 Monate"],
+  ["Moderationsentscheidungen", "Art und Datum der Entscheidung und die vom Administrator geschriebene Begründung, ohne deine Identität", "24 Monate"],
+  ["Administrationsprotokolle, Anti-Cheat-Signale, bearbeitete Meldungen", "Spuren ohne Identität", "12 Monate"],
+  ["Protokoll des Spielgleichgewichts (Beträge, Arten von Vorgängen)", "ohne Identität und ohne Text", "aufbewahrt: Es sichert die Fairness des Spiels für die anderen Spieler"],
+])}
+<p>Diese Fristen werden jeden Tag automatisch angewendet. Die technischen Sicherungen des Datenbankanbieters laufen nach dessen eigenem Zeitplan ab. Die Zahlung eines Abos liegt bei Google Play (oder, bei einem älteren Abo, bei dem auf deinem Beleg genannten Anbieter), das seine Daten nach seinen eigenen gesetzlichen Pflichten aufbewahrt. Die Android-App zeigt heute keine Werbung; falls eine kostenlose Version mit Werbung erscheint, liegen deine Werbeentscheidung und die Werbe-ID dort bei Google und in den Android-Einstellungen: Das Löschen des TITAN-Kontos löscht sie nicht.</p>
+<h2>Deine weiteren Rechte</h2>
+<p>Auskunft, Export, Berichtigung, Widerspruch: siehe die <a href="${R["/legal_privacy"]}">Datenschutzerklärung</a>. Du kannst auch eine Beschwerde bei der CNIL (cnil.fr), der französischen Datenschutzbehörde, einreichen.</p>`,
+    }),
+  };
+
+  /* ------------------------------------------------------------------ Datenschutzerklärung */
+  const privacy = {
+    title: "Datenschutzerklärung | TITAN",
+    description: "Welche Daten TITAN verarbeitet, warum, wie lange, wer sie sehen kann und wie du deine Rechte ausübst: standardmäßig privat, keine Werbung auf der Website.",
+    body: docLayout({
+      eyebrow: "Vertrauen",
+      h1: "Datenschutzerklärung",
+      ref: "Version 15 des französischen Textes · aktualisiert am 26. November 2026",
+      body: `${legalNotice("/legal_privacy")}${legalNav}
+<h2>1. Kurz gesagt</h2>
+<ul><li>TITAN ist <strong>standardmäßig privat</strong>: Dein Trainingstagebuch, deine Notizen und deine Statistiken sind nur für dich sichtbar, solange du nichts anderes entscheidest.</li><li>Wir verkaufen keine Daten. <strong>Auf der Website wird keine Werbung geladen</strong>, und die Android-App zeigt heute keine Werbung. Falls eine kostenlose Version mit Werbung von Google AdMob erscheint, erscheint diese nur nach deiner Einwilligung, nie während einer Einheit und nie mit TITAN+ oder einem Coach-Angebot.</li><li>Nutzungsstatistiken werden nur mit deiner Einwilligung mit deinem Konto verknüpft; du kannst sie ganz ablehnen.</li><li>Du kannst alle deine Daten jederzeit unter Profil <strong>exportieren</strong> oder <strong>löschen</strong>.</li></ul>
+<h2>2. Verantwortlicher</h2>
+<p>Das TITAN-Team, ein unabhängiges Projekt von Théo und seinem Mitgründer. Kontakt für alle Fragen oder Anfragen zu deinen Daten: ${mail}.</p>
+<h2>3. Verarbeitete Daten und Zwecke</h2>
+${table("Tabelle", ["Kategorie", "Daten", "Wozu", "Rechtsgrundlage"], [
+  ["Konto", "E-Mail, Kennung, angezeigter Name, gewählte Figur; wenn du dich mit Google anmeldest, der Name und die E-Mail-Adresse, die Google übermittelt", "Konto anlegen, dich anmelden, dich anzeigen", "Erbringung des Dienstes"],
+  ["Sport-Trainingstagebuch", "Sportart, Datum, Messwerte (Distanz, Dauer, Sätze, Gewichte, Grade), Empfinden, Notizen, Statistiken einer importierten GPX-Datei (die Strecke einer importierten GPX-Datei wird nicht gespeichert). Wenn du deinen Verlauf in der Android-App aus der Datei activities.csv eines Strava-Exports importierst: für jede frühere Einheit Datum, Sportart, Dauer, Distanz und die Kennung der Aktivität, die verhindert, dass sie zweimal importiert wird (die Datei wird auf deinem Handy gelesen und nicht gesendet)", "Trainingstagebuch, Rekorde, Analysen, Fortschritt", "Erbringung des Dienstes, auf deine Veranlassung"],
+  ["Schritte des Handys (Android)", "Der TITAN-Schrittzähler liest den Sensor deines Handys (Berechtigung „Körperliche Aktivität“). Die Schrittzahlen pro Tag bleiben auf deinem Handy; kein Schritt des TITAN-Zählers wird an unsere Server gesendet", "Deine Schritte und deinen Verlauf auf deinem Handy anzeigen", "Einwilligung (du schaltest den Zähler ein, du kannst ihn ausschalten)"],
+  ["Health Connect (Android)", "Wenn du es verbindest: eine Schrittzahl pro Tag und, für die Trainingseinheiten, die du importieren möchtest (einzeln aus den letzten sieben Tagen, oder alle eines Zeitraums von höchstens 30 Tagen, wenn du eine Nachholung anforderst und bestätigst), die Art der Übung, Beginn und Ende; der Titel wird auf deinem Handy angezeigt, ohne gesendet zu werden. TITAN liest weder Herzfrequenz noch Schlaf, Kalorien, Gewicht oder Standort und schreibt nichts in Health Connect", "Deine Schritte auf allen deinen Geräten anzeigen (sie bringen weder XP noch Credits) und die von dir gewählten Einheiten in dein Trainingstagebuch übernehmen", "Einwilligung, jederzeit widerrufbar"],
+  ["Garmin", "Wenn du Garmin verbindest: die mit deinem Konto verknüpfte Garmin-Kennung, verschlüsselte Zugriffstokens, Zusammenfassungen deiner Aktivitäten (Sportart, Datum, Dauer, Distanz). Wenn du die Garmin-Schritte, sofern verfügbar, gesondert erlaubst, erhält TITAN auch die Tagessumme und den Zeitraum der Messung. Keine Herzfrequenz, keine Schlafdaten und keine fortlaufenden Gesundheitsdaten werden gespeichert", "Deine Garmin-Aktivitäten nur einmal in dein Trainingstagebuch übernehmen und, wenn du es wählst, die Titan-Pfade mit deinen geprüften Schritten voranbringen", "Einwilligung, jederzeit widerrufbar (TITAN meldet sich auch bei Garmin ab)"],
+  ["Standort (GPS)", "Während einer GPS-Einheit, die du startest: in der Android-App genauer Standort im Vordergrund, mit einer sichtbaren Benachrichtigung; auf der Website (Seite GPS-Ausflug) der Standort des Browsers, nur solange die Seite geöffnet ist, in diesem Browser aufbewahrt, bis du die Einheit speicherst. Die aufgezeichnete Strecke wird in deiner Streckenbibliothek aufbewahrt, streng privat: nie geteilt, Strecke für Strecke löschbar, mit deinem Konto exportiert und gelöscht (höchstens 3.000 Punkte und 200 Strecken). Eine Strecke kann den Namen tragen, den du ihr gibst, ihre Herkunft (aufgezeichnet, importiert oder geplant) und die Zahlen-Zusammenfassung des Ausflugs. Persönliche Orte: Name, Kategorie, Position und Notiz, die du eingibst, um einen Ort wiederzufinden (Wasserstelle, Unterstand, Fahrradwerkstatt…), höchstens 300 persönliche Orte, streng privat: nie geteilt, einzeln löschbar, mit deinem Konto exportiert und gelöscht", "Distanz, Dauer und Höhenmeter der Einheit, und deine Strecke auf der Karte wiedersehen", "Einwilligung (Standortberechtigung), auf deine Veranlassung"],
+  ["Fortschritt", "XP, Level, Credits, Meisterschaft, Rhythmus, Kampagnen, Abzeichen, Sammlung, angelegtes Aussehen", "Den Fortschritt betreiben und fair halten", "Erbringung des Dienstes; berechtigtes Interesse (Schutz vor Schummeln)"],
+  ["Gedächtnis deiner Praxis (Android-App)", "Briefe an dich selbst: die Nachricht (höchstens 500 Zeichen), die gewählte Frist (3, 6 oder 12 Monate), das Zustelldatum und eine Momentaufnahme deiner Praxis beim Schreiben (Minuten Anstrengung und aktive Tage über 30 Tage). Lebenskapitel: der Titel, den du einem Zeitraum gibst (höchstens 60 Zeichen), und seine Daten. Beanspruchte gehaltene Wochen: die Woche, deine aktiven Tage, dein Rhythmus und die erhaltenen Credits", "Deinen Brief am gewählten Datum zustellen, deine Zeiträume in Zahlen erzählen, eine gehaltene Woche nur einmal gutschreiben", "Erbringung des Dienstes, auf deine Veranlassung"],
+  ["Nachverfolgung der Synchronisierungen", "Für Health Connect und Garmin: das Datum jedes Lesevorgangs oder jeder empfangenen Sendung, der gelesene Zeitraum, sein Ergebnis (erfolgreich, ohne neue Einheit, unterbrochen, fehlgeschlagen oder abgelehnt, mit seinem Code), die Zahl der gelesenen, importierten, zugeordneten, bereits vorhandenen oder mit ihrem Grund ausgeschlossenen Einheiten, und wer den Zugang entzogen hat (du oder der Anbieter). Keine Werte von Einheiten über die des Trainingstagebuchs hinaus. Die letzten 60 Lesevorgänge jeder Quelle werden aufbewahrt", "Dir im Quellen-Center zeigen, wo eine Quelle stehen geblieben ist, den fehlenden Zeitraum nachholen, ohne etwas zweimal zu importieren", "Erbringung des Dienstes, auf deine Veranlassung"],
+  ["Verlaufsimporte", "Verlaufsimporte: Name und Fingerabdruck der importierten Datei, ihr Format, ihre Zeilenzahl, das Ergebnis jeder Zeile (hinzugefügt, einer bereits im Trainingstagebuch vorhandenen Einheit zugeordnet, bereits importiert oder mit ihrem Grund ignoriert), das Enddatum und, wenn du ihn zurückziehst, was das Zurückziehen bewirkt hat. Die Datei selbst wird nicht aufbewahrt", "Einen unterbrochenen Import fortsetzen, dir seinen Bericht auf jedem Gerät zeigen, einen Stapel zurückziehen, ohne deine anderen Einheiten oder deine Korrekturen anzutasten", "Erbringung des Dienstes, auf deine Veranlassung"],
+  ["Live-Einheit (TITAN LIVE, nur wenn sie für dein Konto freigeschaltet ist)", "Das Protokoll der live erlebten Einheit, an die Einheit angehängt: Sportart und Weg, gewählte Absicht, aktive Minuten, während der Einheit eingegebene Orientierungspunkte (sportartspezifische Zähler; Beschwerden vorher und nachher, wenn du sie angibst), erledigte Missionen, Distanz und Höhenmeter, wenn die Einheit per GPS verfolgt wird. Deine Welt: Ressourcen, Gebäude des Basislagers und Funde", "Eine kosmetische Welt mit deinen Einheiten voranbringen, ohne XP und Credits", "Erbringung des Dienstes, auf deine Veranlassung"],
+  ["Community", "Freundescode, Anfragen, Freundschaften, Blockierungen, geteilte Momente, Anfeuerungen, Herausforderungen (einschließlich einer Herausforderung, die über einen von dir gesendeten Link geöffnet wird: Die Person, die sie annimmt, nimmt teil, ohne dein Freund zu werden), TITAN Duo und sein Ergebnis, persönliche Einladungslinks, die du erstellst (Daten und Status, nie der Link selbst), Seilschaften der Großen Seilschaft und erhaltene Wegtitel, Vorschläge, nach einer Seilschaft wieder gemeinsam aufzubrechen, und deine Antworten (annehmen oder ablehnen), Teilnahmen an Expeditionen, Saisons und gemeinsamen Quests, Gilde und Nachrichten, Clubs und Ankündigungen, private Club-Saisons (deine gewählte Teilnahme, deine Pausen, dein Austritt und deine gezählten aktiven Tage; die Saisons, die du organisierst, wenn du den Club verwaltest; die anderen Mitglieder sehen nur Summen, ab 3 Teilnehmenden), Begegnungen zwischen Clubs (deine gewählte Teilnahme, dein Austritt, deine bis zu deinem Anteil gezählten aktiven Tage und deine Meinung zum Ergebnis; die Begegnungen, die du vorschlägst, annimmst oder ablehnst, wenn du den Club verwaltest; dein Club sieht nur seine Summen und der andere Club nur den Namen deines Clubs, seine Teilnehmerzahl und seine Quote, ab 3 Teilnehmenden und jede Nacht festgeschrieben), Club-Treffen (deine Antworten, der Platz, auf den du wartest, wenn es voll ist, deine Erinnerungen, wenn du sie anforderst, deine angegebene Anwesenheit und, nur wenn du es wählst, die Einheit aus deinem Trainingstagebuch, die du der Bilanz zuordnest; die Treffen, die du organisierst, wenn du den Club verwaltest; die Mitglieder sehen nur die Zahl der Antworten, nur Administratoren sehen, wer was geantwortet hat, der genaue Ort wird nur denen gezeigt, die kommen, zögern oder auf einen Platz warten, und die Bilanz gibt Summen erst ab 3 zugeordneten Einheiten), Fraktion, Tagesziel, Abstimmungen", "Soziale Funktionen und Moderation", "Erbringung des Dienstes; berechtigtes Interesse (Sicherheit)"],
+  ["Coaching", "Einladungen (Fingerabdruck des Codes), Verbindungen, gewählter Umfang, Vorschläge und ihr Status, Nachrichten der Begleitung, Einheitsvorlagen des Coachs, wöchentliche Check-ins des Sportlers (Müdigkeit, Energie, Schlaf und Motivation von 1 bis 5 bewertet, kurze Notiz), die nur an den Coach übermittelt werden, wenn der Sportler es wählt", "Begleitung zwischen einem Sportler und seinem Coach", "Erbringung des Dienstes, mit der ausdrücklichen Einwilligung des Sportlers"],
+  ["Öffentliches Profil", "Nur die Blöcke, die du einschaltest (Name, Level, Summen, Sportarten, Auszeichnungen)", "Sportlerkarte, über einen Link erreichbar", "Einwilligung (standardmäßig aus)"],
+  ["TITAN+", "Abo-Kennungen und Kauf-Token (Google Play; früherer Anbieter für bestehende Rechte), Produkt, Status, Test oder geprüfter Kauf, Verlängerungs- oder Enddaten", "Den Kauf serverseitig prüfen, Zugangsrechte aktivieren, wiederherstellen und verwalten", "Vertragserfüllung"],
+  ["Hilfe", "Kategorie, Nachricht, Antwort-E-Mail-Adresse und, wenn du sie beifügst, technische Angaben (System, Browser, Geräteart, Netzzustand)", "Deine Anfrage beantworten und ihre Bearbeitung verfolgen", "Erbringung des Dienstes; rechtliche Verpflichtung für die Ausübung deiner Rechte"],
+  ["Werbung (Android-App, nur falls eine kostenlose Version mit Werbung erscheint)", "Die Android-App zeigt heute keine Werbung. Falls eine Version mit Werbung erscheint: deine Auswahl im Einwilligungsformular von Google und, je nach dieser Auswahl, die Werbe-ID des Handys, die IP-Adresse und technische Daten des Geräts, verarbeitet von Google AdMob. TITAN liest diese Kennung nicht", "Die Werbung des kostenlosen Angebots anzeigen und ihre Anzahl begrenzen", "Einwilligung, eingeholt über das Formular von Google"],
+  ["Nutzungsstatistiken", "Produktereignisse (Liste in §6), Seite, Datum", "TITAN verbessern", "Einwilligung oder anonyme Messung ohne Kennung"],
+  ["Sicherheit", "Technische Protokolle, IP-Adresse bei unseren Dienstleistern, Meldungen", "Konten schützen, Betrug verhindern", "Berechtigtes Interesse"],
+])}
+<h2>4. Wer was sieht</h2>
+${table("Tabelle", ["Daten", "Du", "Deine angenommenen Freunde", "Coach (wenn du es erlaubst)", "Öffentliches Profil (wenn eingeschaltet)"], [
+  ["Einheiten und Messwerte", "Ja", "Nein", "Je nach deinem Umfang", "Nein (nur Summen, wenn gewählt)"],
+  ["Notizen zu Einheiten", "Ja", "Nein", "Nur wenn du es erlaubst", "Nie"],
+  ["Level, Aktivität der Woche", "Ja", "Je nach deinen Datenschutzeinstellungen", "—", "Wenn du es einschaltest"],
+  ["Momente", "Ja", "Die, die du teilst", "—", "Nein"],
+  ["Wöchentlicher Check-in (Müdigkeit, Energie, Schlaf, Motivation)", "Ja", "Nein", "Nur der Check-in, den du teilen willst", "Nie"],
+  ["Gesundheit, Gewicht, GPS", "Ja (wenn eingegeben)", "Nie", "Nie", "Nie"],
+  ["Briefe an dich selbst, Lebenskapitel, TITAN-LIVE-Welt", "Ja", "Nie", "Nie", "Nie"],
+])}
+<p>Die Einstellungen findest du unter Profil &gt; Einstellungen und Profil &gt; Öffentliches Profil. Eine geänderte Einstellung gilt für die folgenden Abrufe; sie kann nicht löschen, was eine Person bereits gesehen hat.</p>
+<h2>5. Sport- und Gesundheitsdaten</h2>
+<p>Dein Trainingstagebuch kann Informationen über deine körperliche Verfassung verraten. Sie dienen nur deinem Trainingstagebuch, deinen Analysen und deinem Fortschritt. Sie werden nie für Werbung verwendet, nie verkauft und nie in den sozialen Bereichen angezeigt. Vermeide es, Diagnosen, Behandlungen oder medizinische Dokumente in die Notizen einzutragen. TITAN ist kein Medizinprodukt.</p>
+<p>Der wöchentliche Check-in einer Begleitung (Müdigkeit, Energie, Schlaf und Motivation, von 1 bis 5 bewertet, mit einer kurzen Notiz) ist eine freiwillige Selbsteinschätzung. Er wird nur an deinen Coach übermittelt, wenn du es wählst, Check-in für Check-in, und du kannst dieses Teilen widerrufen.</p>
+<p>„Meine Sportkarriere“ wird aus deinem eigenen Trainingstagebuch berechnet: Sie sendet nichts weiter. TITAN erfasst und schätzt deine Kalorien nicht. Schritte sind nie Einheiten oder Kilometer einer Einheit, und eine Einheit wird nur einmal gezählt, unabhängig von ihrer Quelle.</p>
+<h2>6. Nutzungsstatistiken</h2>
+<p>Diese Statistiken betreffen die Website und die Web-App; die Android-App sendet keine. Drei Fälle, die du bei der Registrierung oder unter Profil &gt; Einstellungen wählst:</p>
+<ul><li><strong>Einwilligung</strong>: Die Ereignisse werden mit deinem Konto verknüpft, um Abläufe zu verstehen (zum Beispiel, wie viele Personen eine zweite Einheit eintragen).</li><li><strong>Noch keine Antwort</strong>: anonyme Zählung, ohne Konto- oder Gerätekennung, ohne Referrer.</li><li><strong>Ablehnung</strong>: Es wird nichts gesendet.</li></ul>
+<p>Mögliche Ereignisse: Registrierung, Onboarding abgeschlossen, erste und zweite Einheit, Ziel erstellt, Rekord gebrochen, Kampagne gestartet oder vorangebracht, Herausforderung beigetreten, Wochenrückblick angesehen, Zahlung für TITAN+ geöffnet, TITAN+ aktiviert, Suche oder Filter im Sportarten-Katalog, Vergleich oder Rückblick angesehen, Rückblick exportiert, Analyseansicht erstellt, umbenannt, geöffnet oder gelöscht, Informationsseite geöffnet, Hilfe geöffnet, Hilfekategorie gewählt und Ergebnis des Sendens. Die einzigen akzeptierten Eigenschaften sind Kategorien (Sportfamilie, Sportart-Kennung, Schritt, Quelle, Angebot, Welt, Kapitel, Art der Ansicht, Anzahl, Kategorie und Ergebnis einer Hilfeanfrage). Nie Gesundheit, Gewicht, GPS, Notizen oder Freitext. Aufbewahrung: höchstens 13 Monate.</p>
+<p><strong>Google Analytics 4 (GA4)</strong>: freiwillige Reichweitenmessung, getrennt von den internen Statistiken von TITAN, nur nach ausdrücklicher Einwilligung über das Banner oder die Schaltfläche „Statistiques“ (Statistiken). Öffentliche Mess-ID: G-WYXQPP00H2. Vor der Einwilligung oder bei Ablehnung wird kein Google-Analytics-Tag geladen. Wenn du zustimmst, erhält Google einen Besuch und die Adresse der Seite ohne URL-Parameter oder Fragment; wir senden weder deine TITAN-Kennung noch deine Trainings, deine Garmin-Daten, deinen Gesundheitszustand oder deine Notizen an GA4. Du kannst deine Einwilligung jederzeit mit „Statistiques“ widerrufen; der Browser löscht die identifizierbaren GA-Cookies und lädt die Seite neu, um das Tag zu stoppen. Drei Ereignisse ohne zugehörige Daten können außerdem gesendet werden, nur einmal pro Browser: Registrierung, erste bestätigte Einheit, zweite bestätigte Einheit. Google kann die Daten nach seinen eigenen Bedingungen außerhalb der EU verarbeiten. Daten, die mit einer Cookie-Kennung verknüpft sind, werden dort so lange aufbewahrt, wie der Herausgeber es in Google Analytics 4 eingestellt hat, und dann von Google gelöscht; die zusammengefassten Berichte enthalten diese Kennung nicht.</p>
+<h2>7. Dienstleister und Übermittlungen</h2>
+<ul><li><strong>Supabase</strong>: Datenbank, Authentifizierung und Serverfunktionen.</li><li><strong>Netlify</strong>: Hosting der Website und der Funktionen.</li><li><strong>Resend</strong>: Versand der Antwort-E-Mails der Hilfe.</li><li><strong>Google (Anmeldung mit Google)</strong>: nur wenn du diese Art der Anmeldung wählst; Google übermittelt TITAN deinen Namen und deine E-Mail-Adresse.</li><li><strong>Google Analytics 4</strong>: freiwillige Besuchsmessung nach gesonderter Einwilligung; Google-Skripte werden erst nach der Annahme geladen, Cookies werden über die Schaltfläche „Statistiques“ verwaltet.</li><li><strong>Google Play</strong>: Zahlung für TITAN+ in der Android-App, sobald sie freigeschaltet ist; TITAN sieht deine Bankdaten nie. Ein Test-, Geschenk- oder manueller Zugang beweist keine Zahlung.</li><li><strong>Früherer Zahlungsanbieter</strong>: Verarbeitung der Ereignisse und Rechte früherer Abos; derzeit wird kein neuer Kauf im Web angeboten.</li><li><strong>Routenberechnung</strong> (wenn die Funktion aktiviert ist): Die Start-, Ziel- und Zwischenpunkte, die du eingibst, oder der Start und die Länge einer Runde, werden von unseren Servern an den auf dem Bildschirm genannten Anbieter der Routenberechnung übermittelt, ohne deine Identität: weder dein Konto noch deine E-Mail-Adresse noch die Adresse deines Geräts. TITAN speichert diese Punkte nicht; du entscheidest danach, ob du die erhaltene Strecke speicherst oder nicht.</li><li><strong>Nützliche Orte</strong> (wenn die Funktion aktiviert ist): Das angefragte Gebiet (ein Ort und ein Radius oder die Umgebung einer Strecke) wird von unseren Servern an den auf dem Bildschirm genannten OpenStreetMap-Datendienst übermittelt, ohne deine Identität. Die angezeigten Orte (Wasser, Toiletten, Unterstände, Fahrradreparatur…) stammen aus OpenStreetMap, mit dem Datum ihrer letzten Änderung; TITAN speichert deine Suche nicht.</li><li><strong>Google AdMob</strong> (Android-App, kostenlose Version, nur falls eine Version mit Werbung erscheint: Die App zeigt heute keine): würde dann die Werbung anzeigen. Nach deiner Einwilligung (europäisches Formular von Google) kann Google die Werbe-ID deines Handys und technische Daten (IP-Adresse, Gerätemodell) verwenden. TITAN sendet Google weder dein Trainingstagebuch noch deine Einheiten noch deinen Standort. Du könntest deine Auswahl dann unter Profil &gt; Datenschutz ändern oder die Werbe-ID in den Android-Einstellungen zurücksetzen oder löschen.</li></ul>
+<p>Einige Dienstleister können Daten außerhalb der Europäischen Union verarbeiten, im Rahmen ihrer vertraglichen Verpflichtungen (Standardvertragsklauseln) und ihrer Sicherheitsgarantien. Es werden keine Daten an Datenhändler oder soziale Netzwerke übermittelt. Heute wird kein Werbenetzwerk genutzt; das einzige vorgesehene ist Google AdMob, in einer kostenlosen Version der Android-App mit Werbung, wie oben beschrieben.</p>
+<p>Health Connect und Garmin sind keine Dienstleister von TITAN: Es sind Quellen, die du verbinden willst. TITAN liest dort, was du erlaubt hast, und sendet ihnen keine Daten aus deinem Trainingstagebuch. Wenn die Android-App dir eine Hintergrundkarte unter deinen Strecken anbietet (standardmäßig aus), übermittelt ihr Einschalten den angezeigten Bereich und deine IP-Adresse an den auf dem Bildschirm genannten Kartenanbieter.</p>
+<h2>8. Aufbewahrungsfristen</h2>
+${table("Tabelle", ["Daten", "Dauer"], [
+  ["Konto, Trainingstagebuch, Fortschritt", "Solange das Konto besteht. Sofortige Löschung auf deinen Wunsch."],
+  ["Nie bestätigte und leere Registrierung", "30 Tage"],
+  ["Konto ohne jede Aktivität (Anmeldung, Nutzung der App, Einheit)", "3 Jahre, außer bei einem laufenden TITAN+-Abo"],
+  ["Diskussionsnachrichten", "48 bis 72 Stunden, je nach Bereich"],
+  ["Nachrichten einer Begleitung zwischen einem Coach und einem Sportler, Check-ins, Einheitsvorlagen", "Solange das Konto besteht (höchstens 500 Nachrichten pro Begleitung); ein Verlauf ist nicht mehr lesbar, sobald die Begleitung endet"],
+  ["Nutzungsstatistiken", "13 Monate"],
+  ["Hilfeanfragen", "6 Monate; 13 Monate bei einer Zahlung oder Erstattung; 12 Monate für die Ausübung deiner Rechte"],
+  ["Technische Kopie der Abrechnungsereignisse (die Zahlung selbst liegt bei Google Play oder dem früheren Anbieter)", "13 Monate; der Inhalt des Ereignisses wird geleert, wenn du dein Konto löschst"],
+  ["Administrations- und Audit-Protokolle, Anti-Cheat-Signale, bearbeitete Meldungen", "12 Monate"],
+  ["Moderationsentscheidungen und entschiedene Widersprüche", "24 Monate; wenn du dein Konto gelöscht hast, werden deine Identität und die Einzelheiten der Meldungen entfernt (die vom Team geschriebene Begründung bleibt)"],
+  ["Prüfanfragen und deine Antworten", "12 Monate"],
+  ["Abgeschlossene Zurückhaltungen von Belohnungen", "3 Monate"],
+  ["GPS-Strecken, persönliche Orte, Schritte, Garmin-Verbindung und -Aktivitäten", "Solange das Konto besteht; eine Strecke oder ein persönlicher Ort lässt sich einzeln löschen, eine Quelle lässt sich unter Profil trennen"],
+  ["Briefe an dich selbst, Lebenskapitel, beanspruchte gehaltene Wochen, TITAN-LIVE-Welt", "Solange das Konto besteht; ein Lebenskapitel lässt sich einzeln löschen"],
+  ["Protokoll des Spielgleichgewichts (Beträge, Arten von Vorgängen)", "Nach der Löschung des Kontos ohne Identität und ohne Text aufbewahrt"],
+  ["Protokoll der sozialen Aktionen (Freundschaften, Blockierungen)", "90 Tage"],
+  ["Technische Berichte der Synchronisierung zwischen deinem Gerät und deinem Konto", "90 Tage"],
+  ["Technische Sicherungen", "Beim Datenbankanbieter, nach dessen eigenem Zeitplan"],
+])}
+<p>Diese Fristen werden jeden Tag automatisch angewendet. Wenn du dein Konto löschst, wird gelöscht, was du erstellt hast (Einheiten, Ziele, Nachrichten, Fehlermeldungen, Anfragen), und was aus Sicherheitsgründen bleiben muss, behält deine Identität nicht mehr. Einzelheiten und Vorgehen: <a href="${R["/supprimer-mon-compte"]}">Konto löschen</a>.</p>
+<h2>9. Speicherung auf deinem Gerät</h2>
+<p>TITAN speichert auf deinem Gerät: deinen Anmeldestatus, die Einheiten, die auf Übertragung warten (für den Offline-Modus), deine Entwürfe, deine Einstellungen, deine Datenschutzentscheidungen und, wenn du den TITAN-Schrittzähler unter Android einschaltest, deinen Schrittverlauf. In der Android-App laufen die Sprachansagen (GPS-Ausflug, Live-Einheit) über die Sprachausgabe des Handys, ohne etwas aufzuzeichnen; das Bild einer Einheit zum Teilen wird auf deinem Handy erstellt und TITAN sendet es nirgendwohin, du wählst die App, die es erhält; ein laufender Verlaufsimport behält die noch zu sendenden Einheiten auf dem Handy. Die Website und die Web-App verwenden keinen Werbe-Tracker; mit deiner Einwilligung setzt Google Analytics seine Mess-Cookies (§6). Die Android-App zeigt heute keine Werbung; falls eine kostenlose Version mit Werbung erscheint, speichert das Google-AdMob-Kit dort deine Einwilligungsentscheidung und kann, je nach dieser Entscheidung, die Werbe-ID des Handys verwenden (§7). Das Löschen der Website-Daten entfernt diese lokale Kopie, nicht die Daten deines Kontos; noch nicht gesendete Einheiten gingen verloren.</p>
+<h2>10. Deine Rechte</h2>
+<ul><li><strong>Auskunft und Datenübertragbarkeit</strong>: Profil &gt; Alle meine Daten exportieren (JSON) und Mein Trainingstagebuch exportieren (CSV).</li><li><strong>Berichtigung</strong>: Ändere eine Einheit, deinen Namen oder deine Einstellungen in der App.</li><li><strong>Löschung</strong>: Profil &gt; Mein Konto löschen. Endgültige Löschung der Kontodaten.</li><li><strong>Widerspruch, Einschränkung, Widerruf der Einwilligung</strong>: in den Einstellungen (Nutzungsstatistiken, Schaltfläche „Statistiques“ für Google Analytics, „Meine Werbeeinstellungen verwalten“ in einer Version der Android-App mit Werbung, Trennen von Health Connect oder Garmin) oder per E-Mail an ${mail}.</li></ul>
+<p>Wir antworten innerhalb eines Monats. Du kannst eine Beschwerde bei der CNIL (cnil.fr), der französischen Datenschutzbehörde, einreichen.</p>
+<h2>11. Minderjährige</h2>
+<p>TITAN steht ab 13 Jahren offen. Minderjährige nutzen es mit dem Einverständnis eines Erwachsenen, ihres gesetzlichen Vertreters, insbesondere für die sozialen Funktionen. Die Profile bleiben für alle standardmäßig privat.</p>
+<h2>12. Sicherheit</h2>
+<p>Die Daten jedes Kontos sind durch Zugriffsregeln in der Datenbank getrennt. Belohnungen, Käufe und Freigaben werden vom Server geprüft. In der App ist kein geheimer Schlüssel enthalten. Wenn du eine Sicherheitslücke vermutest, schreib uns sofort.</p>
+<h2>13. Änderungen</h2>
+<p>Diese Erklärung entwickelt sich mit dem Produkt weiter. Wichtige Änderungen werden in der App und auf der Seite ${frLink("/changelog", "Neuigkeiten", t)} angekündigt.</p>`,
+    }),
+  };
+
+  return {
+    chrome,
+    ogImageAlt: "TITAN — Dein echter Sport. Ein Fortschritt, der bleibt.",
+    pages: {
+      "/": { ...home, image: "valley" },
+      "/debuter-titan": { title: "Erste Schritte mit TITAN: 2 Minuten und eine erste Einheit", description: "Sportarten und Rhythmus wählen, eine erste Einheit eintragen, deine Basis und deine Woche lesen: die Anleitung für den ersten Tag mit TITAN.", image: "valley", ...start },
+      "/service": { ...support, image: "valley" },
+      "/supprimer-mon-compte": { ...deletion, image: "forge" },
+      "/legal_privacy": { ...privacy, image: "forge" },
+    },
+  };
+}

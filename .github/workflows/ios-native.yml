@@ -1,0 +1,110 @@
+name: iOS natif (C1, compilation sans signature)
+
+# V2.1 / C1 (mobile/docs/IOS_ARCHITECTURE_C1.md). Compiles the TITAN iOS app on a GitHub macOS runner (owner decision A5: no Mac).
+# The repository is public, so standard macOS runners cost nothing. NOTHING here signs, uploads or publishes anything:
+# - device: Release build for iPhone (arm64) with code signing DISABLED -> proves the native project, pods and JS bundle compile;
+# - simulator: Release build for the iOS Simulator, installed and launched once -> proves the app starts on iOS (screenshot + log).
+# A signed build, TestFlight and App Store need the Apple Developer Program (C3).
+on:
+  push:
+    branches: [claude/festive-mayer-z48rc1]
+    paths:
+      - "mobile/**"
+      - "!mobile/docs/**"
+      - "!mobile/**/*.md"
+      - ".github/workflows/ios-native.yml"
+  # Pushes from the agent sandbox do not start workflows: a pull request (even a draft that is never merged) or a manual run does.
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "!mobile/docs/**"
+      - "!mobile/**/*.md"
+      - ".github/workflows/ios-native.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-native-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  build:
+    name: ${{ matrix.target == 'device' && 'iPhone (arm64, non signé)' || 'Simulateur iOS (lancement)' }}
+    runs-on: macos-26
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [device, simulator]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Outils
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          pod --version
+          node --version
+      - run: npm ci
+      - name: Projet natif iOS (expo prebuild) et pré-contrôle
+        run: |
+          npx expo prebuild --platform ios --clean --no-install
+          npm run ios:preflight -- --ios-dir ios
+      - name: CocoaPods
+        working-directory: mobile/ios
+        run: pod install
+      - name: Compilation Release
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.target }}" = "device" ]; then SDK=iphoneos; DEST='generic/platform=iOS'; else SDK=iphonesimulator; DEST='generic/platform=iOS Simulator'; fi
+          mkdir -p ../ios-out
+          xcodebuild -workspace ios/TITAN.xcworkspace -scheme TITAN -configuration Release -sdk "$SDK" -destination "$DEST" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            > ../ios-out/xcodebuild-${{ matrix.target }}.log 2>&1 || { tail -n 200 ../ios-out/xcodebuild-${{ matrix.target }}.log; exit 1; }
+          tail -n 20 ../ios-out/xcodebuild-${{ matrix.target }}.log
+      - name: Contenu de l'application compilée
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name 'TITAN.app' -type d | head -n 1)
+          test -n "$APP"
+          {
+            echo "app: $APP"
+            du -sh "$APP"
+            lipo -info "$APP/TITAN"
+            ls -la "$APP/main.jsbundle" "$APP/PrivacyInfo.xcprivacy"
+            ls "$APP" | grep -c '\.ttf$' | sed 's/^/fonts: /'
+            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|UIBackgroundModes|NSLocation|ITSAppUsesNonExemptEncryption|UIDeviceFamily' -A1
+          } | tee ../ios-out/app-${{ matrix.target }}.txt
+          echo "APP=$APP" >> "$GITHUB_ENV"
+      - name: Lancement dans le simulateur
+        if: matrix.target == 'simulator'
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;const all=Object.entries(d).filter(([r])=>/iOS/.test(r)).flatMap(([,v])=>v).filter(x=>/^iPhone/.test(x.name));const pick=all.find(x=>/iPhone 1[6-9]$|iPhone 2\d$/.test(x.name))||all[0];console.log(pick.udid)')
+          xcrun simctl list devices available | grep "$UDID" | tee ../ios-out/simulator.txt
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" fr.titanapp.app | tee -a ../ios-out/simulator.txt
+          sleep 25
+          xcrun simctl io "$UDID" screenshot ../ios-out/simulator-launch.png
+          # Still running 25 s after launch = no crash at start-up.
+          xcrun simctl spawn "$UDID" launchctl list | grep -i 'fr.titanapp.app' | tee -a ../ios-out/simulator.txt
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "TITAN"' > ../ios-out/simulator-log.txt 2>&1 || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found"; exit 1; } || echo "no crash report" | tee -a ../ios-out/simulator.txt
+      - name: Preuves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-c1-${{ matrix.target }}
+          path: ios-out/
+          retention-days: 30

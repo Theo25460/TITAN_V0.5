@@ -77,6 +77,19 @@ test("a sport without distance never gets one, and a session opens its detail", 
   expect(mockNavigate).toHaveBeenCalledWith("SessionDetail", { id: "s1" });
 });
 
+test("B2 SIM-11: cumulated steps are labelled an estimate over the period chosen", () => {
+  mockLogs = [log("running", 1, "km", 5, { duration: 30 })];
+  mockSteps = [{ day: new Date(NOW.getTime() - 86400000).toISOString().slice(0, 10), steps: 9000 }];
+  show();
+  expect(screen.getByText("Pas cumulés · estimation")).toBeTruthy();
+  expect(screen.getByTestId("career-steps-estimate")).toHaveTextContent(/Période : depuis le début\. Un total de pas est une estimation/);
+  fireEvent.press(screen.getByText("30 jours"));
+  expect(screen.getByTestId("career-steps-estimate")).toHaveTextContent(/Période : 30 jours\./);
+  mockSteps = null;
+  fireEvent.press(screen.getByText("7 jours"));
+  expect(screen.queryByTestId("career-steps-estimate")).toBeNull();
+});
+
 test("long totals remain readable with the exact figure visible and accessible", () => {
  render(<CareerMetric value="9 876 543 210 kg" label="de volume" testID="huge-value" />);
  expect(screen.getByTestId("huge-value")).toHaveProp("accessibilityLabel", "9 876 543 210 kg de volume");

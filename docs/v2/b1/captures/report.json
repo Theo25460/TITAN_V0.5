@@ -1,0 +1,1756 @@
+{
+ "generated": "2026-12-07T08:28:37.959Z",
+ "count": 121,
+ "pageErrors": [],
+ "report": [
+  {
+   "name": "android-412-qg",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "qg",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-pas",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "pas",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-seance",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "seance",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-sport-sheet",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "sport-sheet",
+    "role": "sportif",
+    "sel": "running",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-gps-pre",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "gps-pre",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-live",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "live",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-fin",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "fin",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-resultat",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "resultat",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-cap",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "cap",
+    "role": "sportif",
+    "sel": "",
+    "acct": "neuf"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-retour",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "retour",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-journal",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "journal",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-journal-detail",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "journal-detail",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-journal-edit",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "journal-edit",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-progres",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "progres",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-records",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "records",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-aventure",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "aventure",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-monde",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "monde",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-communaute",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "communaute",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-suivis",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "suivis",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-boutique",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "boutique",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-profil",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "profil",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-sources",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "sources",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-coach",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "coach",
+    "role": "coach",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-coach-athlete",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "coach-athlete",
+    "role": "coach",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-fonctions",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "screen": "fonctions",
+    "role": "sportif",
+    "sel": "",
+    "acct": "riche"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-320-qg",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "qg"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-320-seance",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "seance"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-320-live",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "live"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-320-communaute",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "communaute"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-320-aventure",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "aventure"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-320-journal",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "journal"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-360-qg",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "qg"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-360-seance",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "seance"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-360-live",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "live"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-360-communaute",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "communaute"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-360-aventure",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "aventure"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-360-journal",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "journal"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-390-qg",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-390-seance",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "seance"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-390-live",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-390-communaute",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "communaute"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-390-aventure",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "aventure"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-390-journal",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "journal"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "contre-exemple-6-onglets-320",
+   "params": {
+    "plat": "android",
+    "w": 320,
+    "screen": "qg",
+    "arch": "X6",
+    "role": "coach"
+   },
+   "overflow": [
+    "span.pill → 1 px"
+   ],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "contre-exemple-6-onglets-360",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "qg",
+    "arch": "X6",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [
+    "« Communauté » 62 > 56"
+   ],
+   "overlap": []
+  },
+  {
+   "name": "archB-android-360-qg",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "qg",
+    "arch": "B"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "archB-android-360-progres",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "progres",
+    "arch": "B"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "archB-android-360-communaute",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "communaute",
+    "arch": "B"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "archB-android-360-profil",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "profil",
+    "arch": "B"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "archB-android-360-aventure",
+   "params": {
+    "plat": "android",
+    "w": 360,
+    "screen": "aventure",
+    "arch": "B"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-neuf",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "acct": "neuf"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-invite",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "acct": "invite"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-chargement",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "cond": "chargement"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-offline",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "cond": "offline"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-erreur",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "cond": "erreur"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-actif",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "cond": "actif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-finnc",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "cond": "finnc"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-suivi",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "role": "suivi"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-qg-coach",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "qg",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-seance-faute-badmington",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "seance",
+    "q": "badmington"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-seance-velo",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "seance",
+    "q": "velo"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-seance-aucun",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "seance",
+    "q": "xyzzy"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-seance-famille-jeu",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "seance",
+    "sel": "fam:jeu"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-seance-sortie-active",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "seance",
+    "cond": "actif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-feuille-yoga",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "sport-sheet",
+    "sel": "yoga"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-live-pause",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live",
+    "cond": "pause"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-live-faible",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live",
+    "cond": "faible"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-live-perdu",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live",
+    "cond": "perdu"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-live-offline",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live",
+    "cond": "offline"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-live-deviation",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live",
+    "cond": "deviation"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-live-arret",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "live",
+    "cond": "arret"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-resultat-hors-ligne",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "resultat",
+    "cond": "offline"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-journal-vide",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "journal",
+    "cond": "vide"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-journal-chargement",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "journal",
+    "cond": "chargement"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-journal-erreur",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "journal",
+    "cond": "erreur"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-journal-offline",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "journal",
+    "cond": "offline"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-journal-doublon",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "journal-detail",
+    "sel": "s5"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-communaute-neuf",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "communaute",
+    "acct": "neuf"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-communaute-invite",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "communaute",
+    "acct": "invite"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-atelier-apercu",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "boutique",
+    "sel": "2"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-atelier-solde",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "boutique",
+    "sel": "4",
+    "cond": "solde"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-atelier-achat",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "boutique",
+    "sel": "4",
+    "cond": "achat"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-atelier-achete",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "boutique",
+    "sel": "4",
+    "cond": "achete"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-atelier-offline",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "boutique",
+    "sel": "4",
+    "cond": "offline"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-aventure-neuf",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "aventure",
+    "acct": "neuf"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-aventure-balise",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "aventure",
+    "cond": "balise"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-aventure-limite",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "aventure",
+    "cond": "limite"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-aventure-erreur",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "aventure",
+    "cond": "erreur"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-coach-coach",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "coach",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-coach-ultra",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "coach",
+    "role": "ultra"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-coach-expire",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "coach",
+    "role": "expire"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-coach-sportif",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "coach",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-coach-envoi",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "coach-athlete",
+    "role": "coach",
+    "cond": "envoi"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-profil-expire",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "profil",
+    "role": "expire"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-profil-invite",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "profil",
+    "acct": "invite"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-suivis-suivi",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "suivis",
+    "role": "suivi"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-fonctions-boutique",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "fonctions",
+    "q": "boutique"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "etat-fonctions-stats",
+   "params": {
+    "plat": "android",
+    "w": 390,
+    "screen": "fonctions",
+    "q": "stats"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "webm-390-qg",
+   "params": {
+    "plat": "webm",
+    "w": 390,
+    "screen": "qg"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "webm-390-seance",
+   "params": {
+    "plat": "webm",
+    "w": 390,
+    "screen": "seance"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "webm-390-journal",
+   "params": {
+    "plat": "webm",
+    "w": 390,
+    "screen": "journal"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "webm-390-aventure",
+   "params": {
+    "plat": "webm",
+    "w": 390,
+    "screen": "aventure"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "webm-390-communaute",
+   "params": {
+    "plat": "webm",
+    "w": 390,
+    "screen": "communaute"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "tablette-768-qg",
+   "params": {
+    "plat": "tablet",
+    "w": 768,
+    "h": 1024,
+    "screen": "qg",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "tablette-768-seance",
+   "params": {
+    "plat": "tablet",
+    "w": 768,
+    "h": 1024,
+    "screen": "seance",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "tablette-768-journal",
+   "params": {
+    "plat": "tablet",
+    "w": 768,
+    "h": 1024,
+    "screen": "journal",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "tablette-768-coach",
+   "params": {
+    "plat": "tablet",
+    "w": 768,
+    "h": 1024,
+    "screen": "coach",
+    "role": "coach"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-qg",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "qg",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-seance",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "seance",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-journal",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "journal",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-progres",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "progres",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-aventure",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "aventure",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-communaute",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "communaute",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-boutique",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "boutique",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-profil",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "profil",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-coach",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "coach",
+    "role": "ultra"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-fonctions",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "fonctions",
+    "role": "sportif"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-coach-envoi",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "coach",
+    "role": "ultra",
+    "cond": "envoi"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1440-aventure-neuf",
+   "params": {
+    "plat": "desktop",
+    "w": 1440,
+    "h": 900,
+    "screen": "aventure",
+    "acct": "neuf"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "desktop-1024-qg",
+   "params": {
+    "plat": "desktop",
+    "w": 1024,
+    "h": 768,
+    "screen": "qg"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  },
+  {
+   "name": "android-412-qg-page-entiere",
+   "params": {
+    "plat": "android",
+    "w": 412,
+    "h": 0,
+    "screen": "qg"
+   },
+   "overflow": [],
+   "targets": [],
+   "contrast": [],
+   "truncation": [],
+   "overlap": []
+  }
+ ]
+}

@@ -1,0 +1,347 @@
+[
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 26,
+  "text": "Distance (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 26,
+  "text": "Allure (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 26,
+  "text": "Vitesse moyenne (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 27,
+  "text": "Écart entre kilomètres"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 27,
+  "text": "Dénivelé positif par km (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 28,
+  "text": "Fréquence cardiaque moyenne (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 28,
+  "text": "Séances avec cet exercice"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 28,
+  "text": "Série de référence"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 29,
+  "text": "Meilleure série par séance (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 29,
+  "text": "Volume par séance (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 29,
+  "text": "Meilleure série (répétitions)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 30,
+  "text": "Séries par séance (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 30,
+  "text": "Répétitions par séance (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 30,
+  "text": "RIR (médiane)"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 31,
+  "text": "Taux de réussite"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 31,
+  "text": "Meilleure réussite"
+ },
+ {
+  "file": "src/components/DisciplineAnalysisCard.tsx",
+  "line": 42,
+  "text": "non mesurée"
+ },
+ {
+  "file": "src/components/ProgressReveal.tsx",
+  "line": 2,
+  "text": "réduire les animations"
+ },
+ {
+  "file": "src/components/ProgressionCards.tsx",
+  "line": 17,
+  "text": "Meilleure cotation réussie"
+ },
+ {
+  "file": "src/components/ProgressionCards.tsx",
+  "line": 17,
+  "text": "Dénivelé positif"
+ },
+ {
+  "file": "src/components/ProgressionCards.tsx",
+  "line": 25,
+  "text": "meilleure série"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 54,
+  "text": "Français voie"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 60,
+  "text": "Français voie"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 65,
+  "text": "Développé couché"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 65,
+  "text": "Soulevé de terre"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 65,
+  "text": "Développé militaire"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 65,
+  "text": "Presse à cuisses"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 65,
+  "text": "Élévations latérales"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 66,
+  "text": "Planche latérale"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 66,
+  "text": "Relevés de jambes"
+ },
+ {
+  "file": "src/core/session.ts",
+  "line": 452,
+  "text": "Français voie"
+ },
+ {
+  "file": "src/core/shareStory.ts",
+  "line": 129,
+  "text": "Premier repère"
+ },
+ {
+  "file": "src/core/shareStory.ts",
+  "line": 134,
+  "text": "Feuille de séance"
+ },
+ {
+  "file": "src/core/shareStory.ts",
+  "line": 139,
+  "text": "Victoires – défaites"
+ },
+ {
+  "file": "src/core/shareStory.ts",
+  "line": 140,
+  "text": "Tous tes sports. Une seule progression."
+ },
+ {
+  "file": "src/data/pins.ts",
+  "line": 13,
+  "text": "Trois raccourcis au plus : retire-en un pour en épingler un autre."
+ },
+ {
+  "file": "src/lib/actionText.ts",
+  "line": 131,
+  "text": "Tu as déjà un record"
+ },
+ {
+  "file": "src/lib/adventureAccess.ts",
+  "line": 62,
+  "text": "jours avec une séance annotée"
+ },
+ {
+  "file": "src/lib/adventureAccess.ts",
+  "line": 63,
+  "text": "jour avec une séance annotée"
+ },
+ {
+  "file": "src/lib/adventureAccess.ts",
+  "line": 70,
+  "text": "jours avec une séance annotée"
+ },
+ {
+  "file": "src/lib/googleAuth.ts",
+  "line": 74,
+  "text": "La connexion Google n’a pas été terminée dans l’application. Si tu as vu le site TITAN s’o"
+ },
+ {
+  "file": "src/lib/liveCells.ts",
+  "line": 12,
+  "text": "${la}:${Math.floor(lon / lonStep)}"
+ },
+ {
+  "file": "src/lib/places.ts",
+  "line": 93,
+  "text": "Enregistrés sur ce téléphone seulement pour l’instant"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 24,
+  "text": "Pour toi, sans publicité"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 24,
+  "text": "Comparaisons sur 4, 12 ou 26 semaines et bilans détaillés, à consulter sur titan-app.fr"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 24,
+  "text": "20 routines nommées au lieu de 5, sur titan-app.fr"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 24,
+  "text": "Aucune publicité"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 25,
+  "text": "Pour accompagner 5 sportifs"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 25,
+  "text": "5 sportifs suivis bénéficient de TITAN+"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 25,
+  "text": "TITAN+ pour toi"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 25,
+  "text": "Aucune publicité"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 25,
+  "text": "Espace coach sur titan-app.fr : calendrier, séances, messages, check-ins"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 26,
+  "text": "Pour accompagner 15 sportifs"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 26,
+  "text": "15 sportifs suivis bénéficient de TITAN+"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 26,
+  "text": "TITAN+ pour toi"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 26,
+  "text": "Aucune publicité"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 26,
+  "text": "Exactement la même suite Coach : tu paies la capacité, pas des fonctions"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 28,
+  "text": "L’essentiel pour progresser"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 28,
+  "text": "Progression, aventure et quêtes"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 28,
+  "text": "Publicités, jamais pendant une séance"
+ },
+ {
+  "file": "src/lib/playBilling.ts",
+  "line": 91,
+  "text": "${first.formattedPrice} au départ, puis ${recurring}"
+ },
+ {
+  "file": "src/lib/poi.ts",
+  "line": 74,
+  "text": "© les contributeurs d’OpenStreetMap"
+ },
+ {
+  "file": "src/lib/poi.ts",
+  "line": 149,
+  "text": "le ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}"
+ },
+ {
+  "file": "src/lib/routeLibrary.ts",
+  "line": 235,
+  "text": "temps actif, arrêts compris"
+ },
+ {
+  "file": "src/screens/progress/ProgressScreen.tsx",
+  "line": 79,
+  "text": "Tu t’entraînes surtout le ${dna.timeOfDay}"
+ },
+ {
+  "file": "src/screens/session/RoutesScreen.tsx",
+  "line": 129,
+  "text": "Nom gardé sur ce téléphone : ta bibliothèque en ligne ne prend pas encore les noms"
+ },
+ {
+  "file": "src/screens/session/SessionFormScreen.tsx",
+  "line": 44,
+  "text": "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge."
+ },
+ {
+  "file": "src/screens/session/SessionFormScreen.tsx",
+  "line": 95,
+  "text": "Même fichier"
+ },
+ {
+  "file": "src/screens/session/SessionResultScreen.tsx",
+  "line": 275,
+  "text": "TITAN a confirmé"
+ }
+]

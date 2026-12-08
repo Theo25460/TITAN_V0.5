@@ -72,7 +72,9 @@
     } else {
       body = `<p class="asc-small asc-muted">${steps.state === "loading" ? "Lecture de tes pas…" : guest() ? "Les pas se lisent avec un compte." : "Pas de pas comptés sur cette période. Le compteur de pas se règle dans l’application Android."}</p>`;
     }
-    return `<section class="asc-panel cr-block" data-career-steps><p class="asc-eyebrow">Pas</p>${body}</section>`;
+    // B1 6.1 / B2 SIM-11: cumulated steps are an estimate (a pedometer counts, nobody checks each step), over the period chosen above.
+    const period = (RANGES.find(([v]) => v === range) || RANGES[3])[1].toLowerCase();
+    return `<section class="asc-panel cr-block" data-career-steps><p class="asc-eyebrow">Pas cumulés · estimation</p>${body}${c.steps ? `<p class="asc-small asc-faint" data-steps-estimate>Période : ${esc(period)}. Un total de pas est une estimation : le podomètre du téléphone compte les pas sans les vérifier un à un.</p>` : ""}</section>`;
   }
 
   /* The ascent: the rank worn stands on a steel plate with the level and the way to the next one; beside it the seven ranks climb

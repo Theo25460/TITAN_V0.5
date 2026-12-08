@@ -9,7 +9,8 @@ const root = new URL("..", import.meta.url).pathname;
 const ORIGIN = "https://titan-app.fr";
 const sitemap = readFileSync(`${root}sitemap.xml`, "utf8");
 const paths = [...sitemap.matchAll(/<loc>https:\/\/titan-app\.fr([^<]*)<\/loc>/g)].map((m) => m[1] || "/");
-const file = (path) => (path === "/" ? "index.html" : `${path.replace(/^\//, "").replace(/\/$/, "")}.html`);
+// "/en/" and "/de/" are language folders served by their index.html (C2, tools/build-public-i18n.mjs); "/x/" is otherwise "/x".
+const file = (path) => (path === "/" ? "index.html" : path.endsWith("/") && existsSync(`${root}${path.slice(1)}index.html`) ? `${path.slice(1)}index.html` : `${path.replace(/^\//, "").replace(/\/$/, "")}.html`);
 const read = (path) => readFileSync(`${root}${file(path)}`, "utf8");
 const redirects = new Set([...readFileSync(`${root}netlify.toml`, "utf8").matchAll(/^from\s*=\s*"([^"]+)"/gm)].map((m) => m[1]));
 const title = (html) => (html.match(/<title>([^<]*)<\/title>/) || [])[1] || "";
@@ -30,8 +31,8 @@ test("every internal link of a public page reaches a page, a file or a declared 
         if (!existsSync(`${root}${target.slice(1)}`)) broken.push(`${path} → ${target}`);
         continue;
       }
-      const clean = target.replace(/\.html$/, "").replace(/(.)\/$/, "$1");
-      if (!existsSync(`${root}${file(clean)}`) && !redirects.has(clean)) broken.push(`${path} → ${target}`);
+      const clean = target.replace(/\.html$/, "");
+      if (!existsSync(`${root}${file(clean)}`) && !redirects.has(clean.replace(/(.)\/$/, "$1"))) broken.push(`${path} → ${target}`);
     }
   }
   assert.deepEqual(broken, []);
@@ -60,12 +61,14 @@ test("the titles shown for brand searches say what TITAN is before a result page
   }
 });
 
+// M1: a guide about one sport carries that sport to the first screen (`?sport=`, an id of the catalogue), which opens on its form.
+const GUIDE_SPORT = { "/journal-course-a-pied": "running", "/carnet-musculation": "muscu_gym", "/suivi-escalade": "bouldering", "/suivi-velo": "cycling" };
 test("sport guides open on a one-line call to action that leads to the free start", () => {
   for (const path of ["/journal-course-a-pied", "/carnet-musculation", "/suivi-escalade", "/suivi-sportif", "/journal-entrainement", "/suivi-velo"]) {
     const head = (read(path).match(/<header class="pub-page-head">[\s\S]*?<\/header>/) || [""])[0];
     const cta = head.match(/<a class="asc-btn asc-btn-primary" href="([^"]+)">([^<]*)</);
     assert.ok(cta, `${path}: primary call to action`);
-    assert.equal(cta[1], "/onboarding", `${path}: leads to the onboarding`);
+    assert.equal(cta[1], GUIDE_SPORT[path] ? `/onboarding?sport=${GUIDE_SPORT[path]}` : "/onboarding", `${path}: leads to the onboarding`);
     assert.ok(cta[2].trim().length <= 23, `${path}: « ${cta[2].trim()} » fits on one line at 320 px`);
   }
 });

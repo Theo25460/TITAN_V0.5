@@ -8,11 +8,12 @@ import { Tap } from "../../components/Pressable";
 import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
 import { Format } from "../../core";
-import { COMMON_EXERCISES, COMMON_MOVES, emptyExercise, emptySet, type ExerciseDraft, type LastPerformance } from "../../core/session";
+import { COMMON_EXERCISES, COMMON_MOVES, emptyExercise, exerciseLabel, emptySet, type ExerciseDraft, type LastPerformance } from "../../core/session";
 import { haptic } from "../../lib/haptics";
 import { cancelRestEnd, scheduleRestEnd } from "../../lib/restNotify";
 import { adjustRest, DEFAULT_REST, REST_PRESETS, restDone, restLabel, restLeft, startRest, type RestState } from "../../lib/restTimer";
 import { useSpace } from "../../theme/space";
+import { t } from "../../i18n";
 import { colors, radius, space, TOUCH } from "../../theme/tokens";
 
 const COL_GAP = 6;
@@ -37,15 +38,15 @@ function RestBar({ rest, onChange, preset, onPreset }: { rest: RestState; onChan
     return () => clearInterval(id);
   }, [rest, onChange]);
   return (
-    <View style={styles.rest} accessibilityRole="timer" accessibilityLabel={rest ? `Repos, ${restLeft(rest, now)} secondes restantes` : "Chrono de repos"}>
+    <View style={styles.rest} accessibilityRole="timer" accessibilityLabel={rest ? t("session.exEditor.restLeftA11y", { count: restLeft(rest, now) }) : t("session.exEditor.restTimer")}>
       <Icon name="timer" size={20} color={theme.accent} />
       {rest ? (
         <>
           <T variant="bodyStrong" style={{ flex: 1 }}>
-            Repos {restLabel(restLeft(rest, now))}
+            {t("session.exEditor.rest", { time: restLabel(restLeft(rest, now)) })}
           </T>
           <Button label="+15 s" kind="ghost" small onPress={() => onChange(adjustRest(rest, Date.now(), 15))} />
-          <Button label="Passer" kind="ghost" small onPress={() => onChange(null)} />
+          <Button label={t("session.exEditor.skipRest")} kind="ghost" small onPress={() => onChange(null)} />
         </>
       ) : (
         <View style={styles.wrap}>
@@ -83,19 +84,19 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
         <View key={i} style={[styles.card, error && !ex.name.trim() && i === 0 && { borderColor: colors.err }]}>
           <View style={styles.head}>
             <T variant="eyebrow" style={{ flex: 1 }}>
-              {bodyweight ? "Mouvement" : "Exercice"} {i + 1}
+              {bodyweight ? t("session.exEditor.move", { n: i + 1 }) : t("session.exEditor.exercise", { n: i + 1 })}
             </T>
             {exercises.length > 1 ? (
-              <Tap onPress={() => onChange(exercises.filter((_, j) => j !== i))} accessibilityLabel={`Retirer ${ex.name || `l’exercice ${i + 1}`}`} style={styles.iconBtn}>
+              <Tap onPress={() => onChange(exercises.filter((_, j) => j !== i))} accessibilityLabel={ex.name ? t("session.exEditor.removeNamed", { name: ex.name }) : t("session.exEditor.removeNth", { n: i + 1 })} style={styles.iconBtn}>
                 <Icon name="trash" size={18} color={colors.tx3} />
               </Tap>
             ) : null}
           </View>
-          <Field value={ex.name} onChangeText={(name) => update(i, { name })} placeholder={bodyweight ? "Pompes, tractions…" : "Squat, développé couché…"} accessibilityLabel={`Nom de l’exercice ${i + 1}`} maxLength={80} testID={`exercise-${i}-name`} />
+          <Field value={ex.name} onChangeText={(name) => update(i, { name })} placeholder={bodyweight ? t("session.exEditor.movePlaceholder") : t("session.exEditor.placeholder")} accessibilityLabel={t("session.exEditor.nameA11y", { n: i + 1 })} maxLength={80} testID={`exercise-${i}-name`} />
           {!ex.name.trim() ? (
             <View style={styles.wrap}>
               {names.slice(0, 8).map((n) => (
-                <Chip key={n} label={n} onPress={() => update(i, { name: n })} />
+                <Chip key={n} label={exerciseLabel(n)} onPress={() => update(i, { name: n })} />
               ))}
             </View>
           ) : null}
@@ -106,10 +107,10 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
             return (
               <View style={styles.last} testID={`exercise-${i}-last`}>
                 <View style={{ flex: 1 }}>
-                  <T variant="caption" tone="faint">La dernière fois · {Format.relativeDay(last.date)}</T>
+                  <T variant="caption" tone="faint">{t("session.exEditor.lastTime", { day: Format.relativeDay(last.date) })}</T>
                   <T variant="small">{last.summary}</T>
                 </View>
-                <Button small kind="ghost" label="Reprendre" accessibilityHint="Remplit les séries avec celles de la dernière fois" onPress={() => { haptic("light"); update(i, { sets: last.sets.map((x) => ({ ...x })) }); }} testID={`exercise-${i}-reuse`} />
+                <Button small kind="ghost" label={t("session.exEditor.reuse")} accessibilityHint={t("session.exEditor.reuseHint")} onPress={() => { haptic("light"); update(i, { sets: last.sets.map((x) => ({ ...x })) }); }} testID={`exercise-${i}-reuse`} />
               </View>
             );
           })()}
@@ -118,10 +119,10 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
               value={ex.kind === "hold" ? "hold" : "reps"}
               onChange={(v) => update(i, { kind: v === "hold" ? "hold" : "bodyweight" })}
               options={[
-                { value: "reps", label: "Répétitions" },
-                { value: "hold", label: "Maintien (s)" },
+                { value: "reps", label: t("session.exEditor.reps") },
+                { value: "hold", label: t("session.exEditor.hold") },
               ]}
-              accessibilityLabel="Type de mouvement"
+              accessibilityLabel={t("session.exEditor.kindA11y")}
             />
           ) : null}
           <View style={styles.setsHead}>
@@ -131,15 +132,15 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
             <View style={[styles.fields, { flexBasis: ex.kind === "hold" ? fieldMin : fieldMin * 3 + 2 * COL_GAP }]}>
               {ex.kind === "hold" ? (
                 <T variant="caption" tone="faint" numberOfLines={1} style={styles.col}>
-                  Secondes
+                  {t("session.exEditor.seconds")}
                 </T>
               ) : (
                 <>
                   <T variant="caption" tone="faint" numberOfLines={1} style={styles.col}>
-                    {bodyweight ? "Lest kg" : "kg"}
+                    {bodyweight ? t("session.exEditor.addedKg") : "kg"}
                   </T>
                   <T variant="caption" tone="faint" numberOfLines={1} style={styles.col}>
-                    rép.
+                    {t("session.exEditor.repsShort")}
                   </T>
                   <T variant="caption" tone="faint" numberOfLines={1} style={styles.col}>
                     RIR
@@ -157,34 +158,34 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
               <View style={[styles.fields, { flexBasis: ex.kind === "hold" ? fieldMin : fieldMin * 3 + 2 * COL_GAP }]}>
                 {ex.kind === "hold" ? (
                   <View style={styles.col}>
-                    <Field compact value={s.seconds} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, seconds: v } : x)) })} keyboardType="number-pad" placeholder="30" accessibilityLabel={`Série ${k + 1}, secondes`} />
+                    <Field compact value={s.seconds} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, seconds: v } : x)) })} keyboardType="number-pad" placeholder="30" accessibilityLabel={t("session.exEditor.setSeconds", { n: k + 1 })} />
                   </View>
                 ) : (
                   <>
                     <View style={styles.col}>
-                      <Field compact value={s.weight} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, weight: v } : x)) })} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={`Série ${k + 1}, charge en kilos`} testID={`exercise-${i}-set-${k}-weight`} />
+                      <Field compact value={s.weight} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, weight: v } : x)) })} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={t("session.exEditor.setWeight", { n: k + 1 })} testID={`exercise-${i}-set-${k}-weight`} />
                     </View>
                     <View style={styles.col}>
-                      <Field compact value={s.reps} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, reps: v } : x)) })} keyboardType="number-pad" placeholder="10" accessibilityLabel={`Série ${k + 1}, répétitions`} testID={`exercise-${i}-set-${k}-reps`} />
+                      <Field compact value={s.reps} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, reps: v } : x)) })} keyboardType="number-pad" placeholder="10" accessibilityLabel={t("session.exEditor.setReps", { n: k + 1 })} testID={`exercise-${i}-set-${k}-reps`} />
                     </View>
                     <View style={styles.col}>
-                      <Field compact value={s.rir} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, rir: v } : x)) })} keyboardType="number-pad" placeholder="–" accessibilityLabel={`Série ${k + 1}, répétitions en réserve (facultatif)`} />
+                      <Field compact value={s.rir} onChangeText={(v) => update(i, { sets: ex.sets.map((x, m) => (m === k ? { ...x, rir: v } : x)) })} keyboardType="number-pad" placeholder="–" accessibilityLabel={t("session.exEditor.setRir", { n: k + 1 })} />
                     </View>
                   </>
                 )}
               </View>
               <View style={styles.setActions}>
-                <Tap onPress={() => { haptic("light"); setRest(startRest(Date.now(), preset)); }} accessibilityLabel={`Série ${k + 1} faite, lancer le repos`} style={styles.iconBtn}>
+                <Tap onPress={() => { haptic("light"); setRest(startRest(Date.now(), preset)); }} accessibilityLabel={t("session.exEditor.setDone", { n: k + 1 })} style={styles.iconBtn}>
                   <Icon name="check" size={18} color={theme.accent} />
                 </Tap>
-                <Tap onPress={() => update(i, { sets: ex.sets.length > 1 ? ex.sets.filter((_, m) => m !== k) : [emptySet()] })} accessibilityLabel={`Retirer la série ${k + 1}`} style={styles.iconBtn}>
+                <Tap onPress={() => update(i, { sets: ex.sets.length > 1 ? ex.sets.filter((_, m) => m !== k) : [emptySet()] })} accessibilityLabel={t("session.exEditor.removeSet", { n: k + 1 })} style={styles.iconBtn}>
                   <Icon name="minus" size={18} color={colors.tx3} />
                 </Tap>
               </View>
             </View>
           ))}
           <Button
-            label="Ajouter une série"
+            label={t("session.exEditor.addSet")}
             kind="ghost"
             small
             icon="plus"
@@ -193,9 +194,9 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
           />
         </View>
       ))}
-      <Button label={bodyweight ? "Ajouter un mouvement" : "Ajouter un exercice"} kind="secondary" icon="plus" disabled={exercises.length >= 30} onPress={() => onChange([...exercises, emptyExercise(bodyweight ? "bodyweight" : "weighted")])} />
+      <Button label={bodyweight ? t("session.exEditor.addMove") : t("session.exEditor.add")} kind="secondary" icon="plus" disabled={exercises.length >= 30} onPress={() => onChange([...exercises, emptyExercise(bodyweight ? "bodyweight" : "weighted")])} />
       <T variant="caption" tone="faint">
-        La charge la plus élevée de chaque exercice devient un record.
+        {t("session.exEditor.recordNote")}
       </T>
     </View>
   );

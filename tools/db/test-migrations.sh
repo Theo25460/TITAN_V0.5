@@ -104,6 +104,46 @@ fi
 [[ "$guard" == "Refused: adventure concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
 echo "  · adventure non-test database refused before fixtures"
 python3 "$ROOT/tools/db/test-adventure-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "Branch decision concurrency contract (V1.5.0, two real connections)"
+if guard=$(python3 "$ROOT/tools/db/test-branch-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "branch runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: branch concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+echo "  · branch non-test database refused before fixtures"
+python3 "$ROOT/tools/db/test-branch-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "Guardian resolution concurrency contract (V1.5.1, two real connections)"
+if guard=$(python3 "$ROOT/tools/db/test-guardian-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "guardian runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: guardian concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+echo "  · guardian non-test database refused before fixtures"
+python3 "$ROOT/tools/db/test-guardian-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "Campaign mechanic concurrency contract (V1.5.3, two real connections)"
+if guard=$(python3 "$ROOT/tools/db/test-campaign-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "campaign runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: campaign concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+echo "  · campaign non-test database refused before fixtures"
+python3 "$ROOT/tools/db/test-campaign-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "Consequence discovery concurrency contract (V1.5.2, two real connections)"
+if guard=$(python3 "$ROOT/tools/db/test-consequence-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "consequence runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: consequence concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+echo "  · consequence non-test database refused before fixtures"
+python3 "$ROOT/tools/db/test-consequence-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "Quest chain concurrency contract (V1.5.4, two real connections)"
+if guard=$(python3 "$ROOT/tools/db/test-quest-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: quest concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+python3 "$ROOT/tools/db/test-quest-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "Chronicle concurrency contract (V1.5.5, two real connections)"
+if guard=$(python3 "$ROOT/tools/db/test-chronicle-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: chronicle concurrency tests require a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+python3 "$ROOT/tools/db/test-chronicle-concurrency.py" "${PSQL[@]}" -d "$DB"
 echo "Training rate concurrency contracts (two real connections)"
 if guard=$(python3 "$ROOT/tools/db/test-training-rate-concurrency.py" "${PSQL[@]}" -d postgres 2>&1); then
   echo "training rate runner accepted a non-test database"; exit 1
@@ -125,4 +165,76 @@ fi
 python3 "$ROOT/tools/db/test-reward-appeal-concurrency.py" "${PSQL[@]}" -d "$DB"
 echo "Source consent and cross-source import concurrency contracts (real overlapping connections)"
 python3 "$ROOT/tools/db/test-import-concurrency.py" "${PSQL[@]}" -d "$DB"
+echo "V1.6.4 history migration proofs (5 000 rows, reimports, withdrawals, isolated export reimport)"
+if guard=$(node "$ROOT/tools/db/test-history-migration.mjs" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "history migration runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the history migration proof requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+node "$ROOT/tools/db/test-history-migration.mjs" "${PSQL[@]}" -d "$DB"
+echo "Coach follow-up link concurrency contract (two real connections, V1.9.1)"
+if guard=$(bash "$ROOT/tools/db/test-coach-followup-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "coach follow-up concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the coach follow-up concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-coach-followup-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Coach review send concurrency contract (two real connections, V1.9.3)"
+if guard=$(bash "$ROOT/tools/db/test-coach-review-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "coach review concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the coach review concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-coach-review-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Coach programme send and revision concurrency contract (two real connections, V1.9.4)"
+if guard=$(bash "$ROOT/tools/db/test-coach-program-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "coach programme concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the coach programme concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-coach-program-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Coach cycle report validation and next-cycle concurrency contract (two real connections, V1.9.5)"
+if guard=$(bash "$ROOT/tools/db/test-coach-cycle-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "coach cycle report concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the coach cycle report concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-coach-cycle-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Coach group block send concurrency contract (two real connections, V1.9.6)"
+if guard=$(bash "$ROOT/tools/db/test-coach-group-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "coach group concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the coach group concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-coach-group-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Cordée relay concurrency contract (two real connections, V1.8.1)"
+if guard=$(bash "$ROOT/tools/db/test-cordee-relay-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "relay concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the relay concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-cordee-relay-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Cordée handover concurrency contract (two real connections, V1.8.2)"
+if guard=$(bash "$ROOT/tools/db/test-cordee-reprise-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "handover concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the handover concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-cordee-reprise-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Cordée proposal concurrency contract (two real connections, V1.8.3)"
+if guard=$(bash "$ROOT/tools/db/test-cordee-suite-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "proposal concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the proposal concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-cordee-suite-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Club season concurrency contract (two real connections, V1.8.4)"
+if guard=$(bash "$ROOT/tools/db/test-club-season-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "club season concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the club season concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-club-season-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Club match concurrency contract (two real connections, V1.8.5)"
+if guard=$(bash "$ROOT/tools/db/test-club-match-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "club match concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the club match concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-club-match-concurrency.sh" "${PSQL[@]}" -d "$DB"
+echo "Club agenda concurrency contract (two real connections, V1.8.6)"
+if guard=$(bash "$ROOT/tools/db/test-club-agenda-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "club agenda concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the club agenda concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-club-agenda-concurrency.sh" "${PSQL[@]}" -d "$DB"
 echo "OK: migrations and tests passed on a clean replica."

@@ -2,7 +2,8 @@
 // Every claim here must match what the app and the server actually do (see docs/ASCENSION_300.md).
 // Usage: node tools/build-public-site.mjs   (rewrites the HTML files listed in PAGES and the sitemap)
 import { writeFileSync } from "node:fs";
-import { icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards } from "./lib/public-template.mjs";
+import { icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
+import { previewSection } from "./lib/m1-preview.mjs";
 
 /* Server figures quoted by the pages below. They are written once here and tests/coherence-offers.test.mjs compares them with the SQL
    that enforces them (supabase/migrations/20261102090000_coach_seats.sql and 20261117120000_cadence_week_reward.sql). */
@@ -84,9 +85,10 @@ const home = page({
   <div class="pub-wrap"><div class="pub-hero-copy"><p class="pub-eyebrow">${icon("bolt")} Journal multisport · progression · aventure</p>
     <h1>Ton sport réel.<br><em>Une progression qui dure.</em></h1>
     <p class="pub-lead">Course, musculation, escalade, natation, padel : enregistre ce que tu fais vraiment. TITAN en tire des repères clairs, une maîtrise qui grandit sport par sport et une aventure qui avance avec tes séances. Ici, seul l’effort fait avancer.</p>
-    <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Commencer · 2 minutes ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#boucle">Voir comment ça marche</a></div>
+    <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Commencer · 2 minutes ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#essayer">Essayer un exemple</a></div>
     <p class="pub-fine">Gratuit · Site sans publicité · Sans carte bancaire · Essai sans compte</p></div>${heroMock}</div></section>
   <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 sports, chacun ses mesures</span><span>${icon("offline")} Fonctionne hors ligne</span><span>${icon("lock")} Privé par défaut</span><span>${icon("shield")} Aucune progression à vendre</span></div></div>
+  ${previewSection()}
 
   <section class="pub-section" id="boucle"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">La boucle</p><h2>Prévoir. Bouger. Comprendre.<br>Et revenir avec envie.</h2><p class="pub-lead">Chaque séance fait tourner la même boucle, sans écran inutile entre toi et ton entraînement.</p></div>
     <ol class="pub-loop"><li><div><strong>Je prévois</strong><span>Une semaine type, sport par sport. Le QG te dit ce qui est prévu aujourd’hui.</span></div></li><li><div><strong>Je bouge</strong><span>Le sport que tu aimes, à ton rythme. TITAN ne t’impose ni allure ni charge.</span></div></li><li><div><strong>J’enregistre</strong><span>En quelques secondes, même sans réseau. Les champs s’adaptent au sport.</span></div></li><li><div><strong>Je comprends</strong><span>Le récap de la semaine répond à de vraies questions, avec les séances sources.</span></div></li><li><div><strong>Je progresse</strong><span>Rang, maîtrise par sport, records datés. Une progression longue, jamais achetée.</span></div></li><li><div><strong>Le monde réagit</strong><span>Une balise s’allume, un gardien recule, une expédition avance avec les autres.</span></div></li></ol></div></section>
@@ -436,6 +438,11 @@ const INDEXABLE = [
   ["/regles-communaute", 0.3],
   ["/supprimer-mon-compte", 0.3],
 ];
+// English and German translations (tools/build-public-i18n.mjs): listed after the French pages, with the priority of their source.
+const priorityOf = new Map(INDEXABLE);
+for (const lang of LANGS.filter((l) => l !== "fr")) {
+  for (const [source, alternates] of Object.entries(TRANSLATIONS)) INDEXABLE.push([alternates[lang], priorityOf.get(source)]);
+}
 // lastmod is optional. Omit it until significant changes can be dated per page;
 // neither a frozen shared date nor the build date describes those changes.
 writeFileSync(

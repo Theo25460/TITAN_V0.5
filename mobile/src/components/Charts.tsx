@@ -7,6 +7,7 @@ import { colors, fonts, TOUCH } from "../theme/tokens";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
+import { getLocale, t } from "../i18n";
 
 export type BarDatum = { label: string; value: number; detail?: string; highlight?: boolean; display?: string };
 
@@ -20,6 +21,9 @@ export function labelIndexes(count: number, width: number): Set<number> {
   for (let i = count - 1; i >= 0; i -= step) out.add(i);
   return out;
 }
+
+/** 0.42 → « 42 % » (French and German), « 42% » (English). */
+const percent = (share: number) => `${Math.round(share * 100)}${getLocale() === "en" ? "" : " "}%`;
 
 export function BarChart({ data, height = 160, unit = "", color = colors.cy, format, average = false, scale = true, accessibilityLabel }: { data: BarDatum[]; height?: number; unit?: string; color?: string; format?: (v: number) => string; average?: boolean; scale?: boolean; accessibilityLabel: string }) {
   const [width, setWidth] = useState(0);
@@ -37,10 +41,10 @@ export function BarChart({ data, height = 160, unit = "", color = colors.cy, for
   const avg = average && filled.length >= 2 ? data.reduce((n, d) => n + d.value, 0) / data.length : null;
   const yOf = (v: number) => chartH - (v / max) * (chartH - top);
   return (
-    <View accessible accessibilityLabel={`${accessibilityLabel}. ${data.map((d) => `${d.detail ?? d.label} : ${shown(d)}`).join(", ")}`}>
+    <View accessible accessibilityLabel={`${accessibilityLabel}. ${data.map((d) => t("session.chart.point", { label: d.detail ?? d.label, value: shown(d) })).join(", ")}`}>
       <View style={styles.readout}>
         <T variant="caption" tone={sel ? "default" : "muted"} numberOfLines={1}>
-          {sel ? `${sel.detail ?? sel.label} · ${shown(sel)}` : avg !== null ? `Moyenne ${fmt(avg)} · touche une barre pour le détail` : "Touche une barre pour le détail"}
+          {sel ? `${sel.detail ?? sel.label} · ${shown(sel)}` : avg !== null ? t("session.chart.average", { value: fmt(avg) }) : t("session.chart.tapBar")}
         </T>
       </View>
       <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={{ height }}>
@@ -119,13 +123,13 @@ export function LineChart({ points, height = 140, color = colors.cy, unit = "", 
     <View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
         <T variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1, minHeight: 18 }} accessibilityLiveRegion="polite">
-          {sel ? `${sel.label} · ${sel.value} ${unit}` : "Touche le graphique ou utilise les flèches"}
+          {sel ? `${sel.label} · ${sel.value} ${unit}` : t("session.chart.tapLine")}
         </T>
         {/* Alternative to touching the curve: step through the points (TalkBack, small hands, 30 points on a narrow screen). */}
-        <Tap onPress={() => step(-1)} haptics={false} accessibilityLabel="Point précédent" disabled={selected === 0 || points.length < 2} style={styles.step}>
+        <Tap onPress={() => step(-1)} haptics={false} accessibilityLabel={t("session.chart.previous")} disabled={selected === 0 || points.length < 2} style={styles.step}>
           <Icon name="chevronLeft" size={20} color={colors.tx2} />
         </Tap>
-        <Tap onPress={() => step(1)} haptics={false} accessibilityLabel="Point suivant" disabled={selected === points.length - 1 || points.length < 2} style={styles.step}>
+        <Tap onPress={() => step(1)} haptics={false} accessibilityLabel={t("session.chart.next")} disabled={selected === points.length - 1 || points.length < 2} style={styles.step}>
           <Icon name="chevron" size={20} color={colors.tx2} />
         </Tap>
       </View>
@@ -133,7 +137,7 @@ export function LineChart({ points, height = 140, color = colors.cy, unit = "", 
         onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
         style={{ height }}
         accessible
-        accessibilityLabel={`${accessibilityLabel}. ${points.map((p) => `${p.label} : ${p.value} ${unit}`).join(", ")}`}
+        accessibilityLabel={`${accessibilityLabel}. ${points.map((p) => t("session.chart.point", { label: p.label, value: `${p.value} ${unit}` })).join(", ")}`}
         onStartShouldSetResponder={() => true}
         onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
         onResponderMove={(e) => pick(e.nativeEvent.locationX)}
@@ -157,7 +161,7 @@ export function LineChart({ points, height = 140, color = colors.cy, unit = "", 
 export function ShareBar({ parts }: { parts: { id: string; label: string; share: number; color: string }[] }) {
   return (
     <View style={{ gap: 10 }}>
-      <View style={styles.share} accessible accessibilityLabel={parts.map((p) => `${p.label} ${Math.round(p.share * 100)} %`).join(", ")}>
+      <View style={styles.share} accessible accessibilityLabel={parts.map((p) => `${p.label} ${percent(p.share)}`).join(", ")}>
         {parts.map((p) => (
           <View key={p.id} style={{ flex: Math.max(0.02, p.share), backgroundColor: p.color }} />
         ))}
@@ -167,7 +171,7 @@ export function ShareBar({ parts }: { parts: { id: string; label: string; share:
           <View key={p.id} style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: p.color }]} />
             <T variant="caption" tone="muted">
-              {p.label} {Math.round(p.share * 100)} %
+              {p.label} {percent(p.share)}
             </T>
           </View>
         ))}
