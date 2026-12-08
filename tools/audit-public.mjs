@@ -64,7 +64,9 @@ const jsFiles = files.filter(file => extname(file).toLowerCase() === '.js' || ex
 const publicHtml = htmlFiles.filter(file => ![
   'sys_core_override_99.html',
   'googleb8fedd43e28cf7d4.html',
-].includes(basename(file)));
+].includes(basename(file))
+  // E-mail bodies sent by the auth service are not pages of the site (no title, no canonical, {{ … }} links): tests/email-templates.test.mjs checks them.
+  && !file.startsWith(join(root, 'supabase', 'templates')));
 const findings = [];
 
 function add(level, file, message) {
