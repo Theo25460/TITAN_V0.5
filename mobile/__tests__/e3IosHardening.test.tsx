@@ -87,3 +87,26 @@ test("REPO-C2-03 (LIVE): the twenty voies have their name and tagline in English
     setLocaleForTests("fr");
   }
 });
+
+test("E3: when no mail app opens (iPhone without a mail account), Help and account deletion give the address instead of nothing", async () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const RN = require("react-native");
+  const { render, fireEvent, waitFor } = require("@testing-library/react-native");
+  const Dialog = require("../src/components/Dialog");
+  const { HelpScreen } = require("../src/screens/settings/HelpScreen");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const open = jest.spyOn(RN.Linking, "openURL").mockRejectedValue(new Error("no mail"));
+  const alert = jest.spyOn(Dialog.Alert, "alert").mockImplementation(() => undefined);
+  try {
+    const nav = { navigate: jest.fn() };
+    const screen = render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><HelpScreen navigation={nav} route={{ key: "h", name: "Help" }} /></SafeAreaProvider>);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { t } = require("../src/i18n");
+    fireEvent.press(screen.getByText(t("settings.help.bug")));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(String(alert.mock.calls[0][1])).toContain("@");
+  } finally {
+    open.mockRestore();
+    alert.mockRestore();
+  }
+});

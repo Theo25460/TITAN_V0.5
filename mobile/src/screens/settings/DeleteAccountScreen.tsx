@@ -73,7 +73,7 @@ export function DeleteAccountScreen() {
       <Button kind="danger" label={t("settings.delete.button")} icon="trash" loading={busy} disabled={!online || confirm.trim().toUpperCase() !== word} onPress={() => Alert.alert(t("settings.delete.lastTitle"), t("settings.delete.lastMessage"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.delete"), style: "destructive", onPress: run }])} testID="delete-account-submit" />
       {!online ? <T variant="caption" tone="warn">{t("settings.delete.offline")}</T> : null}
       <View>
-        <Button kind="ghost" label={t("settings.delete.ask")} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("settings.delete.mailSubject"))}`)} />
+        <Button kind="ghost" label={t("settings.delete.ask")} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("settings.delete.mailSubject"))}`).catch(() => Alert.alert(t("settings.delete.ask"), t("settings.feedback.failed", { email: SUPPORT_EMAIL })))} />
       </View>
     </Screen>
   );
