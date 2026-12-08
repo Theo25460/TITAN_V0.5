@@ -45,3 +45,22 @@ test("the live fallback line is translated, and on iPhone the swim voie does not
     setLocaleForTests("fr");
   }
 });
+
+test("C2-P2-6 / REPO-C2-08: a suggested exercise shows in the app language and is stored under its canonical French name", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { exerciseFromInput, exerciseLabel } = require("../src/core/session");
+  const { setLocaleForTests } = require("../src/i18n");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  try {
+    setLocaleForTests("en");
+    const shown = exerciseLabel("Développé couché");
+    expect(shown).not.toBe("Développé couché");
+    expect(exerciseFromInput(shown)).toBe("Développé couché");
+    expect(exerciseFromInput(shown.toUpperCase())).toBe("Développé couché");
+    expect(exerciseFromInput("My own drill")).toBe("My own drill");
+    setLocaleForTests("fr");
+    expect(exerciseFromInput("Développé couché")).toBe("Développé couché");
+  } finally {
+    setLocaleForTests("fr");
+  }
+});

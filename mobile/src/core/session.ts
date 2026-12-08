@@ -77,6 +77,15 @@ function storedLabel(prefix: string, value: string): string {
 }
 /** A suggested exercise or move, as shown on its chip (the French name is what the session keeps). */
 export const exerciseLabel = (name: string) => storedLabel("session.exercise.", name);
+/** C2-P2-6 / REPO-C2-08 (E3): the name typed in the exercise field, back to its stored value. A suggestion shown in the app language
+    is kept under its canonical French name (records and history stay keyed on it); any other text is kept as typed. */
+export function exerciseFromInput(text: string): string {
+  if (getLocale() === "fr") return text;
+  const typed = text.trim().toLowerCase();
+  if (!typed) return text;
+  for (const name of [...COMMON_EXERCISES, ...COMMON_MOVES]) if (exerciseLabel(name).toLowerCase() === typed) return name;
+  return text;
+}
 /** Bloc, Voie, Salle, Extérieur, a grade system or a belay, as shown (the French value is what the session keeps). */
 export const climbLabel = (value: string) => storedLabel("session.climb.", value);
 
