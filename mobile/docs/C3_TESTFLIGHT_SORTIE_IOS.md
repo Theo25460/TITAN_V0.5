@@ -20,7 +20,7 @@ sortie iOS FR/EN/DE n'est **pas** tenue tant que ces blocages et les P1 du §11 
 | Intégré au candidat | oui, branche C3 (au-dessus de C2) |
 | Testé automatiquement | oui (§13) |
 | Compilé iOS (Xcode, non signé) | **oui** : iPhone arm64 et simulateur, exécution 48004222513 (§2) |
-| Lancé au simulateur iOS | **oui** : iPhone 17 / iOS 26.5, aucun plantage (§2) |
+| Lancé au simulateur iOS | **oui** : iPhone 17 / iOS 26.5, accueil affiché FR/EN/DE, aucun plantage (§2, `docs/c3-captures`) |
 | Signé | **non** : aucun compte Apple Developer |
 | Testé sur iPhone / par un humain | **non** |
 | Distribué TestFlight | **non** |
@@ -49,8 +49,8 @@ au simulateur (25 s sans plantage) → **captures du build réel** FR/EN/DE sur 
 375×667 pt si le runtime le propose) et taille de texte AX5 en allemand. Preuves : artefacts `ios-c3-device` et
 `ios-c3-simulator` de l'exécution.
 
-Exécution de référence : **48004222513** (PR #168, commit `288edd4`, 08/12/2026, `success`),
-https://github.com/Theo25460/TITAN_V0.5/actions/runs/48004222513 — runner macOS 26.7.2, **Xcode 26.6**, SDK iOS 26.5,
+Exécutions : **48004222513** (commit `288edd4`, `success`) et **48022209902** (commit `6c29cf7`, `success`, simulateur signé ad hoc),
+https://github.com/Theo25460/TITAN_V0.5/actions/runs/48022209902 — runner macOS 26.7.2, **Xcode 26.6**, SDK iOS 26.5,
 CocoaPods 1.17.0.
 
 | Tâche | Résultat |
@@ -61,7 +61,20 @@ CocoaPods 1.17.0.
 | `xcodebuild` Release **simulateur** | **BUILD SUCCEEDED** |
 | Lancement au simulateur (iPhone 17, iOS 26.5) | processus vivant après 25 s, **aucun rapport de plantage** (avant et après les captures) |
 | Scan de secrets du `.app` (132 fichiers iPhone, 161 simulateur) | aucun secret serveur. **Limite** : le bundle compilé est du bytecode Hermes où le scan n'a pas retrouvé non plus la clé publique `anon` ; la preuve de référence reste le scan du bundle JS en clair (§6) |
-| Captures (iPhone 17 Pro Max, iPhone SE 3ᵉ gén. créé sur iOS 26.5) | 7 fichiers produits ; les 4 captures grand écran (fr, en, de, AX5) sont **identiques octet pour octet** (98 442 o) après 14 s : vraisemblablement l'écran de lancement, pas l'accueil → **non probantes** ; les 3 captures petit écran diffèrent selon la langue. Relance avec 30 s d'attente et vignettes lisibles dans le journal : CAPTURES_RUN2 |
+| Captures, 1ʳᵉ tentative (simulateur **sans aucune signature**) | 7 captures, toutes sur l'**écran de lancement** même après 25–30 s (vignettes de l'exécution 48012160834) |
+
+**Diagnostic de l'écran de lancement (exécution 48022209902, commit `6c29cf7`, `success`).** Simulateur signé **ad hoc**
+(« Sign to Run Locally », sans compte Apple, comme `expo run:ios`) : le journal de l'app montre les lectures du trousseau
+(`SecItemCopyMatching`, session Supabase via expo-secure-store) puis l'app affiche l'**accueil** à 25 s et à 60 s ; aucune
+erreur JavaScript ni plantage. Cause : une app de simulateur **non signée** n'a pas de trousseau utilisable et l'attente de la
+session laisse l'écran de lancement. Ce n'est pas un défaut de l'app livrée (un build TestFlight est signé), mais c'est à
+**revérifier sur iPhone** avec le build signé. Le workflow signe désormais le simulateur ad hoc ; l'iPhone reste non signé.
+
+Captures du build réel (vignettes du journal, `docs/c3-captures/`, 9 fichiers) : accueil en **FR, EN, DE** sur iPhone 17 Pro
+Max (6,9") et iPhone SE 3ᵉ gén. (375×667 pt), et en allemand avec la taille de texte **AX5**. Langues correctes (argument
+`-AppleLanguages`), identité B3 conservée (logo, typographies, fond, boutons cyan). Écarts relevés : C3-P2-3 (titre allemand
+coupé au milieu d'un mot en AX5 : « Anstrengun / g »), C3-P2-4 (sur SE en français, « J'ai déjà un compte » sous la ligne de
+flottaison, atteignable par défilement). Écrans connectés non capturés (pas de compte de démonstration ni de pilotage).
 
 Artefacts (30 jours) : `ios-c3-device`, `ios-c3-simulator` sur la page de l'exécution (non téléchargeables depuis le bac à sable :
 stockage d'artefacts bloqué par le proxy).
@@ -85,10 +98,10 @@ Référence : composants et jetons B3 (`mobile/src/theme/tokens.ts`, `DESIGN.md`
 
 | Critère | Vérifié ici | Restant (appareil) |
 |---|---|---|
-| Identité TITAN (polices, couleurs, icône, écran de lancement) | 8 polices et fond `#05070A` dans le projet généré (pré-contrôle) ; capture du build au simulateur (§2) | rendu réel des graisses sur iPhone (C1 P2-6) |
+| Identité TITAN (polices, couleurs, icône, écran de lancement) | 8 polices, fond `#05070A`, écran de lancement et accueil du build réel conformes à B3 (§2) | rendu réel des graisses sur iPhone (C1 P2-6) |
 | Hiérarchie, navigation | inchangées depuis C2 (mêmes écrans Android/Web, onglets natifs) | parcours complet au doigt |
-| Lisibilité, petits écrans | captures C2 375×667 pt (Web) ; capture du build réel sur petit écran au simulateur (§2) | SE réel ; écran de niveau dépassant de 23 px (C2-P2-9) |
-| Grandes polices (Dynamic Type) | capture AX5 allemand de l'écran d'accueil (§2) | tous les écrans en AX5 |
+| Lisibilité, petits écrans | accueil du build réel sur SE 375×667 pt en FR/EN/DE (§2) : lisible, 2ᵉ bouton sous la ligne de flottaison en FR (C3-P2-4) | SE réel, écrans connectés ; écran de niveau dépassant de 23 px (C2-P2-9) |
+| Grandes polices (Dynamic Type) | accueil allemand en AX5 (§2) : le texte suit la taille système, titre coupé au milieu d'un mot (C3-P2-3) | tous les écrans en AX5 |
 | VoiceOver | libellés traduits (tests Jest C2) | **non testé** |
 | Réduire les animations | respect conservé (C2) | **non testé** |
 | Hors ligne / reprise | `iosFreeLoop` (Jest, plateforme iOS) : un seul envoi, même `client_event_id` | mode avion réel, fermeture forcée |
@@ -158,7 +171,9 @@ point 1 — réduit la promesse sociale, à arbitrer.
    App Store FR/EN/DE, URL des fiches présentes dans le site du dépôt, manifeste conforme aux réponses ASC.
 6. **Scan de secrets** `scripts/binary-secrets.mjs` : refuse clé privée, clé secrète Supabase, JWT autre que `anon`, jetons
    AWS/Stripe/GitHub/Slack, compte de service Google ; utilisé sur le bundle iOS local et sur le `.app` compilé (CI).
-7. **Workflow** `ios-native.yml` : scan de secrets, captures du build réel par langue/écran/taille de texte, artefacts `ios-c3-*`.
+7. **Workflow** `ios-native.yml` : scan de secrets, simulateur signé ad hoc (sans compte Apple), captures du build réel par
+   langue/écran/taille de texte avec vignettes dans le journal, extrait du journal de l'app, artefacts `ios-c3-*`.
+8. **Preuves** `docs/c3-captures/` : 9 vignettes du build réel (accueil FR/EN/DE, SE et Pro Max, AX5).
 
 ## 6. Confidentialité : manifeste, SDK et réponses App Store Connect
 
@@ -303,7 +318,11 @@ Langues : FR, EN, DE (réglage iOS par app). Chaque ligne × appareils × langue
 | C2-P2-2 | P2 | Mention Google Play à la suppression de compte sur iOS | **corrigé en C3** |
 | C3-P1-7 | P1 (candidat, Web) | 8 parcours navigateur en échec dans la CI complète (§2) ; antérieur à C3 | à corriger avant fusion (hors C3) |
 | C3-P1-8 | P1 (candidat, Android) | parcours émulateur Maestro `01-first-session` en échec (§2) ; antérieur à C3 | à corriger avant fusion (hors C3) |
-| C3-P2-2 | P2 | Captures grand écran du workflow non probantes (écran de lancement), scan de secrets peu sensible au bytecode Hermes | relance faite (§2) ; vérifier sur iPhone |
+| C3-P2-2 | P2 | Scan de secrets peu sensible au bytecode Hermes (la clé `anon` n'y est pas retrouvée) ; scan du bundle JS en clair = référence | ouvert (outillage) |
+| C3-P2-3 | P2 | AX5 allemand : titre de l'accueil coupé au milieu d'un mot (« Anstrengun / g ») | ouvert (césure ou taille max du titre, sans refonte) |
+| C3-P2-4 | P2 | iPhone SE, français : 2ᵉ bouton de l'accueil sous la ligne de flottaison | ouvert (défilement possible) |
+| C3-P2-5 | P2 | L'app iOS s'annonce au serveur avec l'en-tête `x-titan-client: android-native` (`src/lib/supabase.ts`) | ouvert (sans effet utilisateur ; journaux serveur) |
+| C3-P2-6 | P2 | Simulateur non signé bloqué sur l'écran de lancement (trousseau) ; à revérifier sur iPhone signé | diagnostiqué (§2) |
 | C3-P1-6 | P1 (conformité, bloque la soumission) | 1.2 : pas de signalement sur iOS, blocage limité aux amis, pas de filtrage de mots (§4 bis) | arbitrage + migration serveur à autoriser |
 
 Aucun P0 connu.
