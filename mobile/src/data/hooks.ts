@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { buildSession, toPayload, type SessionDraft } from "../core/session";
 import type { Goal, Profile, TrainingLog } from "../core/types";
 import { isOnline } from "../lib/network";
-import { flushRoutes } from "../lib/routeSync";
+import { flushRoutes, pendingLinks } from "../lib/routeSync";
 import { flushLibraryRoutes } from "../lib/routeLibrary";
 import * as api from "./api";
 import { useOwner } from "./auth";
@@ -191,10 +191,15 @@ export function useRecordSession() {
 export function syncNow(qc: ReturnType<typeof useQueryClient>, owner: string) {
   return flushQueue(owner, (eventId, receipt) => rememberReceipt(owner, eventId, receipt)).then((r) => {
     if (r.sent > 0) invalidateAfterSession(qc, owner);
-    if (isOnline()) void flushRoutes(owner, (route) => api.routeSave(owner, route), (id, event) => api.routeLink(owner, id, event)).then(() => {
-      qc.invalidateQueries({ queryKey: ["routes", owner] });
-      qc.invalidateQueries({ queryKey: ["routes-outbox", owner] });
-    }).catch(() => {});
+    // D1: the route lists (and every open route detail under the same prefix, with its full trace) are read again only when this
+    // flush could have changed them: a route sent, one still waiting (its attempts moved), or a route-to-session link that was waiting.
+    // An empty outbox no longer re-downloads them on every start, resume, reconnect and saved session.
+    if (isOnline()) void pendingLinks(owner).catch(() => [null]).then((links) =>
+      flushRoutes(owner, (route) => api.routeSave(owner, route), (id, event) => api.routeLink(owner, id, event)).then((done) => {
+        if (done.sent === 0 && done.left === 0 && links.length === 0) return;
+        qc.invalidateQueries({ queryKey: ["routes", owner] });
+        qc.invalidateQueries({ queryKey: ["routes-outbox", owner] });
+      })).catch(() => {});
     // Imported and planned routes waiting on this phone (V1.7.7) leave with the same synchronisation, not only when « Mes parcours » opens.
     if (isOnline()) void flushLibraryRoutes(owner, (route) => api.routeSaveV2(owner, route)).then((done) => {
       if (done.sent > 0) qc.invalidateQueries({ queryKey: ["routes", owner] });
