@@ -51,3 +51,22 @@ test('a return to the tab reuses a recent successful read of the same account, n
 test('the training flush announces a history change only when this account had something waiting', () => {
   assert.match(main, /if \(seen \|\| sent\) window\.dispatchEvent\(new CustomEvent\('titan:history-updated'\)\);/);
 });
+
+test('sports catalogue version: a missing server function costs one request per day, a found version is returned as is', async () => {
+  const h = harness();
+  let answer = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
+  h.w.titanClient.rpc = async name => { h.rpcs.push({ name }); return answer; };
+  assert.equal(await h.w.titanReadSportsCatalogVersion(), '');
+  assert.equal(await h.w.titanReadSportsCatalogVersion(), '');
+  assert.equal(h.rpcs.length, 1, 'the absence is remembered');
+  h.advance(24 * 60 * 60 * 1000);
+  answer = { data: { sports: '3.1700000000' }, error: null };
+  assert.equal(await h.w.titanReadSportsCatalogVersion(), '3.1700000000');
+  assert.equal(h.rpcs.length, 2, 'asked again after a day');
+  answer = { data: null, error: { code: 'TIMEOUT', message: 'slow' } };
+  assert.equal(await h.w.titanReadSportsCatalogVersion(), '', 'any other error means "read the table"');
+  assert.equal(await h.w.titanReadSportsCatalogVersion(), '');
+  assert.equal(h.rpcs.length, 4, 'a passing error is not remembered');
+  answer = { data: [], error: null };
+  assert.equal(await h.w.titanReadSportsCatalogVersion(), '', 'an unexpected shape means "read the table"');
+});

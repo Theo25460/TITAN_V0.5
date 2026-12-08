@@ -1087,15 +1087,22 @@ window.loadServerData = async function() {
     // IDEA09: the shared catalogues (sports, shop, creatures...) change rarely. A copy younger than this is reused without asking the
     // server again; the per-account tables are always read. The admin screens always read the live catalogues.
     const CATALOG_REUSE_MS = 10 * 60 * 1000;
+    // D1: past those 10 minutes, the sports catalogue (~880 KB) is reused only while the server says its version is unchanged
+    // (titan_catalog_version_v1, a few bytes). Any doubt (no version, error, timeout, older than this) reads the table again.
+    const SPORTS_VERSION_REUSE_MS = 7 * 24 * 60 * 60 * 1000;
 
     const cached = localStorage.getItem(window.CACHE_KEY);
     let cachedData = null;
     let cachedAt = 0;
+    let cachedSportsVersion = '';
+    let cachedSportsReadAt = 0;
     if (cached) {
         try {
             const parsedCache = JSON.parse(cached);
             cachedData = parsedCache && parsedCache.data ? parsedCache.data : parsedCache;
             cachedAt = Number(parsedCache?.cachedAt || 0);
+            cachedSportsVersion = typeof parsedCache?.sportsVersion === 'string' ? parsedCache.sportsVersion : '';
+            cachedSportsReadAt = Number(parsedCache?.sportsReadAt || cachedAt || 0);
             const cacheAge = cachedAt ? Date.now() - cachedAt : Number.POSITIVE_INFINITY;
             const cacheIsFresh = cacheAge <= CACHE_MAX_AGE_MS;
             if (cacheIsFresh) {
@@ -1143,6 +1150,26 @@ window.loadServerData = async function() {
                 if (key) queries[index] = [entry[0], Promise.resolve({ data: Array.isArray(cachedData[key]) ? cachedData[key] : null, error: null })];
             });
             window.TITAN_DB_STATUS.catalogReused = true;
+        }
+        let sportsVersion = reuseCatalog ? cachedSportsVersion : '';
+        let sportsReadAt = reuseCatalog ? cachedSportsReadAt : Date.now();
+        if (!reuseCatalog) {
+            // The version is read before the table: if the catalogue changes in between, the copy is newer than its version and the
+            // next visit reads it again; the reverse order could keep an old copy under a new version.
+            const sportsQuery = queries[4][1];
+            queries[4] = ['sports', titanReadSportsCatalogVersion().then(version => {
+                sportsVersion = version;
+                const cachedSports = cachedData?.sports;
+                // The ceiling counts from the last full read, not from the last visit: everyone reads the table at least weekly.
+                const sportsAge = cachedSportsReadAt ? Date.now() - cachedSportsReadAt : Number.POSITIVE_INFINITY;
+                if (version && version === cachedSportsVersion && sportsAge >= 0 && sportsAge <= SPORTS_VERSION_REUSE_MS
+                    && !/admin/.test(page) && Array.isArray(cachedSports) && cachedSports.length > 0) {
+                    window.TITAN_DB_STATUS.sportsReused = true;
+                    sportsReadAt = cachedSportsReadAt;
+                    return { data: cachedSports, error: null };
+                }
+                return sportsQuery;
+            })];
         }
         const gamePage=/adventure|talents|boutique|trophies|admin/.test(page);
         const optional=new Set(['mobs','bosses','creatures','talents','fun_stats','shop_items','shop_history']);
@@ -1221,6 +1248,8 @@ window.loadServerData = async function() {
             localStorage.setItem(window.CACHE_KEY, JSON.stringify({
                 version: 'v2',
                 cachedAt: reuseCatalog ? cachedAt : Date.now(),
+                sportsVersion,
+                sportsReadAt,
                 data: freshData
             }));
             window.TITAN_DB_STATUS.cache = { source: 'network', stale: false, ageMs: 0 };
@@ -1237,6 +1266,26 @@ window.loadServerData = async function() {
         console.warn("[TITAN OS] Erreur chargement serveur, mode secours actif", err);
     }
 };
+
+// D1: version of the sports catalogue, or '' when unknown (function not deployed, error, timeout). '' always means "read the table".
+// A missing function is remembered for a day so that a server without the migration costs no extra request per page.
+const TITAN_CATALOG_VERSION_ABSENT_KEY = 'titan_catalog_version_absent_at';
+async function titanReadSportsCatalogVersion() {
+    try {
+        const absentAt = Number(localStorage.getItem(TITAN_CATALOG_VERSION_ABSENT_KEY) || 0);
+        if (absentAt && Date.now() - absentAt >= 0 && Date.now() - absentAt < 24 * 60 * 60 * 1000) return '';
+        const { data, error } = await withTitanTimeout(window.titanClient.rpc('titan_catalog_version_v1'), 2500, 'Version du catalogue');
+        if (error) {
+            if (error.code === 'PGRST202' || error.code === '42883') localStorage.setItem(TITAN_CATALOG_VERSION_ABSENT_KEY, String(Date.now()));
+            return '';
+        }
+        localStorage.removeItem(TITAN_CATALOG_VERSION_ABSENT_KEY);
+        const version = data && typeof data === 'object' && !Array.isArray(data) ? data.sports : null;
+        return typeof version === 'string' ? version : '';
+    } catch (e) {
+        return '';
+    }
+}
 
 window.applyGameData = function(data) {
     data = data || {};
