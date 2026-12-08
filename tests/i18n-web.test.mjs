@@ -51,7 +51,8 @@ test("each page of a translated set links to its other languages with plain link
       assert.ok(switcher, `${path}: language switcher at the top of <main>`);
       for (const other of ["fr", "en", "de"].filter((l) => l !== lang)) {
         const target = other === "fr" ? source : alternates[other];
-        assert.ok(switcher[1].includes(`<a href="${target}" hreflang="${other}" lang="${other}">`), `${path}: link to ${target}`);
+        // The link carries its 44 px touch size in a style attribute (tests/e2e/personas.e2e.mjs measures it): matched up to its language.
+        assert.ok(switcher[1].includes(`<a href="${target}" hreflang="${other}" lang="${other}"`), `${path}: link to ${target}`);
       }
       assert.match(switcher[1], new RegExp(`<span lang="${lang}" aria-current="page"`), `${path}: current language named, not linked`);
     }

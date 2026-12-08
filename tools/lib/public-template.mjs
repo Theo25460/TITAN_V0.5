@@ -101,9 +101,10 @@ const TRANSLATIONS = {
 const LOCALE = { fr: { tag: "fr-FR", og: "fr_FR", name: "Français", nav: "Langue" }, en: { tag: "en", og: "en_GB", name: "English", nav: "Language" }, de: { tag: "de", og: "de_DE", name: "Deutsch", nav: "Sprache" } };
 const alternatesOf = (source) => (TRANSLATIONS[source] ? { fr: source, ...TRANSLATIONS[source] } : null);
 // Plain links, no script: the current language is named, not linked.
-const languageSwitcher = (alternates, lang) => `<nav class="pub-wrap pub-fine" aria-label="${LOCALE[lang].nav}" style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:16px;padding-top:12px;padding-bottom:4px">${LANGS.map((l) => (l === lang
+// Each language is a 44 px touch target: at 20 px the persona journeys refused them on phones, tablets and folding screens (E1).
+const languageSwitcher = (alternates, lang) => `<nav class="pub-wrap pub-fine" aria-label="${LOCALE[lang].nav}" style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:16px">${LANGS.map((l) => (l === lang
   ? `<span lang="${l}" aria-current="page" style="color:var(--tx)">${LOCALE[l].name}</span>`
-  : `<a href="${alternates[l]}" hreflang="${l}" lang="${l}">${LOCALE[l].name}</a>`)).join("")}</nav>`;
+  : `<a href="${alternates[l]}" hreflang="${l}" lang="${l}" style="display:inline-flex;align-items:center;min-height:44px">${LOCALE[l].name}</a>`)).join("")}</nav>`;
 
 export function breadcrumbTrail(route, label, parent) {
   const trail = [["/", "Accueil"], ...(parent ? [parent] : []), [route, label]];
