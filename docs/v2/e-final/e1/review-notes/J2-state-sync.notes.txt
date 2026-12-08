@@ -1,0 +1,17 @@
+J2 interim notes (read so far: state.js 1-1766, training-store.js 1-486, titan-v100.js 1-137, ui.js 1-1089; titan_features.js pending)
+Candidates:
+- state.js 1100-1260/1388-1410: CACHE_KEY shared cache stores userUnlocks/shopHistory/socialChallenges (per-account) -> warm cache applied to next account; check purge on account change
+- state.js 1246: userUnlocks: results[8].data || [] -> timeout wipes unlockedAchievements
+- state.js 1605-1716: profile outbox: pref edit during pull -> 'pending' copy -> blocked=true at end (copies>0) -> recovery card; 1611 blocked=true persisted before pull finishes (failed pull keeps block); multi-tab latch (482)
+- state.js 536: PROFILE_READ_REQUIRED non transient -> blocked
+- state.js 544-547: offline counted as failures -> blocked after 6
+- state.js 555: only same-signature copies removed -> stale copies -> card
+- state.js 1620: state.history=[] between profile replace and history show; on refresh failure journal stays empty
+- state.js 1517-1528: transition active left on profile select error
+- state.js 1574-1575: suspended: signOut then !current() return -> no local purge?
+- state.js 1671/1676: TitanQueue undefined w/o indexedDB; migrate() throws on malformed legacy -> sync fails forever
+- state.js 1751: checkDailyReset uses UTC date
+- state.js 1759 generateFriendCode dead?
+- training-store.js 97-125 paginate offset pagination dup rows; 180-196 titanSafeClearCache removes sb auth token?; 282 erased marker permanent; 298-331 saveChunked multi-tab block skip; 371 saveGuestSession overwrites erased/coverage; 396-425 migrate item.payload undefined; 240-255 no onblocked/onversionchange, connection cached after close
+- ui.js 230-279 sync status = 14px dot, label hidden, aria-live off -> errors invisible; 500-575 dead first definitions (malformed </div>); 583-600 maintenance from warm cache sticks; 594 GAME_SETTINGS undefined; 625-643 dev button sys_core_override_99.html; 660-717 renderSports/renderHistory unescaped innerHTML, log.sport null TypeError, sort in place; 398-410 titanUnlockCosmetic client only; 857 CONNEXION link for logged user; 856 supportMailto evaluated at load
+- titan-v100.js 15 lang forced fr; 76 alt 'TITAN OS Sport' on any img w/o alt; 111-119 observer full rescans

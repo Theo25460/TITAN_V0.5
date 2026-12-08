@@ -1,0 +1,83 @@
+{
+  "rows": 965,
+  "reconciled_by_e1": 71,
+  "by_state": {
+    "CORRIGÉ ET RETESTÉ": 19,
+    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 7,
+    "NON APPLICABLE": 0,
+    "BLOCAGE EXTERNE RÉEL": 371,
+    "EN COURS": 568
+  },
+  "by_owner_and_state": {
+    "E1": {
+      "CORRIGÉ ET RETESTÉ": 19,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 7,
+      "NON APPLICABLE": 0,
+      "BLOCAGE EXTERNE RÉEL": 0,
+      "EN COURS": 283
+    },
+    "E2": {
+      "CORRIGÉ ET RETESTÉ": 0,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
+      "NON APPLICABLE": 0,
+      "BLOCAGE EXTERNE RÉEL": 0,
+      "EN COURS": 110
+    },
+    "E3": {
+      "CORRIGÉ ET RETESTÉ": 0,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
+      "NON APPLICABLE": 0,
+      "BLOCAGE EXTERNE RÉEL": 0,
+      "EN COURS": 54
+    },
+    "E4": {
+      "CORRIGÉ ET RETESTÉ": 0,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
+      "NON APPLICABLE": 0,
+      "BLOCAGE EXTERNE RÉEL": 0,
+      "EN COURS": 121
+    },
+    "PROPRIETAIRE": {
+      "CORRIGÉ ET RETESTÉ": 0,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
+      "NON APPLICABLE": 0,
+      "BLOCAGE EXTERNE RÉEL": 371,
+      "EN COURS": 0
+    }
+  },
+  "open_by_severity": {
+    "P0": 20,
+    "P1": 242,
+    "P2": 365,
+    "P3": 267,
+    "info": 45
+  },
+  "closed_ids": [
+    "A3-20",
+    "B3-19",
+    "C3-06",
+    "D1-15",
+    "D1-19",
+    "E1-03",
+    "E1-04",
+    "E1-05",
+    "E1-08",
+    "E1-09",
+    "E1-10",
+    "E1-20",
+    "E1-22",
+    "E1-23",
+    "E1-24",
+    "M1-10",
+    "REPO-A2-08",
+    "REPO-B2-28",
+    "REPO-B3-11",
+    "REPO-C3-08",
+    "REPO-D1-16",
+    "REPO-D1-23",
+    "REPO-M1-17",
+    "REPO-TODO-05",
+    "V154-07",
+    "V166-08"
+  ]
+}

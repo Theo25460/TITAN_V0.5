@@ -1,0 +1,184 @@
+{
+  "commit": "f28ba84237f5d262eb24026cc3107cf2fed82b3d",
+  "tracked_files": 4073,
+  "outside_e1": {
+    "mobile (E2/E3)": 819,
+    "excluded_with_reason": {
+      "document": 466,
+      "image": 5,
+      "binaire": 1439,
+      "verrou": 1
+    }
+  },
+  "e1_eligible": {
+    "files": 1342,
+    "lines": 409253,
+    "lines_read": 11028,
+    "NON LU": 977,
+    "LU": 19,
+    "TESTÉ": 282,
+    "CORRIGÉ": 64,
+    "EXCLU JUSTIFIÉ": 0,
+    "BLOQUÉ": 0
+  },
+  "e1_eligible_source_only": {
+    "files": 1026,
+    "lines": 226054,
+    "lines_read": 10575,
+    "NON LU": 949,
+    "LU": 19,
+    "TESTÉ": 0,
+    "CORRIGÉ": 58,
+    "EXCLU JUSTIFIÉ": 0,
+    "BLOQUÉ": 0
+  },
+  "e1_eligible_tests_only": {
+    "files": 316,
+    "lines": 183199,
+    "lines_read": 453,
+    "NON LU": 28,
+    "LU": 0,
+    "TESTÉ": 282,
+    "CORRIGÉ": 6,
+    "EXCLU JUSTIFIÉ": 0,
+    "BLOQUÉ": 0
+  },
+  "by_platform": {
+    "outillage": {
+      "files": 220,
+      "lines": 33771,
+      "lines_read": 273,
+      "NON LU": 216,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 4,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "partagé": {
+      "files": 70,
+      "lines": 17706,
+      "lines_read": 5182,
+      "NON LU": 55,
+      "LU": 15,
+      "TESTÉ": 0,
+      "CORRIGÉ": 0,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "serveur": {
+      "files": 532,
+      "lines": 96751,
+      "lines_read": 559,
+      "NON LU": 524,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 8,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "web": {
+      "files": 204,
+      "lines": 77826,
+      "lines_read": 4561,
+      "NON LU": 154,
+      "LU": 4,
+      "TESTÉ": 0,
+      "CORRIGÉ": 46,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    }
+  },
+  "reading_lots": {
+    "A1-app": {
+      "files": 26,
+      "lines": 9483,
+      "lines_read": 443,
+      "NON LU": 25,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 1,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "A2-app": {
+      "files": 27,
+      "lines": 9815,
+      "lines_read": 106,
+      "NON LU": 26,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 1,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "A3-app": {
+      "files": 26,
+      "lines": 8442,
+      "lines_read": 451,
+      "NON LU": 25,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 1,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "C1-core": {
+      "files": 40,
+      "lines": 8893,
+      "lines_read": 0,
+      "NON LU": 40,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 0,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "C2-core": {
+      "files": 29,
+      "lines": 8809,
+      "lines_read": 5182,
+      "NON LU": 14,
+      "LU": 15,
+      "TESTÉ": 0,
+      "CORRIGÉ": 0,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "J1-root": {
+      "files": 15,
+      "lines": 6746,
+      "lines_read": 48,
+      "NON LU": 14,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 1,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "J2-root": {
+      "files": 5,
+      "lines": 6442,
+      "lines_read": 3478,
+      "NON LU": 1,
+      "LU": 4,
+      "TESTÉ": 0,
+      "CORRIGÉ": 0,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    },
+    "S1-server-config-html": {
+      "files": 89,
+      "lines": 8937,
+      "lines_read": 35,
+      "NON LU": 48,
+      "LU": 0,
+      "TESTÉ": 0,
+      "CORRIGÉ": 41,
+      "EXCLU JUSTIFIÉ": 0,
+      "BLOQUÉ": 0
+    }
+  },
+  "identical_copies": 265,
+  "target": "100 % des fichiers éligibles lus ; non atteinte"
+}

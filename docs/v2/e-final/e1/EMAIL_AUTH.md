@@ -47,8 +47,8 @@ d'authentification et les e-mails sont réels.
 | 11:29:46 | Lien C au **format actuel** de l'e-mail, sur la page candidate | page ouverte, mot de passe enregistré, connexion réussie ; mot de passe précédent refusé |
 
 Une erreur de page « Unexpected token '<' » a été relevée une fois pendant le parcours de 11:29:46 (après la connexion).
-Elle ne s'est pas reproduite sur quatre parcours identiques instrumentés ; son origine n'est pas établie (point
-E1-OBS-01 du registre, à surveiller dans E4).
+Elle ne s'est pas reproduite sur quatre parcours identiques instrumentés ; son origine n'est pas établie (ligne E1-17
+du registre).
 
 ### 1.3 Ce que disent les en-têtes des e-mails reçus
 
@@ -98,7 +98,7 @@ Commit `5673e96` (code et tests) :
 - Page `/update-password` : accepte `?token_hash=…&type=recovery` et n'envoie le jeton qu'au clic sur « Continuer ».
   Le format de lien actuel continue de fonctionner sans changement.
 
-Commit suivant (modèles) : `supabase/templates/`, générateur `tools/build-email-templates.mjs`, contrôles
+Commit `fab8bfe` (modèles) : `supabase/templates/`, générateur `tools/build-email-templates.mjs`, contrôles
 `tests/email-templates.test.mjs`, notice d'application et de retour arrière `supabase/templates/README.md`.
 
 Rien n'a été modifié en production : ni configuration, ni modèle, ni donnée autre que le compte de recette.
