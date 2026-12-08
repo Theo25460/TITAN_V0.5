@@ -12,6 +12,7 @@ import { T } from "../../components/Text";
 import { Sports } from "../../core";
 import { CoachFollowup } from "../../core/coachFollowup";
 import { coachFollowup, ownerRpc } from "../../data/api";
+import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
@@ -142,7 +143,11 @@ export function CoachScreen({ navigation }: { navigation?: { navigate: (screen: 
         <T variant="title">{t("community.coach.athletes")}</T>
         {athletes.length ? athletes.map((l) => (
           <View key={l.id} style={{ gap: 2 }} testID={`coach-athlete-${l.id}`}>
-            <T variant="bodyStrong">{l.athlete_name || t("community.coach.titanAccount")}</T>
+            {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too, as everywhere else a member is shown. */}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
+              <T variant="bodyStrong" style={{ flex: 1 }}>{l.athlete_name || t("community.coach.titanAccount")}</T>
+              <PlayerSafetyButton target={{ userId: l.athlete_id, name: l.athlete_name || t("community.coach.titanAccount"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
+            </View>
             <T variant="small" tone="muted">{`${l.paused ? t("community.coach.pausedState") : t("community.coach.activeState")} · ${l.sport ? Sports.label(l.sport) : t("community.coach.allSports")}`}</T>
           </View>
         )) : <T variant="small" tone="muted">{t("community.coach.noAthletes")}</T>}
