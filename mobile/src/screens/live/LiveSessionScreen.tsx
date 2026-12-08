@@ -380,7 +380,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
           </View>
           <T variant="small" tone="muted">{t("live.session.stakeNote")}</T>
         </Section>
-        <T variant="caption" tone="faint">{config.fallback}</T>
+        <T variant="caption" tone="faint" testID="live-fallback">{LiveText.fallback(config.voie, config.fallback)}</T>
       </Screen>
     );
   }

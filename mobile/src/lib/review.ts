@@ -1,5 +1,6 @@
-/* AUD-13: ask for a Google Play rating at a proud moment, rarely. The Play In-App Review dialog is shown by Google (TITAN never
-   sees the rating nor whether it was given); Google also applies its own quota, so the request may silently show nothing.
+/* AUD-13: ask for a store rating at a proud moment, rarely. The dialog is the store's own (Google Play In-App Review on Android,
+   Apple's SKStoreReviewController on iPhone): TITAN never sees the rating nor whether it was given, and each store applies its own quota
+   (Apple: three prompts a year at most), so the request may silently show nothing.
    Rules: never before the third confirmed session, never for a historical session, only after a new record or from the tenth
    confirmed session, and at most once every 90 days per account on this phone. Nothing is sent to TITAN's servers. */
 import * as StoreReview from "expo-store-review";

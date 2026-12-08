@@ -139,7 +139,7 @@ export function SourcesScreen() {
   // C2 (iOS, P1-5): an iPhone has neither TITAN's step counter nor Health Connect (HealthKit comes later): the steps rows and the
   // Santé Connect card, whose actions all lead to Health Connect, are replaced by one honest sentence. Decided from what the phone
   // reports (no sensor, Health Connect "unsupported"), never from a guess.
-  const noStepsHere = Platform.OS === "ios" && !steps.own.supported && device.data?.availability === "unsupported";
+  const noStepsHere = Platform.OS === "ios" && !steps.own.supported && (device.data?.availability ?? "unsupported") === "unsupported";
   const order: ("health_connect" | "garmin" | "archive")[] = [...(noStepsHere ? [] : ["health_connect" as const]), ...(entryOf("garmin") || garmin.data?.enabled ? ["garmin" as const] : []), "archive"];
   const list = data ? Sources.center(data, { now: Date.now(), device: device.data ?? null, here: true, order }) : [];
 

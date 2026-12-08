@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 
 const mockStore = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 2,
   getItemAsync: jest.fn(async (k: string) => (mockStore.has(k) ? mockStore.get(k)! : null)),
   setItemAsync: jest.fn(async (k: string, v: string) => void mockStore.set(k, v)),
   deleteItemAsync: jest.fn(async (k: string) => void mockStore.delete(k)),
@@ -65,4 +66,12 @@ test("Android: nothing is checked or removed", async () => {
   keep();
   expect(await secureSessionStorage.getItem("titan-auth")).toBe("old-session");
   expect(await AsyncStorage.getItem(INSTALL_MARKER)).toBeNull();
+});
+
+test("iPhone: every Keychain entry is written readable after the first unlock and kept to this device", async () => {
+  const SecureStore = require("expo-secure-store"); // eslint-disable-line @typescript-eslint/no-require-imports
+  await AsyncStorage.setItem(INSTALL_MARKER, "1");
+  await secureSessionStorage.setItem("titan-auth", "session");
+  for (const call of (SecureStore.setItemAsync as jest.Mock).mock.calls) expect(call[2]).toEqual({ keychainAccessible: 2 });
+  for (const call of (SecureStore.getItemAsync as jest.Mock).mock.calls) expect(call[1]).toEqual({ keychainAccessible: 2 });
 });

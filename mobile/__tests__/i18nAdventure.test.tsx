@@ -106,19 +106,53 @@ describe.each(CASES)("adventure in $locale", (c) => {
     expect(screen.getByText(c.record)).toBeTruthy();
   });
 
-  test("an untranslated website text keeps its French, explicitly", () => {
+  test("an untranslated website text keeps its French, explicitly; the worlds 2 to 4 are translated (E3, REPO-C2-03)", () => {
     setLocaleForTests(c.locale);
-    // The narrative of the second-world arc (adventure-campaigns.js, "marees-arc1.*") has no key yet: it stays in French…
-    expect(access.storyText("adventure.web.campaigns.marees-arc1.title", "La carte brouillée")).toBe("La carte brouillée");
+    // A text with no key keeps the French it was given…
+    expect(access.storyText("adventure.web.campaigns.no-such-arc.title", "Texte sans clé")).toBe("Texte sans clé");
     const locale = access.webLocale(campaigns, access.WEB_PREFIX.campaigns);
     expect(locale).toBe(c.locale);
-    expect(campaigns.t("marees-arc1.title", {}, locale)).toBe("La carte brouillée");
+    // …and the narratives of the second to fourth worlds now have their English and German.
+    expect(campaigns.t("marees-arc1.title", {}, locale)).toBe(c.locale === "en" ? "The blurred chart" : "Die verwischte Karte");
+    expect(campaigns.t("forge-arc1.guardian.name", {}, locale)).toBe(c.locale === "en" ? "The Ember Smith" : "Der Glutschmied");
+    expect(campaigns.t("aurores-arc1.title", {}, locale)).toBe(c.locale === "en" ? "The overcast sky" : "Der bedeckte Himmel");
     // …while the shared encounter texts of the same module are in the app language.
     expect(campaigns.t("phase.observe", {}, locale)).toBe(c.locale === "en" ? "Observe" : "Beobachten");
     // A Codex text with a key is translated; the French table of the module is never modified.
     expect(access.rankName(1, "Éclaireur")).toBe(c.locale === "en" ? "Scout" : "Kundschafter");
     expect(campaigns.strings.fr["phase.observe"]).toBe("Observer");
   });
+});
+
+test("every French text of the adventure modules has its English and German (E3, REPO-C2-03)", () => {
+  const { CATALOGS } = require("../src/i18n/messages");
+  const missing: string[] = [];
+  for (const [name, file] of [["campaigns", "adventure-campaigns"], ["quests", "adventure-quests"], ["branches", "adventure-branches"], ["guardian", "adventure-guardian"], ["consequence", "adventure-consequence"], ["chronicles", "adventure-chronicles"]] as const) {
+    const mod = require(`../src/core/web/${file}.js`) as { strings: Record<string, Record<string, string>> };
+    for (const key of Object.keys(mod.strings.fr)) {
+      if (/^\{\w+\}( · \{\w+\})*$/.test(mod.strings.fr[key]!)) continue; // a pure template is the same in every language
+      for (const lang of ["en", "de"]) if (!(`adventure.web.${name}.${key}` in CATALOGS[lang])) missing.push(`${lang}:${name}.${key}`);
+    }
+  }
+  expect(missing).toEqual([]);
+});
+
+test("on iPhone, the French of the modules never names the other platform (App Store rule 2.3.10)", () => {
+  const { Platform } = require("react-native");
+  const os = Platform.OS;
+  Platform.OS = "ios";
+  try {
+    setLocaleForTests("fr");
+    const locale = access.webLocale(campaigns, access.WEB_PREFIX.campaigns);
+    expect(locale).toBe(access.IOS_FR);
+    expect(campaigns.t("pilot.confirmBody", {}, locale)).toContain("sur le Web comme dans l’application");
+    expect(JSON.stringify(campaigns.strings[access.IOS_FR])).not.toMatch(/Android/);
+    // The module's own French table is never modified: the website and Android keep their sentence.
+    expect(campaigns.strings.fr["pilot.confirmBody"]).toContain("sur le Web comme sur Android");
+  } finally {
+    Platform.OS = os;
+    setLocaleForTests("fr");
+  }
 });
 
 test("French stays the website text, byte for byte", () => {

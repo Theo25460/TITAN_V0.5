@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { CampaignEncounters, Codex, type AvatarDef, type CampaignProgress, type Chapter, type Encounter, type RouteDef, type World } from "../core";
 import { getLocale, hasMessage, t, type Locale } from "../i18n";
 import { CATALOGS, type MessageKey } from "../i18n/messages";
@@ -135,8 +136,21 @@ export const WEB_PREFIX = {
 // i18n-dynamic: "adventure.web."
 const registered = new WeakMap<object, Set<Locale>>();
 /** Registers the module's table for the app language (once) and returns the locale to pass to its functions. */
+/** E3 (App Store rule 2.3.10): the website's French says a choice holds « sur le Web comme sur Android ». On iPhone the same French
+    table is used with that phrase as the iPhone app says it; the module's own French table is never modified. */
+export const IOS_FR = "fr-ios";
+const IOS_FR_WORDING: [RegExp, string][] = [[/sur le Web comme sur Android/g, "sur le Web comme dans l’application"]];
 export function webLocale(mod: WebStrings, prefix: string): Locale {
   const locale = getLocale();
+  if (locale === "fr" && Platform.OS === "ios") {
+    if (!mod.strings[IOS_FR]) {
+      const table: Record<string, string> = {};
+      for (const [k, v] of Object.entries(mod.strings.fr)) table[k] = IOS_FR_WORDING.reduce((text, [re, by]) => text.replace(re, by), v);
+      mod.strings[IOS_FR] = table;
+    }
+    // The tables are keyed by this name only; the modules never format with it.
+    return IOS_FR as Locale;
+  }
   if (locale === "fr") return locale;
   const done = registered.get(mod) ?? new Set<Locale>();
   if (!done.has(locale)) {

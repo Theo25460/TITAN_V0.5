@@ -5,14 +5,18 @@ import { Platform } from "react-native";
 /* Supabase session storage backed by the Android Keystore or the iOS Keychain (expo-secure-store).
    Values are split in chunks so a long session (access + refresh token) never hits a per-entry size limit. */
 const CHUNK = 1800;
+/* iOS: the default (« when unlocked ») makes the Keychain unreadable while the phone is locked. An app woken in the background (the GPS
+   recording runs with the screen locked) would then read no session and show the sign-in. After the first unlock since start-up the
+   session stays readable, and « this device only » keeps it out of a backup restored on another iPhone. Ignored on Android. */
+const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
 const safeKey = (key: string) => key.replace(/[^A-Za-z0-9._-]/g, "_");
 
 async function removeChunks(key: string, from: number) {
   for (let i = from; i < 64; i++) {
     const k = `${key}.${i}`;
-    const exists = await SecureStore.getItemAsync(k);
+    const exists = await SecureStore.getItemAsync(k, OPTIONS);
     if (exists === null) break;
-    await SecureStore.deleteItemAsync(k);
+    await SecureStore.deleteItemAsync(k, OPTIONS);
   }
 }
 
@@ -32,7 +36,7 @@ async function purgeAfterReinstall(key: string): Promise<void> {
   }
   if (marker) return;
   try {
-    await SecureStore.deleteItemAsync(`${key}.n`);
+    await SecureStore.deleteItemAsync(`${key}.n`, OPTIONS);
     await removeChunks(key, 0);
     await AsyncStorage.setItem(INSTALL_MARKER, "1");
   } catch {
@@ -49,11 +53,11 @@ export const secureSessionStorage = {
     const key = safeKey(name);
     freshInstallChecked ??= purgeAfterReinstall(key);
     await freshInstallChecked;
-    const count = Number(await SecureStore.getItemAsync(`${key}.n`));
+    const count = Number(await SecureStore.getItemAsync(`${key}.n`, OPTIONS));
     if (!count) return null;
     const parts: string[] = [];
     for (let i = 0; i < count; i++) {
-      const part = await SecureStore.getItemAsync(`${key}.${i}`);
+      const part = await SecureStore.getItemAsync(`${key}.${i}`, OPTIONS);
       if (part === null) return null;
       parts.push(part);
     }
@@ -65,13 +69,13 @@ export const secureSessionStorage = {
     freshInstallChecked ??= purgeAfterReinstall(key);
     await freshInstallChecked;
     const parts = value.match(new RegExp(`[\\s\\S]{1,${CHUNK}}`, "g")) ?? [""];
-    for (let i = 0; i < parts.length; i++) await SecureStore.setItemAsync(`${key}.${i}`, parts[i]);
-    await SecureStore.setItemAsync(`${key}.n`, String(parts.length));
+    for (let i = 0; i < parts.length; i++) await SecureStore.setItemAsync(`${key}.${i}`, parts[i], OPTIONS);
+    await SecureStore.setItemAsync(`${key}.n`, String(parts.length), OPTIONS);
     await removeChunks(key, parts.length);
   },
   async removeItem(name: string): Promise<void> {
     const key = safeKey(name);
-    await SecureStore.deleteItemAsync(`${key}.n`);
+    await SecureStore.deleteItemAsync(`${key}.n`, OPTIONS);
     await removeChunks(key, 0);
   },
 };
