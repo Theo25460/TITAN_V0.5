@@ -21,7 +21,7 @@ jest.mock("expo-task-manager", () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { recorder, setActiveOwner, getActiveOwner, guardAccount, toFix } = require("../src/lib/gpsNative") as typeof import("../src/lib/gpsNative");
+const { recorder, setActiveOwner, getActiveOwner, guardAccount, toFix, resetRecordingMemory } = require("../src/lib/gpsNative") as typeof import("../src/lib/gpsNative");
 const { recKey } = require("../src/lib/gpsRecorder") as typeof import("../src/lib/gpsRecorder");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -32,9 +32,6 @@ const stored = async (owner: string) => JSON.parse((await AsyncStorage.getItem(r
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  // D1: the recorder keeps the copy it last wrote; a cleared store is a new process for these tests.
-  recorder.forget("owner-a");
-  recorder.forget("owner-b");
   mockLocation.running = false;
   mockLocation.started = 0;
   mockLocation.stopped = 0;
@@ -64,10 +61,10 @@ test("a recording the phone cannot read back is not an absent recording: nothing
     return real(key);
   });
   try {
-    // D1: in the process that wrote it, the recorder answers with the copy it confirmed on the device (never « absent »)…
+    // D1: the process that wrote the recording answers with the copy it confirmed on the device (never « absent »)…
     expect((await recorder.load("owner-a"))?.track.segs[0]).toHaveLength(3);
-    // …and a new process (the JS side restarted) has to read the device: the same guarantees as before apply.
-    recorder.forget("owner-a");
+    // …and a restarted JS side has to read the device: the guarantees below are unchanged.
+    resetRecordingMemory();
     await expect(recorder.load("owner-a")).rejects.toThrow("CursorWindow");
     await expect(recorder.reconcile("owner-a")).rejects.toThrow("CursorWindow");
     await expect(recorder.start("owner-a", "cycling")).rejects.toThrow("CursorWindow");
@@ -148,7 +145,6 @@ test("V1.7.7: the raw location feeds the heartbeat (speed, course, altitude) whi
   expect(rec.live).toMatchObject({ t: T0 + 4000, acc: 55, spd: 3, hdg: 90 }); // …but it is the heartbeat of the signal
   expect(JSON.stringify(rec.track)).not.toContain("spd");
   await recorder.discard("owner-a");
-  recorder.forget("owner-a"); // D1: a recording stored by an older version is found by a new process
   await AsyncStorage.setItem(recKey("owner-a"), JSON.stringify({ v: 1, owner: "owner-a", sport: "cycling", status: "paused", startedAt: T0, activeMs: 4000, runStart: null, newSegment: true, interrupted: false, track: { segs: [[toFix(location(0) as never), toFix(location(2) as never)]], rejected: 0 } }));
   const old = (await recorder.load("owner-a"))!;
   expect([old.v, old.stretches.length, old.track.segs[0]!.length]).toEqual([2, 1, 2]);
