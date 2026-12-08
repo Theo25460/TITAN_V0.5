@@ -16,9 +16,13 @@ La branche n'est pas sur GitHub (consigne : pas de publication sans ton accord).
 `titan-e3-ios.bundle`. Pour le lire sans rien toucher à `main` :
 
 ```bash
+git fetch origin
 git fetch /chemin/vers/titan-e3-ios.bundle audit/e3-ios-fable:audit/e3-ios-fable
-git log --oneline -15 audit/e3-ios-fable
+git log --oneline -17 audit/e3-ios-fable
 ```
+
+Le lot contient les 17 commits de E3. Il s'appuie sur trois commits déjà sur GitHub (E1 `63cb8e4`, C3 `4094de0`, E2
+public `388689f`) : le premier `git fetch origin` les amène.
 
 Pour la publier (ton choix) : `git push origin audit/e3-ios-fable`, puis ouvre une PR. Ne fusionne pas avant E4.
 
