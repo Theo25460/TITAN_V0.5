@@ -351,7 +351,13 @@
       const selector = action?.hasAttribute("data-moment") ? `[data-moment="${CSS.escape(action.dataset.moment)}"]`
         : action ? `a[href="${CSS.escape(action.getAttribute("href"))}"]` : null;
       const l = current(log);
+      // E1: the sheet is redrawn when the history or the adventure changes, which happens within a tenth of a second of its opening.
+      // The scene of a new level is played once and to its end: a redraw that falls while it plays keeps the scene that is playing
+      // (same level, same gain) instead of replacing it with its last frame.
+      const playing = body.querySelector(".moment-hero[data-play='1']:not(.struck)");
       body.innerHTML = firstHtml();
+      const redrawn = body.querySelector(".moment-hero");
+      if (playing && redrawn && ["data-level-up", "data-to"].every((a) => playing.getAttribute(a) === redrawn.getAttribute(a))) redrawn.replaceWith(playing);
       fillScenes(body);
       markRecord();
       playHero(body);
