@@ -35,19 +35,21 @@ const IOS_ADMOB_APP_ID = IOS_ADS_MODE === "live" ? OWNER_IOS_ADMOB_APP_ID : IOS_
 const SKADNETWORK = /^[a-z0-9]{6,20}\.skadnetwork$/;
 const IOS_SKADNETWORK_IDS = [...new Set(["cstr6suwn9.skadnetwork", ...(process.env.TITAN_IOS_SKADNETWORK_IDS ?? "").split(",").map((v: string) => v.trim().toLowerCase()).filter((v: string) => SKADNETWORK.test(v))])];
 // What the Google Mobile Ads SDK collects in a build with ads, declared next to TITAN's own five types. No tracking: the app asks for no
-// tracking permission and requests non-personalised ads only (src/ads/sdk.ts). To be checked against Google's page before submission
-// (https://developers.google.com/admob/ios/privacy/data-disclosure) and mirrored in the App Privacy answers (docs/v2/e-final/e3/ADMOB_IOS.md).
+// tracking permission and requests non-personalised ads only (src/ads/sdk.ts). Source: Google's page
+// (https://developers.google.com/admob/ios/privacy/data-disclosure), to be read again before each submission, and mirrored in the App Privacy answers (docs/v2/e-final/e3/ADMOB_IOS.md).
 const ADVERTISING = ["NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising"];
-const DIAGNOSTICS = ["NSPrivacyCollectedDataTypePurposeAnalytics"];
+const ADS_AND_ANALYTICS = ["NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising", "NSPrivacyCollectedDataTypePurposeAnalytics"];
+// Checked on 08/12/2026 against Google's page (data collected by Google Mobile Ads SDK 13.12.0): the same six kinds of data, and
+// Google calls the performance data "user-associated", so that one is declared as linked. None is used for tracking by TITAN.
 const IOS_ADS_COLLECTED: { NSPrivacyCollectedDataType: string; NSPrivacyCollectedDataTypeLinked: boolean; NSPrivacyCollectedDataTypeTracking: boolean; NSPrivacyCollectedDataTypePurposes: string[] }[] = IOS_ADMOB_APP_ID
   ? ([
-      ["NSPrivacyCollectedDataTypeCoarseLocation", ADVERTISING],
-      ["NSPrivacyCollectedDataTypeDeviceID", ADVERTISING],
-      ["NSPrivacyCollectedDataTypeProductInteraction", ADVERTISING],
-      ["NSPrivacyCollectedDataTypeAdvertisingData", ADVERTISING],
-      ["NSPrivacyCollectedDataTypeCrashData", DIAGNOSTICS],
-      ["NSPrivacyCollectedDataTypePerformanceData", DIAGNOSTICS],
-    ] as [string, string[]][]).map(([type, purposes]) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: false, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: purposes }))
+      ["NSPrivacyCollectedDataTypeCoarseLocation", ADVERTISING, false],
+      ["NSPrivacyCollectedDataTypeDeviceID", ADS_AND_ANALYTICS, false],
+      ["NSPrivacyCollectedDataTypeProductInteraction", ADVERTISING, false],
+      ["NSPrivacyCollectedDataTypeAdvertisingData", ADS_AND_ANALYTICS, false],
+      ["NSPrivacyCollectedDataTypeCrashData", ADS_AND_ANALYTICS, false],
+      ["NSPrivacyCollectedDataTypePerformanceData", ADS_AND_ANALYTICS, true],
+    ] as [string, string[], boolean][]).map(([type, purposes, linked]) => ({ NSPrivacyCollectedDataType: type, NSPrivacyCollectedDataTypeLinked: linked, NSPrivacyCollectedDataTypeTracking: false, NSPrivacyCollectedDataTypePurposes: purposes }))
   : [];
 
 const BG = "#05070A";
