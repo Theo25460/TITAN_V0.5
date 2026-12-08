@@ -24,3 +24,14 @@ test("the launcher activity gets the shortcuts meta-data exactly once", () => {
   const meta = (manifest.manifest.application[0].activity[0] as Record<string, unknown>)["meta-data"];
   expect(meta).toEqual([{ $: { "android:name": "android.app.shortcuts", "android:resource": "@xml/shortcuts" } }]);
 });
+
+test.each([
+  ["fr", ["Séance", "Nouvelle séance", "Journal", "Mon journal", "Progrès", "Mes progrès"]],
+  ["en", ["Session", "New session", "Log", "My log", "Progress", "My progress"]],
+  ["de", ["Einheit", "Neue Einheit", "Tagebuch", "Mein Tagebuch", "Fortschritt", "Mein Fortschritt"]],
+])("launcher labels use the app vocabulary in %s", (locale, labels) => {
+  const values = Array.from(plugin.stringsXml(locale).matchAll(/<string name="([^"]+)">([^<]+)<\/string>/g)) as RegExpMatchArray[];
+  expect(values.map((match) => match[1])).toEqual(plugin.SHORTCUTS.flatMap(({ id }: { id: string }) =>
+    ["short", "long"].map((kind) => `titan_shortcut_${id}_${kind}`)));
+  expect(values.map((match) => match[2])).toEqual(labels);
+});
