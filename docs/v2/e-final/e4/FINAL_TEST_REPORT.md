@@ -82,3 +82,20 @@ d'E3 demande un projet iOS généré (`expo prebuild`) sur Mac : il n'a pas ét�
 | `npx tsc --noEmit`, `npm run i18n:check` (mobile) | code 0 |
 | Parcours navigateur concernés par `js/core/live-voies.js` | `live-web` 6/6, `one-aventure-live` 5/5 (Chromium 158) |
 | Suite navigateur complète | non rejouée : le seul changement Web est l'ajout de `resetCache`, que le site n'appelle pas |
+
+
+## Reprise E4.1-bis du 09/12 (fin d'après-midi) : SHA `a06e2f55`
+
+Le code testé est identique entre `72f1152c` et `a06e2f55` : entre les deux, seuls des documents changent.
+
+| Suite | Commande | Résultat |
+|---|---|---|
+| Racine | `pnpm test` | **1 439 / 1 439**, code 0 |
+| Mobile (Jest complet) | `cd mobile && TZ=UTC node node_modules/jest/bin/jest.js --ci` | **1 810 / 1 810**, code 0 (sur `6046366a`, dernière copie des modules partagés) |
+| Navigateur complet | `PW_CHROMIUM=/usr/bin/google-chrome pnpm run test:e2e` | **1 368 / 1 368**, code 0, environ 55 min. Journal : sha256 `096a3c5f09388741…` |
+| SQL canonique | `pnpm run test:db` | code 0, avec les nouveaux tests 300_zz_export_sections, 300_club_season et 300_coach_feedback |
+| SQL proposées | `bash tools/db/test-proposed.sh` | propositions et 165/165 tests canoniques verts, migration 20261209180000 comprise |
+
+La suite navigateur a tourné sur Chromium 158 et non sur la version épinglée : les mêmes limites que plus haut s'appliquent.
+
+Rien n'a été exécuté sur appareil réel, contre le vrai serveur ou en production.
