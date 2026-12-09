@@ -65,9 +65,13 @@
     since.setMonth(since.getMonth() - months + 1, 1);
     since.setHours(0, 0, 0, 0);
     const byMonth = new Map();
+    // E4.1 (E1-R-03): a sport measured in speed (cycling, skating…) is judged on plausible speeds (2 to 80 km/h), not on running paces:
+    // a ride above 30 km/h is not a typo. The answer says « speed » for it.
+    const mode = root.TitanSports?.paceMode?.(sport) === "speed" ? "speed" : "pace";
+    const [fastest, slowest] = mode === "speed" ? [45, 1800] : [120, 1800];
     for (const l of list.filter((x) => x.sport === sport && new Date(x.date) >= since)) {
       const pace = (T().duration(l) * 60) / Number(l.val);
-      if (pace < 120 || pace > 1800) continue; // 2:00 to 30:00 /km: anything else is a typo
+      if (pace < fastest || pace > slowest) continue; // outside these bounds: a typo
       const k = monthKey(l.date);
       if (!byMonth.has(k)) byMonth.set(k, []);
       byMonth.get(k).push(pace);
@@ -76,10 +80,10 @@
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([k, v]) => ({ month: k, label: monthLabel(k), pace: median(v), sessions: v.length }));
     const solid = points.filter((p) => p.sessions >= 2);
-    if (solid.length < 2) return { sport, points, enough: false };
+    if (solid.length < 2) return { sport, mode, points, enough: false };
     const first = solid[0],
       last = solid[solid.length - 1];
-    return { sport, points, enough: true, first, last, delta: last.pace - first.pace };
+    return { sport, mode, points, enough: true, first, last, delta: last.pace - first.pace };
   }
 
   /** Most practised exercise: best working weight per month. */
@@ -145,10 +149,18 @@
     const sessions = previous.reduce((n, w) => n + w.sessions, 0) + thisWeek.sessions;
     const rated = previous.reduce((n, w) => n + w.rated, 0) + thisWeek.rated;
     if (sessions < 4 || rated / sessions < 0.6) return { enough: false, coverage: sessions ? rated / sessions : 0 };
-    const base = previous.reduce((n, w) => n + w.load, 0) / 4;
+    // E4.1 (E1-R-04): the base is the average of the weeks the journal really covers (a journal two weeks old is not divided by four),
+    // and the week in progress is compared with the same share of a usual week (on Monday, one day's worth), never with full weeks.
+    const firstDay = Math.min(...list.map((l) => new Date(l.date).getTime()).filter(Number.isFinite));
+    const firstWeek = F().weekStart(new Date(firstDay)).getTime();
+    const covered = [1, 2, 3, 4].filter((k) => F().addDays(new Date(current), -k * 7).getTime() >= firstWeek).length;
+    if (!covered) return { enough: false, coverage: rated / sessions };
+    const base = previous.slice(0, covered).reduce((n, w) => n + w.load, 0) / covered;
     if (!(base > 0)) return { enough: false, coverage: rated / sessions };
-    const ratio = thisWeek.load / base;
-    return { enough: true, week: Math.round(thisWeek.load), base: Math.round(base), ratio, level: ratio > 1.5 ? "high" : ratio < 0.6 ? "low" : "usual" };
+    const elapsed = Math.min(7, Math.max(1, Math.floor((new Date(now).getTime() - current) / DAY) + 1));
+    const expected = (base * elapsed) / 7;
+    const ratio = thisWeek.load / expected;
+    return { enough: true, week: Math.round(thisWeek.load), base: Math.round(base), ratio, partial: elapsed < 7, weeks: covered, level: ratio > 1.5 ? "high" : ratio < 0.6 ? "low" : "usual" };
   }
 
   /** Where the time goes, by family, over a period. */

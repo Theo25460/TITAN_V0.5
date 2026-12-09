@@ -496,10 +496,13 @@
       const minutes = list.map(declared).filter((m) => m > 0);
       const row = { sport, label: S()?.label(sport) || sport, family: S()?.familyOf(sport), sessions: list.length, minutes: round(minutes.reduce((n, m) => n + m, 0), 1), measuredSessions: minutes.length, trend: null };
       if (form === "strength" || form === "bodyweight") {
+        // E4.1 (E1-R-05): an exercise done loaded in some sessions and with body weight in others is two series, never one mixing
+        // kilos and repetitions; each series keeps its own label and unit.
         const groups = new Map();
         for (const l of list) for (const e of exercisesOf(l).values()) {
-          if (!groups.has(e.key)) groups.set(e.key, { name: e.name, loaded: e.loaded, points: [] });
-          groups.get(e.key).points.push({ t: time(l), v: e.loaded ? e.topWeight : e.reps });
+          const k = `${e.key}|${e.loaded ? "kg" : "reps"}`;
+          if (!groups.has(k)) groups.set(k, { name: e.name, loaded: e.loaded, points: [] });
+          groups.get(k).points.push({ t: time(l), v: e.loaded ? e.topWeight : e.reps });
         }
         const best = [...groups.values()].sort((a, b) => b.points.length - a.points.length)[0];
         if (best) row.trend = trendOf(best.points, mid, min, best.loaded ? { label: `${best.name} · meilleure série`, unit: "kg", better: "higher", threshold: THRESHOLD.load } : { label: `${best.name} · répétitions`, unit: "rép.", better: "higher", threshold: THRESHOLD.reps });

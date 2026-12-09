@@ -84,7 +84,9 @@
     const echo = lastLive ? { minutes: num(lastLive.details.live.activeMin), beats: num(lastLive.details.live.beats) } : null;
     const exercises = exerciseReference(recent);
     const names = Object.keys(exercises).length;
-    const knownExercises = [...new Set(same.flatMap((l) => (l.details?.exercises || []).map((e) => e?.name).filter(Boolean)))].slice(0, 30);
+    // E4.1 (E1-R-06): every exercise of the useful history, newest first and compared by its key (« Développé couché » = « developpe
+    // couche »), so an exercise already practised is never announced as new because it was older than the first thirty names.
+    const knownExercises = [...new Map(same.slice().reverse().flatMap((l) => (l.details?.exercises || []).map((e) => e?.name).filter(Boolean)).map((n) => [exKey(n), n])).values()].slice(0, 300);
     const basis = !recent.length ? "Aucune séance comparable enregistrée pour cette discipline."
       : names ? `Ta dernière série la plus haute sur ${names} exercice${names > 1 ? "s" : ""}, parmi tes ${recent.length} dernière${recent.length > 1 ? "s" : ""} séance${recent.length > 1 ? "s" : ""} comptée${recent.length > 1 ? "s" : ""}.`
         : `La médiane de tes ${recent.length} dernière${recent.length > 1 ? "s" : ""} séance${recent.length > 1 ? "s" : ""} comptée${recent.length > 1 ? "s" : ""} de cette discipline.`;
