@@ -55,8 +55,9 @@ export function PlanScreen() {
 
   const persist = async (patch: Parameters<typeof save.mutateAsync>[0]["prefs"], ok: string, message?: string) => {
     try {
-      await save.mutateAsync({ prefs: patch });
-      toast({ kind: "ok", title: ok, message });
+      const receipt = await save.mutateAsync({ prefs: patch });
+      // E4.1 (V172-04): the planning had changed on another device; both were merged occurrence by occurrence (useSavePrefs).
+      toast({ kind: "ok", title: ok, message: (receipt as { scheduleMerged?: boolean } | undefined)?.scheduleMerged ? t("progress.week.mergedOther") : message });
       return true;
     } catch (e) {
       toast({ kind: "err", title: t("progress.week.notSaved"), message: errorMessage(e) });
