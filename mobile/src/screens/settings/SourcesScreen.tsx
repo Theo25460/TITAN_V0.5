@@ -19,6 +19,7 @@ import { useOwner } from "../../data/auth";
 import { invalidateAfterSession } from "../../data/hooks";
 import { useSteps } from "../../data/steps";
 import { formatDate, t, useLocale } from "../../i18n";
+import { localizeDiagnosis, sourceText } from "../../i18n/sourceCenterText";
 import { errorMessage } from "../../lib/errors";
 import { healthConnect } from "../../lib/healthConnect";
 import { readGarmin } from "../../lib/nativeConnections";
@@ -81,7 +82,7 @@ function SourceCard({ d, entry, busy, resume, onAction, onWithdraw, onArchive }:
         <Card tone="flat" style={{ gap: 6, padding: space.s3 }} testID="center-resume-preview">
           <T variant="bodyStrong">{t("settings.sources.window", { from: day(resume.read.window.from), to: day(resume.read.window.to) })}</T>
           <T variant="small">{t("settings.sources.found", { count: resume.read.candidates.length })}</T>
-          {Object.keys(resume.read.excluded).length ? <T variant="small" tone="warn">{t("settings.sources.excludedRead", { list: Object.entries(resume.read.excluded).map(([k, n]) => `${n} ${Sources.EXCLUSIONS[k] ?? k}`).join(", ") })}</T> : null}
+          {Object.keys(resume.read.excluded).length ? <T variant="small" tone="warn">{t("settings.sources.excludedRead", { list: Object.entries(resume.read.excluded).map(([k, n]) => `${n} ${Sources.EXCLUSIONS[k] ? sourceText(Sources.EXCLUSIONS[k]) : k}`).join(", ") })}</T> : null}
           {resume.read.window.unavailableBefore ? <T variant="small" tone="warn">{t("settings.sources.unavailableBefore", { date: day(resume.read.window.unavailableBefore) })}</T> : null}
           {!resume.read.complete ? <T variant="small" tone="warn">{t("settings.sources.incomplete")}</T> : null}
           {resume.read.candidates.length ? <Button label={t("settings.sources.importN", { n: resume.read.candidates.length })} onPress={() => onAction({ id: "import_read", label: "" })} loading={busy} testID="center-resume-import" /> : null}
@@ -141,7 +142,8 @@ export function SourcesScreen() {
   // reports (no sensor, Health Connect "unsupported"), never from a guess.
   const noStepsHere = Platform.OS === "ios" && !steps.own.supported && (device.data?.availability ?? "unsupported") === "unsupported";
   const order: ("health_connect" | "garmin" | "archive")[] = [...(noStepsHere ? [] : ["health_connect" as const]), ...(entryOf("garmin") || garmin.data?.enabled ? ["garmin" as const] : []), "archive"];
-  const list = data ? Sources.center(data, { now: Date.now(), device: device.data ?? null, here: true, order }) : [];
+  // E4-11: the module writes French; outside French each text is shown in the app's language (i18n/sourceCenterText.ts).
+  const list = data ? Sources.center(data, { now: Date.now(), device: device.data ?? null, here: true, order }).map(localizeDiagnosis) : [];
 
   const deps = (asked: string): SyncDeps => ({
     hc,
@@ -169,7 +171,7 @@ export function SourcesScreen() {
       const w = a.window;
       return run(async (asked) => {
         setResume({ source: "health_connect", stage: "reading" });
-        const r = await readForResume(deps(asked), w, a.label === "Relire maintenant" ? "read" : "replay");
+        const r = await readForResume(deps(asked), w, ((a as { frLabel?: string }).frLabel ?? a.label) === "Relire maintenant" ? "read" : "replay");
         if (!current()) return;
         if (r.status === "read") setResume({ source: "health_connect", stage: "ready", read: r });
         else setResume({ source: "health_connect", stage: "blocked", text: r.status === "withdrawn" ? t("settings.sources.hcWithdrawn") : r.status === "denied" ? t("settings.sources.hcDenied") : r.status === "failed" ? t("settings.sources.readFailed", { reason: Sources.ERRORS[r.code] ?? r.code }) : t("settings.sources.authorizeFirst") });
@@ -200,7 +202,7 @@ export function SourcesScreen() {
   };
 
   const withdraw = (d: SourceDiagnosis) => async () => {
-    const lines = Sources.withdrawText(d.source, entryOf(d.source));
+    const lines = Sources.withdrawText(d.source, entryOf(d.source)).map(sourceText);
     if (!(await ask(t("settings.sources.withdrawTitle", { name: d.name }), lines.join("\n\n"), { confirmLabel: t("settings.sources.withdraw"), cancelLabel: t("common.cancel") }))) return;
     await run(async (asked) => {
       await api.sourceConsent(asked, "health_connect", false, current);

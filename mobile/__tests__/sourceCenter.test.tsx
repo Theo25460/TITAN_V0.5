@@ -299,3 +299,27 @@ test("without bundle v24 the screen keeps the previous rows and says the trackin
   expect(screen.getByTestId("source-garmin")).toBeTruthy();
   expect(screen.queryByTestId("source-center")).toBeNull();
 });
+
+test("E4-11: in English the centre speaks English (state, sentence, missing fields, actions)", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { setLocaleForTests } = require("../src/i18n");
+  setLocaleForTests("en");
+  try {
+    const now = Date.now();
+    const iso = (ms: number) => new Date(now - ms).toISOString();
+    mockApi.sourceCenter.mockImplementation(async () => ({ now: iso(0), batch: null, sources: [{ source: "health_connect", consent: { granted: true, granted_at: iso(90 * D) },
+      counts: { imported: 2, linked: 0, archived: 0, review: 0 }, sports: [], fields: { total: 2, distance: 0 },
+      runs: [{ id: "old", kind: "read", started_at: iso(40 * D), finished_at: iso(40 * D), window_from: iso(47 * D), window_to: iso(40 * D), outcome: "ok", counts: { read: 2, imported: 2 }, excluded: {} }] }] }));
+    mockHc.availability.mockResolvedValue("ready");
+    mockHc.granted.mockResolvedValue({ steps: true, exercise: true });
+    mount();
+    await screen.findByTestId("center-health_connect-state-gap");
+    expect(screen.getByText("To resume")).toBeTruthy();
+    expect(screen.getByText(/has not been read again\. Before .*, Health Connect can no longer give anything/)).toBeTruthy();
+    expect(screen.getByText(/Distance \(Health Connect does not send distance to TITAN yet\)/)).toBeTruthy();
+    expect(screen.getByText("Resume the missing period")).toBeTruthy();
+    expect(screen.queryByText(/Santé Connect|n’a pas été relue|À reprendre/)).toBeNull();
+  } finally {
+    setLocaleForTests("fr");
+  }
+});
