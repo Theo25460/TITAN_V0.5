@@ -10,6 +10,14 @@ Quatre états à ne pas confondre :
 
 Le détail des étapes existantes reste dans `../e4/RELEASE_RUNBOOK.md` (séquence et retour arrière par étape) et `../e4/ROLLBACK_RESTORE.md`. Cette liste ne les recopie pas : elle dit quoi faire, dans quel ordre, avec les commandes exactes.
 
+> **Fait le 09/12/2026 avec ton accord** :
+> - § 0 : PR #170 ouverte, CI verte ;
+> - § 4 : sauvegarde vérifiée, puis 28 + 8 migrations en production ;
+> - § 5 :  avancé à , site en ligne, bouclier SEO de production P0 0 / P1 0 ;
+> - § 2 : AAB 1400 signé produit ().
+>
+> Il te reste : les secrets iOS (§ 3), l’envoi de l’AAB sur la piste interne (§ 2.2), les essais (§ 1), le mot de passe de la base à changer, et Search Console à J+1, J+7, J+14 et J+28.
+
 ## 0. CI du candidat (5 min, une seule fois)
 
 1. Ouvre la PR **en brouillon** : https://github.com/Theo25460/TITAN_V0.5/compare/main...integration/e5-release-candidate?expand=1 → « Create draft pull request ». Titre : « E5 — candidat final (brouillon, ne pas fusionner) ». **Ne fusionne pas.**

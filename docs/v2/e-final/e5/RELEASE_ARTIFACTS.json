@@ -1,0 +1,79 @@
+{
+  "generated": "2026-12-09",
+  "mission": "E5 — clôture et livraison",
+  "code_sha": "89efd9323c1292de6c46a88396d0b831292996dc",
+  "branch": "integration/e5-release-candidate (PR brouillon #170) ; main avancé en avance rapide à ce SHA le 09/12 sur accord de Théo, pour la mise en ligne Web",
+  "artifacts": [
+    {
+      "platform": "android",
+      "kind": "AAB Play définitif",
+      "file": "titan-2.0.0-1400-upload.aab",
+      "sha256": "73a74c98440377a9222c2a3cb27e7e595c2ef16582bfa8743ee531eb3a33abbb",
+      "bytes": 68241402,
+      "versionCode": 1400,
+      "versionName": "2.0.0",
+      "signed": "oui — clé d'envoi Play existante (CN=TITAN, OU=Android upload key ; SHA-256 du certificat 8e359edea72e48f0760d1b7ff66494439bba4b5f7385de44c7cfa5929dec205c)",
+      "options": "ads=live (AD_ID présent), billing=true, google_signin=false",
+      "provenance": "GitHub Actions « Android natif » workflow_dispatch, run 48406652709, job « AAB signé pour Play (après le parcours émulateur) » ; parcours émulateur verts sur schéma production ET schéma après migrations",
+      "location": "GitHub artefact « titan-android-1400-upload » (id 16338023266, expire 2027-01-08) ; copie locale Downloads/TITAN_E5/release-artifacts/android-play/",
+      "published": false
+    },
+    {
+      "platform": "android",
+      "kind": "APK de recette (même build, même clé)",
+      "file": "titan-2.0.0-1400-upload.apk",
+      "sha256": "8332cc313108f44ab2197917f5f2ef0c69e93ad1d493e764412d1fe4b32636ed",
+      "bytes": 98014036,
+      "signed": "oui — clé d'envoi Play",
+      "location": "même artefact ; à installer sur le S23 pour la recette",
+      "published": false
+    },
+    {
+      "platform": "ios",
+      "kind": "compilation iPhone arm64 non signée (preuve de compilation, pas un fichier à envoyer)",
+      "sha": "89efd93 (code mobile identique à 87ffb89)",
+      "provenance": "« iOS natif » run 48404128714 (arm64 : BUILD SUCCEEDED, pod TitanPedometer lié, NSMotionUsageDescription présent, aucun secret serveur) ; lancement simulateur PASS sur 87ffb89 (run 48388879784)",
+      "signed": false,
+      "ipa": "NON PRODUIT : attend les 6 secrets de l'environnement GitHub « testflight » (à coller par Théo, fichiers prêts dans Downloads/TITAN_ios_signing/A_COLLER_DANS_GITHUB). Certificat Apple Distribution (équipe 93A8DPZ6TY, jusqu'au 09/12/2027) et profil « TITAN App Store » créés le 09/12."
+    },
+    {
+      "platform": "web",
+      "kind": "dist reproductible (contexte local)",
+      "file": "titan-web-dist.zip",
+      "sha256": "23b448f6bf008a3911c2c9d8c113eb6ad950d6f10128c89ed190dd838eb49b9f",
+      "bytes": 13355834,
+      "tree_sha256": "ec233adeb87786769911396bea755dc8d9cbbed00e0fe7e24d20c24c2784b102",
+      "files": 394,
+      "reproducible": "deux constructions successives identiques",
+      "production": "construit par Netlify depuis main @ 89efd93 en contexte production (TITAN_APPROVED_RELEASE_SHA = 89efd93…), bouclier SEO dans le build"
+    },
+    {
+      "platform": "database",
+      "kind": "sauvegarde avant migrations",
+      "file": "titan-prod-20261209-2220.dump",
+      "sha256": "08611d535ede8c26fe9ba3f1edf826a81a214773cf87daaff1e3e43a9612ead7",
+      "bytes": 2737799,
+      "verified": "restaurée sur base jetable : 0 erreur, 80 tables publiques, registre 20261122090000",
+      "location": "Downloads/TITAN_backups (hors dépôt)"
+    },
+    {
+      "platform": "database",
+      "kind": "migrations appliquées en production le 09/12/2026 (accord de Théo)",
+      "applied": "28 canoniques V2 (release-v2-01 à v2-09) + 8 proposées (supabase/proposed), registre 20261209180000",
+      "fingerprint_after": "private 275 52cebaf97bf2 f9115f0d540c | public 389 171e7206d378 3c6702cfda5d (identique à la répétition sur réplique)",
+      "drift_found": "20261208150000_d1_sports_catalog_version déjà appliquée hors registre avant E5 (prouvé sur réplique), désormais inscrite",
+      "flags": "aucun drapeau ni interrupteur serveur ouvert"
+    }
+  ],
+  "secrets_in_git": "aucun (clés, keystores, certificats et .p8 hors dépôt)",
+  "manifest": {
+    "MANIFEST_FILES.csv": {
+      "sha256": "395860b488714ab7826155153563697c151a5f448f6f1cb24b0731d0a3347fb1",
+      "generated_on": "89efd93"
+    },
+    "CRITICAL_DIFFS_INDEX.json": {
+      "sha256": "dd13e425df8f026ed8a9fb99b19bbaad973c013b5904b5918b00f74bda8a7c01"
+    },
+    "tool": "docs/v2/e-final/e5/tools/e5_manifest.py (LF)"
+  }
+}
