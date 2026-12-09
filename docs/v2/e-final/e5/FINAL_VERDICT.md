@@ -30,6 +30,13 @@ Le détail est dans `OWNER_UPLOAD_CHECKLIST.md`.
 - Changer le mot de passe de la base, qui a circulé en clair dans la conversation. Penser aussi à la clé API Apple `8CXLV8Q838`, collée dans la conversation (Théo a choisi de la garder).
 - Search Console à J+1, J+7, J+14 et J+28.
 
+## Achats et publicités iPhone (09/12, soir)
+
+- Clé d’achats intégrés App Store Connect `R48J9G3W9N` créée par Théo. Clé privée saisie par Théo dans Netlify (valeur secrète).
+- Netlify : `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID`, `APPLE_BUNDLE_ID`, `APPLE_PRODUCT_IDS=titan01,titan02,titan03`, `APPLE_ALLOW_SANDBOX=true` pendant TestFlight, `APPLE_BILLING_ENABLED=true`, `APPLE_CHECKOUT_ENABLED=true`, `ADMOB_IOS_REWARDED_UNIT`.
+- `ADMOB_SSV_ENABLED` reste à allumer quand le rappel SSV est réglé dans AdMob.
+- Build iPhone : `ads=live`, `billing=true`.
+
 ## Limites
 
 - WebKit/Safari non testé sur poste.
