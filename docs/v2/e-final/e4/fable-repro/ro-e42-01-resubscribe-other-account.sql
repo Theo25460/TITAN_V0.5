@@ -1,4 +1,7 @@
 -- Repro RO-E42-01: same Apple ID re-subscribes after a lapse while signed in to another TITAN account.
+-- Before the E4.2 fix this printed « REFUSED: ENTITLEMENT_OWNED_BY_OTHER » and « B is_elite = f ». This call carries no binding from
+-- Apple, so it is still refused on purpose; with p_bound_by_apple => true (Apple's signed answer names B) the subscription is handed
+-- over: see section « E4.2 (RO-E42-01) » of supabase/proposed/tests/e3_app_store_billing.sql, run by tools/db/test-proposed.sh.
 begin;
 do $$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); ok boolean; msg text;

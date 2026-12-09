@@ -50,7 +50,7 @@ const notification = (type, { tx = {}, subtype, environment = 'Production', uuid
     data: { bundleId: 'fr.titanapp.app', environment, signedTransactionInfo: apple.sign(transaction({ environment, ...tx })), signedRenewalInfo: apple.sign(renewal({ environment })) }
 });
 
-async function run(callback, { env = {}, appleStatus = 200, appleData = statusAnswer(), probeStatus = 404, authStatus = 200, authUser = { id: USER, is_anonymous: false }, ready = 'ready',
+async function run(callback, { env = {}, appleStatus = 200, appleData = statusAnswer(), appleErrorCode = null, probeStatus = 404, probeErrorCode = 4040010, authStatus = 200, authUser = { id: USER, is_anonymous: false }, ready = 'ready',
     rpcError = null, rpcResult = true, owner = null, inbox = 'new', dueNotifications = [], dueEntitlements = [] } = {}) {
     const previousNetlify = globalThis.Netlify, previousFetch = globalThis.fetch, previousLog = console.log, previousWarn = console.warn;
     const calls = [];
@@ -61,9 +61,10 @@ async function run(callback, { env = {}, appleStatus = 200, appleData = statusAn
         const u = new URL(url), body = init.body && String(init.body).startsWith('{') ? JSON.parse(init.body) : init.body;
         calls.push({ host: u.host, path: u.pathname, method: init.method || 'GET', body, authorization: init.headers?.Authorization });
         if (u.host.startsWith('api.storekit')) {
-            if (u.pathname === '/inApps/v1/subscriptions/0') return Response.json({ errorCode: 4040010 }, { status: probeStatus });
+            if (u.pathname === '/inApps/v1/subscriptions/0') return Response.json(probeErrorCode === null ? {} : { errorCode: probeErrorCode }, { status: probeStatus });
             const answer = typeof appleData === 'function' ? appleData(u) : appleData;
-            return Response.json(appleStatus === 200 ? answer : { errorCode: 1 }, { status: appleStatus });
+            // Apple's body names the reason: 4040010 = TransactionIdNotFoundError, the only family that means "unknown subscription".
+            return Response.json(appleStatus === 200 ? answer : { errorCode: appleErrorCode ?? (appleStatus === 404 ? 4040010 : 1) }, { status: appleStatus });
         }
         if (u.pathname === '/auth/v1/user') return Response.json(authStatus === 200 ? authUser : {}, { status: authStatus });
         if (u.pathname.endsWith('/titan_apple_checkout_ready_v1')) return Response.json(ready);
@@ -415,3 +416,91 @@ test('the hourly job re-reads due subscriptions and kept notifications, and clos
         assert.equal(writes(calls).length, 0, 'Apple unavailable: nothing changes, the next hour tries again');
     }, { appleStatus: 503, dueEntitlements: [{ user_id: USER, external_id: ORIGINAL, is_test: false }] });
 });
+
+// ---- E4.2 (RO-E42-02): a 404 from Apple is "unknown subscription" only when Apple says so ----
+// Apple documents retryable 404s (4040002 AccountNotFoundRetryableError, 4040004 AppNotFoundRetryableError,
+// 4040006 OriginalTransactionIdNotFoundRetryableError) and configuration 404/400s (4040003 AppNotFoundError, 4000002
+// InvalidAppIdentifierError). None of them may end a paying player's access or be answered as "purchase not found".
+const NOT_A_VERDICT = [4040002, 4040004, 4040006, 4040003, 4040001, 4000002, 1];
+
+test('RO-E42-02: a retryable or configuration 404/400 from Apple never closes a known subscription', async () => {
+    for (const appleErrorCode of NOT_A_VERDICT) {
+        for (const appleStatus of [404, 400]) {
+            await run(async calls => {
+                assert.deepEqual(await (await reconcile(new Request('https://titan.example.test/'))).json(), { checked: 1, updated: 0, failed: 1 }, `reconcile, ${appleStatus} ${appleErrorCode}`);
+                assert.equal(writes(calls).length, 0, `nothing written for ${appleStatus} ${appleErrorCode}`);
+            }, { appleStatus, appleErrorCode, dueEntitlements: [{ user_id: USER, external_id: ORIGINAL, is_test: false }] });
+            await run(async calls => {
+                assert.equal((await notifications(notify(notification('DID_RENEW')))).status, 200);
+                assert.equal(writes(calls).length, 0, `notification, ${appleStatus} ${appleErrorCode}`);
+                assert.equal(calls.at(-1).body.p_final, false, 'kept for the hourly job');
+            }, { appleStatus, appleErrorCode, owner: USER });
+            await run(async calls => {
+                const response = await billing(purchase());
+                assert.equal(response.status, 503, `verification, ${appleStatus} ${appleErrorCode}: try again, never "purchase not found"`);
+                assert.equal(writes(calls).length, 0);
+            }, { appleStatus, appleErrorCode });
+        }
+    }
+});
+
+test('RO-E42-02: Apple saying "this transaction does not exist" still closes a known subscription and refuses an unknown one', async () => {
+    for (const [appleStatus, appleErrorCode] of [[404, 4040010], [404, 4040005], [400, 4000006], [400, 4000008]]) {
+        await run(async calls => {
+            assert.deepEqual(await (await reconcile(new Request('https://titan.example.test/'))).json(), { checked: 1, updated: 1, failed: 0 });
+            assert.deepEqual([writes(calls)[0].body.p_is_active, writes(calls)[0].body.p_status], [false, 'gone']);
+        }, { appleStatus, appleErrorCode, dueEntitlements: [{ user_id: USER, external_id: ORIGINAL, is_test: false }] });
+        await run(async calls => {
+            const response = await billing(purchase());
+            assert.equal(response.status, 422);
+            assert.deepEqual(await response.json(), { error: 'purchase_not_found' });
+            assert.equal(writes(calls).length, 0);
+        }, { appleStatus, appleErrorCode });
+    }
+});
+
+test('RO-E42-02: the checkout opens only when Apple answers "unknown transaction" to the credential probe', async () => {
+    await run(async () => assert.equal((await billing(readiness())).status, 204), { probeStatus: 404, probeErrorCode: 4040010 });
+    await run(async () => assert.equal((await billing(readiness())).status, 204), { probeStatus: 400, probeErrorCode: 4000006 });
+    for (const [probeStatus, probeErrorCode] of [[404, 4040003], [404, 4040004], [400, 4000002], [404, 4040002], [404, null], [401, 4040010]]) {
+        await run(async () => assert.equal((await billing(readiness())).status, 503, `probe ${probeStatus} ${probeErrorCode}: Apple would take the payment and no verification could follow`), { probeStatus, probeErrorCode });
+    }
+});
+
+// ---- E4.2 (RO-E42-01): the subscription follows the TITAN account Apple names ----
+// Apple's originalTransactionId never changes for one Apple ID and one subscription group, even after a lapse. When the same person
+// subscribes again from another TITAN account, Apple's fresh signed answer names that account (appAccountToken): the ledger hands the
+// subscription over (p_bound_by_apple) instead of refusing a paid purchase for ever.
+test('RO-E42-01: a write tells the ledger when Apple itself names the account, and only then', async () => {
+    await run(async calls => {
+        assert.equal((await billing(purchase())).status, 200);
+        assert.deepEqual([writes(calls)[0].body.p_user_id, writes(calls)[0].body.p_bound_by_apple], [USER, true]);
+    });
+    await run(async calls => {
+        assert.equal((await notifications(notify(notification('DID_RENEW', { tx: { appAccountToken: undefined } })))).status, 200);
+        assert.deepEqual([writes(calls)[0].body.p_user_id, writes(calls)[0].body.p_bound_by_apple], [USER, false], 'no token in Apple\'s answer: the recorded owner is kept, no hand-over possible');
+    }, { owner: USER, appleData: statusAnswer({ tx: { appAccountToken: undefined } }) });
+});
+
+test('RO-E42-01: a notification or the hourly job hands a subscription over to the account Apple now names', async () => {
+    await run(async calls => {
+        assert.equal((await notifications(notify(notification('SUBSCRIBED', { subtype: 'RESUBSCRIBE' })))).status, 200);
+        assert.equal(writes(calls).length, 1, 'the subscription recorded for another account is not left behind');
+        assert.deepEqual([writes(calls)[0].body.p_user_id, writes(calls)[0].body.p_bound_by_apple, writes(calls)[0].body.p_is_active], [USER, true, true]);
+        assert.equal(calls.at(-1).body.p_outcome, 'applied-active');
+    }, { owner: OTHER });
+    await run(async calls => {
+        assert.deepEqual(await (await reconcile(new Request('https://titan.example.test/'))).json(), { checked: 1, updated: 1, failed: 0 });
+        assert.deepEqual([writes(calls)[0].body.p_user_id, writes(calls)[0].body.p_bound_by_apple], [USER, true]);
+    }, { dueEntitlements: [{ user_id: OTHER, external_id: ORIGINAL, is_test: false }] });
+});
+
+test('RO-E42-01: the app of an account Apple does not name still cannot take a subscription', async () => {
+    await run(async calls => {
+        const response = await billing(purchase());
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'purchase_bound_to_other_account' });
+        assert.equal(writes(calls).length, 0);
+    }, { appleData: statusAnswer({ tx: { appAccountToken: OTHER } }) });
+});
+

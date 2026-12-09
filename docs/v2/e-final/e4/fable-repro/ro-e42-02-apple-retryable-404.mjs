@@ -1,4 +1,6 @@
 // Repro RO-E42-02: a RETRYABLE Apple 404 is read as "subscription gone".
+// Before the E4.2 fix every line printed {"found":false} -> {"outcome":"gone","final":true} and one write p_is_active:false.
+// After it: {"unavailable":true,"status":404} -> {"outcome":"apple-404","final":false} and no write (tests/apple-billing.test.mjs).
 import crypto from 'node:crypto';
 const root = process.argv[2];
 const { fetchAppleSubscription, syncAppleSubscription } = await import(root + '/functions/apple-api.mjs');

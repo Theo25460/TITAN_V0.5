@@ -17,6 +17,13 @@ const PRODUCT = /^[A-Za-z0-9._-]{1,100}$/;
 const HOSTS = { Production: 'https://api.storekit.itunes.apple.com', Sandbox: 'https://api.storekit-sandbox.itunes.apple.com' };
 /** Apple's subscription status codes (App Store Server API, "status"). Anything else fails closed. */
 const STATUS = { 1: 'active', 2: 'expired', 3: 'billing_retry', 4: 'grace_period', 5: 'revoked' };
+/** The only App Store Server API errors that mean "this transaction does not exist" (TransactionIdNotFoundError,
+    OriginalTransactionIdNotFoundError, InvalidTransactionIdError, InvalidOriginalTransactionIdError). E4.2 (RO-E42-02): Apple also
+    answers 404 with errors it asks to RETRY (4040002 account, 4040004 app, 4040006 original transaction) and 404/400 for a wrong app
+    or key (4040003, 4000002). Read as "unknown subscription" they ended the access of a paying player, so every other code, and a
+    body without a code, is an outage: nothing is written and the read is tried again. */
+const UNKNOWN_TRANSACTION = new Set([4040010, 4040005, 4000006, 4000008]);
+const unknownTransaction = result => (result.status === 404 || result.status === 400) && UNKNOWN_TRANSACTION.has(Number(result.data?.errorCode));
 
 const env = name => String(globalThis.Netlify?.env?.get(name) || '');
 
@@ -87,8 +94,8 @@ export async function fetchAppleSubscription(originalTransactionId, environment,
             method: 'GET', headers: { Authorization: `Bearer ${appStoreToken(credentials)}`, Accept: 'application/json' }
         });
     } catch (_) { return { unavailable: true, status: 0 }; }
-    // 404 = unknown transaction; 400 = Apple calls the id malformed. Both mean "nothing to grant", never an outage.
-    if (result.status === 404 || result.status === 400) return { found: false };
+    // "Nothing to grant" only when Apple itself says the transaction does not exist; any other refusal is an outage worth retrying.
+    if (unknownTransaction(result)) return { found: false };
     if (!result.ok) return { unavailable: true, status: result.status };
     if (result.data?.bundleId !== credentials.bundleId || result.data?.environment !== environment) return { unavailable: true, status: 200 };
     for (const group of Array.isArray(result.data?.data) ? result.data.data : []) {
@@ -106,13 +113,14 @@ export async function fetchAppleSubscription(originalTransactionId, environment,
     return { found: false };
 }
 
-/** A credential check that touches no purchase: Apple must answer "unknown transaction" (400/404), not refuse the token. */
+/** A credential check that touches no purchase: Apple must answer "unknown transaction", not refuse the token nor say that it does
+    not know the app (then it would take the payment and no verification could follow). */
 export async function probeAppStoreCredentials(credentials) {
     try {
         const probe = await network(`${HOSTS.Production}/inApps/v1/subscriptions/0`, {
             method: 'GET', headers: { Authorization: `Bearer ${appStoreToken(credentials)}`, Accept: 'application/json' }
         });
-        return { ok: probe.status === 400 || probe.status === 404, status: probe.status };
+        return { ok: unknownTransaction(probe), status: probe.status };
     } catch (_) { return { ok: false, status: 0 }; }
 }
 
@@ -188,15 +196,22 @@ export async function syncAppleSubscription({ userId, originalTransactionId, env
         });
         return invalid.ok ? { outcome: 'invalid', final: true, error: subscription.error } : { outcome: 'database-unavailable', final: false };
     }
-    // Apple names the TITAN account the purchase was made for (appAccountToken). A different one never changes hands here.
+    // Apple names the TITAN account the purchase was made for (appAccountToken of its fresh, signed answer).
     // Without a caller-provided account (a kept notification of a never-recorded purchase), Apple's own binding is the only one accepted.
-    const target = userId ?? subscription.boundAccount;
+    const bound = subscription.boundAccount;
+    // E4.2 (RO-E42-01): Apple keeps one originalTransactionId per Apple ID and subscription group, even after a lapse. When the ledger
+    // records the subscription for one account and Apple now names another (the same person subscribed again, or changed plan, from
+    // another TITAN account), the subscription follows the account Apple names; it is never left paid for and granted to nobody.
+    const target = knownOwner && bound ? bound : (userId ?? bound);
     if (typeof target !== 'string' || !APPLE_ACCOUNT_ID.test(target)) return { outcome: 'unbound', final: true, subscription };
-    if (subscription.boundAccount && subscription.boundAccount !== target.toLowerCase()) return { outcome: 'account-mismatch', final: true, subscription };
+    // The caller (the app of a signed-in account, or a first notification) is not the account Apple names: it gets nothing.
+    if (bound && bound !== target.toLowerCase()) return { outcome: 'account-mismatch', final: true, subscription };
     if (!knownOwner && !subscription.active) return { outcome: 'inactive-first-purchase', final: true, subscription };
     const applied = await config.rpc('titan_apply_apple_entitlement_v1', {
         p_user_id: target, p_external_id: String(originalTransactionId), p_event_name: eventName, p_event_at: eventAt,
-        ...appleEntitlementPayload(subscription)
+        ...appleEntitlementPayload(subscription),
+        // Only Apple's own signed binding lets the ledger hand a subscription over from the account it was recorded for.
+        p_bound_by_apple: bound === target.toLowerCase()
     });
     if (!applied.ok) {
         const message = applied.data?.message;
