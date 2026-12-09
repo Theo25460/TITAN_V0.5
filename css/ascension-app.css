@@ -2235,6 +2235,7 @@
 /* The session-by-session series carries one dated column per session: on a phone it scrolls inside its own frame, like the table. */
 .da-series {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .da-controls {
   display: grid;
@@ -2642,6 +2643,7 @@
   padding: 0 var(--s4) var(--s1);
   scroll-padding-inline: var(--s4);
   scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
 }
 .pv-week::-webkit-scrollbar {
   display: none;
@@ -3406,10 +3408,13 @@
   grid-auto-columns: minmax(200px, 1fr);
   gap: var(--s2);
   overflow-x: auto;
+  /* E5: the worlds are a true carousel. Its end is never handed to the page or to the browser's back swipe, and it settles on a
+     card only when it stops near one (mandatory snapping made a slightly diagonal swipe jump a whole card sideways). */
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   margin: var(--s2) calc(-1 * var(--s4)) var(--s5);
   padding: 0 var(--s4) var(--s1);
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
 }
 .av-worlds::-webkit-scrollbar {
   display: none;
@@ -4873,7 +4878,7 @@
 }
 .co-period {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s3);
   align-items: end;
 }
@@ -5406,7 +5411,7 @@
 .compare-results { margin-top: 24px; }
 .compare-results details { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
 .compare-results summary { cursor: pointer; font-weight: 600; }
-.compare-table-wrap { overflow-x: auto; margin: 16px 0; }
+.compare-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 16px 0; }
 .compare-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .compare-table th, .compare-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; vertical-align: top; }
 .compare-table small { display: block; font-size: .78rem; font-weight: 400; line-height: 1.4; margin-top: 5px; color: var(--tx-2); }
@@ -5519,7 +5524,7 @@
 .co-analysis-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin: 0; }
 .co-analysis-stats dt { font-size: 12px; color: var(--tx-3); }
 .co-analysis-stats dd { margin: var(--s1) 0 0; font-size: clamp(17px, 2.2vw, 25px); font-weight: 700; overflow-wrap: anywhere; }
-.co-analysis-table { max-width: 100%; overflow-x: auto; }
+.co-analysis-table { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .co-analysis-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .co-analysis-table caption { text-align: left; color: var(--tx-3); padding-bottom: var(--s2); }
 .co-analysis-table th, .co-analysis-table td { padding: var(--s2) 5px; border-bottom: 1px solid var(--line); text-align: right; }
@@ -6922,7 +6927,7 @@ body.gps-on #sortie {
 .co-cy-figure [data-cy-value] { font-size: 18px; }
 .co-cy-sources summary { cursor: pointer; font-size: 13px; }
 .co-cy-sources ul { margin: var(--s1) 0 0; padding-left: 1.1em; font-size: 13px; }
-.co-cy-scroll { max-width: 100%; overflow-x: auto; }
+.co-cy-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .co-cy-weeks th span { display: block; font-weight: 400; }
 .co-cy-list { display: grid; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
 .co-cy-list > li { padding: var(--s2) 0 var(--s2) var(--s3); border-left: 3px solid var(--line-2); min-width: 0; overflow-wrap: anywhere; }

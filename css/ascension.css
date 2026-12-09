@@ -471,12 +471,15 @@ body.asc {
   height: calc(var(--tabbar) + var(--safe-b));
   padding: 0 var(--s2) var(--safe-b);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* E5: five equal shares whatever the labels: at 320 px a longer label pushed the bar 10 px past the screen. */
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
   background: var(--bg);
   border-top: 1px solid var(--line-2);
 }
 .asc-tab {
+  min-width: 0;
+  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -859,6 +862,35 @@ body.asc {
 }
 .asc-subnav::-webkit-scrollbar {
   display: none;
+}
+/* E5 — on a phone the pages of a space share the width instead of sliding: a full-width strip that can scroll sideways takes any
+   swipe that is not perfectly vertical (the browser hands the whole gesture to it), so the page stopped and the bar flew away. */
+@media (max-width: 959px) {
+  .asc-subnav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow-x: visible;
+    padding: 0 var(--s2);
+  }
+  .asc-subnav a {
+    justify-content: center;
+    min-width: 0;
+    padding: 0 var(--s1);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .asc-subnav a {
+    padding: 0 2px;
+    font-size: 12.5px;
+    letter-spacing: -0.01em;
+  }
 }
 .asc-subnav a {
   flex: none;
@@ -1299,6 +1331,8 @@ button.asc-row:hover .asc-row-title {
 /* ---------- Forms ---------- */
 .asc-field {
   display: grid;
+  /* E5: a field never grows past its column (a date input is 164 px wide by itself: two of them overflowed a 320 px phone). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -1316,6 +1350,8 @@ button.asc-row:hover .asc-row-title {
 .asc select,
 .asc textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 48px;
   padding: 0 var(--s4);
   border-radius: var(--r2);
@@ -1723,7 +1759,7 @@ html[data-motion="reduced"] *::after {
 .rt-cmp-list li { display: grid; gap: 2px; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
 .rt-cmp-date { font-size: 13px; color: var(--tx-2); }
 .rt-cmp-figures { font-weight: 700; overflow-wrap: anywhere; }
-.rt-table-wrap { overflow-x: auto; max-width: 100%; }
+.rt-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; max-width: 100%; }
 .rt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .rt-table caption { text-align: left; padding-bottom: 6px; }
 .rt-table th, .rt-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }

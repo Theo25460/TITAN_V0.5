@@ -185,14 +185,12 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 /* ---------- 3. The scene ---------- */
 .cm-live { display: grid; gap: var(--s4); min-width: 0; }
 .cm-live > .asc-section-head { margin-bottom: 0; }
+/* E5: the live tabs wrap on a phone too (as on a desktop) instead of sliding as one full-width strip. */
 .cm-live-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s2);
-  margin: 0 calc(-1 * var(--pad));
-  padding: 2px var(--pad);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
+  padding: 2px 0;
   min-height: 60px;
 }
 .cm-live-nav::-webkit-scrollbar { display: none; }
