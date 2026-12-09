@@ -19,6 +19,9 @@ if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
 fi
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 "${PSQL[@]}" -d postgres -c "create database $DB" >/dev/null
+# Supabase runs its databases in UTC; without this the bench inherits the machine's zone (TZ=Europe/Paris
+# made 300_adventure_quests.sql fail on date_trunc('day', now()) fixtures, E4.1, 09/12/2026).
+"${PSQL[@]}" -d postgres -c "alter database $DB set timezone to 'UTC'" >/dev/null
 trap '"${PSQL[@]}" -d postgres -c "drop database if exists $DB" >/dev/null 2>&1 || true' EXIT
 
 TITAN_PG_VERSION_NUM="$("${PSQL[@]}" -d "$DB" -At -c "show server_version_num")"
