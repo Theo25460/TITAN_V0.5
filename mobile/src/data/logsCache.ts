@@ -54,9 +54,44 @@ async function persistLogsCache(owner: string, logs: TrainingLog[], coverage?: H
   lastWrite = { chunks: blocks.length, wrote: chunks.length };
 }
 
+/* E4.1 — DATA-03: a full disk (Android SQLITE_FULL, iOS/other "disk is full" / quota errors) must not leave the journal copy
+   half-written nor starve drafts and the offline queue. These copies are recoverable (the next refresh rebuilds them from the
+   server), so they are freed first: other accounts' copies, then a retry; if the disk is still full, this account's own copy. */
+const FULL = /SQLITE_FULL|disk is full|database or disk|quota|ENOSPC|no space/i;
+const isFull = (e: unknown) => FULL.test(String((e as { message?: string })?.message ?? e));
+const isLogsKey = (k: string) => k.startsWith("titan.logs.v1:") || /^titan\.logs\.v1\.\d+:/.test(k);
+async function dropLogsCaches(keep: (owner: string) => boolean) {
+  const keys = (await AsyncStorage.getAllKeys()).filter(isLogsKey);
+  const owners = new Set(keys.map((k) => k.slice(k.indexOf(":") + 1)));
+  const drop: string[] = [];
+  for (const o of owners) {
+    if (keep(o)) continue;
+    written.delete(o);
+    // The meta entry goes first: without it the reader sees no copy, whatever chunks remain.
+    await AsyncStorage.removeItem(metaKey(o));
+    drop.push(...keys.filter((k) => k !== metaKey(o) && k.endsWith(":" + o)));
+  }
+  if (drop.length) await AsyncStorage.multiRemove(drop);
+  return owners.size;
+}
+async function persistOrFree(owner: string, logs: TrainingLog[], coverage?: HistoryCoverage | null) {
+  try {
+    return await persistLogsCache(owner, logs, coverage);
+  } catch (first) {
+    if (!isFull(first)) throw first;
+    try {
+      await dropLogsCaches((o) => o === owner);
+      return await persistLogsCache(owner, logs, coverage);
+    } catch (second) {
+      await dropLogsCaches((o) => o !== owner).catch(() => {});
+      throw second;
+    }
+  }
+}
+
 const saves = new Map<string, Promise<void>>();
 export function saveLogsCache(owner: string, logs: TrainingLog[], coverage?: HistoryCoverage | null) {
-  const persist = () => persistLogsCache(owner, logs, coverage);
+  const persist = () => persistOrFree(owner, logs, coverage);
   const next = (saves.get(owner) ?? Promise.resolve()).then(persist, persist);
   saves.set(owner, next);
   const release = () => { if (saves.get(owner) === next) saves.delete(owner); };

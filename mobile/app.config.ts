@@ -236,6 +236,7 @@ const config: ExpoConfig = {
     "./plugins/with-play-billing",
     "./plugins/with-app-shortcuts",
     "./plugins/with-optional-screen-features",
+    "./plugins/with-async-storage-size",
   ],
   extra: {
     supabaseUrl: "https://oubmftfufwwzwpgvrcag.supabase.co",
