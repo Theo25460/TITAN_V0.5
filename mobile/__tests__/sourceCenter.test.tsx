@@ -279,11 +279,18 @@ test("the screen: weeks missing are resumed in two explicit steps; the withdrawa
 
   // Withdrawal: said first, then applied; afterwards no reading is possible.
   const ask = jest.spyOn(Dialog, "ask").mockResolvedValue(true);
+  // E4.2 (RO-E42-09): the last step sync is forgotten with the consent, so the 30-minute guard cannot keep saying « Connecté ».
+  /* eslint-disable-next-line @typescript-eslint/no-require-imports */
+  const AsyncStorage = require("@react-native-async-storage/async-storage").default ?? require("@react-native-async-storage/async-storage");
+  await AsyncStorage.setItem("titan.steps-sync.v1:owner-a", JSON.stringify(Date.now()));
+  await AsyncStorage.setItem("titan.steps-sync.v1:owner-b", JSON.stringify(1));
   await act(async () => { fireEvent.press(screen.getByTestId("center-health_connect-withdraw")); });
   expect(ask.mock.calls[0][0]).toBe("Retirer Santé Connect ?");
   expect(ask.mock.calls[0][1]).toMatch(/TITAN ne lit plus rien dans Santé Connect[\s\S]*12 séances déjà importées restent dans ton journal, avec tes corrections[\s\S]*« Archiver »/);
   await waitFor(() => expect(mockApi.sourceConsent).toHaveBeenCalledWith("owner-a", "health_connect", false, expect.any(Function)));
   expect(mockHc.revoke).toHaveBeenCalled();
+  expect(await AsyncStorage.getItem("titan.steps-sync.v1:owner-a")).toBeNull();
+  expect(await AsyncStorage.getItem("titan.steps-sync.v1:owner-b")).toBe("1"); // another account's marker is not touched
   await screen.findByTestId("center-health_connect-state-withdrawn");
   expect(screen.getByTestId("center-health_connect-archive")).toBeTruthy();
   expect(screen.queryByTestId("center-health_connect-replay")).toBeNull();

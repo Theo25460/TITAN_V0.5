@@ -25,6 +25,8 @@ import { healthConnect } from "../../lib/healthConnect";
 import { readGarmin } from "../../lib/nativeConnections";
 import { useOnline } from "../../lib/network";
 import { importRead, readForResume, summaryText, type ReadResult, type SyncDeps } from "../../lib/sourceSync";
+import { STEPS_SYNC_SCOPE } from "../../lib/steps";
+import { ownerKey, remove } from "../../lib/storage";
 import { garminStatus, healthConnectStatus, ownCounterStatus, type SourceStatus } from "../../lib/sources";
 import { colors, space } from "../../theme/tokens";
 
@@ -206,6 +208,10 @@ export function SourcesScreen() {
     if (!(await ask(t("settings.sources.withdrawTitle", { name: d.name }), lines.join("\n\n"), { confirmLabel: t("settings.sources.withdraw"), cancelLabel: t("common.cancel") }))) return;
     await run(async (asked) => {
       await api.sourceConsent(asked, "health_connect", false, current);
+      // E4.2 (RO-E42-09): inside its 30-minute guard the step sync no longer reads the server consent (D1-30) and trusts the last
+      // successful sync; Android 14 only takes the permission back when the app restarts. Forgetting that sync makes the next
+      // refresh read the consent just withdrawn, so the QG stops saying « Connecté ».
+      await remove(ownerKey(STEPS_SYNC_SCOPE, asked)).catch(() => {});
       try { await hc.revoke(); } catch { /* the Android screen stays available */ }
       if (current()) { setResume(null); toast({ kind: "ok", title: t("settings.sources.hcRemovedTitle"), message: t("settings.sources.hcRemovedBody") }); }
     });
