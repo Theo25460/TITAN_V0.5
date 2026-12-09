@@ -76,3 +76,9 @@ test('all player pages use the same version of the shared shell', () => {
   assert.equal(new Set(entries.map(([, version]) => version)).size, 1,
     'a stale shell token can replay the old cached shell on one page: ' + JSON.stringify(entries));
 });
+
+test("E4.1 (D1-32): a documentation-only pull request skips the browser journeys, never leaves a required check pending", () => {
+  assert.match(ci, /\n  changes:\n[\s\S]*grep -qx 'docs\/ASCENSION_300\.md'[\s\S]*docs_only=true/, "the public build input is never treated as documentation");
+  assert.match(ci, /\n  e2e:\n[\s\S]*?needs: changes\n    if: \$\{\{ needs\.changes\.outputs\.docs_only != 'true' \}\}/);
+  assert.doesNotMatch(ci, /paths-ignore/, "a path filter on the workflow would leave required checks waiting");
+});
