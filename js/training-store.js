@@ -359,8 +359,18 @@
       tx.onabort = () => reject(tx.error || new Error("STORAGE_ABORT"));
     });
   }
-  async function put(item) {
-    await writeForOwner(item.ownerId, "operations", (s) => s.put(item));
+  /* E4.1 (V161-04): « Corriger et renvoyer » writes the corrected session and drops the refused one it replaces in ONE transaction,
+     so an interruption can never leave both listed. Only a refused entry of the same owner leaves (never one on its way). */
+  async function put(item, { replaces = null } = {}) {
+    await writeForOwner(item.ownerId, "operations", (s) => {
+      s.put(item);
+      if (!replaces || replaces === item.key) return;
+      const old = s.get(replaces);
+      old.onsuccess = () => {
+        const v = old.result;
+        if (v && v.ownerId === item.ownerId && v.status === "error" && !v.deferred) s.delete(replaces);
+      };
+    });
     await refresh(item.ownerId);
     return item;
   }

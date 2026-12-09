@@ -170,9 +170,9 @@ window.titanBuildCloudReadiness = function() {
 };
 
 function readPendingTrainingLogs() { return window.TitanQueue?.list() || []; }
-function queuePendingTrainingLog(payload, reason = '') {
+function queuePendingTrainingLog(payload, reason = '', replaces = null) {
     const ownerId=window.state?.user?.id;
-    return window.TitanQueue.put({key: `${ownerId}:${payload.details.client_event_id}`,ownerId,payload:JSON.parse(JSON.stringify(payload)),reason,status:'pending',queuedAt:new Date().toISOString()});
+    return window.TitanQueue.put({key: `${ownerId}:${payload.details.client_event_id}`,ownerId,payload:JSON.parse(JSON.stringify(payload)),reason,status:'pending',queuedAt:new Date().toISOString()},{replaces});
 }
 async function submitTrainingSessionToCloud(payload, session) {
     if(!session?.access_token||session.user?.id!==window.state?.user?.id)return {error:new Error('NO_CLOUD_SESSION')};
@@ -532,14 +532,14 @@ window.logActivity = async function(sportKey, dataInput, options = {}) {
     // The durable write MUST succeed before clearing the form or celebrating a save.
     const guest=String(owner).startsWith('guest_');
     const log={...payload,id:details.client_event_id,client_event_id:details.client_event_id,cat:payload.category,xp:0,syncStatus:guest?'local':'pending',revision:1,created_at:new Date().toISOString()};
-    if(guest)await window.TitanQueue.saveGuestSession(owner,log);
-    else await queuePendingTrainingLog(payload);
-    // V1.6.1 « Corriger et renvoyer »: the corrected session (new client_event_id, so the server can never answer it with the refused
-    // content) is durable above; only then does the refused entry it replaces leave this device. A session that may be on its way
-    // (pending) is never replaced. Interrupted between the two writes, both stay listed: the refused one counts nowhere.
+    // V1.6.1 « Corriger et renvoyer »: the corrected session gets a new client_event_id (the server can never answer it with the
+    // refused content). E4.1 (V161-04): it is written and the refused entry it replaces leaves in the same IndexedDB transaction, so an
+    // interruption cannot leave both listed. A session that may be on its way (pending) is never replaced.
     const replaced=!guest&&options.replaces?(window.TitanQueue.list()||[]).find(i=>i.key===options.replaces&&i.ownerId===owner):null;
-    if(replaced&&window.TitanSyncState?.replaceable(replaced)){
-        await window.TitanQueue.remove(replaced.key,owner);
+    const swap=replaced&&window.TitanSyncState?.replaceable(replaced);
+    if(guest)await window.TitanQueue.saveGuestSession(owner,log);
+    else await queuePendingTrainingLog(payload,'',swap?replaced.key:null);
+    if(swap){
         const oldId=replaced.payload?.details?.client_event_id;
         if(owner===window.state?.user?.id)window.state.history=(window.state.history||[]).filter(l=>(l.client_event_id||l.details?.client_event_id)!==oldId);
     }

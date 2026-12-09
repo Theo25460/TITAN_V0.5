@@ -155,6 +155,23 @@ test("one gravel session through offline, restart, lost receipt, refusal and cor
   assert.ok(!cloud.rows.some((r) => r.client_event_id === badId));
   assert.equal(cloud.rows[1].details.note, "Virgule oubliée");
   assert.equal(cloud.rows[1].date.slice(0, 16), "2026-11-21T16:45", "the correction keeps the day and time of the refused session");
+  // E4.1 (V161-04): the corrected entry and the removal of the refused one are ONE IndexedDB write (no window where both are listed);
+  // an entry of another account is never removed by it.
+  const swap = await page.evaluate(async ({ owner, other }) => {
+    const Q = window.TitanQueue, at = new Date().toISOString();
+    await Q.put({ key: `${owner}:old`, ownerId: owner, payload: { details: {} }, status: "error", queuedAt: at });
+    await Q.put({ key: `${other}:old`, ownerId: other, payload: { details: {} }, status: "error", queuedAt: at });
+    let calls = 0; const tx = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (...args) { if ([].concat(args[0]).includes("operations") && args[1] === "readwrite") calls += 1; return tx.apply(this, args); };
+    await Q.put({ key: `${owner}:new`, ownerId: owner, payload: { details: {} }, status: "error", queuedAt: at }, { replaces: `${owner}:old` });
+    await Q.put({ key: `${owner}:new2`, ownerId: owner, payload: { details: {} }, status: "error", queuedAt: at }, { replaces: `${other}:old` });
+    IDBDatabase.prototype.transaction = tx;
+    const keys = Q.list().map((i) => i.key).sort();
+    await Q.remove(`${owner}:new`, owner); await Q.remove(`${owner}:new2`, owner); await Q.remove(`${other}:old`, other);
+    return { calls, keys };
+  }, { owner: OWNER, other: OTHER });
+  assert.equal(swap.calls, 2, "one write transaction per corrected entry");
+  assert.deepEqual(swap.keys, [`${OWNER}:new`, `${OWNER}:new2`]);
 
   // 6. Account switch: another account sees none of these states.
   await page.evaluate(async (other) => { window.state.user.id = other; await window.TitanQueue.refresh(); }, OTHER);
