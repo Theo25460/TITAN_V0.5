@@ -4,7 +4,7 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-486 lignes ouvertes.
+485 lignes ouvertes.
 
 ## arbitrage_proprietaire (127)
 
@@ -489,7 +489,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V154-09 | P3 | serveur | Après application en production, les postflights v11, v13 et v131 sont entièrement vrais, lignes du registre des migrations comprises (elles n'ont jamais été vues vraies en répétition). | V154-01, V155-01 |  |
 | V181-03 | P3 | android | Le retour au lien /defi après une connexion faite depuis l’application Android est vérifié (l’utilisateur revient sur la carte d’invitation de la cordée). | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 
-## anomalie (20)
+## anomalie (19)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -499,7 +499,6 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | B1-18 | P0 | android | Un espace coach natif existe sur Android et son périmètre (lecture seule ou complet) est validé. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
 | C3-07 | P1 | android | Le parcours émulateur Android Maestro repasse au vert dans la CI du candidat. | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 | E2A-AUTH-01 | P1 | tous | Les e-mails « Mot de passe oublié » arrivent (Gmail, Outlook/Hotmail, iCloud) et le lien fonctionne de bout en bout. | Boîtes contrôlées et application des modèles Supabase par le propriétaire (EMAIL_AUTH_FINAL.md). | E4 |
-| REPO-C3-09 | P1 | android | Les parcours Maestro 01-first-session (« tour is visible ») et 03b-gps-recording (« tab-record is visible ») passent sur l'émulateur Android avant toute fusion. | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 | C2-13 | P2 | ios | Sur iOS, aucun texte ne nomme Google Play ni Santé Connect (suppression du compte, ligne des pas de Carrière), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | C3-13 | P2 | ios | En allemand à la taille AX5, le titre de l'accueil n'est pas coupé au milieu d'un mot. | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | E2A-AUTH-06 | P2 | mobile | Une recette isolée utilise le domaine de l'API de recette. | Création d'un projet de recette : décision et coût propriétaire. | E4 |

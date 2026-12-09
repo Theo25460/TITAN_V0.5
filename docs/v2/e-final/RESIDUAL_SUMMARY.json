@@ -8,10 +8,10 @@
     "E4": 151
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 101,
+    "CORRIGÉ ET RETESTÉ": 102,
     "DÉJÀ RÉSOLU SUR LE CANDIDAT": 18,
     "NON APPLICABLE": 4,
-    "BLOCAGE EXTERNE RÉEL": 486,
+    "BLOCAGE EXTERNE RÉEL": 485,
     "EN COURS": 419
   },
   "by_owner_and_state": {
@@ -23,7 +23,7 @@
       "EN COURS": 282
     },
     "E2": {
-      "CORRIGÉ ET RETESTÉ": 11,
+      "CORRIGÉ ET RETESTÉ": 12,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 9,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 0,
@@ -47,13 +47,13 @@
       "CORRIGÉ ET RETESTÉ": 0,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
-      "BLOCAGE EXTERNE RÉEL": 485,
+      "BLOCAGE EXTERNE RÉEL": 484,
       "EN COURS": 1
     }
   },
   "open_by_severity": {
     "P0": 20,
-    "P1": 243,
+    "P1": 242,
     "P2": 348,
     "P3": 250,
     "info": 44
@@ -161,6 +161,7 @@
     "REPO-C2-11",
     "REPO-C2-15",
     "REPO-C3-08",
+    "REPO-C3-09",
     "REPO-C3-10",
     "REPO-C3-15",
     "REPO-C3-17",

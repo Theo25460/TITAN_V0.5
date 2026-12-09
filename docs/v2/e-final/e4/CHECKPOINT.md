@@ -23,7 +23,7 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 1. **Faits le 09/12 (reprise)** : E3-26 (`3afad004`, `d114b6ec`), E4-10 (`2041834`), format GPX B2-20/22, REPO-B2-12/17,
    E2A-R-27/29 (`0e97d3f`), REPO-B1-20 (`b1651e6`), REPO-B1-19 partie QG (`14cd916`, Profil : décision du propriétaire),
-   E2A-DATA-04 (`e5393d9`), E4-04 (`8bcd409`), parcours émulateur REPO-C3-09 (`4c4e005`, `397819b`, résultat CI à relire),
+   E2A-DATA-04 (`e5393d9`), E4-04 (`8bcd409`), parcours émulateur REPO-C3-09 (`4c4e005`, `397819b`, `bd48661` : 5/5 parcours verts en CI),
    V162-06 (`6dca6d77`), E4-11 centre des sources EN/DE (`a2e7ad8e`), V172-04 (`c66c94ad`), B2-06 / E2A-R-21 (`f0adf205`),
    E2A-R-30 (`785caaf7`), D1-30 partie client (`609b79d4`), REPO-B2-30 (`1f31838b`), E4-12 signalement coach du site
    (`3a00fa97`), E4-05 (`cf2a5af0`) ; relus et classés : V165-06, V165-11, REPO-B1-18, REPO-C3-20 (déjà résolus),
@@ -49,5 +49,5 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Registre au moment du point
 
-1 028 lignes : 101 CORRIGÉ ET RETESTÉ, 18 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 486 BLOCAGE EXTERNE RÉEL et 419 EN COURS. Voir
+1 028 lignes : 102 CORRIGÉ ET RETESTÉ, 18 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 485 BLOCAGE EXTERNE RÉEL et 419 EN COURS. Voir
 `../RESIDUAL_SUMMARY.json`.

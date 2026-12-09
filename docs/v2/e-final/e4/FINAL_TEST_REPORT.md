@@ -25,7 +25,8 @@ Chaque correction a son test, rouge sans elle (voir le registre, colonne preuve)
 | Mobile, typage et catalogues | `npx tsc --noEmit`, `npm run i18n:check` | code 0 ; 0 traduction manquante |
 | Navigateur, fichiers touchés | `coach-tools`, `moment-context-focus` (6 fois), `accessibilite-b2` contraste (3 fois), `week-review` (16 fois, dont 8 sous charge) | tous verts |
 | Navigateur complet | `PW_CHROMIUM=/usr/bin/google-chrome pnpm run test:e2e` | lancé sur `9e54ec8a` ; résultat consigné ci-dessous quand il est connu |
-| CI de la PR #169 (`8bcd409`) | GitHub Actions | tests unitaires, migrations, APK/AAB, iPhone non signé verts ; émulateur Android : 01, 02, 03 passent, 04 et 03b en échec (écran d'intention) → corrigé dans `bd48661d`, à relire |
+| CI de la PR #169 (`8bcd409`) | GitHub Actions | tests unitaires, migrations, APK/AAB, iPhone non signé verts ; émulateur Android : 01, 02, 03 passent, 04 et 03b en échec (écran d'intention) → corrigé dans `bd48661d` |
+| CI de la PR #169 (`bd48661`) | GitHub Actions | **émulateur Android API 34 : 5/5 parcours Maestro verts** puis contrôles serveur OK ; parcours navigateur (Playwright) vert ; tests unitaires, migrations, APK/AAB, iPhone non signé verts |
 
 ## Sur les SHA intermédiaires `fe5f28c3` à `20a96295` (identiques au SHA final hors `js/app/semaine.js`, un test mobile et deux tests e2e)
 

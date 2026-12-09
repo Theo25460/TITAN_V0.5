@@ -42,7 +42,7 @@ Index machine-lisible : `CRITICAL_DIFFS_INDEX.json` (fichiers critiques par segm
 
 ## Résidus, exclusions et limites
 
-- Registre : 1 028 lignes, dont 419 EN COURS (282 d’E1 jamais rapprochées, 136 d’E4, 1 autre) et 486 BLOCAGE EXTERNE
+- Registre : 1 028 lignes, dont 419 EN COURS (282 d’E1 jamais rapprochées, 136 d’E4, 1 autre) et 485 BLOCAGE EXTERNE
   RÉEL. La dette est à reprendre par **Opus** (`CHECKPOINT.md`), pas par Fable.
 - Couverture de lecture incomplète (`AUDIT_COVERAGE.md`). E3-26 corrigé le 09/12 (`d114b6ec`, à contrôler : `mobile/src/core/live.ts` fin du fichier, `mobile/__tests__/liveStoryI18n.test.ts`) ; E4-10 corrigé (`2041834`).
 - La suite navigateur tourne avec Chromium 158 et non la version épinglée (téléchargement refusé). Pas d'AAB, d'IPA ni
