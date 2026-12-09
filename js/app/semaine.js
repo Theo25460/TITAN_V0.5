@@ -432,7 +432,8 @@
   function render() {
     if (!root) return;
     const active = document.activeElement;
-    const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next"].includes(active.id) ? active.id : null;
+    // E4.1: the month and year titles too — the goals read and journal refreshes re-render the page just after a change of period.
+    const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next", "wk-month-title", "wk-year-title"].includes(active.id) ? active.id : null;
     // V2.0 (A2): a re-render that lands just after a change of the V1.7.5 analysis controls (a refresh of the journal, a plan read)
     // used to drop the focus the control had just been given; the same control gets it back, whatever render redrew it.
     const analysisKey = root.contains(active) && active?.matches?.("[data-analysis] select, [data-analysis-discipline]")
@@ -459,7 +460,7 @@
     if (analysisKey) root.querySelector(`[${analysisKey}]`)?.focus({ preventScroll: true });
     if (focusId) {
       const target = document.getElementById(focusId);
-      (target?.disabled ? root.querySelector("#wk-title") : target)?.focus();
+      (target?.disabled ? root.querySelector("#wk-title") : target)?.focus(focusId === "wk-month-title" || focusId === "wk-year-title" ? { preventScroll: true } : undefined);
     }
   }
 

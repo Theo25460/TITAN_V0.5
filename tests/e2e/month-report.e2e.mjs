@@ -70,6 +70,24 @@ test("month report: this month is compared with the same days of the previous mo
   } finally { await context.close(); }
 });
 
+// E4.1: a re-render that lands just after a change of month or year (the goals read, a journal refresh) dropped the focus
+// the title had just been given, so the assertions above failed one run in two. A refresh is now forced on purpose.
+test("month and year reports: a refresh right after a change keeps the focus on the new title", async () => {
+  const { page, context, errors } = await monthPage();
+  try {
+    await page.locator("#wk-year-title").waitFor();
+    for (const [name, id] of [["Mois précédent", "wk-month-title"], ["Année précédente", "wk-year-title"]]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await page.evaluate(() => new Promise((done) => {
+        window.dispatchEvent(new Event("titan:history-updated"));
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)));
+      }));
+      assert.equal(await page.evaluate(() => document.activeElement.id), id);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("month report: the card opens locally with the month title and nothing else leaves the device", async () => {
   const { page, context, errors } = await monthPage();
   try {

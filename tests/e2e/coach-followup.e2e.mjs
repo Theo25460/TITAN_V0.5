@@ -182,7 +182,10 @@ test("proposing again keeps the accepted version and sends only what changes", a
     await item.getByRole("button", { name: "Proposer à nouveau" }).click();
     const dialog = page.locator("dialog[open]");
     await dialog.getByText("La version acceptée reste en vigueur tant que le sportif n’a pas répondu.").waitFor();
-    const next = new Date(Date.parse(FX.queue_before.rows.find((r) => r.title === "Tempo 3 × 10 min").planned_date + "T12:00:00Z") + 2 * 86400000).toISOString().slice(0, 10);
+    // E4.1: the date field accepts today − 7 days to today + 366 days. A date derived from the fixture (29/11 + 2 days) fell out of
+    // that window on 09/12/2026 and the form refused to send; two days from today is always a change and always allowed.
+    const next = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    assert.notEqual(next, FX.queue_before.rows.find((r) => r.title === "Tempo 3 × 10 min").planned_date);
     await dialog.getByLabel("Date prévue").fill(next);
     await dialog.getByLabel("Un mot pour le sportif (facultatif)").fill("Samedi plutôt, au calme");
     await dialog.screenshot({ path: SHOTS + "propose-again.png" });
