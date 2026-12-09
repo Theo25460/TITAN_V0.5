@@ -1106,6 +1106,12 @@ window.loadServerData = async function() {
         try {
             const parsedCache = JSON.parse(cached);
             cachedData = parsedCache && parsedCache.data ? parsedCache.data : parsedCache;
+            // E4.1 (E1-R-08): the shared catalogues of the warm cache serve any account, its per-account lists only the account that
+            // wrote them (a cache without owner is older than this rule: its account lists are dropped too).
+            const cacheOwner = parsedCache && typeof parsedCache.owner === 'string' ? parsedCache.owner : null;
+            if (cachedData && typeof cachedData === 'object' && cacheOwner !== (window.state?.user?.id || null)) {
+                cachedData = Object.assign({}, cachedData, { userUnlocks: [], shopHistory: [], socialChallenges: [] });
+            }
             cachedAt = Number(parsedCache?.cachedAt || 0);
             cachedSportsVersion = typeof parsedCache?.sportsVersion === 'string' ? parsedCache.sportsVersion : '';
             cachedSportsReadAt = Number(parsedCache?.sportsReadAt || cachedAt || 0);
@@ -1243,16 +1249,18 @@ window.loadServerData = async function() {
             achievements: results[5].data || cachedData?.achievements || [],
             globalConf: results[6].data || cachedData?.globalConf || [],
             funStats: results[7].data || cachedData?.funStats || [],
-            userUnlocks: results[8].data || [],
+            // E4.1 (E1-R-09): a read that failed keeps what this account already had, never an empty list.
+            userUnlocks: results[8].error ? (cachedData?.userUnlocks || []) : (results[8].data || []),
             shopItems: results[9].data || cachedData?.shopItems || [],
-            shopHistory: results[10].data || [],
-            socialChallenges: results[11].data || []
+            shopHistory: results[10].error ? (cachedData?.shopHistory || []) : (results[10].data || []),
+            socialChallenges: results[11].error ? (cachedData?.socialChallenges || []) : (results[11].data || [])
         };
 
         applyGameData(freshData);
         if (window.TITAN_DB_STATUS.issues.length === 0 && window.TITAN_DB_STATUS.softIssues.length === 0) {
             localStorage.setItem(window.CACHE_KEY, JSON.stringify({
                 version: 'v2',
+                owner: window.state?.user?.id || null,
                 cachedAt: reuseCatalog ? cachedAt : Date.now(),
                 sportsVersion,
                 sportsReadAt,

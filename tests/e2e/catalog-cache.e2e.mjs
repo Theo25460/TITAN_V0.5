@@ -31,25 +31,26 @@ async function visit(ageMs, path = "/aujourdhui", opts = {}) {
     if (!url.pathname.startsWith("/rest/v1/")) return route.abort("internetdisconnected");
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     seen.push(url.pathname.replace("/rest/v1/", ""));
+    if (opts.delay) await new Promise((r) => setTimeout(r, opts.delay));
     if (url.pathname.endsWith("/rpc/titan_catalog_version_v1") && opts.server !== undefined) {
       if (opts.server === "absent") return route.fulfill({ status: 404, contentType: "application/json", headers: cors, body: JSON.stringify({ code: "PGRST202", message: "Could not find the function public.titan_catalog_version_v1" }) });
       return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ sports: opts.server }) });
     }
     return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: url.pathname.endsWith("/sports") ? JSON.stringify([SPORT]) : "[]" });
   });
-  await context.addInitScript(({ age, sport, cachedVersion, noCache, readAge }) => {
+  await context.addInitScript(({ age, sport, cachedVersion, noCache, readAge, foreign }) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
     if (noCache) return;
-    localStorage.setItem("titan_data_cache_v2", JSON.stringify({ version: "v2", cachedAt: Date.now() - age, ...(cachedVersion ? { sportsVersion: cachedVersion } : {}), ...(readAge ? { sportsReadAt: Date.now() - readAge } : {}), data: { mobs: [], bosses: [], creatures: [], talents: [], sports: [sport], achievements: [], globalConf: [], funStats: [], shopItems: [], userUnlocks: [], shopHistory: [], socialChallenges: [] } }));
-  }, { age: ageMs, sport: { ...SPORT, label: opts.cachedLabel || SPORT.label }, cachedVersion: opts.cachedVersion || "", noCache: !!opts.noCache, readAge: opts.readAge || 0 });
+    localStorage.setItem("titan_data_cache_v2", JSON.stringify({ version: "v2", cachedAt: Date.now() - age, ...(cachedVersion ? { sportsVersion: cachedVersion } : {}), ...(readAge ? { sportsReadAt: Date.now() - readAge } : {}), data: { mobs: [], bosses: [], creatures: [], talents: [], sports: [sport], achievements: [], globalConf: [], funStats: [], shopItems: [], userUnlocks: foreign ? [{ achievement_id: "foreign-trophy" }] : [], shopHistory: [], socialChallenges: [] }, ...(foreign ? { owner: "someone-else" } : {}) }));
+  }, { age: ageMs, sport: { ...SPORT, label: opts.cachedLabel || SPORT.label }, cachedVersion: opts.cachedVersion || "", noCache: !!opts.noCache, readAge: opts.readAge || 0, foreign: !!opts.foreign });
   const page = await context.newPage();
   await page.goto(BASE + path);
   await page.waitForFunction(() => window.TITAN_DB_STATUS && window.TITAN_DB_STATUS.cache, null, { timeout: 15000 });
   await page.waitForTimeout(1500);
   const state = await page.evaluate(() => {
     const stored = JSON.parse(localStorage.getItem("titan_data_cache_v2") || "{}");
-    return { reused: !!window.TITAN_DB_STATUS.catalogReused, sportsReused: !!window.TITAN_DB_STATUS.sportsReused, cachedAt: stored.cachedAt, storedVersion: stored.sportsVersion, sportsReadAt: stored.sportsReadAt, label: window.SPORTS_CONFIG?.running?.label, absentAt: localStorage.getItem("titan_catalog_version_absent_at") };
+    return { unlocked: window.state?.user?.unlockedAchievements || [], owner: stored.owner, me: window.state?.user?.id || null, reused: !!window.TITAN_DB_STATUS.catalogReused, sportsReused: !!window.TITAN_DB_STATUS.sportsReused, cachedAt: stored.cachedAt, storedVersion: stored.sportsVersion, sportsReadAt: stored.sportsReadAt, label: window.SPORTS_CONFIG?.running?.label, absentAt: localStorage.getItem("titan_catalog_version_absent_at") };
   });
   await context.close();
   return { seen, ...state };
@@ -119,4 +120,16 @@ test("sports version: without the server function the table is read as before an
   assert.equal(sportsReads(first), 1, `sports read: ${first.seen.join(",")}`);
   assert.equal(first.storedVersion, "", "no version is stored when the server gives none");
   assert.ok(Number(first.absentAt) > 0, "the absence is remembered");
+});
+
+test("E4.1 (E1-R-08): a warm cache written by another account lends its catalogues, never its achievements", async () => {
+  // The server answers late: what is on screen meanwhile comes from the warm cache alone.
+  const r = await visit(2 * 60 * 1000, "/aujourdhui", { foreign: true, delay: 5000 });
+  assert.deepEqual(r.unlocked.filter((a) => a === "foreign-trophy"), [], "another account's achievement is not applied");
+  assert.equal(r.reused, true, "the catalogues of the copy are still reused");
+});
+
+test("E4.1 (E1-R-08): the copy written after a read names its account", async () => {
+  const r = await visit(30 * 60 * 1000);
+  assert.ok(r.me && r.owner === r.me, `owner ${r.owner} for ${r.me}`);
 });
