@@ -135,8 +135,10 @@
       body: JSON.stringify(raw ? data : { p_action: action, p_data: data }),
       signal: AbortSignal.timeout(15000),
     });
-    const result = await response.json();
+    // E4.1 (E1-17): a gateway or CDN error answers an HTML page; reading it as JSON threw « Unexpected token '<' ».
+    const result = await response.json().catch(() => ({ message: "UNAVAILABLE", invalid: true }));
     requireContext(job);
+    if (result?.invalid) throw Error("UNAVAILABLE");
     if (!response.ok) throw Error(result.message || "UNAVAILABLE");
     return result;
   }

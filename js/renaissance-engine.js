@@ -282,8 +282,9 @@
         signal: AbortSignal.timeout(15000),
       },
     );
-    const value = await response.json();
-    if (!response.ok) throw new Error(value.message || "ADVENTURE_UNAVAILABLE");
+    // E4.1 (E1-17): a gateway or CDN error answers an HTML page; reading it as JSON threw « Unexpected token '<' ».
+    const value = await response.json().catch(() => ({ message: response.ok ? "ADVENTURE_UNAVAILABLE" : null }));
+    if (!response.ok || value?.message === "ADVENTURE_UNAVAILABLE") throw new Error(value.message || "ADVENTURE_UNAVAILABLE");
     if (owner() !== id) throw new Error("ACCOUNT_CHANGED");
     return value;
   }

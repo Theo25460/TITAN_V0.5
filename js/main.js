@@ -182,7 +182,8 @@ async function submitTrainingSessionToCloud(payload, session) {
         body:JSON.stringify({p_sport:payload.sport,p_category:payload.category,p_val:payload.val,p_unit:payload.unit,p_details:payload.details,p_date:payload.date}),
         signal:AbortSignal.timeout(20000)
     });
-    const body=await response.json();const result=response.ok?{data:body}:{error:body};
+    // E4.1 (E1-17): a gateway or CDN error answers an HTML page; reading it as JSON threw « Unexpected token '<' ».
+    const body=await response.json().catch(()=>({message:`HTTP_${response.status}`,code:`HTTP_${response.status}`}));const result=response.ok?{data:body}:{error:body};
     const row=Array.isArray(result.data)?result.data[0]:result.data;
     return result.error?{error:result.error}:row?.log_id?{data:{id:row.log_id,serverReward:row}}:{error:new Error('SERVER_AUTHORITY_REQUIRED')};
 }
