@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // V1.6.6 — Journal longue durée: a deterministic, realistic five-year profile of 10 000 sessions for one synthetic account.
 // Rows have the shape titan_submit_training_session stores in public.training_logs (details with duration, bio.rpe, extras,
 // serverReward, GPX summaries with their profile and kilometre splits). The GPX traces themselves are produced apart (traces[]):
@@ -44,7 +45,17 @@ function profilePoints(r, km, ascent) {
 }
 
 /** n sessions over five years, newest first. traces: the separate GPX points of the GPS sessions (not in the rows). */
-export function generate({ n = 10000, seed = 166, now = NOW } = {}) {
+/* E4.1 (V166-03): production ids are random (gen_random_uuid); the sequential ids of the set make the manifest compress far better than in
+   production. With randomIds, every id is replaced by a stable pseudo-random v4 uuid (same set, same dates, only the ids change). */
+const randomUuid = (s) => { const h = createHash("sha256").update(s).digest("hex"); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${"89ab"[parseInt(h[16], 16) % 4]}${h.slice(17, 20)}-${h.slice(20, 32)}`; };
+function withRandomIds(set, seed) {
+  const map = new Map();
+  const text = JSON.stringify(set).replace(/00000000-0000-4\d{3}-8\d{3}-\d{12}/g, (m) => { if (m === OWNER) return m; if (!map.has(m)) map.set(m, randomUuid(`${seed}:${m}`)); return map.get(m); });
+  return JSON.parse(text);
+}
+
+export function generate({ n = 10000, seed = 166, now = NOW, randomIds = false } = {}) {
+  if (randomIds) return withRandomIds(generate({ n, seed, now }), seed);
   const r = rng(seed);
   const span = 5 * 365 * DAY;
   const logs = [], traces = [];

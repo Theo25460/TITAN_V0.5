@@ -27,7 +27,7 @@ async function freePort() {
 }
 
 function makeCloud() {
-  const { logs, oldId } = generate({ n: N });
+  const { logs, oldId } = generate({ n: N, randomIds: Boolean(args["random-ids"]) });
   return { logs: logs.map((l) => structuredClone(l)), oldId, requests: [], bytes: 0, gz: 0 };
 }
 
