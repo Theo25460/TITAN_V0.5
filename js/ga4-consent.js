@@ -66,8 +66,9 @@
     let done = [];
     try { done = JSON.parse(localStorage.getItem(ONCE_KEY) || "[]") || []; } catch (_) {}
     if (done.includes(name)) return false;
-    try { localStorage.setItem(ONCE_KEY, JSON.stringify([...done, name].slice(-10))); } catch (_) { return false; }
-    window.gtag("event", eventName);
+    // E4.1 (REPO-B3-33): the « once » mark is written after the event left, so a failed send is not recorded as counted.
+    try { window.gtag("event", eventName); } catch (_) { return false; }
+    try { localStorage.setItem(ONCE_KEY, JSON.stringify([...done, name].slice(-10))); } catch (_) { /* sent; may be counted again */ }
     return true;
   }
   /* M1 — the shop-window funnel (docs/v2/marketing/M1_MESURE.md). Same rule as the conversions: nothing unless GA4 was accepted;
@@ -78,8 +79,8 @@
   function funnel(name) {
     const eventName = FUNNEL[name];
     if (!eventName || sentThisPage.has(name) || !started || savedChoice() !== "granted" || typeof window.gtag !== "function") return false;
+    try { window.gtag("event", eventName); } catch (_) { return false; }
     sentThisPage.add(name);
-    window.gtag("event", eventName);
     return true;
   }
   window.TitanGa4 = { conversion, funnel };

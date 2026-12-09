@@ -24,6 +24,8 @@
     if (!requested) return fallback;
     try {
       const t = new URL(requested, location.origin);
+      // E4.1 (REPO-B3-32): « next » never points back to the sign-in page itself (a loop after signing in).
+      if (/^\/(login|connexion)(\.html)?\/?$/i.test(t.pathname)) return fallback;
       return t.origin === location.origin && !t.pathname.startsWith("//") ? t.pathname + t.search + t.hash : fallback;
     } catch {
       return fallback;
