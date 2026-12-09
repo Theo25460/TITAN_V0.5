@@ -117,6 +117,7 @@
       <div class="mig-counts" role="status" data-mig-summary><span><strong>${nf(p.counts.add)}</strong> à ajouter</span><span><strong>${nf(p.counts.link)}</strong> déjà au journal</span><span><strong>${nf(p.counts.review)}</strong> à vérifier</span><span><strong>${nf(p.counts.skip)}</strong> ignorée${p.counts.skip > 1 ? "s" : ""}</span></div>
       ${reasons ? `<ul class="asc-small mig-reasons">${reasons}</ul>` : ""}
       ${["add", "link", "review", "skip"].map(group).join("")}
+      <p class="asc-small asc-muted" data-mig-kept><strong>Repris :</strong> date, sport, valeur, durée, ressenti et note. <strong>Non repris :</strong> exercices, trace GPS ou GPX, dénivelé, fréquence cardiaque et décisions de rapprochement. Une ligne sans durée est refusée ; une séance d’historique compte 0 XP.</p>
       <p class="asc-small asc-muted">Aperçu calculé sur le journal de cet appareil avec la règle du serveur ; le serveur décide ligne par ligne et le rapport final fait foi. « À vérifier » : comptée une seule fois, à confirmer depuis la fiche de la séance.</p>
       <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-mig-back>Changer de fichier</button><button type="button" class="asc-btn asc-btn-primary" data-mig-run ${p.counts.total ? "" : "disabled"}>Importer ${nf(parsed.total)} lignes</button></div></div>`;
   }

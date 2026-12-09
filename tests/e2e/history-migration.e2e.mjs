@@ -138,6 +138,8 @@ async function openWithFile(page) {
   await sheet(page).locator("[data-mig-step=pick]").waitFor();
   await sheet(page).locator("[data-mig-file]").setInputFiles({ name: "historique.csv", mimeType: "text/csv", buffer: Buffer.from(FILE, "utf8") });
   await sheet(page).locator("[data-mig-step=preview]").waitFor();
+  // E4.1 (V164-06): the preview says what is taken back and what is not, before anything is sent.
+  assert.match(await sheet(page).locator("[data-mig-kept]").textContent(), /Repris : date, sport, valeur, durée, ressenti et note\. Non repris : exercices, trace GPS ou GPX, dénivelé, fréquence cardiaque et décisions de rapprochement\. Une ligne sans durée est refusée/);
 }
 const counts = async (page) => Object.fromEntries(await Promise.all(["add", "link", "review", "skip"].map(async (k) => [k, Number((await sheet(page).locator(`[data-mig-count="${k}"]`).textContent().catch(() => "0")) || 0)])));
 
