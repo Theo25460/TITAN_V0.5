@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
-import { EventsScreen, EventsTeaser } from "../src/screens/community/EventsScreen";
+import { Text } from "react-native";
+import { EventsScreen, EventsTeaser, useEventsTeaser } from "../src/screens/community/EventsScreen";
 
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
@@ -120,4 +121,18 @@ test("the expeditions lived together stay in an archive (AUD-45)", async () => {
   show(<EventsScreen />);
   expect(await screen.findByText("« Passe-brume »")).toBeTruthy();
   expect(screen.getByText(/Mes expéditions accomplies · 1/)).toBeTruthy();
+});
+
+// E4.1 (REPO-B1-19): the QG showed the teaser and, just under it, a second door to the same events page. It now shows one or
+// the other, from the same answer (useEventsTeaser), as HomeScreen does.
+test("the QG has one events door: the teaser when there is something to say, otherwise the plain row", async () => {
+  function Door() {
+    const teaser = useEventsTeaser();
+    return teaser ? <EventsTeaser onPress={jest.fn()} /> : <Text testID="qg-events">Événements</Text>;
+  }
+  show(<Door />);
+  expect(await screen.findByTestId("events-teaser")).toBeTruthy();
+  expect(screen.queryByTestId("qg-events")).toBeNull();
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../src/screens/home/HomeScreen.tsx"), "utf8"); // eslint-disable-line @typescript-eslint/no-require-imports
+  expect(src).toMatch(/eventsTeaser \? <EventsTeaser[\s\S]{0,200}: <Access icon="flag"[\s\S]{0,300}testID="qg-events"/);
 });

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Reveal } from "../../components/Motion";
 import { JourneyPreview } from "../../components/JourneyCard";
-import { EventsTeaser } from "../community/EventsScreen";
+import { EventsTeaser, useEventsTeaser } from "../community/EventsScreen";
 import { periodBounds, retroMonth, retroYear } from "../../lib/retro";
 import { DiscoveryBanner } from "../settings/SaveAccountScreen";
 import { CadenceNotches } from "../../components/Cadence";
@@ -79,6 +79,7 @@ export function HomeScreen() {
   const owner = useOwner();
   const [showDetails, setShowDetails] = useState(false);
   const navigation = useNavigation();
+  const eventsTeaser = useEventsTeaser();
   const profile = useProfile();
   const logsQ = useLogs();
   const goals = useGoals();
@@ -254,8 +255,9 @@ export function HomeScreen() {
 
         {/* The two places the tab bar does not reach. They stay reachable while the page loads. */}
         <View style={styles.doors}>
-          <EventsTeaser onPress={() => navigation.navigate("Events")} />
-          <Access icon="flag" label={t("home.qg.events")} hint={t("home.qg.eventsHint")} onPress={() => navigation.navigate("Events")} testID="qg-events" />
+          {/* E4.1 (REPO-B1-19): one door to the events — the teaser when there is something to say, the plain row otherwise. */}
+          {eventsTeaser ? <EventsTeaser onPress={() => navigation.navigate("Events")} />
+            : <Access icon="flag" label={t("home.qg.events")} hint={t("home.qg.eventsHint")} onPress={() => navigation.navigate("Events")} testID="qg-events" />}
           <Access last={!navB1} icon="group" label={t("home.qg.community")} hint={t("home.qg.communityHint")} onPress={() => navigation.navigate("Community")} testID="qg-community" />
           {/* B2 navigation A (screens.nav_b1): the functions pinned on this phone (three at most, R-8 / D-2), then the directory of every
               function, searchable with the player's own words — the same doors as the website's QG. */}

@@ -162,8 +162,9 @@ export function EventsScreen() {
   );
 }
 
-/** Compact entry for the QG and Community: the one thing worth knowing about events right now. */
-export function EventsTeaser({ onPress }: { onPress: () => void }) {
+/** The one thing worth knowing about events right now, or null. E4.1 (REPO-B1-19): the QG shows either this teaser or its plain
+    « Événements » door, never both. */
+export function useEventsTeaser(): { line: string; tone: "amber" | "accent" | undefined } | null {
   useLocale();
   const q = useEvents();
   const d = q.data;
@@ -183,11 +184,17 @@ export function EventsTeaser({ onPress }: { onPress: () => void }) {
         : d.season?.current && !d.season.current.joined
           ? t("community.events.teaserSeason", { name: d.season.current.name })
           : null;
-  if (!line) return null;
+  return line ? { line, tone: held ? "amber" : ready ? "accent" : undefined } : null;
+}
+
+/** Compact entry for the QG and Community. */
+export function EventsTeaser({ onPress }: { onPress: () => void }) {
+  const teaser = useEventsTeaser();
+  if (!teaser) return null;
   return (
-    <Card onPress={onPress} tone={held ? "amber" : ready ? "accent" : undefined} accessibilityLabel={t("community.events.teaserLabel", { line })} testID="events-teaser">
+    <Card onPress={onPress} tone={teaser.tone} accessibilityLabel={t("community.events.teaserLabel", { line: teaser.line })} testID="events-teaser">
       <T variant="eyebrow" tone="accent">{t("community.events.title")}</T>
-      <T variant="bodyStrong">{line}</T>
+      <T variant="bodyStrong">{teaser.line}</T>
     </Card>
   );
 }
