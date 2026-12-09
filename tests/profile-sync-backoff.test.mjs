@@ -103,3 +103,31 @@ test('a new cloud profile bootstrap uses fresh preferences and the captured owne
  assert.equal(h.calls[0].params.p_state.user.weeklyGoalSessions,3);
  assert.equal(h.calls[0].params.p_privacy.publicProfile,false);
 });
+
+test('E4.1 (E1-R-10): being offline is not a failure: ten offline attempts never block the outbox, and it sends once back online',async()=>{
+ const h=harness();h.w.navigator.onLine=false;
+ for(let i=0;i<10;i++){h.w.state.user.name=`Offline ${i}`;await h.w.pushProfileStateToCloud();await h.advance(60000);}
+ const control=JSON.parse(h.storage.getItem('titan_profile_control_v2_a'));
+ assert.deepEqual([control.blocked,control.failures],[false,0]);
+ assert.equal(h.calls.length,0,'nothing sent offline, and no retry loop every two seconds');
+ h.w.navigator.onLine=true;h.fire('online');await h.advance(0);assert.equal(h.calls.length,1);
+});
+
+test('E4.1 (E1-R-10): a profile read that fails after its latch gives the outbox back unblocked',async()=>{
+ const h=harness();await h.w.syncWithSupabase();
+ // The copy kept by that first read (local edits differ from the cloud) is settled: nothing left to compare, nothing blocked.
+ for(const r of h.w.titanGetProfileRecovery())h.storage.removeItem(r.key);
+ const c0=h.w.titanProfileControl('a');c0.blocked=false;h.w.titanSaveProfileControl('a',c0);
+ h.w.TitanHistoryWindow.refresh=async()=>{throw new Error('NETWORK');};
+ await h.w.syncWithSupabase();
+ const control=JSON.parse(h.storage.getItem('titan_profile_control_v2_a'));
+ assert.equal(control.blocked,false,'one failed read never leaves the account blocked behind a recovery card');
+});
+
+test('E4.1 (E1-R-10): a read whose history phase fails gives the journal shown before back, never an empty journal',async()=>{
+ const h=harness();await h.w.syncWithSupabase();
+ h.w.state.history=[{id:'r1',client_event_id:'r1',sport:'running',date:'2026-12-01T08:00:00.000Z',syncStatus:'confirmed'}];
+ h.w.TitanHistoryWindow.refresh=async()=>{throw new Error('NETWORK');};
+ await h.w.syncWithSupabase();
+ assert.deepEqual(h.w.state.history.map(l=>l.id),['r1']);
+});

@@ -527,6 +527,7 @@ function pushProfileStateToCloud() {
     const client=window.titanClient, epoch=window.titanAccountTransition?.epoch;
     const current=()=>!titanProfileDeletedOwners.has(owner) && window.state?.user?.id===owner && window.titanClient===client && window.titanAccountTransition?.epoch===epoch;
     titanProfilePushOwner=owner;
+    let waiting=false;
     titanProfilePush=Promise.resolve().then(async()=>{
         if (!current()) return titanProfileError('PROFILE_OWNER_CHANGED');
         const snapshot=cloneProfileStateForCloud(window.state);
@@ -541,10 +542,14 @@ function pushProfileStateToCloud() {
         }
         if(control.deleted) return titanProfileError('PROFILE_OWNER_DELETED');
         if (error) {
-            const transient=!error.code || ['PROFILE_OFFLINE','TIMEOUT','FETCH_FAILED'].includes(error.code) || Number(error.status)>=500;
-            control.failures=Math.min(6,control.failures+1);
+            const transient=!error.code || ['PROFILE_OFFLINE','PROFILE_READ_REQUIRED','TIMEOUT','FETCH_FAILED'].includes(error.code) || Number(error.status)>=500;
+            // E4.1 (E1-R-10): being offline, or waiting for the first read of the profile, is not a failure of the server: it never
+            // counts toward the six failures that block the outbox.
+            waiting=['PROFILE_OFFLINE','PROFILE_READ_REQUIRED'].includes(error.code);
+            if (!waiting) control.failures=Math.min(6,control.failures+1);
             control.blocked=titanIsProfileVersionConflict(error)||!transient||control.failures>=6;
-            control.retryAt=Date.now()+Math.min(300000,30000*2**(control.failures-1));
+            // Offline: no back-off, the « online » event sends it back as soon as the connection returns.
+            control.retryAt=error.code==='PROFILE_OFFLINE'?0:Date.now()+Math.min(300000,30000*2**Math.max(0,control.failures-1));
             try { titanSaveProfileControl(owner,control); } catch (_) { control.blocked=true; }
             if (current()) titanProfileStatus('error',control.blocked?'Préférences locales conservées : compare les copies avant de les réappliquer.':'Sauvegarde en attente. Copie locale conservée ; nouvelle tentative espacée.');
             if (!control.blocked && navigator.onLine!==false) titanScheduleProfile(owner,Math.max(0,control.retryAt-Date.now()));
@@ -558,7 +563,8 @@ function pushProfileStateToCloud() {
         return error;
     }).catch(error=>{control.blocked=true;return error;}).finally(()=>{
         titanProfilePush=null;titanProfilePushOwner=null;titanProfileSendingSignature=null;
-        if (current() && !control.blocked && !control.failures && control.accepted!==titanProfileSignature(window.state)) titanScheduleProfile(owner,window.TITAN_CLOUD_SYNC_DELAY_MS||2000);
+        // Waiting for the connection or for the first read is not a reason to send again in two seconds: « online » and the read do it.
+        if (current() && !control.blocked && !control.failures && !waiting && control.accepted!==titanProfileSignature(window.state)) titanScheduleProfile(owner,window.TITAN_CLOUD_SYNC_DELAY_MS||2000);
         titanRenderProfileRecovery();
     });
     return titanProfilePush;
@@ -1507,6 +1513,9 @@ async function titanReadCloudProfile() {
         return;
     }
 
+    // E4.1 (E1-R-10): the pull latches the profile outbox (blocked) while it replaces the state; a pull that fails gives the latch
+    // back as it was, instead of leaving the account blocked behind a recovery card after one failed read.
+    let latch = null, shownBefore = null;
     try {
         if (typeof window.titanSetSyncStatus === 'function') window.titanSetSyncStatus('pending', 'Récupération…');
         const sessionResult = await withTitanTimeout(client.auth.getSession(), 4000, 'Session Supabase');
@@ -1611,11 +1620,13 @@ async function titanReadCloudProfile() {
         }
 
         const localStateBeforeSync = window.state ? cloneStateForCloud(window.state) : null;
+        if (window.state?.user?.id === session.user.id) shownBefore = { owner: session.user.id, history: window.state.history || [], archived: window.state.archivedHistory || [] };
         const profileControl=titanProfileControl(session.user.id);
         const effectiveCloud={user:{...profile.game_state?.user,name:profile.username||profile.game_state?.user?.name,avatar:profile.avatar||profile.game_state?.user?.avatar,privacy:profile.privacy||profile.game_state?.user?.privacy,last_week_id:profile.last_week_id,last_seen_news_version:profile.last_seen_news_version}};
         if(localStateBeforeSync?.user?.id===session.user.id && localStateBeforeSync.meta?.profileVersion!==undefined && titanProfileSignature(localStateBeforeSync)!==titanProfileSignature(effectiveCloud) && profileControl.accepted!==titanProfileSignature(localStateBeforeSync)) titanProtectProfile(localStateBeforeSync,'cloud_reload');
         const localBelongsToSession = localStateBeforeSync?.user?.id === session.user.id;
         const keepLocalGameState = false;
+        latch={owner:session.user.id,blocked:profileControl.blocked===true};
         profileControl.blocked=true;
         titanSaveProfileControl(session.user.id,profileControl);
         if (typeof window.titanMaybeSubmitCacheReconciliation === 'function') {
@@ -1722,6 +1733,7 @@ async function titanReadCloudProfile() {
         profileControl.blocked=titanProfileCopies(expectedOwner).length>0;
         profileControl.failures=0;profileControl.retryAt=0;
         titanSaveProfileControl(expectedOwner,profileControl);
+        latch=null;
         window.dispatchEvent(new CustomEvent('titan:history-updated'));
 
         // Legacy wagers are not settled by the browser.
@@ -1735,7 +1747,14 @@ async function titanReadCloudProfile() {
         else if (typeof window.titanSetSyncStatus === 'function') window.titanSetSyncStatus(window.TitanQueue?.list().length ? 'pending' : 'cloud', window.TitanQueue?.list().length ? 'Séance(s) en attente' : 'Synchronisé');
         return {ok:true,owner:expectedOwner};
     } catch (e) {
+        if (latch) { try { const c=titanProfileControl(latch.owner); c.blocked=latch.blocked || titanProfileCopies(latch.owner).some((row)=>row.reason!=='pending'); titanSaveProfileControl(latch.owner,c); } catch (_) {} }
         if (!current()) return;
+        // E4.1 (E1-R-10): the profile replaced the state before the history phase; when that phase fails, the journal shown before the
+        // read comes back instead of an empty journal (the device's copy is still the truth until the next read).
+        if (shownBefore && shownBefore.owner === window.state?.user?.id && !(window.state.history || []).length && shownBefore.history.length) {
+            window.state.history = shownBefore.history; window.state.archivedHistory = shownBefore.archived;
+            window.dispatchEvent(new CustomEvent('titan:history-updated'));
+        }
         console.error("Erreur Sync:", e);
         trackDbIssue('syncWithSupabase', e);
         window.dispatchEvent(new CustomEvent('titan:history-error'));
