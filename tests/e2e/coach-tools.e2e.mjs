@@ -24,6 +24,8 @@ async function fixture({mode='coach',flag=true,width=360}={}){
    if(fn==='titan_coach_message_send_v1'){db.messages.push({id:'m'+db.messages.length+1,body:args.p_body,at:new Date().toISOString(),mine:true,read:false});return{data:'x'};}
    if(fn==='titan_coach_template_save_v1'){db.templates.unshift({id:'t2',title:args.p_title,sport:args.p_sport,instructions:args.p_instructions});return{data:'t2'};}
    if(fn==='titan_coach_template_delete_v1'){db.templates=db.templates.filter(t=>t.id!==args.p_id);return{data:true};}
+   // E4.1 (E4-12): the server accepts four reasons only (titan_coach_message_report_v1, 20261121100000); anything else is BAD_REASON.
+   if(fn==='titan_coach_message_report_v1')return['spam','harassment','inappropriate','other'].includes(args.p_reason)?{data:true}:{data:null,error:{message:'BAD_REASON',code:'22023'}};
    if(fn==='titan_coach_checkin_v1'){db.checkins.unshift({week:new Date().toISOString().slice(0,10),scores:args.p_scores,note:args.p_note,shared:args.p_shared});return{data:{shared:args.p_shared}};}
    return{data:true};}};
   const old=window.titanFlags.enabled;window.titanFlags.enabled=(k,f)=>k==='screens.coachtools'?flag:old(k,f);
@@ -75,5 +77,16 @@ test('athlete: saves a private check-in, toggles sharing, sees no templates',asy
   await page.locator('[data-ct-share]').first().check();
   await page.waitForFunction(()=>window.rpcCalls.some(c=>c.fn==='titan_coach_checkin_share_v1'&&c.args.p_shared===true));
   await audit(page,'[data-co-tools-slot]');assert.deepEqual(f.errors,[]);
+ }finally{await f.context.close();}
+});
+test('E4.1 (E4-12): reporting a coach message sends a reason the server accepts and says it was sent',async()=>{
+ const f=await fixture({mode:'athlete'}),{page}=f;try{
+  await page.locator('[data-ct-messages]').waitFor();
+  await page.locator('[data-ct-report="m1"]').click();
+  await page.waitForFunction(()=>window.rpcCalls.some(c=>c.fn==='titan_coach_message_report_v1'));
+  const c=(await page.evaluate(()=>window.rpcCalls)).find(c=>c.fn==='titan_coach_message_report_v1');
+  assert.deepEqual(c.args,{p_message:'m1',p_reason:'other'});
+  await page.getByText('Message signalé à l’équipe TITAN.').waitFor();
+  assert.deepEqual(f.errors,[]);
  }finally{await f.context.close();}
 });

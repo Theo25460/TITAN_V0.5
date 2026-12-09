@@ -100,7 +100,8 @@
         if (b.dataset.ctFeedback) { ctx.openFeedback?.(b.dataset.ctFeedback); return; }
         if (b.dataset.ctUse) { ctx.propose(state.templates.find((t) => t.id === b.dataset.ctUse)); }
         else if (b.dataset.ctDel) { await call(ctx, "titan_coach_template_delete_v1", { p_id: b.dataset.ctDel }); await loadAll(); }
-        else if (b.dataset.ctReport) { await call(ctx, "titan_coach_message_report_v1", { p_message: b.dataset.ctReport, p_reason: "Signalé depuis le suivi" }); status("Message signalé à l’équipe TITAN."); }
+        // E4.1 (E4-12): the server accepts spam | harassment | inappropriate | other (titan_coach_message_report_v1); the free text sent before was always refused.
+        else if (b.dataset.ctReport) { await call(ctx, "titan_coach_message_report_v1", { p_message: b.dataset.ctReport, p_reason: "other" }); status("Message signalé à l’équipe TITAN."); }
         else if (b.hasAttribute("data-ct-older")) {
           const first = state.messages[0]; if (!first) return;
           const m = await call(ctx, "titan_coach_messages_v1", { p_link: ctx.link, p_before: first.at });
