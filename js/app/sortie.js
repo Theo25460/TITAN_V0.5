@@ -482,7 +482,7 @@
           <dl class="gps-cells">${lay.more.map((k, i) => cell(`more${i}`, k)).join("")}</dl>
         </div>
       </div>
-      <dl class="gps-times" data-times aria-label="Détail du temps et précision du GPS">${[...["moving", "elapsed", "stopped"].filter((k) => !lay.main.includes(k)), "accuracy"].map((k) => `<div data-time="${k}"><dt>${k === "accuracy" ? "Précision GPS" : esc(S().FIELDS[k].label)}</dt><dd class="asc-num">—</dd></div>`).join("")}</dl>
+      <dl class="gps-times" data-times aria-label="Détail du temps et précision du GPS">${[...["moving", "elapsed", "stopped"].filter((k) => !lay.main.includes(k) && !lay.more.includes(k)), "accuracy"].map((k) => `<div data-time="${k}"><dt>${k === "accuracy" ? "Précision GPS" : esc(S().FIELDS[k].label)}</dt><dd class="asc-num">—</dd></div>`).join("")}</dl>
       <p class="gps-keep asc-small" data-f="keep"></p>
       <div class="gps-foot">
         <button type="button" class="asc-btn asc-btn-primary gps-foot-pause" data-act="${rec.status === "recording" ? "pause" : "resume"}">${rec.status === "recording" ? `${icon("pause")} Pause` : `${icon("play")} Reprendre`}</button>

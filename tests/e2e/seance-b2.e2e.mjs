@@ -393,11 +393,13 @@ test("SIM-08 (Web): privacy folded before the start, a 64 px start, the time bro
     await page.locator('[data-act="start"]').click();
     await page.locator('[data-gps-state="live"]').waitFor();
     const times = page.locator("[data-times]");
-    assert.deepEqual(await times.locator("dt").allInnerTexts(), ["Temps total", "À l’arrêt", "Précision GPS"], "running already shows the time in movement in big");
+    // E4.1 (REPO-B2-10): running already shows the time in movement in big and the total time among the four figures: never twice.
+    assert.deepEqual(await times.locator("dt").allInnerTexts(), ["À l’arrêt", "Précision GPS"], "the times already shown above are not repeated");
+    assert.equal(await page.locator('.gps-dash [data-key="elapsed"]').count(), 1, "the total time is shown once, among the figures");
     assert.equal(await times.locator('[data-time="accuracy"] dd').innerText(), "—", "no position yet: no accuracy is invented");
     await page.evaluate(() => window.__gps.emit({ lat: 48.58, lon: 7.75, acc: 7 }));
     await page.waitForFunction(() => document.querySelector('[data-time="accuracy"] dd')?.textContent === "± 7 m");
-    assert.match(await times.locator('[data-time="elapsed"] dd').innerText(), /^\d+:\d\d$/);
+    assert.match(await page.locator('.gps-dash [data-key="elapsed"] .gps-v').innerText(), /^\d+:\d\d$/);
     assert.match(await times.locator('[data-time="stopped"] dd').innerText(), /^\d+:\d\d$/);
     for (const act of ["pause", "finish"]) assert.ok((await page.locator(`.gps-foot [data-act="${act}"]`).boundingBox()).height >= 72, `${act} is 72 px high`);
     await page.locator('.gps-foot [data-act="pause"]').click();
@@ -406,13 +408,15 @@ test("SIM-08 (Web): privacy folded before the start, a 64 px start, the time bro
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll at 360 px");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
-  // A bike shows speed and distance in big: the strip then carries the time in movement too.
+  // A bike shows speed and distance in big; its four figures already hold the time in movement and the total time (E4.1, REPO-B2-10):
+  // the strip below only adds what is not shown above.
   const bike = await open("/sortie?sport=cycling", { width: 1440, height: 900, flags: { "screens.gps": true } });
   try {
     await bike.page.locator('[data-gps-state="prepare"]').waitFor();
     await bike.page.locator('[data-act="start"]').click();
     await bike.page.locator('[data-gps-state="live"]').waitFor();
-    assert.deepEqual(await bike.page.locator("[data-times] dt").allInnerTexts(), ["En mouvement", "Temps total", "À l’arrêt", "Précision GPS"]);
+    assert.deepEqual(await bike.page.locator("[data-times] dt").allInnerTexts(), ["À l’arrêt", "Précision GPS"]);
+    assert.deepEqual(await bike.page.locator('.gps-dash [data-key="moving"], .gps-dash [data-key="elapsed"]').count(), 2);
     assert.deepEqual(bike.errors, []);
   } finally { await bike.context.close(); }
 });
@@ -454,6 +458,26 @@ test("E4.1 (REPO-B2-09): « En direct » finds a LIVE session already open on th
     assert.match(await page.locator("#seance-direct-why").innerText(), /Une séance LIVE de vélo est déjà ouverte sur cet appareil : une seule à la fois\. Reprendre la séance LIVE/);
     assert.equal(await page.locator("[data-live-resume]").getAttribute("href"), "/seance-live");
     assert.equal(await page.locator('[data-intent-way="live"]').count(), 0, "no second LIVE can be started from here");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("E4.1 (REPO-B2-10): the outing view never shows the same time twice, even when a chosen figure is a time", async () => {
+  const { page, context, errors } = await open("/sortie?sport=running", { width: 390, height: 844, flags: { "screens.gps": true } });
+  try {
+    await page.locator('[data-gps-state="prepare"]').waitFor();
+    await page.locator('[data-open="settings"]').click();
+    const sheet = page.locator("dialog[open]");
+    await sheet.locator('[data-set-field="3"]').selectOption("elapsed");
+    await sheet.locator('[data-set="ok"]').click();
+    await sheet.waitFor({ state: "detached" });
+    await page.locator('[data-act="start"]').click();
+    await page.locator('[data-gps-state="live"]').waitFor();
+    const shown = await page.evaluate(() => [...document.querySelectorAll(".gps-dash [data-key], [data-times] [data-time]")].map((e) => e.dataset.key || e.dataset.time));
+    assert.equal(new Set(shown).size, shown.length, `no time twice: ${shown.join(",")}`);
+    const labels = await page.locator(".gps-dash dt, [data-times] dt").allInnerTexts();
+    assert.equal(new Set(labels).size, labels.length, `no label twice: ${labels.join(" | ")}`);
+    assert.ok(!(await page.locator("[data-times] dt").allInnerTexts()).includes("Temps total"), `the total time is a chosen figure, not repeated below: ${shown.join(",")}`);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
