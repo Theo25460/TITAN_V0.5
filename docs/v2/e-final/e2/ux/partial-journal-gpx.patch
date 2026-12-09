@@ -1,0 +1,34 @@
+diff --git a/mobile/src/core/session.ts b/mobile/src/core/session.ts
+index e6637e6..10eed5b 100644
+--- a/mobile/src/core/session.ts
++++ b/mobile/src/core/session.ts
+@@ -305,7 +305,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
+       data.gpxStats = { movingMinutes, elapsedMinutes, ascent, descent, points };
+       // V1.6.2: the same file imported again is recognised as such (shared with the website, src/core/web/session-match.js).
+       const analysed = d.gpx as DraftGpx & { distanceKm?: number | null };
+-      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.distanceKm ?? num(d.distance), points });
++      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.fileKm ?? analysed.distanceKm ?? num(d.distance), points });
+       if (fingerprint) data.gpxFingerprint = fingerprint;
+       const gps = gpsDetails(d.gps);
+       if (gps) data.gps = gps;
+diff --git a/mobile/src/screens/session/SessionDetailScreen.tsx b/mobile/src/screens/session/SessionDetailScreen.tsx
+index 6c44520..6bd9b80 100644
+--- a/mobile/src/screens/session/SessionDetailScreen.tsx
++++ b/mobile/src/screens/session/SessionDetailScreen.tsx
+@@ -38,13 +38,14 @@ export function SessionDetailScreen(props: NativeStackScreenProps<RootParams, "S
+   const log = [...logs, ...archived].find((l) => l.id === route.params.id || l.client_event_id === route.params.id);
+   /* B2 (SIM-10, SIM-16): a link to a session this phone does not hold yet is not « introuvable » while the journal is still
+      loading, says what failed when it cannot load, and otherwise leads to the journal and to its archives. */
+-  if (!log && q.data === undefined && q.isError)
++  const partial = q.coverage?.complete === false;
++  if (!log && ((q.data === undefined && q.isError) || (partial && !q.isFetching)))
+     return (
+       <Screen>
+         <ErrorState error={q.error} title={t("session.detail.unavailable")} onRetry={() => void q.refetch()} />
+       </Screen>
+     );
+-  if (!log && q.data === undefined)
++  if (!log && (q.data === undefined || partial))
+     return (
+       <Screen>
+         <LoadingCards count={2} label={t("session.detail.loading")} />

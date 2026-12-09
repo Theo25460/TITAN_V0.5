@@ -1,0 +1,20 @@
+.github/workflows/android-native.yml               |  7 ++--
+ functions/play-billing.mjs                         |  2 +-
+ js/core/history-migration.js                       | 14 +++++--
+ mobile/__tests__/adsInterstitial.test.ts           | 35 ++++++++++++++++++
+ mobile/__tests__/appShortcuts.test.ts              | 11 ++++++
+ mobile/app.config.ts                               |  3 +-
+ mobile/plugins/with-app-shortcuts.js               | 22 +++++++----
+ mobile/src/ads/interstitial.ts                     | 14 +++----
+ mobile/src/core/icons.generated.ts                 |  2 +-
+ mobile/src/core/session.ts                         |  2 +-
+ mobile/src/core/web/history-migration.js           | 14 +++++--
+ mobile/src/core/web/manifest.json                  |  6 +--
+ mobile/src/core/web/training-store.js              |  4 +-
+ mobile/src/data/drafts.ts                          | 12 +++---
+ mobile/src/data/logsCache.ts                       | 43 ++++++++++++++++++----
+ mobile/src/lib/exportFile.ts                       |  2 +-
+ mobile/src/screens/auth/ForgotScreen.tsx           | 23 +++++++-----
+ mobile/src/screens/session/SessionDetailScreen.tsx |  5 ++-
+ tests/play-billing.test.mjs                        |  2 +-
+ 19 files changed, 161 insertions(+), 62 deletions(-)

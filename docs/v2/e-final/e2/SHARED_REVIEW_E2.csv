@@ -1,0 +1,87 @@
+fichier,blob_D1,lecture_D1,impact_sur_candidat_local,preuve_héritée
+.github/workflows/android-native.yml,a81cfafa1c7c830f392cdee6af8e8da153e3876b,1-200,"modifié, lecture D1 à revalider",aucune comptée
+docs/v2/b2/V20_UX_DESIGN_REVIEW.md,260d78923c562d13afb20519b08104f1a4f6078a,31-41 43-49 55-78 286-299,"blob identique, contexte contractuel à vérifier",aucune comptée
+docs/v2/b3/B3_MATRICES.md,50c90e4a7d941b5076f275934bde104fa1ed8d0d,1-90,"blob identique, contexte contractuel à vérifier",aucune comptée
+docs/v2/marketing/M1_MREC.md,05c9b5b5fe8e019d1adc04c9bc53cb6e319727f1,1-36,"blob identique, contexte contractuel à vérifier",aucune comptée
+docs/v2/performance/BACKLOG.md,c0996041ad5d72cd871c75064499f3c074357c47,1-24,"blob identique, contexte contractuel à vérifier",aucune comptée
+docs/v2/performance/FINAL.md,40580961cc1c2fd553bae4d05d54f21261efa0fa,1-117,"blob identique, contexte contractuel à vérifier",aucune comptée
+functions/play-billing.mjs,984c76355c29c6b3af1a5c65e4a7d06842fb010d,145-191,"modifié, lecture D1 à revalider",aucune comptée
+js/app/onboarding.js,a4136b326aa3598d228b0b7406d6e0dac0ab260e,135-219,"blob identique, contexte contractuel à vérifier",aucune comptée
+js/app/seance.js,87689db69aa3b6402c2182b6a33ada599935abdc,232-258 1274-1274 1292-1292,"blob identique, contexte contractuel à vérifier",aucune comptée
+js/app/update-password.js,849f95d3bee4eed805de5f627e7ad938554cade7,1-148,"modifié, lecture D1 à revalider",aucune comptée
+js/config.js,2b8fbb5398f052001a83fd168d1490e64ad3c893,105-135,"modifié, lecture D1 à revalider",aucune comptée
+mobile/AGENTS.md,b0f722bf920ee0608a9db9428c0a5cf3159100a4,1-18,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/__tests__/appShortcuts.test.ts,db4ffbaadbbdfa13174b45679e14a42c976970a4,1-26,"modifié, lecture D1 à revalider",aucune comptée
+mobile/__tests__/b2SessionDetail.test.tsx,2fc1ccfc5963bc0f979401e35f166a61b90ef775,1-80,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/__tests__/draftIsolation.test.ts,eac2f120e93baccf2512622f31d0dcba513d3420,1-90,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/__tests__/gpxImport.test.ts,48f30aa21a81c0b2c993213e4f375f719342f189,1-41,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/__tests__/i18nAuthHome.test.tsx,68902e3f08cc554fea7138fff6f6d15f8f0a78d6,1-87,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/__tests__/i18nCatalog.test.ts,eef473af9444960875746838f731b683d4478e00,1-99,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/app.config.ts,13571ed012dcad6ba6415adb211b1dd4bfc5622b,1-231,"modifié, lecture D1 à revalider",aucune comptée
+mobile/docs/i18n/COVERAGE.md,d104fb3444b1df1817b4a9e129c34863ab884c9c,1-22,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/modules/titan-pedometer/android/build.gradle,bc00eb063e2581bf3c133350081cd114b9fbc1e3,1-15,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/modules/titan-pedometer/android/src/main/AndroidManifest.xml,5aaeee2ae148befe079c8ab3cb8db7c3bd5413db,1-6,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/modules/titan-pedometer/android/src/main/java/fr/titanapp/app/pedometer/TitanPedometerModule.kt,eee57c66766901c127bbcf340338c5765867a447,1-123,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/modules/titan-pedometer/expo-module.config.json,faad8e283d212d2c296ddd26ebe868d0c62abe50,1-6,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/plugins/with-app-shortcuts.js,09ffcbb7278752680fad691fc05c464ba59a0d08,1-57,"modifié, lecture D1 à revalider",aucune comptée
+mobile/plugins/with-optional-screen-features.js,ad7fcbb466a976ac04d72567327a13c82d7591e4,1-28,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/plugins/with-release-signing.js,e11543c75e5aa6c89a264df8c0f43c8f2c4a747a,1-45,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/scripts/i18n-report.mjs,bf4c44641c47e7529d0b904669630ba8aab22191,1-60 70-107,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/scripts/install-ndk.sh,90a2b3f908af0381931e8376b8cb6aafbe5a5f6b,1-21,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/ads/adIds.ts,dcfbc3dc21ede2ce17c2b0604500a7716519713b,1-33,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/ads/interstitial.ts,3679b36628ab3198c092aa177ad7a626e590f0b9,1-68,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/ads/sdk.ts,5ffe2242164e33819486e8512d9e4fba5fc407c0,1-39,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/ads/useAds.ts,bf97b3bddd430c5eb6eabf259173cd762c16fcfd,20-29,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/ads/useSessionInterstitial.ts,5e96e50f8b04e5d1f76fea6d07da07fedaced211,1-61,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/components/Chip.tsx,975006b665cc203c098c8120cb2e171f0f9766db,1-32,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/components/CoverageNote.tsx,566ea105f653b28469e8f7f14ce1adc6bbf6c4d7,1-45,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/components/OfflineBanner.tsx,eb60215c63d2b34a75f94192ac2c9f51637667e2,1-34,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/components/States.tsx,3c09cbb51a018487fdcfdcbb8fd6f61a062351d6,1-48,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/core/session.ts,e6637e69a5bc509b666f28fd7690d21f48d895c9,135-156 292-316,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/core/web/history-ledger.js,4889b95b919c7a2b5380e1cd27c3ee216461244f,1-215,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/core/web/history-window.js,fd0f4a8fc3fe101da776fbcbdd1e818f0ec46479,1-255,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/core/web/session-match.js,7e16e7562bd8914c10ed8b9ea298bde5049424b8,220-237,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/SyncManager.tsx,a3d1ae4b5c29472be9cd93c58adab42fb0614299,1-35,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/api.ts,6639bd821ba311c40e90a5592f13157c234db8a7,41-65 95-204,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/auth.tsx,4ab327ac73ce5653126c0a3654be1f96f2856783,1-248,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/drafts.ts,71f8c74f30eda54994cd240a73726407cfcf8ee3,1-139,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/data/flags.ts,824bce23774d9bcfda3303fbe8afb027913a56a9,1-37,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/history.ts,6f6907e463b8e6846b254b9c29b4437336ffa829,1-70,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/historyCoverage.ts,5c556e0ed07e6ba43d2778c33800d8b3abd00b8c,1-22,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/hooks.ts,1b1f3bd0c6176bcba510995432ab5fb0d92ab25c,89-143,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/logsCache.ts,7b499af4165be13b5f6c0d5952181f39f650485b,1-76,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/data/queue.ts,fdec474720005613ff17d66555e771d68b60b3aa,1-205,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/data/receipts.ts,8a3edc70b98d74d50cb402be385b2dc437b30bd1,1-21,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/i18n/define.ts,9570ee68641d778860f451b70409bed6faeea70d,1-16,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/i18n/index.ts,9c0e766155535fb117f213551dc1ef948a06783f,1-135,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/i18n/messages/auth.ts,5f55855902f7e7b8180cc3aa79bb9b5ad317742b,5-135 191-192 347-348,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/i18n/review.json,0967ef424bce6791893e9a57bb952f80fd536e93,1-1,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/config.ts,324582958d386bb448b27b3038292a47a7fced9e,6-12,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/errors.ts,771df85959ddd3e6911698777ba332f4af0f1af5,71-102,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/exportFile.ts,09b7310cc2ec9587dd99a93823823f6fe6047c1c,1-38,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/lib/firstVisit.ts,fcdec0b2013bfa9b7b72a827d0de896ee7574e70,1-52,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/googleAuth.ts,953b2a7d1cc487d4f4a864072eb5eadda15dd579,1-124,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/gpsDraft.ts,592f2814574ba3e7780eba1b2e32b880ca243b95,1-53,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/gpsRecorder.ts,8232a36d45e2699e58aab2ef8f13821955eccdfa,1-392,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/gpsStore.ts,ee10f7ba55b1e939bf90dadee5507384a24285a8,1-52,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/pedometer.ts,a331c02c8d082746948bb0f8f861d6d75421a269,1-78,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/playBilling.ts,ce9fa65c773e7c11fe6106507078d30ca226990a,16-40,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/storage.ts,c2919ea6ef8f54b0adbe995ef5ed6c71a58f3aa1,1-52,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/lib/supabase.ts,f616c60f283f48d625a37591754f7fd73bd667fb,1-22,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/navigation/RootNavigator.tsx,38e88bde164dae64421749e258be4209286ce03e,1-163,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/navigation/Tabs.tsx,4e0b410044ada5958c300aef0535a4288cc5afc5,1-100 135-164,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/navigation/href.ts,fb1cf6b893cdfcc4b146f08a10d93af086e719a1,1-45,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/navigation/linking.ts,3e32dc43813d2af42e211abc76a8154233414730,1-70,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/navigation/types.ts,483c9dcfc977babe4e8e988dbbfc13f52d6ff91c,1-92,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/auth/ForgotScreen.tsx,74528ec9328b26882259761013fb609305ac5952,1-56,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/screens/auth/LoginScreen.tsx,9ad0aef7401dbb0541c8b87a4d68e6552b922d66,1-72,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/auth/SignupScreen.tsx,90b32e3abdad1bfd45adc2710c031d38f6d448a0,1-124,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/progress/JournalScreen.tsx,38e2dd5065c871fdf72498114cf15016e5be2ffd,1-139,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/session/GpsRecordScreen.tsx,0870c42d540a5c2f0115440170ed0b21832d5692,250-282 335-408 428-476 549-549,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/session/RoutesScreen.tsx,31729f4cb155c31ea293394b66bead5f521e0b4d,1-307,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/session/SessionDetailScreen.tsx,6c4452067bfc2cd88e76f680a0eb043d9ad7e698,29-66,"modifié, lecture D1 à revalider",aucune comptée
+mobile/src/screens/session/SessionFormScreen.tsx,9088d5235bb0386e8b17f6e187e71eb3be89509f,37-81 211-234 312-333,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/session/SessionResultScreen.tsx,3f89ed5e1c5630e13ac0bb365fd308b3fa38097d,1-541,"blob identique, contexte contractuel à vérifier",aucune comptée
+mobile/src/screens/settings/AccountScreen.tsx,2944499fdf25d356d064ba51c855e964e2f192d2,1-120,"blob identique, contexte contractuel à vérifier",aucune comptée
+tools/journal-profile/dataset.mjs,8d45935ddfcf08ccaa577a2f448c4c9ae2fa6fae,1-120,"blob identique, contexte contractuel à vérifier",aucune comptée
+update-password.html,b1b842679fb2143809e8ec8d6949ea647437e634,1-45,"modifié, lecture D1 à revalider",aucune comptée

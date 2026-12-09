@@ -1,0 +1,33 @@
+{
+  "preset": "jest-expo/android",
+  "rootDir": "../../../../../mobile",
+  "roots": [
+    "<rootDir>",
+    "<rootDir>/../docs/v2/e-final/e2/ux"
+  ],
+  "moduleDirectories": [
+    "node_modules",
+    "<rootDir>/node_modules"
+  ],
+  "setupFiles": [
+    "<rootDir>/jest.setup.js"
+  ],
+  "testMatch": [
+    "**/e-final/e2/ux/*.test.ts?(x)"
+  ],
+  "transform": {
+    "\\.[jt]sx?$": [
+      "babel-jest",
+      {
+        "presets": [
+          "babel-preset-expo"
+        ],
+        "caller": {
+          "name": "metro",
+          "bundler": "jest",
+          "platform": "android"
+        }
+      }
+    ]
+  }
+}

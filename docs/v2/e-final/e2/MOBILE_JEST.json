@@ -1,0 +1,772 @@
+{
+  "numTotalTests": 1655,
+  "numPassedTests": 1655,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTotalTestSuites": 190,
+  "numPassedTestSuites": 190,
+  "numTodoTests": 0,
+  "inventoryExact": true,
+  "suites": [
+    {
+      "path": "__tests__/historyMigration.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/healthConnectScreen.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/guildReport.test.tsx",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/historyReconcile.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/i18nAdventure.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/healthConnect.test.ts",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/i18nCatalog.test.ts",
+      "passed": 10
+    },
+    {
+      "path": "__tests__/i18nCommunity.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/i18nProgress.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/i18nAuthHome.test.tsx",
+      "passed": 11
+    },
+    {
+      "path": "__tests__/i18nLive.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/habits.test.tsx",
+      "passed": 10
+    },
+    {
+      "path": "__tests__/healthDetect.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/href.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/gradeLadder.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/routeLibrary.test.tsx",
+      "passed": 19
+    },
+    {
+      "path": "__tests__/routePlannerScreen.test.tsx",
+      "passed": 13
+    },
+    {
+      "path": "__tests__/routeCompare.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/routePlanner.test.ts",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/routes.test.tsx",
+      "passed": 11
+    },
+    {
+      "path": "__tests__/routeApiV2.test.ts",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/repeatLast.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/routeRequestOwner.test.ts",
+      "passed": 14
+    },
+    {
+      "path": "__tests__/routeOutboxIntegrity.test.ts",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/retro.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/reminderPlan.test.ts",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/review.test.ts",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/restNotify.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/rpeResponsive.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/restTimer.test.ts",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/cordeeSuite.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/cordeeRelay.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/cordeeReprise.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/duo.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/draftIsolation.test.ts",
+      "passed": 10
+    },
+    {
+      "path": "__tests__/events.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/cordee.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/disciplineAnalysis.test.tsx",
+      "passed": 18
+    },
+    {
+      "path": "__tests__/comparables.test.tsx",
+      "passed": 13
+    },
+    {
+      "path": "__tests__/dialog.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/discovery.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/exportFile.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/effortParity.test.ts",
+      "passed": 12
+    },
+    {
+      "path": "__tests__/display.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/feedback.test.ts",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/titanPlusScreen.test.tsx",
+      "passed": 17
+    },
+    {
+      "path": "__tests__/trainingBlock.test.tsx",
+      "passed": 19
+    },
+    {
+      "path": "__tests__/syncState.test.ts",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/stepsCard.test.tsx",
+      "passed": 18
+    },
+    {
+      "path": "__tests__/stepLedger.test.ts",
+      "passed": 13
+    },
+    {
+      "path": "__tests__/stepsAccount.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/steps.test.ts",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/tour.test.ts",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/tiles.test.ts",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/sportMetrics.test.ts",
+      "passed": 263
+    },
+    {
+      "path": "__tests__/tabLabels.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/theme.test.ts",
+      "passed": 12
+    },
+    {
+      "path": "__tests__/syncNowRoutes.test.ts",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/sportIcons.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/textAccessibility.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/clubAgenda.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/clubMatch.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/clubSeason.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/communityInvite.test.tsx",
+      "passed": 13
+    },
+    {
+      "path": "__tests__/communityLot8.test.tsx",
+      "passed": 11
+    },
+    {
+      "path": "__tests__/coachCycles.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/coachProposals.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/coachFeedback.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/coachPrograms.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/buttonResponsive.test.tsx",
+      "passed": 10
+    },
+    {
+      "path": "__tests__/careerScreen.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/coachGroups.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/capsule.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/circleDigest.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/coachReviewAthlete.test.tsx",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/journalLongDuration.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/iosArchitecture.test.ts",
+      "passed": 12
+    },
+    {
+      "path": "__tests__/live.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/i18nSession.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/i18nSettings.test.tsx",
+      "passed": 11
+    },
+    {
+      "path": "__tests__/i18nRuntime.test.ts",
+      "passed": 14
+    },
+    {
+      "path": "__tests__/journalFilters.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/iosFreeLoop.test.ts",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/journeyCard.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/immersion.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/lastPerformance.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/i18nQgAction.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/lineChart.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/lifeChapters.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/linkingInvite.test.ts",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/playBilling.test.ts",
+      "passed": 37
+    },
+    {
+      "path": "__tests__/places.test.tsx",
+      "passed": 12
+    },
+    {
+      "path": "__tests__/recordB2.test.tsx",
+      "passed": 18
+    },
+    {
+      "path": "__tests__/poiScreens.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/poi.test.ts",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/profilePassport.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/queue.test.ts",
+      "passed": 11
+    },
+    {
+      "path": "__tests__/picker.test.tsx",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/profileSync.test.ts",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/recordPaths.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/profilePrefsHook.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/profileRecovery.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/progression.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/recordBook.test.ts",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/receiptIsolation.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/b2Pins.test.tsx",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/blockScenario.test.tsx",
+      "passed": 19
+    },
+    {
+      "path": "__tests__/b2Coach.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/b2Rdv.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/b2Tabs.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/b2CoachFollows.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/authTransition.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/b2Doors.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/atelierScreen.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/b2Review.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/b2Steps.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/billingRecovery.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/b2SessionDetail.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/b2Duels.test.tsx",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/baseline.test.ts",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/weekReview.test.tsx",
+      "passed": 24
+    },
+    {
+      "path": "__tests__/weekPlan.test.tsx",
+      "passed": 24
+    },
+    {
+      "path": "__tests__/undoArchive.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/worldPath.test.ts",
+      "passed": 14
+    },
+    {
+      "path": "__tests__/worldPathMap.test.tsx",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/webHub.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/with-play-billing.test.js",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/voiceCoach.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/worldStory.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/webCore.test.ts",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/gpsLiveScreen.test.tsx",
+      "passed": 16
+    },
+    {
+      "path": "__tests__/gpsRecorder.test.ts",
+      "passed": 22
+    },
+    {
+      "path": "__tests__/gpxImportB2.test.tsx",
+      "passed": 16
+    },
+    {
+      "path": "__tests__/gpsRecordScreen.test.tsx",
+      "passed": 13
+    },
+    {
+      "path": "__tests__/gpsLiveParts.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/gpsNative.test.ts",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/gpsDraft.test.ts",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/firstVisit.test.tsx",
+      "passed": 13
+    },
+    {
+      "path": "__tests__/gpsTrack.test.ts",
+      "passed": 15
+    },
+    {
+      "path": "__tests__/gpsRecordB2.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/gpsRecorderIo.test.ts",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/googleAuth.test.tsx",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/gpsLiveMapTiles.test.tsx",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/gpxImport.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/gpx.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/liveIntents.test.tsx",
+      "passed": 10
+    },
+    {
+      "path": "__tests__/pedometerStore.test.tsx",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/onboardingFirstSession.test.tsx",
+      "passed": 14
+    },
+    {
+      "path": "__tests__/nativeConnectionsScreen.test.tsx",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/nativeConnections.test.ts",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/liveGpsB2.test.tsx",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/navB1.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/navigationMotion.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/liveExpedition.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/notificationChannels.test.ts",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/memories.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/moment.test.ts",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/liveFlagCache.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/milestones.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/optionalScreenFeatures.test.ts",
+      "passed": 2
+    },
+    {
+      "path": "__tests__/screens.test.tsx",
+      "passed": 38
+    },
+    {
+      "path": "__tests__/sourceCenter.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/shareStory.test.tsx",
+      "passed": 15
+    },
+    {
+      "path": "__tests__/session.test.ts",
+      "passed": 20
+    },
+    {
+      "path": "__tests__/sessionInterstitial.test.tsx",
+      "passed": 15
+    },
+    {
+      "path": "__tests__/sessionAdventureImpact.test.tsx",
+      "passed": 14
+    },
+    {
+      "path": "__tests__/sessionMatch.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/socialFriends.test.tsx",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/rpgVisuals.test.tsx",
+      "passed": 9
+    },
+    {
+      "path": "__tests__/sessionEdit.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/sources.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/sinceVisit.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/shareCard.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/sportExcellenceA.test.ts",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/sportFamilyPicker.test.tsx",
+      "passed": 1
+    },
+    {
+      "path": "__tests__/adventureChronicles.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/adventureCampaigns.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/adventureQuests.test.tsx",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/adventureGuardian.test.tsx",
+      "passed": 4
+    },
+    {
+      "path": "__tests__/adventureConsequence.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/adventureBranch.test.tsx",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/adBanner.test.tsx",
+      "passed": 17
+    },
+    {
+      "path": "__tests__/adventureRpg.test.ts",
+      "passed": 8
+    },
+    {
+      "path": "__tests__/adsManager.test.ts",
+      "passed": 7
+    },
+    {
+      "path": "__tests__/adsPolicy.test.ts",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/adsInterstitial.test.ts",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/adventureEncounters.test.tsx",
+      "passed": 5
+    },
+    {
+      "path": "__tests__/appShortcuts.test.ts",
+      "passed": 6
+    },
+    {
+      "path": "__tests__/adventureAccess.test.ts",
+      "passed": 3
+    },
+    {
+      "path": "__tests__/adventureHelp.test.tsx",
+      "passed": 1
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "package": "fr.titanapp.app",
+  "versionCode": "1000",
+  "versionName": "1.0.0",
+  "minSdk": "26",
+  "targetSdk": "36",
+  "application_id_admob_present": true,
+  "coarse": true,
+  "fine": true,
+  "foreground_location_service": true,
+  "background_location": false,
+  "billing": true,
+  "advertising_id": false,
+  "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+  ],
+  "signed": true,
+  "signature_android_debug": true,
+  "archive_integrity": true,
+  "bundletool_version": "1.18.1",
+  "bytes": 68095523,
+  "sha256": "ce1adde71a00498f85c050551a68f3bab92175169172d62f9681e11168d25a4a",
+  "debuggable": false,
+  "seconde_compilation_avec_cache_sha256_identique": true
+}

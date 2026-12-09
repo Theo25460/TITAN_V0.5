@@ -1,0 +1,270 @@
+id_b2,fonction,action,écran_android_référence_B2,droit_référence_B2,données_référence_B2,déclarations_écrans_trouvées_D1,exécution_sur_appareil_E2
+F-001,Saisie manuelle d'une séance,Enregistrer une séance faite,`SessionForm`,aucun flag ; connecté ou invité,table `training_logs` (js/training-store.js) ; brouillon local,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-002,Choix du sport par recherche,Trouver son sport,`Record` (SportPicker),aucun,—,mobile/src/navigation/Tabs.tsx:137 / mobile/src/navigation/Tabs.tsx:147,NON VÉRIFIÉE
+F-003,Sports les plus pratiqués,Reprendre son sport habituel en un geste,`Record` (accès rapide),aucun,historique `training_logs`,mobile/src/navigation/Tabs.tsx:137 / mobile/src/navigation/Tabs.tsx:147,NON VÉRIFIÉE
+F-004,Catalogue par famille,Parcourir les sports,`Record` (familles),aucun,catalogue `js/core/sports.js`,mobile/src/navigation/Tabs.tsx:137 / mobile/src/navigation/Tabs.tsx:147,NON VÉRIFIÉE
+F-005,Ouverture directe d'un sport,Arriver sur la saisie d'un sport donné,`SessionForm` (via `href.ts`),aucun,—,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-006,Exercices de musculation,Détailler séries et charges,`SessionForm` (`ExerciseEditor`),aucun,`training_logs` (détail),mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-007,Système de cotation (escalade),Saisir une cotation de voie,`SessionForm` (`SportMetricsEditor`),aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-008,Sports favoris,Épingler ses sports,`Sports`,aucun,profil (préférences),mobile/src/navigation/RootNavigator.tsx:147,NON VÉRIFIÉE
+F-009,« Ta dernière fois »,Revoir sa dernière séance du sport,`SessionForm`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-010,Chronomètre de séance,Chronométrer pendant la séance,"`SessionForm` (minuteur de repos, `lib/restNotify.ts`)",aucun,—,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-011,Ressenti,Noter l'effort perçu,`SessionForm`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-012,Brouillon de séance,Retrouver une saisie interrompue,`Record` (brouillon),aucun,brouillon local (navigateur / téléphone),mobile/src/navigation/Tabs.tsx:137 / mobile/src/navigation/Tabs.tsx:147,NON VÉRIFIÉE
+F-013,Refaire une séance,Dupliquer une séance passée,`SessionForm`,aucun,sessionStorage/localStorage `titan_duplicate_session`,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-014,Remplacement d'une séance,Corriger en réenregistrant,`SessionEdit`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:126,NON VÉRIFIÉE
+F-015,Routines de musculation,Enregistrer et recharger un modèle de séance,— (absent d'Android),aucun,routines (seance.js:581),,NON VÉRIFIÉE
+F-016,Résultat de séance,"Voir XP, progrès et suite après enregistrement",`SessionResult`,aucun,"`training_logs`, progression",mobile/src/navigation/RootNavigator.tsx:123,NON VÉRIFIÉE
+F-017,Modification sous 24 h,Corriger juste après,`SessionResult`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:123,NON VÉRIFIÉE
+F-018,Sauvegarde du compte invité,Garder ses séances d'invité,`SaveAccount`,état : invité,"`profiles`, séances locales migrées",mobile/src/navigation/RootNavigator.tsx:139,NON VÉRIFIÉE
+F-019,Mode de saisie « hub » (lien `mode=hub`),Ouvrir le hub d'import depuis un lien,—,`screens.activityhub`,—,,NON VÉRIFIÉE
+F-020,Sortie GPS (enregistrement),Suivre une sortie en direct,`GpsRecord`,Web : `screens.gps` (fermé). Android : aucun drapeau lu,Web : IndexedDB `titan_gps_web_v1`. Android : tâche `titan-gps-recording` (lib/gpsNative.ts:11),mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-021,Choix du sport GPS,Choisir le sport de la sortie,`GpsRecord` (`sport`),idem F-020,—,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-022,"Démarrage, pause, reprise",Piloter la sortie,`GpsRecord`,idem F-020,IndexedDB / tâche native,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-023,"Écran verrouillé, service de premier plan",Continuer téléphone en poche,`GpsRecord`,idem,notification de service sans URL,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-024,Reprise d'une sortie interrompue,Retrouver une sortie après fermeture,`GpsRecord` (owner actif),idem,IndexedDB `titan_gps_web_v1` ; `getActiveOwner`,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-025,Plan / objectif de sortie,Partir avec une distance ou un parcours,`GpsRecord` (`GpsGoalBanner`),idem,—,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-026,Suivi d'un parcours enregistré,Suivre un tracé,`GpsRecord` (`follow`),`screens.routes` + `screens.gps` (Web),routes `titan_routes_v2`,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-027,Retour au départ,Rentrer par le même chemin,`GpsRecord` (`backtrackOf`),idem,—,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-028,Fond de carte,Changer la carte,`GpsRecord` (`loadBasemap`),idem ; Web : `window.TITAN_MAP`,préférences GPS locales,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-029,Vues de tableau de bord GPS,Choisir les chiffres affichés,`GpsRecord` (`GPS_VIEWS`),aucun,préférences GPS locales,mobile/src/navigation/RootNavigator.tsx:119,NON VÉRIFIÉE
+F-030,Bilan de sortie,Vérifier avant d'enregistrer,`GpsRecord` → `SessionForm` (`draftFromRecording`),idem F-020,`training_logs`,mobile/src/navigation/RootNavigator.tsx:119 / mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-031,Garder la trace dans le journal,Conserver le tracé,`SessionForm`,idem,`training_logs`,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-032,Mes parcours (bibliothèque),Retrouver ses tracés,`Routes`,`screens.routes` (ouvert) ; Web + `screens.gps` pour suivre,"RPC `titan_routes_v2`, `titan_route_save_v2`",mobile/src/navigation/RootNavigator.tsx:115,NON VÉRIFIÉE
+F-033,Détail d'un parcours,"Voir un tracé, le renommer",`Route`,`screens.routes`,"`titan_route_get_v2`, `titan_route_rename_v1`",mobile/src/navigation/RootNavigator.tsx:116,NON VÉRIFIÉE
+F-034,Import d'un parcours,Ajouter un tracé GPX,`Routes`,`screens.routes`,`titan_route_save_v2`,mobile/src/navigation/RootNavigator.tsx:115,NON VÉRIFIÉE
+F-035,Partage / copie de parcours,Donner un tracé,—,`screens.routes`,`titan_route_link_v1`,,NON VÉRIFIÉE
+F-036,Comparaison sur parcours,Comparer ses passages,—,`screens.routes`,`training_logs`,,NON VÉRIFIÉE
+F-037,Planificateur d'itinéraire,Dessiner un parcours,`RoutePlanner`,`screens.routes` ; aucun fournisseur de routage configuré,`titan_route_save_v2`,mobile/src/navigation/RootNavigator.tsx:117,NON VÉRIFIÉE
+F-038,Lieux et points d'intérêt,"Enregistrer un point, voir les POI proches",`Places`,pas de drapeau propre ; hérite de `screens.gps` / `screens.routes`,"RPC `titan_places_v1`, `titan_place_save_v1` ; fonction `poi-nearby`",mobile/src/navigation/RootNavigator.tsx:118,NON VÉRIFIÉE
+F-039,Relief d'un GPX,Voir le dénivelé d'un fichier,—,`screens.gpxterrain` (ouvert),—,,NON VÉRIFIÉE
+F-040,Séance LIVE (RPG en direct),Faire une séance accompagnée,`LiveSession`,`screens.live` (fermé) ; contrôlé serveur (live_rpg_v1.sql:95),RPC `titan_live_settle_v1` ; clé `titan_live_settle_v1`,mobile/src/navigation/RootNavigator.tsx:120,NON VÉRIFIÉE
+F-041,Intention et plan LIVE,Choisir un objectif avant de lancer,`LiveSession`,`screens.live`,—,mobile/src/navigation/RootNavigator.tsx:120,NON VÉRIFIÉE
+F-042,Rapport de fin LIVE,Voir le butin et la progression,`LiveSession`,`screens.live`,`titan_live_settle_v1`,mobile/src/navigation/RootNavigator.tsx:120,NON VÉRIFIÉE
+F-043,Camp de base,Construire avec les gains LIVE,`Camp`,`screens.live`,"RPC `titan_live_world_v1`, `titan_live_build_v1` ; clé `titan_live_world_v1`",mobile/src/navigation/RootNavigator.tsx:121,NON VÉRIFIÉE
+F-044,Reprise d'un LIVE,Revenir dans un LIVE ouvert,`LiveSession`,`screens.live`,—,mobile/src/navigation/RootNavigator.tsx:120,NON VÉRIFIÉE
+F-045,Sport passé à LIVE,Lancer un LIVE d'un sport donné,`LiveSession` (`sport` requis),`screens.live`,—,mobile/src/navigation/RootNavigator.tsx:120,NON VÉRIFIÉE
+F-046,Hub d'import d'activité,"Choisir comment ajouter une activité (GPX, Garmin, saisie)",`Record` (« Autres façons »),`screens.activityhub` (ouvert),—,mobile/src/navigation/Tabs.tsx:137 / mobile/src/navigation/Tabs.tsx:147,NON VÉRIFIÉE
+F-047,Import d'un fichier GPX,Ajouter une séance depuis un GPX,`SessionForm` (bouton d'import du sport),aucun sur la saisie ; le hub exige `screens.activityhub`,`training_logs`,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-048,Export GPX d'une séance,Télécharger la trace d'une séance,—,aucun,—,,NON VÉRIFIÉE
+F-049,Import d'historique (fichier),Récupérer son historique d'une autre application,`HistoryImport`,aucun,"RPC `titan_import_batches_v1`, `titan_import_batch_v1`",mobile/src/navigation/RootNavigator.tsx:141,NON VÉRIFIÉE
+F-050,Retrait d'un lot importé,Annuler un import,`HistoryImport`,aucun,`titan_import_batch_withdraw_v1`,mobile/src/navigation/RootNavigator.tsx:141,NON VÉRIFIÉE
+F-051,Séances en attente (file),Valider ce qui attend d'être enregistré,`Pending`,état : file non vide,file locale + `training_logs`,mobile/src/navigation/RootNavigator.tsx:127,NON VÉRIFIÉE
+F-052,Doublons et rapprochements,Résoudre une séance importée en double,`SessionDetail` (`MatchCard`),aucun,"RPC `titan_session_matches_v1`, `titan_resolve_session_match_v1`",mobile/src/navigation/RootNavigator.tsx:124,NON VÉRIFIÉE
+F-053,Sources connectées (centre),Voir et gérer ses sources,`Sources`,aucun,"RPC `titan_sources_v1`, `titan_source_center_v1`",mobile/src/navigation/RootNavigator.tsx:150,NON VÉRIFIÉE
+F-054,Consentement par source,Autoriser ou retirer une source,`Sources`,aucun,"`titan_set_source_consent_v1`, `titan_archive_imported_v1`",mobile/src/navigation/RootNavigator.tsx:150,NON VÉRIFIÉE
+F-055,Connexion Garmin,Relier un compte Garmin,`Garmin`,`screens.garmin` (ouvert) ; compte non invité,`titan_garmin_status_v1`,mobile/src/navigation/RootNavigator.tsx:153,NON VÉRIFIÉE
+F-056,Données quotidiennes Garmin,Recevoir pas et activité du jour Garmin,`Steps` / `Sources`,`screens.garmin_dailies` (fermé),`titan_daily_activity_v1`,mobile/src/navigation/RootNavigator.tsx:150 / mobile/src/navigation/RootNavigator.tsx:151,NON VÉRIFIÉE
+F-057,Health Connect,Lire pas et séances de Santé Connect,`HealthConnect`,permission Android,lecture locale ; `titan_daily_activity_v1`,mobile/src/navigation/RootNavigator.tsx:152,NON VÉRIFIÉE
+F-058,Mes pas du jour,Voir ses pas et son objectif,`Steps`,aucun drapeau ; source requise,clé `titan_daily_activity_v1` ; RPC `titan_daily_activity_v1`,mobile/src/navigation/RootNavigator.tsx:151,NON VÉRIFIÉE
+F-059,Objectif de pas,Fixer un objectif quotidien,`Steps`,aucun,stockage local (pas.js:146),mobile/src/navigation/RootNavigator.tsx:151,NON VÉRIFIÉE
+F-060,Pas vers Sentiers,Faire avancer l'Aventure avec ses pas,`Sentiers`,aucun,`titan_daily_activity_v1`,mobile/src/navigation/RootNavigator.tsx:134,NON VÉRIFIÉE
+F-061,Carrière (activité quotidienne),Voir son activité sur la durée,`Career`,aucun,`titan_daily_activity_v1`,mobile/src/navigation/RootNavigator.tsx:130,NON VÉRIFIÉE
+F-062,Import des séances d'invité,Rapatrier ses séances locales après inscription,—,état : séances locales d'invité,`training_logs`,,NON VÉRIFIÉE
+F-063,Rapprochement du cache,Corriger un écart local/serveur,—,aucun,`titan_submit_cache_reconciliation`,,NON VÉRIFIÉE
+F-064,Journal des séances,Retrouver ses séances,`Journal`,aucun,`training_logs` ; préférences `titan_journal_prefs_v3`,mobile/src/navigation/RootNavigator.tsx:128,NON VÉRIFIÉE
+F-065,Filtre par famille et recherche,Filtrer le journal,`Journal`,aucun,`titan_journal_prefs_v3`,mobile/src/navigation/RootNavigator.tsx:128,NON VÉRIFIÉE
+F-066,Détail d'une séance,Ouvrir une séance,`SessionDetail`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:124,NON VÉRIFIÉE
+F-067,Découpages GPS (splits),Lire ses temps par kilomètre,`SessionDetail`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:124,NON VÉRIFIÉE
+F-068,Séances comparables,Comparer à une séance semblable,`SessionDetail`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:124,NON VÉRIFIÉE
+F-069,Correction d'une séance,Modifier une séance,`SessionEdit`,aucun,RPC `titan_update_training_session` ; historique `titan_session_changes_v1`,mobile/src/navigation/RootNavigator.tsx:126,NON VÉRIFIÉE
+F-070,Archiver / restaurer,Masquer une séance sans la perdre,`SessionDetail`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:124,NON VÉRIFIÉE
+F-071,Export CSV du journal,Sortir ses séances,— (WebHub « export » → `/profile`),aucun,—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-072,Story de séance (9:16),Partager une image de sa séance,`ShareStory`,aucun,image locale,mobile/src/navigation/RootNavigator.tsx:125,NON VÉRIFIÉE
+F-073,Partage en Moment,Publier sa séance au cercle,`ShareStory` / Communauté,aucun,RPC `titan_moment_share`,mobile/src/navigation/RootNavigator.tsx:125,NON VÉRIFIÉE
+F-074,Retour du coach sur une séance,Lire l'avis de son coach,`SessionDetail` (`CoachFeedback`),`screens.coach_feedback` (fermé) ; contrôlé serveur,`titan_coach_feedback_v1`,mobile/src/navigation/RootNavigator.tsx:124,NON VÉRIFIÉE
+F-075,Parcours d'une séance,Ouvrir le tracé lié à une séance,`Route`,`screens.routes`,`titan_route_get_v2`,mobile/src/navigation/RootNavigator.tsx:116,NON VÉRIFIÉE
+F-076,Semaine,Voir sa semaine d'entraînement,`Progress` (segment Semaine),aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:140 / mobile/src/navigation/Tabs.tsx:146,NON VÉRIFIÉE
+F-077,Bilan du mois,Revoir le mois écoulé,—,aucun,`training_logs`,,NON VÉRIFIÉE
+F-078,Tendances,Suivre ses tendances,`Progress` (segment Tendances),aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:140 / mobile/src/navigation/Tabs.tsx:146,NON VÉRIFIÉE
+F-079,Maîtrise par sport,Voir son niveau par discipline,`Progress` (segment Maîtrise),aucun,progression,mobile/src/navigation/Tabs.tsx:140 / mobile/src/navigation/Tabs.tsx:146,NON VÉRIFIÉE
+F-080,Analyse par discipline,Comprendre un sport en détail,`Progress` (`DisciplineAnalysis`),aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:140 / mobile/src/navigation/Tabs.tsx:146,NON VÉRIFIÉE
+F-081,Analyses et comparaisons de périodes,Comparer deux périodes,— (WebHub « stats » → `/stats`),droit TITAN+ vérifié côté serveur (À tester),RPC `titan_compare_periods`,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-082,Bilans de pratique,Lire un bilan rédigé,—,droit TITAN+ côté serveur (À tester),`titan_practice_report`,,NON VÉRIFIÉE
+F-083,Vues,Choisir des vues de données,—,droit TITAN+ (À tester),préférences,,NON VÉRIFIÉE
+F-084,Records,Voir ses records,`Records`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:129,NON VÉRIFIÉE
+F-085,Records d'un sport,Ouvrir les records filtrés,`Records`,aucun,—,mobile/src/navigation/RootNavigator.tsx:129,NON VÉRIFIÉE
+F-086,Objectifs par sport,Fixer et suivre un objectif,`Goals`,aucun,table `sport_goals` ; RPC `titan_goals_v1`,mobile/src/navigation/RootNavigator.tsx:131,NON VÉRIFIÉE
+F-087,« Mes objectifs » depuis le Profil Android,Ouvrir ses objectifs depuis le Profil,"`Progress` (`tab:""goals""` ignoré)",aucun,—,mobile/src/navigation/Tabs.tsx:140 / mobile/src/navigation/Tabs.tsx:146,NON VÉRIFIÉE
+F-088,Prévoir sa semaine,Planifier ses séances,`Plan` (`WeekPlan`),aucun,plan local / profil,mobile/src/navigation/RootNavigator.tsx:132,NON VÉRIFIÉE
+F-089,Revue de semaine,Faire le point sur sa semaine,`Plan` (Review),aucun,—,mobile/src/navigation/RootNavigator.tsx:132,NON VÉRIFIÉE
+F-090,Bloc d'entraînement,Construire un bloc,`Plan` (Block),aucun,—,mobile/src/navigation/RootNavigator.tsx:132,NON VÉRIFIÉE
+F-091,Scénarios de bloc,Comparer des scénarios,`Plan` (Scenario),aucun,—,mobile/src/navigation/RootNavigator.tsx:132,NON VÉRIFIÉE
+F-092,Programme (grille de la semaine),Voir la grille par sport et par jour,`QG` (ProgramGrid),aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-093,Cadence hebdomadaire,Tenir et valider son rythme de la semaine,`QG` / `Events`,aucun,"RPC `titan_cadence_week_status_v1`, `titan_cadence_week_claim_v1`",mobile/src/navigation/RootNavigator.tsx:137 / mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-094,Quêtes périodiques,Réussir les quêtes de la semaine/du mois,`Events`,aucun,"`titan_periodic_quests_v1`, `titan_periodic_quest_claim_v1`",mobile/src/navigation/RootNavigator.tsx:137,NON VÉRIFIÉE
+F-095,Repères (insights),Recevoir une observation utile,`QG` (Repère),aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-096,Action dominante du QG,Savoir quoi faire maintenant,`QG`,aucun,—,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-097,Rétrospective,Revoir une période passée,`Retro`,aucun,`training_logs`,mobile/src/navigation/RootNavigator.tsx:138,NON VÉRIFIÉE
+F-098,Huit dernières semaines,Voir sa régularité récente,`QG`,aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-099,Jalons et souvenirs,Revivre un jalon,"`QG` (Milestone, Memory)",aucun,`training_logs`,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-100,« Depuis » (SinceCard),Voir le temps depuis la dernière séance,`QG`,aucun,—,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-101,Capsules temporelles,Écrire à son futur soi,`Capsules`,aucun,"RPC `titan_capsules_v1`, `titan_capsule_create_v1`, `titan_capsule_open_v1`",mobile/src/navigation/RootNavigator.tsx:140,NON VÉRIFIÉE
+F-102,Rituel du dimanche,Préparer la semaine suivante,`QG` (`SundayRitualCard`),aucun,—,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-103,« Juste 10 minutes »,Lancer une séance courte préremplie,`SessionForm`,aucun,—,mobile/src/navigation/RootNavigator.tsx:122,NON VÉRIFIÉE
+F-104,Mon créneau et énergie du jour,"Se fixer un créneau, dire son énergie","`QG` (`HabitStrip`, `EnergyCheckIn`)",aucun,local,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-105,Bande du jour,Voir la journée en un coup d'œil,`QG` (TodayStrip),aucun,—,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-106,Portes du QG,Aller vers Communauté et Prévoir,"`QG` (Progress, World, Events, Community)",aucun,—,mobile/src/navigation/RootNavigator.tsx:133 / mobile/src/navigation/RootNavigator.tsx:136 / mobile/src/navigation/RootNavigator.tsx:137 / mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:140 / mobile/src/navigation/Tabs.tsx:145 / mobile/src/navigation/Tabs.tsx:146,NON VÉRIFIÉE
+F-107,Repli « Autour de ta pratique »,Ouvrir les rangées secondaires du QG,—,aucun,clé `titan_qg_open_v1`,,NON VÉRIFIÉE
+F-108,Aventure (vue d'ensemble),Voir son monde et son chapitre,`Adventure` (onglet),accès par monde calculé (core/adventure-access.js:13) ; invité en « Découverte »,RPC `titan_adventure_snapshot` (renaissance-engine.js:306),mobile/src/navigation/Tabs.tsx:138 / mobile/src/navigation/Tabs.tsx:148,NON VÉRIFIÉE
+F-109,Choix du monde,Ouvrir un monde précis,`World` (`id`),accès par monde,—,mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-110,Chapitre et mission,Avancer dans le chapitre,`World`,accès par monde,"RPC `titan_chapters_v1`, `titan_chapter_start_v1`, `titan_chapter_close_v1` (Android)",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-111,Quêtes d'aventure,Suivre ses quêtes,`World`,accès par monde,"`titan_adventure_quests_v1`, `titan_adventure_quest_action_v1`",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-112,Sentiers,Progresser par la marche et les pas,`Sentiers`,aucun,`titan_daily_activity_v1`,mobile/src/navigation/RootNavigator.tsx:134,NON VÉRIFIÉE
+F-113,Carnet,"Relire indices, chroniques et parties",`World` (`focus`),accès par monde,—,mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-114,Indices,Résoudre les énigmes du monde,"`World` (`focus:""indices""`)",accès par monde,—,mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-115,Chroniques,Lire et choisir dans les chroniques,"`World` (`focus:""chroniques""`)",accès par monde,"`titan_adventure_chronicles_v1`, `titan_adventure_chronicle_action_v1`",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-116,Retour et conséquences,Voir l'effet de ses séances sur le monde,"`World` (`focus:""retour""`) ; `SessionResult` (SessionResultScreen.tsx:415)",accès par monde,`titan_adventure_consequences_v1`,mobile/src/navigation/RootNavigator.tsx:123 / mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-117,Campagne,Suivre la campagne du monde,`World`,accès par monde,"`titan_adventure_campaign_snapshot_v1`, `titan_adventure_campaign_action_v1`",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-118,Gardien,Affronter le gardien du chapitre,`World`,accès par monde,"`titan_adventure_guardian_snapshot_v1`, `titan_adventure_guardian_action_v1`",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-119,Branche,Choisir une branche du récit,`World`,accès par monde,"`titan_adventure_branch_snapshot_v1`, `titan_adventure_branch_action_v1`",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-120,Chemins et rencontres,"Choisir un chemin, vivre une rencontre",`World`,accès par monde,"`titan_adventure_rpg_snapshot_v1`, `titan_adventure_rpg_action_v1`",mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-121,Pistes et souvenirs,Voir les pistes et souvenirs du monde,`World`,accès par monde,—,mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-122,Épreuve,Relever une épreuve,`World`,accès par monde,—,mobile/src/navigation/RootNavigator.tsx:133,NON VÉRIFIÉE
+F-123,Parcours du joueur (journey),Voir son chemin parcouru,`Adventure`,aucun,"`titan_journey_snapshot_v1`, `titan_journey_sync_v1`",mobile/src/navigation/Tabs.tsx:138 / mobile/src/navigation/Tabs.tsx:148,NON VÉRIFIÉE
+F-124,Atelier,"Dépenser ses crédits, personnaliser",`Atelier`,aucun,RPC `titan_atelier` (atelier.js:116),mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-125,Aperçu d'un objet,Essayer avant d'acheter,`Atelier`,aucun,—,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-126,Réserve,Voir les objets disponibles,`Atelier`,aucun,`titan_atelier`,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-127,À venir,Voir les prochaines sorties,`Atelier`,aucun,—,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-128,Tenue (porter un objet),Changer son apparence,`Atelier`,aucun,`titan_atelier` ; `profiles`,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-129,Achat en crédits,Acheter un objet,`Atelier`,solde suffisant,`titan_atelier` ; `shop_history`,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-130,Collection,Voir ce qu'on a obtenu,`Atelier`,aucun,`user_achievements`,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-131,Mérite,Voir ce qui se gagne par l'effort,`Atelier`,aucun,—,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-132,Présentation TITAN+,Découvrir l'offre payante,`TitanPlus`,aucun pour lire,—,mobile/src/navigation/RootNavigator.tsx:161,NON VÉRIFIÉE
+F-133,Essai d'un monde,Essayer un monde avant de l'avoir,`Atelier`,aucun,`titan_atelier`,mobile/src/navigation/RootNavigator.tsx:135,NON VÉRIFIÉE
+F-134,Achat TITAN+ par Google Play dans la TWA,Payer TITAN+ depuis l'application Web empaquetée,—,`TITAN_PLAY_BILLING.enabled=false` (js/config.js:64-66) ET détection TWA (shell.js:12-22),—,,NON VÉRIFIÉE
+F-135,"Abonnement natif Android (TITAN+, Coach, Coach Ultra)",Souscrire depuis l'application,`TitanPlus`,variable de build `EXPO_PUBLIC_TITAN_BILLING` (valeur des builds publiés non vérifiée),"Google Play Billing ; produits `titan_plus`, `coach` (5 places), `coach_pro` (15 places)",mobile/src/navigation/RootNavigator.tsx:161,NON VÉRIFIÉE
+F-136,Personnage,Voir son personnage et ses attributs,`Profile`,aucun,`profiles`,mobile/src/navigation/Tabs.tsx:141 / mobile/src/navigation/Tabs.tsx:149,NON VÉRIFIÉE
+F-137,Communauté (accueil),Retrouver son cercle,`Community`,aucun,RPC `titan_social_overview`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-138,Ajouter un ami par code,Inviter un proche,`Community` (Amis),aucun,`titan_social_request` ; code `titan_assign_friend_code` (js/state.js:1535),mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-139,Répondre à une demande d'ami,Accepter ou refuser,`Community`,aucun,`titan_social_respond`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-140,Lien d'ami personnel,Partager un lien qui ajoute en ami,"`Community` (`ami`, FriendLinkCard)",`screens.friendlinks` (fermé) ; contrôlé serveur,"`titan_friend_link_create_v1`, `titan_friend_link_preview_v1`, `titan_friend_link_accept_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-141,"Retirer un ami, annuler une demande",Gérer son cercle,`Community`,aucun,`titan_social_remove`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-142,Bloquer / débloquer,Se protéger d'un utilisateur,`Community` / `Privacy`,aucun,"`titan_block_user`, `titan_unblock_user`, `titan_blocks_v1`",mobile/src/navigation/RootNavigator.tsx:136 / mobile/src/navigation/RootNavigator.tsx:145,NON VÉRIFIÉE
+F-143,Rapport d'erreur à l'assistance (Communauté),Signaler une panne de la Communauté,—,"interrupteur de page `data-support-enabled=""false""` (social.html:22) : rapport inactif",—,,NON VÉRIFIÉE
+F-144,Moments,Voir et encourager les séances du cercle,`Community` (Moments),aucun,"`titan_moment_cheer`, `titan_moment_delete`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-145,Fil et cercle au QG,Voir son cercle sans quitter le QG,"`QG` (Circle, FriendsFeed)",aucun,`titan_social_overview`,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-146,Défis entre amis,Lancer et relever un défi,`Community` (Défis),aucun,"`titan_challenge_create`, `titan_challenge_respond`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-147,Défi ouvert,Proposer un défi à tout le cercle,`Community` (`challengeOpenCreate`),aucun drapeau,`titan_challenge_open_create_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-148,Défi par lien (réception),Accepter un défi reçu par lien,`Community` (`defi`),connexion requise (defi.js:33),"`titan_challenge_link_preview_v1`, `titan_challenge_link_accept_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-149,"Défis par lien (création, suivi)",Créer un lien de défi et suivre ses résultats,"`Community` (« Inviter par lien », sans drapeau)",Web : `screens.duels` (ouvert). Android : aucun drapeau,"`titan_challenge_link_create_v1`, `titan_challenge_links_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-150,Créer ou rejoindre une guilde,Faire partie d'une équipe,"`Community` (Guilde, `guilde`)",aucun,"`titan_create_guild`, `titan_join_guild`, `titan_get_my_guild`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-151,Quitter une guilde,Partir d'une équipe,`Community`,aucun,`titan_leave_guild`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-152,Messages et objectif de guilde,"Écrire à la guilde, fixer l'objectif",`Community`,rôle dans la guilde pour l'objectif (À tester),"`titan_send_guild_message`, `titan_guild_set_effort_target`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-153,Invitation reçue,Accepter une invitation,`Community` (`invitation`),aucun,`titan_social_respond`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-154,Expédition,Rejoindre une expédition collective,`Community`,aucun,`titan_expedition_join` ; titres `titan_expedition_titles`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-155,TITAN Duo (binôme),S'engager à deux sur la semaine,`QG` / `Community` (DuoCard),`screens.buddy` (ouvert),"`titan_buddy_v1`, `titan_buddy_invite_v1`, `titan_buddy_respond_v1`, `titan_buddy_nudge_v1`, `titan_buddy_end_v1`",mobile/src/navigation/RootNavigator.tsx:136 / mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-156,Grande Cordée,Monter une cordée collective,`Community` (CordeePanel),`screens.cordee` (fermé) ; contrôlé serveur,"`titan_cordees_v1`, `titan_cordee_create_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-157,Relais de cordée,Passer le relais,—,`screens.cordee` côté client ; `screens.cordee_relay` contrôlé serveur seulement (fermé),"`titan_cordee_relay_v1`, `titan_cordee_relay_turn_v1`",,NON VÉRIFIÉE
+F-158,Suite de cordée,Prolonger une cordée terminée,`Community` (CordeePanel),`screens.cordee_suite` (fermé),`titan_cordee_suite_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-159,« Depuis ta dernière visite » (digest),Rattraper ce qui s'est passé,`Community` (CircleDigestCard),`screens.digest` (fermé),`titan_social_digest_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-160,Rendez-vous du jour (intentions),Dire quand on s'entraîne,`QG` (IntentCard),Web : `screens.intents` (ouvert). Android : aucun drapeau,`titan_intents_v1`,mobile/src/navigation/Tabs.tsx:135 / mobile/src/navigation/Tabs.tsx:145,NON VÉRIFIÉE
+F-161,Classement entre amis,Se comparer au cercle,`Community` (RankingPanel),Web : `screens.ranking` (ouvert). Android : aucun drapeau,"`titan_ranking_v1`, `titan_ranking_set_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-162,"Clubs (découvrir, rejoindre)",Trouver un club,`Community` (ClubsPanel),Web : `screens.clubs` (ouvert). Android : aucun drapeau,"`titan_club_discover_v1`, `titan_club_my_v1`, `titan_club_join_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-163,Semaine du club,Voir l'effort du club,`Community` (ClubWeek),idem F-162,`titan_club_week_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-164,Saison du club,Suivre la saison,`Community`,`screens.club_season` (fermé) ; contrôlé serveur,"`titan_club_season_v1`, `titan_club_season_act_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-165,Rencontre entre clubs,Défier un autre club,`Community`,`screens.club_match` (fermé) ; `screens.club_match_versus` serveur seulement,"`titan_club_match_v1`, `titan_club_match_preview_v1`, `titan_club_match_act_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-166,Agenda du club et invitation à un rendez-vous,Proposer un rendez-vous de club,`Community` (agenda ; paramètre `rdv` non géré),`screens.club_agenda` (fermé) ; contrôlé serveur,"`titan_club_agenda_v1`, `titan_club_agenda_invite_v1`, `titan_club_agenda_act_v1`",mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-167,"Créer un club, annonce, signalement de club",Animer ou signaler un club,— (non relevé en natif),`screens.clubs`,RPC clubs (`titan_club_*`),,NON VÉRIFIÉE
+F-168,Quête commune,Participer à une quête de toute la communauté,`Events`,Web : `screens.commonquest` (ouvert). Android : aucun drapeau,"`titan_common_quest_v1`, `titan_common_quest_join_v1`",mobile/src/navigation/RootNavigator.tsx:137,NON VÉRIFIÉE
+F-169,Saison,Rejoindre la saison en cours,`Events`,Web : `screens.seasons` (ouvert). Android : aucun drapeau,"`titan_season_v1`, `titan_season_join_v1`",mobile/src/navigation/RootNavigator.tsx:137,NON VÉRIFIÉE
+F-170,Objectif mondial,Contribuer à l'objectif collectif,`Events`,Web : `screens.worldgoal` (ouvert). Android : aucun drapeau,"`titan_world_goal_v1`, `titan_world_goal_join_v1`",mobile/src/navigation/RootNavigator.tsx:137,NON VÉRIFIÉE
+F-171,Événements (écran Android),"Voir quêtes, saison, objectif mondial, cadence, titres",`Events`,aucun drapeau,`fetchEvents` (api.ts:360-370),mobile/src/navigation/RootNavigator.tsx:137,NON VÉRIFIÉE
+F-172,Factions,Choisir une faction,— (absent),`screens.factions` (ouvert),"`titan_faction_v1`, `titan_faction_choose_v1`",,NON VÉRIFIÉE
+F-173,Panthéon,Voir et choisir ses figures du Panthéon,— (absent),`screens.pantheon` (ouvert),"`titan_pantheon_v1`, `titan_pantheon_set_v1`",,NON VÉRIFIÉE
+F-174,"Consultations (votes, feuille de route)",Voter et suivre la feuille de route,— (absent),`screens.consultations` (ouvert),"`titan_polls_v1`, `titan_roadmap_v1`",,NON VÉRIFIÉE
+F-175,Ancres de la Communauté Web,Arriver directement sur une section,—,selon la section,—,,NON VÉRIFIÉE
+F-176,Espace coaching (côté sportif),Gérer ses partages avec un coach,`WebHub` → navigateur (porte « coaching »),connecté,"RPC `titan_coach_portal`, `titan_coach_*`",mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-177,Rejoindre un coach par code ou lien,Accepter l'invitation d'un coach,— (absent en natif),connecté,"aperçu et acceptation (`preview`, `accept`)",,NON VÉRIFIÉE
+F-178,Périmètre du partage,Choisir ce que voit le coach,—,connecté,RPC `…scope` (coaching.js:1196),,NON VÉRIFIÉE
+F-179,« Voir exactement ce qu'il voit »,Vérifier l'aperçu côté coach,—,connecté,`…snapshot`,,NON VÉRIFIÉE
+F-180,Arrêter un partage (révocation),Retirer l'accès d'un coach,`Privacy` → navigateur `https://titan-app.fr/coaching`,connecté,`…revoke`,mobile/src/navigation/RootNavigator.tsx:145,NON VÉRIFIÉE
+F-181,Mes suivis de coaching (Android),Voir ses coachs,"`Community` (CoachFollows, lecture seule)",connecté,lecture des suivis,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-182,Propositions du coach (côté sportif),Accepter ou refuser un changement proposé,`Community` (CoachProposals),`screens.coach_followup` (fermé) ; contrôlé serveur,`titan_coach_followup_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-183,Revue hebdomadaire du coach,Recevoir la revue de sa semaine,—,`screens.coach_review` (fermé) ; contrôlé serveur,`titan_coach_review_v1`,,NON VÉRIFIÉE
+F-184,Programmes du coach,Suivre un programme reçu,`Community` (CoachPrograms),`screens.coach_programs` (fermé) ; contrôlé serveur,`titan_coach_program_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-185,Bilans de cycle,Lire le bilan d'un cycle,`Community` (CoachCycles),`screens.coach_cycle_report` (fermé) ; contrôlé serveur,`titan_coach_cycle_v1`,mobile/src/navigation/RootNavigator.tsx:136,NON VÉRIFIÉE
+F-186,Check-in au coach,Envoyer son état du jour,—,`screens.coachtools` (ouvert),"`titan_coach_checkin_v`, `titan_coach_checkin_share_v`",,NON VÉRIFIÉE
+F-187,Messages coach et sportif,Échanger avec son coach,—,`screens.coachtools` (ouvert),"`titan_coach_messages_v`, `titan_coach_message_send_v`, `titan_coach_messages_read_v`",,NON VÉRIFIÉE
+F-188,Signaler un message de coaching,Alerter sur un message,—,`screens.coachtools`,`titan_coach_message_report_v`,,NON VÉRIFIÉE
+F-189,Mode « J'accompagne » et offre Coach,"Passer côté coach, voir son offre","`TitanPlus` (achat Coach, Coach Ultra)","droit Coach (5 places) ou Coach Ultra (15 places), vérifié serveur",abonnement,mobile/src/navigation/RootNavigator.tsx:160 / mobile/src/navigation/RootNavigator.tsx:161,NON VÉRIFIÉE
+F-190,Inviter un sportif,Envoyer une invitation de suivi,—,droit Coach,"`…invite`, `…cancel_invite`",,NON VÉRIFIÉE
+F-191,Espace de travail coach (file à décider),Traiter les décisions du jour,—,droit Coach + `screens.coachworkspace` (ouvert),`…queue`,,NON VÉRIFIÉE
+F-192,Dossier d'un sportif,Voir le détail d'un sportif suivi,—,droit Coach,`…detail`,,NON VÉRIFIÉE
+F-193,Proposer un changement à un sportif,Ajuster une séance du sportif,—,droit Coach + `screens.coach_followup` (fermé),`titan_coach_followup_v1`,,NON VÉRIFIÉE
+F-194,Retour du coach (côté coach),Écrire un retour sur une séance,—,droit Coach + `screens.coach_feedback` (fermé),`titan_coach_feedback_v1`,,NON VÉRIFIÉE
+F-195,Calendrier coach,Voir les sportifs sur un calendrier,—,droit Coach + `screens.coachcalendar` (ouvert),—,,NON VÉRIFIÉE
+F-196,Export coach,Exporter les données suivies,—,droit Coach + `screens.coachexport` (ouvert),—,,NON VÉRIFIÉE
+F-197,Bilan des données (analyse),Analyser un sportif,—,droit Coach + `screens.coachanalysis` (ouvert),—,,NON VÉRIFIÉE
+F-198,Modèles de messages,Réutiliser un message,—,droit Coach + `screens.coachtools` (ouvert),"`titan_coach_templates_v`, `titan_coach_template_save_v`, `titan_coach_template_delete_v`",,NON VÉRIFIÉE
+F-199,Groupes de sportifs,Suivre un groupe,—,droit Coach + `screens.coach_groups` et `screens.coach_programs` (fermés),"`titan_coach_group_v`, `titan_coach_program_v1`",,NON VÉRIFIÉE
+F-200,Séances proposées et partagées,Assigner une séance,—,droit Coach,"`…assign`, `…assignments`",,NON VÉRIFIÉE
+F-201,Profil,Voir son identité sportive,`Profile` (onglet),connecté ou invité,`profiles`,mobile/src/navigation/Tabs.tsx:141 / mobile/src/navigation/Tabs.tsx:149,NON VÉRIFIÉE
+F-202,Titre affiché,Choisir son titre,`Profile`,aucun,"`titan_set_displayed_title`, `titan_displayed_title`",mobile/src/navigation/Tabs.tsx:141 / mobile/src/navigation/Tabs.tsx:149,NON VÉRIFIÉE
+F-203,Vitrine,Mettre en avant ses objets,`Profile`,aucun,"`titan_set_showcase_v1`, `titan_showcase_v1`",mobile/src/navigation/Tabs.tsx:141 / mobile/src/navigation/Tabs.tsx:149,NON VÉRIFIÉE
+F-204,Mes sports,Voir et ouvrir ses sports,`Sports`,aucun,profil,mobile/src/navigation/RootNavigator.tsx:147,NON VÉRIFIÉE
+F-205,ADN sportif,Voir son profil de pratique,—,aucun,`training_logs`,,NON VÉRIFIÉE
+F-206,Identité,Modifier pseudo et avatar,`Account`,aucun,`profiles` ; `titan_save_profile_state`,mobile/src/navigation/RootNavigator.tsx:144,NON VÉRIFIÉE
+F-207,Cadence préférée,Régler son rythme visé,—,aucun,profil,,NON VÉRIFIÉE
+F-208,Confidentialité et mesure d'audience,"Régler ce qui est visible, refuser la mesure",`Privacy`,aucun,profil ; `analytics_events`,mobile/src/navigation/RootNavigator.tsx:145,NON VÉRIFIÉE
+F-209,Fiche publique (réglages),Publier une carte de sportif,`PublicCard`,aucun,"`titan_public_card_save`, `titan_public_card_settings`",mobile/src/navigation/RootNavigator.tsx:142,NON VÉRIFIÉE
+F-210,Fiche publique d'un sportif,Voir la carte publique d'un autre,—,aucun (public),"`titan_public_card`, `titan_public_card_title`, `titan_public_card_showcase`",,NON VÉRIFIÉE
+F-211,Compte,"Gérer e-mail, mot de passe, session",`Account`,connecté,`profiles`,mobile/src/navigation/RootNavigator.tsx:144,NON VÉRIFIÉE
+F-212,"Export de ses données (JSON, CSV)",Récupérer toutes ses données,`WebHub` « export » → `/profile`,connecté,RPC `export_own_data`,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-213,Suppression du compte,Supprimer son compte,`DeleteAccount`,connecté ; avertissement si TITAN+ actif,RPC `delete_own_account`,mobile/src/navigation/RootNavigator.tsx:162,NON VÉRIFIÉE
+F-214,Recours et vérification,"Contester une décision, répondre à une vérification",— (absent d'Android),connecté,"`titan_my_review_state_v1`, `titan_my_appeals_v1`, `titan_appeal_submit_v1`, `titan_my_verification_requests_v1`, `titan_verification_answer_v1`",,NON VÉRIFIÉE
+F-215,Alerte de vérification en attente,Être prévenu d'une demande,—,connecté,`titan_my_verification_requests_v1`,,NON VÉRIFIÉE
+F-216,Préférences,"Régler l'application, vider le cache",`Settings`,aucun,stockage local,mobile/src/navigation/RootNavigator.tsx:143,NON VÉRIFIÉE
+F-217,Déconnexion,Quitter sa session,`Account`,connecté,session,mobile/src/navigation/RootNavigator.tsx:144,NON VÉRIFIÉE
+F-218,Animations réduites,Réduire les mouvements,`Settings` (non relevé),aucun,clé `titan_motion_v1`,mobile/src/navigation/RootNavigator.tsx:143,NON VÉRIFIÉE
+F-219,Notifications et rappels,Choisir ses rappels,`Notifications`,permission Android,rappels locaux (lib/reminders.ts),mobile/src/navigation/RootNavigator.tsx:146,NON VÉRIFIÉE
+F-220,Connexion par e-mail,Se connecter,`Login`,aucun,session Supabase,mobile/src/navigation/RootNavigator.tsx:97,NON VÉRIFIÉE
+F-221,Inscription,Créer un compte,`Signup`,aucun,`profiles`,mobile/src/navigation/RootNavigator.tsx:98,NON VÉRIFIÉE
+F-222,Connexion Google,Se connecter avec Google,`Login` (`GoogleButton`) ; retour `titan://auth-callback`,"Web : `auth.google` (ouvert). Android : `EXPO_PUBLIC_TITAN_GOOGLE===""1""` (build)",session,mobile/src/navigation/RootNavigator.tsx:97,NON VÉRIFIÉE
+F-223,Mot de passe oublié et nouveau mot de passe,Récupérer son accès,`Forgot`,aucun,session,mobile/src/navigation/RootNavigator.tsx:99,NON VÉRIFIÉE
+F-224,Mode invité (Web),Essayer sans compte,—,aucun,séances locales,,NON VÉRIFIÉE
+F-225,Découverte anonyme (Android),Essayer l'application sans compte,`Welcome`,`auth.anonymous` (fermé),—,mobile/src/navigation/RootNavigator.tsx:96,NON VÉRIFIÉE
+F-226,Premier lancement (onboarding),Choisir ses sports et son objectif,`Onboarding`,connecté,profil,mobile/src/navigation/RootNavigator.tsx:113,NON VÉRIFIÉE
+F-227,Achat TITAN+ sur le Web (Paddle),Payer sur le site,—,"`TITAN_PAYMENTS.webCheckout=false` (décision du 21/10, Paddle désactivé)",—,,NON VÉRIFIÉE
+F-228,Visite guidée,Découvrir l'application,"`Tour` (déconnecté et connecté), `Guide`",aucun,—,mobile/src/navigation/RootNavigator.tsx:154 / mobile/src/navigation/RootNavigator.tsx:155 / mobile/src/navigation/RootNavigator.tsx:95,NON VÉRIFIÉE
+F-229,Synchronisation et hors ligne,Savoir si tout est envoyé,badge et file (`Pending`),aucun,file locale,mobile/src/navigation/RootNavigator.tsx:127,NON VÉRIFIÉE
+F-230,Centre d'aide,Trouver une réponse,`Help` (lien `https://titan-app.fr/service`),aucun,—,mobile/src/navigation/RootNavigator.tsx:148,NON VÉRIFIÉE
+F-231,Formulaire d'assistance en ligne,Écrire à l'assistance depuis le site,—,"interrupteur `data-support-enabled=""false""` (service.html) : formulaire non monté",—,,NON VÉRIFIÉE
+F-232,Contact par e-mail (Android),Écrire à l'assistance,`Help` (`mailto:`),aucun,—,mobile/src/navigation/RootNavigator.tsx:148,NON VÉRIFIÉE
+F-233,Retour d'expérience,Donner son avis,`Feedback` (e-mail),aucun,—,mobile/src/navigation/RootNavigator.tsx:156,NON VÉRIFIÉE
+F-234,Pages légales (Web),"Lire CGU, confidentialité, mentions, centre de confiance",—,aucun,—,,NON VÉRIFIÉE
+F-235,Pages légales (Android),Lire les textes légaux,`Legal`,aucun,—,mobile/src/navigation/RootNavigator.tsx:157,NON VÉRIFIÉE
+F-236,Règles de la communauté,Connaître les règles,— (non lié),aucun,—,,NON VÉRIFIÉE
+F-237,Nouveautés,Voir les changements,—,aucun,`news_updates`,,NON VÉRIFIÉE
+F-238,À propos,Version et site,`About`,aucun,—,mobile/src/navigation/RootNavigator.tsx:158,NON VÉRIFIÉE
+F-239,Guides publics,Apprendre à utiliser TITAN,`Guide` (contenu natif),aucun,—,mobile/src/navigation/RootNavigator.tsx:154,NON VÉRIFIÉE
+F-240,Pages publiques de présentation,Découvrir TITAN avant inscription,—,aucun,—,,NON VÉRIFIÉE
+F-241,Administration,Piloter le service,—,"rôle administrateur (`titan_admins`, `titan_admin_get_context_v1`)",tables d'administration,,NON VÉRIFIÉE
+F-242,Gestion des drapeaux,Ouvrir ou fermer une fonction,—,rôle administrateur,"`titan_admin_feature_flags_v1`, `titan_admin_feature_flag_set_v1` ; `private.titan_feature_flags`",,NON VÉRIFIÉE
+F-243,"Modération, vérifications, recours (admin)",Traiter signalements et recours,—,rôle administrateur,"`titan_moderation_queue_v1`, `titan_verification_*`, `titan_appeal_list_v1`",,NON VÉRIFIÉE
+F-244,Pages dynamiques,Lire une page éditée par l'équipe,—,aucun,`dynamic_pages`,,NON VÉRIFIÉE
+F-245,Publicité,Voir une bannière publicitaire,bannière (`AdBanner`),`ads.android` (+ build `EXPO_PUBLIC_TITAN_ADS=1`) / `ads.web` (fermés) ; `adsEnabled=false` (js/config.js:72),consentement publicitaire,,NON VÉRIFIÉE
+F-246,WEB_FEATURES `stats` « Analyses et comparaisons »,Ouvrir les analyses avancées,`WebHub` → navigateur,session du navigateur distincte (À tester) ; TITAN+ côté serveur,—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-247,WEB_FEATURES `coaching` « Espace coach »,Gérer le coaching,`WebHub` → navigateur,session du navigateur ; droit Coach pour « J'accompagne »,—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-248,WEB_FEATURES `gpx` « Analyse d'un fichier GPX »,Analyser un GPX,`WebHub` → navigateur,`screens.activityhub` (ouvert),—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-249,WEB_FEATURES `export` « Exports et données complètes »,Exporter toutes ses données,`WebHub` → navigateur,session du navigateur,—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-250,WEB_FEATURES `plan` « Prévoir en détail »,Planifier sur grand écran,`WebHub` → navigateur,session du navigateur,—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-251,Écran « Sur le site » (WebHub),Choisir une fonction du site,`WebHub`,aucun,—,mobile/src/navigation/RootNavigator.tsx:149,NON VÉRIFIÉE
+F-252,Partage coaching depuis Confidentialité,Arrêter un partage,`Privacy`,session du navigateur,—,mobile/src/navigation/RootNavigator.tsx:145,NON VÉRIFIÉE
+F-253,Centre d'aide complet,Lire l'aide du site,`Help`,aucun,—,mobile/src/navigation/RootNavigator.tsx:148,NON VÉRIFIÉE
+F-254,Textes légaux (Android),Lire les textes,`Legal`,aucun,—,mobile/src/navigation/RootNavigator.tsx:157,NON VÉRIFIÉE
+F-255,Liens légaux de l'inscription,Lire avant d'accepter,`Signup`,aucun,—,mobile/src/navigation/RootNavigator.tsx:98,NON VÉRIFIÉE
+F-256,Site principal,Ouvrir le site,`About`,aucun,—,mobile/src/navigation/RootNavigator.tsx:158,NON VÉRIFIÉE
+F-257,Ancienne page Personnage,— (ancien lien),—,aucun,—,,NON VÉRIFIÉE
+F-258,Ancienne page Trophées,—,—,aucun,—,,NON VÉRIFIÉE
+F-259,Ancienne page Talents,—,—,aucun,"`talents` (lu par js/main.js, ancien moteur)",,NON VÉRIFIÉE
+F-260,Ancienne page Bilan,—,—,aucun,—,,NON VÉRIFIÉE
+F-261,Ancienne page Santé,—,—,aucun,—,,NON VÉRIFIÉE
+F-262,Ancienne page Notifications,—,—,aucun,—,,NON VÉRIFIÉE
+F-263,Ancienne page Disciplines,—,—,aucun,—,,NON VÉRIFIÉE
+F-264,Ancienne page Détail d'un sport,—,—,aucun,—,,NON VÉRIFIÉE
+F-265,Ancienne messagerie,—,—,aucun,—,,NON VÉRIFIÉE
+F-266,Ancienne page Activités,—,—,aucun,—,,NON VÉRIFIÉE
+F-267,Ancienne page Algorithme,—,—,aucun,—,,NON VÉRIFIÉE
+F-268,Ancien guide,—,—,aucun,—,,NON VÉRIFIÉE
+F-269,Ancienne page Tarifs,—,—,aucun,—,,NON VÉRIFIÉE

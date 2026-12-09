@@ -1,0 +1,22 @@
+--- a/functions/play-billing.mjs
++++ b/functions/play-billing.mjs
+@@ -179,7 +179,7 @@
+             // for a purchase that cannot exist: "unknown purchase" proves the permission, a refusal or an outage closes the checkout.
+             stage = 'google_purchases';
+             const probe = await network(`${PUBLISHER}/${encodeURIComponent(packageName)}/purchases/subscriptionsv2/tokens/${READINESS_PROBE_TOKEN}`, { method: 'GET', headers: googleHeaders });
+-            if (probe.ok || probe.status === 401 || probe.status === 403 || probe.status >= 500) return unavailable(stage, { status: probe.status });
++            if (![400, 404, 410].includes(probe.status)) return unavailable(stage, { status: probe.status });
+             return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+         }
+         // Order by when the Google read starts: a delayed older response must not overwrite a newer read.
+--- a/tests/play-billing.test.mjs
++++ b/tests/play-billing.test.mjs
+@@ -104,7 +104,7 @@
+         await run(async () => assert.equal((await handler(readiness())).status, 204), { probeStatus });
+     }
+     // A refusal, an outage or an impossible success for a token that does not exist keeps the payment sheet closed.
+-    for (const probeStatus of [401, 403, 500, 503, 200]) {
++    for (const probeStatus of [429, 408, 401, 403, 500, 503, 200]) {
+         await run(async calls => {
+             assert.equal((await handler(readiness())).status, 503);
+             assert.equal(calls.at(-1).path, PROBE_PATH);

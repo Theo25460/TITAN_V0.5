@@ -1,0 +1,2 @@
+# Suivi des lectures
+Les sorties détaillées des commandes ont été conservées hors produit. Les lectures du premier passage sont consignées par plages et identifiants de blobs dans FILE_REVIEW.csv. Aucun fichier partagé n’est compté comme relu du seul fait d’une correspondance de hash ou d’un succès de test. L’interruption a supprimé les premiers journaux temporaires ; les tests du candidat intégré utilisent à présent un autre répertoire de travail. Aucune mesure fiable de quota ni de référence comparable. L’économie de 30 % n’est pas vérifiable.
