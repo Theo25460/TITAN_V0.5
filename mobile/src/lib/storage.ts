@@ -10,6 +10,20 @@ export async function readJSON<T>(key: string, fallback: T): Promise<T> {
     return fallback;
   }
 }
+/** E4.1 (E4-04): like readJSONStrict (a failing read still throws, so nothing is overwritten after an interrupted read), but a
+    value that can never be parsed is moved to `asideKey`, byte for byte, instead of blocking every later write for good. */
+export async function readJSONOrSetAside<T>(key: string, asideKey: string, fallback: T): Promise<T> {
+  const raw = await AsyncStorage.getItem(key);
+  if (raw === null) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    await AsyncStorage.setItem(asideKey, raw);
+    await AsyncStorage.removeItem(key);
+    return fallback;
+  }
+}
 export async function writeJSON(key: string, value: unknown): Promise<void> {
   await AsyncStorage.setItem(key, JSON.stringify(value));
 }

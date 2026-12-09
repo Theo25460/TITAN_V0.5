@@ -2,7 +2,7 @@
 import { randomUUID } from "expo-crypto";
 import { useEffect, useSyncExternalStore } from "react";
 import type { SessionDraft } from "../core/session";
-import { ownerKey, readJSON, readJSONStrict, remove, writeJSON } from "../lib/storage";
+import { ownerKey, readJSON, readJSONOrSetAside, readJSONStrict, remove, writeJSON } from "../lib/storage";
 import { useAuth } from "./auth";
 
 const DAY = 86400000;
@@ -26,7 +26,7 @@ function serialize<T>(owner: string, task: () => Promise<T>): Promise<T> {
 export function loadDrafts(owner: string) {
   const epoch = ++loadEpoch;
   return serialize(owner, async () => {
-    const stored = await readJSONStrict<Stored>(ownerKey("draft", owner), null);
+    const stored = await readJSONOrSetAside<Stored>(ownerKey("draft", owner), ownerKey("draft.unreadable", owner), null);
     const timer = await readJSON<Stopwatch>(ownerKey("draft-timer", owner), { elapsed: 0, started: null });
     if (epoch !== loadEpoch) return;
     // A recorded GPS session is a measure, not a half-typed form: it never expires silently (the 48-hour rule is for forms).
@@ -51,7 +51,7 @@ export function saveDraft(owner: string, draft: SessionDraft, { release = false,
   const pinned = (s: Stored) => isRecording(s) && (release ? s!.draft.gpsRouteId !== draft.gpsRouteId : s!.draft.gpsRouteId !== editing);
   if (current.owner === owner && pinned(current.stored)) return Promise.resolve(false);
   return serialize(owner, async () => {
-    if (pinned(await readJSONStrict<Stored>(ownerKey("draft", owner), null))) return false;
+    if (pinned(await readJSONOrSetAside<Stored>(ownerKey("draft", owner), ownerKey("draft.unreadable", owner), null))) return false;
     await writeJSON(ownerKey("draft", owner), stored);
     if (current.owner === owner) {
       current = { ...current, stored };
