@@ -57,7 +57,7 @@ valeurs synthétiques uniquement ; aucune connexion à la base de production pen
 
 ## Annexe E4.1 : les 38 nouvelles tables V2 (09/12/2026)
 
-Recomptées dans `supabase/migrations/2026113010*.sql`, par les instructions `create table`. Les 38 sont dans le schéma `private`. Le contrôle RLS et l'absence de droit direct `anon`/`authenticated` sont vérifiés par `sql/tests/300_zz_v2_cross_version.sql` et par la CI « Migrations sur une réplique vide ».
+Recomptées dans `supabase/migrations/2026113010*.sql`, par les instructions `create table`. Les 38 sont dans le schéma `private`. Le contrôle RLS et l'absence de droit direct `anon`/`authenticated` sont vérifiés pour toute table de `private` par `sql/tests/300_admin_surface.sql` (RLS active, aucun droit `anon`/`authenticated`), rejoué par la CI « Migrations sur une réplique vide ».
 
 - `private.adventure_arc_runs`
 - `private.adventure_branch_entries`
