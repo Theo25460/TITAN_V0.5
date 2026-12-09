@@ -15,7 +15,8 @@ jest.mock("../src/data/hooks", () => ({
   useLogs: () => mockState,
   useUpdateSession: () => ({ mutateAsync: (...a: unknown[]) => mockUpdate(...a), isPending: false }),
 }));
-jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true }));
+let mockOnline = true;
+jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mockOnline }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a" }) }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -77,4 +78,14 @@ test("archiving says the session stays restorable; an archived one offers « Res
   screen.unmount();
   show(archived.id);
   expect(screen.getByRole("button", { name: "Restaurer dans le journal" })).toBeTruthy();
+});
+
+test("E4.1 (R-21): offline, the sheet says the session cannot be checked offline, as the website does", () => {
+  mockOnline = false;
+  try {
+    mockState = { logs: [], archived: [], data: undefined, isError: true, error: new Error("Network request failed"), refetch: mockRefetch };
+    show("absent-id");
+    expect(screen.getByText("Séance impossible à vérifier hors ligne")).toBeTruthy();
+    expect(screen.queryByText("Séance indisponible pour l’instant")).toBeNull();
+  } finally { mockOnline = true; }
 });
