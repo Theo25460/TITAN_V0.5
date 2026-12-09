@@ -8,11 +8,18 @@ appId: fr.titanapp.app
         visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
-# Première ouverture : la visite guidée précède l'écran d'accueil. On la parcourt jusqu'au bout (quatre étapes) ; elle ne crée rien.
+# Première ouverture : depuis B2 (SIM-03), l'accueil s'ouvre directement et la visite guidée y est proposée (« La visite guidée »).
+# On l'ouvre et on la parcourt jusqu'au bout (quatre étapes) ; elle ne crée rien et ramène à l'accueil (E4.1, REPO-C3-09).
+- extendedWaitUntil:
+    visible:
+      id: "welcome-tour"
+    timeout: 60000
+- tapOn:
+    id: "welcome-tour"
 - extendedWaitUntil:
     visible:
       id: "tour"
-    timeout: 60000
+    timeout: 20000
 - takeScreenshot: 00-visite-qg
 - tapOn:
     id: "tour-next"

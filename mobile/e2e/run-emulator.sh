@@ -9,7 +9,21 @@ adb wait-for-device
 # The CI emulator is slow right after boot: Android may show "Pixel Launcher isn't responding" over the app and hide it from the test.
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+# E4.1 (REPO-C3-09): since C2 the app follows the phone's language, and the CI emulator is in English while the journeys read the
+# French texts. The emulator (google_apis image, root allowed) is switched to French, then the framework restarts on that locale.
+if adb root >/dev/null 2>&1; then
+  adb wait-for-device
+  adb shell setprop persist.sys.locale fr-FR
+  adb shell setprop ctl.restart zygote
+  sleep 5
+  adb wait-for-device
+  for _ in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
+  adb shell settings put global hide_error_dialogs 1 || true
+fi
+adb shell getprop persist.sys.locale
 adb install -r "$APK"
+# Belt and braces on Android 13+: the app's own language is French too (no effect where the system locale already is).
+adb shell cmd locale set-app-locales fr.titanapp.app --locales fr-FR >/dev/null 2>&1 || true
 {
   adb shell getprop ro.product.model
   adb shell getprop ro.build.version.sdk
