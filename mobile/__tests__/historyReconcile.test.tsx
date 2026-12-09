@@ -48,6 +48,10 @@ test("the shared module is the website's file, byte for byte, and listed in the 
 test("the fixed set gives the expected controls after every mutation, on the Android copy of the modules: zero gap", () => {
   const { results } = run(FIXTURE, Ledger);
   for (const r of results) expect([r.id, r.gaps || []]).toEqual([r.id, []]);
+  // E4.1 (V163-05): the recap's week records, controlled at every mutation: only admissible sessions, the same on both devices.
+  for (const r of results) for (const d of [r.A, r.B]) expect([r.id, d.week.filter((w: { admissible: boolean }) => !w.admissible)]).toEqual([r.id, []]);
+  expect(results.some((r: { A: { week: unknown[] } }) => r.A.week.length > 0)).toBe(true);
+  for (const r of results.filter((x: { id: string }) => ["S3", "S4", "S6", "S7"].includes(x.id))) expect(r.A.week).toEqual(r.B.week);
 });
 
 test("useLogs' split is the shared one, and the records, recap and journal week read its counted set", () => {

@@ -141,6 +141,8 @@
       archives: archives.length,
       period: period(list, { from, to, now }),
       records: records(list, now),
+      // E4.1 (V163-05): the « records de la semaine » of the recap, controlled with the rest at every mutation.
+      weekRecords: P().newRecords(list, from, to, now).map((r) => ({ id: r.id, ref: reference(r.log), admissible: inView(r.log, "records", { guest }) === true })).sort((a, b) => (a.id < b.id ? -1 : 1)),
       csv: { journal: csvRows(list, "journal", { guest }).length, archives: csvRows(list, "archives", { guest }).length },
       json: { trainingLogs: server.length, archived: server.filter((l) => l.archived_at).length },
     };
