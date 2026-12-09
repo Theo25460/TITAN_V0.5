@@ -512,14 +512,17 @@
     else if (html) root.querySelector(".seance-pick")?.insertAdjacentHTML("beforebegin", html);
   }
 
+  // E4.1 (B3-28): the sports already shown under « Les plus pratiqués sur TITAN » (first visit) are not listed again beside them.
+  let startersShown = new Set();
   function familyPanelHtml(f, totals) {
     const open = openFamilies.has(f);
-    let ids;
+    let ids, skipped = false;
     if (open) ids = S_().all().filter((s) => s.family === f).map((s) => s.id).sort((a, b) => S_().label(a).localeCompare(S_().label(b), "fr"));
     else {
-      ids = S_().POPULAR.filter((id) => window.SPORTS_CONFIG?.[id] && S_().familyOf(id) === f);
+      const shown = (id) => { if (!startersShown.has(id)) return false; skipped = true; return true; };
+      ids = S_().POPULAR.filter((id) => window.SPORTS_CONFIG?.[id] && S_().familyOf(id) === f && !shown(id));
       for (const s of S_().all().sort((a, b) => (window.SPORTS_CONFIG[a.id]?.sortOrder ?? 999) - (window.SPORTS_CONFIG[b.id]?.sortOrder ?? 999)))
-        if (s.family === f && ids.length < 8 && !ids.includes(s.id)) ids.push(s.id);
+        if (s.family === f && ids.length < 8 && !ids.includes(s.id) && !shown(s.id)) ids.push(s.id);
     }
     const chip = (id) => `<button type="button" class="seance-chip sp-sport" data-sport="${esc(id)}">${icon(S_().iconOf(id))}<span>${esc(S_().label(id))}</span></button>`;
     let body;
@@ -534,7 +537,7 @@
       body = [...groups].map(([letter, list]) => `<div class="sp-letter-group"><span class="sp-letter" aria-hidden="true">${esc(letter)}</span><div class="sp-sports">${list.map(chip).join("")}</div></div>`).join("");
     } else body = `<div class="sp-sports">${ids.map(chip).join("")}</div>`;
     return `<div class="sp-panel" role="tabpanel" id="family-${esc(f)}" aria-labelledby="family-tab-${esc(f)}" data-family="${esc(f)}"${open ? ' data-open="true"' : ""}>
-      <p class="sp-panel-head asc-small">${open ? `Les ${totals[f]} sports, de A à Z` : totals[f] > ids.length ? `Les plus pratiqués sur ${totals[f]}` : `${totals[f]} sport${totals[f] > 1 ? "s" : ""}`}</p>
+      <p class="sp-panel-head asc-small">${open ? `Les ${totals[f]} sports, de A à Z` : skipped ? `D’autres sports sur ${totals[f]}` : totals[f] > ids.length ? `Les plus pratiqués sur ${totals[f]}` : `${totals[f]} sport${totals[f] > 1 ? "s" : ""}`}</p>
       ${body}
       ${totals[f] > 8 ? `<button type="button" class="seance-chip seance-chip-more" data-family-more="${esc(f)}" aria-expanded="${open}" aria-controls="family-${esc(f)}">${open ? "Réduire" : `Voir les ${totals[f]} sports`}</button>` : ""}</div>`;
   }
@@ -561,6 +564,7 @@
     };
     // A first visit has no sport of its own yet: the most practised ones, all families together, take that place.
     const starters = mine.length ? [] : S_().POPULAR.filter((id) => window.SPORTS_CONFIG?.[id]).slice(0, 12);
+    startersShown = new Set(starters);
     // The lime field asks one question and holds the one action: the search. On a wide screen « mine » and « every sport » sit side by side.
     return `
       <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-pick-title>Qu’as-tu fait&#8239;?</h1>${modeHtml()}</div>
@@ -575,7 +579,7 @@
       ${liveEntryHtml()}
       ${queueHtml()}
       <div class="seance-pick${mine.length || starters.length || last3.length || routines.length ? " has-mine" : ""}"><div class="seance-pick-mine">
-      ${starters.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Les plus pratiqués</h2></div><div class="sp-mine">${starters.map(tile).join("")}</div></section>` : ""}
+      ${starters.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Les plus pratiqués sur TITAN</h2></div><div class="sp-mine">${starters.map(tile).join("")}</div></section>` : ""}
       ${mine.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Tes sports</h2></div><div class="sp-mine">${mine.map(tile).join("")}</div></section>` : ""}
       ${last3.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Refaire</h2><span class="asc-small asc-faint">Reprend les mesures, à la date d’aujourd’hui</span></div><div class="asc-list">${last3.map((l) => {
         const m = P().minutesOf(l);

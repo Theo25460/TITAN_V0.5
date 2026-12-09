@@ -416,3 +416,15 @@ test("SIM-08 (Web): privacy folded before the start, a 64 px start, the time bro
     assert.deepEqual(bike.errors, []);
   } finally { await bike.context.close(); }
 });
+
+test("séance (E4.1, B3-28): on a first visit at 1440 px, no sport is listed twice; « Les plus pratiqués » says by whom", async () => {
+  const { page, context, errors } = await open("/training", { width: 1440, height: 900 });
+  try {
+    await page.locator(".seance-families").waitFor();
+    assert.ok(await page.getByRole("heading", { name: "Les plus pratiqués sur TITAN" }).isVisible());
+    const ids = await page.evaluate(() => [...document.querySelectorAll(".sp-mine [data-sport], .seance-families [data-sport]")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.dataset.sport));
+    assert.ok(ids.length > 12);
+    assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], "a sport appears once");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
