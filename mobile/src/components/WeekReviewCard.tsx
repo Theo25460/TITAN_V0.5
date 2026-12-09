@@ -97,6 +97,8 @@ function describePreview(pv: ReviewPreview): { lines: string[]; where: string; u
     : pv.action.kind === "keep" ? t("progress.review.whereKeep", { date: dayLong(pv.target) })
       : pv.scope === "next" ? t("progress.review.whereNext", { date: dayLong(pv.target) })
         : pv.appliesFrom > pv.target ? t("progress.review.whereTypeStarted", { from: dayLong(pv.appliesFrom), date: dayLong(pv.target) }) : t("progress.review.whereType", { from: dayLong(pv.appliesFrom) });
+  // E4.1 (V174-08): a training block fixes that week's programme; a change of the typical week only applies after it.
+  if (!lines.length && pv.block) lines.push(t("progress.review.blockHolds"));
   return { lines: lines.length ? lines : [t("progress.review.noChange")], where, undo: t("progress.review.undoHint") };
 }
 

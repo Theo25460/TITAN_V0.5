@@ -226,13 +226,15 @@
       const v = W.week(s, logs, { week, today: opts.today, zone: opts.zone, pauses });
       const out = [null, null, null, null, null, null, null];
       for (const o of v.occurrences) if (o.status !== "skipped") { const i = W.dayIndex(o.effective.day); if (!out[i]) out[i] = o.effective.sport; }
-      return { days: out, paused: v.paused };
+      return { days: out, paused: v.paused, block: v.reference?.source === "block" ? v.reference.block || {} : null };
     };
     const before = days(schedule, opts.pauses);
     const after = days(w.schedule, w.pauses);
     const changes = [];
     for (let i = 0; i < 7; i++) if (before.days[i] !== after.days[i]) changes.push({ index: i, before: before.days[i], after: after.days[i] });
-    return { week: a.week, target: a.target, appliesFrom: week, scope: action.kind === "move" ? action.scope : "next", action: clean(action), before, after, changes };
+    // E4.1 (V174-08): a training block fixes the programme of that week; a change of the typical week only applies after the block.
+    const block = action.kind === "move" && action.scope === "type" && after.block ? { id: after.block.id || null } : null;
+    return { week: a.week, target: a.target, appliesFrom: week, scope: action.kind === "move" ? action.scope : "next", action: clean(action), before, after, changes, ...(block ? { block } : {}) };
   }
 
   const clean = (action) => (action.kind === "move" ? { kind: "move", from: action.from, to: action.to, scope: action.scope } : { kind: action.kind, scope: "next" });
@@ -418,6 +420,7 @@
     else if (pv.action.kind === "keep") where = `La semaine du ${dayLong(pv.target)} garde le programme de ta semaine type. Rien n’est modifié ; le choix est noté pour le prochain bilan.`;
     else if (pv.scope === "next") where = `Seulement la semaine du ${dayLong(pv.target)}. Ta semaine type ne change pas.`;
     else where = `Ta semaine type change à partir du ${dayLong(pv.appliesFrom)}${pv.appliesFrom > pv.target ? ` : la semaine du ${dayLong(pv.target)} a déjà commencé et garde son programme de départ` : ""}.`;
+    if (!lines.length && pv.block) lines.push("Un bloc d’entraînement fixe le programme de cette semaine : ce changement de ta semaine type ne vaudra qu’après le bloc.");
     return { lines: lines.length ? lines : ["Aucun jour ne change."], where, undo: "Tu pourras annuler ce choix tant que la semaine n’est pas finie." };
   }
 

@@ -581,7 +581,7 @@ export type WeekReviewView = {
   actions: { week: string; target: string; open: boolean; decided: ReviewRecord | null; keep: boolean; move: { from: number[]; to: number[] } | null; pause: boolean; alreadyPaused: boolean };
   followUp: ReviewFollowUp | null; signature: string;
 };
-export type ReviewPreview = { week: string; target: string; appliesFrom: string; scope: "next" | "type"; action: ReviewRecord["action"]; before: { days: (string | null)[]; paused: boolean }; after: { days: (string | null)[]; paused: boolean }; changes: { index: number; before: string | null; after: string | null }[] };
+export type ReviewPreview = { week: string; target: string; appliesFrom: string; scope: "next" | "type"; action: ReviewRecord["action"]; before: { days: (string | null)[]; paused: boolean }; after: { days: (string | null)[]; paused: boolean }; changes: { index: number; before: string | null; after: string | null }[] ; block?: { id: string | null } };
 type ReviewOpts = { week?: string; today: string; zone?: string | null; pauses?: string[]; at?: string };
 type Words = { label?: (sport: string) => string; dayLong?: (key: string) => string };
 export const WeekReview = g.TitanWeekReview as {

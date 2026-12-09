@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "77ff13571551a994de184d0da2b7e8be3b870bd5",
+  "sha": "c612ef231cb3dd2c96fea85179faf58982d93b9f",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "6b496c383d766ba84e00e43998e93e5e33dbdbf1b7a8982e1a8f0976b324af58",
@@ -44,7 +44,7 @@
     "history-migration.js": "01432de7bff138ef4683b0b3455ae2af37fd3aa97c9faa70f8fa82dc78147eb6",
     "history-window.js": "515d55701a101c48f344a167493cf4dce50adc4a8c3715fdb285490760eac019",
     "week-plan.js": "011e9debbbd601612c5893878490a21cf7b9898f01da927806253f301e2587dc",
-    "week-review.js": "20037c60c01eeba792e188b70dc8bf608e2d3441fb37db3fee3ae2905d567f76",
+    "week-review.js": "c0bd82632cc2462d25f5c4bf22088417478a2fdeb51c981458d38a0c6212dd58",
     "training-block.js": "b4d2acf460f07496769efe9d40d69cb5166152e67dafd8debbac7ba4bc99167c",
     "block-scenario.js": "a1dd220847f860020edd4dc55db1851db31691f3978e337fa026adc9974e761f",
     "discipline-analysis.js": "f3d2ec77b9da0748c503256ca1c0f55931d43ecea41562277cca4d93385a9ab8",
