@@ -43,9 +43,10 @@ export function appleConfig() {
     const issuerId = env('APPLE_IAP_ISSUER_ID').trim(), keyId = env('APPLE_IAP_KEY_ID').trim();
     let privateKey = null;
     try {
-        // Netlify stores a multi-line secret either as is or with literal "\n".
-        const pem = env('APPLE_IAP_PRIVATE_KEY').replace(/\\n/g, '\n').trim();
-        if (pem) privateKey = crypto.createPrivateKey(pem);
+        // Netlify stores a multi-line secret as is, with literal "\n", or (pasted in a single-line field) with spaces instead of line
+        // breaks (E5): the key is rebuilt from its base64 body, so all three forms read the same.
+        const body = env('APPLE_IAP_PRIVATE_KEY').replace(/\\n/g, '\n').replace(/-----(BEGIN|END) [A-Z ]*PRIVATE KEY-----/g, '').replace(/\s+/g, '');
+        if (body) privateKey = crypto.createPrivateKey(`-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`);
     } catch (_) { /* Fail closed below. */ }
     let validUrl = false;
     try { const parsed = new URL(url); validUrl = parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.pathname === '/' && !parsed.search && !parsed.hash; } catch (_) { /* Fail closed. */ }

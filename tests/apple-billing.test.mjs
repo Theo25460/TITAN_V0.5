@@ -7,7 +7,7 @@ import test, { after, before } from 'node:test';
 import billing from '../functions/apple-billing.mjs';
 import notifications from '../functions/apple-notifications.mjs';
 import reconcile from '../functions/apple-reconcile.mjs';
-import { appStoreToken, interpretAppleSubscription } from '../functions/apple-api.mjs';
+import { appleConfig, appStoreToken, interpretAppleSubscription } from '../functions/apple-api.mjs';
 import { APPLE_ROOT_CA_G3_SHA256, AppleJwsError, verifyAppleJws, _setAppleRootsForTests } from '../functions/apple-jws.mjs';
 import { fakeAppleChain } from './helpers/apple-fake.mjs';
 
@@ -504,3 +504,18 @@ test('RO-E42-01: the app of an account Apple does not name still cannot take a s
     }, { appleData: statusAnswer({ tx: { appAccountToken: OTHER } }) });
 });
 
+
+test('E5: the In-App Purchase key reads the same as is, with literal \n or flattened on one line by a web form; a wrong value stays refused', () => {
+    const pem = ENV.APPLE_IAP_PRIVATE_KEY;
+    const previous = globalThis.Netlify;
+    try {
+        for (const value of [pem, pem.replace(/\n/g, '\n'), pem.replace(/\n/g, ' ')]) {
+            globalThis.Netlify = { env: { get: name => ({ ...ENV, APPLE_IAP_PRIVATE_KEY: value })[name] || '' } };
+            const config = appleConfig();
+            assert.deepEqual(config.invalid, []);
+            assert.equal(config.credentials.privateKey.asymmetricKeyType, 'ec');
+        }
+        globalThis.Netlify = { env: { get: name => ({ ...ENV, APPLE_IAP_PRIVATE_KEY: 'not a key' })[name] || '' } };
+        assert.deepEqual(appleConfig().invalid, ['APPLE_IAP_PRIVATE_KEY']);
+    } finally { globalThis.Netlify = previous; }
+});
