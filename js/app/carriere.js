@@ -146,6 +146,9 @@
     if (kept && kept.dataset.key === heroKey) {
       while (kept.nextSibling) kept.nextSibling.remove();
       kept.insertAdjacentHTML("afterend", `${chips}${body}`);
+      // The note on a partial copy sits before the kept ascent: it follows the coverage of each render (E4.1, V166-05).
+      while (kept.previousSibling) kept.previousSibling.remove();
+      kept.insertAdjacentHTML("beforebegin", coverageNote());
     } else {
       root.innerHTML = `${coverageNote()}${ascentHtml(P)}${chips}${body}`;
       const drawn = root.querySelector("[data-career-hero]");
