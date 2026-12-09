@@ -1,0 +1,71 @@
+{
+ "generated": "2026-12-09",
+ "mission": "E4.1 (Claude Opus 5.5, session cloud)",
+ "verdict": "NO GO production ; E4.1 PARTIEL",
+ "candidate": {
+  "branch": "integration/e4-candidate",
+  "code_sha": "e90822111c72ed41dca4b517b218df2bce671dec",
+  "code_tree": "ccaad242c5dffab8473b9cd023ab6e04aec8aa7c",
+  "delivery": "pointe de la branche dans titan-e4-candidate.bundle (commits postérieurs au code_sha : docs/ uniquement)",
+  "published": false,
+  "merged_into_main": false,
+  "main_sha_observed": "0dae9af9b32d7cf7ec3ceca7b1dee52e92544f39"
+ },
+ "lineage": {
+  "D1": "adf01129b478bc29cfc90dc87100aa5d83dda268",
+  "E1_code": "f28ba84237f5d262eb24026cc3107cf2fed82b3d",
+  "E1": "63cb8e4bbf3719f16cb65d3d4d0c2e3a8e5c0dd6",
+  "E2_fixes": "536d40913b3ea1c36739fd17133e88e039eb70c6",
+  "E2_engine_sync": "694453e9f2e8c7e9b1ad29162a9a3eb6bff2f91e",
+  "E2_tested_tree": "f5f9438b20a40b53e7cd42178fdc0f2eb2a6d891",
+  "E2_private_candidate_not_in_repo": "2e01d77 (arbre identique à 694453e9 selon E2)",
+  "C3": "4094de09465fafcb263c121c7521da43da0d7ccc",
+  "E3": "76345cca10b12ae3a2d90906d98458cc2be5ff9d",
+  "E3_bundle_sha256": "887f44d92674a460000e7050184f394f7e3c58345ad2e2a6d76c358cc8f69f09",
+  "E4_commits": [
+   "e9082211 E4.1: Progrès — le focus reste sur le titre du mois ou de l'année après un nouveau rendu",
+   "20a96295 E4.1: test de modération — l'assertion « signalement classé sans effet » était toujours vraie",
+   "a952804e E4.1: test « mot de passe oublié » aligné sur le contrat fusionné E2 + E3",
+   "fe5f28c3 E4.1: intégrer E3 iOS final (76345cca) au candidat E1 + E2 + C3",
+   "eab68891 E4.1: DATA-03 — journal Android hors ligne au-delà de 6 Mio",
+   "8bb09356 E4.1: banc SQL en UTC comme Supabase (300_adventure_quests en échec hors UTC)",
+   "190e9e0a E4.1: intégrer le lot public C3 (4094de0) au candidat E1 + E2",
+   "2f4c2311 Documenter la transmission Android E2 vers E4 [skip netlify] [skip ci]",
+   "694453e9 Synchroniser le moteur mobile et restituer l’arbre testé E2 [skip netlify] [skip ci]",
+   "536d4091 Reprendre les sept correctifs E2 sur la base E1 vérifiée [skip netlify] [skip ci]"
+  ]
+ },
+ "builds": {
+  "web_dist": "construit localement par pnpm build / test:e2e (non publié)",
+  "android_aab": "NON CONSTRUIT sur ce SHA (pas de SDK Android) ; dernier AAB vérifié : E2 2e01d77, 68 095 523 octets, versionCode 1000",
+  "ios": "NON CONSTRUIT (pas de macOS) ; pré-contrôle de configuration seulement"
+ },
+ "environments": {
+  "production_supabase": "non modifié par E4.1",
+  "netlify": "non modifié",
+  "sql_bench": "PostgreSQL 16.15 jetable, schéma de production capturé le 05/10 + migrations",
+  "browser": "Chromium 158 (PW_CHROMIUM) et Chromium Playwright préinstallé"
+ },
+ "flags": {
+  "note": "aucun drapeau ouvert ni modifié par E4.1 ; migrations proposées E3 non appliquées",
+  "server_switches_default_off": [
+   "APPLE_BILLING_ENABLED",
+   "ADMOB_SSV_ENABLED"
+  ],
+  "existing_production": "PLAY_BILLING_ENABLED=true (décision du 19/11, inchangée)"
+ },
+ "versions": {
+  "node": "v22.23.5",
+  "android_app": "1.0.0 (1000) selon AAB E2"
+ },
+ "artifacts": {
+  "MANIFEST_FILES.csv": {
+   "bytes": 420925,
+   "sha256": "cdfc9f786bf23a641ebb42c24eaf4719b6e352a3c02e75307d3670f24ca85933"
+  },
+  "CRITICAL_DIFFS_INDEX.json": {
+   "bytes": 7334,
+   "sha256": "01961a7a777dc0bec1474412614d54ec00ed1e1ce26868a9e3571ae6c363ad63"
+  }
+ }
+}

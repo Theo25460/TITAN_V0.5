@@ -1,0 +1,342 @@
+{
+ "sha": "e90822111c72ed41dca4b517b218df2bce671dec",
+ "tree": "ccaad242c5dffab8473b9cd023ab6e04aec8aa7c",
+ "segments": {
+  "E1 (D1 adf0112 → E1 63cb8e4)": {
+   "from": "adf01129b478bc29cfc90dc87100aa5d83dda268",
+   "to": "63cb8e4bbf3719f16cb65d3d4d0c2e3a8e5c0dd6",
+   "files_changed": 102,
+   "critical_files": [
+    {
+     "status": "A",
+     "path": "supabase/templates/README.md"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/before/password_changed_notification.html"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/before/recovery.html"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/confirmation.html"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/email_change.html"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/email_changed_notification.html"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/manifest.json"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/password_changed_notification.html"
+    },
+    {
+     "status": "A",
+     "path": "supabase/templates/recovery.html"
+    }
+   ]
+  },
+  "E2 (E1 → 694453e)": {
+   "from": "63cb8e4bbf3719f16cb65d3d4d0c2e3a8e5c0dd6",
+   "to": "694453e9f2e8c7e9b1ad29162a9a3eb6bff2f91e",
+   "files_changed": 19,
+   "critical_files": [
+    {
+     "status": "M",
+     "path": ".github/workflows/android-native.yml"
+    },
+    {
+     "status": "M",
+     "path": "functions/play-billing.mjs"
+    },
+    {
+     "status": "M",
+     "path": "js/core/history-migration.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/app.config.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/plugins/with-app-shortcuts.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/ads/interstitial.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/icons.generated.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/session.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/history-migration.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/manifest.json"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/training-store.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/drafts.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/logsCache.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/screens/auth/ForgotScreen.tsx"
+    }
+   ]
+  },
+  "E3 (E1 → 76345cca)": {
+   "from": "63cb8e4bbf3719f16cb65d3d4d0c2e3a8e5c0dd6",
+   "to": "76345cca10b12ae3a2d90906d98458cc2be5ff9d",
+   "files_changed": 163,
+   "critical_files": [
+    {
+     "status": "M",
+     "path": ".github/workflows/ios-native.yml"
+    },
+    {
+     "status": "A",
+     "path": ".github/workflows/ios-testflight.yml"
+    },
+    {
+     "status": "A",
+     "path": "functions/admob-ssv.mjs"
+    },
+    {
+     "status": "A",
+     "path": "functions/apple-api.mjs"
+    },
+    {
+     "status": "A",
+     "path": "functions/apple-billing.mjs"
+    },
+    {
+     "status": "A",
+     "path": "functions/apple-jws.mjs"
+    },
+    {
+     "status": "A",
+     "path": "functions/apple-notifications.mjs"
+    },
+    {
+     "status": "A",
+     "path": "functions/apple-reconcile.mjs"
+    },
+    {
+     "status": "M",
+     "path": "mobile/app.config.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/plugins/with-app-shortcuts.js"
+    },
+    {
+     "status": "A",
+     "path": "mobile/src/ads/IosAdsClock.tsx"
+    },
+    {
+     "status": "A",
+     "path": "mobile/src/ads/iosAdIds.ts"
+    },
+    {
+     "status": "A",
+     "path": "mobile/src/ads/iosCadence.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/ads/sdk.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/ads/useAds.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/live.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/session.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/shareStory.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/BillingRecovery.tsx"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/auth.tsx"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/screens/auth/ForgotScreen.tsx"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/screens/auth/SignupScreen.tsx"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/screens/auth/WelcomeScreen.tsx"
+    },
+    {
+     "status": "A",
+     "path": "netlify/functions/admob-ssv.mts"
+    },
+    {
+     "status": "A",
+     "path": "netlify/functions/apple-billing.mts"
+    },
+    {
+     "status": "A",
+     "path": "netlify/functions/apple-notifications.mts"
+    },
+    {
+     "status": "A",
+     "path": "netlify/functions/apple-reconcile.mts"
+    },
+    {
+     "status": "M",
+     "path": "supabase/proposed/20261207110100_guild_message_report.sql"
+    },
+    {
+     "status": "M",
+     "path": "supabase/proposed/20261208150000_d1_sports_catalog_version.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/20261208210000_e3_app_store_billing.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/20261208220000_e3_content_moderation.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/20261208230000_e3_ad_reward.sql"
+    },
+    {
+     "status": "M",
+     "path": "supabase/proposed/README.md"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/tests/e3_ad_reward.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/tests/e3_app_store_billing.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/tests/e3_content_moderation.sql"
+    },
+    {
+     "status": "M",
+     "path": "tools/db/test-migrations.sh"
+    },
+    {
+     "status": "A",
+     "path": "tools/db/test-proposed.sh"
+    }
+   ]
+  },
+  "E4.1 (E2 694453e + E3 76345cca → HEAD)": {
+   "from": "76345cca10b12ae3a2d90906d98458cc2be5ff9d",
+   "to": "e90822111c72ed41dca4b517b218df2bce671dec",
+   "files_changed": 74,
+   "critical_files": [
+    {
+     "status": "M",
+     "path": ".github/workflows/android-native.yml"
+    },
+    {
+     "status": "M",
+     "path": "functions/play-billing.mjs"
+    },
+    {
+     "status": "M",
+     "path": "js/core/history-migration.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/app.config.ts"
+    },
+    {
+     "status": "A",
+     "path": "mobile/plugins/with-async-storage-size.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/ads/interstitial.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/icons.generated.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/session.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/history-migration.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/manifest.json"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/training-store.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/drafts.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/logsCache.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/screens/auth/ForgotScreen.tsx"
+    },
+    {
+     "status": "M",
+     "path": "supabase/proposed/tests/e3_content_moderation.sql"
+    },
+    {
+     "status": "M",
+     "path": "tools/db/test-migrations.sh"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,23 @@
+scenario,web,android,ios,preuve_automatique_E4.1,source_de_verite_comparee,reste_a_faire,responsable
+Créer un compte puis l'ouvrir sur une autre plateforme,simulé (e2e),non exécuté,non exécuté,suites navigateur et Jest sur le SHA du manifeste,non (serveur simulé),essai réel avec un compte de recette sur les trois plateformes,Théo
+Séance Android retrouvée avec détail et XP sur Web et iOS,simulé (e2e),Jest,Jest,"pnpm test (training-integrity, progression) ; Jest complet",non,essai réel croisé,Théo
+Modifier / archiver / restaurer depuis une autre plateforme,simulé (e2e history-reconcile),Jest,Jest,suites navigateur + Jest,non,essai réel,Théo
+Séance hors ligne puis reconnexion,simulé (e2e queue-503-retry),Jest (draftIsolation),Jest,suites,non,appareil en mode avion,Théo
+Journal de 10 000 séances hors ligne (DATA-03),sans objet,Jest storageQuota 4/4 ; plafond 32 Mio,"Jest (iOS sans plafond de 6 Mio)","mobile/__tests__/storageQuota.test.ts",non,téléphone réel (REPO-A3-31 et REPO-B3-66),Théo
+Import GPS/GPX et déduplication,simulé (e2e gpx-analysis et session-match),Jest (identité GPX E2),Jest,suites,non,fichier réel sur appareil,Théo
+Export du profil et CSV,simulé (e2e profile export 14/14),Jest (CSV \r échappé),Jest,suites,non,partage natif sur appareil ; export partiel signalé (E2A-DATA-04 ouvert),reprise Opus + Théo
+Partage (carte de partage),simulé (e2e share-story),Jest (lignes ajustées E3),Jest,suites,non,rendu sur appareil,Théo
+Notifications,non exécuté,non exécuté,non exécuté,—,non,appareil (B2-04 et R-19 ouverts),Théo
+Ami / Cordée / club / coaching,simulé (e2e social et coach-*),Jest,Jest,suites,non,essai réel à deux comptes,Théo
+Signalement et blocage (modération),simulé (e2e admin-moderation),Jest,Jest (E3-12),test-proposed.sh + Jest,"oui, en base jetable (SQL)",migration non appliquée ; drapeau fermé,Théo
+Conflit simultané entre deux appareils,simulé,Jest,Jest,"suites, banc SQL de concurrence",oui en base jetable,deux appareils réels,Théo
+Expiration de session / changement de compte,simulé (e2e authenticated-session-resume),Jest (authTransition),Jest (secureStorageReinstall),suites,non,appareil,Théo
+Suppression du compte et purge locale,simulé (e2e account deletion),Jest,Jest,suites,non,essai réel sur compte de recette,Théo
+Langues FR/EN/DE,"i18n-web vert",i18n:check 0 manquant,i18n:check 0 manquant,suites,non,récit live EN/DE (E3-26 ouvert) ; relecture humaine,reprise Opus + Théo
+Récupération : Gmail,réussi (E1 en production),non exécuté,non exécuté,forgotPassword 5/5 + sonde E2 5/5,oui (Gmail réel par E1),"Android release et iPhone signé",Théo
+Récupération : Outlook/Hotmail,non exécuté,non exécuté,non exécuté,—,—,boîte réelle,Théo
+Récupération : iCloud,non exécuté,non exécuté,non exécuté,—,—,boîte réelle,Théo
+Compte gratuit / TITAN+ / Coach / Coach Ultra / expiré,"simulé (test coherence-offers, e2e feature-flags)",Jest,Jest (coachOffersIos),suites,non,REC-24 et REC-25 sur appareil (REPO-B3-51),Théo
+Achat Play (test de licence),sans objet (pas d'achat Web),non exécuté,sans objet,tests Node play-*,non,licence de test,Théo
+Achat App Store (bac à sable),sans objet,sans objet,non exécuté,tests Node apple-* et SQL,non,compte Apple et bac à sable (E3-01),Théo
+Publicité de test (cadence 210 s et récompense choisie),sans publicité (voulu),Jest,Jest,suites,non,affichage de test sur appareil et consentement,Théo

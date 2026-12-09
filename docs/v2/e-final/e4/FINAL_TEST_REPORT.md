@@ -1,0 +1,60 @@
+# Rapport de tests E4.1 — candidat intégré
+
+SHA du code testé : `e9082211` (arbre dans `FINAL_RELEASE_MANIFEST.json`). Les commits qui suivent ne touchent que
+`docs/`. Environnement : session cloud, 2 cœurs, Node 22.23.5, PostgreSQL 16.15 jetable, Chromium 158. Les journaux bruts
+complets sont gardés hors dépôt (`~/.cache/titan-audit-logs/<sha>/`), sans secret. Leurs empreintes sont en bas de page.
+Toutes les commandes ont été lancées sans `|| true`. Le code retour et les compteurs ont été lus dans chaque journal.
+
+## Sur le SHA final `e9082211`
+
+| Suite | Commande | Résultat |
+|---|---|---|
+| Racine (Web, fonctions, contrats) | `pnpm test` | **1 411 / 1 411**, 0 échec, 0 ignoré, code 0 |
+| Mobile (Jest complet) | `cd mobile && TZ=UTC npx jest --ci --runInBand --forceExit` | **205 suites, 1 768 / 1 768**, code 0 (`--forceExit` encore nécessaire : V155-07 ouvert) |
+| Typage, audit, contrôle de sortie | `pnpm run typecheck`, `audit`, `release-check` | code 0 tous les trois ; « Release safety check OK: 4230 tracked files » |
+| Navigateur complet | `PW_CHROMIUM=/usr/bin/google-chrome pnpm run test:e2e` | **1 352 / 1 355**, code 1, 53 min : 3 échecs intermittents (ci-dessous) ; coach-followup et month-report désormais verts |
+
+## Sur les SHA intermédiaires `fe5f28c3` à `20a96295` (identiques au SHA final hors `js/app/semaine.js`, un test mobile et deux tests e2e)
+
+| Suite | Résultat |
+|---|---|
+| `pnpm run typecheck`, `build`, `audit`, `release-check` | code 0 ; « Release safety check OK: 4230 tracked files » |
+| `pnpm run test:db` (schéma de production capturé + 132 migrations + 163 tests SQL + bancs de concurrence) | code 0, « OK: migrations and tests passed on a clean replica » |
+| `bash tools/db/test-proposed.sh` (migrations proposées passées deux fois, puis tests canoniques) | code 0, « canonical tests: 163/163 passed », puis OK après correction E4-02 |
+| `cd mobile && npm run typecheck` / `npm run i18n:check` | code 0 / 0 traduction manquante |
+| `node scripts/ios-preflight.mjs` / `npm run ios:ads:check` | 16/16 contrôles de configuration / fichier vide mais valide |
+| Sondes E2 `auth` et `ux` | 5/5 et 2/2 |
+| Navigateur complet (avant les corrections E4-06 et E4-07) | 1 351 / 1 354 : coach-followup (date), month-report (focus), moment-context-focus (intermittent) |
+
+## Diagnostic des échecs du navigateur
+
+| Test | Sur E1 `63cb8e4` | Cause | Suite donnée |
+|---|---|---|---|
+| coach-followup « proposer à nouveau » | échoue aussi | date de la fixture sortie de la fenêtre autorisée le 09/12 | E4-07 corrigé |
+| month-report (mois, année) | échoue 2 fois sur 3 | un nouveau rendu asynchrone faisait perdre le focus (vrai défaut) | E4-06 corrigé, test ajouté |
+| moment-context-focus « recap focus » | non rejoué | rouge dans les 2 passages complets, 1 échec sur 8 en isolé | E4-05 ouvert |
+| accessibilite-b2 « contrast » (e9082211) | non rejoué | vert au passage précédent ; 1 échec sur 2 en isolé | E4-08 ouvert |
+| week-review « two consecutive weeks » (e9082211) | non rejoué | vert au passage précédent ; 2 sur 2 en isolé | E4-09 ouvert |
+
+## Non exécuté (aucun résultat revendiqué)
+
+AAB et IPA sur ce SHA. Émulateur et parcours Maestro. Appareils. Achats bac à sable. Boîtes Outlook et iCloud. CI GitHub
+(il faut une demande de fusion, que la session ne peut pas ouvrir). Lecture des quotas réels. Le préflight iOS « 36/39 »
+d'E3 demande un projet iOS généré (`expo prebuild`) sur Mac : il n'a pas été refait.
+
+## Empreintes des journaux (sha256)
+
+- `e9082211/root-test.log` : `6df7e1b317992652…`
+- `e9082211/mobile-jest.log` : `448087ecc86c3c82…`
+- `e9082211/e2e-full.log` : `a7b57f6685feddc6…`
+- `a952804e/e2e-full.log` : `147e3db66f7c00e8…`
+- `a952804e/sql-proposed-fix.log` : `c0cf6dc18b34ee11…`
+- `fe5f28c3/sql-db.log` : `7e9870989d44475d…`
+- `fe5f28c3/root-typecheck.log` : `afd1cdd4c60c23c8…`
+- `fe5f28c3/root-build.log` : `7e2e556ff07803db…`
+- `fe5f28c3/root-audit.log` : `8638df29c286992f…`
+- `fe5f28c3/root-release.log` : `7d7ddf04a873d86c…`
+- `fe5f28c3/mobile-tsc.log` : `bea147b446d0c961…`
+- `fe5f28c3/mobile-i18n.log` : `7d59c113b4801119…`
+- `fe5f28c3/ios-preflight.log` : `b131070e21e8c627…`
+- `fe5f28c3/ios-ads.log` : `83ca7f14b862eba8…`
