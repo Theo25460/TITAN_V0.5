@@ -7,7 +7,7 @@ import { BarChart, ShareBar } from "../../components/Charts";
 import { T } from "../../components/Text";
 import { Format, Progress, Questions, Sports, type Cadence } from "../../core";
 import type { TrainingLog } from "../../core/types";
-import { formatDate, getLocale, t, useLocale } from "../../i18n";
+import { formatDate, formatNumber, getLocale, t, useLocale } from "../../i18n";
 import { colors, familyColors, radius, space } from "../../theme/tokens";
 
 const pace = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -93,7 +93,8 @@ function Pace({ logs }: { logs: TrainingLog[] }) {
   const p = Questions.paceTrend(logs);
   if (!p || !p.points.length) return null;
   const q = t("progress.questions.paceQ", { sport: inSentence(Sports.label(p.sport)) });
-  const basis = t("progress.questions.paceBasis");
+  // E4.1 (V171-04): the medians cover only outings comparable with the latest one (shared versioned rule); the basis says so.
+  const basis = p.basis ? t("progress.questions.paceBasisComparable", { km: formatNumber(p.basis.km, Number.isInteger(p.basis.km) ? 0 : 1), version: p.basis.version }) : t("progress.questions.paceBasis");
   if (!p.enough || !p.first || !p.last || p.delta === undefined) return <QuestionCard q={q} answer={t("progress.questions.paceWait")} basis={basis} />;
   const d = p.delta;
   const [lead, answer] =

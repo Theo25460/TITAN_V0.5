@@ -359,7 +359,7 @@ export type MonthPoint = { month: string; label: string };
 export const Questions = g.TitanQuestions as {
   weeklySeries(logs: TrainingLog[], opts?: { weeks?: number; now?: Date }): WeekPoint[];
   volumeTrend(series: WeekPoint[]): { recent: number; before: number; ratio: number | null; direction: "up" | "down" | "stable" | "new" } | null;
-  paceTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { sport: string; points: (MonthPoint & { pace: number; sessions: number })[]; enough: boolean; first?: MonthPoint & { pace: number }; last?: MonthPoint & { pace: number }; delta?: number } | null;
+  paceTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { sport: string; mode?: "pace" | "speed"; basis?: { rule: string; version: string; km: number } | null; points: (MonthPoint & { pace: number; sessions: number })[]; enough: boolean; first?: MonthPoint & { pace: number }; last?: MonthPoint & { pace: number }; delta?: number } | null;
   strengthTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { name: string; variant?: string; sessions: number; points: (MonthPoint & { weight: number })[]; enough: boolean; delta: number | null } | null;
   climbingTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { system: string; points: (MonthPoint & { grade: string; score: number })[]; enough: boolean; up: boolean } | null;
   load(logs: TrainingLog[], opts?: { now?: Date }): { enough: false; coverage: number } | { enough: true; week: number; base: number; ratio: number; level: "high" | "low" | "usual" };
