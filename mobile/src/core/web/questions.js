@@ -113,7 +113,8 @@
     const byMonth = new Map();
     for (const s of g.sessions) {
       if (new Date(s.log.date) < since) continue;
-      const ex = (s.log.details?.exercises || []).filter((e) => e.name && e.name.trim().toLocaleLowerCase("fr-FR") === g.name.trim().toLocaleLowerCase("fr-FR"));
+      // E4.1 (E1-R-07): the group is name + variant + equipment (exerciseKey): a front squat never feeds the back squat's trend.
+      const ex = (s.log.details?.exercises || []).filter((e) => e.name && (g.key ? I().exerciseKey(e) === g.key : e.name.trim().toLocaleLowerCase("fr-FR") === g.name.trim().toLocaleLowerCase("fr-FR")));
       const best = Math.max(0, ...ex.flatMap((e) => I().sets(e).map((r) => r.weight)));
       if (!(best > 0)) continue;
       const k = monthKey(s.log.date);

@@ -25,6 +25,7 @@
     const v = num(d) ?? num(l?.details?.duration) ?? num(l?.details?.val2);
     return v !== null && v > 0 ? v : 0;
   };
+  const median3 = (xs) => (xs.filter((x) => Number.isFinite(x) && x > 0).length >= 3 ? median(xs) : 0);
   const median = (xs) => {
     const s = xs.filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
     if (!s.length) return 0;
@@ -77,8 +78,10 @@
     const baseline = recent.length ? {
       sessions: recent.length,
       medianMinutes: median(recent.map(minutesOf)),
-      medianBeats: median(recent.map((l) => num(l.details?.live?.beats) ?? 0)),
-      medianElevationM: median(recent.map((l) => num(l.details?.elevation) ?? num(l.details?.extras?.elevation) ?? 0)),
+      // E4.1 (E1-R-07): a « median » needs at least three measured sessions, like the baseline itself: one live session among ten is
+      // not a median of beats, one hike with its elevation is not a median of elevation.
+      medianBeats: median3(recent.map((l) => num(l.details?.live?.beats) ?? 0)),
+      medianElevationM: median3(recent.map((l) => num(l.details?.elevation) ?? num(l.details?.extras?.elevation) ?? 0)),
     } : null;
     const lastLive = recent.slice().reverse().find((l) => num(l.details?.live?.beats) > 0 && num(l.details?.live?.activeMin) > 0);
     const echo = lastLive ? { minutes: num(lastLive.details.live.activeMin), beats: num(lastLive.details.live.beats) } : null;
