@@ -41,7 +41,10 @@ beforeEach(async () => {
   mockOwner = mockSessionOwner = "a";
   mockGranted.mockReset().mockResolvedValue({ steps: true });
   mockReadSteps.mockReset().mockResolvedValue([]);
-  mockRpc.mockReset().mockImplementation((name, params, token) => ({ data: name === "titan_sources_v1" ? [{ source: "health_connect", granted: token === "Bearer token-a" }] : name === "titan_import_daily_activity_v1" ? { day: params.p_day, steps: params.p_steps } : [], error: null }));
+  // The grouped import (supabase/proposed, not applied) is absent on the server, as in production today: day by day.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require("../src/data/api").resetStepsBatchForTests();
+  mockRpc.mockReset().mockImplementation((name, params, token) => name === "titan_import_daily_activity_batch_v1" ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : ({ data: name === "titan_sources_v1" ? [{ source: "health_connect", granted: token === "Bearer token-a" }] : name === "titan_import_daily_activity_v1" ? { day: params.p_day, steps: params.p_steps } : [], error: null })));
 });
 
 test("a Health Connect reading started by A cannot import using B's active session", async () => {
@@ -101,4 +104,28 @@ test("E4.1 (D1 #12): inside the 30-minute guard an automatic refresh asks the se
   mockGranted.mockResolvedValue({ steps: true });
   await act(async () => { await result.current.refresh(false); });
   expect(mockRpc).toHaveBeenCalledWith("titan_sources_v1", expect.anything(), expect.anything());
+});
+
+test("E4.1 (D1 #12): with the grouped import on the server, the days read go in one call; without it, one per day", async () => {
+  const defaultRpc = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation((name, params, token) => name === "titan_import_daily_activity_batch_v1"
+    ? { data: (params.p_days as { day: string; steps: number }[]).map((d) => ({ ...d })), error: null } : defaultRpc(name, params, token));
+  mockReadSteps.mockResolvedValue([day, next]);
+  const { result, invalidate } = show();
+  await waitFor(() => expect(mockRpc.mock.calls.some(([n]) => n === "titan_import_daily_activity_batch_v1")).toBe(true));
+  await waitFor(() => expect(result.current.syncing).toBe(false));
+  const batch = mockRpc.mock.calls.filter(([n]) => n === "titan_import_daily_activity_batch_v1");
+  expect(batch).toEqual([["titan_import_daily_activity_batch_v1", { p_source: "health_connect", p_days: [day, next] }, "Bearer token-a"]]);
+  expect(imports()).toEqual([]);
+  expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["journey", "a"] }));
+});
+
+test("E4.1 (D1 #12): a grouped answer that does not match what was sent is not a confirmation", async () => {
+  const defaultRpc = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation((name, params, token) => name === "titan_import_daily_activity_batch_v1" ? { data: [{ day: day.day, steps: 1 }], error: null } : defaultRpc(name, params, token));
+  mockReadSteps.mockResolvedValue([day, next]);
+  const { result, invalidate } = show();
+  await waitFor(() => expect(mockRpc.mock.calls.some(([n]) => n === "titan_import_daily_activity_batch_v1")).toBe(true));
+  await waitFor(() => expect(result.current.syncing).toBe(false));
+  expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["journey", "a"] }));
 });

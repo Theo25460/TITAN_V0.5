@@ -478,6 +478,23 @@ export async function importDailySteps(owner: string, day: string, steps: number
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");
   return result;
 }
+/** E4.1 (D1 #12): the days read on the phone in one call (supabase/proposed/20261209140000_e4_daily_activity_batch.sql). `null` when the
+    server does not have the function yet: the caller then imports day by day, as before. Each day must come back as sent. */
+let batchMissing = false;
+export async function importDailyStepsBatch(owner: string, days: { day: string; steps: number }[], current?: () => boolean): Promise<boolean | null> {
+  if (batchMissing || !days.length) return null;
+  let result: { day: string; steps: number }[];
+  try {
+    result = await ownerRpc<{ day: string; steps: number }[]>(owner, "titan_import_daily_activity_batch_v1", { p_source: "health_connect", p_days: days.map((d) => ({ day: d.day, steps: d.steps })) }, current);
+  } catch (e) {
+    if (rpcMissing(e)) { batchMissing = true; return null; }
+    throw e;
+  }
+  if (!Array.isArray(result) || result.length !== days.length || result.some((r, i) => r?.day !== days[i].day || r.steps !== days[i].steps)) throw new Error("STEPS_IMPORT_UNCONFIRMED");
+  return true;
+}
+/** Tests only: forget that the server lacked the grouped import. */
+export const resetStepsBatchForTests = () => { batchMissing = false; };
 /* V1.6.2: the server links of one session (or the account's recent links) and the athlete's reversible decision. */
 /** V1.6.3: what corrections, archives and restores changed on one session (titan_session_changes_v1, owner only, bundle v22). */
 export const sessionChanges = (owner: string, logId: string, current?: () => boolean) =>

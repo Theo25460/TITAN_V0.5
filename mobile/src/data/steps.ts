@@ -108,7 +108,11 @@ export function useSteps() {
       await api.assertOwner(owner);
       if (!current()) return;
       const days = await hc.readSteps();
-      for (const d of days) {
+      // E4.1 (D1 #12): one call for the days read when the server has it; otherwise one per day, as before.
+      if (!current()) return;
+      const grouped = days.length ? await api.importDailyStepsBatch(owner, days, current) : null;
+      if (grouped) confirmed = true;
+      else for (const d of days) {
         if (!current()) return;
         await api.importDailySteps(owner, d.day, d.steps, current);
         confirmed = true;
