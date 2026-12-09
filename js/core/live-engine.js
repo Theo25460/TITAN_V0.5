@@ -593,7 +593,9 @@
   function step(prev, input, now) {
     const state = withDefaults(clone(prev));
     const out = [];
-    const prevBeats = beatCount(prev, now);
+    // E4.1 (E1-R-01): the beats reached at the PREVIOUS step. Counted at `now`, time alone never moved them past prevBeats, so in a
+    // session measured by time the periodic and random events never fired (0 in 70 minutes of running).
+    const prevBeats = beatCount(prev, Number.isFinite(prev.lastSeenAt) && prev.lastSeenAt <= now ? prev.lastSeenAt : now);
     // After the end, only the report (statistics and declared missions) may still change the session.
     if (state.status === "ended" && !["tick", "field", "declare"].includes(input.type)) return { state: prev, out };
     switch (input.type) {

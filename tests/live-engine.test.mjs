@@ -323,3 +323,9 @@ test("many tiny sessions in a day earn no extra éclats: base, missions and find
   assert.equal(third.eclats, 0);
   assert.equal(third.essenceAmount, 6, "effort still counts under the daily cap");
 });
+
+test("E4.1 (E1-R-01): in a session measured by time, the periodic events fire as the beats pass (a 70-minute run: two old markers)", () => {
+  const script = Array.from({ length: 70 }, (_, i) => [i + 1, { type: "tick" }]);
+  const { outs } = run("running", { intent: "atteindre" }, script);
+  assert.deepEqual(outs.filter((o) => o.type === "event").map((o) => o.event.key), ["borne_ancienne:5", "borne_ancienne:10"]);
+});
