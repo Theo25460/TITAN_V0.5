@@ -8,11 +8,11 @@
     "E4": 147
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 79,
+    "CORRIGÉ ET RETESTÉ": 89,
     "DÉJÀ RÉSOLU SUR LE CANDIDAT": 12,
     "NON APPLICABLE": 4,
-    "BLOCAGE EXTERNE RÉEL": 479,
-    "EN COURS": 451
+    "BLOCAGE EXTERNE RÉEL": 480,
+    "EN COURS": 440
   },
   "by_owner_and_state": {
     "E1": {
@@ -23,7 +23,7 @@
       "EN COURS": 283
     },
     "E2": {
-      "CORRIGÉ ET RETESTÉ": 1,
+      "CORRIGÉ ET RETESTÉ": 6,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 3,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 0,
@@ -37,29 +37,31 @@
       "EN COURS": 0
     },
     "E4": {
-      "CORRIGÉ ET RETESTÉ": 22,
+      "CORRIGÉ ET RETESTÉ": 27,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 1,
-      "EN COURS": 167
+      "EN COURS": 156
     },
     "PROPRIETAIRE": {
       "CORRIGÉ ET RETESTÉ": 0,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
-      "BLOCAGE EXTERNE RÉEL": 478,
+      "BLOCAGE EXTERNE RÉEL": 479,
       "EN COURS": 1
     }
   },
   "open_by_severity": {
     "P0": 20,
     "P1": 244,
-    "P2": 359,
-    "P3": 262,
+    "P2": 353,
+    "P3": 258,
     "info": 45
   },
   "closed_ids": [
     "A3-20",
+    "B2-20",
+    "B2-22",
     "B3-19",
     "C1-04",
     "C1-07",
@@ -102,9 +104,12 @@
     "E2A-DATA-01",
     "E2A-DATA-02",
     "E2A-DATA-03",
+    "E2A-DATA-04",
     "E2A-DATA-05",
     "E2A-DATA-06",
     "E2A-GPS-01",
+    "E2A-R-27",
+    "E2A-R-29",
     "E2A-SHORTCUTS",
     "E2A-UX-02",
     "E3-06",
@@ -125,11 +130,16 @@
     "E4-01",
     "E4-02",
     "E4-03",
+    "E4-04",
     "E4-06",
     "E4-07",
+    "E4-10",
     "M1-10",
     "REPO-A2-08",
+    "REPO-B1-20",
+    "REPO-B2-12",
     "REPO-B2-13",
+    "REPO-B2-17",
     "REPO-B2-28",
     "REPO-B3-11",
     "REPO-C2-03",

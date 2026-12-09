@@ -4,7 +4,7 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-479 lignes ouvertes.
+480 lignes ouvertes.
 
 ## arbitrage_proprietaire (127)
 
@@ -486,7 +486,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V154-09 | P3 | serveur | Après application en production, les postflights v11, v13 et v131 sont entièrement vrais, lignes du registre des migrations comprises (elles n'ont jamais été vues vraies en répétition). | V154-01, V155-01 |  |
 | V181-03 | P3 | android | Le retour au lien /defi après une connexion faite depuis l’application Android est vérifié (l’utilisateur revient sur la carte d’invitation de la cordée). | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 
-## anomalie (17)
+## anomalie (18)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -502,6 +502,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | E2A-AUTH-06 | P2 | mobile | Une recette isolée utilise le domaine de l'API de recette. | Création d'un projet de recette : décision et coût propriétaire. | E4 |
 | M1-20 | P2 | web | Avec la confirmation par e-mail, l'intention (next, sport) est conservée jusqu'au premier écran (redirections autorisées Supabase Auth réglées). | console Supabase Auth (liste de redirection, emailRedirectTo) |  |
 | REPO-A1-05 | P2 | android | mobile/docs/last-version-code.txt porte le dernier versionCode réellement envoyé à Play. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
+| REPO-B1-19 | P2 | android | Le QG Android n'affiche plus EventsTeaser en double de la ligne d'accès et le Profil n'a plus trois entrées vers l'Atelier. | Décision écrite du propriétaire pour la partie Profil (garder ou retirer des accès Atelier). | E4 |
 | REPO-B2-36 | P2 | android | Il est décidé et tracé si la sortie GPS native Android doit lire screens.gps comme le Web ; à défaut, l'absence d'interrupteur côté Android est assumée par écrit. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
 | REPO-B3-67 | P2 | web | En production, le domaine secondaire redirige en 301 vers l'apex titan-app.fr. | accès Netlify (domaines) ; REPO-A1-03 |  |
 | REPO-C3-16 | P2 | ios | En allemand avec la taille de texte AX5, le titre de l'accueil n'est plus coupé au milieu d'un mot (césure ou taille maximale du titre). | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |

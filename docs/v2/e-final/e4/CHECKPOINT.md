@@ -21,12 +21,12 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Ordre de travail (réalisable sans Théo)
 
-1. **E3-26 : fait** (`3afad004`, `d114b6ec`). Suite : **E4-10**, les phrases du moteur live (`js/core/live-engine.js`, récapitulatif,
-   seuils, étapes) à passer par des clés `live.engine.*`, avec un test de couverture.
-2. **P2 et P3 Android réalisables** (lignes « EN COURS » avec l'action « Reprise Opus E4.1-bis ») : V162-06, V165-06,
-   V165-11, V172-04, B2-05 / REPO-B2-04, B2-06, B2-19 / REPO-B2-11, B2-20 / REPO-B2-12 (format et taille d'un parcours
-   importé, E2A-R-27), B2-22 / REPO-B2-17, D1-30 / REPO-D1-11, REPO-B1-18, REPO-B1-19, REPO-B1-20, REPO-B2-21,
-   REPO-B2-27, REPO-B2-30, REPO-C3-20, E2A-DATA-04, E2A-R-20, E2A-R-21, E2A-R-26, E2A-R-29, E2A-R-30, E4-04, E4-05, E4-08, E4-09, V154-08, V155-07.
+1. **Faits le 09/12 (reprise)** : E3-26 (`3afad004`, `d114b6ec`), E4-10 (`2041834`), format GPX B2-20/22, REPO-B2-12/17,
+   E2A-R-27/29 (`0e97d3f`), REPO-B1-20 (`b1651e6`), REPO-B1-19 partie QG (`14cd916`, Profil : décision du propriétaire),
+   E2A-DATA-04 (`e5393d9`), E4-04 (`8bcd409`), parcours émulateur REPO-C3-09 (`4c4e005`, `397819b`, résultat CI à relire).
+2. **P2 et P3 Android réalisables restants** (lignes « EN COURS » avec l'action « Reprise Opus E4.1-bis ») : V162-06, V165-06,
+   V165-11, V172-04, B2-05 / REPO-B2-04, B2-06, B2-19 / REPO-B2-11, D1-30 / REPO-D1-11, REPO-B1-18, REPO-B2-21,
+   REPO-B2-27, REPO-B2-30, REPO-C3-20, E2A-R-20, E2A-R-21, E2A-R-26, E2A-R-30, E4-05, E4-08, E4-09, V154-08, V155-07.
 3. **Registre E1** : 283 lignes « EN COURS » attribuées à E1, jamais rapprochées du code. Les traiter dans l'ordre de
    gravité : P0, puis P1, puis P2. Pour chacune : lire le code, corriger avec un test ou classer avec une preuve.
 4. **Couverture** : auditer `e1|e2|e3/FILE_REVIEW.csv` contre `MANIFEST_FILES.csv` (même blob ou relecture), puis
@@ -44,5 +44,5 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Registre au moment du point
 
-1 025 lignes : 79 CORRIGÉ ET RETESTÉ, 12 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 479 BLOCAGE EXTERNE RÉEL et 451 EN COURS. Voir
+1 025 lignes : 89 CORRIGÉ ET RETESTÉ, 12 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 480 BLOCAGE EXTERNE RÉEL et 440 EN COURS. Voir
 `../RESIDUAL_SUMMARY.json`.
