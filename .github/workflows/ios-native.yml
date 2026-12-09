@@ -1,13 +1,15 @@
-name: iOS natif (C1, compilation sans signature)
+name: iOS natif (C1-C3, compilation sans signature)
 
 # V2.1 / C1 (mobile/docs/IOS_ARCHITECTURE_C1.md). Compiles the TITAN iOS app on a GitHub macOS runner (owner decision A5: no Mac).
 # The repository is public, so standard macOS runners cost nothing. NOTHING here signs, uploads or publishes anything:
 # - device: Release build for iPhone (arm64) with code signing DISABLED -> proves the native project, pods and JS bundle compile;
 # - simulator: Release build for the iOS Simulator, installed and launched once -> proves the app starts on iOS (screenshot + log).
-# A signed build, TestFlight and App Store need the Apple Developer Program (C3).
+# A signed build, TestFlight and App Store need the Apple Developer Program (C3: still absent, see mobile/docs/C3_TESTFLIGHT_SORTIE_IOS.md).
+# C3 adds: a secret scan of the compiled app, and simulator screenshots of the REAL build in fr/en/de on a large and a small iPhone and
+# with the largest accessibility text size (evidence for the UX acceptance; not App Store screenshots until checked on a device).
 on:
   push:
-    branches: [claude/festive-mayer-z48rc1]
+    branches: [claude/festive-mayer-z48rc1, ccr-6654920d-rftcni]
     paths:
       - "mobile/**"
       - "!mobile/docs/**"
@@ -69,8 +71,12 @@ jobs:
           set -o pipefail
           if [ "${{ matrix.target }}" = "device" ]; then SDK=iphoneos; DEST='generic/platform=iOS'; else SDK=iphonesimulator; DEST='generic/platform=iOS Simulator'; fi
           mkdir -p ../ios-out
+          # Device: no signature at all (no Apple account). Simulator (C3): ad-hoc "Sign to Run Locally" ("-"), like `expo run:ios`,
+          # which needs no Apple account and gives the app the keychain the Supabase session lives in (an unsigned simulator app
+          # stayed on the splash screen in run 48012160834).
+          if [ "${{ matrix.target }}" = "device" ]; then SIGN='CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='; else SIGN='CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM='; fi
           xcodebuild -workspace ios/TITAN.xcworkspace -scheme TITAN -configuration Release -sdk "$SDK" -destination "$DEST" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            -derivedDataPath build $SIGN build \
             > ../ios-out/xcodebuild-${{ matrix.target }}.log 2>&1 || { tail -n 200 ../ios-out/xcodebuild-${{ matrix.target }}.log; exit 1; }
           tail -n 20 ../ios-out/xcodebuild-${{ matrix.target }}.log
       - name: Contenu de l'application compilée
@@ -83,9 +89,12 @@ jobs:
             lipo -info "$APP/TITAN"
             ls -la "$APP/main.jsbundle" "$APP/PrivacyInfo.xcprivacy"
             ls "$APP" | grep -c '\.ttf$' | sed 's/^/fonts: /'
-            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|UIBackgroundModes|NSLocation|ITSAppUsesNonExemptEncryption|UIDeviceFamily' -A1
+            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion|MinimumOSVersion|UIBackgroundModes|NSLocation|ITSAppUsesNonExemptEncryption|UIDeviceFamily|CFBundleLocalizations' -A3
+            plutil -convert xml1 -o - "$APP/PrivacyInfo.xcprivacy"
           } | tee ../ios-out/app-${{ matrix.target }}.txt
           echo "APP=$APP" >> "$GITHUB_ENV"
+      - name: Aucun secret serveur dans l'application compilée (C3)
+        run: node scripts/binary-secrets.mjs "$APP" | tee ../ios-out/secrets-${{ matrix.target }}.txt
       - name: Lancement dans le simulateur
         if: matrix.target == 'simulator'
         run: |
@@ -99,12 +108,59 @@ jobs:
           xcrun simctl io "$UDID" screenshot ../ios-out/simulator-launch.png
           # Still running 25 s after launch = no crash at start-up.
           xcrun simctl spawn "$UDID" launchctl list | grep -i 'fr.titanapp.app' | tee -a ../ios-out/simulator.txt
-          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "TITAN"' > ../ios-out/simulator-log.txt 2>&1 || true
+          sleep 35
+          xcrun simctl io "$UDID" screenshot ../ios-out/simulator-launch-60s.png
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "TITAN"' > ../ios-out/simulator-log.txt 2>&1 || true
+          echo "--- TITAN log excerpt (errors, JS, keychain) ---"
+          grep -iE "error|exception|fatal|javascript|ReactNative|RCTLog|keychain|34018|secitem|unhandled|splash" ../ios-out/simulator-log.txt | cut -c1-400 | tail -n 80 || true
+          echo "--- end of excerpt ---"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found"; exit 1; } || echo "no crash report" | tee -a ../ios-out/simulator.txt
+      - name: Captures du build réel FR/EN/DE, petit écran et grande police (C3)
+        if: matrix.target == 'simulator'
+        run: |
+          set -x
+          mkdir -p ../ios-out/shots
+          shoot() { # $1 udid, $2 label, $3 lang, $4 locale
+            xcrun simctl terminate "$1" fr.titanapp.app || true
+            xcrun simctl launch "$1" fr.titanapp.app -AppleLanguages "($3)" -AppleLocale "$4" > /dev/null
+            sleep 30
+            xcrun simctl io "$1" screenshot "../ios-out/shots/$2-$3.png"
+          }
+          BIG=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;const all=Object.entries(d).filter(([r])=>/iOS/.test(r)).flatMap(([,v])=>v);const p=all.find(x=>/Pro Max$/.test(x.name))||all.find(x=>/^iPhone/.test(x.name));console.log(p.udid+" "+p.name)')
+          echo "large: $BIG" | tee -a ../ios-out/simulator.txt
+          BIG=${BIG%% *}
+          xcrun simctl boot "$BIG" || true
+          xcrun simctl bootstatus "$BIG" -b
+          xcrun simctl status_bar "$BIG" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$BIG" "$APP"
+          for L in "fr fr_FR" "en en_GB" "de de_DE"; do set -- $L; shoot "$BIG" large "$1" "$2"; done
+          # Largest accessibility text size (Dynamic Type AX5), German = the longest texts.
+          xcrun simctl ui "$BIG" content_size accessibility-extra-extra-extra-large || true
+          shoot "$BIG" large-ax5 de de_DE
+          xcrun simctl ui "$BIG" content_size large || true
+          # Small screen: iPhone SE (3rd generation, 4.7", 375x667 pt) when the runtime still offers it.
+          RT=$(xcrun simctl list runtimes available -j | node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8")).runtimes.filter(x=>x.platform==="iOS");console.log(r[r.length-1].identifier)')
+          SMALL=$(xcrun simctl create "TITAN SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT" 2>/dev/null || xcrun simctl create "TITAN 16e" com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$RT" 2>/dev/null || true)
+          if [ -n "$SMALL" ]; then
+            xcrun simctl list devices | grep "$SMALL" | tee -a ../ios-out/simulator.txt
+            xcrun simctl boot "$SMALL"
+            xcrun simctl bootstatus "$SMALL" -b
+            xcrun simctl install "$SMALL" "$APP"
+            for L in "fr fr_FR" "en en_GB" "de de_DE"; do set -- $L; shoot "$SMALL" small "$1" "$2"; done
+          else
+            echo "no small-screen simulator type available" | tee -a ../ios-out/simulator.txt
+          fi
+          ls -la ../ios-out/shots | tee -a ../ios-out/simulator.txt
+          # Small JPEG thumbnails printed in the log (base64), so the evidence can be read where the artifact storage is unreachable.
+          for f in ../ios-out/shots/*.png ../ios-out/simulator-launch.png ../ios-out/simulator-launch-60s.png; do
+            sips -s format jpeg -s formatOptions 35 -Z 420 "$f" --out /tmp/thumb.jpg > /dev/null
+            echo "THUMB-BEGIN $(basename "$f") $(shasum -a 256 "$f" | cut -c1-12)"; base64 -i /tmp/thumb.jpg | fold -w 1000; echo "THUMB-END"
+          done
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found after screenshots"; exit 1; } || echo "no crash report after screenshots" | tee -a ../ios-out/simulator.txt
       - name: Preuves
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-c1-${{ matrix.target }}
+          name: ios-c3-${{ matrix.target }}
           path: ios-out/
           retention-days: 30

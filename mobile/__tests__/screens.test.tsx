@@ -599,12 +599,24 @@ describe("V1.3.1 · import GPX", () => {
 });
 
 describe("V1.3.1 · textes sensibles", () => {
-  test("Supprimer mon compte : l’abonnement Google Play n’est pas résilié, dit avant la confirmation", () => {
-    show(<S.Delete {...props()} />);
-    const warning = within(screen.getByTestId("delete-subscription-warning"));
-    expect(warning.getByText("Supprimer ton compte ne résilie pas un abonnement.")).toBeTruthy();
-    expect(warning.getByText(/arrête-le d’abord dans tes abonnements Google Play/)).toBeTruthy();
-    expect(screen.getByText(/tes parcours GPS et tes pas/)).toBeTruthy();
+  test.each(["android", "ios"] as const)("Supprimer mon compte (%s) : l’abonnement n’est pas résilié, dit avant la confirmation", (os) => {
+    const RN = require("react-native");
+    const before = RN.Platform.OS;
+    RN.Platform.OS = os;
+    try {
+      show(<S.Delete {...props()} />);
+      const warning = within(screen.getByTestId("delete-subscription-warning"));
+      expect(warning.getByText("Supprimer ton compte ne résilie pas un abonnement.")).toBeTruthy();
+      // C3 (App Store rule 2.3.10): the iPhone app names no other store; Android keeps the Google Play wording.
+      if (os === "android") expect(warning.getByText(/arrête-le d’abord dans tes abonnements Google Play/)).toBeTruthy();
+      else {
+        expect(warning.getByText(/résilie-le d’abord là où tu l’as souscrit/)).toBeTruthy();
+        expect(screen.queryByText(/Google Play/)).toBeNull();
+      }
+      expect(screen.getByText(/tes parcours GPS et tes pas/)).toBeTruthy();
+    } finally {
+      RN.Platform.OS = before;
+    }
   });
 });
 

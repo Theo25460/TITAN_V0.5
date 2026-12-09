@@ -46,10 +46,26 @@ const config: ExpoConfig = {
       CFBundleAllowMixedLocalizations: true,
     },
     // Required-reason APIs used by React Native, Expo modules and AsyncStorage (static pods' own manifests are not always read by Apple).
-    // No tracking, no tracking domains. Collected data types are declared in App Store Connect (see the C1 doc) and added here in C3.
+    // No tracking, no tracking domains. C3: the data types the app sends to TITAN's server, all linked to the account, none used for
+    // tracking, all for the app's functionality only (no analytics SDK, no ads on iOS). They must match the App Privacy answers in App
+    // Store Connect (docs/C3_TESTFLIGHT_SORTIE_IOS.md §6): e-mail (account), user ID (account id, pseudonym), fitness (sessions),
+    // precise location (GPS sessions and saved routes, only during a recording the athlete starts), other user content (notes, names
+    // of guilds/challenges, coach feedback). Support mail goes through the Mail app, outside TITAN; nothing else is collected.
     privacyManifests: {
       NSPrivacyTracking: false,
       NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [
+        "NSPrivacyCollectedDataTypeEmailAddress",
+        "NSPrivacyCollectedDataTypeUserID",
+        "NSPrivacyCollectedDataTypeFitness",
+        "NSPrivacyCollectedDataTypePreciseLocation",
+        "NSPrivacyCollectedDataTypeOtherUserContent",
+      ].map((type) => ({
+        NSPrivacyCollectedDataType: type,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+      })),
       NSPrivacyAccessedAPITypes: [
         { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["CA92.1"] },
         { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"] },
