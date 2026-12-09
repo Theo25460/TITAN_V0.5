@@ -19,6 +19,7 @@ begin
   insert into auth.users(id, raw_user_meta_data) values (a, '{}'), (b, '{}'), (adm, '{}');
   update public.profiles set created_at = now() - interval '5 days' where id in (a, b, adm);
   update public.profiles set role = 'admin' where id = adm;
+  update public.profiles set username = 'Marc du 39' where id = a; -- E4.1: a known name, so the dismissed report can be checked for real
   perform set_config('titan.cm_a', a::text, true); perform set_config('titan.cm_b', b::text, true); perform set_config('titan.cm_adm', adm::text, true);
   assert not has_table_privilege('authenticated', 'private.titan_content_reports', 'select'), 'no API grant on the table';
   assert (select relrowsecurity from pg_class where oid = 'private.titan_content_reports'::regclass), 'RLS is on';
@@ -78,7 +79,7 @@ declare a uuid := current_setting('titan.cm_a')::uuid; b uuid := current_setting
 begin
   assert (select hidden from public.titan_moments where id = '00000000-0000-4000-8000-00000000e301'), 'the hidden Moment left the screens';
   assert (select username from public.profiles where id = b) = 'Agent', 'the reported name was reset by the decision';
-  assert (select username from public.profiles where id = a) <> 'Agent' or true, 'the dismissed report changed nothing';
+  assert (select username from public.profiles where id = a) = 'Marc du 39', 'the dismissed report changed nothing: ' || (select username from public.profiles where id = a);
   assert (select count(*) from private.titan_content_reports where status = 'open') = 0, 'no open report left';
   -- Erasing the reporter keeps the report (for the team) without its author.
   delete from auth.users where id = a;
