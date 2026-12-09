@@ -102,7 +102,7 @@ async function playArc(world: string, routeId: string, wrong: string[]) {
   board(wrong, route.slots); const boardText = String([screen.getByTestId("mechanic-board").props.children].flat().join(""));
   press(C.t(`${c.id}.prepare.submit`)); await screen.findByTestId("guardian-feedback-wrong");
   const wrongText = screen.getByTestId("guardian-feedback-wrong").props.children;
-  board(route.answer, route.slots); press(C.t(`${c.id}.prepare.submit`)); await screen.findByTestId("guardian-waiting");
+  board(route.answer, route.slots); press(C.t(`${c.id}.prepare.submit`)); await screen.findByTestId("guardian-waiting", {}, { timeout: 5000 }); // E4.1 (E4-13): 1 s was too short with the browser suite running alongside
   await sync(a); await screen.findByTestId("guardian-ready");
   press(C.t(`${c.id}.route.${routeId}.action`)); await screen.findByTestId(`guardian-outcome-${route.outcome}`);
   const outcome = screen.getByTestId(`guardian-outcome-${route.outcome}`).findAll(n => n.props.variant === "bodyStrong")[0].props.children;
