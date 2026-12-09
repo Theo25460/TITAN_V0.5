@@ -19,7 +19,7 @@ test('a new worker reloads precache assets instead of reusing a seven-day HTTP c
  code=code.replace('const ASSETS_TO_CACHE = [/* PRECACHE */];','const ASSETS_TO_CACHE = ["./js/state.js?v=fixture", "./training.html"];');
  const handlers={},requests=[];let done;
  const self={location:{href:'https://titan-app.fr/sw.js'},addEventListener:(event,fn)=>handlers[event]=fn,clients:{matchAll:async()=>[]}};
- vm.runInNewContext(code,{self,URL,Request,Promise,caches:{open:async()=>({add:async request=>requests.push(request)})}});
+ vm.runInNewContext(code,{self,URL,Request,Response,Promise,caches:{keys:async()=>[],open:async()=>({add:async request=>requests.push(request),put:async()=>{}})}});
  handlers.install({waitUntil:promise=>{done=promise;}});await done;
  assert.equal(requests.length,2);for(const request of requests){assert.equal(request.cache,'reload');assert(request.url.startsWith('https://titan-app.fr/'));}
 });

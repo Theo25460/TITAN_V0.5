@@ -2,13 +2,36 @@
 // assets the app pages really load, so it cannot drift from the HTML.
 const CACHE_NAME = 'titan-os-v301-v13-20261109-r1';
 const ASSETS_TO_CACHE = [/* PRECACHE */];
+// E4.1 (D1-08): the content digest of every precached file, written at build time. A new generation copies from the previous one
+// every file whose digest did not change and downloads only the others (before: the whole shell, about 2 MB, at each release).
+const ASSET_HASHES = {/* HASHES */};
+const MANIFEST_URL = new URL('/__titan-precache.json', self.location.href).href;
+
+async function previousGeneration() {
+  const names = (await caches.keys()).filter((name) => name.startsWith('titan-os-') && name !== CACHE_NAME);
+  for (const name of names.reverse()) {
+    const cache = await caches.open(name);
+    const manifest = await cache.match(MANIFEST_URL);
+    if (manifest) { try { return { cache, hashes: await manifest.json() }; } catch { /* unreadable: download everything */ } }
+  }
+  return null;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
+      const previous = await previousGeneration().catch(() => null);
       const results = await Promise.allSettled(
-        ASSETS_TO_CACHE.map((asset) => cache.add(new Request(new URL(asset, self.location.href), { cache: 'reload' })))
+        ASSETS_TO_CACHE.map(async (asset) => {
+          const url = new URL(asset, self.location.href).href;
+          if (previous && ASSET_HASHES[asset] && previous.hashes[asset] === ASSET_HASHES[asset]) {
+            const kept = await previous.cache.match(url);
+            if (kept) return cache.put(url, kept);
+          }
+          return cache.add(new Request(url, { cache: 'reload' }));
+        })
       );
+      await cache.put(MANIFEST_URL, new Response(JSON.stringify(ASSET_HASHES), { headers: { 'content-type': 'application/json' } }));
       const failures = results.filter((result) => result.status === 'rejected').length;
       if (failures > 0) { const pages=await self.clients.matchAll();pages.forEach(page=>page.postMessage({type:'OFFLINE_CACHE_PARTIAL',failures})); }
     })

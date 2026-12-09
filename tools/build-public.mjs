@@ -215,16 +215,21 @@ for (const url of precache) {
 // The cache generation is stamped with a digest of every byte the offline shell holds: any shipped change opens a new generation by itself
 // (EQ-007), the previous one is deleted on activation, so two builds can never be mixed in one cache, whatever ?v= was (or was not) bumped.
 const digest = createHash('sha256');
+// E4.1 (D1-08): each file's own digest too, so that a new generation downloads only the files that changed (sw.js ASSET_HASHES).
+const assetHashes = {};
 for (const url of [...precache].sort()) {
   const clean = url.split('?')[0];
   const html = !clean.includes('.') && clean !== '/';
   const file = clean === '/' ? join(dist, 'index.html') : html ? join(dist, `${clean.slice(1)}.html`) : join(dist, clean.slice(1));
-  digest.update(url).update(readFileSync(file));
+  const bytes = readFileSync(file);
+  digest.update(url).update(bytes);
+  assetHashes[url] = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
 }
 const generation = digest.digest('hex').slice(0, 10);
 const swPath = join(dist, 'sw.js');
 writeFileSync(swPath, readFileSync(swPath, 'utf8')
   .replace('[/* PRECACHE */]', JSON.stringify([...precache].sort(), null, 2))
+  .replace('{/* HASHES */}', JSON.stringify(assetHashes, null, 2))
   .replace(/const CACHE_NAME = '([^']+)';/, (_, name) => `const CACHE_NAME = '${name}-${generation}';`));
 
 // Android (Trusted Web Activity): Digital Asset Links, only when the real signing fingerprints are provided
