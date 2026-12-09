@@ -677,7 +677,7 @@ window.renderSports = function() {
         
         item.innerHTML = `
             <i class="${s.icon || 'ri-flashlight-fill'} sport-icon"></i>
-            <span class="sport-label">${s.label}</span>
+            <span class="sport-label">${window.titanEscapeText(String(s.label ?? ""))}</span>
         `;
         
         grid.appendChild(item);
@@ -704,12 +704,12 @@ window.renderHistory = function() {
                     <i class="${window.SPORTS_CONFIG[log.sport]?.icon || 'ri-check-line'}"></i>
                 </div>
                 <div>
-                    <div style="font-family:'Russo One'; color:#fff; font-size:0.9rem;">${sportLabel}</div>
+                    <div style="font-family:'Russo One'; color:#fff; font-size:0.9rem;">${window.titanEscapeText(String(sportLabel ?? ""))}</div>
                     <div style="font-size:0.7rem; color:#64748b; font-family:'Courier New';">${new Date(log.date).toLocaleDateString()}</div>
                 </div>
             </div>
             <div style="text-align:right;">
-                <div style="font-family:'Russo One'; color:#fff;">${log.val} <span style="font-size:0.6rem; color:#64748b;">${log.unit}</span></div>
+                <div style="font-family:'Russo One'; color:#fff;">${window.titanEscapeText(String(log.val ?? ""))} <span style="font-size:0.6rem; color:#64748b;">${window.titanEscapeText(String(log.unit ?? ""))}</span></div>
                 <div style="font-size:0.7rem; color:var(--success); font-weight:800;">+${log.xp} XP</div>
             </div>
         </div>`;
