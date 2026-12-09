@@ -62,6 +62,14 @@
     </div>`;
   }
 
+  /** E4.1 (V172-09): a week older than what this device holds (partial copy, V1.6.6) says its « réalisé » may be incomplete. */
+  function partialNote(v) {
+    const W = window.TitanHistoryWindow;
+    const cov = window.titanHistoryCoverageOf?.(window.state?.user?.id) || null;
+    if (!W?.covers || W.covers(cov, Date.parse(`${v.week}T00:00:00`))) return "";
+    return `<p class="asc-note warn" role="status" data-week-partial>${icon("info")}<span>Copie partielle : cet appareil n’a pas encore toutes les séances de cette semaine. Le réalisé peut être incomplet ; il se complète une fois le journal chargé.</span></p>`;
+  }
+
   /** The section for one week. options: { title, editable } */
   function html(v, { title = "Prévu et réalisé", editable = true } = {}) {
     if (!v) return "";
@@ -74,7 +82,7 @@
       <div class="wp-bilan" data-week-bilan><p class="asc-small">${esc(b.start)}</p>${b.changes ? `<p class="asc-small">${esc(b.changes)}</p>` : ""}${b.result ? `<p class="asc-small"><strong>${esc(b.result)}</strong></p>` : ""}</div>
       ${v.occurrences.length ? `<div class="asc-list">${v.occurrences.map((o) => occurrenceRow(o, v)).join("")}</div>` : ""}
       ${extra.length ? `<h3 class="asc-small asc-muted wp-extra-title">Hors programme</h3><ul class="wp-extra" data-week-extra>${extra.map((e) => `<li data-extra="${esc(e.id)}">${sessionLine(e.id)}</li>`).join("")}</ul>` : ""}
-      <p class="asc-small asc-faint">${esc(referenceNote(v))} ${esc(WP().RULES.gap)} Les mesures affichées sont celles du journal.</p>
+      ${partialNote(v)}<p class="asc-small asc-faint">${esc(referenceNote(v))} ${esc(WP().RULES.gap)} Les mesures affichées sont celles du journal.</p>
     </section>`;
   }
 

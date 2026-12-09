@@ -125,6 +125,12 @@ test("two consecutive weeks: the bilan proposes, the athlete tests Wednesday nex
     const plan = two.page.locator('[data-week-plan="2026-11-23"]');
     await plan.waitFor();
     assert.match(await flat(plan.locator('[data-occurrence="2026-11-23/1"]')), /Déplacée mercredi, faite \(reliée automatiquement\).*Choisi au bilan de la semaine du lundi 16 novembre/);
+    // E4.1 (V172-09): complete copy, nothing said; a copy that starts after this Monday says the « réalisé » may be incomplete.
+    assert.equal(await plan.locator("[data-week-partial]").count(), 0);
+    await two.page.evaluate(() => { window.__cov = window.titanHistoryCoverageOf; window.titanHistoryCoverageOf = () => ({ complete: false, oldest: "2026-11-25T00:00:00.000Z", count: 3, total: 9 }); window.dispatchEvent(new Event("titan:history-updated")); });
+    await two.page.locator('[data-week-plan="2026-11-23"] [data-week-partial]').waitFor();
+    assert.match(await flat(two.page.locator('[data-week-plan="2026-11-23"] [data-week-partial]')), /Copie partielle : cet appareil n’a pas encore toutes les séances de cette semaine/);
+    await two.page.evaluate(() => { window.titanHistoryCoverageOf = window.__cov; window.dispatchEvent(new Event("titan:history-updated")); });
     const r = review(two.page, "2026-11-23");
     await r.waitFor();
     const f = r.locator("[data-review-follow]");
