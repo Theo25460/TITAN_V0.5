@@ -376,3 +376,28 @@ test('guardian refusal message refers to the displayed personal target',()=>{
  assert.match(A.message(Error('GUARDIAN_EFFORT_INCOMPLETE')),/objectif affiché/);
  assert.doesNotMatch(A.message(Error('GUARDIAN_EFFORT_INCOMPLETE')),/150/);
 });
+
+test("E4.1 (D1-07): coming back to the tab re-reads the snapshot only when the one on screen is older than 5 minutes", async () => {
+  const listeners = {}, timers = [];
+  const window = { state: { user: { id: "user-a" }, history: [] }, dispatchEvent() {}, addEventListener() {}, TITAN_SUPABASE_URL: "https://x", TITAN_SUPABASE_ANON_KEY: "k",
+    titanClient: { auth: { getSession: async () => ({ data: { session: { user: { id: "user-a" }, access_token: "t" } } }) } } };
+  let calls = 0, now = Date.UTC(2026, 11, 9, 12);
+  const context = { window, structuredClone, console, Intl, AbortSignal, CustomEvent: class { constructor(type) { this.type = type; } },
+    Date: class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout() {},
+    fetch: async () => { calls++; return { ok: true, status: 200, json: async () => ({ owner: "user-a", status: "ready" }), text: async () => "" }; },
+    document: { hidden: false, readyState: "complete", addEventListener: (t, fn) => { listeners[t] = fn; } } };
+  vm.createContext(context);
+  for (const file of ["training-store", "renaissance-catalog", "renaissance-engine"]) vm.runInContext(readFileSync(new URL(`../js/${file}.js`, import.meta.url), "utf8"), context);
+  const A = window.TitanAdventure;
+  await A.refresh();
+  assert.equal(calls, 1);
+  timers.length = 0;
+  now += 2 * 60 * 1000;
+  listeners.visibilitychange();
+  assert.equal(timers.length, 0, "2 minutes later: nothing is read again");
+  now += 4 * 60 * 1000;
+  listeners.visibilitychange();
+  assert.equal(timers.length, 1, "6 minutes later: the snapshot is read again");
+});

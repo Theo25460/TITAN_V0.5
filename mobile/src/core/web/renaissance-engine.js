@@ -304,7 +304,7 @@
     const promise = (async () => {
       try {
         const s = await rpc("titan_adventure_snapshot", {}, id);
-        if (seq === sequence) publish(s);
+        if (seq === sequence) { publish(s); if (s?.owner === id) api.readAt = Date.now(); }
         return s;
       } catch (error) {
         if (owner() !== id || seq !== sequence) return;
@@ -417,8 +417,13 @@
   root.addEventListener("titan:history-updated", schedule);
   root.addEventListener("online", schedule);
   document.addEventListener("DOMContentLoaded", schedule);
+  // D1 (backlog, E4.1 D1-07): coming back to the tab reads the snapshot again only when the one on screen is more than 5 minutes old;
+  // a session saved, the network coming back or an action still refresh at once.
+  const FRESH_MS = 5 * 60 * 1000;
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) schedule();
+    if (document.hidden) return;
+    const fresh = api.readAt && Date.now() - api.readAt < FRESH_MS && api.snapshot?.owner === owner() && !isGuest(owner());
+    if (!fresh) schedule();
   });
   schedule();
 })(typeof window === "undefined" ? globalThis : window);
