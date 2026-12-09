@@ -107,7 +107,12 @@ jobs:
         run: |
           set -euo pipefail
           npx tsc --noEmit
-          npx jest --ci --forceExit
+          # E5 (first real run): the unit tests describe the code with its default switches, like the Android checks; the build's
+          # own switches (ads, purchases, ids) are checked by the iOS pre-check and the secret scan below, never by Jest.
+          env -u EXPO_PUBLIC_TITAN_IOS_ADS -u EXPO_PUBLIC_TITAN_IOS_BILLING -u TITAN_IOS_ADMOB_APP_ID -u TITAN_IOS_SKADNETWORK_IDS \
+            -u EXPO_PUBLIC_TITAN_IOS_AD_BANNER_DASHBOARD -u EXPO_PUBLIC_TITAN_IOS_AD_BANNER_STATISTICS -u EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_FEED \
+            -u EXPO_PUBLIC_TITAN_IOS_AD_NATIVE_DASHBOARD -u EXPO_PUBLIC_TITAN_IOS_AD_REWARDED_RPG -u TITAN_APPLE_TEAM_ID -u TITAN_VERSION_NAME \
+            npx jest --ci --forceExit
           npx expo prebuild --platform ios --clean --no-install
           npm run ios:preflight -- --ios-dir ios
       # C3-P2-1 : le binaire contient du bytecode Hermes, qu'un scan de texte lit mal. Le même JavaScript est donc scanné en clair,
