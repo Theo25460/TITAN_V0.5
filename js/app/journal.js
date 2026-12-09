@@ -13,7 +13,7 @@
     ["30", "30 jours"],
     ["90", "3 mois"],
     ["365", "12 mois"],
-    ["all", "Tout"],
+    ["all", "Depuis le début"], // E4.1 (B3-24): never a second « Tout » beside the family chip
   ];
   const PREFS = "titan_journal_prefs_v3";
 

@@ -683,3 +683,14 @@ test("journal (E4.1, B3-24): an empty journal offers no export of 0 sessions; a 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("journal (E4.1, B3-24): a single « Tout » among the filters (the period says « Depuis le début »)", async () => {
+  const { context, page, errors } = await guestPage();
+  try {
+    await fill(page);
+    const tout = await page.evaluate(() => [...document.querySelectorAll("#journal button, #journal option, #journal a")].filter((e) => e.textContent.trim() === "Tout").length);
+    assert.equal(tout, 1);
+    assert.equal(await page.locator('#jr-period option[value="all"]').textContent(), "Depuis le début");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
