@@ -42,7 +42,9 @@ async function fixture(width=360,paused=false,open=true) {
     window.momentA=A;window.momentB=B;window.state.user.id=A;
     window.momentLog={id:"00000000-0000-4000-8000-000000000829",sport:"running",date:"2026-10-18T10:00:00Z",val:5,unit:"km",xp:0,syncStatus:"pending",details:{duration:30,bio:{rpe:8}}};
     window.state.history=[window.momentLog];window.momentRefreshes=0;
-    window.TitanAdventure.refresh=()=>{window.momentRefreshes++;};
+    /* E4.1 (E4-05): only the sheet's forced refresh is counted. The engine also refreshes, unforced, 150 ms after any history update
+       (renaissance-engine.js schedule()); counting it made the assertions depend on how fast the test read the counter. */
+    window.TitanAdventure.refresh=(o)=>{if(o?.force)window.momentRefreshes++;};
     window.shareOpenCalls=[];const share=window.TitanShare.open;
     window.TitanShare.open=(...args)=>{window.shareOpenCalls.push(args);return share(...args);};
     window.momentSwitch=()=>{
