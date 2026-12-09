@@ -20,8 +20,22 @@ export type ScheduleSaveDeps = {
   removeCopy: (key: string) => Promise<void>;
 };
 
-/** Saves `schedule`; on a version conflict, merges it with the server's schedule and saves the merge. `merged` says it happened. */
-export async function saveScheduleMerging(schedule: Schedule, deps: ScheduleSaveDeps): Promise<{ merged: boolean }> {
+/** E4.2 (RO-E42-08): merge() takes the typical week's seven days from the server copy. A day this edit changed, compared with the
+    planning it started from (`base`), is this device's choice: it is kept, as the website's three-way preference merge does
+    (js/state.js titanMergeProfilePreferences). The days the edit left alone stay the server's. */
+function keepEditedDays(merged: Schedule, schedule: Schedule, base: Schedule): Schedule {
+  const was = WeekPlan.typeDays(base), now = WeekPlan.typeDays(schedule);
+  WeekPlan.DAY_KEYS.forEach((key, i) => {
+    if (JSON.stringify(was[i]) === JSON.stringify(now[i])) return;
+    if (schedule[key] === undefined) delete merged[key];
+    else merged[key] = JSON.parse(JSON.stringify(schedule[key]));
+  });
+  return merged;
+}
+
+/** Saves `schedule`; on a version conflict, merges it with the server's schedule and saves the merge. `merged` says it happened.
+    `base` is the planning the edit was made from (the profile read before the edit). */
+export async function saveScheduleMerging(schedule: Schedule, deps: ScheduleSaveDeps, base?: Schedule | null): Promise<{ merged: boolean }> {
   const kept = new Set((await deps.listCopies().catch(() => [] as ProfileCopy[])).map((c) => c.key));
   try {
     await deps.save(schedule);
@@ -32,7 +46,7 @@ export async function saveScheduleMerging(schedule: Schedule, deps: ScheduleSave
     if (!fresh) throw e;
     const remote = ((fresh.game_state?.user as { schedule?: Schedule } | undefined)?.schedule ?? {}) as Schedule;
     deps.useProfile(fresh);
-    await deps.save(WeekPlan.merge(schedule, remote));
+    await deps.save(keepEditedDays(WeekPlan.merge(schedule, remote), schedule, base ?? {}));
     // The copy kept by the refused write is now on the server, inside the merge: the recovery card must not offer it again.
     for (const c of await deps.listCopies().catch(() => [] as ProfileCopy[]))
       if (!kept.has(c.key) && Object.keys(c.edit?.prefs ?? {}).join() === "schedule") await deps.removeCopy(c.key);

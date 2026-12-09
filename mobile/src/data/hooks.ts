@@ -81,7 +81,7 @@ export function useSavePrefs() {
           useProfile: (fresh) => { base = fresh; },
           listCopies: () => listProfileCopies(owner),
           removeCopy: (key) => removeProfileCopy(owner, key),
-        });
+        }, ((profile.game_state?.user as { schedule?: Schedule } | undefined)?.schedule ?? {}) as Schedule); // E4.2 (RO-E42-08): the planning the edit started from
         await api.assertOwner(owner);
         qc.setQueryData(keys.profile(owner), receipt);
         return r.merged ? { ...receipt, scheduleMerged: true } : receipt;
