@@ -8,15 +8,18 @@ contrôle mené en parallèle ; la porte finale reste à passer sur le SHA final
   n° 169) du 09/12 à 11 h 01 UTC, inchangée au dernier relevé (12 h UTC).
 - **SHA des preuves d'Opus** : `e9082211` (suites complètes), `d114b6ec` (reprise partielle). Voir RO-E42-03.
 - Défauts et tests de fermeture : `FABLE_RETURN_TO_OPUS.md` (2 P1 latents, 2 P2, 2 P3, 1 info).
-- Rien n'a été modifié dans le candidat, ni fusionné, déployé, migré ou activé. Mes commits n'ajoutent que ce fichier,
-  le fichier de retours et deux scripts de reproduction.
+- **Correctifs Fable (décision de Théo du 09/12)** sur `claude/practical-goodall-9hi5ns`, au-dessus de `8bcd4090` :
+  `7a936ab` (RO-E42-01 et -02, achat Apple) et `3c035dd` (RO-E42-05 et -06). La branche d'Opus n'a pas bougé depuis
+  11 h 01 UTC et ne contient pas ces correctifs. Restent ouverts : RO-E42-03 et -04 (documents et registre d'Opus).
+- Rien n'a été fusionné, déployé, migré ou activé. Fichiers touchés hors livrables E4.2 : `functions/apple-api.mjs`,
+  `tests/apple-billing.test.mjs`, la migration proposée `…210000` et son test, `package.json`, `e4/tools/e4_manifest.py`.
 
 ## Lots
 
 | Lot | État | Blobs sur `8bcd4090` | Résultat |
 |---|---|---|---|
 | Provenance et filiation E1/E2/C3/E3, fusions | CONTRE-AUDITÉ | commits `190e9e0`, `fe5f28c` | Conforme |
-| Achat Apple : `apple-jws`, `apple-billing`, `apple-api`, `apple-notifications`, `apple-reconcile`, migration `…210000` | CONTRE-AUDITÉ (les trois derniers fichiers et la migration : lecture provisoire, Opus ne les avait pas encore relus) | inchangés depuis E3 | **2 défauts P1 latents** (RO-E42-01, -02) |
+| Achat Apple : `apple-jws`, `apple-billing`, `apple-api`, `apple-notifications`, `apple-reconcile`, migration `…210000` | CONTRE-AUDITÉ (les trois derniers fichiers et la migration : lecture provisoire, Opus ne les avait pas encore relus) | inchangés depuis E3 | **2 défauts P1 latents** (RO-E42-01, -02), **corrigés** par `7a936ab` |
 | Récompense publicitaire : `admob-ssv.mjs`, migration `…230000` | CONTRE-AUDITÉ | inchangés depuis E3 | Pas de défaut |
 | Webhook Web (Paddle) : signature et rejeu, `functions/webhook.mjs` 103–141, 255–300 | CONTRE-AUDITÉ (partiel) | inchangé | Pas de défaut sur la partie lue |
 | Achat Google Play (ouvert en production) : `play-billing.mjs`, `play-notifications.mjs`, `play-auth.mjs`, `play-reconcile.mjs` 30–94 | CONTRE-AUDITÉ (fonctions lues ; migrations Play héritées, non relues) | inchangés depuis E2 | Pas de défaut. Remarque : un 404 de Google écrit aussi « gone » ; Google ne documente pas de 404 passager, donc pas de ticket |
@@ -29,7 +32,8 @@ contrôle mené en parallèle ; la porte finale reste à passer sur le SHA final
 | Mobile live, brouillons, stockage, GPX, export, événements, Atelier (35 fichiers), `js/core/live-voies.js` | **EN COURS OPUS** | modifiés après `e9082211` | Non audité |
 | DATA-03 (`logsCache.ts`, plafond AsyncStorage) | EN ATTENTE | dépend de `mobile/src/lib/storage.ts`, modifié par `8bcd409` | Non audité |
 | `js/app/semaine.js` 432–465 et tests e2e associés (E4-06, E4-07) | LIBÉRÉ, non traité | inchangés | Reste à faire |
-| `BillingRecovery.tsx`, `auth.tsx` entier, liens profonds, XP/crédits/GPS hors ligne, migrations Play | LIBÉRÉ ou hérité, non traité | inchangés | Reste à faire |
+| Authentification mobile : `mobile/src/data/auth.tsx` 58–248, clés de cache par compte, retour Google (PKCE) | CONTRE-AUDITÉ | inchangé depuis `e9082211` | Pas de défaut |
+| `BillingRecovery.tsx`, liens profonds Web, XP/crédits/GPS hors ligne, migrations Play | LIBÉRÉ ou hérité, non traité | inchangés | Reste à faire |
 | Appareils, achats bac à sable, e-mails Outlook/iCloud, pilote | **BLOQUÉ EXTERNE** | — | Non testé, non prouvé |
 
 ## Contrôles réellement faits
@@ -50,6 +54,9 @@ contrôle mené en parallèle ; la porte finale reste à passer sur le SHA final
 | Changements de tests d'E4.1 | `git show a952804`, `git show 20a9629` | assertions resserrées, pas relâchées |
 | CI de la PR 169 | `gh api …/commits/8bcd4090/check-runs` | 14 contrôles : 6 succès, 5 en cours, 1 neutre, 2 échecs attendus (voir limites) |
 | Reproductions | `fable-repro/ro-e42-01…sql`, `fable-repro/ro-e42-02…mjs` | défauts reproduits |
+| Après correctifs (`3c035dd`) | `pnpm test` ; `bash tools/db/test-proposed.sh` ; `pnpm run typecheck`, `build`, `audit`, `release-check` | 1 419 / 1 419 code 0 ; propositions passées deux fois et « canonical tests: 163/163 passed », code 0 ; code 0 partout |
+| Correctif vu rouge puis vert | `node --test tests/apple-billing.test.mjs` avant et après | 4 échecs sur 28 avant, 28 / 28 après |
+| CI de `8bcd4090`, second relevé | `gh api …/check-runs` | « APK et AAB release », « iPhone (arm64, non signé) », « Types et tests unitaires », « Migrations (Postgres 17.6) », « Tests et build public » : succès ; émulateur Android, simulateur iOS et Playwright encore en cours |
 
 Lu ligne à ligne par moi : `apple-jws.mjs`, `apple-billing.mjs`, `apple-api.mjs`, `apple-notifications.mjs`,
 `apple-reconcile.mjs`, `admob-ssv.mjs`, `play-billing.mjs`, `play-notifications.mjs`, `play-auth.mjs`, les migrations
@@ -74,6 +81,10 @@ racine Apple G3 : conforme à ma connaissance, non revérifiée en ligne. Tout l
 - Deux contrôles CI échouent : « Audit de titan-app.fr » et « probe ». Ils comparent le site publié au contrat du
   candidat (`/de/`, `/en/`, `/sortie` absents en production). C'est attendu tant que rien n'est publié.
 - Aucun appareil, aucun achat, aucune pub réelle, aucun e-mail réel.
+- Après mes correctifs : Jest mobile, la suite navigateur et le banc SQL canonique seul n'ont pas été rejoués. Mon diff
+  ne touche ni `mobile/`, ni le site, ni `supabase/migrations/`. Aucune CI n'a tourné sur ma branche (pas de PR).
+- Le transfert d'abonnement repose sur le comportement d'Apple (`originalTransactionId` stable, `appAccountToken` du
+  dernier achat). Il est testé contre un Apple simulé ; la preuve réelle reste un achat bac à sable.
 
 ## À signaler à Théo
 
@@ -87,7 +98,7 @@ racine Apple G3 : conforme à ma connaissance, non revérifiée en ligne. Tout l
 
 1. Relever le SHA final ; `git diff --name-only 8bcd4090..<final>` ; marquer INVALIDÉ tout lot dont un blob a changé.
 2. Vérifier que manifeste, index et rapport de tests portent ce SHA, et que les runs CI de ce SHA sont verts.
-3. Recontrôler les correctifs RO-E42-01 et -02 (diff et tests), puis rejouer `pnpm test`, les deux bancs SQL et les
-   sentinelles paiement.
-4. Traiter les lots « reste à faire » ci-dessus, en priorité `auth.tsx`, liens profonds, hors ligne.
+3. Vérifier que les correctifs `7a936ab` et `3c035dd` sont dans le SHA final (fusion de ma branche), puis rejouer
+   `pnpm test`, les deux bancs SQL et les sentinelles paiement.
+4. Traiter les lots « reste à faire » ci-dessus, en priorité liens profonds Web et hors ligne.
 5. Vérifier qu'il ne reste aucun P0/P1 technique réalisable ouvert, puis seulement rendre le verdict.

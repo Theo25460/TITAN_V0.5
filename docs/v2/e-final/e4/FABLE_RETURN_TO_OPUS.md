@@ -1,8 +1,22 @@
 # E4.2 — Retours à Opus (contre-audit Fable, 09/12/2026)
 
 SHA contrôlé : `8bcd4090ee7b6eabfd2e90e69e0aa52e71bdb9c1` (`integration/e4-candidate`, PR brouillon n° 169).
-Fable n'a corrigé aucun fichier du candidat. Chaque ticket donne le fichier, la reproduction et le test qui le ferme.
-Après correction : rejouer les suites touchées sur le nouveau SHA ; Fable ne recontrôle que les diffs et preuves nouveaux.
+
+**Mise à jour du 09/12 (décision de Théo : Fable corrige lui-même).** Les défauts de code sont corrigés sur la branche
+`claude/practical-goodall-9hi5ns` (base `8bcd4090`, branche d'Opus non modifiée). Ces correctifs ne sont pas dans
+`integration/e4-candidate` tant que la branche de Fable n'y est pas fusionnée.
+
+| ID | État | Commit | Preuve |
+|---|---|---|---|
+| RO-E42-01 | **CORRIGÉ** | `7a936ab` | test SQL étendu (transfert, refus sans preuve d'Apple, lecture périmée, écriture refusée) ; 3 tests Node |
+| RO-E42-02 | **CORRIGÉ** | `7a936ab` | 3 tests Node (7 codes × 2 statuts × 3 chemins, codes définitifs, sonde) ; 4 tests rouges avant correctif |
+| RO-E42-05 | **CORRIGÉ** (outil) | `3c035dd` | `e4_manifest.py` écrit en LF ; le manifeste lui-même reste à régénérer par Opus |
+| RO-E42-06 | **CORRIGÉ** | `3c035dd` | le test est dans `pnpm test` |
+| RO-E42-03, -04, -07 | OUVERT | — | documents et registre d'Opus, non modifiés par Fable |
+
+Suites rejouées après correctifs : `pnpm test` 1 419 / 1 419, code 0 ; `bash tools/db/test-proposed.sh` code 0, « canonical
+tests: 163/163 passed » ; `typecheck`, `build`, `audit`, `release-check` code 0. Les sections ci-dessous décrivent les défauts
+tels qu'ils étaient sur `8bcd4090`.
 
 | ID | Gravité | Zone | Résumé |
 |---|---|---|---|
