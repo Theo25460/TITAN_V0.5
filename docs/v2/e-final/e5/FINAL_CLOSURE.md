@@ -6,7 +6,7 @@
 |---|---|
 | Point de départ | `integration/e4-candidate` = PR #169 (brouillon, ouverte, non fusionnée), tête `0b2c468` « E4.1 clos » |
 | Branche Fable | `claude/practical-goodall-9hi5ns` @ `27e39feb01e0a6c68b40e1db072c2a25b354af42` (SHA attendu, vérifié par `git ls-remote`) |
-| Candidat E5 | `integration/e5-release-candidate`, créé à partir de `0b2c468`. Les branches d'origine ne sont pas modifiées ; le clone local Codex d'E4.1 n'est pas touché (travail dans un clone séparé) |
+| Candidat E5 | `integration/e5-release-candidate` (PR brouillon [#170](https://github.com/Theo25460/TITAN_V0.5/pull/170), ne pas fusionner), créé à partir de `0b2c468`. Les branches d'origine ne sont pas modifiées ; le clone local Codex d'E4.1 n'est pas touché (travail dans un clone séparé) |
 | Intégration Fable | Fusion `fee6ca5` de `27e39fe`. Un seul conflit, dans `package.json` (liste de `pnpm test`), résolu par l'union : les tests E4.1 `auth-next-url`, `sw-precache` et `user-text-escaped`, plus le test Fable `redirects-unpublished` |
 
 Les quatre commits de correction demandés sont présents dans le candidat : `7a936ab`, `3c035dd`, `8e7c0bc` et `6c36270`.
