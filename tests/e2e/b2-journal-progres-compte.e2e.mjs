@@ -694,3 +694,13 @@ test("journal (E4.1, B3-24): a single « Tout » among the filters (the period s
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("profil (E4.1, REPO-B3-31): in discovery mode the XP is an estimate and says so (« ≈ »)", async () => {
+  const { context, page, errors } = await guestPage("/profile");
+  try {
+    const xp = page.locator(".pf-xp");
+    await xp.waitFor();
+    assert.match(await xp.innerText(), /^≈ \d/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
