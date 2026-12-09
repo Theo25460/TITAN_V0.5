@@ -1,22 +1,27 @@
-# E4.2 — Retours à Opus (contre-audit Fable, 09/12/2026)
+# E4.2 — Défauts trouvés par le contre-audit (Fable, 09/12/2026)
 
-SHA contrôlé : `8bcd4090ee7b6eabfd2e90e69e0aa52e71bdb9c1` (`integration/e4-candidate`, PR brouillon n° 169).
+SHA contrôlés : `8bcd4090` (premier passage), puis `bd48661d8733f28e7d35496adecfc1850f478d7b` (`integration/e4-candidate`,
+PR brouillon n° 169).
 
-**Mise à jour du 09/12 (décision de Théo : Fable corrige lui-même).** Les défauts de code sont corrigés sur la branche
-`claude/practical-goodall-9hi5ns` (base `8bcd4090`, branche d'Opus non modifiée). Ces correctifs ne sont pas dans
-`integration/e4-candidate` tant que la branche de Fable n'y est pas fusionnée.
+**Décision de Théo du 09/12 : rien n'est transmis à Opus, Fable corrige lui-même.** Les défauts de code sont corrigés sur
+`claude/practical-goodall-9hi5ns` (= `bd48661d` + 4 commits). La branche d'Opus n'est pas modifiée : ces correctifs
+n'entrent dans le candidat que si la branche de Fable y est fusionnée.
 
 | ID | État | Commit | Preuve |
 |---|---|---|---|
 | RO-E42-01 | **CORRIGÉ** | `7a936ab` | test SQL étendu (transfert, refus sans preuve d'Apple, lecture périmée, écriture refusée) ; 3 tests Node |
 | RO-E42-02 | **CORRIGÉ** | `7a936ab` | 3 tests Node (7 codes × 2 statuts × 3 chemins, codes définitifs, sonde) ; 4 tests rouges avant correctif |
+| RO-E42-08 | **CORRIGÉ** | `8e7c0bc` | `mobile/__tests__/weekDecisionConflict.test.ts` : 2 tests rouges avant correctif, 5 / 5 après |
+| RO-E42-09 | **CORRIGÉ** | `6c36270` | `sourceCenter.test.tsx` (rouge avant correctif) et `stepsAccount.test.tsx` : 12 / 12 |
 | RO-E42-05 | **CORRIGÉ** (outil) | `3c035dd` | `e4_manifest.py` écrit en LF ; le manifeste lui-même reste à régénérer par Opus |
 | RO-E42-06 | **CORRIGÉ** | `3c035dd` | le test est dans `pnpm test` |
-| RO-E42-03, -04, -07 | OUVERT | — | documents et registre d'Opus, non modifiés par Fable |
+| RO-E42-03, -04 | OUVERT | — | documents et registre d'Opus, que Fable n'a pas le droit de réécrire ; à revoir à la porte finale |
+| RO-E42-07 | information | — | — |
 
-Suites rejouées après correctifs : `pnpm test` 1 419 / 1 419, code 0 ; `bash tools/db/test-proposed.sh` code 0, « canonical
-tests: 163/163 passed » ; `typecheck`, `build`, `audit`, `release-check` code 0. Les sections ci-dessous décrivent les défauts
-tels qu'ils étaient sur `8bcd4090`.
+Suites rejouées sur `6c36270` : `pnpm test` 1 419 / 1 419 ; Jest mobile 212 suites, 1 803 / 1 803 ; `typecheck` (racine et
+mobile), `audit`, `release-check` : code 0. Banc des propositions rejoué sur `3c035dd` : « canonical tests: 163/163
+passed » (aucun fichier SQL n'a changé depuis). Les sections ci-dessous décrivent chaque défaut tel qu'il était avant
+correctif.
 
 | ID | Gravité | Zone | Résumé |
 |---|---|---|---|
@@ -27,6 +32,8 @@ tels qu'ils étaient sur `8bcd4090`.
 | RO-E42-05 | P3 | Manifeste | L'empreinte de `MANIFEST_FILES.csv` ne correspond pas au fichier livré |
 | RO-E42-06 | P3 | Tests | `tests/redirects-unpublished.test.mjs` n'est lancé par aucune commande |
 | RO-E42-07 | info | Registre | REPO-TODO-14 (P0 « EN COURS ») paraît déjà résolu sur le banc |
+| RO-E42-08 | P2 | Planning mobile | Semaine type modifiée sur le téléphone perdue après un conflit de version, avec un message « gardé » |
+| RO-E42-09 | P3 | Consentement mobile | Santé Connect retiré dans l'app encore affiché « Connecté » jusqu'à 30 minutes |
 
 ## RO-E42-01 — Réabonnement Apple depuis un autre compte TITAN : payé, jamais servi
 
@@ -118,3 +125,29 @@ Lancé à la main sur `8bcd4090` : vert. Attendu : l'ajouter à `pnpm test`.
 REPO-TODO-14 (P0, EN COURS) : sur le banc (capture de production + 132 migrations + propositions),
 `titan_public_partnership_stats` n'est plus `SECURITY DEFINER` (`prosecdef = f`). À fermer avec cette preuve si la
 lecture du code le confirme. Indice que les 283 lignes E1 contiennent des points déjà résolus.
+
+## RO-E42-08 — Semaine type perdue après un conflit, avec un message de succès
+
+- **Où** : `mobile/src/lib/weekDecisionSave.ts` (ajouté par `c66c94a`, V172-04), appelé par `mobile/src/data/hooks.ts`.
+- **Constat** : après un refus `PROFILE_VERSION_CONFLICT`, le planning était fusionné par `WeekPlan.merge(local, distant)`.
+  Cette fonction prend les sept jours de la semaine type dans la copie du serveur. Un jour changé ou libéré sur le
+  téléphone (`PlanScreen.setDay`) était donc abandonné, alors que le message affiché disait « les deux sont gardés, ce
+  choix compris ». Avant V172-04, l'app disait honnêtement « Non enregistré ».
+- **Reproduction** : `node docs/v2/e-final/e4/fable-repro/ro-e42-08-typical-week-lost-on-conflict.cjs`.
+- **Correctif** : les jours que la modification a changés, par rapport au planning dont elle est partie, sont remis après
+  la fusion ; les autres restent ceux du serveur. C'est ce que fait la fusion à trois du site (`js/state.js`,
+  `titanMergeProfilePreferences`). Décisions, bilans et blocs : inchangés.
+- **Limite** : une révision future supprimée par le téléphone peut revenir par la fusion ; cas rare, non traité.
+
+## RO-E42-09 — Santé Connect retiré, encore dit « Connecté »
+
+- **Où** : `mobile/src/data/steps.ts` 91–97 (modifié par `609b79d`, D1-30) et `SourcesScreen.tsx` (retrait).
+- **Constat** : depuis D1-30, un rafraîchissement automatique dans la garde de 30 minutes ne lit plus le consentement du
+  serveur ; il affiche « Connecté » si le téléphone accorde encore la permission et qu'une synchro a réussi. Or le
+  retrait dans l'app appelle `revokeAllPermissions`, qu'Android 14 n'applique qu'au redémarrage de l'app. Après un
+  retrait, l'accueil pouvait donc dire « Connecté » jusqu'à 30 minutes. Aucune donnée ne partait : seul l'affichage
+  était faux.
+- **Correctif** : le retrait oublie la dernière synchro du compte ; le rafraîchissement suivant relit le serveur.
+- **Limite** : un retrait fait depuis un autre appareil reste affiché « Connecté » jusqu'à 30 minutes ; c'est le
+  compromis voulu par D1-30. Le délai d'Android 14 est tiré de ma connaissance de Health Connect, non vérifié sur
+  téléphone.
