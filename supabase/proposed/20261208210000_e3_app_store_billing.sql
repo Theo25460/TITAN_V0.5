@@ -13,7 +13,7 @@
 -- Additive. The caller owns the transaction: never BEGIN/COMMIT here. Idempotent (create or replace, if not exists).
 -- Rollback: drop function public.titan_apple_entitlements_due_v1(integer), public.titan_finish_apple_notification_v1(text,text,boolean),
 --   public.titan_apple_notifications_due_v1(integer), public.titan_record_apple_notification_v1(text,text,text,text,text),
---   public.titan_apple_checkout_ready_v1(uuid), public.titan_apply_apple_entitlement_v1(uuid,text,boolean,text,text,timestamptz,boolean,text,text,timestamptz,timestamptz,timestamptz);
+--   public.titan_apple_checkout_ready_v1(uuid), public.titan_apply_apple_entitlement_v1(uuid,text,boolean,text,text,timestamptz,boolean,text,text,timestamptz,timestamptz,timestamptz,boolean);
 --   drop table private.titan_apple_notification_inbox; set every 'app_store' row inactive then refresh the profiles
 --   (private.titan_entitlement_refresh_profile) and delete them; restore the source check (paddle, google_play, manual, coach);
 --   re-apply titan_apply_entitlement_v1 and private.titan_entitlement_refresh_profile of 20261110130137 and
@@ -134,6 +134,15 @@ grant execute on function public.titan_apply_entitlement_v1(uuid, text, text, bo
 -- ---- one App Store subscription read from Apple. Returns false when a newer read is already recorded (nothing changes then).
 -- p_external_id = originalTransactionId; p_transaction_id = the latest transaction of the subscription (kept as order_id for support);
 -- p_is_test = the transaction comes from Apple's Sandbox (TestFlight, App Review, sandbox testers): never NULL for an access.
+-- p_bound_by_apple (E4.2, RO-E42-01) = Apple's fresh, signed answer names p_user_id as the account of this subscription
+-- (appAccountToken). Apple keeps ONE originalTransactionId per Apple ID and subscription group, even after a lapse: when the same
+-- person subscribes again, or changes plan, from another TITAN account, the row recorded for the former account would refuse the paid
+-- purchase for ever (ENTITLEMENT_OWNED_BY_OTHER) and nobody would be served. With Apple's binding, and only with it, the subscription
+-- is first CLOSED for the former account through the shared writer (its profile and coach seats follow, and no account keeps a paid
+-- status without a row behind it), then handed over, in this one transaction. Without it the refusal is unchanged.
+-- The first version of this proposal (12 arguments) was never applied; it is dropped so that one signature answers the API.
+drop function if exists public.titan_apply_apple_entitlement_v1(uuid, text, boolean, text, text, timestamptz, boolean, text, text,
+  timestamptz, timestamptz, timestamptz);
 create or replace function public.titan_apply_apple_entitlement_v1(
   p_user_id uuid,
   p_external_id text,
@@ -146,12 +155,15 @@ create or replace function public.titan_apply_apple_entitlement_v1(
   p_product_id text default null,
   p_renews_at timestamptz default null,
   p_ends_at timestamptz default null,
-  p_refunded_at timestamptz default null
+  p_refunded_at timestamptz default null,
+  p_bound_by_apple boolean default false
 ) returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $function$
+declare
+  v_former uuid;
 begin
   if not exists (select 1 from auth.users where id = p_user_id and is_anonymous is false and deleted_at is null) then
     raise exception 'PROFILE_NOT_FOUND' using errcode = 'P0002';
@@ -165,6 +177,28 @@ begin
   -- A refunded or revoked transaction never grants access, and an access always has an end date (auto-renewable subscriptions only).
   if p_is_active and (p_refunded_at is not null or p_ends_at is null) then
     raise exception 'APPLE_STATE_INVALID' using errcode = '22023';
+  end if;
+
+  -- Hand-over on Apple's binding. Every check above has passed, and a failure below undoes the hand-over with the rest.
+  if coalesce(p_bound_by_apple, false) then
+    select e.user_id into v_former from private.titan_entitlements e where e.source = 'app_store' and e.external_id = p_external_id;
+    if found and v_former <> p_user_id then
+      -- Both accounts are serialised, always in the same order, before the row is read again under its lock.
+      perform pg_advisory_xact_lock(hashtextextended('titan_entitlement:' || least(v_former::text, p_user_id::text), 0));
+      perform pg_advisory_xact_lock(hashtextextended('titan_entitlement:' || greatest(v_former::text, p_user_id::text), 0));
+      select e.user_id into v_former from private.titan_entitlements e
+       where e.source = 'app_store' and e.external_id = p_external_id for update;
+      if found and v_former <> p_user_id then
+        -- A newer read is already recorded for the former account: this one is stale and moves nothing.
+        if not public.titan_apply_entitlement_v1(v_former, 'app_store', p_external_id, false, 'transferred', p_event_name, p_event_at,
+          null, null, null, null, p_event_at, null, null) then
+          return false;
+        end if;
+        update private.titan_entitlements
+           set user_id = p_user_id, updated_at = now()
+         where source = 'app_store' and external_id = p_external_id and user_id = v_former;
+      end if;
+    end if;
   end if;
 
   -- Same per-owner serialization and ownership checks as every billing writer.
@@ -181,9 +215,9 @@ begin
 end;
 $function$;
 revoke all on function public.titan_apply_apple_entitlement_v1(uuid, text, boolean, text, text, timestamptz, boolean, text, text,
-  timestamptz, timestamptz, timestamptz) from public, anon, authenticated;
+  timestamptz, timestamptz, timestamptz, boolean) from public, anon, authenticated;
 grant execute on function public.titan_apply_apple_entitlement_v1(uuid, text, boolean, text, text, timestamptz, boolean, text, text,
-  timestamptz, timestamptz, timestamptz) to service_role;
+  timestamptz, timestamptz, timestamptz, boolean) to service_role;
 
 -- ---- checkout readiness. 'ready' opens the App Store payment sheet; 'other_store' = the account already pays through Google Play or
 -- the website (it keeps its access on iPhone and manages it where it was bought); 'no_account' = no signed-up profile.

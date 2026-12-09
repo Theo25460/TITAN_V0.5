@@ -42,6 +42,37 @@ test("the other device's more recent decision on the same occurrence is kept", a
   expect(save.mock.calls[1][0].weeks[W].occ["tue-run"]).toMatchObject({ kind: "skip" });
 });
 
+// E4.2 (RO-E42-08): merge() takes the typical week's seven days from the server copy, so a day changed on this phone was dropped while
+// the toast said « les deux sont gardés, ce choix compris ». The day this edit changed is this device's choice and is kept.
+test("a typical-week edit that meets a conflict is kept, with the other device's decision and its own day change", async () => {
+  /* eslint-disable-next-line @typescript-eslint/no-require-imports */
+  const { WeekPlan } = require("../src/core");
+  const today = "2026-12-09", current = WeekPlan.weekOf(today), next = WeekPlan.addDays(current, 7);
+  const base = { monday: { sport: "running", minutes: 45, note: "" }, tuesday: { sport: "running", minutes: 30, note: "" }, friday: { sport: "running", minutes: 20, note: "" } };
+  const mine = WeekPlan.editType(base, "tuesday", { sport: "cycling", minutes: 60, note: "" }, { today, at: "2026-12-09T10:00:00.000Z" }).schedule;
+  // The other device skipped Monday's session and freed Friday, from the same base.
+  const theirs = WeekPlan.editType(WeekPlan.decide(base, `${current}/0`, { kind: "skip" }, { today, at: "2026-12-09T09:00:00.000Z" }), "friday", null, { today, at: "2026-12-09T09:30:00.000Z" }).schedule;
+  const save = jest.fn().mockRejectedValueOnce(conflict).mockResolvedValueOnce({});
+  await expect(saveScheduleMerging(mine as never, deps(save, theirs), base as never)).resolves.toEqual({ merged: true });
+  const merged = save.mock.calls[1][0];
+  const days = WeekPlan.reference(merged, next, { current }).days;
+  expect(days[1]).toMatchObject({ sport: "cycling", minutes: 60 }); // this phone's change
+  expect(days[4]).toBeNull(); // the other device's change to a day this phone did not touch
+  expect(days[0]).toMatchObject({ sport: "running", minutes: 45 }); // untouched by both
+  expect(merged.weeks[current].occ[`${current}/0`]).toMatchObject({ kind: "skip" });
+  // A day freed on this phone stays freed.
+  const freed = WeekPlan.editType(base, "monday", null, { today, at: "2026-12-09T10:00:00.000Z" }).schedule;
+  const again = jest.fn().mockRejectedValueOnce(conflict).mockResolvedValueOnce({});
+  await saveScheduleMerging(freed as never, deps(again, theirs), base as never);
+  expect(WeekPlan.reference(again.mock.calls[1][0], next, { current }).days[0]).toBeNull();
+  // A decision (no day changed here) leaves the other device's typical week alone.
+  const decided = WeekPlan.decide(base, `${current}/1`, { kind: "skip" }, { today, at: "2026-12-09T10:00:00.000Z" });
+  const third = jest.fn().mockRejectedValueOnce(conflict).mockResolvedValueOnce({});
+  await saveScheduleMerging(decided as never, deps(third, theirs), base as never);
+  expect(WeekPlan.reference(third.mock.calls[1][0], next, { current }).days[4]).toBeNull();
+  expect(WeekPlan.reference(third.mock.calls[1][0], next, { current }).days[1]).toMatchObject({ sport: "running", minutes: 30 });
+});
+
 test("no conflict: one save; another error or a second conflict is reported", async () => {
   const ok = jest.fn().mockResolvedValue({});
   await expect(saveScheduleMerging(week({}) as never, deps(ok, {}))).resolves.toEqual({ merged: false });
@@ -75,6 +106,16 @@ test("useSavePrefs: a planning write that meets a conflict is merged against the
   expect(mockApi.savePreferences).toHaveBeenCalledTimes(2);
   expect(mockApi.savePreferences.mock.calls[1][0]).toBe(fresh); // sent against the version just read
   expect(Object.keys(mockApi.savePreferences.mock.calls[1][1].schedule.weeks[W].occ).sort()).toEqual(["thu-bike", "tue-run"]);
+  // E4.2 (RO-E42-08): the hook hands over the planning the edit started from, so a day changed here survives the merge.
+  const typed = { id: "u", state_version: 4, game_state: { user: { schedule: { tuesday: { sport: "running", minutes: 30, note: "" } } } } };
+  const typedFresh = { id: "u", state_version: 5, game_state: { user: { schedule: { tuesday: { sport: "running", minutes: 30, note: "" }, ...week({ "thu-bike": { kind: "skip", at: "2026-11-24T07:00:00Z" } }) } } } };
+  qc.setQueryData(keys.profile("u"), typed);
+  mockApi.savePreferences.mockReset().mockRejectedValueOnce(conflict).mockImplementationOnce(async (base: object) => base);
+  mockApi.fetchProfile.mockReset().mockResolvedValue(typedFresh);
+  await act(async () => { await result.current.mutateAsync({ prefs: { schedule: { tuesday: { sport: "cycling", minutes: 60, note: "" } } as never } }); });
+  expect(mockApi.savePreferences.mock.calls[1][1].schedule.tuesday).toMatchObject({ sport: "cycling", minutes: 60 });
+  expect(mockApi.savePreferences.mock.calls[1][1].schedule.weeks[W].occ["thu-bike"]).toMatchObject({ kind: "skip" });
+  qc.setQueryData(keys.profile("u"), stale);
   expect((qc.getQueryData(keys.profile("u")) as { scheduleMerged?: boolean }).scheduleMerged).toBeUndefined();
   // A write that is not the planning alone is never merged: the conflict is reported as before.
   mockApi.savePreferences.mockReset().mockRejectedValue(conflict);

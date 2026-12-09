@@ -4,7 +4,7 @@ import { AppState } from "react-native";
 import { t } from "../i18n";
 import { healthConnect } from "../lib/healthConnect";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
-import { localDay, shouldAutoSync, summarize, validGoal, type StepsView } from "../lib/steps";
+import { localDay, shouldAutoSync, STEPS_SYNC_SCOPE, summarize, validGoal, type StepsView } from "../lib/steps";
 import { ledgerRows, mergeDays, partialFirstDay } from "../lib/stepLedger";
 import * as api from "./api";
 import { useOwner } from "./auth";
@@ -85,7 +85,7 @@ export function useSteps() {
     const current = () => isCurrent() && scope.flight === flight;
     let confirmed = false;
     try {
-      const lastKey = ownerKey("steps-sync", owner);
+      const lastKey = ownerKey(STEPS_SYNC_SCOPE, owner);
       const last = await readJSON<number | null>(lastKey, null);
       if (!current()) return;
       // D1 backlog #12 (E4.1, D1-30): an automatic refresh inside the 30-minute guard does not read the server state. « Connecté »

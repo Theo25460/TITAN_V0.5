@@ -100,6 +100,18 @@ test("E4.1 (D1 #12): inside the 30-minute guard an automatic refresh asks the se
   await act(async () => { await result.current.refresh(true); });
   expect(result.current.connected).toBe(false);
   expect(mockRpc).not.toHaveBeenCalledWith("titan_sources_v1", expect.anything(), expect.anything());
+  // E4.2 (RO-E42-09): consent withdrawn in the app (the Sources screen forgets the last sync) while Android still reports the
+  // permission until the app restarts: the next automatic refresh reads the server and stops saying « connecté ».
+  mockGranted.mockResolvedValue({ steps: true });
+  await act(async () => { await result.current.refresh(true); });
+  expect(result.current.connected).toBe(true);
+  await AsyncStorage.removeItem(ownerKey("steps-sync", "a"));
+  const answer = mockRpc.getMockImplementation()!;
+  mockRpc.mockImplementation((name, params, token) => (name === "titan_sources_v1" ? { data: [{ source: "health_connect", granted: false }], error: null } : answer(name, params, token)));
+  await act(async () => { await result.current.refresh(true); });
+  expect(result.current.connected).toBe(false);
+  expect(mockReadSteps).not.toHaveBeenCalled();
+  mockRpc.mockClear().mockImplementation(answer);
   // A manual refresh reads the server state, guard or not.
   mockGranted.mockResolvedValue({ steps: true });
   await act(async () => { await result.current.refresh(false); });

@@ -60,6 +60,8 @@ export function summarize(rows: DayRow[], today: string, goal: number | null): S
 }
 
 /** Automatic refresh when the QG opens: at most every 30 minutes, never without both the server consent and the Android permission. */
+/** Storage scope (ownerKey) of the time of the last successful Health Connect step sync of an account. */
+export const STEPS_SYNC_SCOPE = "steps-sync";
 export const shouldAutoSync = (lastSyncAt: number | null, now: number, allowed: boolean) => allowed && (lastSyncAt === null || now - lastSyncAt >= AUTO_SYNC_MS);
 
 export const stepsText = (n: number) => n.toLocaleString(getLocale() === "fr" ? "fr-FR" : getLocaleTag()).replace(/ | /g, " ");
