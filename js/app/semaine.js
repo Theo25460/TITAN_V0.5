@@ -324,6 +324,14 @@
     return card("Où va mon temps ?", answer, stack, "Temps déclaré ou estimé par famille de sports, 12 dernières semaines.");
   }
 
+  /** A stable name for a <details>: its own data-* marker within the closest week or review section, else its summary text. */
+  function openKeyOf(d) {
+    const host = d.closest("[data-week-plan], [data-week-review], [data-review], section");
+    const scope = host ? [...host.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `${a.name}=${a.value}`).join(",") : "";
+    const own = [...d.attributes].filter((a) => a.name.startsWith("data-")).map((a) => a.name).join(",");
+    return `${scope}|${own}|${d.querySelector("summary")?.textContent?.trim() || ""}`;
+  }
+
   function qPace() {
     const p = Q().paceTrend(logs());
     if (!p || !p.points.length) return "";
@@ -449,6 +457,9 @@
       ? ["data-analysis-sport", "data-analysis-group", "data-analysis-weeks", "data-analysis-reference"].find((a) => active.hasAttribute(a))
         || (active.dataset.analysisDiscipline ? `data-analysis-discipline="${active.dataset.analysisDiscipline}"` : null)
       : null;
+    // E4.1 (V173-05): the lists the athlete opened (sources of a review, extras of a week) stay open when the page redraws on the
+    // arrival of the goals, the quests or a refreshed journal.
+    const openKeys = new Set([...root.querySelectorAll("details[open]")].map(openKeyOf).filter(Boolean));
     const r = recapFor(offset);
     const questions = [qVolume(), qShare(), qPeriods(), qPace(), qStrength(), qClimb(), qDisciplines(), qLoad(), qCadence()].filter(Boolean);
     const any = P().activeLogs(logs()).length > 0;
@@ -465,6 +476,7 @@
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;
     root.setAttribute("aria-busy", "false");
+    if (openKeys.size) root.querySelectorAll("details").forEach((d) => { if (openKeys.has(openKeyOf(d))) d.open = true; });
     keepAddress();
     if (analysisKey) root.querySelector(`[${analysisKey}]`)?.focus({ preventScroll: true });
     if (focusId) {

@@ -76,6 +76,10 @@ test("two consecutive weeks: the bilan proposes, the athlete tests Wednesday nex
     assert.deepEqual(await r.locator("[data-review-source]").evaluateAll((els) => els.map((e) => e.dataset.reviewSource)), ["run-w2", "run-w4"]);
     assert.match(await flat(r.locator('[data-review-source="run-w4"]')), /Course à pied · mer\. 18 nov\. · 50 min · 9,2 km/);
     assert.equal(await r.locator('[data-review-source="run-w4"] a').getAttribute("href"), "/journal?session=run-w4");
+    // E4.1 (V173-05): the page redraws when the quests or the goals arrive; the list the athlete opened stays open.
+    await one.page.evaluate(() => window.dispatchEvent(new Event("titan:periodic-quests-updated")));
+    await one.page.waitForTimeout(400);
+    assert.equal(await r.locator("[data-review-sources]").evaluate((d) => d.open), true, "still open after a redraw");
     // The actions: the suggestion, keep, move, pause, not now.
     const acts = await flat(r.locator("[data-review-actions]"));
     for (const t of ["Tester le mercredi la semaine prochaine", "Reconduire le plan", "Déplacer à un autre jour", "Mettre la semaine du lun. 23 nov. en pause", "Pas maintenant"]) assert.ok(acts.includes(t), t);
