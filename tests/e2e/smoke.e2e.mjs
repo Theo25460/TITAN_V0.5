@@ -1653,7 +1653,7 @@ test("community: offline recovery and guest sign-out clear private content witho
   await page.getByText("Moment privé alice", { exact: true }).waitFor();
   const calls = await page.evaluate(() => window.communityCalls.length);
   await page.evaluate(() => window.communitySwitch("guest_signed_out"));
-  await page.getByRole("heading", { name: "Avancer avec les autres, sans bruit." }).waitFor();
+  await page.getByRole("heading", { name: "Des amis, des défis, une cordée. Sans bruit." }).waitFor();
   assert.equal(await page.locator("#communaute").getAttribute("aria-busy"), "false");
   assert.equal(await page.evaluate(() => window.communityCalls.length), calls);
   assert.deepEqual(errors, []);
@@ -6616,7 +6616,7 @@ test("installed PWA: navigation and cosmetic resources bypass the previous cache
     assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.config)), false, "authentication does not use the previous SDK configuration");
   }
   await page.goto(BASE + "/social", { waitUntil: "load" });
-  await page.getByRole("heading", { name: "Avancer avec les autres, sans bruit." }).waitFor();
+  await page.getByRole("heading", { name: "Des amis, des défis, une cordée. Sans bruit." }).waitFor();
   assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.community)), false, "first community visit loads the hierarchy and session guards");
   assert.equal(await page.locator(".cm-preview li").count(), 4, "discovery explains all four existing social spaces");
   assert.equal(await page.locator(".cm-preview").evaluate(el => getComputedStyle(el).display), "grid");

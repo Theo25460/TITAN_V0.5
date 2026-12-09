@@ -394,6 +394,10 @@
     if (whole) whole.textContent = complete
       ? `Exporter tout le journal et ses archives · ${F().number(all)} séance${all > 1 ? "s" : ""} (CSV)`
       : `Exporter les ${F().number(all)} séance${all > 1 ? "s" : ""} de cet appareil · historique incomplet (CSV)`;
+    // E4.1 (B3-24): nothing to export, no export offered — the selection with 0 sessions, the whole journal with 0 sessions.
+    const sel = root?.querySelector("[data-export]");
+    if (sel) sel.hidden = n === 0;
+    if (button) button.hidden = all === 0;
     const note = root?.querySelector("[data-export-partial]");
     if (note) {
       note.hidden = complete;

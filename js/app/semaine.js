@@ -79,7 +79,8 @@
       sessions: r.week.sessions, activeDays: r.week.activeDays, next: { label: "Retrouver mon journal", href: "/journal" },
     };
     const { comparison, story } = chapter;
-    const title = paused ? "Cadence en pause" : "Ma semaine, mon chapitre";
+    // E4.1 (B3-21): the page is already titled « Ta semaine » and the range says which week: the block names only its chapter.
+    const title = paused ? "Cadence en pause" : "Mon chapitre";
     const sessions = local ? f.plural(chapter.sessions, "séance enregistrée sur cet appareil", "séances enregistrées sur cet appareil") : f.plural(chapter.sessions, "séance confirmée", "séances confirmées");
     const text = chapter.sessions ? `${sessions} · ${f.plural(chapter.activeDays, "jour actif", "jours actifs")}.` : `Aucune séance ${local ? "enregistrée" : "confirmée"} sur cette période. Une semaine calme ne t’enlève rien.`;
     const measured = comparison ? `${comparison.label} · ${f.duration(comparison.minutes)} renseignées, contre ${f.duration(comparison.previousMinutes)} la semaine précédente${comparison.partial ? " au même moment" : ""}.` : "";
@@ -163,8 +164,8 @@
     const days = new Set(recent.map((l) => F().dateKey(l.date))).size;
     host.hidden = false;
     host.innerHTML = `<div><dd>${recent.length}</dd><dt>séance${recent.length > 1 ? "s" : ""} en 30 jours</dt></div>
-      <div><dd>${esc(F().hours ? F().hours(minutes) : F().duration(minutes))}</dd><dt>de pratique</dt></div>
-      <div><dd>${days}</dd><dt>jour${days > 1 ? "s" : ""} actif${days > 1 ? "s" : ""}</dt></div>`;
+      <div><dd>${esc(F().hours ? F().hours(minutes) : F().duration(minutes))}</dd><dt>de pratique en 30 jours</dt></div>
+      <div><dd>${days}</dd><dt>jour${days > 1 ? "s" : ""} actif${days > 1 ? "s" : ""} en 30 jours</dt></div>`; // E4.1 (B3-23): each figure says its period
   }
 
   /* The practice over a period, as a programme: sports × weeks. Twelve weeks on a phone, twenty-six where the screen has the width. */

@@ -667,3 +667,19 @@ test("Carrière (SIM-11): cumulated steps are presented as an estimate over the 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("journal (E4.1, B3-24): an empty journal offers no export of 0 sessions; a filter with no result hides the selection export", async () => {
+  const { context, page, errors } = await guestPage();
+  try {
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
+    await page.locator("#jr-q").waitFor();
+    assert.equal(await page.locator("[data-export]").isVisible(), false, "no « Exporter les 0 séances »");
+    assert.equal(await page.locator("[data-export-all]").isVisible(), false, "no whole-journal export of nothing");
+    await fill(page);
+    assert.equal(await page.locator("[data-export]").isVisible(), true);
+    await page.locator("#jr-q").fill("aucune séance ne porte ce mot");
+    await page.waitForFunction(() => document.querySelector("[data-export]")?.hidden === true);
+    assert.equal(await page.locator("[data-export-all]").isVisible(), true, "the whole journal still has sessions");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

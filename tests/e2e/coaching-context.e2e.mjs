@@ -178,7 +178,10 @@ test("coaching context: a failed snapshot can reconnect and show only the curren
 test("coaching context: discovery remains private and makes no coaching request",async()=>{
   const f=await fixture({guest:true}),{page,network}=f;
   try{
-    await page.getByRole("heading",{name:"Un suivi qui se construit à deux.",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Le sportif décide de ce qu’il partage.",exact:true}).waitFor();
+    // E4.1 (B3-18): like Communauté and Atelier, a guest is offered to create an account or to sign in.
+    assert.equal(await page.getByRole("link",{name:"Créer un compte",exact:true}).getAttribute("href"),"/login?mode=signup");
+    assert.equal(await page.getByRole("link",{name:"Se connecter",exact:true}).getAttribute("href"),"/login");
     assert.equal(network.calls.length,0);assert.equal(await root(page).getAttribute("aria-busy"),"false");assert.deepEqual(f.errors,[]);
   }finally{await f.close();}
 });

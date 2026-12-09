@@ -672,7 +672,7 @@
       return;
     }
     if (status === "guest") {
-      paint(`<section class="cm-guest sig-plate is-relief"><p class="asc-eyebrow">Communauté</p><h2 class="cm-exp-title">Avancer avec les autres, sans bruit.</h2>
+      paint(`<section class="cm-guest sig-plate is-relief"><h2 class="cm-exp-title">Des amis, des défis, une cordée. Sans bruit.</h2>
         <p class="cm-scene-story">Des amis qui ont accepté, des défis sans mise, une cordée où chaque sport compte pareil. Rien n’est public par défaut.</p>
         ${INVITE.invitation ? `<p class="asc-note">${icon("userPlus")}<span>On t’a envoyé une invitation personnelle sur TITAN. Crée ton compte ou connecte-toi : tu verras qui t’invite, puis tu choisiras d’accepter.</span></p>`
           : INVITE.ami || INVITE.guilde ? `<p class="asc-note">${icon("userPlus")}<span>On t’a invité ${INVITE.guilde ? "dans une guilde" : "à devenir ami"} sur TITAN. Crée ton compte ou connecte-toi : le code ${esc(INVITE.ami || INVITE.guilde)} sera prêt.</span></p>` : ""}

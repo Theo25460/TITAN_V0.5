@@ -1049,9 +1049,9 @@
     root.setAttribute("aria-busy", String(loading && !guest()));
     const focusedMode = root.contains(document.activeElement) ? document.activeElement.closest('[role="tab"][data-mode]')?.dataset.mode : null;
     if (guest()) {
-      root.innerHTML = `<section class="sig-plate is-relief co-intro"><p class="asc-eyebrow">Sportifs · coachs · éducateurs</p><h2 class="cm-exp-title">Un suivi qui se construit à deux.</h2>
+      root.innerHTML = `<section class="sig-plate is-relief co-intro"><p class="asc-eyebrow">Sportifs · coachs · éducateurs</p><h2 class="cm-exp-title">Le sportif décide de ce qu’il partage.</h2>
         <p class="asc-lead">Le coach crée une invitation. Le sportif choisit la période, le sport et les détails qu’il partage, et peut tout arrêter à tout moment. Le coach propose des séances ; le sportif les accepte ou non.</p>
-        <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/login">Se connecter</a><a class="asc-btn asc-btn-ghost" href="/pour-les-coachs">Comment ça marche</a></div>
+        <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/login?mode=signup">Créer un compte</a><a class="asc-btn asc-btn-ghost" href="/login">Se connecter</a><a class="asc-btn asc-btn-ghost" href="/pour-les-coachs">Comment ça marche</a></div>
         <ul class="ob-promises"><li>${icon("user")}<span><strong>3 sportifs suivis gratuitement</strong>, 20 avec TITAN+. Le sportif n’a pas besoin d’abonnement.</span></li><li>${icon("lock")}<span><strong>Rien n’est partagé sans accord</strong> explicite, révocable.</span></li></ul></section>`;
       return;
     }
