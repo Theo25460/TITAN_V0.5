@@ -153,6 +153,13 @@ test("the journal is never changed: every case runs on frozen sessions and gives
   assert.equal(JSON.stringify(logs), before);
 });
 
+test("E4.1 (V174-08): during a block, the preview of a change of the typical week says it only applies after the block", () => {
+  const res = run("1 —");
+  const pv = R.preview(res.schedule, res.journal, { week: "2026-11-09", today: "2026-11-15", zone: FIXTURE.zone, pauses: [] }, { kind: "move", from: 5, to: 6, scope: "type" });
+  assert.deepEqual([pv.changes.length, pv.block?.id], [0, "gravel-90"]);
+  assert.deepEqual(R.describePreview(pv, { label, dayLong }).lines, ["Un bloc d’entraînement fixe le programme de cette semaine : ce changement de ta semaine type ne vaudra qu’après le bloc."]);
+});
+
 test("a preview writes nothing, and a refusal changes nothing", () => {
   const res = run("2 —");
   const schedule = deepFreeze(JSON.parse(JSON.stringify(res.schedule)));
