@@ -257,6 +257,29 @@ reset role;
 set local session_replication_role = replica;
 update public.training_logs set archived_at = null, revision = revision + 1 where id = current_setting('titan.fb_sq')::uuid;
 set local session_replication_role = origin;
+-- E4.1 (V192-04): during a capacity pause (more earlier links than the coach's places), the coach reads no feedback, by list or by the
+-- direct link; the athlete still reads it and cannot answer. The extra links are removed afterwards (the rest of the test is unchanged).
+do $$
+declare c uuid := current_setting('titan.fb_c')::uuid; n int := private.titan_coach_capacity(current_setting('titan.fb_c')::uuid); x uuid;
+begin
+  for i in 1..n loop
+    x := gen_random_uuid();
+    insert into auth.users(id, raw_user_meta_data) values (x, '{}');
+    insert into public.coach_links(coach_id, athlete_id, accepted_at, since_date) values (c, x, now() - interval '400 days', current_date - 400);
+  end loop;
+end $$;
+set local role authenticated;
+do $$
+declare c uuid := current_setting('titan.fb_c')::uuid; a uuid := current_setting('titan.fb_a')::uuid; la uuid := current_setting('titan.fb_la')::uuid; fb text := current_setting('titan.fb_fb'); r jsonb;
+begin
+  assert public.zz_fb_err(c, 'list', jsonb_build_object('link_id', la)) = 'COACH_CAPACITY_PAUSED', 'paused: the coach lists no feedback';
+  assert public.zz_fb_err(c, 'detail', jsonb_build_object('id', fb)) = 'COACH_CAPACITY_PAUSED', 'paused: nor by the direct link';
+  r := public.zz_fb(a, 'detail', jsonb_build_object('id', fb));
+  assert r->>'observation' like 'La dernière série%' and (r->>'can_answer')::boolean is false, 'paused: the athlete reads, without answering: '||r::text;
+  assert public.zz_fb_err(a, 'list', jsonb_build_object('link_id', la)) = 'ok', 'paused: the athlete lists the feedback';
+end $$;
+reset role;
+delete from public.coach_links where coach_id = current_setting('titan.fb_c')::uuid and accepted_at < now() - interval '399 days';
 create temporary table fb_session_before on commit drop as select to_jsonb(l) as v from public.training_logs l where l.id = current_setting('titan.fb_sq')::uuid;
 grant select on fb_session_before to authenticated;
 set local role authenticated;

@@ -366,6 +366,10 @@ begin
   assert r->'current'->>'phase' = 'running' and (r->'current'->>'perWeek')::integer = 4, 'a new season can follow';
   r := pg_temp.act(c2, 'stop');
   assert r->'last'->>'phase' = 'stopped' and r->'current' = 'null'::jsonb, 'a controlled stop of a running season freezes its report';
+  -- E4.1 (V184-08): a closed season with fewer than 3 participants publishes no group aggregate in its report.
+  assert coalesce((r->'last'->>'participants')::integer, 0) < 3 and not coalesce((r->'last'->>'visible')::boolean, false)
+     and r->'last'->'total' = 'null'::jsonb and r->'last'->'target' = 'null'::jsonb and r->'last'->'contributors' = 'null'::jsonb,
+    'a closed season under 3 participants: no total, goal or contributors in the report: '||(r->'last')::text;
   perform pg_temp.as_user('b');
   assert pg_temp.err(format('select pg_temp.act(%L, %L)', c2, 'pause')) = 'SEASON_NOT_FOUND', 'nothing left to pause';
 end $$;
