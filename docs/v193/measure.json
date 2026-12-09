@@ -4,48 +4,48 @@
  "runs": {
   "before": [
    {
-    "ms": 3129,
+    "ms": 3635,
     "actions": 10,
     "calls": 59
    },
    {
-    "ms": 3166,
+    "ms": 4010,
     "actions": 10,
     "calls": 59
    },
    {
-    "ms": 3263,
+    "ms": 3313,
     "actions": 10,
     "calls": 59
    }
   ],
   "after": [
    {
-    "ms": 1804,
+    "ms": 2274,
     "actions": 7,
     "calls": 27
    },
    {
-    "ms": 1774,
+    "ms": 2261,
     "actions": 7,
     "calls": 27
    },
    {
-    "ms": 1803,
+    "ms": 2305,
     "actions": 7,
     "calls": 27
    }
   ]
  },
  "before": {
-  "median_ms": 3166,
+  "median_ms": 3635,
   "actions": 10,
   "server_calls": 59
  },
  "after": {
-  "median_ms": 1803,
+  "median_ms": 2274,
   "actions": 7,
   "server_calls": 27
  },
- "reduction_percent": 43
+ "reduction_percent": 37
 }
