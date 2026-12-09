@@ -1,4 +1,5 @@
 import { DateTimePickerAndroid } from "../../components/Picker";
+import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { usePreventRemove } from "@react-navigation/native";
@@ -39,16 +40,10 @@ import { SportMetricsEditor } from "./SportMetricsEditor";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** SIM-09: the website's words for a file TITAN does not read (js/app/seance.js, onGpx). French reference text (tests and website);
-    the screen shows gpxFormatMessage(), in the app language. */
-export const GPX_FORMAT = "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.";
-export const gpxFormatMessage = () => t("session.form.gpxFormat");
-/** A name that ends with another extension (.fit, .tcx, .kml, and .xml as on the website, B2 C2-15: only .gpx is accepted).
-    A name without extension (some Android document providers give the display name only) is read and judged on its content. */
-export const refusedFormat = (name: string | null | undefined) => {
-  const ext = /\.([a-z0-9]{1,6})$/i.exec(String(name ?? "").trim())?.[1]?.toLowerCase();
-  return !!ext && ext !== "gpx";
-};
+/** SIM-09: the website's words for a file TITAN does not read. E4.1: the check lives in src/lib/gpxFile.ts, shared with the route
+    library; the screen shows gpxRefusal(name), in the app language, with the refused extension. */
+export { GPX_FORMAT, refusedFormat } from "../../lib/gpxFile";
+export const gpxFormatMessage = (name?: string | null) => gpxRefusal(name);
 
 /** SIM-09: what was read in the file, before the session is saved: the sport it fills, the date, the duration and the distance.
     A value the file does not hold is a dash, never a guess: a GPX without times gets no duration.
@@ -312,7 +307,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
       try {
         if (!current()) return;
         // SIM-09: a file of another format says which one TITAN reads (the website's words), before anything is read.
-        if (refusedFormat(file.name)) return toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: gpxFormatMessage() });
+        if (refusedFormat(file.name)) return toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: gpxRefusal(file.name) });
         // Some document providers give no size: the cached copy is measured instead, so a huge file is refused before it is read.
         const size = file.size ?? (await FileSystem.getInfoAsync(file.uri).then((info) => (info.exists ? info.size : null)).catch(() => null));
         if (!current()) return;

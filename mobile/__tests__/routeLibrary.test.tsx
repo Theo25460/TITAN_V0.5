@@ -400,3 +400,27 @@ test("detail of a route still waiting: it says so, and deleting it withdraws the
   expect(mockApi.routeDelete).not.toHaveBeenCalled();
   expect(mockApi.routeGetV2).not.toHaveBeenCalled();
 });
+
+// E4.1 (E2 R-27, R-29): the route library refuses a file of another format before reading it, with the website's words, and still
+// reads a name without an extension (some Android document providers give the display name only), judged on its content.
+test.each(["sortie.fit", "activity.TCX", "export.xml"])("route import: %s is refused before it is read, the refused extension is named", async (name) => {
+  mockFile.name = name;
+  mockFile.text = gpx(40, true);
+  mockFile.size = 1000;
+  wrap(<RoutesScreen navigation={nav} />);
+  fireEvent.press(await screen.findByTestId("routes-import"));
+  const ext = name.slice(name.lastIndexOf(".")).toLowerCase();
+  expect(await screen.findByText(`Format non pris en charge (${ext}). Format attendu : un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.`)).toBeTruthy();
+  expect(mockRead).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("import-save")).toBeNull();
+});
+
+test("route import: a name without an extension is read and judged on its content", async () => {
+  mockFile.name = "Sortie du dimanche";
+  mockFile.text = gpx(40, true);
+  mockFile.size = 1000;
+  wrap(<RoutesScreen navigation={nav} />);
+  fireEvent.press(await screen.findByTestId("routes-import"));
+  expect(await screen.findByTestId("gps-sport-running")).toBeTruthy();
+  expect(mockRead).toHaveBeenCalledTimes(1);
+});

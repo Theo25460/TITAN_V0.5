@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
@@ -209,6 +210,8 @@ async function pickGpxFile(): Promise<Picked> {
   const pick = await DocumentPicker.getDocumentAsync({ type: ["application/gpx+xml", "application/xml", "text/xml", "application/octet-stream"], copyToCacheDirectory: true });
   if (pick.canceled || !pick.assets?.[0]) return null;
   const file = pick.assets[0];
+  // E4.1 (E2 R-27): the same check of the name as the session form, before anything is measured or read.
+  if (refusedFormat(file.name)) return { ok: false, reason: gpxRefusal(file.name) };
   try {
     // Some document providers give no size: the cached copy is measured instead, so a huge file is refused before it is read.
     const size = file.size ?? (await FileSystem.getInfoAsync(file.uri).then((info) => (info.exists ? info.size : null)).catch(() => null));

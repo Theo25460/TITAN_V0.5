@@ -148,7 +148,9 @@ test("C2-10: a draft kept from before (no distance read) says « Distance saisie
 test.each(["sortie.fit", "activity.tcx", "trace.kml", "export.xml"])("a file of another format (%s) says which format TITAN reads, and is not read", async (name) => {
   const read = pickFile(name, "binary");
   show({ sport: "running", importGpx: true });
-  expect(await screen.findByText(GPX_FORMAT)).toBeTruthy();
+  // E4.1 (E2 R-29): the website's words, with the refused extension.
+  const ext = name.slice(name.lastIndexOf("."));
+  expect(await screen.findByText(`Format non pris en charge (${ext}). Format attendu : un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.`)).toBeTruthy();
   expect(GPX_FORMAT).toBe("Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.");
   expect(read).not.toHaveBeenCalled();
   expect(screen.queryByTestId("gpx-preview")).toBeNull();
