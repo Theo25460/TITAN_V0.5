@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "@react-navigation/native";
 import { useState } from "react";
 import { Image, Platform, StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
@@ -21,6 +22,7 @@ import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useAdventure, useAtelier } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
+import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { useOnline } from "../../lib/network";
 import { t, useLocale } from "../../i18n";
 import { colors, radius, space } from "../../theme/tokens";
@@ -29,13 +31,17 @@ type Slot = "frame" | "map" | "card";
 const SLOTS: Slot[] = ["frame", "map", "card"];
 const slotLabel = (slot: Slot) => (slot === "frame" ? t("adventure.atelier.frames") : slot === "map" ? t("adventure.atelier.maps") : t("adventure.atelier.cards"));
 
+/** Where TITAN+ can be bought in the app: Android, and an iPhone build with App Store purchases. */
+const plusOffered = () => Platform.OS !== "ios" || IOS_BILLING_BUILD;
+
 function statusOf(item: api.AtelierItem, equipped: boolean) {
   if (equipped) return t("adventure.atelier.equipped");
   if (item.owned) return t("adventure.atelier.owned");
   if (item.unlock === "credits") return t("adventure.atelier.price", { price: Format.number(item.price) });
   if (item.unlock === "rank") return t("adventure.atelier.rankReward", { level: item.min_level });
-  // iOS (C2): TITAN+ is not offered there (no purchase on iOS, decision A1), so it is never announced.
-  if (item.unlock === "plus") return Platform.OS === "ios" ? t("adventure.atelier.locked") : t("adventure.atelier.plusSoon");
+  // E4.1 (REPO-B1-20): TITAN+ is on sale on Android (Play, since 19/11) and in an iPhone build with App Store purchases (E3,
+  // decision A1); the piece says it comes with TITAN+, as on the website. An iPhone build without purchases never announces it.
+  if (item.unlock === "plus") return plusOffered() ? t("adventure.atelier.plusIncluded") : t("adventure.atelier.locked");
   return t("adventure.atelier.locked");
 }
 
@@ -58,6 +64,7 @@ function Piece({ item, avatar, level, large = false }: { item: api.AtelierItem; 
 
 /** Cosmetics only, bought with credits earned by training; possession and appearance are decided by the server. */
 export function AtelierScreen() {
+  const navigation = useNavigation();
   useLocale();
   const owner = useOwner();
   const qc = useQueryClient();
@@ -178,6 +185,9 @@ export function AtelierScreen() {
               <Button kind="amber" label={t("adventure.atelier.buy", { price: Format.number(piece.price) })} disabled={!online || !!busy || a.credits < piece.price}
                 onPress={() => { setSelected(null); buy(piece); }} />
             </>
+          ) : piece.unlock === "plus" && plusOffered() ? (
+            <Button kind="secondary" icon="crown" label={t("adventure.atelier.seePlus")} testID="atelier-see-plus"
+              onPress={() => { setSelected(null); navigation.navigate("TitanPlus" as never); }} />
           ) : null)}
         </Sheet>
       ) : null}

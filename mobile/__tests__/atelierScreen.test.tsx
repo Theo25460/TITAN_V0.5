@@ -9,7 +9,15 @@ const mockPurchase = jest.fn();
 const mockAppearance = jest.fn();
 const mockAlert = jest.fn();
 const item = { id: "frame-ember", slot: "frame", cosmetic: "ember", name: "Cadre Braise", unlock: "credits", price: 120, owned: false, min_level: 1 };
-const mockAtelier = { credits: 300, week_credits: 40, week_credit_cap: 200, level: 4, appearance: { frame: "base" }, items: [item] };
+const plusItem = { id: "frame-aurora", slot: "frame", cosmetic: "aurora", name: "Cadre Aurore", unlock: "plus", price: 0, owned: false, min_level: 1 };
+const mockAtelier = { credits: 300, week_credits: 40, week_credit_cap: 200, level: 4, appearance: { frame: "base" }, items: [item, plusItem] };
+const mockNavigate = jest.fn();
+let mockSellsPlus = false;
+jest.mock("../src/lib/appleBilling", () => {
+  const actual = jest.requireActual("../src/lib/appleBilling");
+  return Object.defineProperty({ ...actual }, "IOS_BILLING_BUILD", { get: () => mockSellsPlus });
+});
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate }) }));
 
 jest.mock("@tanstack/react-query", () => ({ ...jest.requireActual("@tanstack/react-query"), useQueryClient: () => ({ invalidateQueries: jest.fn(async () => undefined) }) }));
 jest.mock("../src/data/hooks", () => ({
@@ -95,4 +103,26 @@ test("une pièce acquise s’équipe sans second échange", async () => {
   } finally {
     item.owned = false;
   }
+});
+
+// E4.1 (REPO-B1-20): a TITAN+ piece said « TITAN+ · bientôt » with no way out, while TITAN+ is on sale on Android since 19/11.
+// (The Jest preset renders as iOS.) An iPhone build without App Store purchases never announces TITAN+; a build that sells it
+// — like Android — says the piece comes with TITAN+ and leads to the offer.
+test("iPhone build without purchases: a TITAN+ piece stays « to unlock », without a way to an offer it cannot sell", () => {
+  render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
+  fireEvent.press(screen.getByTestId("atelier-preview-frame-aurora"));
+  expect(screen.getAllByText("À débloquer").length).toBeGreaterThan(0);
+  expect(screen.queryByText(/bientôt/)).toBeNull();
+  expect(screen.queryByTestId("atelier-see-plus")).toBeNull();
+});
+
+test("a build that sells TITAN+: the piece says it comes with TITAN+ and leads to the offer", () => {
+  mockNavigate.mockReset();
+  mockSellsPlus = true;
+  render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
+  expect(screen.getAllByText("Inclus avec TITAN+").length).toBeGreaterThan(0);
+  fireEvent.press(screen.getByTestId("atelier-preview-frame-aurora"));
+  fireEvent.press(screen.getByTestId("atelier-see-plus"));
+  expect(mockNavigate).toHaveBeenCalledWith("TitanPlus");
+  mockSellsPlus = false;
 });
