@@ -8,11 +8,11 @@
     "E4": 151
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 102,
-    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 18,
+    "CORRIGÉ ET RETESTÉ": 103,
+    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 19,
     "NON APPLICABLE": 4,
     "BLOCAGE EXTERNE RÉEL": 485,
-    "EN COURS": 419
+    "EN COURS": 417
   },
   "by_owner_and_state": {
     "E1": {
@@ -37,11 +37,11 @@
       "EN COURS": 0
     },
     "E4": {
-      "CORRIGÉ ET RETESTÉ": 33,
-      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
+      "CORRIGÉ ET RETESTÉ": 34,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 1,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 1,
-      "EN COURS": 136
+      "EN COURS": 134
     },
     "PROPRIETAIRE": {
       "CORRIGÉ ET RETESTÉ": 0,
@@ -55,7 +55,7 @@
     "P0": 20,
     "P1": 242,
     "P2": 348,
-    "P3": 250,
+    "P3": 248,
     "info": 44
   },
   "closed_ids": [
@@ -137,6 +137,8 @@
     "E4-05",
     "E4-06",
     "E4-07",
+    "E4-08",
+    "E4-09",
     "E4-10",
     "E4-11",
     "E4-12",

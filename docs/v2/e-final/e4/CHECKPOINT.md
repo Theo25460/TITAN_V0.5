@@ -30,7 +30,7 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
    B2-19 / E2A-R-26 (mesure appareil), D1-30 regroupement (migration).
 2. **Restants réalisables** : B2-05 / REPO-B2-04 / E2A-R-20 (cap facultatif après la première séance, à porter depuis
    `js/app/onboarding.js:163` ; choix à faire : « Plus tard » par appareil comme le site ou par compte comme REPO-B2-04),
-   E4-08 et E4-09 (à confirmer au prochain passage complet). REPO-B2-21 établi (SIM-12/15 : décision), REPO-B2-27 stable. Faits aussi : V155-07 (`9e54ec8a`,
+   REPO-B2-21 établi (SIM-12/15 : décision), REPO-B2-27 stable. Faits aussi : V155-07 (`9e54ec8a`,
    Jest sans --forceExit), V154-08 (mesuré sous charge).
 3. **Registre E1** : 283 lignes « EN COURS » attribuées à E1, jamais rapprochées du code. Les traiter dans l'ordre de
    gravité : P0, puis P1, puis P2. Pour chacune : lire le code, corriger avec un test ou classer avec une preuve.
@@ -49,5 +49,5 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Registre au moment du point
 
-1 028 lignes : 102 CORRIGÉ ET RETESTÉ, 18 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 485 BLOCAGE EXTERNE RÉEL et 419 EN COURS. Voir
+1 028 lignes : 103 CORRIGÉ ET RETESTÉ, 19 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 485 BLOCAGE EXTERNE RÉEL et 417 EN COURS. Voir
 `../RESIDUAL_SUMMARY.json`.
