@@ -36,7 +36,7 @@ import { draftFromRecording } from "../../lib/gpsDraft";
 import type { Recording } from "../../lib/gpsRecorder";
 import { buildPending, flushRoutes, queueRoute } from "../../lib/routeSync";
 import { knownCells, newCellCount, rememberCells } from "../../lib/liveCells";
-import { clearLiveNotification, deliver } from "../../lib/liveCompanion";
+import { clearLiveNotification, deliver, liveLine } from "../../lib/liveCompanion";
 import { haptic } from "../../lib/haptics";
 import type { RootParams } from "../../navigation/types";
 import { colors, fonts, radius, space } from "../../theme/tokens";
@@ -398,7 +398,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
         </View>
         <Section title={t("live.session.recap")}>
           <View style={{ gap: space.s2 }} testID="live-recap">
-            {recap.lines.map((l, i) => <T key={i} variant={i ? "small" : "body"} tone={i ? "muted" : "default"}>{l}</T>)}
+            {recap.lines.map((l, i) => <T key={i} variant={i ? "small" : "body"} tone={i ? "muted" : "default"}>{liveLine(l).text}</T>)}
           </View>
         </Section>
         {/* A session without numbers (« Explorer ») is told by its story alone. */}
@@ -568,7 +568,7 @@ function IntentPreview({ intent, draft, config, basis }: { intent: Intent; draft
           : <T variant="small" tone="muted">{t("live.session.stagesNone")}</T>
       ) : threshold ? (
         <>
-          <T variant="small" tone="default"><T variant="small" tone="default" style={strong}>{threshold.status === "open" ? t("live.session.thresholdLabel") : t("live.session.todayLabel")}</T>{threshold.text}</T>
+          <T variant="small" tone="default"><T variant="small" tone="default" style={strong}>{threshold.status === "open" ? t("live.session.thresholdLabel") : t("live.session.todayLabel")}</T>{liveLine(threshold.text).text}</T>
           {config.serene ? null : <T variant="small" tone="muted">{basis}</T>}
         </>
       ) : (
@@ -602,7 +602,7 @@ function IntentBlock({ view, goalKind, config }: { view: LiveView; goalKind: "ti
     return (
       <View style={block} testID="live-intent-depasser">
         <T variant="caption" tone={th.status === "done" ? "accent" : "muted"}>{th.status === "done" ? t("live.session.thresholdDone") : th.status === "aside" ? t("live.session.thresholdAside") : t("live.session.thresholdOne")}</T>
-        <T variant="small" tone="default">{th.text}</T>
+        <T variant="small" tone="default">{liveLine(th.text).text}</T>
       </View>
     );
   }

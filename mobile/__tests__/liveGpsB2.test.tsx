@@ -40,7 +40,7 @@ jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () =>
 jest.mock("../src/data/drafts", () => ({ saveDraft: jest.fn(async () => true) }));
 jest.mock("../src/data/hooks", () => ({ useLogs: () => ({ active: [], confirmed: [] }) }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
-jest.mock("../src/lib/liveCompanion", () => ({ deliver: () => [], clearLiveNotification: jest.fn() }));
+jest.mock("../src/lib/liveCompanion", () => ({ liveLine: jest.requireActual("../src/lib/liveCompanion").liveLine, deliver: () => [], clearLiveNotification: jest.fn() }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SafeAreaProvider } = require("react-native-safe-area-context");

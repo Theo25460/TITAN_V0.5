@@ -11,6 +11,7 @@ import type { LiveCue, LiveOut } from "../core/live";
 import { getLocale, speechLanguage, t } from "../i18n";
 import { CATALOGS, type MessageKey } from "../i18n/messages";
 import { haptic } from "./haptics";
+import { engineSentence } from "./liveEngineText";
 import { ACCENT, CHANNELS, ensureChannels } from "./notificationChannels";
 
 const NOTIFICATION_ID = "titan-live";
@@ -39,7 +40,10 @@ export function liveLine(text: string): { text: string; french: boolean } {
     for (const [k, v] of Object.entries(CATALOGS.fr)) if (k.startsWith("live.cue.") && typeof v === "string") cueIndex.set(v, k);
   }
   const key = cueIndex.get(text);
-  return key ? { text: t(key as MessageKey), french: false } : { text, french: true };
+  if (key) return { text: t(key as MessageKey), french: false };
+  // E4.1 (E4-10): a sentence the engine built around figures or names, rebuilt from its template.
+  const built = engineSentence(text, getLocale() as "en" | "de");
+  return built ? { text: built, french: false } : { text, french: true };
 }
 
 export async function speak(text: string, language: string = speechLanguage()) {

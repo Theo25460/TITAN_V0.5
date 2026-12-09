@@ -26,7 +26,7 @@ jest.mock("../src/data/drafts", () => ({ saveDraft: (...a: unknown[]) => mockDra
 const mockLogs: never[] = [];
 jest.mock("../src/data/hooks", () => ({ useLogs: () => ({ active: mockLogs, confirmed: mockLogs }) }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
-jest.mock("../src/lib/liveCompanion", () => ({ deliver: (outs: { type: string; cue?: unknown }[]) => outs.filter((o) => o.type === "cue").map((o) => o.cue), clearLiveNotification: jest.fn() }));
+jest.mock("../src/lib/liveCompanion", () => ({ liveLine: jest.requireActual("../src/lib/liveCompanion").liveLine, deliver: (outs: { type: string; cue?: unknown }[]) => outs.filter((o) => o.type === "cue").map((o) => o.cue), clearLiveNotification: jest.fn() }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SafeAreaProvider } = require("react-native-safe-area-context");

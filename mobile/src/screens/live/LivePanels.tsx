@@ -10,6 +10,7 @@ import { T } from "../../components/Text";
 import { Format, Sports } from "../../core";
 import { LiveText, type LiveConfig, type LiveInput, type LiveView } from "../../core/live";
 import { getLocale, getLocaleTag, t } from "../../i18n";
+import { liveLine } from "../../lib/liveCompanion";
 import { colors, radius, space } from "../../theme/tokens";
 
 export type PanelProps = {
@@ -73,8 +74,9 @@ export function SetsPanel({ view, config, send, known, referenceFor }: PanelProp
   // A sport fact shown for every intent, read again at each keystroke so it follows the exercise being typed; the step
   // above it only exists when surpassing was chosen (the engine decides).
   const ref = referenceFor(exercise);
-  const refLast = ref ? t("live.panel.refLast", { last: ref.last }) : "";
-  const refSuggest = ref?.suggest ? t("live.panel.refSuggest", { suggest: ref.suggest }) : "";
+  // E4.1 (E4-10): the engine writes « 40 kg × 8 » / « 8 répétitions » in French; liveLine rebuilds it in the app language.
+  const refLast = ref ? t("live.panel.refLast", { last: liveLine(ref.last).text }) : "";
+  const refSuggest = ref?.suggest ? t("live.panel.refSuggest", { suggest: liveLine(ref.suggest).text }) : "";
   const log = () => {
     const data: Record<string, unknown> = { exercise: exercise.trim().slice(0, 40) || "Exercice", reps: Number(reps.replace(",", ".")) || 0 };
     if (load) data.load = Number(load.replace(",", ".")) || 0;
