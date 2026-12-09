@@ -45,7 +45,7 @@ function project(L, held, queue, opts) {
   const c = L.controls(all, { now: opts.now, from: opts.from, to: opts.to, serverRows: held });
   const records = Object.fromEntries(c.records.map((r) => [r.id, [r.value, r.ref]]));
   const xp = held.reduce((s, r) => s + (Number(r.xp) || 0), 0);
-  return { journal: c.journal, archives: c.archives, period: c.period, records, csv: c.csv, json: c.json, xp };
+  return { journal: c.journal, archives: c.archives, period: c.period, records, week: c.weekRecords, csv: c.csv, json: c.json, xp };
 }
 
 /** Keeps only what a step expects (records: listed ids, null = must be absent). */

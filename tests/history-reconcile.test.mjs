@@ -50,11 +50,15 @@ test("the fixed set gives the expected controls after every mutation, with zero 
   // The record held by the archived duplicate moves to the next ADMISSIBLE session: not the 12 km run in 5 min (implausible), not
   // the archived 15 km, but the corrected 10 km run.
   assert.deepEqual(byId.S2.A.records["distance:running"], [10, "1a2b3c4d"]);
+  // E4.1 (V163-05): the week records of the recap are checked at every mutation: only admissible sessions, never the archived duplicate.
+  for (const r of results) for (const d of ["A", "B"]) assert.ok(r[d].week.every((w) => w.admissible), `${r.id} ${d}: week records only on counted sessions`);
+  assert.ok(results.some((r) => r.A.week.length > 0), "the fixed set has week records to control");
   // After sync and after reconnection both devices show the same totals and records.
   for (const id of ["S3", "S4-cache", "S4", "S6", "S7"]) {
     const r = results.find((x) => x.id === id);
     assert.deepEqual(r.A.period, r.B.period, `${id}: same totals on both devices`);
     assert.deepEqual(r.A.records, r.B.records, `${id}: same records on both devices`);
+    assert.deepEqual(r.A.week, r.B.week, `${id}: same week records on both devices`);
   }
   // Restoring brings back the totals before the archive (S1 plus the synced session) and credits nothing twice.
   assert.deepEqual(byId.S5.A.period, { sessions: 6, minutes: 340, km: 67.4 });
