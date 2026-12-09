@@ -948,7 +948,6 @@ export default defineMessages({
     "progress.profile.chooseCharacter": "Choisir ce personnage",
     "progress.profile.characterChosen": "{name} t’accompagne",
     "progress.profile.changeFailed": "Changement impossible",
-    "progress.profile.frames": "Cadres et cosmétiques",
     "progress.profile.editName": "Modifier mon nom",
   },
   en: {
@@ -1897,7 +1896,6 @@ export default defineMessages({
     "progress.profile.chooseCharacter": "Choose this character",
     "progress.profile.characterChosen": "{name} is with you",
     "progress.profile.changeFailed": "Couldn’t change",
-    "progress.profile.frames": "Frames and cosmetics",
     "progress.profile.editName": "Change my name",
   },
   de: {
@@ -2846,7 +2844,6 @@ export default defineMessages({
     "progress.profile.chooseCharacter": "Diese Figur wählen",
     "progress.profile.characterChosen": "{name} begleitet dich",
     "progress.profile.changeFailed": "Wechsel nicht möglich",
-    "progress.profile.frames": "Rahmen und Kosmetik",
     "progress.profile.editName": "Meinen Namen ändern",
   },
 });

@@ -259,10 +259,12 @@ export function ProfileScreen() {
                 <T variant="num">{insignia ?? 0}<T variant="small" tone="faint"> / {Codex.worlds?.length ? Codex.worlds.length * 9 : 36}</T></T>
                 <T variant="caption">{t("progress.profile.insignia")}</T>
               </Tap>
-              <Tap onPress={() => navigation.navigate("Atelier")} style={styles.distinction} accessibilityLabel={t("progress.profile.creditsA11y", { credits: Format.number(adventure.credits ?? 0) })}>
+              {/* E4.1 (REPO-B1-19, owner's decision 09/12): one way into the Atelier from the Profile, the « Mon atelier » row below; the
+                  credits are shown here, no longer a second door. */}
+              <View style={styles.distinction} accessible accessibilityLabel={t("progress.profile.creditsA11y", { credits: Format.number(adventure.credits ?? 0) })} testID="profile-credits">
                 <T variant="num">{Format.number(adventure.credits ?? 0)}</T>
                 <T variant="caption">{t("progress.profile.credits")}</T>
-              </Tap>
+              </View>
             </View>
           ) : null}
         </View>
@@ -323,7 +325,6 @@ export function ProfileScreen() {
                 .catch(error => { if (currentOwner.current === owner) toast({ kind: "err", title: t("progress.profile.changeFailed"), message: errorMessage(error) }); });
             }} />
         ))}
-        <ProfileRow compact icon="star" title={t("progress.profile.frames")} onPress={() => { setPersonalise(false); navigation.navigate("Atelier"); }} />
         <ProfileRow compact icon="user" title={t("progress.profile.editName")} onPress={() => { setPersonalise(false); navigation.navigate("Account"); }} />
       </Sheet>
     </View>

@@ -174,11 +174,12 @@ test("the profile says who I am without opening a group: my sports, my best reco
   expect(view.getByText("2000 m")).toBeTruthy();
   fireEvent.press(view.getByTestId("profile-records"));
   expect(mockNavigate).toHaveBeenLastCalledWith("Records");
-  // Distinctions and rewards: insignia out of 36 and credits, each with its destination.
+  // Distinctions and rewards: insignia out of 36 (to the Aventure) and credits.
   fireEvent.press(view.getByLabelText(/Insignes d’aventure : 0 sur 36/));
   expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
+  // E4.1 (REPO-B1-19): the credits are shown, the Atelier is reached from « Mon Atelier » only.
   fireEvent.press(view.getByLabelText(/Crédits : /));
-  expect(mockNavigate).toHaveBeenLastCalledWith("Atelier");
+  expect(mockNavigate).not.toHaveBeenLastCalledWith("Atelier");
   // The journal belongs to Progrès; from the profile it sits in « Mon sport ».
   expect(view.queryByTestId("profile-journal")).toBeNull();
   fireEvent.press(view.getByLabelText("Mon sport"));
@@ -191,4 +192,18 @@ test("a profile without any session shows no empty records block, and says how t
   await act(async () => {});
   expect(view.queryByTestId("profile-records")).toBeNull();
   expect(view.getByTestId("profile-sports")).toBeTruthy();
+});
+
+test("E4.1 (REPO-B1-19): the Atelier has one door in the Profile, « Mon atelier »", async () => {
+  const view = render(<ProfileScreen />);
+  await act(async () => {});
+  mockNavigate.mockClear();
+  // The credits are a figure, not a second door; the personalisation sheet no longer opens the Atelier either.
+  const credits = view.queryByTestId("profile-credits");
+  if (credits) { fireEvent.press(credits); expect(mockNavigate).not.toHaveBeenCalledWith("Atelier"); }
+  fireEvent.press(view.getByLabelText("Personnaliser"));
+  expect(view.queryByText("Cadres et cosmétiques")).toBeNull();
+  fireEvent.press(view.getByLabelText("Mon identité"));
+  fireEvent.press(view.getByText("Mon Atelier"));
+  expect(mockNavigate).toHaveBeenCalledWith("Atelier");
 });
