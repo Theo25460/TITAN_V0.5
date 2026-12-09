@@ -12,7 +12,8 @@
     const routeKey = () => routeFile().replace(/\.html$/i, '') || 'index';
 
     function ensureDocumentLandmarks() {
-        document.documentElement.lang = 'fr';
+        // E4.1 (E1-R-13): a page that states its language keeps it (EN and DE pages); French only when none is given.
+        if (!document.documentElement.getAttribute('lang')) document.documentElement.lang = 'fr';
         if (document.body && !document.body.dataset.page) {
             document.body.dataset.page = routeKey();
         }
@@ -73,8 +74,10 @@
 
         root.querySelectorAll('img').forEach((img, index) => {
             const source = String(img.getAttribute('src') || '');
+            // E4.1 (E1-R-13): a logo is named « TITAN »; any other image without a text is decorative (empty alt), never a
+            // generic name read aloud for every picture.
             if (!img.hasAttribute('alt') || (!img.alt && /logo/i.test(source))) {
-                img.alt = 'TITAN OS Sport';
+                img.alt = /logo/i.test(source) ? 'TITAN' : '';
             }
             if (index > 0 && !img.hasAttribute('loading')) img.loading = 'lazy';
             if (!img.hasAttribute('decoding')) img.decoding = 'async';
@@ -109,12 +112,16 @@
     function observeDynamicNavigation() {
         if (!window.MutationObserver) return;
         const observer = new MutationObserver(records => {
-            const relevant = records.some(record => Array.from(record.addedNodes || []).some(node =>
-                node.nodeType === 1 && (node.matches?.('nav, .sidebar, .mobile-nav, .mobile-menu-panel') || node.querySelector?.('a[href]'))
-            ));
-            if (!relevant) return;
-            markCurrentLinks();
-            improveControls();
+            // E4.1 (E1-R-13): only what was added is looked at again, not the whole document at every change.
+            const added = records.flatMap(record => Array.from(record.addedNodes || [])).filter(node =>
+                node.nodeType === 1 && node.isConnected && (node.matches?.('nav, .sidebar, .mobile-nav, .mobile-menu-panel, a[href]') || node.querySelector?.('a[href]'))
+            );
+            if (!added.length) return;
+            for (const node of added) {
+                // querySelectorAll never returns the root itself: an added link or control is read from its parent.
+                const scope = node.matches?.('a[href], button, [role="button"], input, select, textarea') ? node.parentElement || node : node;
+                markCurrentLinks(scope); improveControls(scope);
+            }
         });
         observer.observe(document.body, { childList: true, subtree: true });
     }
