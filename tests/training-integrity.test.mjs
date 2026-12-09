@@ -287,11 +287,28 @@ test('blocked localStorage cannot stop the queue and history purge',async()=>{
  assert.equal((await reopened.TitanQueue.refresh()).length,0,'the pending queue is purged');
  assert.equal((await reopened.TitanQueue.readHistory('alice')).length,0,'the history is purged');
 });
+test('E4.1 (E1-R-11): a discovery erased on this device is never brought back by a late save',async()=>{
+ const db=new IDBFactory(),e=environment(db),log={id:'late',client_event_id:'late',val:5,syncStatus:'local'};
+ await e.TitanQueue.saveGuestSession('guest_test',{...log,id:'first',client_event_id:'first'});
+ await e.TitanQueue.deleteOwner('guest_test');
+ await assert.rejects(e.TitanQueue.saveGuestSession('guest_test',log),(err)=>err.code==='TRAINING_OWNER_ERASED');
+ assert.equal((await e.TitanQueue.readHistory('guest_test')).length,0);
+});
 test('legacy migration is repeatable and preserves its event id',async()=>{
  const e=environment(),legacy=[{key:'old',ownerId:'guest_test',payload:{details:{client_event_id:'stable'},val:4}}];
  e.storage.set('titan_pending_training_logs_v1',JSON.stringify(legacy));await e.TitanQueue.migrate();
  e.storage.set('titan_pending_training_logs_v1',JSON.stringify(legacy));await e.TitanQueue.migrate();
  assert.equal(e.TitanQueue.list().length,1);assert.equal(e.TitanQueue.list()[0].payload.details.client_event_id,'stable');assert.equal(e.storage.has('titan_pending_training_logs_v1'),false);
+});
+test('E4.1 (E1-R-11): an unreadable legacy queue, or an entry without a session, is set aside instead of failing every sync',async()=>{
+ const e=environment();e.storage.set('titan_pending_training_logs_v1','{not json');
+ await e.TitanQueue.migrate();
+ assert.equal(e.storage.has('titan_pending_training_logs_v1'),false);
+ assert.ok([...e.storage.keys()].some(k=>k.startsWith('titan_pending_training_logs_v1_aside_')),'kept aside, not deleted');
+ const f=environment();f.storage.set('titan_pending_training_logs_v1',JSON.stringify([{key:'bad',ownerId:'guest_test'},{key:'ok',ownerId:'guest_test',payload:{details:{client_event_id:'kept'},val:3}}]));
+ await f.TitanQueue.migrate();
+ assert.deepEqual(f.TitanQueue.list().map(i=>i.payload.details.client_event_id),['kept']);
+ assert.equal(f.storage.has('titan_pending_training_logs_v1'),false);
 });
 test('failed durable storage rejects the save and keeps the legacy backup',async()=>{
  const e=environment({open(){throw new Error('storage denied')}});e.storage.set('titan_pending_training_logs_v1','[{"payload":{"details":{"client_event_id":"keep"}}}]');

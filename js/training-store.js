@@ -95,7 +95,7 @@
     return result;
   }
   async function paginate(client, userId, pageSize = 500) {
-    const logs = [];
+    const logs = [], seen = new Set();
     let offset = 0,
       total = null;
     for (;;) {
@@ -110,7 +110,8 @@
       const page = result.data || [];
       if (result.count !== null && result.count !== undefined)
         total = result.count;
-      logs.push(...page);
+      // E4.1 (E1-R-11): a session written by another device between two pages shifts the offsets; a row seen twice is kept once.
+      for (const row of page) if (!seen.has(row.id)) { seen.add(row.id); logs.push(row); }
       offset += page.length;
       if (!page.length && total !== null && offset < total)
         throw new Error("Historique incomplet. Réessaie la synchronisation.");
@@ -252,8 +253,14 @@
         if (!request.result.objectStoreNames.contains("historyChunks"))
           request.result.createObjectStore("historyChunks", { keyPath: "key" });
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      // E4.1 (E1-R-11): a tab that holds the base lets a newer version open it (it closes and reopens on its next use), and a failed
+      // opening is not kept: the next call tries again instead of failing for the whole life of the page.
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => { db.close(); connection = null; };
+        resolve(db);
+      };
+      request.onerror = () => { connection = null; reject(request.error); };
     }));
   async function transaction(mode, run, store = "operations") {
     const db = await open();
@@ -387,8 +394,11 @@
     await new Promise((resolve, reject) => {
       const tx = db.transaction(["history", "operations"], "readwrite"),
         history = tx.objectStore("history");
+      let erased = false;
       const request = history.get(ownerId);
       request.onsuccess = () => {
+        // E4.1 (E1-R-11): a discovery erased on this device stays erased: a late save never brings it back.
+        if (request.result?.erased) { erased = true; tx.abort(); return; }
         const logs = request.result?.logs || [];
         history.put({
           ownerId,
@@ -400,7 +410,7 @@
       };
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error("STORAGE_ABORT"));
+      tx.onabort = () => reject(erased ? Object.assign(new Error("Compte supprimé sur cet appareil."), { code: "TRAINING_OWNER_ERASED" }) : tx.error || new Error("STORAGE_ABORT"));
     });
     await refresh();
     return log;
@@ -408,9 +418,15 @@
   async function migrate() {
     const raw = localStorage.getItem("titan_pending_training_logs_v1");
     if (!raw) return refresh();
-    const old = JSON.parse(raw);
-    if (!Array.isArray(old)) throw new Error("LEGACY_QUEUE_INVALID");
-    for (const item of old) {
+    // E4.1 (E1-R-11): an unreadable legacy queue, or an entry without a session in it, used to throw on every sync forever. It is
+    // set aside under its own key (nothing is deleted) and the valid entries move on.
+    const aside = (value) => { try { localStorage.setItem(`titan_pending_training_logs_v1_aside_${Date.now()}`, typeof value === "string" ? value : JSON.stringify(value)); } catch { /* storage full: kept below */ } };
+    let old;
+    try { old = JSON.parse(raw); } catch { old = null; }
+    if (!Array.isArray(old)) { aside(raw); localStorage.removeItem("titan_pending_training_logs_v1"); return refresh(); }
+    const invalid = old.filter((item) => !item || typeof item.payload !== "object" || !item.payload || typeof item.payload.details !== "object" || !item.payload.details);
+    if (invalid.length) aside(invalid);
+    for (const item of old.filter((x) => !invalid.includes(x))) {
       const id = item.payload?.details?.client_event_id || crypto.randomUUID();
       const ownerId = item.ownerId || "unassigned";
       const key = `${ownerId}:${item.key || id}`;
