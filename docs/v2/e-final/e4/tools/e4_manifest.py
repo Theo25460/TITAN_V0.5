@@ -15,7 +15,8 @@ for rec in git("ls-tree", "-r", "-z", "--full-tree", "HEAD").split(b"\0"):
     lines = 0 if binary else data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
     rows.append({"path": p, "mode": mode, "blob": blob, "bytes": len(data), "lines": lines, "binary": int(binary)})
 with open(os.path.join(out, "MANIFEST_FILES.csv"), "w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
+    # E4.2 (RO-E42-05): LF like the blob Git stores (.gitattributes), so the sha256 kept in FINAL_RELEASE_MANIFEST.json can be checked.
+    w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n"); w.writeheader(); w.writerows(rows)
 CRIT = ("supabase/", "sql/", "functions/", "netlify/", "mobile/src/data/", "mobile/src/billing", "mobile/src/ads", "mobile/src/screens/auth",
         "mobile/plugins/", "mobile/app.config.ts", "js/core/", "mobile/src/core/", "tools/db/", ".github/workflows/", "mobile/ios", "mobile/src/lib/storage")
 def changed(a, b):
