@@ -78,13 +78,15 @@ export function measures(log: TrainingLog | undefined): string {
   return parts.join(" · ");
 }
 
-export function WeekPlanCard({ view, logs, onDecide, onOpen, busy = false, title }: {
+/** partial (E4.1, V172-09): the week is older than what this phone holds (partial copy, V1.6.6): its « réalisé » may be incomplete. */
+export function WeekPlanCard({ view, logs, onDecide, onOpen, busy = false, title, partial = false }: {
   view: WeekPlanView;
   logs: TrainingLog[];
   onDecide: (occurrence: string, decision: WeekDecision, done: string) => Promise<boolean> | boolean;
   onOpen: (log: TrainingLog) => void;
   busy?: boolean;
   title?: string;
+  partial?: boolean;
 }) {
   useLocale();
   const [open, setOpen] = useState<WeekOccurrence | null>(null);
@@ -115,6 +117,7 @@ export function WeekPlanCard({ view, logs, onDecide, onOpen, busy = false, title
         <T variant="small" testID="week-plan-start">{b.start}</T>
         {b.changes ? <T variant="small" testID="week-plan-changes">{b.changes}</T> : null}
         <T variant="bodyStrong" testID="week-plan-result">{b.result}</T>
+        {partial ? <T variant="small" tone="warn" testID="week-plan-partial">{t("progress.plan.partial")}</T> : null}
         {view.occurrences.map((o) => {
           const d = describeOccurrence(o);
           const planned = `${label(o.planned.sport)} · ${dayShort(o.planned.day)}${o.planned.minutes ? ` · ${Format.duration(o.planned.minutes)}` : ""}`;

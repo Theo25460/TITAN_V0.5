@@ -84,6 +84,14 @@ test("a move counts once: the moved run is done, one gap, no session outside the
   expect(screen.queryByText("Hors programme")).toBeNull();
 });
 
+test("E4.1 (V172-09): a week older than the phone's partial copy says its « réalisé » may be incomplete", () => {
+  const { view, journal } = replay(caseOf("2 —"));
+  const { rerender } = show(<WeekPlanCard view={view} logs={journal} onDecide={jest.fn()} onOpen={jest.fn()} />);
+  expect(screen.queryByTestId("week-plan-partial")).toBeNull();
+  rerender(<SafeAreaProvider initialMetrics={metrics}><ToastProvider><WeekPlanCard view={view} logs={journal} onDecide={jest.fn()} onOpen={jest.fn()} partial /></ToastProvider></SafeAreaProvider>);
+  expect(screen.getByTestId("week-plan-partial").props.children).toMatch(/^Copie partielle : ce téléphone n’a pas encore toutes les séances de cette semaine/);
+});
+
 test("a remote edit of the tied session is said, and a paused week shows no gap", () => {
   const broken = replay(caseOf("6c"));
   show(<WeekPlanCard view={broken.view} logs={broken.journal} onDecide={jest.fn()} onOpen={jest.fn()} />);

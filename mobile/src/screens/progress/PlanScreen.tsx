@@ -12,7 +12,7 @@ import { Sheet } from "../../components/Sheet";
 import { SportGrid, SportSearch } from "../../components/SportPicker";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Sports, TrainingBlock, WeekPlan, WeekReview, type ReviewAction, type Schedule, type WeekDecision } from "../../core";
+import { Format, HistoryWindow, Sports, TrainingBlock, WeekPlan, WeekReview, type ReviewAction, type Schedule, type WeekDecision } from "../../core";
 import { useLogs, usePrefs, useSavePrefs, type Prefs } from "../../data/hooks";
 import { WeekPlanCard } from "../../components/WeekPlanCard";
 import { AdjustmentsCard, WeekReviewCard, dayLong } from "../../components/WeekReviewCard";
@@ -40,7 +40,7 @@ export function PlanScreen() {
   useLocale();
   const days = DAYS();
   const prefs = usePrefs();
-  const { logs } = useLogs();
+  const { logs, coverage } = useLogs();
   const [weekBack, setWeekBack] = useState(0);
   const shownWeek = WeekPlan.addDays(WeekPlan.weekOf(todayKey()), -7 * weekBack);
   const view = useWeekPlan(shownWeek);
@@ -133,6 +133,7 @@ export function PlanScreen() {
         title={weekBack === 0 ? t("progress.week.planTitleNow") : t("progress.week.planTitle", { date: formatDate(new Date(`${shownWeek}T12:00:00`), { day: "numeric", month: "long" }) })}
         onDecide={decide}
         onOpen={(l) => navigation.navigate("SessionDetail", { id: l.id })}
+        partial={!HistoryWindow.covers(coverage, Date.parse(`${shownWeek}T00:00:00`))}
       />
       <WeekReviewCard
         review={review}
