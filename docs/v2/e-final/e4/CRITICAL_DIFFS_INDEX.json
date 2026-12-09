@@ -1,6 +1,6 @@
 {
- "sha": "e90822111c72ed41dca4b517b218df2bce671dec",
- "tree": "ccaad242c5dffab8473b9cd023ab6e04aec8aa7c",
+ "sha": "4a782252c4a7acd2525605284a94ae43ad3948a2",
+ "tree": "bc3d3f370c450587bf9d1004d00cfbcde401b747",
  "segments": {
   "E1 (D1 adf0112 → E1 63cb8e4)": {
    "from": "adf01129b478bc29cfc90dc87100aa5d83dda268",
@@ -269,8 +269,8 @@
   },
   "E4.1 (E2 694453e + E3 76345cca → HEAD)": {
    "from": "76345cca10b12ae3a2d90906d98458cc2be5ff9d",
-   "to": "e90822111c72ed41dca4b517b218df2bce671dec",
-   "files_changed": 74,
+   "to": "4a782252c4a7acd2525605284a94ae43ad3948a2",
+   "files_changed": 290,
    "critical_files": [
     {
      "status": "M",
@@ -278,11 +278,67 @@
     },
     {
      "status": "M",
+     "path": ".github/workflows/ci.yml"
+    },
+    {
+     "status": "M",
      "path": "functions/play-billing.mjs"
     },
     {
      "status": "M",
+     "path": "js/core/block-scenario.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/discipline-analysis.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/history-ledger.js"
+    },
+    {
+     "status": "M",
      "path": "js/core/history-migration.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/live-engine.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/live-prepare.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/live-voies.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/month-report.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/progress.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/progression.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/questions.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/reports.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/week-plan.js"
+    },
+    {
+     "status": "M",
+     "path": "js/core/week-review.js"
     },
     {
      "status": "M",
@@ -302,7 +358,27 @@
     },
     {
      "status": "M",
+     "path": "mobile/src/core/index.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/live.ts"
+    },
+    {
+     "status": "M",
      "path": "mobile/src/core/session.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/block-scenario.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/discipline-analysis.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/history-ledger.js"
     },
     {
      "status": "M",
@@ -310,7 +386,39 @@
     },
     {
      "status": "M",
+     "path": "mobile/src/core/web/live-engine.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/live-prepare.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/live-voies.js"
+    },
+    {
+     "status": "M",
      "path": "mobile/src/core/web/manifest.json"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/progress.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/progression.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/questions.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/renaissance-engine.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/sport-insights.js"
     },
     {
      "status": "M",
@@ -318,7 +426,23 @@
     },
     {
      "status": "M",
+     "path": "mobile/src/core/web/week-plan.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/core/web/week-review.js"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/api.ts"
+    },
+    {
+     "status": "M",
      "path": "mobile/src/data/drafts.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/data/hooks.ts"
     },
     {
      "status": "M",
@@ -326,11 +450,59 @@
     },
     {
      "status": "M",
+     "path": "mobile/src/data/steps.ts"
+    },
+    {
+     "status": "M",
+     "path": "mobile/src/lib/storage.ts"
+    },
+    {
+     "status": "M",
      "path": "mobile/src/screens/auth/ForgotScreen.tsx"
     },
     {
      "status": "M",
+     "path": "mobile/src/screens/auth/OnboardingScreen.tsx"
+    },
+    {
+     "status": "M",
+     "path": "sql/tests/300_club_season.sql"
+    },
+    {
+     "status": "M",
+     "path": "sql/tests/300_coach_feedback.sql"
+    },
+    {
+     "status": "A",
+     "path": "sql/tests/300_guild_owner_target.sql"
+    },
+    {
+     "status": "A",
+     "path": "sql/tests/300_zz_export_sections.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/20261209140000_e4_daily_activity_batch.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/20261209180000_e4_cordee_suite_respond.sql"
+    },
+    {
+     "status": "M",
+     "path": "supabase/proposed/README.md"
+    },
+    {
+     "status": "M",
      "path": "supabase/proposed/tests/e3_content_moderation.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/tests/e4_cordee_suite_respond.sql"
+    },
+    {
+     "status": "A",
+     "path": "supabase/proposed/tests/e4_daily_activity_batch.sql"
     },
     {
      "status": "M",

@@ -35,9 +35,10 @@ Git `titan-e4-candidate.bundle`, car l'écriture GitHub a été refusée à la s
 2. **Résidus du registre** : **plus aucune ligne « EN COURS »** (reprise E4.1-bis du 09/12 après-midi). Les 417 lignes ouvertes ont été traitées une à une :
    64 défauts réels corrigés avec un test, 81 points déjà résolus prouvés, 23 vérifications documentaires, 252 blocages qui
    demandent réellement le propriétaire (appareil, console, vrai serveur, décision de produit, Google Doc d'un autre onglet,
-   migration à autoriser). Registre : 1 028 lignes — 167 CORRIGÉ ET RETESTÉ, 122 DÉJÀ RÉSOLU, 5 NON APPLICABLE,
-   734 BLOCAGE EXTERNE RÉEL, 0 EN COURS. La lecture intégrale de tout le code éligible (E1-11, E3-13) n'est pas faite :
-   elle est classée comme décision d'étendue du propriétaire.
+   migration à autoriser). Registre : 1 028 lignes — 167 CORRIGÉ ET RETESTÉ, 122 DÉJÀ RÉSOLU, 8 NON APPLICABLE,
+   731 BLOCAGE EXTERNE RÉEL, 0 EN COURS. Décisions du propriétaire du 09/12 (18 h 08) : relecture intégrale du code
+   restant abandonnée (E1-11, E3-13), défaut E1-25 accepté temporairement, les deux migrations E4 validées pour le
+   candidat sans application en production. E4.1 terminé ; E4.2 n'est pas poursuivi séparément (corrections de Fable en E5).
 3. **E3-26 corrigé (reprise du 09/12, `d114b6ec`)** : le récit live est en anglais et en allemand (802 phrases). La relecture
    humaine reste à faire. Les phrases composées par le moteur (récapitulatif, seuils) suivent la langue de l’app : E4-10 corrigé (`2041834`).
    Le dernier AAB vérifié est celui d'E2 (`2e01d77`, arbre `f5f9438`). Ce n'est pas ce candidat.

@@ -418,6 +418,11 @@ owner("E3-18", "confirmer les choix réversibles pris par délégation (bonus pu
 owner("E1-16", "lien de confirmation résistant aux scanners : il faut une page de confirmation au clic (comme /update-password) et coller le nouveau modèle dans Supabase Auth ; non fait dans E4.1.", reason="Modèle d'e-mail dans le tableau de bord Supabase (propriétaire) ; la page peut être préparée sur demande.")
 owner("E1-25", "analysé : les deux redessins portent le même contenu (seuls les numéros des dégradés SVG changent) ; les éviter cassait le rechargement des panneaux de quêtes (4 parcours rouges), correction retirée.", reason="Accepter (effet invisible) ou demander une refonte des panneaux.")
 done("REPO-B2-16", "poids compressé mesuré (journal 658 Ko gzip pour 2 417 Ko bruts, training 557, adventure 566) ; décision : Netlify compresse déjà (Brotli/gzip), et le service worker ne retélécharge plus que les fichiers modifiés (e4/perf/JOURNAL_IDS_ALEATOIRES.md).")
+# 16) Décisions du propriétaire du 09/12/2026, 18 h 08
+na("E1-25", "défaut accepté temporairement par le propriétaire (décision écrite du 09/12/2026, 18 h 08) : les redessins de l'Aventure portent le même contenu.")
+na("E1-11", "relecture exhaustive du code restant abandonnée par le propriétaire (décision écrite du 09/12/2026, 18 h 08).")
+na("E3-13", "relecture exhaustive du code restant abandonnée par le propriétaire (décision écrite du 09/12/2026, 18 h 08).")
+owner("V183-07", "défaut prouvé ; migration supabase/proposed/20261209180000_e4_cordee_suite_respond.sql validée pour le candidat le 09/12 à 18 h 08, testée, non appliquée.", reason="Application en production : accord écrit séparé (le passage dans la chaîne canonique et un paquet release se fait en E5).")
 csv_w = csv.DictWriter(open(reg_path, "w", newline=""), fieldnames=fields); csv_w.writeheader(); csv_w.writerows(rows)
 c = collections.Counter(r["state"] for r in rows)
 co = collections.defaultdict(collections.Counter)

@@ -51,7 +51,7 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 Au point de 13 h 45 : 1 028 lignes, dont 417 EN COURS.
 
-Après la reprise E4.1-bis du 09/12 après-midi : 167 CORRIGÉ ET RETESTÉ, 122 DÉJÀ RÉSOLU, 5 NON APPLICABLE, 734 BLOCAGE EXTERNE RÉEL et **0 EN COURS**.
+Après la reprise E4.1-bis du 09/12 après-midi : 167 CORRIGÉ ET RETESTÉ, 122 DÉJÀ RÉSOLU, 8 NON APPLICABLE, 731 BLOCAGE EXTERNE RÉEL et **0 EN COURS**.
 
 Pour les 417 lignes reprises, chaque ligne porte sa catégorie dans la colonne `evidence` :
 

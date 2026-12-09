@@ -4,7 +4,7 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-733 lignes ouvertes.
+730 lignes ouvertes.
 
 ## arbitrage_proprietaire (128)
 
@@ -346,7 +346,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-B3-04 | P3 | serveur | Les colonnes héritées profiles.total_xp et profiles.total_sessions et l'index idx_profiles_xp sont commentées puis retirées par une migration avec dry-run, sauvegarde et rollback, après accord du propriétaire. | accord du propriétaire ; REPO-A2-01 |  |
 | REPO-D1-14 | P3 | serveur | Après accord, la migration 20261208090000_d1_index_housekeeping.sql (5 index en double, 15 index de clés étrangères, purge de cron.job_run_details) est appliquée en une transaction et sa requête postflight exécutée. | accord du propriétaire ; accès production |  |
 
-## limite (90)
+## limite (88)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -365,7 +365,6 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | E1-07 | P2 | serveur | Les réglages d'authentification du tableau de bord (durée de validité du lien, limite d'envois par heure, liste des adresses de retour autorisées) sont relevés et consignés. | pas d'accès au tableau de bord ni à l'API de gestion | E1 |
 | E1-12 | P2 | tous | Un utilisateur de l'application en anglais ou en allemand reçoit ses e-mails de compte dans sa langue. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
 | E1-16 | P2 | web | Le lien de confirmation d'inscription reste utilisable après la visite d'un scanner de messagerie (même principe que le nouveau mot de passe : confirmation au clic). | Modèle d'e-mail dans le tableau de bord Supabase (propriétaire) ; la page peut être préparée sur demande. | E4 |
-| E3-13 | P2 | ios | La relecture fichier par fichier du périmètre iOS est terminée ; E3 ne déclare lus que les fichiers qu'il a créés et les lignes qu'il a ajoutées (FILE_REVIEW.csv), pas le reste. | Décision écrite du propriétaire (étendue de la revue). | E4 |
 | REPO-A2-05 | P2 | tous | Les états AdMob et Search Console sont relevés par quelqu'un qui y a accès et consignés (Play Console : voir REPO-A3-13). | accès AdMob ; accès Search Console |  |
 | REPO-B1-04 | P2 | serveur | L'état réel des drapeaux de production (private.titan_feature_flags) est relu et tools/visual/flags-production.json (17/11/2026) est mis à jour ou confirmé. | accès lecture production ou page Drapeaux de l'admin |  |
 | REPO-B2-23 | P2 | tous | Il est connu et accepté que l'arrivée « Par quoi commences-tu ? », la visite Android non automatique et la rangée d'intentions de Séance Web sont actives drapeau screens.nav_b1 fermé (pas de retour arrière par drapeau). |  |  |
@@ -388,7 +387,6 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | D1-26 | P3 | web | Le coût d'un chargement à froid (11 à 23 requêtes) est accepté ou réduit ; aucun gain de temps de chargement n'est revendiqué. | Décision écrite du propriétaire. | E4 |
 | E1-14 | P3 | serveur | La politique DMARC du domaine d'envoi passe de « none » à « quarantine » après une période d'observation des rapports. | accès à la zone DNS | E1 |
 | E1-15 | P3 | serveur | Le nom d'expéditeur des e-mails de compte est « TITAN » et non « TITAN OS ». | accès au tableau de bord Supabase | E1 |
-| E1-25 | P3 | web | La page Aventure ne dessine son contenu qu'une fois à l'arrivée (aujourd'hui trois dessins en 130 ms : le premier, puis deux remplacements). | Accepter (effet invisible) ou demander une refonte des panneaux. | E4 |
 | M1-19 | P3 | web | Le benchmark concurrentiel est refait en parcours réels, ou sa limite (extraits indexés) est acceptée. | accès réseau aux sites concurrents |  |
 | M1-25 | P3 | web | Le bandeau de consentement qui couvre le bas de la première vue est accepté, ou la première vue est réagencée. | Décision écrite du propriétaire (conception). | E4 |
 | M1-26 | P3 | web | Le nom affiché obligatoire à l'inscription est accepté comme contrainte du contrat d'authentification. |  |  |
@@ -534,7 +532,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V176-06 | P3 | tous | La compréhension des hypothèses affichées avec la comparaison est testée auprès de cinq testeurs. | Essai avec des personnes (protocole U4), recette humaine ou appareil physique : le propriétaire la fait lui-même (décision du 09/12/2026). | E4 |
 | V18-02 | P3 | tous | Le pilote Cordée (deux à quatre amis) a eu lieu et la mesure (groupes à deux contributeurs sur jours distincts, groupes qui recommencent) est relevée et comparée au mode Cordée existant. | Essai avec des personnes (protocole U4), recette humaine ou appareil physique : le propriétaire la fait lui-même (décision du 09/12/2026). | E4 |
 
-## reste_a_faire (79)
+## reste_a_faire (78)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -543,7 +541,6 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | C1-05 | P1 | ios | Le statut de « trader » UE est déclaré et vérifié dans App Store Connect (adresse, téléphone, e-mail publics) si des achats sont proposés. | C3-02 ; données de contact publiques du propriétaire |  |
 | C3-02 | P1 | ios | L'adhésion Apple Developer Program (individuelle, 99 USD/an) est active avec Team ID, App ID fr.titanapp.app, certificat, profil et app App Store Connect. | dépense de 99 USD/an ; identité du propriétaire |  |
 | D1-03 | P1 | serveur | L'émetteur des rafales Chrome headless depuis AWS Irlande (1 198 requêtes sur 24 h) est identifié et limité. | journaux edge ; décision du propriétaire |  |
-| E1-11 | P1 | tous | Chaque fichier éligible du code Web, serveur et partagé a été lu en entier et son verdict est consigné dans FILE_REVIEW.csv. | Décision écrite du propriétaire (étendue de la revue). | E4 |
 | REPO-A3-10 | P1 | tous | La publication suit l'ordre documenté : paquets SQL avant les clients (Web puis AAB), sauf V1.8.2 et V1.8.3 pour lesquels les clients sont publiés avant la migration ; l'ordre réellement suivi est tracé. | REPO-A3-02 ; REPO-A2-03 |  |
 | REPO-D1-09 | P1 | android | L'enregistreur GPS mobile stocke la trace par segments ajoutés avec compaction à la fin, avec migration du format stocké et recette sur appareil Android et iOS. | Recette avec un compte réel, en production ou sur appareil physique : le propriétaire la fait lui-même (décision écrite du 09/12/2026). | E4 |
 | REPO-SUPA-01 | P1 | serveur | La migration 20261208150000_d1_sports_catalog_version.sql, appliquée en production hors registre, est inscrite au plan canonique V2 (tools/db/v2-canonical.mjs) et à un paquet release-*, où elle se rejoue sans effet. | Accès et décision sur le registre de production (propriétaire). | E4 |
@@ -733,7 +730,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-C3-16 | P2 | ios | En allemand avec la taille de texte AX5, le titre de l'accueil n'est plus coupé au milieu d'un mot (césure ou taille maximale du titre). | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | V151-04 | P2 | serveur | Une séance dont la durée est corrigée à la baisse voit son effort d'aventure recalculé, ou la règle « effort figé à l'import » est explicitement acceptée (sur réplique : 40 points avant comme après une correction à 10 minutes). | Décision écrite du propriétaire (accepter la règle ou demander son évolution). | E4 |
 | V162-04 | P2 | tous | Une séance du matin saisie le soir avec « maintenant » n'absorbe plus silencieusement l'import du soir, ou ce faux rapprochement résiduel (1 sur 30 paires annotées) est accepté car séparable dans « Sources ». | Décision écrite du propriétaire (accepter la limite). | E4 |
-| V183-07 | P2 | serveur | Un membre ne peut pas être encordé dans deux cordées reparties de la même cordée d’origine via l’invitation ordinaire (titan_challenge_respond), ou ce cas est accepté par écrit. | Appliquer la migration proposée : accord écrit du propriétaire. | E4 |
+| V183-07 | P2 | serveur | Un membre ne peut pas être encordé dans deux cordées reparties de la même cordée d’origine via l’invitation ordinaire (titan_challenge_respond), ou ce cas est accepté par écrit. | Application en production : accord écrit séparé (le passage dans la chaîne canonique et un paquet release se fait en E5). | E4 |
 | B3-16 | P3 | serveur | L'écart historique de 907 XP d'un compte antérieur à v300 est réconcilié (dry-run, sauvegarde, accord) ou accepté par écrit. | accord du propriétaire ; accès production en écriture |  |
 | C1-14 | P3 | ios | Les graisses de police s'affichent correctement sur iOS (8 polices enregistrées dans UIAppFonts), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | REPO-B2-07 | P3 | web | À 1440 × 900, le bouton « Commencer » de l'Aventure est visible sans défilement. | Décision écrite du propriétaire (conception). | E4 |

@@ -2,9 +2,11 @@
 
 ## Ce qui est à contrôler
 
-- **Candidat** : branche `integration/e4-candidate`. Le commit de livraison est la pointe de la branche dans
-  `titan-e4-candidate.bundle` (`git bundle list-heads`). Le SHA du code testé est `e90822111c72ed41dca4b517b218df2bce671dec` et l'arbre `ccaad242c5dffab8473b9cd023ab6e04aec8aa7c`,
-  repris dans `FINAL_RELEASE_MANIFEST.json`. Les commits postérieurs ne touchent que `docs/`.
+- **Candidat** : branche `integration/e4-candidate` sur GitHub (PR #169, brouillon). Après la reprise E4.1-bis, le SHA du
+  code est `4a782252c4a7acd2525605284a94ae43ad3948a2` et l'arbre `bc3d3f370c450587bf9d1004d00cfbcde401b747`, repris
+  dans `FINAL_RELEASE_MANIFEST.json`. Les commits postérieurs ne touchent que `docs/`. Avant la reprise, le SHA était
+  `e90822111c72ed41dca4b517b218df2bce671dec`, livré dans `titan-e4-candidate.bundle`. E4.2 n'est pas poursuivi séparément :
+  les corrections de Fable seront intégrées en E5 (décision du propriétaire du 09/12, 18 h 08).
 - **Filiation** : E1 `63cb8e4`, E2 `536d409` et `694453e` (arbre testé E2 `f5f9438`), C3 `4094de0`, E3 `76345cca` (lot
   du propriétaire, sha256 `887f44d9…8f69f09`). Vérification : `VERIFY.sh` étape `ancestry`.
 - **Verdict Opus provisoire** : NO GO production, E4.1 PARTIEL (`FINAL_GO_NO_GO.md`).
@@ -43,7 +45,7 @@ Index machine-lisible : `CRITICAL_DIFFS_INDEX.json` (fichiers critiques par segm
 ## Résidus, exclusions et limites
 
 - Registre (après la reprise E4.1-bis du 09/12) : 1 028 lignes, **0 EN COURS**, 167 CORRIGÉ ET RETESTÉ, 122 DÉJÀ RÉSOLU,
-  5 NON APPLICABLE, 734 BLOCAGE EXTERNE RÉEL (dont 252 décisions ou actions du propriétaire classées dans la reprise,
+  8 NON APPLICABLE, 731 BLOCAGE EXTERNE RÉEL (dont 252 décisions ou actions du propriétaire classées dans la reprise,
   `OWNER_CHECKLIST.md`). Rien de réalisable en autonomie n'est transmis à Fable.
 - Couverture de lecture incomplète (`AUDIT_COVERAGE.md`). E3-26 corrigé le 09/12 (`d114b6ec`, à contrôler : `mobile/src/core/live.ts` fin du fichier, `mobile/__tests__/liveStoryI18n.test.ts`) ; E4-10 corrigé (`2041834`).
 - La suite navigateur tourne avec Chromium 158 et non la version épinglée (téléchargement refusé). Pas d'AAB, d'IPA ni
