@@ -2,7 +2,8 @@
    scripts/sync-web-core.mjs). The engine is the same on both platforms; only the screens differ. */
 import "./index";
 import { Platform } from "react-native";
-import { formatNumber, getLocale, hasMessage, t } from "../i18n";
+import { formatNumber, getLocale, hasMessage, subscribeLocale, t } from "../i18n";
+import { LIVE_STORY } from "../i18n/liveStory";
 import type { MessageKey } from "../i18n/messages";
 import type { LiveJournal } from "./liveJournal";
 import type { TrainingLog } from "./types";
@@ -195,4 +196,41 @@ export const LiveText = {
     if (kind === "distance") return t("live.engine.stageKm", { n: formatNumber(stage.at, 1) });
     return `${formatNumber(stage.at)} ${LiveText.beat(beat, stage.at > 1)}`;
   },
+  /** E4.1 (E3-26): a hand-written sport line is translated with the story; the line the engine composes for other sports
+      (« Voie dans … : … ») is French grammar, so English and German show the Voie's name and promise instead. */
+  signature: (config: Pick<LiveConfig, "sport" | "signature" | "voie" | "voieName" | "tagline">) => {
+    if (getLocale() === "fr" || (LiveVoies as unknown as { SIGNATURES: Record<string, string> }).SIGNATURES[config.sport]) return config.signature;
+    return `${LiveText.voie(config.voie, "name", config.voieName)} · ${LiveText.voie(config.voie, "tagline", config.tagline)}`;
+  },
 };
+
+/* E4.1 (E3-26): the story of a live session (Voies, missions, events, calm lines, curiosities, field missions, signatures) is
+   written in French in the shared module. In English and German its texts are swapped in place for the translations of
+   src/i18n/liveStory.ts, keyed by the French text, and every sport is resolved again: the engine then tells the story in the
+   reader's language. French comes back unchanged. Nothing of it is sent to the server (the session settles by event id). */
+const STORY_ROOTS = ["VOIES", "CALM", "CURIOS", "FIELD_MISSIONS", "SIGNATURES"] as const;
+const storyFrench = new Map<object, Map<string, string>>();
+const isStory = (s: string) => /\s/.test(s) && /[A-Za-zÀ-ÿ]{2,}/.test(s);
+function swapStory(node: unknown, dict: Record<string, string> | null, seen: Set<object>) {
+  if (!node || typeof node !== "object" || seen.has(node) || node instanceof Set || node instanceof Map) return;
+  seen.add(node);
+  const record = node as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    const value = record[key];
+    if (typeof value === "object") swapStory(value, dict, seen);
+    if (typeof value !== "string") continue;
+    const french = storyFrench.get(node)?.get(key) ?? value;
+    if (!isStory(french)) continue;
+    if (!storyFrench.has(node)) storyFrench.set(node, new Map());
+    storyFrench.get(node)!.set(key, french);
+    record[key] = dict?.[french] ?? french;
+  }
+}
+export function applyLiveStoryLocale(locale: string = getLocale()) {
+  const dict = locale === "en" || locale === "de" ? LIVE_STORY[locale] : null;
+  const seen = new Set<object>();
+  for (const root of STORY_ROOTS) swapStory(g.TitanLiveVoies[root], dict, seen);
+  g.TitanLiveVoies.resetCache?.();
+}
+applyLiveStoryLocale();
+subscribeLocale(() => applyLiveStoryLocale());

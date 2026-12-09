@@ -71,7 +71,9 @@ test("REPO-C2-03 (LIVE): the twenty voies have their name and tagline in English
   const { setLocaleForTests } = require("../src/i18n");
   const V = require("../src/core/web/live-voies.js");
   /* eslint-enable @typescript-eslint/no-require-imports */
-  const voies = Object.values(V.VOIES) as { id: string; name: string; tagline: string }[];
+  // E4.1 (E3-26): the module's texts now change language in place; compare with the French captured before any switch.
+  setLocaleForTests("fr");
+  const voies = JSON.parse(JSON.stringify(Object.values(V.VOIES))) as { id: string; name: string; tagline: string }[];
   expect(voies).toHaveLength(20);
   try {
     for (const lang of ["en", "de"]) {

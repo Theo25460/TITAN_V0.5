@@ -324,7 +324,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
         <View style={{ gap: 4 }}>
           <T variant="eyebrow" tone="accent">{LiveText.voie(config.voie, "name", config.voieName)}</T>
           <T variant="h1">{Sports.label(sport)}</T>
-          <T tone="muted">{config.signature}</T>
+          <T tone="muted">{LiveText.signature(config)}</T>
         </View>
         <Section title={t("live.session.intent")}>
           <View style={{ gap: space.s2 }}>
