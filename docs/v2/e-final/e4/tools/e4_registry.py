@@ -116,6 +116,10 @@ add("E4-08", T4, "tests/e2e/accessibilite-b2.e2e.mjs:92", "web", "P3", "Contrast
     "Intermittent : vert au passage complet a952804e, rouge à e9082211 (0 !== 2), puis 1 échec sur 2 en isolé. Cause non établie (moment de lecture des styles calculés).")
 add("E4-09", T4, "tests/e2e/week-review.e2e.mjs:62", "web", "P3", "« Deux semaines consécutives » (bilan, essai de mercredi, programme) : test stable.", "EN COURS",
     "Intermittent : vert à a952804e, rouge à e9082211 (valeur vide), vert 2 fois sur 2 en isolé. Cause non établie.")
+for i in ("E3-26", "C2-08", "REPO-C2-03"):
+    upd(i, "CORRIGÉ ET RETESTÉ", "E4.1 d114b6ec : récit live (802 phrases de live-voies.js) en EN et DE par substitution en place sur mobile, noms des Voies alignés sur E3 ; liveStoryI18n 3/3 (1 échec sans le correctif), Jest 1 771/1 771. Relecture humaine EN/DE restante (action propriétaire, déjà au registre). Phrases propres au moteur : E4-10.", fix="3afad004 d114b6ec")
+add("E4-10", T4, "js/core/live-engine.js:232,410,890-912", "mobile", "P2", "Les phrases composées par le moteur live (récapitulatif, seuils, étapes) s'affichent dans la langue de l'app.", "EN COURS",
+    "Hors périmètre d'E3-26 (textes du module live-voies) : le récapitulatif de fin de séance et les messages de seuil restent en français en EN/DE. Réalisable par des clés live.engine.* et un test de couverture.")
 csv_w = csv.DictWriter(open(reg_path, "w", newline=""), fieldnames=fields); csv_w.writeheader(); csv_w.writerows(rows)
 c = collections.Counter(r["state"] for r in rows)
 co = collections.defaultdict(collections.Counter)

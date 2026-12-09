@@ -58,3 +58,13 @@ d'E3 demande un projet iOS généré (`expo prebuild`) sur Mac : il n'a pas ét�
 - `fe5f28c3/mobile-i18n.log` : `7d59c113b4801119…`
 - `fe5f28c3/ios-preflight.log` : `b131070e21e8c627…`
 - `fe5f28c3/ios-ads.log` : `83ca7f14b862eba8…`
+
+## Reprise du 09/12 (E3-26) — SHA `d114b6ec`
+
+| Suite | Résultat |
+|---|---|
+| `pnpm test` | 1 411 / 1 411, code 0 |
+| Jest mobile complet | **206 suites, 1 771 / 1 771**, code 0 (dont `liveStoryI18n` 3/3 ; 1 échec sur 3 sans le correctif) |
+| `npx tsc --noEmit`, `npm run i18n:check` (mobile) | code 0 |
+| Parcours navigateur concernés par `js/core/live-voies.js` | `live-web` 6/6, `one-aventure-live` 5/5 (Chromium 158) |
+| Suite navigateur complète | non rejouée : le seul changement Web est l'ajout de `resetCache`, que le site n'appelle pas |

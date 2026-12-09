@@ -38,13 +38,13 @@ Index machine-lisible : `CRITICAL_DIFFS_INDEX.json` (fichiers critiques par segm
 ## Commandes rapides
 
 `bash docs/v2/e-final/e4/VERIFY.sh` : code 0 attendu. Chaque étape affiche OK et son résultat attendu (≈ 15 min).
-`python3 docs/v2/e-final/tools/build_registry.py --check` : « register up to date: 1024 rows ».
+`python3 docs/v2/e-final/tools/build_registry.py --check` : « register up to date: 1025 rows ».
 
 ## Résidus, exclusions et limites
 
-- Registre : 1 024 lignes, dont 453 EN COURS (283 d’E1 jamais rapprochées, 169 d’E4, 1 autre) et 479 BLOCAGE EXTERNE
+- Registre : 1 025 lignes, dont 451 EN COURS (283 d’E1 jamais rapprochées, 167 d’E4, 1 autre) et 479 BLOCAGE EXTERNE
   RÉEL. La dette est à reprendre par **Opus** (`CHECKPOINT.md`), pas par Fable.
-- Couverture de lecture incomplète (`AUDIT_COVERAGE.md`). E3-26 est ouvert.
+- Couverture de lecture incomplète (`AUDIT_COVERAGE.md`). E3-26 corrigé le 09/12 (`d114b6ec`, à contrôler : `mobile/src/core/live.ts` fin du fichier, `mobile/__tests__/liveStoryI18n.test.ts`) ; E4-10 ouvert.
 - La suite navigateur tourne avec Chromium 158 et non la version épinglée (téléchargement refusé). Pas d'AAB, d'IPA ni
   d'émulateur.
 

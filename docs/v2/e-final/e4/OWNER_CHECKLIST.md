@@ -50,7 +50,7 @@ Guide : `docs/v2/e-final/OWNER_ACTIONS.md` § 1 et `EMAIL_AUTH_FINAL.md` ici.
 1. Fonctions Android limitées au Web (blocs, saisons de club, rencontres, rôle coach…) : porter sur Android ou accepter
    la limite et l'annoncer. 18 lignes « Décision écrite du propriétaire » dans `RESIDUAL_CLOSURE.csv`.
 2. Projet Supabase de recette, ou essais bornés en production (E1-21, E2A-AUTH-06).
-3. Relecture humaine EN/DE des textes (après traduction du récit live, E3-26).
+3. Relecture humaine EN/DE des textes (le récit live est traduit depuis le 09/12 : à relire par une personne anglophone et une germanophone).
 4. Publication, fusion, migrations et drapeaux : **uniquement après** les étapes 1 à 3 réussies.
 
 ## 6. Pilote de 30 jours
@@ -60,4 +60,4 @@ aujourd'hui.
 
 ## Ce qui ne dépend pas de toi
 
-La reprise technique Opus (`CHECKPOINT.md`) : 453 lignes « EN COURS », dont E3-26 et des P2 Android réalisables.
+La reprise technique Opus (`CHECKPOINT.md`) : 451 lignes « EN COURS », dont E4-10 et des P2 Android réalisables.

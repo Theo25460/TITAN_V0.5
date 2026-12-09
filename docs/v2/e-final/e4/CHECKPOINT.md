@@ -21,10 +21,8 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Ordre de travail (réalisable sans Théo)
 
-1. **E3-26** : traduire le récit live en EN et DE. Cela fait environ 753 phrases uniques et 6 600 mots, dans
-   `js/core/live-voies.js` (VOIES 413, FIELD_MISSIONS 134, CURIOS 80, SIGNATURES 66, CALM 60). Passer par le mécanisme
-   `LiveText` et les clés `live.voie.*` / `live.engine.*` de `mobile/src/i18n/messages/live.ts`. Ajouter un test qui
-   échoue si une phrase du module n'a pas de clé EN/DE. La relecture humaine reste à faire ensuite.
+1. **E3-26 : fait** (`3afad004`, `d114b6ec`). Suite : **E4-10**, les phrases du moteur live (`js/core/live-engine.js`, récapitulatif,
+   seuils, étapes) à passer par des clés `live.engine.*`, avec un test de couverture.
 2. **P2 et P3 Android réalisables** (lignes « EN COURS » avec l'action « Reprise Opus E4.1-bis ») : V162-06, V165-06,
    V165-11, V172-04, B2-05 / REPO-B2-04, B2-06, B2-19 / REPO-B2-11, B2-20 / REPO-B2-12 (format et taille d'un parcours
    importé, E2A-R-27), B2-22 / REPO-B2-17, D1-30 / REPO-D1-11, REPO-B1-18, REPO-B1-19, REPO-B1-20, REPO-B2-21,
@@ -46,5 +44,5 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Registre au moment du point
 
-1 024 lignes : 76 CORRIGÉ ET RETESTÉ, 12 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 479 BLOCAGE EXTERNE RÉEL et 453 EN COURS. Voir
+1 025 lignes : 79 CORRIGÉ ET RETESTÉ, 12 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 479 BLOCAGE EXTERNE RÉEL et 451 EN COURS. Voir
 `../RESIDUAL_SUMMARY.json`.
