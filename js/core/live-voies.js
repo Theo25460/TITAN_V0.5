@@ -1147,7 +1147,12 @@
     return [...index().keys()].map(resolve);
   }
 
-  const api = { INTENTS, IMMERSION, SAFETY, ESSENCES, VOIES, CALM, CURIOS, SERENE, FIELD_MISSIONS, SIGNATURES, PROFILE_VOIE, SPORT_VOIE, SPORT_TUNING, STRICT_SILENCE, ROAD, resolve, all, voieIdOf, missionKind };
+  /** E4.1 (E3-26): the app swaps the texts above for the reader's language, then asks for a fresh resolution of every sport. */
+  function resetCache() {
+    resolved.clear();
+  }
+
+  const api = { INTENTS, IMMERSION, SAFETY, ESSENCES, VOIES, CALM, CURIOS, SERENE, FIELD_MISSIONS, SIGNATURES, PROFILE_VOIE, SPORT_VOIE, SPORT_TUNING, STRICT_SILENCE, ROAD, resolve, all, voieIdOf, missionKind, resetCache };
   root.TitanLiveVoies = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
