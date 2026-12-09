@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { ProfileRecovery } from "../../components/ProfileRecovery";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Alert } from "../../components/Dialog";
 import { Field } from "../../components/Field";
 import { Group, ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
@@ -28,7 +29,9 @@ export function AccountScreen() {
   const save = useSavePrefs();
   const toast = useToast();
   const online = useOnline();
-  const { logs, archived } = useLogs();
+  const { logs, archived, coverage } = useLogs();
+  // E4.1 (E2A-DATA-04): the CSV holds the rows on this phone; when the journal is not all here yet, the screen says so first.
+  const partial = coverage?.complete === false;
   const [name, setName] = useState(profile.data?.username ?? "");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -56,6 +59,14 @@ export function AccountScreen() {
     } finally {
       setBusy(null);
     }
+  }
+
+  function askExportCsv() {
+    if (!partial) return void exportCsv();
+    Alert.alert(t("settings.account.exportPartialTitle"), t("settings.account.exportPartialBody"), [
+      { text: t("settings.account.exportPartialWait"), style: "cancel" },
+      { text: t("settings.account.exportPartialGo"), onPress: () => void exportCsv() },
+    ]);
   }
 
   async function exportCsv() {
@@ -105,7 +116,9 @@ export function AccountScreen() {
       </Card>
       <Section title={t("settings.account.myData")}>
         <Group>
-          <ListRow icon="download" title={t("settings.account.exportCsv")} subtitle={t("settings.account.exportCsvHint", { count: Ledger.csvRows([...logs, ...archived], "all").length })} onPress={busy ? undefined : exportCsv} />
+          <ListRow icon="download" title={t("settings.account.exportCsv")} subtitle={partial
+            ? coverage?.total ? t("settings.account.exportCsvPartial", { count: Ledger.csvRows([...logs, ...archived], "all").length, total: coverage.total }) : t("settings.account.exportCsvPartialUnknown", { count: Ledger.csvRows([...logs, ...archived], "all").length })
+            : t("settings.account.exportCsvHint", { count: Ledger.csvRows([...logs, ...archived], "all").length })} onPress={busy ? undefined : askExportCsv} testID="account-export-csv" />
           <ListRow icon="layers" title={t("settings.account.exportAll")} subtitle={t("settings.account.exportAllHint")} onPress={busy ? undefined : exportAll} last />
         </Group>
       </Section>
