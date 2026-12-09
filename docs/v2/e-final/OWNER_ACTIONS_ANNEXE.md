@@ -4,7 +4,7 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-485 lignes ouvertes.
+486 lignes ouvertes.
 
 ## arbitrage_proprietaire (127)
 
@@ -531,12 +531,13 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V177-10 | P3 | tous | Le propriétaire accepte l'absence de carte hors ligne téléchargeable (seuls les parcours enregistrés ont une copie locale), ou un fournisseur sous licence adaptée est retenu. | V177-07 |  |
 | A1-01 | info | tous | L’écart d’effort des missions A1, A2 et A3 (effort « high » au lieu de « Extra élevé / maximum ») est accepté par le propriétaire, ou les points sensibles (sécurité, données) sont relus à l’effort demandé. |  |  |
 
-## contradiction (5)
+## contradiction (6)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
 | REPO-A1-04 | P1 | android | Les prix Play Console de titan01/titan02/titan03 sont relevés et sont égaux aux prix visés et affichés par l'app et le site. | accès Play Console |  |
 | A1-02 | P2 | android | Le dernier versionCode réellement connu de Play Console est établi et last-version-code.txt le reflète ; les valeurs citées par les sources (1304 dans le fichier, 1400 pour le dernier AAB selon A1, 1297 pour l’artefact de CI A3, 1401 « déjà cité par Play Console » selon A3) sont rapprochées. | Accès Play Console (A3-04) |  |
 | A1-12 | P2 | tous | Le contenu des PR #159 et #161, marquées « NE PAS FUSIONNER » mais absorbées par #163 et présentes en production, est confirmé comme voulu par le propriétaire ou retiré. |  |  |
+| REPO-B2-21 | P2 | android | Pour SIM-06 (formulaires), SIM-07 (Refaire), SIM-12 (Aventure) et SIM-15 (Compte/Profil), l'état Android est établi : porté, ou non concerné, ou reporté par écrit ; Atelier et Profil Android aussi. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
 | V177-20 | P3 | android | Le propriétaire confirme que la voix par kilomètre déjà existante peut rester (réglage déplacé) alors que le périmètre validé dit « aucune annonce vocale dans ce chantier ». |  |  |
 | V21-02 | P3 | ios | Le périmètre de lancement iOS est mis à jour : le GPS en arrière-plan, réservé « après le lancement » par le parent, a été activé par la décision A3 de C1. | C1-10 |  |

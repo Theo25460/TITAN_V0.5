@@ -1,18 +1,18 @@
 {
-  "rows": 1027,
+  "rows": 1028,
   "reconciled_by_e1": 66,
   "reconciled_by": {
     "E1": 66,
     "E2": 0,
     "E3": 78,
-    "E4": 150
+    "E4": 151
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 100,
-    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 17,
+    "CORRIGÉ ET RETESTÉ": 101,
+    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 18,
     "NON APPLICABLE": 4,
-    "BLOCAGE EXTERNE RÉEL": 485,
-    "EN COURS": 421
+    "BLOCAGE EXTERNE RÉEL": 486,
+    "EN COURS": 419
   },
   "by_owner_and_state": {
     "E1": {
@@ -24,7 +24,7 @@
     },
     "E2": {
       "CORRIGÉ ET RETESTÉ": 11,
-      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 8,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 9,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 0,
       "EN COURS": 0
@@ -37,17 +37,17 @@
       "EN COURS": 0
     },
     "E4": {
-      "CORRIGÉ ET RETESTÉ": 32,
+      "CORRIGÉ ET RETESTÉ": 33,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 1,
-      "EN COURS": 138
+      "EN COURS": 136
     },
     "PROPRIETAIRE": {
       "CORRIGÉ ET RETESTÉ": 0,
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
-      "BLOCAGE EXTERNE RÉEL": 484,
+      "BLOCAGE EXTERNE RÉEL": 485,
       "EN COURS": 1
     }
   },
@@ -55,7 +55,7 @@
     "P0": 20,
     "P1": 243,
     "P2": 348,
-    "P3": 251,
+    "P3": 250,
     "info": 44
   },
   "closed_ids": [
@@ -140,6 +140,7 @@
     "E4-10",
     "E4-11",
     "E4-12",
+    "E4-13",
     "M1-10",
     "REPO-A2-08",
     "REPO-B1-18",
@@ -148,6 +149,7 @@
     "REPO-B2-12",
     "REPO-B2-13",
     "REPO-B2-17",
+    "REPO-B2-27",
     "REPO-B2-28",
     "REPO-B2-30",
     "REPO-B3-11",
