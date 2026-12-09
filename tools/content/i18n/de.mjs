@@ -255,7 +255,7 @@ ${table("Tabelle", ["Daten", "Was bleibt", "Dauer"], [
     body: docLayout({
       eyebrow: "Vertrauen",
       h1: "Datenschutzerklärung",
-      ref: "Version 15 des französischen Textes · aktualisiert am 26. November 2026",
+      ref: "Version 16 des französischen Textes · aktualisiert am 9. Dezember 2026",
       body: `${legalNotice("/legal_privacy")}${legalNav}
 <h2>1. Kurz gesagt</h2>
 <ul><li>TITAN ist <strong>standardmäßig privat</strong>: Dein Trainingstagebuch, deine Notizen und deine Statistiken sind nur für dich sichtbar, solange du nichts anderes entscheidest.</li><li>Wir verkaufen keine Daten. <strong>Auf der Website wird keine Werbung geladen</strong>, und die Android-App zeigt heute keine Werbung. Falls eine kostenlose Version mit Werbung von Google AdMob erscheint, erscheint diese nur nach deiner Einwilligung, nie während einer Einheit und nie mit TITAN+ oder einem Coach-Angebot.</li><li>Nutzungsstatistiken werden nur mit deiner Einwilligung mit deinem Konto verknüpft; du kannst sie ganz ablehnen.</li><li>Du kannst alle deine Daten jederzeit unter Profil <strong>exportieren</strong> oder <strong>löschen</strong>.</li></ul>

@@ -2,7 +2,7 @@
    Volumes are never mixed across units (time is the common measure, distance is shown only for distance sports), a month in progress
    is compared with the same days of the previous month, and estimated durations are always flagged. */
 /**
- * @typedef {{ date: string | number | Date, sport?: string, unit?: string, val?: number | string, status?: string, archived_at?: unknown, is_suspicious?: boolean, details?: { distance_unknown?: boolean } | null }} JournalLog
+ * @typedef {{ date: string | number | Date, sport?: string, unit?: string, val?: number | string, status?: string, syncStatus?: string, archived_at?: unknown, is_suspicious?: boolean, details?: { distance_unknown?: boolean } | null }} JournalLog
  * @typedef {{ minutes: number, estimated?: boolean }} Minutes
  * @typedef {(log: JournalLog) => Minutes | null | undefined} MinutesOf
  * @typedef {{ sport: string, label: string, sessions: number, minutes: number, distanceKm: number | null }} SportSlice

@@ -255,7 +255,7 @@ ${table("Table", ["Data", "What remains", "Period"], [
     body: docLayout({
       eyebrow: "Trust",
       h1: "Privacy policy",
-      ref: "Version 15 of the French text · updated on 26 November 2026",
+      ref: "Version 16 of the French text · updated on 9 December 2026",
       body: `${legalNotice("/legal_privacy")}${legalNav}
 <h2>1. In short</h2>
 <ul><li>TITAN is <strong>private by default</strong>: your log, your notes and your statistics are visible only to you until you decide otherwise.</li><li>We sell no data. <strong>No ads are loaded on the website</strong>, and the Android app shows no ads today. If a free version with Google AdMob ads is released, they will only appear after your consent, never during a session, and never with TITAN+ or a Coach offer.</li><li>Usage statistics are linked to your account only with your consent; you can refuse them entirely.</li><li>You can <strong>export</strong> or <strong>delete</strong> all your data from Profile, at any time.</li></ul>

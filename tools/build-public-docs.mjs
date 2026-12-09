@@ -34,8 +34,8 @@ doc({
   h1: "Politique de confidentialité",
   eyebrow: "Confiance",
   description: "Quelles données TITAN traite, pourquoi, pendant combien de temps, qui peut les voir et comment exercer tes droits : privé par défaut, aucune publicité sur le site.",
-  ref: "Version 15",
-  updated: "26 novembre 2026",
+  ref: "Version 16",
+  updated: "9 décembre 2026",
   body: `${legalNav}
 <h2>1. En bref</h2>
 <ul><li>TITAN est <strong>privé par défaut</strong> : ton journal, tes notes et tes statistiques ne sont visibles que par toi tant que tu n’en décides pas autrement.</li><li>Nous ne vendons aucune donnée. <strong>Aucune publicité n’est chargée sur le site web</strong>, et l’application Android n’affiche aujourd’hui aucune publicité. Si une version gratuite avec publicités Google AdMob est publiée, elles n’apparaîtront qu’après ton consentement, jamais pendant une séance, et jamais avec TITAN+ ou une offre Coach.</li><li>Les statistiques d’usage ne sont liées à ton compte qu’avec ton accord ; tu peux les refuser entièrement.</li><li>Tu peux <strong>exporter</strong> ou <strong>supprimer</strong> toutes tes données depuis Profil, à tout moment.</li></ul>
@@ -248,6 +248,9 @@ writeFileSync(
 /* ---------------------------------------------------------------- Changelog */
 // An entry without a version number (null) records a change of the legal documents between two releases (privacy policy § 13).
 const releases = [
+  [null, "Politique de confidentialité mise à jour", "9 décembre 2026", [
+    "Politique de confidentialité (version 16) : le compteur de pas TITAN fonctionne aussi sur iPhone, avec l’accès « Mouvements et forme » et sans Apple Santé. Les nombres de pas restent sur ton téléphone ; aucun pas du compteur TITAN n’est envoyé à nos serveurs.",
+  ]],
   [null, "Documents de confiance mis à jour", "26 novembre 2026", [
     "Politique de confidentialité (version 15) et suppression du compte (version 5) : une seule mise à jour réunit les compléments suivants, préparés pour la V2.0 et jamais publiés séparément.",
     "Elles nomment les imports d’historique (nom et empreinte du fichier, résultat de chaque ligne, retrait d’un lot). Le fichier importé n’est pas conservé et ces rapports sont effacés avec le compte.",
