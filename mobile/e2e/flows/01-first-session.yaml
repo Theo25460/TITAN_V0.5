@@ -49,10 +49,19 @@ appId: fr.titanapp.app
 - takeScreenshot: 02-connexion
 - tapOn:
     id: "login-submit"
+# Depuis B2 (SIM-03), l'accueil du compte demande d'abord l'intention (« J'ai fini une séance », démarrer, importer). Ce parcours
+# passe par « Régler d'abord mes sports et mon rythme » pour couvrir le choix des sports, l'aperçu et la démo (E4.1, REPO-C3-09).
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-customize"
+    timeout: 30000
+- takeScreenshot: 03a-onboarding-intention
+- tapOn:
+    id: "onboarding-customize"
 - extendedWaitUntil:
     visible:
       id: "onboarding-next"
-    timeout: 30000
+    timeout: 10000
 - takeScreenshot: 03-onboarding-sports
 - tapOn:
     id: "sport-running"
