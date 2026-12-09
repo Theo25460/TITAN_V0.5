@@ -114,8 +114,8 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
                   {`${t("progress.journal.activeFilters", { count: active.length })} · ${t("progress.journal.shownSessions", { count: shown })}`}
                 </T>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {active.map((f) => <Chip key={f.key} label={f.label} icon="close" onPress={f.clear} testID={`journal-clear-${f.key}`} />)}
-                  {active.length > 1 ? <Chip label={t("progress.journal.clearAll")} onPress={clearAll} testID="journal-clear-all" /> : null}
+                  {active.map((f) => <Chip key={f.key} label={f.label} icon="close" onPress={f.clear} testID={`journal-clear-${f.key}`} wrap />)}
+                  {active.length > 1 ? <Chip label={t("progress.journal.clearAll")} onPress={clearAll} testID="journal-clear-all" wrap /> : null}
                 </View>
               </View>
             ) : null}
