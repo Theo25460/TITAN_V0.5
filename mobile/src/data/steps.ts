@@ -88,11 +88,18 @@ export function useSteps() {
       const lastKey = ownerKey("steps-sync", owner);
       const last = await readJSON<number | null>(lastKey, null);
       if (!current()) return;
+      // D1 backlog #12 (E4.1, D1-30): an automatic refresh inside the 30-minute guard does not read the server state. « Connecté »
+      // stays true to what is known: the phone's own permission, read now, and the server consent confirmed by the last successful
+      // sync (written only after a sync that needed it), at most 30 minutes old. A manual refresh, or the guard passed, reads both.
+      if (!flight.manual && !shouldAutoSync(last, Date.now(), true)) {
+        const access = await hc.granted().catch(() => null);
+        if (current()) update({ connected: access?.steps === true && last !== null });
+        return;
+      }
       const [access, sources] = await Promise.all([hc.granted(), api.sourcesStatus(owner)]).catch(() => [null, null] as const);
       if (!current()) return;
       const ok = access?.steps === true && Array.isArray(sources) && sources.some(s => s.source === "health_connect" && s.granted);
       update({ connected: ok });
-      if (!flight.manual && !shouldAutoSync(last, Date.now(), ok)) return;
       if (!ok) {
         if (flight.manual) update({ error: t("settings.steps.needHc") });
         return;

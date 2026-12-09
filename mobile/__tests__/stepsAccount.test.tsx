@@ -83,3 +83,22 @@ test("simultaneous refreshes make one read and invalidate only after a confirmed
   expect(imports()).toHaveLength(1);
   expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["journey", "a"] }));
 });
+
+test("E4.1 (D1 #12): inside the 30-minute guard an automatic refresh asks the server nothing and still says « connecté »", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { ownerKey } = require("../src/lib/storage");
+  await AsyncStorage.setItem(ownerKey("steps-sync", "a"), JSON.stringify(Date.now() - 5 * 60_000));
+  const { result } = show();
+  await waitFor(() => expect(result.current.connected).toBe(true));
+  expect(mockRpc).not.toHaveBeenCalledWith("titan_sources_v1", expect.anything(), expect.anything());
+  expect(mockReadSteps).not.toHaveBeenCalled();
+  // The phone's own permission is read now: withdrawn on the phone, « connecté » is not said even inside the guard.
+  mockGranted.mockResolvedValue({ steps: false });
+  await act(async () => { await result.current.refresh(true); });
+  expect(result.current.connected).toBe(false);
+  expect(mockRpc).not.toHaveBeenCalledWith("titan_sources_v1", expect.anything(), expect.anything());
+  // A manual refresh reads the server state, guard or not.
+  mockGranted.mockResolvedValue({ steps: true });
+  await act(async () => { await result.current.refresh(false); });
+  expect(mockRpc).toHaveBeenCalledWith("titan_sources_v1", expect.anything(), expect.anything());
+});
