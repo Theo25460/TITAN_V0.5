@@ -330,6 +330,20 @@
       ]
     },
     {
+      "path": "/sortie",
+      "group": "app",
+      "variants": [
+        "html"
+      ]
+    },
+    {
+      "path": "/fonctions",
+      "group": "app",
+      "variants": [
+        "html"
+      ]
+    },
+    {
       "path": "/journal",
       "group": "app",
       "variants": [
