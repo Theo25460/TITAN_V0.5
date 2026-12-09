@@ -453,9 +453,21 @@
     root.addEventListener("click", (e) => {
       if (!acceptEvent(e)) return;
       if (operation) { e.preventDefault(); return; }
-      if (e.target.closest("[data-later]")) {
-        // « Plus tard »: nothing about the athlete is saved, only the wish not to be asked again by itself on this device.
+      const later = e.target.closest("[data-later]");
+      if (later) {
+        // « Plus tard »: nothing about the athlete is saved, only the wish not to be asked again by itself. E4.1 (owner's decision of
+        // 09/12/2026): for an account it is kept on the ACCOUNT, through onboardingComplete (a field every server version keeps), so
+        // the app and the other devices do not offer the heading again either; this device's mark stays for discovery mode.
         sayLater(view.owner);
+        const u = window.state?.user;
+        if (!u || guest() || u.id !== view.owner || u.onboardingComplete === true) return;
+        u.onboardingComplete = true;
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { try { Promise.resolve(window.saveState?.({ forceCloud: true })).catch(() => {}); } catch { /* kept locally */ } return; }
+        e.preventDefault();
+        const href = later.getAttribute("href") || "/aujourdhui";
+        let saving;
+        try { saving = Promise.resolve(window.saveState?.({ forceCloud: true })); } catch { saving = Promise.resolve(); }
+        Promise.race([saving.catch(() => {}), new Promise((r) => setTimeout(r, 4000))]).then(() => location.assign(href));
         return;
       }
       // B2 C2-01: a door of the first screen (a sport, start, import) marks the account onboarded first, then opens. A click that asks

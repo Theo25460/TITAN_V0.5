@@ -44,7 +44,7 @@ beforeEach(async () => {
   // The grouped import (supabase/proposed, not applied) is absent on the server, as in production today: day by day.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require("../src/data/api").resetStepsBatchForTests();
-  mockRpc.mockReset().mockImplementation((name, params, token) => name === "titan_import_daily_activity_batch_v1" ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : ({ data: name === "titan_sources_v1" ? [{ source: "health_connect", granted: token === "Bearer token-a" }] : name === "titan_import_daily_activity_v1" ? { day: params.p_day, steps: params.p_steps } : [], error: null })));
+  mockRpc.mockReset().mockImplementation((name, params, token) => name === "titan_import_daily_activity_batch_v1" ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : ({ data: name === "titan_sources_v1" ? [{ source: "health_connect", granted: token === "Bearer token-a" }] : name === "titan_import_daily_activity_v1" ? { day: params.p_day, steps: params.p_steps } : [], error: null }));
 });
 
 test("a Health Connect reading started by A cannot import using B's active session", async () => {

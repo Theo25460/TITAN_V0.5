@@ -9,6 +9,7 @@ import { maybeAskForReview } from "../../lib/review";
 import { sessionStory } from "../../core/shareStory";
 import { DiscoveryBanner } from "../settings/SaveAccountScreen";
 import { Button } from "../../components/Button";
+import { CapCard } from "../../components/CapCard";
 import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
 import { CountUp, Reveal } from "../../components/Motion";
@@ -474,6 +475,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           <Button small label={t("session.result.seeJournal")} kind="secondary" icon="journal" onPress={() => navigation.navigate("Journal")} style={styles.secondaryButton} />
         </View>
         </View>
+        {/* E4.1 (B2-05): the optional heading after a confirmed session, for an account that skipped the four first-run steps. */}
+        {status === "confirmed" && !historical && log ? <View style={{ paddingHorizontal: space.s4, paddingBottom: space.s4 }}><CapCard log={log} logs={logs} user={profile?.game_state?.user as Record<string, unknown> | undefined} /></View> : null}
       </ScrollView>
       {/* The signature moment: only for a gain the server confirmed (a receipt with XP), never for a held, historical or pending session, and never in the end-to-end build (it would sit over the buttons the flow taps). */}
       {revealing && !IS_E2E && status === "confirmed" && !historical && receipt && !receipt.reward_held && xp > 0 ? (

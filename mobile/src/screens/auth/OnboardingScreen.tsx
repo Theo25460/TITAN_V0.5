@@ -89,7 +89,8 @@ export function OnboardingScreen() {
     if (saving.current) return;
     saving.current = next;
     try {
-      await save.mutateAsync({ prefs: { favoriteSports: picked.slice(0, 5), weeklyGoalSessions: target, onboardedAt: new Date().toISOString() } });
+      // The four steps chose sports and a cadence: the optional heading after the first session is not offered (E4.1, B2-05).
+      await save.mutateAsync({ prefs: { favoriteSports: picked.slice(0, 5), weeklyGoalSessions: target, onboardedAt: new Date().toISOString(), onboardingComplete: true } });
       if (next === "home") {
         navigation.reset({ index: 0, routes: [{ name: "Tabs" }] });
       } else if (firstSport) {

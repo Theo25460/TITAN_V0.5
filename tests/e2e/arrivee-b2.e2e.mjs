@@ -170,6 +170,7 @@ for (const width of [390, 1440]) {
       assert.equal(await page.locator('.ob-cap [data-finish][href="/objectifs"]').count(), 1, "a dated goal is one touch away");
       await Promise.all([page.waitForURL("**/aujourdhui"), page.locator(".ob-cap [data-later]").click()]);
       assert.deepEqual(await page.evaluate(() => ({ goal: window.state.user.weeklyGoalSessions ?? null, fav: window.state.user.favoriteSports ?? null, consent: window.TitanAnalytics.consent() })), before, "« Plus tard » changes nothing");
+      // A discovery profile keeps its « Plus tard » on this device only (no account to keep it); see the account test below.
       // Not asked again by itself: the public « Commencer » goes to the QG.
       await page.goto(BASE + "/onboarding");
       await page.waitForURL("**/aujourdhui");
@@ -343,6 +344,32 @@ test("arrival: a cancelled Google sign-in comes back to the form without an acco
     assert.equal(await page.locator("[data-guest]").isVisible(), true, "discovery stays available");
     assert.equal(await page.locator(".auth-submit").isEnabled(), true);
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))), false, "no session was created");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("arrival (E4.1, owner's decision 09/12): for an account, « Plus tard » is kept on the account, saved before leaving", async () => {
+  const { page, context, errors } = await open(390);
+  try {
+    await page.goto(BASE + "/onboarding?cap=1");
+    await page.locator(".ob-cap").waitFor();
+    await page.evaluate(() => {
+      window.saveState = (o) => {
+        const calls = JSON.parse(sessionStorage.getItem("e4-save-calls") || "[]");
+        calls.push({ forceCloud: o?.forceCloud === true, complete: window.state.user.onboardingComplete, at: Date.now() });
+        sessionStorage.setItem("e4-save-calls", JSON.stringify(calls));
+        return new Promise((r) => setTimeout(r, 300));
+      };
+      window.state.user.id = "00000000-0000-4000-8000-0000000004e1";
+      window.state.user.onboardedAt = "2026-12-01T08:00:00.000Z";
+      delete window.state.user.onboardingComplete;
+      window.dispatchEvent(new Event("titan:account-changed"));
+    });
+    await page.locator(".ob-cap [data-later]").waitFor();
+    await Promise.all([page.waitForURL("**/aujourdhui"), page.locator(".ob-cap [data-later]").click()]);
+    const calls = await page.evaluate(() => JSON.parse(sessionStorage.getItem("e4-save-calls") || "[]"));
+    assert.equal(calls.length, 1, "one save");
+    assert.deepEqual({ forceCloud: calls[0].forceCloud, complete: calls[0].complete }, { forceCloud: true, complete: true }, "onboardingComplete is sent to the account");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

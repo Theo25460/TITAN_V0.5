@@ -143,7 +143,7 @@ test("a short preview opens the real form for the sport shown", async () => {
   expect(mockReset).not.toHaveBeenCalled();
 
   await act(async () => fireEvent.press(screen.getByRole("button", { name: /saisir.*natation/i })));
-  expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: ["swimming", "running"], weeklyGoalSessions: 3, onboardedAt: expect.any(String) } });
+  expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: ["swimming", "running"], weeklyGoalSessions: 3, onboardedAt: expect.any(String), onboardingComplete: true } });
   expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport: "swimming" } }] });
 });
 
@@ -153,7 +153,7 @@ test("QG remains available after choosing a sport and skips the session", async 
   fireEvent.press(screen.getByTestId("onboarding-preview"));
   await act(async () => fireEvent.press(screen.getByTestId("onboarding-later")));
 
-  expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: ["running"], weeklyGoalSessions: 3, onboardedAt: expect.any(String) } });
+  expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: ["running"], weeklyGoalSessions: 3, onboardedAt: expect.any(String), onboardingComplete: true } });
   expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "Tabs" }] });
 });
 
