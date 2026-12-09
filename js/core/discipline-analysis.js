@@ -384,7 +384,9 @@
     const win = windows(opts);
     const adm = admissible(logs, f.accept(sport), win);
     const all = discipline === "endurance" ? (sport ? f.groups(logs, sport, adm) : []) : f.groups(logs, sport, adm);
-    const group = all.find((g) => g.id === opts.group) || all[0] || null;
+    // A view saved before E4.1 names a strength group with the accents of the exercise; the key now ignores them (V171-07).
+    const folded = opts.group ? String(opts.group).normalize("NFD").replace(/\p{Diacritic}/gu, "") : null;
+    const group = all.find((g) => g.id === opts.group || g.id === folded) || all[0] || null;
     const out = { version: VERSION, discipline, label: DISCIPLINES[discipline], sport: group?.sport || sport || null, group: group ? publicGroup(group) : null, groups: all.length, status: "insufficient", current: { label: win.current.label, sessions: [] }, reference: null, rows: [], levels: null, series: [], limits: [], states: adm.states, signature: "" };
     const stateList = Object.keys(STATE_TEXT).filter((s) => adm.states[s]);
     const stateLimit = stateList.length ? `Hors calcul : ${stateList.map((s) => `${adm.states[s]} ${STATE_TEXT[s]}`).join(", ")}. Seules les séances confirmées dans ton compte entrent dans une valeur.` : null;

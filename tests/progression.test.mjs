@@ -54,6 +54,14 @@ test("strength compares the same exercise: top set, same load with more reps, an
   assert.match(c.basis, /Squat/);
 });
 
+test("E4.1 (V171-07): an exercise typed without accents is the same exercise", () => {
+  const named = (id, d, name, rows) => ({ ...lift(id, d, rows), details: { duration: 60, exercises: [{ name, setRows: rows }] } });
+  const logs = [named("a", 1, "Développé couché", [{ weight: 60, reps: 8 }]), named("b", 8, "Developpe couche", [{ weight: 62.5, reps: 8 }])];
+  const c = P.compare(logs[1], logs);
+  assert.equal(c.previous?.id, "a", "the accented session is the reference");
+  assert.equal(c.items.find((i) => i.id.startsWith("top:")).direction, "better");
+});
+
 test("climbing compares grades within one system only", () => {
   const climb = (id, d, best, system = "Fontainebleau bloc") => ({ id, sport: "bouldering", unit: "min", val: 90, date: at(d), details: { duration: 90, extras: { grade_system: system, climbing_discipline: "Bloc", max_done: best } } });
   const logs = [climb("a", 1, "6A"), climb("v", 3, "V5", "V-scale bloc"), climb("b", 8, "6B+")];

@@ -127,6 +127,16 @@ test("force — two variants are never merged: Squat (Barre), Squat (Front) and 
   assert.ok(front.rows.every((r) => r.reference === null && r.direction === "neutral"));
 });
 
+test("E4.1 (V171-07): accents never split an exercise, and a view saved with the accented name still finds its group", () => {
+  const ex = (id, d, name) => ({ id, sport: "muscu_gym", unit: "kg", val: 1, date: new Date(Date.parse(NOW) - d * 86400000).toISOString(), details: { duration: 60, exercises: [{ name, variant: "Barre", setRows: [{ weight: 60, reps: 8 }] }] } });
+  const history = [...H, ex("acc-1", 20, "Développé couché"), ex("acc-2", 10, "Developpe couche")];
+  const ids = A.groups(history, "strength").map((g) => g.id).filter((id) => id.includes("couche"));
+  assert.equal(ids.filter((id) => id.endsWith("|barre|")).length, 1, `one group for both spellings: ${ids.join(", ")}`);
+  assert.equal(A.groups(history, "strength").find((g) => g.id === "strength:muscu_gym|developpe couche|barre|").sessions, 2, "both spellings in the same group");
+  const v = run({ discipline: "strength", group: "strength:muscu_gym|développé couché|barre|", reference: null }, history);
+  assert.equal(v.group.id, "strength:muscu_gym|developpe couche|barre|");
+});
+
 test("escalade — two scales are never merged nor converted; levels only in a scale TITAN orders", () => {
   const groups = A.groups(H, "climbing");
   for (const g of groups) {

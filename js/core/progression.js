@@ -133,7 +133,7 @@
   const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
   const eventKey = (l) => String(l?.client_event_id || l?.details?.client_event_id || l?.id || "");
   const refOf = (l) => eventKey(l).slice(0, 8);
-  const norm = (v) => String(v ?? "").trim().toLocaleLowerCase("fr-FR");
+  const norm = (v) => String(v ?? "").trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr-FR");
   const hasField = (sport, id) => (root.SPORTS_CONFIG?.[sport]?.extraFields || []).some((f) => f?.id === id);
   const fieldLabel = (sport, id) => (root.SPORTS_CONFIG?.[sport]?.extraFields || []).find((f) => f?.id === id)?.label || id;
 
