@@ -1,5 +1,6 @@
 import { AdBanner } from "../../components/AdBanner";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, SectionList, View } from "react-native";
 import { Chip } from "../../components/Chip";
@@ -11,7 +12,11 @@ import { T } from "../../components/Text";
 import { Format, Progress, Sports } from "../../core";
 import { recordHolders } from "../../core/moment";
 import type { TrainingLog } from "../../core/types";
+import * as api from "../../data/api";
+import { useOwner } from "../../data/auth";
 import { useLogs } from "../../data/hooks";
+import { matchBadge } from "../../lib/matchBadge";
+import { useOnline } from "../../lib/network";
 import { formatDate, t, useLocale } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, spaceOfRoute } from "../../theme/space";
@@ -37,6 +42,12 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
   }, [periodLogs]);
   // A record badge follows the records view: counted sessions only, never a refused or archived one (V1.6.3 matrix).
   const holders = useMemo(() => recordHolders(q.active), [q.active]);
+  // V162-06: the account's recent links, read once for the list (same call and same rule as the website journal). The key starts
+  // like MatchCard's, so a decision taken on a session sheet refreshes the badges too.
+  const owner = useOwner();
+  const online = useOnline();
+  const matches = useQuery({ queryKey: ["session-matches", owner, "recent"], queryFn: () => api.sessionMatches(owner), enabled: !!owner && online, staleTime: 120_000 });
+  const matchRows = Array.isArray(matches.data) ? matches.data : null;
   const sections = useMemo(() => {
     // V1.6.6: each date parsed once (a sort of 10 000 sessions parsed two dates per comparison, about 280 000 parses).
     const list = periodLogs.filter((l) => !sport || l.sport === sport).map((l) => [Date.parse(l.date), l] as const).sort((a, b) => (b[0] || 0) - (a[0] || 0)).map((e) => e[1]);
@@ -103,8 +114,8 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
                   {`${t("progress.journal.activeFilters", { count: active.length })} · ${t("progress.journal.shownSessions", { count: shown })}`}
                 </T>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {active.map((f) => <Chip key={f.key} label={f.label} icon="close" onPress={f.clear} testID={`journal-clear-${f.key}`} />)}
-                  {active.length > 1 ? <Chip label={t("progress.journal.clearAll")} onPress={clearAll} testID="journal-clear-all" /> : null}
+                  {active.map((f) => <Chip key={f.key} label={f.label} icon="close" onPress={f.clear} testID={`journal-clear-${f.key}`} wrap />)}
+                  {active.length > 1 ? <Chip label={t("progress.journal.clearAll")} onPress={clearAll} testID="journal-clear-all" wrap /> : null}
                 </View>
               </View>
             ) : null}
@@ -122,7 +133,7 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
         )}
         renderItem={({ item }) => (
           <View style={{ marginBottom: space.s2 }}>
-            <SessionRow log={item} record={holders.has(item.id)} onPress={() => navigation.navigate("SessionDetail", { id: item.id })} />
+            <SessionRow log={item} record={holders.has(item.id)} match={matchBadge(item.id, matchRows)} onPress={() => navigation.navigate("SessionDetail", { id: item.id })} />
           </View>
         )}
         ListEmptyComponent={

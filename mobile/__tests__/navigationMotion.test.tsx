@@ -13,7 +13,8 @@ jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ ow
 jest.mock("../src/data/hooks", () => ({ useProfile: () => ({ data: null }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ items: [] }) }));
 // B2: the tab bar reads the server flag screens.nav_b1 (closed here, as by default).
-jest.mock("../src/data/flags", () => ({ ...jest.requireActual("../src/data/flags"), useServerFlag: () => false }));
+let mockNavB1 = false;
+jest.mock("../src/data/flags", () => ({ ...jest.requireActual("../src/data/flags"), useServerFlag: (key: string) => key === "screens.nav_b1" ? mockNavB1 : false }));
 jest.mock("../src/lib/reminders", () => ({}));
 jest.mock("../src/data/ReminderSync", () => ({ ReminderSync: () => null }));
 jest.mock("@react-navigation/native-stack", () => ({ createNativeStackNavigator: () => ({
@@ -39,4 +40,18 @@ test("the Android reduced-motion preference disables stack, tab and session-resu
   expect(mockStackOptions).toHaveBeenLastCalledWith(expect.objectContaining({ animation: "none" }));
   expect(mockTabOptions).toHaveBeenLastCalledWith(expect.objectContaining({ animation: "none" }));
   expect(mockStackScreen).toHaveBeenCalledWith("SessionResult", expect.objectContaining({ animation: "none" }));
+});
+
+test("E4.1 (REPO-B2-30): with navigation A open (screens.nav_b1), the tabs follow reduced motion too", () => {
+  mockNavB1 = true;
+  try {
+    mockReduceMotion = false;
+    mockTabOptions.mockClear();
+    const rendered = render(navigation);
+    expect(mockTabOptions).toHaveBeenLastCalledWith(expect.objectContaining({ animation: expect.not.stringMatching(/^none$/) }));
+    mockReduceMotion = true;
+    rendered.rerender(<SafeAreaProvider initialMetrics={metrics}><RootNavigator /><Tabs /></SafeAreaProvider>);
+    expect(mockTabOptions).toHaveBeenLastCalledWith(expect.objectContaining({ animation: "none" }));
+    expect(mockStackOptions).toHaveBeenLastCalledWith(expect.objectContaining({ animation: "none" }));
+  } finally { mockNavB1 = false; }
 });

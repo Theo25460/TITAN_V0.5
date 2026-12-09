@@ -89,3 +89,16 @@ test("the archives are a filter too, and leaving them returns to the journal", (
   expect(screen.queryByTestId("journal-active-filters")).toBeNull();
   expect(screen.getByLabelText("Journal (3)").props.accessibilityState).toMatchObject({ selected: true });
 });
+
+test("E4.1 (E2 R-30): an applied filter is never cut — its label may wrap within the row", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { setLocaleForTests } = require("../src/i18n");
+  setLocaleForTests("de");
+  try {
+    show({ weekStart: Date.parse("2026-11-16T00:00:00Z") }, { navigate: jest.fn(), setParams: jest.fn() });
+    const chip = screen.getByTestId("journal-clear-week");
+    const texts = chip.findAll((n: { type: unknown; props: { numberOfLines?: number; children?: unknown } }) => n.type === "Text" && typeof n.props.children === "string");
+    expect(texts.length).toBeGreaterThan(0);
+    for (const x of texts) expect(x.props.numberOfLines).toBeUndefined();
+  } finally { setLocaleForTests("fr"); }
+});

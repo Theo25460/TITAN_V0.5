@@ -60,4 +60,4 @@ aujourd'hui.
 
 ## Ce qui ne dépend pas de toi
 
-La reprise technique Opus (`CHECKPOINT.md`) : 451 lignes « EN COURS », dont E4-10 et des P2 Android réalisables.
+La reprise technique Opus (`CHECKPOINT.md`) : 423 lignes « EN COURS », dont des P2 Android réalisables.

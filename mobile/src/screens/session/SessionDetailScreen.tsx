@@ -34,6 +34,7 @@ import { colors, space } from "../../theme/tokens";
 export function SessionDetailScreen(props: NativeStackScreenProps<RootParams, "SessionDetail">) {
   const { navigation, route } = props;
   const q = useLogs();
+  const online = useOnline();
   const { logs, archived } = q;
   const log = [...logs, ...archived].find((l) => l.id === route.params.id || l.client_event_id === route.params.id);
   /* B2 (SIM-10, SIM-16): a link to a session this phone does not hold yet is not « introuvable » while the journal is still
@@ -42,7 +43,8 @@ export function SessionDetailScreen(props: NativeStackScreenProps<RootParams, "S
   if (!log && ((q.data === undefined && q.isError) || (partial && !q.isFetching)))
     return (
       <Screen>
-        <ErrorState error={q.error} title={t("session.detail.unavailable")} onRetry={() => void q.refetch()} />
+        {/* E4.1 (R-21): the website's words — offline it cannot be checked; online it is unavailable for now (js/app/journal.js). */}
+        <ErrorState error={q.error} title={online ? t("session.detail.unavailable") : t("session.detail.offlineCheck")} onRetry={() => void q.refetch()} />
       </Screen>
     );
   if (!log && (q.data === undefined || partial))

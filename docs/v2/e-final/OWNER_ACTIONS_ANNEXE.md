@@ -4,7 +4,7 @@ Fichier produit par `docs/v2/e-final/tools/build_registry.py` à partir de `RESI
 modifier à la main. La liste courte et ordonnée est dans `OWNER_ACTIONS.md`. Sauf mention « E1 » dans la
 dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a pas revérifiée.
 
-479 lignes ouvertes.
+485 lignes ouvertes.
 
 ## arbitrage_proprietaire (127)
 
@@ -138,7 +138,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-A3-49 | info | android | Le sort des visuels de fiche Play de claude/ecstatic-cerf-pae6fp est décidé (repris en docs ou écartés). |  |  |
 | REPO-B3-68 | info | tous | Le gel de 6 mois des nouvelles fonctionnalités V2.0 n'est déclenché qu'après validation humaine et appareil, sur décision du propriétaire. | REPO-A3-04 ; REPO-A3-05 |  |
 
-## validation_appareil (94)
+## validation_appareil (95)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -201,6 +201,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | A3-28 | P2 | tous | Un import Garmin avec une autorisation réelle est joué de bout en bout (connexion, import, rapprochement, séance comptée une seule fois). | Compte Garmin réel et autorisation |  |
 | A3-30 | P2 | android | Les essais physiques de la porte F5 sont faits : deux appareils et deux comptes (reprise multiappareil), stockage faible, cache ancien, perte réseau et mode avion sur téléphone. | Deux téléphones ; A3-02 |  |
 | A3-42 | P2 | tous | Les budgets de fluidité sont mesurés en conditions réelles : S23 (latence, défilement, mémoire, batterie) et Web sur réseau réel, avec des mesures répétées et comparables à la baseline. | S23 ; A3-02 |  |
+| B2-19 | P2 | android | Sur le GPS Android, l'emplacement d'état vide de 32 dp (vues Carte et Mixte) et l'avertissement de permission au-dessus des chiffres sont corrigés et vus sur appareil. | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 | C3-11 | P2 | ios | Le build signé dépasse l'écran de lancement sur iPhone (trousseau disponible) et affiche l'accueil. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | C3-25 | P2 | ios | Le poids mémoire et la fluidité de l'application iOS sont mesurés sur iPhone. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | CAP-08 | P2 | android | Les limites sur les données Garmin sont listées et la recette physique du journal est exécutée sur appareil. | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
@@ -387,7 +388,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | REPO-C3-22 | info | ios | Les artefacts ios-c3-device et ios-c3-simulator sont téléchargés et archivés avant leur expiration (30 jours après le 08/12/2026) s'ils doivent servir de preuve. | accès GitHub Actions |  |
 | REPO-M1-22 | info | android | Aucun chiffre d'installation Android attribué à un clic n'est publié : les installations sont lues dans Play Console par « referrer ». | Play Console |  |
 
-## reste_a_faire (34)
+## reste_a_faire (36)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -401,9 +402,11 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | C1-06 | P2 | ios | Les liens universels iOS fonctionnent : fichier apple-app-site-association servi par titan-app.fr avec le Team ID. | Team ID Apple inconnu (aucun compte Apple Developer). | E3 |
 | C3-19 | P2 | ios | Un compte de démonstration sans données réelles est créé pour l'examinateur Apple et pour la recette. | Supabase de production ou de recette |  |
 | C3-20 | P2 | ios | Les captures App Store FR/EN/DE sont prises sur le build signé (les 102 captures C2 viennent de l'aperçu Web). | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| D1-30 | P2 | android | La synchronisation des pas ne lit l'état serveur (sourcesStatus) qu'une fois la garde de 30 min passée et regroupe les 7 RPC journalières. | Migration serveur à autoriser par écrit (fonction groupée d'import des pas) ; aucune migration appliquée par E4.1. | E4 |
 | REPO-A3-03 | P2 | serveur | Le registre de production (supabase_migrations.schema_migrations) est relu juste avant la fenêtre et vaut 141 lignes, tête 20261122090000 ; sinon la migration est arrêtée. | accès lecture Supabase production |  |
 | REPO-C3-12 | P2 | ios | Un compte de démonstration sans donnée réelle (e-mail confirmé, accueil terminé, 3 séances fictives, guilde de test) est créé et ses identifiants saisis uniquement dans App Store Connect. | REPO-C3-03 |  |
 | REPO-C3-14 | P2 | ios | Les captures App Store 6,9" des écrans connectés sont prises sur le build iOS signé, en FR, EN et DE, après relecture des langues ; aucune capture d'aperçu Web. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| REPO-D1-11 | P2 | android | La synchronisation des pas ne lit l'état serveur que lorsque la garde de 30 min est passée et regroupe les 7 RPC journalières en une, sans fausser l'affichage « connecté ». | Migration serveur à autoriser par écrit (fonction groupée d'import des pas) ; aucune migration appliquée par E4.1. | E4 |
 | REPO-D1-27 | P2 | serveur | Un relevé hebdomadaire des quotas (egress, taille de base, MAU, requêtes headless, RPC coûteuses, cron.job_run_details) est fait avec les seuils 60 / 80 / 90 % et consigné. | tableau de bord Supabase |  |
 | REPO-D1-29 | P2 | serveur | Sept jours après la publication Web, les requêtes par retour d'onglet (journaux edge) et l'egress (page Usage) sont mesurés et comparés à la baseline. | REPO-D1-01 |  |
 | REPO-M1-05 | P2 | web | Le filtre « trafic interne » et la rétention des données sont réglés dans la console GA4. | console GA4 |  |
@@ -486,7 +489,7 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | V154-09 | P3 | serveur | Après application en production, les postflights v11, v13 et v131 sont entièrement vrais, lignes du registre des migrations comprises (elles n'ont jamais été vues vraies en répétition). | V154-01, V155-01 |  |
 | V181-03 | P3 | android | Le retour au lien /defi après une connexion faite depuis l’application Android est vérifié (l’utilisateur revient sur la carte d’invitation de la cordée). | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 
-## anomalie (17)
+## anomalie (20)
 
 | ID | Gravité | Plateforme | Ce qui doit être vrai | Prérequis | Vu par |
 |---|---|---|---|---|---|
@@ -500,13 +503,16 @@ dernière colonne, la ligne reprend ce que dit le rapport d'origine : E1 ne l'a 
 | C2-13 | P2 | ios | Sur iOS, aucun texte ne nomme Google Play ni Santé Connect (suppression du compte, ligne des pas de Carrière), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
 | C3-13 | P2 | ios | En allemand à la taille AX5, le titre de l'accueil n'est pas coupé au milieu d'un mot. | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | E2A-AUTH-06 | P2 | mobile | Une recette isolée utilise le domaine de l'API de recette. | Création d'un projet de recette : décision et coût propriétaire. | E4 |
+| E2A-R-26 | P2 | android | Affichage GPS Carte/Mixte en ligne. | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 | M1-20 | P2 | web | Avec la confirmation par e-mail, l'intention (next, sport) est conservée jusqu'au premier écran (redirections autorisées Supabase Auth réglées). | console Supabase Auth (liste de redirection, emailRedirectTo) |  |
 | REPO-A1-05 | P2 | android | mobile/docs/last-version-code.txt porte le dernier versionCode réellement envoyé à Play. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
+| REPO-B1-19 | P2 | android | Le QG Android n'affiche plus EventsTeaser en double de la ligne d'accès et le Profil n'a plus trois entrées vers l'Atelier. | Décision écrite du propriétaire pour la partie Profil (garder ou retirer des accès Atelier). | E4 |
 | REPO-B2-36 | P2 | android | Il est décidé et tracé si la sortie GPS native Android doit lire screens.gps comme le Web ; à défaut, l'absence d'interrupteur côté Android est assumée par écrit. | Décision écrite du propriétaire (porter sur Android ou accepter et annoncer la limite). | E4 |
 | REPO-B3-67 | P2 | web | En production, le domaine secondaire redirige en 301 vers l'apex titan-app.fr. | accès Netlify (domaines) ; REPO-A1-03 |  |
 | REPO-C3-16 | P2 | ios | En allemand avec la taille de texte AX5, le titre de l'accueil n'est plus coupé au milieu d'un mot (césure ou taille maximale du titre). | La branche audit/e3-ios-fable est locale et non publiée (consigne : pas de publication sans autorisation) : aucun workflow GitHub ne peut tourner dessus. | E3 |
 | B3-16 | P3 | serveur | L'écart historique de 907 XP d'un compte antérieur à v300 est réconcilié (dry-run, sauvegarde, accord) ou accepté par écrit. | accord du propriétaire ; accès production en écriture |  |
 | C1-14 | P3 | ios | Les graisses de police s'affichent correctement sur iOS (8 polices enregistrées dans UIAppFonts), vérifié sur build. | Ni Mac, ni Xcode, ni iPhone, ni simulateur dans la session cloud Linux ; rien n'est signé ni installé. | E3 |
+| REPO-B2-11 | P3 | android | Sur l'écran GPS Android, les vues Carte et Mixte n'ont pas d'emplacement d'état vide et l'avertissement de permission ne pousse pas les chiffres ; vérifié sur appareil. | Appareil Android réel (S23 ou modeste) ou émulateur : cette session n'a ni téléphone, ni KVM, ni SDK Android. | E4 |
 
 ## promesse_reduite (12)
 

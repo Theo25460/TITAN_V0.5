@@ -9,12 +9,13 @@ import { flushRoutes, pendingLinks } from "../lib/routeSync";
 import { flushLibraryRoutes } from "../lib/routeLibrary";
 import * as api from "./api";
 import { useOwner } from "./auth";
-import { HistoryWindow } from "../core";
+import { HistoryWindow, type Schedule } from "../core";
 import { historyViews } from "./history";
 import { coverageOf, setCoverage, useCoverage } from "./historyCoverage";
 import { saveLogsCache } from "./logsCache";
 import { enqueue, flushQueue, provisionalLogs, useQueue } from "./queue";
-import { protectPreferences } from "./profileCopies";
+import { listProfileCopies, protectPreferences, removeProfileCopy } from "./profileCopies";
+import { saveScheduleMerging } from "../lib/weekDecisionSave";
 import { rememberReceipt } from "./receipts";
 import { t } from "../i18n";
 
@@ -69,6 +70,21 @@ export function useSavePrefs() {
       if (!profile) {
         await protectPreferences(owner, { prefs, username, privacy }, null);
         throw new Error("PROFILE_READ_REQUIRED");
+      }
+      // E4.1 (V172-04): a planning write refused because another device saved the profile meanwhile (PROFILE_VERSION_CONFLICT) is
+      // merged with the server's planning occurrence by occurrence, as the website does (week-plan.js merge()), and sent once more.
+      if (Object.keys(prefs).join() === "schedule" && username === undefined && privacy === undefined && prefs.schedule) {
+        let base: Profile = profile, receipt: Profile = profile;
+        const r = await saveScheduleMerging(prefs.schedule as Schedule, {
+          save: async (schedule) => { receipt = await api.savePreferences(base, { schedule: schedule as api.Preferences["schedule"] }); },
+          fetchProfile: () => api.fetchProfile(owner),
+          useProfile: (fresh) => { base = fresh; },
+          listCopies: () => listProfileCopies(owner),
+          removeCopy: (key) => removeProfileCopy(owner, key),
+        });
+        await api.assertOwner(owner);
+        qc.setQueryData(keys.profile(owner), receipt);
+        return r.merged ? { ...receipt, scheduleMerged: true } : receipt;
       }
       const receipt = await api.savePreferences(profile, prefs, { username, privacy });
       await api.assertOwner(owner);
