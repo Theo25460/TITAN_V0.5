@@ -51,7 +51,7 @@ realisable_open = {
   "REPO-C3-20": "Appel des RPC de signalement club / coach avant ouverture des drapeaux : réalisable.",
 }
 done_ids = set()
-def upd(i, state, evidence, fix="", reason="", action=""):
+def upd(i, state, evidence, fix="", reason="", action="", linked=""):
     r = by.get(i)
     if r is None: return
     r["state"] = state; r["reconciled_by"] = "E4.1"
@@ -59,6 +59,7 @@ def upd(i, state, evidence, fix="", reason="", action=""):
     if fix: r["fix_sha"] = fix
     if reason: r["blocking_reason"] = reason
     if action: r["action"] = action
+    if linked: r["linked_ids"] = " ".join(x for x in (r.get("linked_ids", "") + " " + linked).split() if x)
     done_ids.add(i)
 for i in device: upd(i, "BLOCAGE EXTERNE RÉEL", "E4.1 : exigence d'appareil, d'émulateur ou d'humain relue ; aucun test de substitution.", reason=DEV)
 for i in owner_decision: upd(i, "BLOCAGE EXTERNE RÉEL", "E4.1 : parité Android ou limite à accepter ; ce n'est pas une correction de défaut.", reason=OWNER)
@@ -128,6 +129,28 @@ upd("REPO-B1-20", "CORRIGÉ ET RETESTÉ", "E4.1 b1651e6 : la pièce TITAN+ de l'
 upd("REPO-B1-19", "BLOCAGE EXTERNE RÉEL", "E4.1 14cd916 : QG corrigé (encart OU ligne d'accès, jamais les deux ; events.test +1). Profil : les trois accès à l'Atelier (compteur de crédits, « Mon atelier », « Personnaliser ») sont gardés, trois contextes différents ; les retirer est un choix de produit.", fix="14cd916", reason="Décision écrite du propriétaire pour la partie Profil (garder ou retirer des accès Atelier).")
 upd("E2A-DATA-04", "CORRIGÉ ET RETESTÉ", "E4.1 e5393d9 : quand useLogs().coverage.complete est faux, la ligne d'export le dit et l'export demande confirmation (Attendre / Exporter la copie partielle) ; accountExportPartial 3/3 (2 échecs sans le correctif).", fix="e5393d9")
 upd("E4-04", "CORRIGÉ ET RETESTÉ", "E4.1 8bcd409 : readJSONOrSetAside — une valeur JSON illisible est déplacée telle quelle sous draft.unreadable puis le compte peut de nouveau enregistrer ; une lecture interrompue bloque toujours (DATA-01). draftUnreadable 2/2 (1 échec sans le correctif), draftIsolation 10/10.", fix="8bcd409")
+# 4) Reprise E4.1, suite (après ed715b25)
+upd("V162-06", "CORRIGÉ ET RETESTÉ", "E4.1 6dca6d77 + 35dd1dac : la liste du journal Android affiche « À vérifier », « Séparée » ou « N sources » (même règle que js/app/matches.js badge(), un seul appel titan_session_matches_v1 pour la liste, rafraîchi par une décision prise sur la fiche) ; journalMatchBadge 2/2 (1 échec sans le branchement), suites journal 69/69.", fix="6dca6d77 35dd1dac")
+for i in ("V165-06", "V165-11"):
+    upd(i, "DÉJÀ RÉSOLU SUR LE CANDIDAT", "E4.1 : relu dans le module partagé source-center.js (identique site/Android) : l'état « Autorisation expirée » nomme les deux causes (retrait dans Santé Connect ou remise à zéro après une longue inactivité, l.258-262) ; la borne de reprise suit granted_at du consentement TITAN (replayWindow) ; l'état « À reprendre » annonce « Avant le …, Santé Connect ne peut plus rien donner » (l.287-290). Testé : sourceCenter.test.tsx (états expired et gap, texte à l'écran). En EN/DE ces textes restaient en français : E4-11.")
+add("E4-11", T4, "mobile/src/screens/settings/SourcesScreen.tsx:144", "mobile", "P2", "Le centre des sources Android s'affiche en anglais et en allemand (états, diagnostics, champs, exclusions, actions, texte de retrait).", "CORRIGÉ ET RETESTÉ",
+    "Trouvé en E4.1 en relisant V165-06 : les textes du module partagé (français) étaient affichés tels quels en EN/DE. i18n/sourceCenterText.ts : textes fixes par leur formulation française, 14 phrases à date ou compte par une règle, dates réécrites dans la langue de l'app ; français inchangé. sourceCenterI18n 5/5 (couverture de chaque texte du module, 31 états sans français en EN et DE), écran en anglais (échoue sans le branchement).", fix="a2e7ad8e", linked="V165-06 V165-11")
+upd("V172-04", "CORRIGÉ ET RETESTÉ", "E4.1 c66c94ad : une écriture du planning refusée par PROFILE_VERSION_CONFLICT relit le profil, fusionne avec week-plan.js merge() (décision la plus récente par occurrence) et renvoie une fois ; la copie de l'écriture refusée est retirée ; message « les deux sont gardés » FR/EN/DE. weekDecisionConflict 4/4 (hook : échec sans la fusion), 20 suites planning/préférences 227/227.", fix="c66c94ad")
+for i in ("B2-06", "REPO-B2-05", "E2A-R-21"):
+    upd(i, "CORRIGÉ ET RETESTÉ", "E4.1 f0adf205 : une séance illisible hors ligne est « Séance impossible à vérifier hors ligne » comme sur le site (js/app/journal.js:206), « indisponible pour l'instant » en ligne ; FR/EN/DE. Le moteur partagé sync-state.js n'a pas d'état « indisponible » (le mot appartient à l'écran du journal) : non modifié. b2SessionDetail +1, 45/45.", fix="f0adf205")
+upd("E2A-R-30", "CORRIGÉ ET RETESTÉ", "E4.1 785caaf7 : Chip wrap — les filtres appliqués du journal et « Tout effacer » reviennent à la ligne au lieu d'être coupés ; journalFilters +1 en allemand (échoue sans wrap). Rendu à 200 % sur appareil : recette propriétaire (OWNER_CHECKLIST).", fix="785caaf7")
+for i in ("D1-30", "REPO-D1-11"):
+    upd(i, "BLOCAGE EXTERNE RÉEL", "E4.1 609b79d4 (partie client faite) : une actualisation automatique dans la garde de 30 min n'appelle plus titan_sources_v1 ; « connecté » reste juste (permission du téléphone lue à l'instant + consentement confirmé par la dernière synchro) ; stepsAccount +1 (échoue sans la garde). Reste : regrouper les 7 RPC journalières, qui exige une nouvelle fonction serveur (migration).", fix="609b79d4", reason="Migration serveur à autoriser par écrit (fonction groupée d'import des pas) ; aucune migration appliquée par E4.1.")
+for i in ("B2-19", "REPO-B2-11", "E2A-R-26"):
+    upd(i, "BLOCAGE EXTERNE RÉEL", "E4.1 : relu (GpsRecordScreen.tsx:463-475, 549). La rangée d'état de hauteur fixe est le choix B1 § 6.1 (P1-5) qui garde les chiffres immobiles quand le réseau ou le signal change ; la retirer en Carte/Mixte ferait bouger les chiffres à la première coupure. L'avertissement de permission au-dessus des mesures est une alerte voulue. Toute modification exige la mesure sur petit Android à 100 % et 200 % (recommandation E2 R-26).", reason=DEV)
+upd("REPO-B1-18", "DÉJÀ RÉSOLU SUR LE CANDIDAT", "E4.1 : l'onglet Séance (RecordScreen.tsx:183, « record-routes ») ouvre Mes parcours, qui mène au planificateur et aux lieux (RoutesScreen.tsx:356-357) ; recordB2.test et routeLibrary.test. Ajouté par 3981afed (B2).", fix="3981afed")
+upd("REPO-B2-30", "CORRIGÉ ET RETESTÉ", "E4.1 1f31838b : navigationMotion couvre aussi screens.nav_b1 ouvert (onglets et pile suivent le mouvement réduit) ; 2/2.", fix="1f31838b")
+upd("REPO-C3-20", "DÉJÀ RÉSOLU SUR LE CANDIDAT", "E4.1 : clubs — « Signaler » appelle titan_club_report_v1 sur la carte du club et chaque annonce (PlayerSafety.tsx ClubReportButton, b2ff26b3, E3-12). Messages coach — l'app mobile n'affiche pas le fil des messages coach (aucun appel à titan_coach_messages_v1) : rien à signaler sur mobile. Sur le site, le signalement d'un message coach échouait toujours : E4-12.", fix="b2ff26b3", linked="E4-12 E3-12")
+add("E4-12", T4, "js/app/coach-tools.js:103", "web", "P1", "« Signaler » un message du suivi coach aboutit sur le site.", "CORRIGÉ ET RETESTÉ",
+    "Trouvé en E4.1 en relisant REPO-C3-20 : le site envoyait le motif « Signalé depuis le suivi » alors que titan_coach_message_report_v1 n'accepte que spam | harassment | inappropriate | other (20261121100000) : chaque signalement répondait BAD_REASON. Le site envoie « other ». Test navigateur avec la même règle côté serveur simulé : rouge avant, coach-tools 4/4 après ; pnpm test 1 411/1 411.", fix="3a00fa97", linked="REPO-C3-20")
+upd("E4-05", "CORRIGÉ ET RETESTÉ", "E4.1 cf2a5af0 : cause établie — le moteur d'aventure rafraîchit aussi, sans forcer, 150 ms après chaque mise à jour de l'historique (renaissance-engine.js schedule()) et le test comptait ces appels ; reproduit (2 !== 1) avec l'ancien compteur et 400 ms d'attente. Le test ne compte que le rafraîchissement forcé de la fiche ; code du site inchangé ; 15/15 six fois.", fix="cf2a5af0")
+upd("E4-08", "EN COURS", "E4.1 8f6aa3ec : le test attend (5 s au plus) que chaque plaque porte son ombre avant de vérifier ; 3/3 en isolé. Cause non établie (non reproduit) : à confirmer au prochain passage complet de la suite navigateur.", fix="8f6aa3ec", action="Rejouer pnpm run test:e2e complet et consigner le résultat")
+upd("E4-09", "EN COURS", "E4.1 : non reproduit — 8 passages isolés et 8 passages du fichier sous charge parallèle (4 à la fois), tous verts. Échec unique d'e9082211 sans trace conservée ; à observer au prochain passage complet.", action="Rejouer pnpm run test:e2e complet et consigner le résultat")
 csv_w = csv.DictWriter(open(reg_path, "w", newline=""), fieldnames=fields); csv_w.writeheader(); csv_w.writerows(rows)
 c = collections.Counter(r["state"] for r in rows)
 co = collections.defaultdict(collections.Counter)

@@ -76,10 +76,18 @@ appId: fr.titanapp.app
 - inputText: "TitanE2E-b-2026"
 - tapOn:
     id: "login-submit"
+# Depuis B2 (SIM-03), l'accueil du compte demande d'abord l'intention : le parcours passe par « Régler d'abord » puis remet le
+# reste à plus tard, comme avant (E4.1, REPO-C3-09).
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-customize"
+    timeout: 30000
+- tapOn:
+    id: "onboarding-customize"
 - extendedWaitUntil:
     visible:
       id: "onboarding-next"
-    timeout: 30000
+    timeout: 10000
 - tapOn:
     id: "onboarding-next"
 - tapOn:
