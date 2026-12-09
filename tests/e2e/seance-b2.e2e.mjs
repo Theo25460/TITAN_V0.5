@@ -428,3 +428,32 @@ test("séance (E4.1, B3-28): on a first visit at 1440 px, no sport is listed twi
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("E4.1 (REPO-B2-09): « En direct » finds a LIVE session already open on this device and offers to resume it, never a second one", async () => {
+  const { page, context, errors } = await open("/training", { flags: { "screens.live": true } });
+  try {
+    await page.locator("[data-pick-title]").waitFor();
+    await page.locator("#sport-q").fill("course");
+    await page.locator('#sport-results [data-sport="running"]').click();
+    await page.locator("[data-form-title]").waitFor();
+    assert.equal(await page.locator('[data-intent="direct"]').getAttribute("data-state"), null, "no LIVE open: the live way is offered");
+    // Another tab opened a LIVE cycling session (the live page's own store), then this page is opened again.
+    await page.evaluate(() => {
+      const owner = window.state?.user?.id || "unassigned";
+      localStorage.setItem(`titan_live_v1:${owner}`, JSON.stringify({ state: { v: 1, sport: "cycling", status: "running" }, savedAt: Date.now() }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator("[data-form-title], [data-pick-title]").first().waitFor();
+    if (await page.locator("[data-pick-title]").count()) {
+      await page.locator("#sport-q").fill("course");
+      await page.locator('#sport-results [data-sport="running"]').click();
+    }
+    await page.locator("[data-form-title]").waitFor();
+    const direct = page.locator('[data-intent="direct"]');
+    assert.equal(await direct.getAttribute("data-state"), "blocked");
+    assert.match(await page.locator("#seance-direct-why").innerText(), /Une séance LIVE de vélo est déjà ouverte sur cet appareil : une seule à la fois\. Reprendre la séance LIVE/);
+    assert.equal(await page.locator("[data-live-resume]").getAttribute("href"), "/seance-live");
+    assert.equal(await page.locator('[data-intent-way="live"]').count(), 0, "no second LIVE can be started from here");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

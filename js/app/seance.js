@@ -355,6 +355,16 @@
      The website's GPS lives in the /sortie page: away from it nothing measures, so a recording is never called « en cours » here. */
   const gpsOn = () => window.titanFlags?.enabled?.("screens.gps", false) === true;
   const outing = () => window.TitanData?.outing?.() || null;
+  /* E4.1 (REPO-B2-09): a TITAN LIVE session already open on this device (another tab, or left running) is found in its store, so
+     « En direct » sends back to it instead of starting a second one. Same rule as the live page (two days at most). */
+  const openLive = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`titan_live_v1:${owner()}`) || "null");
+      const st = saved?.state;
+      if (!st || st.v !== 1 || !(Date.now() - Number(saved.savedAt) <= 2 * 86400000) || st.status === "ended") return null;
+      return { sport: st.sport || null };
+    } catch { return null; }
+  };
   function outingHtml() {
     const o = outing();
     if (!o) return "";
@@ -403,6 +413,11 @@
       // Refused, with the reason said under the row and read with the button.
       direct = `<button type="button" class="seance-intent" data-intent="direct" data-state="blocked" aria-disabled="true" aria-describedby="seance-direct-why">${head("play", "En direct", "indisponible")}</button>`;
       panel = `<p class="seance-intent-why" id="seance-direct-why" data-intent-why>En direct indisponible : une sortie GPS de ${esc(S_().label(o.sport).toLowerCase())} attend déjà sur cet appareil. Reviens-y pour la terminer avant d’en démarrer une autre.</p>`;
+    } else if (openLive()) {
+      const lv = openLive();
+      const what = lv.sport && S_().label(lv.sport) ? ` de ${esc(S_().label(lv.sport).toLowerCase())}` : "";
+      direct = `<button type="button" class="seance-intent" data-intent="direct" data-state="blocked" aria-disabled="true" aria-describedby="seance-direct-why">${head("play", "En direct", "LIVE déjà ouvert")}</button>`;
+      panel = `<p class="seance-intent-why" id="seance-direct-why" data-intent-why data-live-open>Une séance LIVE${what} est déjà ouverte sur cet appareil : une seule à la fois. <a href="/seance-live" data-live-resume>Reprendre la séance LIVE</a></p>`;
     } else {
       const ways = [
         gps ? `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/sortie?sport=${encodeURIComponent(sport)}" data-intent-way="gps">${icon("route")} Sortie GPS</a>` : "",
