@@ -118,7 +118,7 @@
     const live = list.filter((v) => v.state === "active" || v.state === "upcoming");
     const past = list.filter((v) => !live.includes(v));
     return `<section class="asc-section tb-blocks" id="blocs" data-blocks aria-labelledby="tb-section-title">
-      <div class="asc-section-head"><h2 id="tb-section-title">Blocs d’entraînement</h2><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-block-act="create">${icon("plus")} Créer un bloc</button></div>
+      <div class="asc-section-head"><h2 id="tb-section-title">Blocs d’entraînement</h2><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-block-act="create">${icon("plus")} Créer un bloc</button></div>
       ${live.length ? live.map(card).join("") : `<div class="sig-empty">${icon("target")}<h3>Relie un objectif à plusieurs semaines</h3><p>Choisis un modèle, fixe tes jalons et ton échéance, puis adapte chaque semaine. Chaque semaine du bloc devient ton programme, ici et au QG.</p></div>`}
       ${past.length ? `<details class="tb-past" data-blocks-past><summary>Blocs passés ou retirés (${past.length})</summary>${past.map(card).join("")}</details>` : ""}
     </section>`;

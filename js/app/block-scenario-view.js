@@ -109,7 +109,7 @@
     const list = D().scenarios();
     const cards = list.map((s) => { try { return card(D().scenarioCompare(s.id)); } catch { return ""; } }).join("");
     return `<section class="asc-section bs-section" id="scenarios" data-scenarios aria-labelledby="bs-section-title">
-      <div class="asc-section-head"><h2 id="bs-section-title">Comparer deux scénarios</h2><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-sc-act="create">${icon("plus")} Nouvelle comparaison</button></div>
+      <div class="asc-section-head"><h2 id="bs-section-title">Comparer deux scénarios</h2><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-sc-act="create">${icon("plus")} Nouvelle comparaison</button></div>
       ${cards || `<div class="sig-empty">${icon("calendar")}<h3>Hésites entre deux façons de t’organiser ?</h3><p>Compare deux variantes de tes prochaines semaines : temps par sport, jours libres, chevauchements et jalons. Ton programme ne change que si tu appliques l’une d’elles.</p></div>`}
     </section>`;
   }

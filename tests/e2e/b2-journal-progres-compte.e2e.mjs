@@ -704,3 +704,15 @@ test("profil (E4.1, REPO-B3-31): in discovery mode the XP is an estimate and say
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("narrow (E4.1, REPO-B3-27): at 320 px no visible label is cut on the QG head or the journal tools", async () => {
+  for (const path of ["/aujourdhui", "/journal"]) {
+    const { context, page, errors } = await guestPage(path, 320);
+    try {
+      await page.waitForTimeout(800);
+      const cut = await page.evaluate(() => [...document.querySelectorAll(".asc-me-level, .jr-bar *")].filter((e) => !e.classList.contains("sr-only") && getComputedStyle(e).clipPath === "none" && e.getBoundingClientRect().width > 1 && e.children.length === 0 && e.textContent.trim() && e.getBoundingClientRect().width > 0 && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim()));
+      assert.deepEqual(cut, [], path);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
