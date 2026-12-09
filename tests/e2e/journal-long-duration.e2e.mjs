@@ -142,6 +142,12 @@ test("a long journal: paged list, old elevation corrected, refresh by manifest, 
     assert.match(await second.page.locator("#journal [data-coverage-partial]").textContent(), /Totaux partiels : cet appareil n’a pas encore les séances d’avant le/);
     assert.equal(await second.page.locator("#journal .jr-summary[data-partial='true']").count(), 1);
     assert.equal(await second.page.evaluate(() => window.titanHistoryCoverage.complete), false);
+    // E4.1 (V166-05): statistics, career and goals say the copy is partial too, as the journal and the records do.
+    for (const [path, root] of [["/stats", "#semaine"], ["/carriere", "#carriere"], ["/objectifs", "#objectifs"]]) {
+      await second.page.goto(BASE + path);
+      await second.page.locator(`${root} [data-coverage='partial']`).waitFor();
+      assert.match(await second.page.locator(`${root} [data-coverage]`).textContent(), /\(500 sur /, path);
+    }
   } finally { await second.context.close(); }
   assert.deepEqual(errors, []);
   assert.deepEqual(second.errors, []);

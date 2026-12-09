@@ -4,6 +4,8 @@
   "use strict";
   const esc = (s) => window.titanEsc(s);
   const icon = (n, c) => window.titanIcon(n, c);
+  // E4.1 (V166-05): while this device holds only part of the history, the figures say so, as the journal and the records do.
+  const coverageNote = () => { const c = window.TitanHistoryWindow?.describe?.(window.titanHistoryCoverageOf?.(window.state?.user?.id), { online: navigator.onLine, loading: window.titanHistoryLoading === true }); return c ? `<p class="asc-note${c.tone === "warn" ? " warn" : ""}" data-coverage="${esc(c.state)}" role="status">${icon(navigator.onLine ? "cloud" : "offline")}<span>${esc(c.text)}</span></p>` : ""; };
   const F = () => window.TitanFormat;
   const C = () => window.TitanCareer;
   const RANGES = [["7d", "7 jours"], ["30d", "30 jours"], ["year", "Année"], ["all", "Depuis le début"]];
@@ -145,7 +147,7 @@
       while (kept.nextSibling) kept.nextSibling.remove();
       kept.insertAdjacentHTML("afterend", `${chips}${body}`);
     } else {
-      root.innerHTML = `${ascentHtml(P)}${chips}${body}`;
+      root.innerHTML = `${coverageNote()}${ascentHtml(P)}${chips}${body}`;
       const drawn = root.querySelector("[data-career-hero]");
       if (drawn) drawn.dataset.key = heroKey;
     }

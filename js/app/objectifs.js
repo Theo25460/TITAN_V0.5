@@ -4,6 +4,8 @@
   "use strict";
   const esc = (s) => window.titanEsc(s);
   const icon = (n, c) => window.titanIcon(n, c);
+  // E4.1 (V166-05): while this device holds only part of the history, the figures say so, as the journal and the records do.
+  const coverageNote = () => { const c = window.TitanHistoryWindow?.describe?.(window.titanHistoryCoverageOf?.(window.state?.user?.id), { online: navigator.onLine, loading: window.titanHistoryLoading === true }); return c ? `<p class="asc-note${c.tone === "warn" ? " warn" : ""}" data-coverage="${esc(c.state)}" role="status">${icon(navigator.onLine ? "cloud" : "offline")}<span>${esc(c.text)}</span></p>` : ""; };
   const F = () => window.TitanFormat;
   const SP = () => window.TitanSports;
   const I = () => window.TitanInsights;
@@ -165,7 +167,7 @@
     });
     const finished = active.filter((g) => !current.includes(g));
     const list = showArchived ? archived : current;
-    root.innerHTML = `
+    root.innerHTML = `${coverageNote()}
       <div class="asc-between ob-top"><p class="asc-small asc-muted">${showArchived ? `${archived.length} archivé${archived.length > 1 ? "s" : ""}` : `${current.length} en cours`}${guest() ? " · sur cet appareil" : ""}</p>
         <button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-new>${icon("plus")} Nouvel objectif</button></div>
       <div class="asc-seg ob-top" role="group" aria-label="Vue des objectifs"><button type="button" data-goals-view="current" aria-pressed="${!showArchived}" aria-controls="ob-results">Mes objectifs</button><button type="button" data-goals-view="archived" aria-pressed="${showArchived}" aria-controls="ob-results">Archives (${archived.length})</button></div>

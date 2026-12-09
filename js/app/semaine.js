@@ -3,6 +3,8 @@
   "use strict";
   const esc = (s) => window.titanEsc(s);
   const icon = (n, c) => window.titanIcon(n, c);
+  // E4.1 (V166-05): while this device holds only part of the history, the figures say so, as the journal and the records do.
+  const coverageNote = () => { const c = window.TitanHistoryWindow?.describe?.(window.titanHistoryCoverageOf?.(window.state?.user?.id), { online: navigator.onLine, loading: window.titanHistoryLoading === true }); return c ? `<p class="asc-note${c.tone === "warn" ? " warn" : ""}" data-coverage="${esc(c.state)}" role="status">${icon(navigator.onLine ? "cloud" : "offline")}<span>${esc(c.text)}</span></p>` : ""; };
   const F = () => window.TitanFormat;
   const P = () => window.TitanProgress;
   const Q = () => window.TitanQuestions;
@@ -450,7 +452,7 @@
     const any = P().activeLogs(logs()).length > 0;
     fieldFigures();
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
-    root.innerHTML = `${heroHtml(r)}
+    root.innerHTML = `${coverageNote()}${heroHtml(r)}
       ${planHtml(r)}
       ${reviewHtml()}
       ${blockHtml()}
