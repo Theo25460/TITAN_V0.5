@@ -94,6 +94,20 @@ test("evolution per discipline needs measured sessions in both halves and says h
   assert.equal(m.trend.enough, false, "one session is not a trend");
 });
 
+test("E4.1 (V171-04): the trend per discipline and the pace question never mix distances: only outings comparable with the latest", () => {
+  require("../js/core/questions.js");
+  const now = new Date(Date.UTC(2026, 9, 31));
+  // 10 km runs getting faster, and two slow half-marathons that would drag the « after » median if they were mixed in.
+  const logs = [run("1", 5, 10, 60), run("2", 8, 10, 59), run("h1", 10, 21, 130), run("3", 25, 10, 55), run("h2", 27, 21, 135), run("4", 28, 10, 54)];
+  const r = P.disciplines(logs, { now, weeks: 6 }).find((x) => x.sport === "running");
+  assert.deepEqual([r.trend.beforeSessions, r.trend.afterSessions], [2, 2], "the half-marathons are not in the median");
+  assert.equal(r.trend.basis.version, P.RULES_VERSION);
+  assert.equal(r.trend.after, 5.45);
+  const q = globalThis.TitanQuestions.paceTrend(logs, { now });
+  assert.equal(q.basis.km, 10);
+  assert.equal(q.points.reduce((n, x) => n + x.sessions, 0), 4, "only the four 10 km outings");
+});
+
 test("two periods across sports compare declared minutes; estimates are counted apart and a young journal is partial", () => {
   const now = new Date(Date.UTC(2026, 10, 28));
   const logs = [

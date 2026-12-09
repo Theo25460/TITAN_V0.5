@@ -332,15 +332,17 @@
     const speed = p.mode === "speed";
     const fmtPace = speed ? (s) => `${(3600 / s).toFixed(1).replace(".", ",")}` : (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
     const unit = speed ? "km/h" : "/km", what = speed ? "vitesse médiane" : "allure médiane";
-    if (!p.enough) return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, "Il faut au moins deux mois avec deux sorties de 3 km ou plus pour répondre sans se tromper.", "", `${Cap} mensuelle des séances de 3 km et plus.`);
-    const d = p.delta;
     const Cap = what[0].toUpperCase() + what.slice(1);
+    // E4.1 (V171-04): the medians cover only outings comparable with the latest one (versioned rule), and the source says so.
+    const scope = p.basis ? `sorties comparables à la dernière (≈ ${String(Math.round(p.basis.km * 10) / 10).replace(".", ",")} km, règle ${p.basis.version})` : "séances de 3 km et plus";
+    if (!p.enough) return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, "Il faut au moins deux mois avec deux sorties de 3 km ou plus pour répondre sans se tromper.", "", `${Cap} mensuelle des ${scope}.`);
+    const d = p.delta;
     const answer = Math.abs(d) < 3 ? `<strong>Stable</strong> : ${what} autour de ${fmtPace(p.last.pace)} ${unit}.` : d < 0 ? `<strong>Oui.</strong> Ta ${what} passe de ${fmtPace(p.first.pace)} à ${fmtPace(p.last.pace)} ${unit} (${p.first.label} → ${p.last.label}).` : `<strong>${speed ? "Vitesse plus basse" : "Allure plus lente"}</strong> : ${fmtPace(p.first.pace)} → ${fmtPace(p.last.pace)} ${unit}. Sorties plus longues, plus de dénivelé ou plus faciles ? Le contexte compte.`;
     const max = Math.max(...p.points.map((x) => x.pace));
     const min = Math.min(...p.points.map((x) => x.pace));
     // Faster = taller bar.
     const values = p.points.map((x) => (max === min ? 1 : 0.25 + (0.75 * (max - x.pace)) / (max - min)));
-    return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, answer, bars(values, { labels: p.points.map((x) => x.label), format: (v) => "" }) + `<p class="asc-small asc-muted wk-values">${p.points.map((x) => `${esc(x.label)} ${fmtPace(x.pace)}${speed ? " km/h" : ""}`).join(" · ")}</p>`, `${Cap} par mois, séances de 3 km et plus. Une barre plus haute est plus rapide.`);
+    return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, answer, bars(values, { labels: p.points.map((x) => x.label), format: (v) => "" }) + `<p class="asc-small asc-muted wk-values">${p.points.map((x) => `${esc(x.label)} ${fmtPace(x.pace)}${speed ? " km/h" : ""}`).join(" · ")}</p>`, `${Cap} par mois, ${scope}. Une barre plus haute est plus rapide.`);
   }
 
   function qStrength() {

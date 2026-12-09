@@ -510,8 +510,20 @@
         const points = list.map((l) => ({ l, f: figureOf(l) })).filter((p) => p.f && p.f.kind !== "duration");
         if (points.length) {
           const kind = points[0].f.kind;
-          const same = points.filter((p) => p.f.kind === kind && (kind !== "grade" || p.f.context === points[0].f.context));
-          row.trend = trendOf(same.map((p) => ({ t: time(p.l), v: p.f.value, display: p.f.display })), mid, min, { label: points[0].f.label, unit: points[0].f.unit, better: points[0].f.better, threshold: THRESHOLD[kind] ?? 0.05, grade: kind === "grade" });
+          let same = points.filter((p) => p.f.kind === kind && (kind !== "grade" || p.f.context === points[0].f.context));
+          // E4.1 (V171-04): a pace or speed median only over the sessions the versioned rule finds comparable with the latest one
+          // (same distance band, same route when known), never a 5 km mixed with a marathon.
+          let basis = null;
+          if (kind === "pace" || kind === "speed" || kind === "swimPace") {
+            const latest = same.reduce((a, b) => (time(b.l) > time(a.l) ? b : a));
+            const c = comparables(latest.l, same.map((p) => p.l));
+            if (c) {
+              const keep = new Set([latest.l, ...c.retained.map((r) => r.log)]);
+              same = same.filter((p) => keep.has(p.l));
+              basis = { rule: c.rule.id, version: RULES_VERSION, anchor: eventKey(latest.l), status: c.status };
+            }
+          }
+          row.trend = trendOf(same.map((p) => ({ t: time(p.l), v: p.f.value, display: p.f.display })), mid, min, { ...(basis ? { basis } : {}), label: basis ? `${points[0].f.label} · sorties comparables` : points[0].f.label, unit: points[0].f.unit, better: points[0].f.better, threshold: THRESHOLD[kind] ?? 0.05, grade: kind === "grade" });
         }
       }
       out.push(row);

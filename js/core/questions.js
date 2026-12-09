@@ -69,7 +69,22 @@
     // a ride above 30 km/h is not a typo. The answer says « speed » for it.
     const mode = root.TitanSports?.paceMode?.(sport) === "speed" ? "speed" : "pace";
     const [fastest, slowest] = mode === "speed" ? [45, 1800] : [120, 1800];
-    for (const l of list.filter((x) => x.sport === sport && new Date(x.date) >= since)) {
+    // E4.1 (V171-04): the monthly medians use only the outings the versioned comparison rule (TitanProgression, 2026.11-v1) finds
+    // comparable with the latest one: same distance band and same route when known, never a 5 km mixed with a long outing.
+    const plausible = (l) => { const pace = (T().duration(l) * 60) / Number(l.val); return pace >= fastest && pace <= slowest; };
+    let mine = list.filter((x) => x.sport === sport && new Date(x.date) >= since && plausible(x));
+    let basis = null;
+    const C = root.TitanProgression;
+    if (C?.comparables && mine.length > 1) {
+      const latest = mine.reduce((a, b) => (new Date(b.date) > new Date(a.date) ? b : a));
+      const c = C.comparables(latest, mine);
+      if (c) {
+        const keep = new Set([latest, ...c.retained.map((r) => r.log)]);
+        mine = mine.filter((l) => keep.has(l));
+        basis = { rule: c.rule.id, version: C.RULES_VERSION, km: Number(latest.val) };
+      }
+    }
+    for (const l of mine) {
       const pace = (T().duration(l) * 60) / Number(l.val);
       if (pace < fastest || pace > slowest) continue; // outside these bounds: a typo
       const k = monthKey(l.date);
@@ -80,10 +95,10 @@
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([k, v]) => ({ month: k, label: monthLabel(k), pace: median(v), sessions: v.length }));
     const solid = points.filter((p) => p.sessions >= 2);
-    if (solid.length < 2) return { sport, mode, points, enough: false };
+    if (solid.length < 2) return { sport, mode, basis, points, enough: false };
     const first = solid[0],
       last = solid[solid.length - 1];
-    return { sport, mode, points, enough: true, first, last, delta: last.pace - first.pace };
+    return { sport, mode, basis, points, enough: true, first, last, delta: last.pace - first.pace };
   }
 
   /** Most practised exercise: best working weight per month. */
