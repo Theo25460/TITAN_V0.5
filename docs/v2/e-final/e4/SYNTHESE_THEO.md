@@ -22,8 +22,7 @@ L'app sur ton S23 et sur un iPhone. Relecture humaine de l'anglais et de l'allem
 ## Risques
 
 - **Joueurs qui ne reçoivent pas l'e-mail de mot de passe** : c'est toujours la porte n° 1.
-- **Travail technique restant** : 417 points du registre sont encore « en cours ». Une partie vient de missions
-  précédentes jamais vérifiées une par une. Le récit des séances live est maintenant traduit en anglais et en allemand ;
+- **Travail technique** : les 417 points ouverts ont tous été repris le 09/12 après-midi. 64 vrais défauts ont été corrigés et testés. 81 étaient déjà réglés, avec la preuve. 23 étaient des vérifications de documents. 252 ont besoin de toi. Plus aucun point technique n'est « en cours ». Le récit des séances live est maintenant traduit en anglais et en allemand ;
   il reste à le faire relire par une personne qui parle chaque langue.
 - **Aucun paquet Android ou iPhone** n'a été reconstruit sur cette version : l'environnement de travail ne le permet pas.
 

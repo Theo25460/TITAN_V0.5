@@ -49,5 +49,17 @@ bash docs/v2/e-final/e4/VERIFY.sh          # contrôles rapides, codes retour at
 
 ## Registre au moment du point
 
-1 028 lignes : 103 CORRIGÉ ET RETESTÉ, 19 DÉJÀ RÉSOLU, 4 NON APPLICABLE, 485 BLOCAGE EXTERNE RÉEL et 417 EN COURS. Voir
-`../RESIDUAL_SUMMARY.json`.
+Au point de 13 h 45 : 1 028 lignes, dont 417 EN COURS.
+
+Après la reprise E4.1-bis du 09/12 après-midi : 167 CORRIGÉ ET RETESTÉ, 122 DÉJÀ RÉSOLU, 5 NON APPLICABLE, 734 BLOCAGE EXTERNE RÉEL et **0 EN COURS**.
+
+Pour les 417 lignes reprises, chaque ligne porte sa catégorie dans la colonne `evidence` :
+
+| Catégorie | Lignes |
+|---|---|
+| [DÉFAUT CORRIGÉ] | 64 |
+| [DÉJÀ RÉSOLU] | 81 |
+| [VÉRIF. DOCUMENTAIRE] | 23 |
+| [BLOCAGE PROPRIÉTAIRE] | 252 |
+
+Voir `../RESIDUAL_SUMMARY.json`.

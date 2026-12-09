@@ -60,4 +60,45 @@ aujourd'hui.
 
 ## Ce qui ne dépend pas de toi
 
-La reprise technique Opus (`CHECKPOINT.md`) : 417 lignes « EN COURS », dont des P2 Android réalisables.
+La reprise technique (E4.1-bis, 09/12) est faite : plus aucune ligne « EN COURS ». Ce qui reste dans le registre
+t'attend : voir la section « Décisions et actions du propriétaire (reprise du 09/12) » ci-dessous.
+
+
+## Décisions et actions du propriétaire (reprise du 09/12)
+
+Ces 252 lignes portent la mention `[BLOCAGE PROPRIÉTAIRE]` dans `RESIDUAL_CLOSURE.csv`. Elles sont regroupées ici par type d'action.
+
+1. **Migrations prêtes et testées, à appliquer seulement avec ton accord écrit.**
+   - `supabase/proposed/20261209140000_e4_daily_activity_batch.sql` : envoi des pas par lot.
+   - `supabase/proposed/20261209180000_e4_cordee_suite_respond.sql` (V183-07) : un membre ne peut plus rejoindre deux cordées du même groupe.
+   - Contrôle avant d'appliquer : `bash tools/db/test-proposed.sh`.
+   - Ailleurs dans le registre, des défauts prouvés demandent aussi une migration : export (fait), groupes coach (V196-04).
+2. **Sur appareil réel**, comme tu l'as prévu.
+   - Notification GPS Android (B2-04, E2A-R-19).
+   - Lecteur d'écran et grande police (M1-08, REPO-M1-14).
+   - Navigateurs intégrés à Instagram et TikTok (M1-24).
+   - Lien Google Play (AV2SITE-03).
+   - Profilage GPS (REPO-D1-09, REPO-D1-13).
+   - Parcours contre un vrai compte : M1-04 à M1-09, C2-07, C3-24, REPO-A2-02, REPO-A3-29 et REPO-D1-19 à 21.
+3. **Consoles et tableaux de bord.**
+   - Fiche Play « Coach Ultra » (A1-09).
+   - www.titan-app.fr (REPO-A1-03).
+   - Limites du plan Supabase (REPO-D1-31).
+   - Migration 20261208150000 hors registre (REPO-SUPA-01, REPO-D1-05).
+   - Modèle d'e-mail de confirmation (E1-16) : la page de confirmation au clic peut être préparée sur demande.
+   - Fermer la PR #129 (A1-05).
+4. **Décisions de produit ou de conception.**
+   - Accès principaux à Communauté, Coaching et Atelier sur le site mobile (A3-35, REPO-A3-50, REPO-A3-51).
+   - Pas au QG du site (A3-36).
+   - Coquille de l'Assistance pour un habitué (B3-26).
+   - Première vue de l'Aventure (B2-25).
+   - Finitions B1 (B1-20, B1-23).
+   - Limites acceptées des lots V1.5 à V1.7 (par exemple V150-06, V162-04 et V172-07).
+   - Les 4 titres SEO trop longs (AV2SEO-02, voir `AUDIT_WARNINGS.md`).
+   - Événements d'analyse et politique de confidentialité (V173-02, V174-04, V176-05).
+   - E1-25 : double dessin invisible de l'Aventure, à accepter ou à refondre.
+5. **Personnes.**
+   - Testeurs, novices, pilotes avec des coachs et des clubs (série V1.x et M1).
+   - Relecture EN et DE : C2-09, REPO-C2-12, REPO-C3-05 et V150-09.
+6. **Google Doc.** Les lignes STATUT des autres onglets (AV2PART-03, AV2SEO-03, CAP-03, V20-02 et V21-01) : l'agent n'écrit que dans l'onglet E4.1.
+7. **Étendue de la revue.** Relecture intégrale de tous les fichiers (E1-11, E3-13) et validations d'ensemble (V20-01 et A3-40) : à confier à une mission dédiée, ou à accepter.
