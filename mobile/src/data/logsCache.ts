@@ -9,9 +9,13 @@ import type { HistoryCoverage } from "../core";
 import type { TrainingLog } from "../core/types";
 
 const CHUNK = 150;
+// Cache generations are local identifiers, independent of the platform bridge.
+const processId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+let nextBlock = 0;
 const metaKey = (owner: string) => `titan.logs.v1:${owner}`;
 const chunkKey = (owner: string, i: number) => `titan.logs.v1.${i}:${owner}`;
-type Meta = { chunks: number; savedAt: number; count: number; coverage?: HistoryCoverage | null; sorted?: boolean };
+type Meta = { chunks: number; savedAt: number; count: number; coverage?: HistoryCoverage | null; sorted?: boolean; tokens?: string[] };
+type Block = { token: string; rows: TrainingLog[] };
 
 const byId = (a: TrainingLog, b: TrainingLog) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
 const rowSig = (r: TrainingLog & { status?: string; is_suspicious?: boolean }) =>
@@ -20,26 +24,44 @@ const rowSig = (r: TrainingLog & { status?: string; is_suspicious?: boolean }) =
 const written = new Map<string, string[]>();
 export let lastWrite = { chunks: 0, wrote: 0 };
 
-export async function saveLogsCache(owner: string, logs: TrainingLog[], coverage?: HistoryCoverage | null) {
+async function persistLogsCache(owner: string, logs: TrainingLog[], coverage?: HistoryCoverage | null) {
   const rows = [...logs].sort(byId);
   const blocks: TrainingLog[][] = [];
   for (let i = 0; i * CHUNK < rows.length; i++) blocks.push(rows.slice(i * CHUNK, (i + 1) * CHUNK));
   const sigs = blocks.map((b) => b.map(rowSig).join("|"));
   const previous = await readMeta(owner);
-  const known = previous?.sorted ? written.get(owner) : undefined;
+  const known = previous?.tokens ? written.get(owner) : undefined;
+  const tokens: string[] = [];
   const chunks: [string, string][] = [];
   blocks.forEach((b, i) => {
-    if (known && known[i] === sigs[i]) return;
-    chunks.push([chunkKey(owner, i), JSON.stringify(b)]);
+    const priorToken = previous?.tokens?.[i];
+    if (priorToken && known?.[i] === sigs[i]) {
+      tokens.push(priorToken);
+      return;
+    }
+    const token = processId + "-" + (++nextBlock).toString(36);
+    tokens.push(token);
+    chunks.push([chunkKey(owner, i), JSON.stringify({ token, rows: b })]);
   });
+  written.delete(owner);
   if (chunks.length) await AsyncStorage.multiSet(chunks);
-  const meta: Meta = { chunks: blocks.length, savedAt: Date.now(), count: rows.length, coverage: coverage === undefined ? previous?.coverage ?? null : coverage, sorted: true };
+  const meta: Meta = { chunks: blocks.length, savedAt: Date.now(), count: rows.length, coverage: coverage === undefined ? previous?.coverage ?? null : coverage, sorted: true, tokens };
   await AsyncStorage.setItem(metaKey(owner), JSON.stringify(meta));
   const stale = [];
   for (let i = blocks.length; i < (previous?.chunks ?? 0); i++) stale.push(chunkKey(owner, i));
   if (stale.length) await AsyncStorage.multiRemove(stale);
   written.set(owner, sigs);
   lastWrite = { chunks: blocks.length, wrote: chunks.length };
+}
+
+const saves = new Map<string, Promise<void>>();
+export function saveLogsCache(owner: string, logs: TrainingLog[], coverage?: HistoryCoverage | null) {
+  const persist = () => persistLogsCache(owner, logs, coverage);
+  const next = (saves.get(owner) ?? Promise.resolve()).then(persist, persist);
+  saves.set(owner, next);
+  const release = () => { if (saves.get(owner) === next) saves.delete(owner); };
+  void next.then(release, release);
+  return next;
 }
 
 async function readMeta(owner: string): Promise<Meta | null> {
@@ -61,12 +83,17 @@ export async function readLogsCache(owner: string): Promise<{ logs: TrainingLog[
     const rows = keys.length ? await AsyncStorage.multiGet(keys) : [];
     const logs: TrainingLog[] = [];
     const sigs: string[] = [];
-    for (const [, value] of rows) {
+    for (const [index, [, value]] of rows.entries()) {
       if (value === null) return null;
-      const block = JSON.parse(value) as TrainingLog[];
+      const stored = JSON.parse(value) as Block | TrainingLog[];
+      const token = meta.tokens?.[index];
+      if (Array.isArray(stored) ? meta.tokens !== undefined : !token || stored.token !== token) return null;
+      const block = Array.isArray(stored) ? stored : stored.rows;
       sigs.push(block.map(rowSig).join("|"));
       logs.push(...block);
     }
+    if (logs.length !== meta.count || logs.some(log => log.user_id && log.user_id !== owner)) return null;
+    if (new Set(logs.map(log => log.id)).size !== logs.length) return null;
     if (meta.sorted) written.set(owner, sigs);
     const coverage = meta.coverage ?? (logs.length ? { complete: true, count: logs.length, total: null, oldest: null, newest: null, checkedAt: null, mode: "legacy" } : null);
     return { logs: logs.filter((l) => !l.user_id || l.user_id === owner), savedAt: meta.savedAt, coverage };

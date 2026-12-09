@@ -81,7 +81,7 @@ const config: ExpoConfig = {
       },
     ],
     softwareKeyboardLayoutMode: "resize",
-    permissions: ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.android.vending.BILLING", "android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.health.READ_STEPS", "android.permission.health.READ_EXERCISE", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_FINE_LOCATION", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_LOCATION"],
+    permissions: ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.android.vending.BILLING", "android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.health.READ_STEPS", "android.permission.health.READ_EXERCISE", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_LOCATION"],
     blockedPermissions: [
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -93,7 +93,6 @@ const config: ExpoConfig = {
       "android.permission.CAMERA",
       // Never needed: the recording runs as a user-started foreground service, which needs no background location.
       "android.permission.ACCESS_BACKGROUND_LOCATION",
-      "android.permission.ACCESS_COARSE_LOCATION",
       "android.permission.READ_MEDIA_IMAGES",
       "android.permission.READ_MEDIA_VIDEO",
       // com.google.android.gms.permission.AD_ID ships only in a build with ads (EXPO_PUBLIC_TITAN_ADS=1): AdMob then needs the advertising id

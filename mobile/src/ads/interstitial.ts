@@ -19,6 +19,7 @@ export function createInterstitial(make: () => FullscreenAd, now: () => number =
     offs.forEach((o) => o());
     offs = [];
     ad = null;
+    showing = false;
     ready = false;
     loadedAt = 0;
   };
@@ -37,11 +38,8 @@ export function createInterstitial(make: () => FullscreenAd, now: () => number =
             ready = true;
             loadedAt = now();
           }),
-          ad.onError(() => reset()),
-          ad.onClosed(() => {
-            showing = false;
-            reset();
-          }),
+          ad.onError(reset),
+          ad.onClosed(reset),
         );
         ad.load();
       } catch {
@@ -53,12 +51,12 @@ export function createInterstitial(make: () => FullscreenAd, now: () => number =
       if (stale()) reset();
       if (!ad || !ready || showing) return false;
       showing = true;
+      const current = ad;
       try {
-        await ad.show();
+        await current.show();
         return true;
       } catch {
-        showing = false;
-        reset();
+        if (ad === current) reset();
         return false;
       }
     },

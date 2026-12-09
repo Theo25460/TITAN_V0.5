@@ -33,6 +33,6 @@ export async function shareTextFile(name: string, contents: string, mimeType: st
 
 const csvCell = (v: unknown) => {
   const s = v === null || v === undefined ? "" : String(v);
-  return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 export const toCsv = (rows: unknown[][]) => "﻿" + rows.map((r) => r.map(csvCell).join(";")).join("\n");

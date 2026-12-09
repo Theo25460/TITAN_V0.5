@@ -104,7 +104,7 @@ test('checkout stays closed when the service account can list products but canno
         await run(async () => assert.equal((await handler(readiness())).status, 204), { probeStatus });
     }
     // A refusal, an outage or an impossible success for a token that does not exist keeps the payment sheet closed.
-    for (const probeStatus of [401, 403, 500, 503, 200]) {
+    for (const probeStatus of [429, 408, 401, 403, 500, 503, 200]) {
         await run(async calls => {
             assert.equal((await handler(readiness())).status, 503);
             assert.equal(calls.at(-1).path, PROBE_PATH);

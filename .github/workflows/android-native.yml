@@ -224,7 +224,7 @@ jobs:
           target=$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p" badging.txt)
           if [ "$target" -lt 36 ]; then echo "::error::targetSdkVersion=$target < 36 (plancher Google Play des mises à jour depuis le 31 août 2026)"; exit 1; fi
           "$bt/aapt2" dump permissions "$apk" | tee permissions.txt
-          extra=$(grep -E "^uses-permission" permissions.txt | grep -vE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|VIBRATE|RECEIVE_BOOT_COMPLETED|WAKE_LOCK|FOREGROUND_SERVICE)'|android.permission.health.(READ_STEPS|READ_EXERCISE)\b|com.android.vending.BILLING|android.permission.(ACCESS_FINE_LOCATION|FOREGROUND_SERVICE_LOCATION|ACTIVITY_RECOGNITION)\b|com.google.android.c2dm.permission.RECEIVE|DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|com.google.android.gms.permission.AD_ID" || true)
+          extra=$(grep -E "^uses-permission" permissions.txt | grep -vE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|VIBRATE|RECEIVE_BOOT_COMPLETED|WAKE_LOCK|FOREGROUND_SERVICE)'|android.permission.health.(READ_STEPS|READ_EXERCISE)\b|com.android.vending.BILLING|android.permission.(ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|FOREGROUND_SERVICE_LOCATION|ACTIVITY_RECOGNITION)\b|com.google.android.c2dm.permission.RECEIVE|DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|com.google.android.gms.permission.AD_ID" || true)
           if [ -n "$extra" ]; then echo "::error::Permissions inattendues :"; echo "$extra"; exit 1; fi
           if ! grep -q "com.android.vending.BILLING" permissions.txt; then echo "::error::permission Billing absente dans le paquet"; exit 1; fi
           # AdMob standard mode: the advertising id permission must be present (consent-gated by UMP), or ads are served degraded.
@@ -235,8 +235,9 @@ jobs:
           elif grep -q "com.google.android.gms.permission.AD_ID" permissions.txt; then
             echo "::error::permission AD_ID présente dans un build sans publicité"; exit 1
           fi
-          # GPS: foreground (user-started recording) only. Background location and coarse location must never ship.
-          if grep -qE "ACCESS_BACKGROUND_LOCATION|ACCESS_COARSE_LOCATION" permissions.txt; then echo "::error::localisation en arrière-plan ou approximative présente"; exit 1; fi
+          # GPS: foreground (user-started recording) only. Precise and approximate foreground requests are paired; background location is forbidden.
+          if grep -q "ACCESS_BACKGROUND_LOCATION" permissions.txt; then echo "::error::localisation en arrière-plan présente"; exit 1; fi
+          grep -q "android.permission.ACCESS_COARSE_LOCATION" permissions.txt || { echo "::error::ACCESS_COARSE_LOCATION absente (GPS)"; exit 1; }
           grep -q "android.permission.ACCESS_FINE_LOCATION" permissions.txt || { echo "::error::ACCESS_FINE_LOCATION absente (GPS)"; exit 1; }
           grep -q "android.permission.FOREGROUND_SERVICE_LOCATION" permissions.txt || { echo "::error::FOREGROUND_SERVICE_LOCATION absente (GPS)"; exit 1; }
           # TITAN's own step counter (modules/titan-pedometer) declares it: absent means the module was not linked into the build.

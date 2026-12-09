@@ -38,13 +38,14 @@ export function SessionDetailScreen(props: NativeStackScreenProps<RootParams, "S
   const log = [...logs, ...archived].find((l) => l.id === route.params.id || l.client_event_id === route.params.id);
   /* B2 (SIM-10, SIM-16): a link to a session this phone does not hold yet is not « introuvable » while the journal is still
      loading, says what failed when it cannot load, and otherwise leads to the journal and to its archives. */
-  if (!log && q.data === undefined && q.isError)
+  const partial = q.coverage?.complete === false;
+  if (!log && ((q.data === undefined && q.isError) || (partial && !q.isFetching)))
     return (
       <Screen>
         <ErrorState error={q.error} title={t("session.detail.unavailable")} onRetry={() => void q.refetch()} />
       </Screen>
     );
-  if (!log && q.data === undefined)
+  if (!log && (q.data === undefined || partial))
     return (
       <Screen>
         <LoadingCards count={2} label={t("session.detail.loading")} />

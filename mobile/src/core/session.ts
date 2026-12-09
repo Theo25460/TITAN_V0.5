@@ -305,7 +305,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
       data.gpxStats = { movingMinutes, elapsedMinutes, ascent, descent, points };
       // V1.6.2: the same file imported again is recognised as such (shared with the website, src/core/web/session-match.js).
       const analysed = d.gpx as DraftGpx & { distanceKm?: number | null };
-      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.distanceKm ?? num(d.distance), points });
+      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.fileKm ?? analysed.distanceKm ?? num(d.distance), points });
       if (fingerprint) data.gpxFingerprint = fingerprint;
       const gps = gpsDetails(d.gps);
       if (gps) data.gps = gps;

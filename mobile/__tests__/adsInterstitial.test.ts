@@ -46,3 +46,38 @@ test("an SDK that throws while creating the ad changes nothing for the user", as
   expect(c.isReady()).toBe(false);
   expect(await c.show()).toBe(false);
 });
+
+test("an asynchronous native display error releases the interstitial for the next eligible transition", async () => {
+  const first = fakeAd();
+  const second = fakeAd();
+  const create = jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+  const controller = createInterstitial(create);
+
+  controller.prepare();
+  first.emit("loaded");
+  expect(await controller.show()).toBe(true);
+  first.emit("error"); // The Android SDK can report this after accepting show().
+  controller.prepare();
+  expect(second.loads).toBe(1);
+  second.emit("loaded");
+  expect(await controller.show()).toBe(true);
+});
+
+test("a late rejection from the failed impression keeps a newly prepared ad", async () => {
+  const first = fakeAd();
+  const second = fakeAd();
+  let rejectShow!: (error: Error) => void;
+  first.show = () => new Promise<void>((_, reject) => { rejectShow = reject; });
+  const create = jest.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+  const controller = createInterstitial(create);
+
+  controller.prepare();
+  first.emit("loaded");
+  const pending = controller.show();
+  first.emit("error");
+  controller.prepare();
+  second.emit("loaded");
+  rejectShow(new Error("display failed"));
+  expect(await pending).toBe(false);
+  expect(controller.isReady()).toBe(true);
+});

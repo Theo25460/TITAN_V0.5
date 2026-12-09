@@ -179,7 +179,7 @@ export default async function handler(request) {
             // for a purchase that cannot exist: "unknown purchase" proves the permission, a refusal or an outage closes the checkout.
             stage = 'google_purchases';
             const probe = await network(`${PUBLISHER}/${encodeURIComponent(packageName)}/purchases/subscriptionsv2/tokens/${READINESS_PROBE_TOKEN}`, { method: 'GET', headers: googleHeaders });
-            if (probe.ok || probe.status === 401 || probe.status === 403 || probe.status >= 500) return unavailable(stage, { status: probe.status });
+            if (![400, 404, 410].includes(probe.status)) return unavailable(stage, { status: probe.status });
             return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
         }
         // Order by when the Google read starts: a delayed older response must not overwrite a newer read.

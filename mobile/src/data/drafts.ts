@@ -26,7 +26,7 @@ function serialize<T>(owner: string, task: () => Promise<T>): Promise<T> {
 export function loadDrafts(owner: string) {
   const epoch = ++loadEpoch;
   return serialize(owner, async () => {
-    const stored = await readJSON<Stored>(ownerKey("draft", owner), null);
+    const stored = await readJSONStrict<Stored>(ownerKey("draft", owner), null);
     const timer = await readJSON<Stopwatch>(ownerKey("draft-timer", owner), { elapsed: 0, started: null });
     if (epoch !== loadEpoch) return;
     // A recorded GPS session is a measure, not a half-typed form: it never expires silently (the 48-hour rule is for forms).
@@ -50,13 +50,13 @@ export function saveDraft(owner: string, draft: SessionDraft, { release = false,
   // A caller that releases a measure (`release`: GPS or live « Garder ») never replaces a different waiting recording, same sport or not.
   const pinned = (s: Stored) => isRecording(s) && (release ? s!.draft.gpsRouteId !== draft.gpsRouteId : s!.draft.gpsRouteId !== editing);
   if (current.owner === owner && pinned(current.stored)) return Promise.resolve(false);
-  if (current.owner === owner) {
-    current = { ...current, stored };
-    emit();
-  }
   return serialize(owner, async () => {
-    if (pinned(await readJSON<Stored>(ownerKey("draft", owner), null))) return false;
+    if (pinned(await readJSONStrict<Stored>(ownerKey("draft", owner), null))) return false;
     await writeJSON(ownerKey("draft", owner), stored);
+    if (current.owner === owner) {
+      current = { ...current, stored };
+      emit();
+    }
     return true;
   });
 }
