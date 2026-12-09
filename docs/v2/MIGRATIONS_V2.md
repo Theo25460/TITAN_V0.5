@@ -128,7 +128,7 @@ le lot V1.6.6 avait mesurée pour son propre paquet (`private` 130 `6588576b84de
   chaque fichier refusé sans aucun changement ; **aucune ligne perdue ni modifiée** dans les tables existantes (somme de contrôle sur
   les colonnes d'origine) ; **chaque clé et valeur d'export** des 4 comptes conservée, 22 nouvelles clés ; **chaque fonction publique
   existante** garde arguments, résultat, sécurité et droits (ancien client / nouveau serveur) ; nouvelles fonctions publiques fermées à
-  `anon` ; toutes les fonctions `SECURITY DEFINER` fixent leur `search_path` ; 18 nouvelles tables avec RLS et sans droit direct ;
+  `anon` ; toutes les fonctions `SECURITY DEFINER` fixent leur `search_path` ; 38 nouvelles tables (E4.1, recompté le 09/12/2026 ; « 18 » auparavant), toutes dans `private`, avec RLS et sans droit direct ;
   refus IDOR d'un compte non lié et d'`anon` sur le lien coach ; aucun drapeau de lot ouvert. Résultat : **94 contrôles, 0 échec**.
 
 Écarts trouvés par la réplique et corrigés :

@@ -13,7 +13,7 @@ valeurs synthétiques uniquement ; aucune connexion à la base de production pen
 | Rejouable sur base vierge | PASS | `pnpm run test:db` vert (toutes les migrations, tous les tests `sql/tests/300_*`, contrats de concurrence) |
 | Rejouable sur réplique représentative (anciens comptes, abonnement, journal, RPG, données privées, coaching) | PASS (synthétique) | `tools/db/v2-replica-rehearsal.sh` : 94 contrôles, 0 échec. Réplique **synthétique**, pas une copie anonymisée de production : A2 n'exporte aucune donnée utilisateur (voir § 5) |
 | Nombre de lignes et sommes de contrôle des données existantes | PASS | toutes les tables `public`/`private` : nombre et somme MD5 sur les colonnes d'origine, avant = après |
-| Index, RPC, RLS, GRANT des nouveaux objets | PASS | 18 nouvelles tables : RLS, aucun droit direct `anon`/`authenticated` ; 48 nouvelles fonctions publiques fermées à `anon` ; toutes les `SECURITY DEFINER` fixent `search_path` ; aucune fonction privée nouvelle ouverte à `anon` ; deux fonctions privées ouvertes à `authenticated`, toutes deux `SECURITY DEFINER` avec contrôle `auth.uid()` (motif de `main` : enveloppe publique `SECURITY INVOKER`) |
+| Index, RPC, RLS, GRANT des nouveaux objets | PASS | 38 nouvelles tables (E4.1, recompté le 09/12/2026 : « 18 » auparavant ; liste en annexe) : RLS, aucun droit direct `anon`/`authenticated` ; 48 nouvelles fonctions publiques fermées à `anon` ; toutes les `SECURITY DEFINER` fixent `search_path` ; aucune fonction privée nouvelle ouverte à `anon` ; deux fonctions privées ouvertes à `authenticated`, toutes deux `SECURITY DEFINER` avec contrôle `auth.uid()` (motif de `main` : enveloppe publique `SECURITY INVOKER`) |
 | Idempotence / retry | PASS | chaque fichier de paquet rejoué est refusé (« already registered ») et ne change rien ; chaque migration est une transaction gardée |
 | Verrouillage / concurrence | PASS (base vierge) | contrats à deux connexions réelles de `test:db` : économie, droits, imports multi-sources, retrait de consentement, aventure, coach (suivi, revue, programmes, cycles, groupes), historique |
 | Restauration | PARTIEL | points de restauration Git `a2/rp-00` … `a2/rp-10` ; retour arrière documenté par paquet ; **la restauration d'une sauvegarde de production n'a pas été répétée** (A3, avec PITR) |
@@ -53,3 +53,47 @@ valeurs synthétiques uniquement ; aucune connexion à la base de production pen
 - Copie **anonymisée** de production : non faite (aucune donnée utilisateur n'est exportée par A2) ; remplacée par une réplique synthétique.
 - Restauration d'une sauvegarde réelle, essais sur appareil, essai du nouveau client contre l'ancien serveur : A3.
 - Play Console, AdMob, Search Console : pas d'accès (inchangé depuis A1).
+
+
+## Annexe E4.1 : les 38 nouvelles tables V2 (09/12/2026)
+
+Recomptées dans `supabase/migrations/2026113010*.sql`, par les instructions `create table`. Les 38 sont dans le schéma `private`. Le contrôle RLS et l'absence de droit direct `anon`/`authenticated` sont vérifiés par `sql/tests/300_zz_v2_cross_version.sql` et par la CI « Migrations sur une réplique vide ».
+
+- `private.adventure_arc_runs`
+- `private.adventure_branch_entries`
+- `private.adventure_chronicle_events`
+- `private.adventure_consequence_events`
+- `private.adventure_consequences`
+- `private.adventure_guardian_encounters`
+- `private.adventure_quests`
+- `private.titan_club_event_answers`
+- `private.titan_club_event_changes`
+- `private.titan_club_event_slots`
+- `private.titan_club_events`
+- `private.titan_club_match_members`
+- `private.titan_club_matches`
+- `private.titan_club_season_members`
+- `private.titan_club_season_pauses`
+- `private.titan_club_seasons`
+- `private.titan_coach_cycle_report_exports`
+- `private.titan_coach_cycle_report_versions`
+- `private.titan_coach_cycle_reports`
+- `private.titan_coach_dispatch_recipients`
+- `private.titan_coach_dispatch_sends`
+- `private.titan_coach_dispatches`
+- `private.titan_coach_feedback`
+- `private.titan_coach_group_members`
+- `private.titan_coach_groups`
+- `private.titan_coach_plan_versions`
+- `private.titan_coach_plans`
+- `private.titan_coach_program_versions`
+- `private.titan_coach_programs`
+- `private.titan_coach_review_drafts`
+- `private.titan_cordee_relay_turns`
+- `private.titan_cordee_relays`
+- `private.titan_cordee_suite_answers`
+- `private.titan_cordee_suites`
+- `private.titan_import_batch_rows`
+- `private.titan_import_batches`
+- `private.titan_places`
+- `private.titan_source_runs`
