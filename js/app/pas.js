@@ -189,6 +189,9 @@
     const fold = document.getElementById(id);
     if (!(fold instanceof HTMLDetailsElement)) return false;
     fold.open = true;
+    // E5: the browser fires « toggle » later, as a task; a QG redraw in between (steps arriving) detaches this fold and the event never
+    // reaches the QG, so the fold was not remembered open. Said now (the QG's listener is idempotent; the native event repeats it).
+    fold.dispatchEvent(new Event("toggle"));
     const reduced = document.documentElement.getAttribute("data-motion") === "reduced" || matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     fold.scrollIntoView({ block: "start", behavior: smooth && !reduced ? "smooth" : "auto" });
     fold.querySelector("summary")?.focus({ preventScroll: true });
