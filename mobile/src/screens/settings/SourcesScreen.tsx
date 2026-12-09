@@ -143,7 +143,8 @@ export function SourcesScreen() {
   // Santé Connect card, whose actions all lead to Health Connect, are replaced by one honest sentence. Decided from what the phone
   // reports (no sensor, Health Connect "unsupported"), never from a guess.
   const noStepsHere = Platform.OS === "ios" && !steps.own.supported && (device.data?.availability ?? "unsupported") === "unsupported";
-  const order: ("health_connect" | "garmin" | "archive")[] = [...(noStepsHere ? [] : ["health_connect" as const]), ...(entryOf("garmin") || garmin.data?.enabled ? ["garmin" as const] : []), "archive"];
+  // E5: an iPhone counts steps with Core Motion (TITAN's own counter); Santé Connect stays Android-only and is never offered there.
+  const order: ("health_connect" | "garmin" | "archive")[] = [...(noStepsHere || Platform.OS === "ios" ? [] : ["health_connect" as const]), ...(entryOf("garmin") || garmin.data?.enabled ? ["garmin" as const] : []), "archive"];
   // E4-11: the module writes French; outside French each text is shown in the app's language (i18n/sourceCenterText.ts).
   const list = data ? Sources.center(data, { now: Date.now(), device: device.data ?? null, here: true, order }).map(localizeDiagnosis) : [];
 
@@ -233,8 +234,8 @@ export function SourcesScreen() {
         </Group>
       ) : (
         <Group title={t("settings.sources.steps")}>
-          <SourceRow icon="run" title={t("settings.sources.ownCounter")} status={own} onPress={() => navigation.navigate("Steps")} testID="source-own" />
-          <SourceRow icon="heart" title={t("settings.sources.healthConnect")} status={hcSteps} onPress={() => navigation.navigate("HealthConnect")} testID="source-hc" last />
+          <SourceRow icon="run" title={t("settings.sources.ownCounter")} status={own} onPress={() => navigation.navigate("Steps")} testID="source-own" last={Platform.OS === "ios"} />
+          {Platform.OS === "ios" ? null : <SourceRow icon="heart" title={t("settings.sources.healthConnect")} status={hcSteps} onPress={() => navigation.navigate("HealthConnect")} testID="source-hc" last />}
         </Group>
       )}
       {data ? (

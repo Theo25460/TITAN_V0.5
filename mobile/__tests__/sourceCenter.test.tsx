@@ -6,6 +6,9 @@
    athlete's correction stays; the measure of the lot is computed on the recorded runs. Synthetic data only: no device, no account. */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { createHash } from "node:crypto";
+// Santé Connect is Android-only (E5: an iPhone never shows it); Jest's react-native preset answers "ios" by default.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require("react-native").Platform.OS = "android";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Sources, type SourceRun } from "../src/core";

@@ -68,19 +68,43 @@ describe("QG steps card", () => {
     expect(screen.queryByText(/activité physique/)).toBeNull();
   });
 
-  test("a refused permission is explained and says what to do", () => {
+  // Jest's react-native preset answers "ios" by default: the Android cases say so, the iPhone ones are checked next to them (E5).
+  const onOS = (os: "ios" | "android", run: () => void) => {
+    const RN = require("react-native");
+    const before = RN.Platform.OS;
+    RN.Platform.OS = os;
+    try { run(); } finally { RN.Platform.OS = before; }
+  };
+
+  test("a refused permission is explained and says what to do (Android settings, or Réglages › TITAN on iPhone)", () => {
     mockSteps.value = base([], null, { hasAny: false, own: own({ permission: "blocked" }) });
-    render(<StepsCard />);
-    expect(screen.getByText(/réglages d’Android/)).toBeTruthy();
+    onOS("android", () => {
+      render(<StepsCard />);
+      expect(screen.getByText(/réglages d’Android/)).toBeTruthy();
+    });
+    onOS("ios", () => {
+      render(<StepsCard />);
+      expect(screen.getByText(/Mouvements et forme.*Réglages › TITAN/)).toBeTruthy();
+    });
   });
 
-  test("on a phone without the sensor, Santé Connect is offered, with the no-reward promise", () => {
+  test("on an Android phone without the sensor, Santé Connect is offered, with the no-reward promise", () => {
     mockSteps.value = base([], null, { hasAny: false, connected: false, own: own({ supported: false }) });
-    render(<StepsCard />);
-    expect(screen.getByText(/pas de capteur de pas/)).toBeTruthy();
-    expect(screen.getByText(/ne créent ni séance ni récompense/)).toBeTruthy();
-    fireEvent.press(screen.getByTestId("steps-connect-open"));
-    expect(mockNavigate).toHaveBeenCalledWith("HealthConnect");
+    onOS("android", () => {
+      render(<StepsCard />);
+      expect(screen.getByText(/pas de capteur de pas/)).toBeTruthy();
+      expect(screen.getByText(/ne créent ni séance ni récompense/)).toBeTruthy();
+      fireEvent.press(screen.getByTestId("steps-connect-open"));
+      expect(mockNavigate).toHaveBeenCalledWith("HealthConnect");
+    });
+  });
+
+  test("an iPhone is never sent to Santé Connect (Android-only), whatever its state (E5)", () => {
+    mockSteps.value = base([], null, { hasAny: false, connected: false, own: own({ supported: false }) });
+    onOS("ios", () => {
+      render(<StepsCard />);
+      expect(screen.queryByTestId("steps-connect-open")).toBeNull();
+    });
   });
 
   test("a server without the function and no sensor shows nothing at all", () => {

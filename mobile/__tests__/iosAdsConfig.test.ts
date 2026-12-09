@@ -63,7 +63,9 @@ describe("build configuration", () => {
   }, 60_000);
 
   test("live mode refuses to configure without the owner's iOS app id, with the Android one or with Google's sample", () => {
-    for (const appId of ["", "TITAN", "ca-app-pub-8126986266950187~1902494129", IOS_TEST_APP_ID]) {
+    // E5: config/ios-admob.json now holds the owner's iPhone app id, so an empty variable falls back to it; a wrong one is still refused.
+    expect(config({ EXPO_PUBLIC_TITAN_IOS_ADS: "live", TITAN_IOS_ADMOB_APP_ID: "" }).ads.iosAppId).toBe("ca-app-pub-8126986266950187~1249706630");
+    for (const appId of ["TITAN", "ca-app-pub-8126986266950187~1902494129", IOS_TEST_APP_ID]) {
       expect(() => config({ EXPO_PUBLIC_TITAN_IOS_ADS: "live", TITAN_IOS_ADMOB_APP_ID: appId })).toThrow(/TITAN_IOS_ADMOB_APP_ID/);
     }
     expect(config({ EXPO_PUBLIC_TITAN_IOS_ADS: "live", TITAN_IOS_ADMOB_APP_ID: "ca-app-pub-1234567890123456~1234567890" }).ads.iosAppId).toBe("ca-app-pub-1234567890123456~1234567890");

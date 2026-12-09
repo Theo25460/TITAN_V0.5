@@ -41,8 +41,8 @@ const FRENCH = /Supprimer|Questions fréquentes|Contacter|séance|Aucune formule
 const allText = () => JSON.stringify(screen.toJSON());
 
 const LANGS: { lang: Locale; text: Record<string, string> }[] = [
-  { lang: "en", text: { deleteTitle: "Permanently delete your account", deleteButton: "Delete my account", pending: "2 unsent sessions will also be erased from this phone.", word: "DELETE", faq: "Frequently asked questions", contact: "Contact the team", plusNone: "No plan is active on your account.", plusActive: "Plan active on your account", stepsIos: "Not available on iPhone yet" } },
-  { lang: "de", text: { deleteTitle: "Dein Konto endgültig löschen", deleteButton: "Mein Konto löschen", pending: "2 nicht gesendete Einheiten werden auch von diesem Telefon gelöscht.", word: "LÖSCHEN", faq: "Häufige Fragen", contact: "Das Team kontaktieren", plusNone: "Auf deinem Konto ist kein Abo aktiv.", plusActive: "Abo auf deinem Konto aktiv", stepsIos: "Auf dem iPhone noch nicht verfügbar" } },
+  { lang: "en", text: { deleteTitle: "Permanently delete your account", deleteButton: "Delete my account", pending: "2 unsent sessions will also be erased from this phone.", word: "DELETE", faq: "Frequently asked questions", contact: "Contact the team", plusNone: "No plan is active on your account.", plusActive: "Plan active on your account", stepsIos: "No pedometer on this iPhone" } },
+  { lang: "de", text: { deleteTitle: "Dein Konto endgültig löschen", deleteButton: "Mein Konto löschen", pending: "2 nicht gesendete Einheiten werden auch von diesem Telefon gelöscht.", word: "LÖSCHEN", faq: "Häufige Fragen", contact: "Das Team kontaktieren", plusNone: "Auf deinem Konto ist kein Abo aktiv.", plusActive: "Abo auf deinem Konto aktiv", stepsIos: "Kein Schrittzähler auf diesem iPhone" } },
 ];
 
 beforeEach(() => { mockProfile.data = { is_elite: false }; mockSteps.value = iosNoSteps(); });
