@@ -166,12 +166,19 @@
     const mi = Number(m[2] || 0), s = Number(m[3] || 0);
     return h < 24 && mi < 60 && s < 60 ? [h, mi, s] : null;
   }
+  function validDay(year, month, day) {
+    const date = new Date(Date.UTC(year, month, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day;
+  }
+
   /** One date cell (+ optional time cell) to an instant. `zone` is "file" when the text carries its own offset or is UTC by format. */
   function parseDate(raw, timeRaw, { tz = "Europe/Paris", order = "dmy", utc = false, allowDateOnly = false } = {}) {
     if (blank(raw)) return { error: "invalid_date" };
     const s = String(raw).trim();
     // ISO with an offset or Z: exact instant.
     if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+      const [year, month, day] = s.slice(0, 10).split("-").map(Number);
+      if (!validDay(year, month - 1, day)) return { error: "invalid_date" };
       const t = Date.parse(s.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
       return Number.isFinite(t) ? { ms: t, zone: "file" } : { error: "invalid_date" };
     }
@@ -180,7 +187,7 @@
     if (m) {
       const mo = MONTHS[norm(m[1]).slice(0, 4)] ?? MONTHS[norm(m[1]).slice(0, 3)];
       const t = parseTime(m[4]);
-      if (mo === undefined || !t) return { error: "invalid_date" };
+      if (mo === undefined || !t || !validDay(Number(m[3]), mo, Number(m[2]))) return { error: "invalid_date" };
       return { ms: Date.UTC(Number(m[3]), mo, Number(m[2]), ...t), zone: "file" };
     }
     let y, mo, d, time = null;
@@ -199,8 +206,7 @@
     let dateOnly = false;
     if (!time) { if (!allowDateOnly) return { error: "missing_time" }; time = [12, 0, 0]; dateOnly = true; }
     if (mo < 0 || mo > 11 || d < 1 || d > 31) return { error: "invalid_date" };
-    const probe = new Date(Date.UTC(y, mo, d));
-    if (probe.getUTCMonth() !== mo) return { error: "invalid_date" };
+    if (!validDay(y, mo, d)) return { error: "invalid_date" };
     if (utc) return { ms: Date.UTC(y, mo, d, ...time), zone: "file" };
     const z = zonedToUtc(y, mo, d, time[0], time[1], time[2], tz);
     return { ms: z.ms, zone: tz, dst: z.dst, dateOnly };
@@ -333,7 +339,7 @@
     if (!Array.isArray(list)) throw new Error("Ce JSON ne contient pas de séances (trainingLogs) d’un export TITAN.");
     return list.map((l) => {
       const d = l?.details || {};
-      const ms = Date.parse(l?.date);
+      const { ms } = parseDate(l?.date, null, { tz: "UTC", utc: true });
       const ref = String(l?.client_event_id || d.client_event_id || l?.id || "").slice(0, 8);
       return {
         ref, ms: Number.isFinite(ms) ? ms : undefined, date: l?.date, sport: l?.sport, value: l?.val, unit: l?.unit,

@@ -201,7 +201,9 @@
       if (key !== `titan_profile_control_v2_${ownerId}` && !key.startsWith(`titan_profile_edits_v2_${ownerId}_`)) continue;
       try { localStorage.removeItem(key); } catch { /* keep the remaining owner erasure paths running */ }
     } } catch { /* unavailable storage must not stop IndexedDB erasure */ }
-    for (const key of [`titan_training_draft_${ownerId}`, `titan_seance_draft_v3:${ownerId}`, `titan_seance_timer_v3:${ownerId}`, `titan_onboarding_draft_v1:${ownerId}`]) {
+    // B2 C2-13: the optional heading of /onboarding (« Plus tard », still offered) is remembered per account on this device: erased too.
+    for (const key of [`titan_training_draft_${ownerId}`, `titan_seance_draft_v3:${ownerId}`, `titan_seance_timer_v3:${ownerId}`, `titan_onboarding_draft_v1:${ownerId}`,
+      `titan_onboarding_cap_later_v1:${ownerId}`, `titan_onboarding_cap_offer_v1:${ownerId}`]) {
       try {
         localStorage.removeItem(key);
       } catch {
