@@ -14,7 +14,7 @@ const placeholders = (m: Message) => {
   return [...new Set(texts.flatMap((x) => [...x.matchAll(/\{(\w+)\}/g)].map((r) => r[1])))].sort();
 };
 /** Sentences legitimately identical in the three languages (brand, units, language names, "OK"…). */
-const SAME_ALLOWED = /^(OK|TITAN\+?|Garmin|GPX|XP|Email|E-mail|Status|Pause|Records?|Rekorde?|Français|English|Deutsch|Coach|Coach Ultra|Ultra|Strava|Health Connect|—|·|\{\w+\}|[\d\s{}\w.,:/%+-]{0,12})$/;
+const SAME_ALLOWED = /^(OK|TITAN\+?|Garmin|GPX|XP|Email|E-mail|Status|Pause|Records?|Rekorde?|Français|English|Deutsch|Coach|Coach Ultra|Ultra|Strava|Health Connect|\{count\} sources|—|·|\{\w+\}|[\d\s{}\w.,:/%+-]{0,12})$/;
 
 describe("message catalogues", () => {
   test("no key is defined by two domains", () => {
