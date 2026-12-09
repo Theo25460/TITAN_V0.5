@@ -103,7 +103,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
   }, [owner]);
 
   const handle = useCallback((outs: LiveOut[], s: LiveState) => {
-    const shown = deliver(outs, { title: `${config.voieName} · ${Sports.label(sport)}`, level: s.level, sport });
+    const shown = deliver(outs, { title: `${LiveText.voie(config.voie, "name", config.voieName)} · ${Sports.label(sport)}`, level: s.level, sport });
     if (shown.length) setCue(shown[shown.length - 1]);
     for (const o of outs) {
       if (o.type === "mission_offer") setOffer(o.mission);
@@ -322,7 +322,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
     return (
       <Screen footer={<Button label={t("live.session.start")} loading={isStarting} icon="play" onPress={() => void start()} testID="live-start" />}>
         <View style={{ gap: 4 }}>
-          <T variant="eyebrow" tone="accent">{config.voieName}</T>
+          <T variant="eyebrow" tone="accent">{LiveText.voie(config.voie, "name", config.voieName)}</T>
           <T variant="h1">{Sports.label(sport)}</T>
           <T tone="muted">{config.signature}</T>
         </View>
@@ -380,7 +380,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
           </View>
           <T variant="small" tone="muted">{t("live.session.stakeNote")}</T>
         </Section>
-        <T variant="caption" tone="faint">{config.fallback}</T>
+        <T variant="caption" tone="faint" testID="live-fallback">{LiveText.fallback(config.voie, config.fallback)}</T>
       </Screen>
     );
   }
@@ -393,7 +393,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
     return (
       <Screen footer={<Button label={t("live.session.keep")} loading={isKeeping} icon="check" onPress={() => void keep()} testID="live-keep" />}>
         <View style={{ gap: 4 }}>
-          <T variant="eyebrow" tone="accent">{t("live.session.ended", { voie: config.voieName })}</T>
+          <T variant="eyebrow" tone="accent">{t("live.session.ended", { voie: LiveText.voie(config.voie, "name", config.voieName) })}</T>
           <T variant="h1">{clock(v.activeS)}</T>
         </View>
         <Section title={t("live.session.recap")}>
@@ -465,7 +465,7 @@ export function LiveSessionScreen({ navigation, route }: Props) {
             ) : null}
             {/* The last event of the Voie, unless the companion box below already shows it, or it carries a figure in a session without numbers. */}
             {v.lastEvent && ((cue && state.level >= 1 && cue.text === v.lastEvent.text) || (!v.numbers && /\d/.test(v.lastEvent.text))) ? null
-              : v.lastEvent ? <T variant="small" tone="muted">{v.lastEvent.text}</T> : <T variant="small" tone="faint">{config.tagline}</T>}
+              : v.lastEvent ? <T variant="small" tone="muted">{v.lastEvent.text}</T> : <T variant="small" tone="faint">{LiveText.voie(config.voie, "tagline", config.tagline)}</T>}
           </View>
           <IntentBlock view={v} goalKind={state.goal?.kind ?? "beats"} config={config} />
           {/* The calm line between two efforts: plain text, not a live region, so it is never announced nor spoken. */}

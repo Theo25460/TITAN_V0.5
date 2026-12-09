@@ -32,3 +32,17 @@ test("every channel has a French name and description a person can read in syste
     expect(c.description.length).toBeGreaterThan(15);
   }
 });
+
+test("E3: on iPhone no channel is created, but the reminder's action category is registered (else its button never shows)", async () => {
+  const { Platform } = require("react-native"); // eslint-disable-line @typescript-eslint/no-require-imports
+  mockCalls.channels = []; mockCalls.groups = []; mockCalls.categories = [];
+  Platform.OS = "ios";
+  try {
+    await ensureChannels();
+    expect(mockCalls.channels).toEqual([]);
+    expect(mockCalls.groups).toEqual([]);
+    expect(mockCalls.categories).toEqual([CATEGORY_REMINDER]);
+  } finally {
+    Platform.OS = "android";
+  }
+});

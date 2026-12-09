@@ -1,6 +1,7 @@
 /* Social lot C on Android — La Grande Cordée, in Communauté > Défis. Behind the server flag screens.cordee.
    The server counts (titan_cordees_v1); the shared module words it (src/core/cordee.ts). Each card always says the common goal, my part,
    the group and what was unlocked; names follow the challenge rule. Joining needs a tap; the summit offers to wear the title and share. */
+import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
@@ -105,6 +106,7 @@ function CordeeCard({ c, busy, act, owner }: { c: CordeeState; busy: string | nu
         <View key={m.id ?? `m-${i}`} style={styles.row}>
           <T variant="small" style={{ flex: 1 }}>{m.me ? t("community.common.you") : m.name}{m.status === "invited" ? ` · ${t("community.cordee.invited")}` : ""}{m.families?.length ? ` · ${m.families.map((f) => Cordee.FAMILIES[f]?.label ?? f).join(", ")}` : ""}</T>
           {m.status === "joined" && m.pitches != null ? <T variant="caption" tone="muted">{m.pitches}{m.strand ? " ✓" : ""}</T> : null}
+          {!m.me && m.id ? <PlayerSafetyButton target={{ userId: m.id, name: m.name, where: "cordee" }} testID={`safety-cordee-${m.id}`} /> : null}
         </View>
       ))}
       <RelayStep c={c} busy={busy} act={act} owner={owner} />

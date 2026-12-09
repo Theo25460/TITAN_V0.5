@@ -1,4 +1,5 @@
 import { ADS_BUILD } from "../../ads/adIds";
+import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
 import { Linking } from "react-native";
 import { Card } from "../../components/Card";
 import { Group, ListRow } from "../../components/ListRow";
@@ -17,7 +18,7 @@ export function LegalScreen() {
     <Screen>
       <Card style={{ gap: 6 }}>
         <T variant="bodyStrong">{t("settings.legal.essentials")}</T>
-        <T variant="small">{ADS_BUILD ? t("settings.legal.summaryAds") : t("settings.legal.summary")}</T>
+        <T variant="small">{IOS_ADS_BUILD ? t("settings.legal.summaryAdsIos") : ADS_BUILD ? t("settings.legal.summaryAds") : t("settings.legal.summary")}</T>
       </Card>
       <Group>
         <ListRow icon="journal" title={t("settings.legal.terms")} onPress={() => open(`${SITE_URL}/legal_cgu`)} />

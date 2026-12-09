@@ -17,6 +17,7 @@ import { space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Chip } from "./Chip";
+import { PlayerSafetyButton } from "./PlayerSafety";
 import { Field } from "./Field";
 import { ProgressBar } from "./Progress";
 import { T } from "./Text";
@@ -86,6 +87,7 @@ export function FriendsFeedCard() {
             <T variant="small" numberOfLines={2}>{m.title}</T>
           </View>
           <Chip label={m.cheered ? t("community.feed.cheered") : t("community.feed.cheer")} icon="heart" selected={m.cheered} onPress={() => { if (!m.cheered && online) cheer.mutate(m.id); }} />
+          <PlayerSafetyButton target={{ userId: m.author.id, name: m.author.name, kind: "moment", targetId: m.id, where: "qg_feed" }} testID={`safety-feed-${m.id}`} />
         </View>
       ))}
     </Card>
@@ -143,6 +145,8 @@ function IntentCardOpen({ now }: { now: Date }) {
         <View key={f.userId} style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
           <T variant="small" style={{ flex: 1 }}>{f.done ? "✓ " : ""}{t("community.intent.friend", { name: f.name, intent: f.intent })}</T>
           <Chip label={f.cheered ? t("community.feed.cheered") : t("community.intent.go")} selected={f.cheered} onPress={() => act.mutate(() => api.intentCheer(owner, f.userId, day, !f.cheered))} />
+          {/* E3-12: a friend's intent is their own text: the player can be reported or blocked from here too. */}
+          <PlayerSafetyButton target={{ userId: f.userId, name: f.name, where: "intent" }} testID={`safety-intent-${f.userId}`} />
         </View>
       ))}
     </Card>

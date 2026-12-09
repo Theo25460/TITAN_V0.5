@@ -28,13 +28,17 @@ import { colors, space, TOUCH } from "../../theme/tokens";
 type Nav = { navigate: (...args: any[]) => void };
 
 // i18n-dynamic: "settings.directory." (label, hint and group of each directory entry, by its id)
+// i18n-dynamic: "settings.directory.hintIos."
 function dirText(kind: "label" | "hint" | "group", id: string, fr: string): string {
+  // E3: on iPhone a hint that names an Android-only connector has its own wording, in French too (the website text names it).
+  const ios = `settings.directory.hintIos.${id}`;
+  if (kind === "hint" && Platform.OS === "ios" && hasMessage(ios)) return t(ios as MessageKey);
   if (getLocale() === "fr") return fr;
   const key = `settings.directory.${kind}.${id}`;
   return hasMessage(key) ? t(key as MessageKey) : fr;
 }
 /** A directory entry with its label and hint in the app language (the ids and destinations never change). */
-export const localEntry = (e: DirectoryEntry): DirectoryEntry => (getLocale() === "fr" ? e : { ...e, label: dirText("label", e.id, e.label), hint: dirText("hint", e.id, e.hint) });
+export const localEntry = (e: DirectoryEntry): DirectoryEntry => (getLocale() === "fr" && Platform.OS !== "ios" ? e : { ...e, label: dirText("label", e.id, e.label), hint: dirText("hint", e.id, e.hint) });
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9+' ]+/g, " ").replace(/\s+/g, " ").trim();
 /** The website's search (French words and synonyms), then, in English or German, the entries whose translated label or hint holds every word. */

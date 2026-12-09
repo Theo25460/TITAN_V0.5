@@ -69,6 +69,9 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
         ref={ref}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        // E3: on iPhone the window does not shrink for the keyboard. A screen without the avoiding view still keeps the focused field
+        // in sight: the scroll view takes the keyboard as an inset and scrolls the field above it (React Native 0.86, iOS only).
+        automaticallyAdjustKeyboardInsets={Platform.OS === "ios" && !keyboard}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tx2} colors={[colors.bg]} progressBackgroundColor={colors.tx} /> : undefined}
         contentContainerStyle={[styles.readableWidth, padded && styles.padded, { paddingBottom: (tab ? space.s7 : insets.bottom + space.s7) + (floating ? 84 : 0) }, contentContainerStyle]}
         {...rest}

@@ -25,6 +25,10 @@ create table if not exists private.titan_catalog_versions (
   version bigint not null default 1,
   changed_at timestamptz not null default now()
 );
+-- E3 (8 December 2026): row security on, like every private table (sql/tests/300_admin_surface.sql refused this table without it once the
+-- file was replayed on a replica). No policy and no privilege: only the SECURITY DEFINER functions below read or write it. The copy
+-- applied in production on 8 December 2026 predates this line: run this single statement there with the owner's agreement.
+alter table private.titan_catalog_versions enable row level security;
 revoke all on table private.titan_catalog_versions from public, anon, authenticated;
 insert into private.titan_catalog_versions (catalog) values ('sports') on conflict (catalog) do nothing;
 

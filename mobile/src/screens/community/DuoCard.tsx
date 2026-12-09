@@ -1,6 +1,7 @@
+import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Alert } from "../../components/Dialog";
@@ -81,7 +82,10 @@ export function DuoCard({ owner, online }: { owner: string; online: boolean }) {
         </>
       ) : data.status === "pending" && data.role === "invitee" ? (
         <>
-          <T>{t("community.duo.invited", { name: data.partner.name })}</T>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <T style={{ flex: 1 }}>{t("community.duo.invited", { name: data.partner.name })}</T>
+            <PlayerSafetyButton target={{ userId: data.partner.id, name: data.partner.name, where: "duo_invite" }} testID="safety-duo-invite" />
+          </View>
           <Button small label={t("community.duo.accept")} disabled={busy} onPress={() => act(() => api.duoRespond(owner, data.id, true))} />
           <Button small kind="secondary" label={t("community.duo.decline")} disabled={busy} onPress={() => act(() => api.duoRespond(owner, data.id, false))} />
         </>
@@ -92,7 +96,10 @@ export function DuoCard({ owner, online }: { owner: string; online: boolean }) {
         </>
       ) : (
         <>
-          <T variant="bodyStrong">{t("community.duo.with", { name: data.partner.name })}</T>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <T variant="bodyStrong" style={{ flex: 1 }}>{t("community.duo.with", { name: data.partner.name })}</T>
+            <PlayerSafetyButton target={{ userId: data.partner.id, name: data.partner.name, where: "duo" }} testID="safety-duo" />
+          </View>
           <T variant="small">{t("community.duo.daysLeft", { count: data.daysLeft })}</T>
           <ProgressBar value={data.together / Math.max(1, data.target)} accessibilityLabel={t("community.duo.progressLabel")} />
           <T variant="small">{t("community.duo.totals", { together: data.together, goal: data.target, mine: data.myDays, name: data.partner.name, theirs: data.partnerDays })}</T>

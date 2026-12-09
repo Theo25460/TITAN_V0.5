@@ -10,6 +10,7 @@ import { Chip } from "../../components/Chip";
 import { Field } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { ProgressBar } from "../../components/Progress";
+import { PlayerSafetyButton, usePlayerSafety } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
@@ -52,6 +53,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
   const qc = useQueryClient();
   const q = useSocial();
   const toast = useToast();
+  const safety = usePlayerSafety();
   const online = useOnline();
   const savePrefs = useSavePrefs();
   const invite = parseInvite(route?.params);
@@ -166,6 +168,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
                     <T variant="bodyStrong" style={{ flex: 1 }}>
                       {r.name}
                     </T>
+                    <PlayerSafetyButton target={{ userId: r.id, name: r.name, where: "friend_request" }} testID={`safety-request-${r.id}`} />
                     <Button small label={t("community.main.accept")} loading={busy === `acc-${r.id}`} onPress={() => act(`acc-${r.id}`, () => api.friendRespond(r.id, true), t("community.main.friendAdded"))} />
                     <Tap onPress={() => act(`dec-${r.id}`, () => api.friendRespond(r.id, false))} accessibilityLabel={t("community.main.declineRequest", { name: r.name })} style={styles.iconBtn}>
                       <Icon name="close" size={20} color={colors.tx3} />
@@ -207,6 +210,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
                         Alert.alert(f.name, undefined, [
                           { text: t("common.cancel"), style: "cancel" },
                           { text: t("community.main.unfriend"), onPress: () => act(`rm-${f.id}`, () => api.friendRemove(f.id), t("community.main.friendRemoved")) },
+                          ...(safety.canReport ? [{ text: t("community.guildChat.report"), onPress: () => safety.report({ userId: f.id, name: f.name, where: "friends" }) }] : []),
                           { text: t("community.main.block"), style: "destructive", onPress: () => act(`bl-${f.id}`, () => api.blockUser(f.id), t("community.main.blockedToast")) },
                         ])
                       }
@@ -238,6 +242,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
                       {m.visibility === "private" ? t("community.main.momentPrivate", { when: Format.relativeDay(m.created_at) }) : Format.relativeDay(m.created_at)}
                     </T>
                   </View>
+                  {m.mine ? null : <PlayerSafetyButton target={{ userId: m.author.id, name: m.author.name, kind: "moment", targetId: m.id, where: "moment" }} testID={`safety-moment-${m.id}`} />}
                 </View>
                 <T variant="title">{m.title}</T>
                 {m.detail ? <T variant="small">{m.detail}</T> : null}
@@ -298,6 +303,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
                       {c.title}
                     </T>
                     <Chip label={c.status === "ended" ? t("community.challenge.ended") : t("community.challenge.until", { date: formatDate(c.ends_at, { day: "numeric", month: "short" }) })} />
+                    {c.mine ? null : <PlayerSafetyButton target={{ name: c.title, kind: "challenge", targetId: c.id, where: "challenge" }} testID={`safety-challenge-${c.id}`} />}
                   </View>
                   <T variant="caption" tone="faint">
                     {c.sport ? `${Format.number(c.target)} ${metricLabel(c.metric)} · ${Sports.label(c.sport)}` : t("community.challenge.targetAll", { goal: Format.number(c.target), metric: metricLabel(c.metric) })}
@@ -433,6 +439,9 @@ function GuildPanel({ overview, onAct, busy, owner, initialCode }: { overview: a
   const [code, setCode] = useState(initialCode);
   const [name, setName] = useState("");
   const g = overview.guild;
+  // E3 (rule 1.2): a member this account blocked is not shown in its guild list (the server keeps both in the guild).
+  const blocks = useQuery({ queryKey: ["blocks", owner], queryFn: () => api.fetchBlocks(owner), retry: false, staleTime: 60_000 });
+  const blocked = new Set((blocks.data ?? []).map((b) => b.id));
   useEffect(() => {
     if (initialCode) setCode(initialCode);
   }, [initialCode]);
@@ -490,7 +499,7 @@ function GuildPanel({ overview, onAct, busy, owner, initialCode }: { overview: a
         </Card>
       ) : null}
       <Section title={t("community.guild.members")}>
-        {g.members.map((m) => (
+        {g.members.filter((m) => !blocked.has(m.id)).map((m) => (
           <Card key={m.id} style={styles.row}>
             <View style={{ flex: 1 }}>
               <T variant="bodyStrong">{m.name}</T>
@@ -499,6 +508,7 @@ function GuildPanel({ overview, onAct, busy, owner, initialCode }: { overview: a
               </T>
             </View>
             <T variant="num">{t("community.guild.minutes", { minutes: Format.number(m.minutes) })}</T>
+            <PlayerSafetyButton target={{ userId: m.id, name: m.name, where: "guild_member" }} testID={`safety-member-${m.id}`} />
           </Card>
         ))}
       </Section>

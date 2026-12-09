@@ -2,7 +2,7 @@
    and on a new level the rank crest strikes into place. About two seconds, one tap to skip, and absent with "réduire les animations".
    It is only ever mounted from a server receipt: nothing here can celebrate a gain that does not exist. */
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { EffortRules, Format } from "../core";
 import { haptic } from "../lib/haptics";
@@ -39,7 +39,10 @@ export function revealPlan(i: RevealInput) {
 export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: () => void }) {
   const reduced = useReducedMotion();
   const plan = revealPlan(input);
-  const SIZE = 216;
+  // C2-P2-9 (E3): on a 375 × 667 pt screen the level scene was 23 px taller than the window and « Continuer » left the screen. The ring
+  // now follows the window height (216 pt on a tall phone, 160 pt at the least), and the scene scrolls when large text still overflows.
+  const { height } = useWindowDimensions();
+  const SIZE = Math.round(Math.max(160, Math.min(216, height * 0.29)));
   const STROKE = 14;
   const r = (SIZE - STROKE) / 2;
   const circ = 2 * Math.PI * r;
@@ -98,13 +101,14 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.layer, { opacity: out }]} testID="progress-reveal">
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t("session.reveal.skip")}>
+        <ScrollView contentContainerStyle={styles.scroll} bounces={false} showsVerticalScrollIndicator={false} testID="progress-reveal-scroll">
         <View style={styles.center}>
           <Embers key={burst} seed={burst * 17} count={plan.holds ? 34 : 22} palette={plan.holds ? [accent, "#FFFFFF", colors.am] : [colors.cy, colors.cy2, "#FFFFFF"]} />
           <T variant="eyebrow" tone="accent" style={{ marginBottom: space.s4 }}>
             {t("session.reveal.confirmed")}
           </T>
           <Animated.View style={{ transform: [{ scale: intro.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }], opacity: intro }}>
-            <View style={{ width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" }} testID="progress-ring">
               <Svg width={SIZE} height={SIZE} style={StyleSheet.absoluteFill}>
                 <Circle cx={SIZE / 2} cy={SIZE / 2} r={r} stroke={colors.bg4} strokeWidth={STROKE} fill="none" />
                 <AnimatedCircle cx={SIZE / 2} cy={SIZE / 2} r={r} stroke={plan.holds && struck ? accent : colors.cy} strokeWidth={STROKE} fill="none" strokeLinecap="round" strokeDasharray={`${circ} ${circ}`} strokeDashoffset={fill.interpolate({ inputRange: [0, 1], outputRange: [circ, 0] }) as unknown as number} transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`} />
@@ -122,7 +126,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
               </Animated.View>
               {plan.holds ? (
                 <Animated.View style={{ position: "absolute", opacity: crest, transform: [{ scale: crest.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }, { rotate: crest.interpolate({ inputRange: [0, 1], outputRange: ["-12deg", "0deg"] }) }] }}>
-                  <RankCrest rank={plan.rank} size={168} />
+                  <RankCrest rank={plan.rank} size={Math.round(SIZE * 0.78)} />
                 </Animated.View>
               ) : null}
             </View>
@@ -170,6 +174,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
             </T>
           )}
         </View>
+        </ScrollView>
       </Pressable>
     </Animated.View>
   );
@@ -177,7 +182,8 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
 
 const styles = StyleSheet.create({
   layer: { backgroundColor: "rgba(2,4,6,0.975)", zIndex: 50, elevation: 50 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.s6 },
-  shock: { position: "absolute", width: 200, height: 200, borderRadius: 100, borderWidth: 3 },
+  scroll: { flexGrow: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.s6, paddingVertical: space.s5 },
+  shock: { position: "absolute", width: "93%", height: "93%", borderRadius: 999, borderWidth: 3 },
   record: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: space.s4, paddingHorizontal: space.s4, paddingVertical: space.s2, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.amLine, backgroundColor: colors.amSoft, maxWidth: "100%" },
 });

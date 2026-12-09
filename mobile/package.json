@@ -71,11 +71,13 @@
     "ios:preflight": "node scripts/ios-preflight.mjs",
     "i18n:report": "node scripts/i18n-report.mjs",
     "i18n:check": "node scripts/i18n-report.mjs --check",
-    "i18n:shots": "node scripts/i18n-shots.mjs"
+    "i18n:shots": "node scripts/i18n-shots.mjs",
+    "ios:ads:check": "node scripts/ios-admob-check.mjs"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "globalSetup": "./jest.global-setup.js",
     "setupFiles": [
       "./jest.setup.js"
     ],

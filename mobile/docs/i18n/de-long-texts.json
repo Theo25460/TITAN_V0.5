@@ -20,6 +20,10 @@
   "ratio": 1.94
  },
  {
+  "key": "adventure.web.quests.feux-cote.manner.lanterne.outcome.name",
+  "ratio": 1.93
+ },
+ {
   "key": "community.proposals.linkNotAdded",
   "ratio": 1.93
  },
@@ -48,8 +52,16 @@
   "ratio": 1.83
  },
  {
+  "key": "adventure.web.campaigns.aurores-arc1.token.pin",
+  "ratio": 1.81
+ },
+ {
   "key": "community.proposals.unlink",
   "ratio": 1.8
+ },
+ {
+  "key": "adventure.web.campaigns.forge-arc1.answer.title",
+  "ratio": 1.75
  },
  {
   "key": "settings.history.plan.link",
@@ -58,6 +70,10 @@
  {
   "key": "adventure.encounter.aurores.8.name",
   "ratio": 1.73
+ },
+ {
+  "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
+  "ratio": 1.71
  },
  {
   "key": "home.journey.observedEyebrow",
@@ -100,6 +116,10 @@
   "ratio": 1.67
  },
  {
+  "key": "adventure.web.campaigns.forge-arc1.map.clue",
+  "ratio": 1.65
+ },
+ {
   "key": "community.proposals.unlinkTitle",
   "ratio": 1.65
  },
@@ -118,5 +138,13 @@
  {
   "key": "live.rec.skipFailed",
   "ratio": 1.63
+ },
+ {
+  "key": "adventure.web.campaigns.aurores-arc1.route.constellations.outcome.name",
+  "ratio": 1.62
+ },
+ {
+  "key": "adventure.web.quests.feux-cote.mark.phare.name",
+  "ratio": 1.61
  }
 ]

@@ -1,4 +1,4 @@
-import { ADS_BUILD } from "../../ads/adIds";
+import { SHOWS_ADS } from "../../ads/iosAdIds";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
@@ -46,9 +46,11 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
       <ScrollView contentContainerStyle={styles.content}>
         <Brand size={40} />
         <Reveal style={{ gap: space.s3 }}>
-          <T variant="display">{t("auth.welcome.title")}</T>
+          {/* E3 (C3-P2-3): at the largest accessibility sizes a 38 pt title times 3 cuts a German word in two ("Anstrengun / g").
+              The title is capped at 1.5 x (57 pt, already larger than the system's own large title); every other text follows the system size. */}
+          <T variant="display" maxFontSizeMultiplier={1.5} testID="welcome-title">{t("auth.welcome.title")}</T>
           <T variant="body" tone="muted">
-            {ADS_BUILD ? t("auth.welcome.pitchAds") : t("auth.welcome.pitchNoAds")}
+            {SHOWS_ADS ? t("auth.welcome.pitchAds") : t("auth.welcome.pitchNoAds")}
           </T>
         </Reveal>
         {/* The loop in three ruled lines, each in the colour of the space it leads to: record, measure, adventure. */}

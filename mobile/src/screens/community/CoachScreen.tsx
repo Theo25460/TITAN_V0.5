@@ -12,11 +12,13 @@ import { T } from "../../components/Text";
 import { Sports } from "../../core";
 import { CoachFollowup } from "../../core/coachFollowup";
 import { coachFollowup, ownerRpc } from "../../data/api";
+import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { webUrl } from "../../lib/webHub";
+import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { space } from "../../theme/tokens";
 
 export type CoachLink = { id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string; paused: boolean; sport?: string | null };
@@ -59,7 +61,7 @@ export function placesLine(owner: string, s: CoachSnapshot) {
   return paused ? t("community.coach.withPaused", { line: head, paused }) : head;
 }
 
-export function CoachScreen() {
+export function CoachScreen({ navigation }: { navigation?: { navigate: (screen: "TitanPlus") => void } } = {}) {
   useLocale();
   const owner = useOwner();
   const online = useOnline();
@@ -102,6 +104,9 @@ export function CoachScreen() {
           <T variant="small" accessibilityLiveRegion="polite" testID="coach-paused-note">{paused}</T>
           {/* C2, iOS anomaly P1-2 (App Store rule 3.1.1): no button towards the website's offers on iOS. Android unchanged. */}
           {Platform.OS !== "ios" ? <Button small kind="secondary" icon="globe" label={t("community.coach.seeOffers")} onPress={() => Linking.openURL(COACH_OFFERS_URL).catch(() => {})} testID="coach-offers" /> : null}
+          {/* E3 (decision A1, REPO-C2-05 / C3-16): an iPhone build that sells through the App Store points to its own in-app offers,
+              never to the website's. */}
+          {Platform.OS === "ios" && IOS_BILLING_BUILD && navigation ? <Button small kind="secondary" icon="crown" label={t("community.coach.seeOffersIos")} onPress={() => navigation.navigate("TitanPlus")} testID="coach-offers-ios" /> : null}
           <T variant="caption" tone="faint">{t("community.coach.stopFrees")}</T>
         </Card>
       ) : null}
@@ -138,7 +143,11 @@ export function CoachScreen() {
         <T variant="title">{t("community.coach.athletes")}</T>
         {athletes.length ? athletes.map((l) => (
           <View key={l.id} style={{ gap: 2 }} testID={`coach-athlete-${l.id}`}>
-            <T variant="bodyStrong">{l.athlete_name || t("community.coach.titanAccount")}</T>
+            {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too, as everywhere else a member is shown. */}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
+              <T variant="bodyStrong" style={{ flex: 1 }}>{l.athlete_name || t("community.coach.titanAccount")}</T>
+              <PlayerSafetyButton target={{ userId: l.athlete_id, name: l.athlete_name || t("community.coach.titanAccount"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
+            </View>
             <T variant="small" tone="muted">{`${l.paused ? t("community.coach.pausedState") : t("community.coach.activeState")} · ${l.sport ? Sports.label(l.sport) : t("community.coach.allSports")}`}</T>
           </View>
         )) : <T variant="small" tone="muted">{t("community.coach.noAthletes")}</T>}

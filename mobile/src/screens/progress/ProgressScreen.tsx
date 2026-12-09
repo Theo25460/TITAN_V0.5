@@ -76,7 +76,8 @@ const FR_DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "d
 const SLOTS: Record<string, MessageKey> = { matin: "progress.dna.morning", midi: "progress.dna.midday", "après-midi": "progress.dna.afternoon", soir: "progress.dna.evening" };
 function dnaSentence(dna: { timeOfDay: string | null; favoriteDay: string | null; first: string | null }): string {
   const fr = getLocale() === "fr";
-  const slot = dna.timeOfDay ? (SLOTS[dna.timeOfDay] ? t(SLOTS[dna.timeOfDay]) : `Tu t’entraînes surtout le ${dna.timeOfDay}`) : null;
+  // An unknown slot (a value newer than the app) is said in French only; English and German leave it out rather than mix languages.
+  const slot = dna.timeOfDay ? (SLOTS[dna.timeOfDay] ? t(SLOTS[dna.timeOfDay]) : fr ? `Tu t’entraînes surtout le ${dna.timeOfDay}` : null) : null;
   const day = dna.favoriteDay ? t("progress.dna.favoriteDay", { day: fr || !FR_DAYS.includes(dna.favoriteDay) ? dna.favoriteDay : dayName(FR_DAYS.indexOf(dna.favoriteDay)) }) : null;
   const parts = [slot, day].filter(Boolean).join(", ");
   // French keeps the module's lower-case start when only the day is known; English and German start the sentence with a capital.

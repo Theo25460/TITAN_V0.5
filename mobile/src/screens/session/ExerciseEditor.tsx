@@ -8,7 +8,7 @@ import { Tap } from "../../components/Pressable";
 import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
 import { Format } from "../../core";
-import { COMMON_EXERCISES, COMMON_MOVES, emptyExercise, exerciseLabel, emptySet, type ExerciseDraft, type LastPerformance } from "../../core/session";
+import { COMMON_EXERCISES, COMMON_MOVES, emptyExercise, exerciseFromInput, exerciseLabel, emptySet, type ExerciseDraft, type LastPerformance } from "../../core/session";
 import { haptic } from "../../lib/haptics";
 import { cancelRestEnd, scheduleRestEnd } from "../../lib/restNotify";
 import { adjustRest, DEFAULT_REST, REST_PRESETS, restDone, restLabel, restLeft, startRest, type RestState } from "../../lib/restTimer";
@@ -87,12 +87,12 @@ export function ExerciseEditor({ exercises, onChange, bodyweight, error, suggest
               {bodyweight ? t("session.exEditor.move", { n: i + 1 }) : t("session.exEditor.exercise", { n: i + 1 })}
             </T>
             {exercises.length > 1 ? (
-              <Tap onPress={() => onChange(exercises.filter((_, j) => j !== i))} accessibilityLabel={ex.name ? t("session.exEditor.removeNamed", { name: ex.name }) : t("session.exEditor.removeNth", { n: i + 1 })} style={styles.iconBtn}>
+              <Tap onPress={() => onChange(exercises.filter((_, j) => j !== i))} accessibilityLabel={ex.name ? t("session.exEditor.removeNamed", { name: exerciseLabel(ex.name) }) : t("session.exEditor.removeNth", { n: i + 1 })} style={styles.iconBtn}>
                 <Icon name="trash" size={18} color={colors.tx3} />
               </Tap>
             ) : null}
           </View>
-          <Field value={ex.name} onChangeText={(name) => update(i, { name })} placeholder={bodyweight ? t("session.exEditor.movePlaceholder") : t("session.exEditor.placeholder")} accessibilityLabel={t("session.exEditor.nameA11y", { n: i + 1 })} maxLength={80} testID={`exercise-${i}-name`} />
+          <Field value={exerciseLabel(ex.name)} onChangeText={(name) => update(i, { name: exerciseFromInput(name) })} placeholder={bodyweight ? t("session.exEditor.movePlaceholder") : t("session.exEditor.placeholder")} accessibilityLabel={t("session.exEditor.nameA11y", { n: i + 1 })} maxLength={80} testID={`exercise-${i}-name`} />
           {!ex.name.trim() ? (
             <View style={styles.wrap}>
               {names.slice(0, 8).map((n) => (

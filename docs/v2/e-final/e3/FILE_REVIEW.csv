@@ -1,0 +1,891 @@
+path,blob,lines,kind,platform,mission,state,lines_read_count,reader,verdict,tests,sha,exclusion
+.github/workflows/ios-native.yml,ca7e0ef217c368dec66dc3cee9628a2ffab2df03,166,source,serveur,E3,NON LU,0,,,,,
+.github/workflows/ios-testflight.yml,1bf9ba769e581aa37db824651361e5e3e7920dad,213,source,serveur,E3,CORRIGÉ,213,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+docs/PRIVACY_TECHNICAL_INVENTORY.md,a9b24abb919fc14d9412c64fd9fff4266c06b0e7,128,document,serveur,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+docs/third-party-hosts.json,64442a1fd09907a381eca0dbe3ed76fa59e3f734,176,source,serveur,E3,CORRIGÉ,25,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+functions/admob-ssv.mjs,4055f837593dee53c2e72fad6d48abed21a364e7,88,source,serveur,E3,CORRIGÉ,88,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+functions/apple-api.mjs,07f2d6730c91f756ac9ad965216ab7d9c88c78c9,208,source,serveur,E3,CORRIGÉ,208,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+functions/apple-billing.mjs,89a13fa247eab6a37442c7ce906c20eb2bdff4b3,118,source,serveur,E3,CORRIGÉ,118,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+functions/apple-jws.mjs,8a04a43661bddd98995a1dc1aebf35cca64d734a,69,source,serveur,E3,CORRIGÉ,69,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+functions/apple-notifications.mjs,f58e0e99da3f73cf194eb05bcfbc7ff9d5a7a6e7,91,source,serveur,E3,CORRIGÉ,91,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+functions/apple-reconcile.mjs,2cf889b1653c20c898b7b6525a6145608f97108a,55,source,serveur,E3,CORRIGÉ,55,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+js/admin.js,84c54990beb37a6443c8a35cd8d38c11138716e0,3105,source,serveur,E3,CORRIGÉ,3105,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/.gitignore,d914c328fe1d7c235283f985f1679a330b40b565,41,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/AGENTS.md,45e0e623b3a6dd7121e11ade82c5f80ff09b0836,22,document,ios+partagé,E3,CORRIGÉ,7,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/README.md,ab5a8e2b1fe0971097ccc6c926f52e61dbfccc63,61,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/__tests__/adBanner.test.tsx,d1723ac3ed67a4f722c1af60ca33517df7f2ace5,152,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adsInterstitial.test.ts,1e809c2c10bebb3592e1f613aa0d58b5230839d8,48,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adsManager.test.ts,6cd615d1f851a18d89c34bfb8c8cbfe225b0afc2,99,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adsPolicy.test.ts,3c38d1f86bd5a9c1206c5de41d3793ac8db0c46a,70,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureAccess.test.ts,a5ecfb3978d4e40c5eb4190dd85975c756982868,15,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureBranch.test.tsx,fbf2898151f41a0d7ea50bdeb6a640da12e373a9,116,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureCampaigns.test.tsx,00ffb814d512b031c7440922df12282ed7045348,157,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureChronicles.test.tsx,632a8286bce4de852d467cc700a3e0205506844d,217,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureConsequence.test.tsx,ab1bbebfe502ebdfeac6aaf4ba045b6e994240f5,167,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureEncounters.test.tsx,44738b169dbd821eedadac1cbaa06f478cda8791,40,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureGuardian.test.tsx,e5d6623955979fecfb0151ffbb88b056b574d6bf,158,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureHelp.test.tsx,7f1141f34a9b13b5b14a13be21b1c171d800edc2,13,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureQuests.test.tsx,19e8bdd06530070af73598fed3fb2ee7cc0aadd2,163,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/adventureRpg.test.ts,6a67fe7d739cdd7a0d761502f2ad5adb83b3a6e3,88,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/appShortcuts.test.ts,754de6f228a3e9713e0e5ca26d1c6345f32d97f3,37,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/appleBilling.test.ts,56027dd54aec1006ec629d734991de0c2a945446,250,test,ios+partagé,E3,CORRIGÉ,250,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/atelierScreen.test.tsx,3e5c5aea263b565efdd59a74fc599fb86e5ae145,98,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/authTransition.test.tsx,7dcb9a65ad2299869b563131645674f347e0a83b,107,test,ios+partagé,E3,CORRIGÉ,1,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/b2Coach.test.tsx,c5f9a540fa852120c978ac9df6881ebf668efd7d,141,test,ios+partagé,E3,CORRIGÉ,1,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/b2CoachFollows.test.tsx,bed4b19fdd78c0486d88250da25c7e5fb895751c,96,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Doors.test.tsx,e62d82cb4b20c3e9569214e970c2e35b6893b61a,91,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Duels.test.tsx,c3a848e7ddbd3c41889c497d4f0768088f9aa7d1,50,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Pins.test.tsx,e414e45bf035daf9a3aac56f1de6987dbf8a118c,188,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Rdv.test.tsx,f4a3566ed6ecaa4fae9280c9b9bb06b9404d09d5,93,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Review.test.tsx,9d39b9458096b51b91011f9f01e9eadd3356b4c8,68,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2SessionDetail.test.tsx,2fc1ccfc5963bc0f979401e35f166a61b90ef775,80,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Steps.test.tsx,5a6db0d33e82f6fe8665d7b23f8c4adff4cef930,69,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/b2Tabs.test.tsx,05a005919096c928cf765ee84f1f56f08304a6b3,104,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/baseline.test.ts,db2f5f4f6266feea66bde29a919f5aaa0bdfc1f1,25,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/billingRecovery.test.tsx,724e6cdf6f22e2dcf19416b38922a46cedc24f87,88,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/blockScenario.test.tsx,d60ee104f6e1bfbb7e0d5ed5eb0b9313e0d4fd0a,138,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/buttonResponsive.test.tsx,d0cbc305a0d8b0f42ac398807345f74e92e0b9c4,108,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/capsule.test.tsx,4c65a46a5a43e91a574bde1f371a3734bdb08d14,56,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/careerScreen.test.tsx,c0d09c87603884fa7726bcb051734e52deb1b1ca,98,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/circleDigest.test.tsx,cea0c442d9be890af66e8a1fe6ef5de3600e4f99,54,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/clientName.test.ts,e9828b2decf7b65a032b56c716a8105b71ea4a0b,17,test,ios+partagé,E3,CORRIGÉ,17,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/clubAgenda.test.tsx,e2bbe93dff89e7eacb06e572805df048307c38ec,177,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/clubMatch.test.tsx,88fffadfe53676ff9da38f47304d7c25c49ebc2f,148,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/clubSeason.test.tsx,34279578fdf4c449d564a1f5a95aa42917d9afe1,146,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/coachCycles.test.tsx,4f294df3db04e3ec8273e5ec0f4f0030f7a73b49,118,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/coachFeedback.test.tsx,cdf9c45c06fe1f4ac53c13e0f488905307bdbd0a,119,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/coachGroups.test.tsx,ab1ca82ad579c1e14655853beb202c1013488be7,63,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/coachOffersIos.test.tsx,9f886e66bc5b79ce5c87038ac687d4db576d4d3d,60,test,ios+partagé,E3,CORRIGÉ,60,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/coachPrograms.test.tsx,067af54efd44fb70210618876b4d944cfb85e365,98,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/coachProposals.test.tsx,e179b57bfdaae5371be81b800af262598c16eb69,119,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/coachReviewAthlete.test.tsx,eb9bf2a455a3a5ddaf1d85a28415cb83260118da,49,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/communityInvite.test.tsx,2d2e5be639249d206b40723d1fce1316f255dbfc,179,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/communityLot8.test.tsx,c73f1011516d6e8e94794bcda41e827e8cf6f9a8,165,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/comparables.test.tsx,eae0393aad8760b13c5194b6f8c5a2422019553d,73,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/cordee.test.tsx,915978eb262e4b5239cbc6bf15a004186656c149,100,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/cordeeRelay.test.tsx,721333a60db0c4ffdceb7877052e98c5d096e6f1,170,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/cordeeReprise.test.tsx,1f621c537a6feaab75b1850b3d9f73dcc9708bc7,149,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/cordeeSuite.test.tsx,107a4b032ed4f2d5f38452496cedd586dc217f12,160,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/dialog.test.tsx,cd3f2774941caaae0eda6054f2406c9ade91c2d0,90,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/disciplineAnalysis.test.tsx,bbf119eba76a581054438a22007242bf6d254c67,78,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/discovery.test.tsx,89e26935a3001d9545564f5c84b8717602d8ab11,56,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/display.test.ts,a675e044828e509a1ced9e2ca3fbf0ad8ebb1707,32,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/draftIsolation.test.ts,eac2f120e93baccf2512622f31d0dcba513d3420,124,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/duo.test.tsx,144b93460f94afbf84c5b2bd6be3f099dd8e72d9,130,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/e3IosHardening.test.tsx,ded98ae00dad5ef3706138f62bcbc30054ef930b,112,test,ios+partagé,E3,CORRIGÉ,112,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/effortParity.test.ts,c9262ec4f33b91b8238cf284c46cf24915cbbe0d,23,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/events.test.tsx,b5a0636c3df9b752c36021f4d2fb399ffdd14413,123,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/exportFile.test.ts,db61fcb310b76692bf2c068842ac7c75d1acbaef,49,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/feedback.test.ts,351d72a8acf9b71528ba96a66f732868be87a3b5,26,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/firstVisit.test.tsx,48de817eb3120d07c48e972884c1c05c33f5796b,188,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/forgotPassword.test.tsx,226f1f805effe1baa85e48ef497b18b3bb842aa5,107,test,ios+partagé,E3,CORRIGÉ,107,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/googleAuth.test.tsx,0bd6125c5ff8e06d5cd3f165962e765d1f967a43,118,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsDraft.test.ts,8c0ee3424b7b6f8c37381b47776d93c518602945,167,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsLiveMapTiles.test.tsx,431f088ee05be257523a0513649a28b9a3561208,42,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsLiveParts.test.tsx,16ddc7ebece30aea65dc6a3cf5a8d242420f325d,143,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsLiveScreen.test.tsx,d62a3d24277b416b3d74bc12eb2896ea18e3767e,563,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsNative.test.ts,537da716de2f76959237b3df0845e12ceb0cb7c9,175,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsRecordB2.test.tsx,8040480e0b71a6f839cced5cd569042c9b09f198,120,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsRecordScreen.test.tsx,0e96234056db4c29c69f27e012faed89b7c66a67,243,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsRecorder.test.ts,044d3f6eb3851418c0b9a27bb682fd02f724e947,496,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsRecorderIo.test.ts,61296e461fdd8471d639c51e2c5e0ac449645876,114,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpsTrack.test.ts,4d58e8ebd9dc7d5ad69e705d9e22c5c282402fe0,187,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpx.test.ts,bb1f6449c4e9ab4ece7784274868a3125f329877,36,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpxImport.test.ts,48f30aa21a81c0b2c993213e4f375f719342f189,41,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gpxImportB2.test.tsx,fd3b9fafc80e2b856556f3a006d9f6ef0e4db689,210,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/gradeLadder.test.ts,57200e785a4e9035456a39f23a139654ca4fb39a,11,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/guildReport.test.tsx,1c6e36be1617272b088be82b800a61ce519f03d2,165,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/habits.test.tsx,7c68546937ec7eda589a8525f09d4f9e0e1c321c,101,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/healthConnect.test.ts,e6ec12d446eb9d786faf27cbb5932a1b12cc2723,114,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/healthConnectScreen.test.tsx,7486a29e17efc6f6493770b718f195ed8b3de2e4,146,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/healthDetect.test.tsx,487413e74113c6c4abc7c3f0b8179cedf4194a6e,50,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/historyMigration.test.tsx,46ece6c588938c259633ac2891cfe3b9e5f0719d,137,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/historyReconcile.test.tsx,9dd9f8ffa333ab6e0400c3201f31286f24395fa3,114,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/href.test.ts,4d8f40f7fb49f5637b4474b80f0b96976befad22,22,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nAdventure.test.tsx,fcb2a8464a33095d6cf27366706dfcc9973e0f65,163,test,ios+partagé,E3,CORRIGÉ,38,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/i18nAuthHome.test.tsx,68902e3f08cc554fea7138fff6f6d15f8f0a78d6,117,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nCatalog.test.ts,eef473af9444960875746838f731b683d4478e00,134,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nCommunity.test.tsx,c2b908444820b137f3f61c08ce6cb45b5dc4734c,110,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nLive.test.tsx,9aa3955976c8344e1f8cf4e6a634254c585d8c3e,97,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nProgress.test.tsx,72ba685e3455f52d77686eb7ad6eadb2379fb91a,132,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nQgAction.test.ts,d57698e39a86da09f71b47615cac6640aa060744,46,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nRuntime.test.ts,f4e4f7d1bdb271a1d0973d76d82e6683fc6b8d4b,129,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nSession.test.tsx,19f3c9c04eb4c174eb317965c3bf9e87a0e6985a,135,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/i18nSettings.test.tsx,5574a1b752682e24a5a58d638ff12892837600a7,105,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/immersion.test.tsx,3db5dbeb941f84af3e610f818d0c5c4057c66e87,50,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/iosAdSlot.test.tsx,36fc49932f00946ed9076abc7735df2efdb632df,229,test,ios+partagé,E3,CORRIGÉ,229,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/iosAdmobFile.test.ts,6aaa20ddaebad8818e6df2563ad734496a436cda,22,test,ios+partagé,E3,CORRIGÉ,22,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/iosAdsConfig.test.ts,12d4fbc5f3a5d2544d190c8948ae354051066f97,71,test,ios+partagé,E3,CORRIGÉ,71,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/iosArchitecture.test.ts,3d27e53ee4feb77a8cf636c090c0decc2246a458,173,test,ios+partagé,E3,CORRIGÉ,10,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/iosCadence.test.ts,782d9b15d6f412e1e26881b7279182e3ca2c1e33,156,test,ios+partagé,E3,CORRIGÉ,156,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/iosFreeLoop.test.ts,afb70f78c95464a4fc3e5e6185ac510cd9de65aa,84,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/iosStoreCompliance.test.ts,221e0cbea1b14c6b48871c0028a1bcc728b2512a,103,test,ios+partagé,E3,CORRIGÉ,24,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/journalFilters.test.tsx,5a80ec5a45d0fc7504bf53e99556f0908c15a626,91,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/journalLongDuration.test.tsx,c6fbb1a99c5dd5d94072d5581edb2b40b8d301d3,175,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/journeyCard.test.tsx,05c4995dc02a69a3cd55f7b2e5e4cc180278107d,24,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/lastPerformance.test.tsx,b90b2db955d570ef110fcdf833c5036390069afc,43,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/lifeChapters.test.tsx,100d701bccb701bf3854d689dd3126421ec33722,26,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/lineChart.test.tsx,eae10a9043dd6c8299e767659eba6be58533eb98,39,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/linkingInvite.test.ts,00f85826aadf6540f31b0b244948bea6d3b63c3e,43,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/live.test.tsx,6b9e9fd45f19be48cd3f90d85d253274dceefa00,142,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/liveExpedition.test.tsx,38e98162af8b8fcacecbdafb7c134b20044e377a,38,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/liveFlagCache.test.ts,6d35828aeb4f8f856cb5b43edd199606eb54c186,28,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/liveGpsB2.test.tsx,985174b299ddf64e6f75b147a8bd737a5ea4e7be,102,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/liveIntents.test.tsx,84351b160777661c006755563c8a08cb24295af2,234,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/memories.test.ts,ffbfad00a1403c5495a0de209ddad77bf695261d,29,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/milestones.test.ts,2b582ac11bc9c9e6dbda2a206ac93007105c91d4,26,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/moment.test.ts,9655b1d0141fd6a71b3971cc2bdce7f317bf122e,47,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/nativeConnections.test.ts,e5035ff6a4b5a17ae6637d910592f0a3af2903fd,98,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/nativeConnectionsScreen.test.tsx,3ee57e4ca3aac3274c7f20769e71d85b7bcd38c0,141,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/navB1.test.tsx,d06cb39a4058d86b68f07eef900ba9f9d7dba18c,71,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/navigationMotion.test.tsx,55a1cb3ff3db36ae2220e43b40d77778c8e38336,42,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/notificationChannels.test.ts,579a52e7a87f0f488fe4df099fc27f77b59e134a,48,test,ios+partagé,E3,CORRIGÉ,14,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/onboardingFirstSession.test.tsx,63342be945a908379fc0814d909d30cf1da20b48,199,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/optionalScreenFeatures.test.ts,c42acb6f4838f91d8dd3f42ac25a1b1064b72ef7,17,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/pedometerStore.test.tsx,1a9f5434a157885012384b3e032f4e0046b9b27e,237,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/picker.test.tsx,4f622ed23b5b157e689fa02d52440967dd910587,104,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/places.test.tsx,6d07e017ab991df30c6adc9b7cf6b870ec51b6d2,298,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/playBilling.test.ts,adf01aa9786d6db28780a338b320e05319484393,450,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/playerSafety.test.tsx,a21791ec47294c8c7038c1e0c9d0f7910c85979f,175,test,ios+partagé,E3,CORRIGÉ,175,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/poi.test.ts,3af8cfeaf89362755cbd9c94f448bdb8d7ae9256,129,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/poiScreens.test.tsx,3413aab92a12629887e91645b2be6ad4baa97ed8,164,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/profilePassport.test.tsx,cebd665cc4fdadbfacfa331bf98e1a91700a9b2e,194,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/profilePrefsHook.test.tsx,7be5f47c0d056ca4d6b3f2c3d47732d51d0215d6,41,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/profileRecovery.test.tsx,270415aaa17a382de1c42cc83c68f0e544297732,32,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/profileSync.test.ts,ae63b4d90202f10feb51a3af6f2d8be732f167ab,73,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/progression.test.tsx,9de32097c4054482058fda9558840ed0f2b61c9d,28,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/queue.test.ts,49162050c59ceda7b23cf0cab2b2543169845dc1,154,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/receiptIsolation.test.tsx,e0aaf3fcc892f00257df781ec0447d62f041a9c7,18,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/recordB2.test.tsx,3c2bf5d718e435966321ad6ad1ee91c08baad8bb,227,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/recordBook.test.ts,fc8e26a91634fbe3432ca34722bfc57fec9afb98,18,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/recordPaths.test.tsx,0a9ac6965833c4d46add0f576433ff4ac3dd1798,52,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/reminderPlan.test.ts,4e023a6eb8066598511d83f137988d1be81e2098,53,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/repeatLast.test.tsx,ff259022f7ba2770c9cd258d768bcaeb9f8779f9,87,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/restNotify.test.ts,570a9193fcdd5aae7ffee343491313c85afa10b2,38,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/restTimer.test.ts,361ada54e1ddfb646052a31788b98852e2cb29f5,21,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/retro.test.tsx,425d1ba82f75e63f474918a9797572aed332115c,68,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/review.test.ts,3482c1d0d1d26c19b9ba000c19899b69d6e03b98,50,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routeApiV2.test.ts,b0f9d1b237560d04e11a2597fbbef5b4f0264713,113,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routeCompare.test.tsx,55b8bbe32f9ed43a3f9894db660929b3866f5345,172,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routeLibrary.test.tsx,e27f6be0170331d680c80f41451097dda347195e,402,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routeOutboxIntegrity.test.ts,88e3170be66d4f8824d17be78722f5662db2735e,75,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routePlanner.test.ts,81d0bb8104b23ce9adda98f3a6205827b548ed03,135,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routePlannerScreen.test.tsx,5fb3cb99ac45bd615c21f2d4e875040f026fcd87,253,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routeRequestOwner.test.ts,64fb321571801970c4ebc0e53d27d487e7d34d5b,67,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/routes.test.tsx,0b22323f83f7212a44c237fbc41a07fe9a6f3a5c,184,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/rpeResponsive.test.tsx,0958fa1f7c3fb1e5ea71449538103ad5a6ad4c6a,32,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/rpgBonus.test.tsx,10f84f4f5a2ca01ef37c05cdbd9e36c787a4b155,139,test,ios+partagé,E3,CORRIGÉ,139,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/rpgVisuals.test.tsx,47d4a51af28e27a66ebff900a246649976484b42,133,test,ios+partagé,E3,CORRIGÉ,22,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/screens.test.tsx,abea65c2d084f39886aeaf2c034d8a3c176eabc1,685,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/secureStorageReinstall.test.ts,61475d01239e841fd27c53a11a47a57e170f22ff,77,test,ios+partagé,E3,CORRIGÉ,77,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/session.test.ts,b96b19dea39c34e657ff1e0d339a073115453b1f,156,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sessionAdventureImpact.test.tsx,1cfbb843d5df20ff2087237e4fdeac8ecce12d47,99,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sessionEdit.test.tsx,3d6664732ae328b2c2c8965b80491f7d76105cae,80,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sessionInterstitial.test.tsx,c255585fa7348f9d46945f505b6dc1568123e30a,202,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sessionMatch.test.tsx,c67f7653ee6192fc432bbb276a1ec164ae26b86a,106,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/shareCard.test.tsx,7da4f4c5a4772c9846152d6486660aa7b58332c4,39,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/shareStory.test.tsx,2518fa3920e564dfbaed819569eedf3c0b4333e3,244,test,ios+partagé,E3,CORRIGÉ,24,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/__tests__/sinceVisit.test.tsx,5736fb71f7f4dd4c526b42aaa2820e511db6608f,40,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/socialFriends.test.tsx,4cb584eb7946ab0c36b4a84958cec2a10a48d1b0,124,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sourceCenter.test.tsx,f19603eff8d608415498d9ad8994f59db4a63996,301,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sources.test.tsx,5fa9e05d2baeef63e81a4b7803768050674f98e4,32,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sportExcellenceA.test.ts,51af10d33f7b37f69bc4dd76a6e89c02801de154,31,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sportFamilyPicker.test.tsx,5b5406c03a73cd65767481d4aeb61d2b49ed58c4,16,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sportIcons.test.tsx,005e19c86b32c66b727e08c44003fa894d99130f,33,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/sportMetrics.test.ts,727718de3d170aaecf0b1373cb48f81ae90c1689,40,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/stepLedger.test.ts,3f49c9c6ac25960670c178f7fd93a9b6f483c884,119,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/steps.test.ts,9760559e20127823d6f1582c6218946dc588be50,59,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/stepsAccount.test.tsx,249d22feee156c2f53bb561034e0e215ec55851c,85,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/stepsCard.test.tsx,6bde4c679d9d46ea881835170a8bfc810964943c,178,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/syncNowRoutes.test.ts,b3fabdddab0902776d2648e44ad10f77593f1126,35,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/syncState.test.ts,0a13b21266e9523a56a22984561ef35c1a2ecc1e,168,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/tabLabels.test.tsx,b39bbc833316840eceb1cdd6fb7cc7e9e6699b3b,36,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/textAccessibility.test.tsx,c3bda53e403d810f0622c289ffb4841ea282a467,6,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/theme.test.ts,2d90389be641cfcae60f5e0445cb0a21f6912df5,32,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/tiles.test.ts,9ff71c4dbb43452ecf8e8cbadff91fa3727fe22c,61,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/titanPlusIos.test.tsx,21fd08e63a8545f510cd9309075b388d245b5588,144,test,ios+partagé,E3,CORRIGÉ,144,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/__tests__/titanPlusScreen.test.tsx,d0785ea0e47d3dea43ff9d0e99659a8052ca7a13,228,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/tour.test.ts,2c592b49f608ef61109606f4c8326f44be412d55,65,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/trainingBlock.test.tsx,c1c46eb6677cc99d77a2f8bca34316a40b2530a4,159,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/undoArchive.test.tsx,443f35615c0343953412bff421a738a542a6e59d,46,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/voiceCoach.test.ts,997316bc5d6d4f30a88ecc8d49db551e8496b953,17,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/webCore.test.ts,047c52f65b240fee42161389ed918651ea5d1dae,12,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/webHub.test.tsx,65a6d4de6574a73d0f8a329ab7171c30ab81dcc3,18,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/weekPlan.test.tsx,abd7999040076b4d598941604fafc04368e57c3d,133,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/weekReview.test.tsx,8ae45e30aeca95d7503c5674551c257c9e81928f,172,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/with-play-billing.test.js,a3db1f388aed96f81e6557d193952c1471037ee8,18,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/worldPath.test.ts,4fb03d3bed51548f4033b8c19af5fb39d7763df8,51,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/worldPathMap.test.tsx,39602e0ff5c62d6c22ca589d640a506be156d87f,17,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/__tests__/worldStory.test.tsx,4e53d5380591d64bbb78f639378971305c3e8d64,11,test,ios+partagé,E3,TESTÉ,0,,"exécuté dans la suite, non relu ligne à ligne",jest 204 suites / pnpm test,,
+mobile/app.config.ts,b32ad9d641da6dcec16c63cfee53dfc731c143da,295,source,ios+partagé,E3,CORRIGÉ,295,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/assets/brand/adaptive-foreground.png,9717491f0ef9b9b406ffd58f352f7880d6f66eb5,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/brand/adaptive-monochrome.png,6aaada4c0d9beccdc2dbc7d19993eb9aabd25aa7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/brand/icon.png,0497e923878d834e5e799dd9130e94c4c14250f6,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/brand/mark.png,c5bf7c168e1bfd9de42b9f73eba8557cb08f436e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/brand/notification.png,c90671c45b06463f92335dbfbaf5444945d12940,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/brand/relief.png,d7e706eac18f1a3a8a7a220609fc666cf4470f29,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/brand/splash-mark.png,e333ccfa6bf3e70f063b8a0c326ea5925091362f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanDisplay-Bold.ttf,8b7c78f58d1a2b5b5261558ab1d09ada6cef1300,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanDisplay-Heavy.ttf,c833793fc6052782e24d71f14f88adef2828c25f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanFigure-Bold.ttf,26a467819c316e9a76bd706d35f5003bc492850e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanFigure-Light.ttf,dfb56c1699b31ac833d342476277187e2179ef3c,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanText-Bold.ttf,29d489c02e9d7fb15c51de51a2999acc61618f64,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanText-ExtraBold.ttf,75b4f469ec01c2391336c8a7114bcb499bc33617,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanText-Regular.ttf,ab13e9ab3e554cab4b5d961257263aa329688ade,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/TitanText-SemiBold.ttf,5ee031949097abf48b9b7d1a1a017a8388145de9,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/fonts/archivo-OFL.txt,78b74533d01ee841477c9d16b57db6da78ca8065,93,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/assets/rank/champion-256.webp,90a9ca3090a8da3676802ee7ac0440e88b665c71,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/champion-512.webp,2de40ebc7d8fa69218e13ab61f8dfacbfa60ccef,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/eclaireur-256.webp,af4bc5bb45d50eb882fede4f9d082e96bfed0c20,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/eclaireur-512.webp,ebd3c5cc7ee3858955c2a0b499512d413de5611f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/explorateur-256.webp,cc4f5ac24458b9ad13513a2bdff725dd1abd9ba5,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/explorateur-512.webp,25a9441a0828c9ffc802ea896883cdff77fa5779,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/gardien-256.webp,eebda9d569097d574b9d19ad95c03dc826181500,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/gardien-512.webp,3adeb29cab84467d49a666c9c1ccb2204259e600,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/legende-256.webp,fcd05c64d7627d23196beb4dd41980af9ab3496a,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/legende-512.webp,0c79256ce27b6a6f12d740eda65a95a7b0e80a66,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/sentinelle-256.webp,36ff3402a3b3db10ed3affd2271166bb9d3e8a25,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/sentinelle-512.webp,a6f8f3aae76503ee0d33ef9837844396bf7cca9e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/titan-256.webp,0629e599358826bcea964c0f640c24b123d10b42,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rank/titan-512.webp,833c3dc8c7b5ae1ac9e8239f8f977571064a28c9,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/archipelago-small.webp,ca3200bf02b7cf8b0bc9911db18d1327c56ac0fb,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/artisan-s.webp,40eac54572d8e7cdb145ab42eea6949cc85f4ef4,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/aurora-small.webp,1018ff036ed7af3b6eaef23c4598edd739841389,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/forge-small.webp,aac111561b648c980e1192b194250414209d278c,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/guardian-aube-s.webp,52971ecb81576a01391d91cebf3b3d071cdfebf2,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/guardian-aurores-s.webp,8fcbe25f7a06247d451cfa3c46ce67e0acbf677e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/guardian-forge-s.webp,381e493f8da21d613f3bfc60dd5c61064be9ba0c,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/guardian-marees-s.webp,73fa4f9de06b8305f6cdc15b4d660f57e08c22d3,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/hero-small.webp,6894fed0c3639ee910131ae958de64506b2e4688,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/keeper-s.webp,720053d0a031138f9cdba9213c05c6f8f53d518b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/navigator-s.webp,577f1c319df4076c96905115345aab29fade40d9,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/ranger-s.webp,d09868719d02b647c61b4265c9023bf9f28675d9,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/scout-s.webp,ea3c4c350c872b3b339fc42092401670479c29fb,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/sentinel-s.webp,7afc9c78ff120dd03961691db1844b557284390a,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/assets/rpg/valley-small.webp,797f2f6c29552f8810583dfd2e787c0b758fa416,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/config/ios-admob.json,ad5e8667539ce44abe30b34546f6168a45eacd95,12,source,ios+partagé,E3,CORRIGÉ,12,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/docs/ADR-002-android-natif.md,3789c7d42b0aece79d80a2c11aedae9517bde875,37,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/C2_PORTAGE_LANGUES.md,9ffbc94e89d10dffd9fba5640bf2801f62654323,182,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/C3_TESTFLIGHT_SORTIE_IOS.md,e977a6f8786fdf1c1659c3d10eb701cf4e8dee3f,373,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/COUVERTURE_ANDROID.md,6825fcbad0bea7814d6011ef2a154d6f7cd36578,102,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/INVENTAIRE.md,fe8e231826fcce44b8fd9b2b2a2f5f77ddd1ac83,97,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/IOS_ARCHITECTURE_C1.md,e3e47b6e3223741fe4ab5574ecfe7367bbac037e,271,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/PLAY_BILLING_PREP.md,fd7168f7cf270b2798cfaf53e223481e50621c10,38,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/PUBLIER_PLAY_CONSOLE.md,d7b4abb20334ca2b8847daf0e8e7a9cef3aeb3ac,148,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/RELEASE.md,9ac797ea598ccb72ef57c44071b3bdf6c002564f,79,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/SANTE_CONNECT_PLAY.md,9bd75749f792f51c753d6e2fc55e08d9a27bf600,25,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/avant-apres/01-accueil-et-qg.jpg,bb5c99502b5dc9a9fb8d5a2d237d8a19dad0ab3b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/02-seance-et-records.jpg,ab5609d2719c0de94e1293d47203b1763e23c370,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/03-aventure.jpg,58d69fe42f073d232f6ef03252697452af731f30,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/04-progres-et-profil.jpg,375218ef52e6f79dbee73839a377da1e9002427f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/README.md,d04461caffe76dbd036d2a5a0941b57cb8377c66,14,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/avant-apres/v131/01-qg.jpg,1ff04781fd6de9fa7ad8d0186f15d0dacd3f711f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/02-qg-compte-neuf.jpg,9d118da760e51b0eb1c721dd0612e091f87728b1,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/03-aventure.jpg,073a6d901c792e7fa64f69affb38d753455a6936,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/04-aventure-sans-campagne.jpg,36079d89e538dd79e506e83c679b2ec8c83840a2,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/05-resultat-recompense-en-verification.jpg,37d812eb901aa35ee7af6c8f41f051ea84dcb766,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/06-seance-facons-d-enregistrer.jpg,71c5f9338a36937fa05def2e14e864f329c43ce2,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/07-profil.jpg,3ff20e8be7225258eae74cb43b991bfbfc504ff2,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/08-profil-compte-neuf.jpg,13cf7de613b7e1bb93b11794026cfd4acdf94f93,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/09-qg-avec-pas.jpg,92cdfae723565d1b0d39f8dd9b0f6ab1ff1585cc,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/10-confidentialite-coaching.jpg,0499a808c02ea6045db676aa85e778b06c67a898,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/11-titan-plus.jpg,8eec8b3a562cfe00a295fbe8b56ddc137b202b42,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/12-communaute.jpg,0f347ac140aaa322027ad668f25b00f25c8efb91,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/13-monde-disponibilite.jpg,563a93f3906fae6511b12d514dfbd2f441e9a70f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/14-supprimer-mon-compte.jpg,5cfeed416397635b1e0643b0a39163ada8d6ad8d,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/15-gps-explication.jpg,84c73141b73561545ae000e8225015876d8f7cde,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/avant-apres/v131/16-titan-sur-le-site.jpg,6a498f6fd7f823ba09486f98dd6929d44fc75a19,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Account-de-se.jpg,d18988ef98a92384ce105b1b1dc3d0e87baef204,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Account-en-se.jpg,1eef8d88449261cdf9e25dd85b0c14fabd2e72cf,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Account-fr-se.jpg,5afe3ed55f909e3a0b94310fd00467e488f16d2b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Adventure-de-promax.jpg,c34be19c1cb18534e4f2c76aba6374ac46f4bc2d,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Adventure-de-se.jpg,5face25f0c212c850e5a0a06f37fec1b5c2a7947,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Adventure-en-promax.jpg,687c62fb60751b46cdac5a0ad6f32d2515efc11b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Adventure-en-se.jpg,615f85f678af00219b007abb6302a11f02ef5122,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Adventure-fr-promax.jpg,27daac1bbec42b4961ef606a0efd786853dbc063,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Adventure-fr-se.jpg,b14848544b4a2d33e5ca472b5b021214c8f4fd2f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/DeleteAccount-de-promax.jpg,adc42a96e8b133fb83f8c9141307f02d5824a0de,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/DeleteAccount-de-se.jpg,afe8344a13ac3770eb2d784257353528754c3904,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/DeleteAccount-en-promax.jpg,0535736133b931c8fddf67ac6f461cec988c076d,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/DeleteAccount-en-se.jpg,7c3f505db6812581315f8778f680d8af1abacac0,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/DeleteAccount-fr-promax.jpg,ce5010d55404450d7118fdefac9f23a4e92129d6,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/DeleteAccount-fr-se.jpg,0b3c5f429c9d7c4fbfca3cc864cfe69a6deacf85,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Forgot-de-se.jpg,3d4f5c1ca206a02cce1c2b950042bf51d940861c,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Forgot-en-se.jpg,042be4e0f93e277ed72efa2023a504ac770a3a41,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Forgot-fr-se.jpg,9c91f2d534ec15550429fae4b6dfa9889b6e1537,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Help-de-se.jpg,04e490b144f3719ca6b6fff79258b15478711d78,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Help-en-se.jpg,e335786c7fe424bdcfb73eee07b62084a148cb95,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Help-fr-se.jpg,d26ce3ce8f425391e952c8a013b497c2945c89e7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Journal-de-promax.jpg,cb20f18aeea1a07533774704f68c030ce198f587,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Journal-de-se.jpg,28358383d6161fa363fe9aaa9184dd8c2f977763,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Journal-en-promax.jpg,43a0fdf07995e3c24d0eba8338db04b53d58e114,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Journal-en-se.jpg,6231a39d7b28cda77b99dfcfa500ddfda08bb9f6,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Journal-fr-promax.jpg,2e1904fd9311de2a49edf6f87dc46649c88d4a33,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Journal-fr-se.jpg,749be34cca0223d9ef7ff57ca1abcd42b45afdc4,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Login-de-se.jpg,c04ca375ba9b033e7004151372a428e97d08003e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Login-en-se.jpg,0d737040d8a10232ae9e72ea7a7f9c21115847b6,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Login-fr-se.jpg,dcb5f4bf2159c129f5aa95fa1e119e6fe2b5ce8c,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Notifications-de-se.jpg,a688fdf087b600fe5a5a89aa16caba2ab0c3383b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Notifications-en-se.jpg,ba44d2ea9385dae5279445d59f4210e2690084e7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Notifications-fr-se.jpg,ee8912c3ed28e2a1b1a725c8d7d824f1f3badb4a,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Onboarding_state_new-de-se.jpg,3acd53ad07ff363a26e2649a96fb4fad9a5e2bec,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Onboarding_state_new-en-se.jpg,4951684115abf09d8d21c6de914e1d7ac78593c3,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Onboarding_state_new-fr-se.jpg,b85c2f18dd09e845377edaeb7c4ef4a0a9e0bc97,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Pending-de-se.jpg,b2b4285bd9148c9608a168685b5825d6de642583,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Pending-en-se.jpg,7dce20647022037ca1f118107bbe7893bf8186f9,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Pending-fr-se.jpg,813f3f2ecd7be76e11519bc2d0cb0f9b22b0d5b7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Privacy-de-se.jpg,56956150cbcdebd0092d32a6ebc8cbdd1a5a1664,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Privacy-en-se.jpg,86814557ef9c48b3065cfcad55db1ad609235faa,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Privacy-fr-se.jpg,2f239950df6b8acdfb6175cdea7b0192f2e3898c,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Profile-de-se.jpg,f0a29b5c3b486a7f67d7c9934d6216a13b2d6035,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Profile-en-se.jpg,40fe4b17196a65a89c4f0c06a4576c5569e98691,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Profile-fr-se.jpg,d551096f9e90fa6dfa6c7321de0c8e6be3e7978b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Progress-de-se.jpg,40595a3712547fba6bf082537feeaf2895765c95,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Progress-en-se.jpg,7af5f97fc0152970a292bac9e6b5c393ea44701e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Progress-fr-se.jpg,97654adbae01adaa368f5a4b1970fec1e4aa66f3,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG-de-promax.jpg,8e70683aa0ab7f74d2652a0ac9e82ebec2636148,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG-de-se.jpg,be632ef8f240377f86854a89961e12c91730aba7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG-en-promax.jpg,08dd9dd27cc7a74203b0e19e21c7a902d3ab2a6e,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG-en-se.jpg,fc6df1aef4892236a68a41fab6c875a4bd60f2b4,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG-fr-promax.jpg,22c408f55d9b6b496d1dc36604ea6ceeaff9fd99,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG-fr-se.jpg,e565815a2612485f98dc748bc8d36be1913443a8,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG_state_empty-de-se.jpg,2ed69d094c7a53d1a39046f870b2f6e4f7bc000a,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG_state_empty-en-se.jpg,3b3f171e084d73427d5b8fabbd9de34ba6b6d805,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/QG_state_empty-fr-se.jpg,96fd9f023e7f1da2d62d08060075bc066fc06192,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Record-de-se.jpg,ec662040e09adcfe76bb139a2d52618dc0393a19,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Record-en-se.jpg,cd75c9a9e58fc42c44fa4aab30069cde1d8b4db1,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Record-fr-se.jpg,7d18e612488d29b33f41e6962eb4ac2c9ca698d1,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Records-de-se.jpg,a2935dabb5b18e6ded8344791b4947fd69479af2,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Records-en-se.jpg,4d03d38da90cd1ab0aaba3bf2a87747114fe0b80,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Records-fr-se.jpg,2a6db168445a0a232596e12cd13e2b865ae3cff4,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionDetail_id_p0000000-0000-4000-8000-000000000001-de-se.jpg,de97c9844254b8aae41c0ec25958b77d331885e7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionDetail_id_p0000000-0000-4000-8000-000000000001-en-se.jpg,ebeb65c911a2fc116a8215129cd853d522e892e0,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionDetail_id_p0000000-0000-4000-8000-000000000001-fr-se.jpg,2a9647adc043e54181d7abf28cc6b5778e8e4d47,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_muscu_gym-de-se.jpg,0bf188a85a3f5ac0eb8ec6637cc64d489d93f1fc,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_muscu_gym-en-se.jpg,6659e3cf4cfad05424d20f0c0806cc8f4e0f5539,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_muscu_gym-fr-se.jpg,b67cf9849495fa5a91967a4714551bc1988b5d9d,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_running-de-promax.jpg,ec660fcf0648d2875a57f3ae596ae21d9b78a360,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_running-de-se.jpg,79ae98e8ada32aafead0de93767c9bb2be9a91e0,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_running-en-promax.jpg,2ef6ca655892a8cb427242c3589f5abf04aa42bb,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_running-en-se.jpg,75c2554404db9a97b5be3155fd8b2496bddbac35,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_running-fr-promax.jpg,30d253b55379b7c6e5a4c79e0bf592428135563d,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionForm_sport_running-fr-se.jpg,69fab13afc23b4e1a5c2a9cb349a8dc0b7104fa7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_levelup-de-se.jpg,045af6a6580c44c289a4ce4ab0bb336b72271cd9,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_levelup-en-se.jpg,128cf7b26267f050e2f0f158db95a4fe1e61e68a,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_levelup-fr-se.jpg,3ee0f94f34657c8a7a6258f99fd49c4d1a41d548,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_record-de-promax.jpg,548c681c1080ad14df99948937e4d81215dc8e78,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_record-de-se.jpg,8b799b99859a11c19c98bc1105c53e2774a698d1,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_record-en-promax.jpg,57607b265f6a31046391eef595be5489353934f7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_record-en-se.jpg,603c515b684dcff30d002def4bc9f9cc7a1cf1e4,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_record-fr-promax.jpg,1120379e7e9c1fb999ee240b519405c4a851fcf8,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/SessionResult_eventId_record-fr-se.jpg,d3d3fb4396ea16881f4324fcce40463fccbbe0f3,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Settings-de-promax.jpg,ceaccc33d7b666956d44814702b18a3817007c75,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Settings-de-se.jpg,b8e4881fbc4eefcb305975366acd7cd520653879,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Settings-en-promax.jpg,a72d4c8d9734286f9323248ab680968170e448f3,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Settings-en-se.jpg,6037adfd96133570774764f212eedd9c2ea9a573,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Settings-fr-promax.jpg,ccb8827aaac3f495ba0df9a3a692dfb22e748edc,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Settings-fr-se.jpg,b957011e4147dde9e17f36849d79872d0aa2cdde,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Signup-de-se.jpg,08e41a4d20f97dc899895eab4f4746a2cefae592,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Signup-en-se.jpg,2b92d40194c865179acc49b2d0932340d6890e81,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Signup-fr-se.jpg,ec295611f284b56c130b362de9e620fb83c4355a,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Welcome-de-promax.jpg,ba9deedbe1078937d719afaff8271553cb1c236f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Welcome-de-se.jpg,5ac1fc2caeb44fdafeb90a6e71d4013f2ecd4b60,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Welcome-en-promax.jpg,b02bc3adfd0297a059b4ff9317f1bb95ab5af0fb,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Welcome-en-se.jpg,a1414a5e9ae0ab80ac1073b26f0cbf3e7de3b426,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Welcome-fr-promax.jpg,6e0b8b1528d6331b30a15b57c6ae00010292fb36,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/Welcome-fr-se.jpg,60fafb040f7a7cdd14d817e39ca106bdca531f87,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/World_id_aube-de-se.jpg,284fd5d99f7cf0fdea3bef6d4487450648578b67,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/World_id_aube-en-se.jpg,f0920c80b703d7dd0d1c0c414049e11a72278cbd,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/World_id_aube-fr-se.jpg,1b2b84ddfb29981ee8989c5865eb4b4679acf9a1,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c2-captures/index.json,dbe1b6787c9d8a22f38fc731d1998c4c9bb93eea,671,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/c3-captures/README.md,b5f4425df5dd748ccfd55b6f8fc8687399393f77,15,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/c3-captures/large-ax5-de.jpg,30d6e748f215b16e3dc71e55c1053faafb11e8b1,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/large-de.jpg,74e3b1c108d9fe3c54b0f38657313d981efc0bf8,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/large-en.jpg,2f5b6b92a7f34ec1abd8147caebf77c29cd4863b,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/large-fr.jpg,4fff5da35c17ba94f5ab6fe9448f269c7b1894b7,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/simulator-launch-60s.jpg,a5bd0a1635a86c61b9b94f5c2b0733b03ce4015f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/simulator-launch.jpg,d7565a400b93951134d7c999b61f397616209bd8,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/small-de.jpg,3bb024c7f3c5b2f1ec2a60b68a5cbd4bfe17fd60,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/small-en.jpg,1674adfdfb341a28b8f7eff1cf11218c072cc056,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/c3-captures/small-fr.jpg,c88da5803dd092a478210783afb83b85bbaa6259,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/i18n/COVERAGE.md,d104fb3444b1df1817b4a9e129c34863ab884c9c,44,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/i18n/GUIDE.md,1ba4352bb9d273877e607ccb469925b010578d35,67,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/i18n/de-long-texts.json,a6c776c0efb79e4cb4e2cd1367c0b389e4941486,150,source,ios+partagé,E3,CORRIGÉ,28,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/docs/i18n/leftovers.json,238dbf5ee3bf0345577ddbe003741eab2a579b28,347,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/i18n/review-de.csv,28079ca1042608fbc160fc99716a9475de050a12,6342,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/i18n/review-en.csv,c89d7df4cb51e104faabc087c16d376e57fc39bb,6342,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/last-version-code.txt,ac0040ecbdeabbac8ea3be0aed4de3e9cda5069e,1,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/play-store/README.md,22bf97b0c04886e231732bed901ae2cbcba0eade,20,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/play-store/phone-01-qg.png,96859cfd50a044d1cbad792ff6bbcab68d9fed35,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/play-store/phone-02-apres-seance.png,1b2f51b5f80030381c69d1ee1f2304e03c78abf0,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/play-store/phone-03-tes-questions.png,3a9895202f516a4c92b50b7e8d4d571a5c06d9c4,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/play-store/phone-04-monde.png,8ab0aff3228a0601370ca749522aab9bc913eb4d,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/play-store/phone-05-aventure.png,313c3e83009ce85825791f2ecbea6f9af12c15c0,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/play-store/phone-06-records.png,90771094c81ca4cec68b165e1b27b7d59e2acb8f,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/store/README.md,8973ef9681895741eceede06eef3bfe82ac0a215,103,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/store/app-store.de.md,6b41070e140c28ff1666b884b6114e95dcf2fee3,69,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/store/app-store.en.md,93a6339c899f2e29933f836ff13a972c320cfedc,69,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/store/app-store.fr.md,d46f1f46cd9cb49a65bca637f3e0c05be82ca1e9,68,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/store/check-store-limits.mjs,f6aab0dd1974bed87cf35d0673531ae6b5b73e2f,135,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/store/play-store.de.md,ec422383572b2579399322f1eda182b451a874bd,36,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/store/play-store.en.md,fb4f89396bdac2c16c3277cf2dd3912eafd6efc4,36,document,ios+partagé,E3,NON LU,0,,,,,
+mobile/docs/v12-captures/dialogue-deconnexion-360x740.png,3e8fcccc9a02db639689c5f5af59c114fd910935,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/v12-captures/qg-320x640.png,75823213e0b83d27370337e59eadd870ea337c31,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/v12-captures/qg-360-complet.png,5ee04abfb32ea779000bc006fcee5fac3b02d659,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/v12-captures/seance-360x740.png,ba213cf1ca159ebe4b71589213408b044b2e18af,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/docs/v12-captures/web-guide-360.png,5e90d09ca933311b4df065b05cb32d9223176042,0,binaire,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,"binaire (image, police, archive)"
+mobile/e2e/atelier-replica.sql,68936a8327c4ebfda028ad0ebe822d5726174b87,25,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/flows/01-first-session.yaml,574cbfdd8f8a7203b21bfd5640b463d374cc5f1f,92,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/flows/02-progress-adventure.yaml,75b8d7ffebe9e6b265c988e9cc31416744286028,120,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/flows/03-offline.yaml,8374e9e3fd205c4f8dc28c7df48a1e1ae42a3961,77,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/flows/03b-gps-recording.yaml,12ba7a42633fde02d45d7d72ac81d1f07805530d,87,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/flows/04-account-switch.yaml,40452b662ef9e3b98fccac22c090aae1fb680e32,97,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/flows/config.yaml,b83f5e14716b205b772369c51e612a680fcb44ab,10,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/journeys/prepare-tabs.yaml,86a9afca58934b213f4a8fd6f9fe4ce6599c40a5,9,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/journeys/social.yaml,debb1e1d85cccea25b6ceaa4d725c4719da46296,34,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/journeys/tabs.yaml,94af9393c8662dc77b502eb8775ec254ff802158,18,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/layout/catalogue.yaml,6ab10d13e44b3712122c3cbdde75756bf0f306e5,29,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/live/session.yaml,d492839b179af95fceaa7bcd0ed5f4963a5e4593,64,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/run-emulator.sh,fc63588d299e9010900b42ae0df00026882bf5cc,80,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/setup-backend.sh,5fcbc406ef5a2c682ee87cf1eb07cf415ca4fb1c,75,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/e2e/verify-backend.sh,852216a8f8b0c08c326ff7b81415cd48eb426f49,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/index.ts,4069a09f620b34e0abe8a3b573d8cf75891d08e8,7,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/jest.global-setup.js,45c4a101d6fc3108351cd8288423fbcc7ac2fd3b,6,source,ios+partagé,E3,CORRIGÉ,6,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/jest.setup.js,c8cc6503951eea5fd15491f6c414493ec531e774,10,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/locales/de.json,aa0b91b31286ad90ee2f161dc7b2e75051c171f4,6,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/locales/en.json,cd2538c3d1f3e07df617202d47a627d314c7a958,6,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/locales/fr.json,b90e1b215d0f8a2b14637649eaed4aac940fce5f,6,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/metro.config.js,80183aa4dd6743402b0658f1e7737081cfccb97c,30,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/modules/titan-pedometer/android/build.gradle,bc00eb063e2581bf3c133350081cd114b9fbc1e3,15,source,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,propre à Android (mission E2)
+mobile/modules/titan-pedometer/android/src/main/AndroidManifest.xml,5aaeee2ae148befe079c8ab3cb8db7c3bd5413db,6,source,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,propre à Android (mission E2)
+mobile/modules/titan-pedometer/android/src/main/java/fr/titanapp/app/pedometer/TitanPedometerModule.kt,eee57c66766901c127bbcf340338c5765867a447,123,source,ios+partagé,E3,EXCLU JUSTIFIÉ,0,,,,,propre à Android (mission E2)
+mobile/modules/titan-pedometer/expo-module.config.json,faad8e283d212d2c296ddd26ebe868d0c62abe50,6,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/package-lock.json,a5b77b76227b317ffcf291d7e365a9576823d72f,11497,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/package.json,b1dd3fe4049076f1c609472271ea5fdd71c92cc2,89,source,ios+partagé,E3,CORRIGÉ,3,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/plugins/with-app-shortcuts.js,07c5009f5427368a8415b1b631a3effb24ba8a81,65,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/plugins/with-ios-hygiene.js,ab22365c2df53ad1ddf7aa663ea91063d9105db7,42,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/plugins/with-optional-screen-features.js,ad7fcbb466a976ac04d72567327a13c82d7591e4,28,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/plugins/with-play-billing.js,c88ad776f6a5fcf426265792b21de33b5ffcf8c7,26,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/plugins/with-release-signing.js,e11543c75e5aa6c89a264df8c0f43c8f2c4a747a,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/Gallery.tsx,66fd0132a0ed727645cb589d67eaec696c45f584,46,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/PreviewApp.tsx,566129eb220932565bf74aa54c8f5da7f28599dc,110,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/StoryCases.tsx,982fb1ccf5cf029d2ccd6ec35ac28ec0bffa99d3,35,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/boot.ts,620d8fb19859924700012706785595447669fdb3,6,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/fixtures.ts,33daea14cad7626d08e2bd25198ede2aa9aa2e30,60,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/mocks/auth.tsx,49b5693a50da91a752a98838612c27c54c8897b8,27,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/mocks/gpsNative.ts,c5865ed0af1527b3aee4c255a15a9da46dae8809,38,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/mocks/hooks.ts,732c99c9110ba5a91d203ac878897e7d80443ddc,30,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/mocks/journey.ts,169922bd3ff737de3611c31fff54fa2fca0d8e58,34,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/mocks/native-stub.js,5853322450ea39e59b37691a9f77c89819e34e85,3,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/mocks/supabase.ts,c2f5f9b214e43e7f960267bcc66303311915f95e,17,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/preview/state.ts,f09aa28833ca269d4c06af84a2caf17634bf59c1,17,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/react-native.config.js,c661db591dd6a8744d3c676c192c585065bd0fa1,9,source,ios+partagé,E3,CORRIGÉ,7,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/scripts/binary-secrets.mjs,ab703afa5024e64545d44877633e627cc1eb59ec,55,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/gps-preview-shots.mjs,f2dc5367a43c89ed7a8dc0f5f926e269a6691442,113,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/i18n-report.mjs,bf4c44641c47e7529d0b904669630ba8aab22191,107,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/i18n-shots.mjs,9361a1561c9f5c804120583c6824e57b40bf680f,92,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/install-ndk.sh,90a2b3f908af0381931e8376b8cb6aafbe5a5f6b,21,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/ios-admob-check.mjs,626a76150c7d9f91ee5ba93fabf23b7da1d2b344,65,source,ios+partagé,E3,CORRIGÉ,65,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/scripts/ios-preflight.mjs,7d38f0fbcfd457ca2394169c0aaf90894119a850,123,source,ios+partagé,E3,CORRIGÉ,45,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/scripts/preview-audit.mjs,f7ccbe99f4f5a142f06ee14cae89cbab36651606,119,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/preview-overflow.mjs,3ce27bb5a8c4504283b66fae463f874982dca2ad,57,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/preview-shots.mjs,afb07e00990d9db2c3cb0ccfd4c58253157a1ec4,67,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/render-brand.mjs,3aad3c39f50c5d41698bf7f75e9f7ba593c1f2df,43,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/scripts/sync-web-core.mjs,e3881da08aa4e5f5a8857c99e124d7e512398748,114,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/App.tsx,a4a17faebcab33dbf25637bac85946dc37cfdd08,81,source,ios+partagé,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/ads/IosAdsClock.tsx,c3f58c3174de41c9854ba8fbbbc95d9f1fcf279d,22,source,ios+partagé,E3,CORRIGÉ,22,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/src/ads/adIds.ts,dcfbc3dc21ede2ce17c2b0604500a7716519713b,33,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/ads/interstitial.ts,3679b36628ab3198c092aa177ad7a626e590f0b9,68,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/ads/iosAdIds.ts,b5fbdd6ed237dcd7b5a024dff26b8b1443d96c23,72,source,ios+partagé,E3,CORRIGÉ,72,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/ads/iosCadence.ts,116f9c59695d070f10f7e3c26578c23d0d8e1205,102,source,ios+partagé,E3,CORRIGÉ,102,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/src/ads/manager.ts,18c39b752a5139427b8bb91b168a587c1467d0dd,92,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/ads/policy.ts,7a7e9577c38daf247a39e872977543082360e498,80,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/ads/sdk.ts,8cabca57d5c66fdd82deb30f9cdb3aaa42509d78,102,source,ios+partagé,E3,CORRIGÉ,63,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/ads/store.ts,ac1c4e5d6a6126f77b83ba82d22f4d0dd37caef2,24,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/ads/suppression.ts,903d9c070a0b8c1e46048a660f21c4b0ef650cb0,24,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/ads/useAds.ts,1f489e0560365316018ffda99c527490d787d727,77,source,ios+partagé,E3,CORRIGÉ,16,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/ads/useSessionInterstitial.ts,5e96e50f8b04e5d1f76fea6d07da07fedaced211,61,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdBanner.tsx,0347b0f8122fa4edbaa78b64a076243b43c08ce1,70,source,ios+partagé,E3,CORRIGÉ,9,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/components/AdventureBranch.tsx,6fcb3f731cb2af4ab5051aaa224853d927c4299f,52,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureChronicles.tsx,af5bbefb63f44c832bd6b13fe6b64e92b4e549ef,218,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureConsequence.tsx,119491e5092cab912e3a23e923cd0ca884ebd017,101,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureEncounters.tsx,f29feaca697a39841e8e55a56ecf13cb65b384f1,160,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureGuardian.tsx,0c48e5ae0f00dc00e5dd88da2ca7b3d5b6fbdfbb,84,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureHelp.tsx,475d9a2b93b94d5c020f26acb68013f68a9cba3b,54,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureMechanic.tsx,5005d5ab7d244738fe0817c9c2e49ae77d6d6a59,56,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/AdventureQuests.tsx,d5dafd3c643abefe82b0ea0c89cd84594ee0cf83,164,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Avatar.tsx,8979e295ea579dbc61370f86920a12d6cb642571,21,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Brand.tsx,4d9c4503447e856790a189241181baf77843b9a3,20,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Button.tsx,980b8b26f6a9fbe389936a1618d86691674ae19e,92,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Cadence.tsx,11d9558b0c079610e3156dbd0765396faaf4b81e,33,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Card.tsx,40add65431961705ab8d88bfefb14051a578a925,32,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/ChangesCard.tsx,bc0f74e38e0a0ab7d1dc5552def99d7ebb778ada,49,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Charts.tsx,701f952b6a9b101edf43593d1f47f15dc029a982,190,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Checkbox.tsx,1d63ba2669c7d46d6948239274b94fe4cffdff1b,18,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Chip.tsx,975006b665cc203c098c8120cb2e171f0f9766db,32,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/CommunityCards.tsx,dbe3fffdfd8e5284633dc999df3ebc05cffb1937,154,source,ios+partagé,E3,CORRIGÉ,4,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/components/CommunityPanels.tsx,30ff8b2272aff1a552a8aec86ea50c1e222fb439,436,source,ios+partagé,E3,CORRIGÉ,11,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/components/ComparisonCard.tsx,31436291bd8c5b82a007cd1e59b9d11923a96282,138,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/CoverageNote.tsx,566ea105f653b28469e8f7f14ce1adc6bbf6c4d7,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Crest.tsx,a1d4ddbc12d300c49cb2513739556129d3f0b499,165,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Dialog.tsx,8920a9818e76bdb2e139edb09ad2fcafcc090ab7,144,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/DisciplineAnalysisCard.tsx,1806c1b956bfa663e79872608d8877cd79df7c2e,155,source,ios+partagé,E3,LU,155,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/components/Embers.tsx,2b5b2ffc82dc8b95053dcba1e4918ca410afe951,70,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/ErrorBoundary.tsx,68ed9df336276c75753e64352789e9b4f6459352,28,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Field.tsx,d7e4cd6afac55724714b8a9bfdc3768cca4bab68,72,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GoogleButton.tsx,01d9983db2469cdb9fb29e7d97cfb8d996e4e531,28,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GpsAccountGuard.tsx,33cf03855d9d5b5a9f4b924677c441196a63c31f,15,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GpsDashboard.tsx,f3a39efdfc9af0580bc4a003e2623b54822101b0,299,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GpsLiveMap.tsx,6a67122bc6ff125112cfc3b846f08ef90712189a,211,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GpsSheets.tsx,3a1952b6fc2e38b047d4ee1768075751d2e37bbb,323,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GpsSummary.tsx,2fcaa3755317ad6a16b63b166c20806a63f342d1,218,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/GuildChat.tsx,47b419b86be80a104561561ac8fdfd00167e5560,166,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/HabitCards.tsx,cb594182a4654527eba0910ab93367b1dac12456,128,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/HealthDetectCard.tsx,d2570c1ebc28d789a27f37db5fe1f85d4e68a7be,71,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Icon.tsx,20029240f953c2175946e89cce489a71dd4be9ed,24,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/IosAdSlot.tsx,3e72e45ccdfbdf18b4a2ba619d8ee9a3ff1b8a82,213,source,ios+partagé,E3,CORRIGÉ,213,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/src/components/JourneyCard.tsx,f030c8298eef369e370f1bde45738cfcfcadb5e3,96,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/LifeChapters.tsx,3f128dfd73961438e1f3de0394227646f603d81c,59,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/ListRow.tsx,e8f59265cd1f549c7b9057d30e79f81b58c6cd96,55,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/LiveSettleCard.tsx,60764ecea680e245a7b62ceb6cf2041f3d3cae71,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/LiveTrail.tsx,5a6d985a0371e24a9b2a4cb70613a79cfa23cc08,87,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/MatchCard.tsx,4f1c273dd9bb42bd55a471246fac1bbef34a337d,155,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/MemoryCard.tsx,1c32fa008d0f217fe0365105de6e02db8b87dff0,41,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/MilestoneCard.tsx,e7a66dfe56b5e40c50832f065d2366f316b97c5a,39,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Motion.tsx,8d84b59c1b7e6c226d7c45f84162f7ddc71cae94,46,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/OfflineBanner.tsx,eb60215c63d2b34a75f94192ac2c9f51637667e2,34,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Picker.tsx,5a128580f989c4b5c0d582158da5a08e34d53fee,227,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/PlayerSafety.tsx,01d87d04b3b640a577798e1a8fd10787ca7d2460,151,source,ios+partagé,E3,CORRIGÉ,151,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/components/Pressable.tsx,cd4a8954c1c51b91677864a38137afdef016ba6e,22,source,ios+partagé,E3,LU,22,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/components/ProfileRecovery.tsx,0eaa1d99e63aee6dc9f199304b387a4c360f17e0,73,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/ProgramGrid.tsx,79eef0643cca849587f921af36dea9bc0d7982f1,140,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Progress.tsx,a95a110e8921833cb6dd23318a1f44c4e669b3ed,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/ProgressReveal.tsx,7de3efef3ff3bd4eed2b2248d754153c3576d6a8,189,source,ios+partagé,E3,CORRIGÉ,189,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/components/ProgressionCards.tsx,1bc4f14a6c3429ed7bee3dbf2bb5e41088f81cf8,92,source,ios+partagé,E3,LU,92,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/components/QgBanner.tsx,e84cde19966c53347503c66388120318aac0550c,81,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/QgProgress.tsx,b9dd7b6d4d4144e8fb1da950e5f9cc1cc3a8e0ad,123,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/RepeatLastCard.tsx,05332a1fc4a355003816f794e410a3b464d7af6b,68,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/RewardReveal.tsx,fb1a73a4433caa857190c1eb8443bc63ead84f62,83,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/RpeSelector.tsx,c49e24fa53b0fd54b155daf123b009c2d6f11313,55,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/RpgBonusCard.tsx,e3fdc32199ef0eed1852373db6dc587eb827068c,120,source,ios+partagé,E3,CORRIGÉ,120,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+mobile/src/components/ScenarioCard.tsx,e5b3e1a6a865b8c2788fd1e09c9274ff023aead8,178,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Screen.tsx,4aa2cc109f830adbc16d11ef6c0d3995e9865981,103,source,ios+partagé,E3,CORRIGÉ,103,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/components/Section.tsx,5a20a22e128c3f353a269e6f8a79d0fd7a13e041,80,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Segmented.tsx,6552601845e9e47106ae3930da7d1c1c2f1bff5e,40,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/SessionRow.tsx,f15de8b7d2f0bc2163c4f2bbefa501c6e4f87ad5,55,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Shade.tsx,3a227e2ff66647c6bbaa835bfda3e191b5d25961,25,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/ShareCard.tsx,719484a7d0eecb66aca363930ed916685a10271c,75,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Sheet.tsx,433eac8ba517aceb971713bb0e44630885123cab,53,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/SinceCard.tsx,e43202f28eaa26e540cff23165401669f53727b1,76,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/SpaceField.tsx,90200cdd7d3eb7b8b390ce6a5d0e6a5bff558cb4,41,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/SportPicker.tsx,609fb30a19c02075e521ff5791de9022fff0c8e8,85,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/States.tsx,3c09cbb51a018487fdcfdcbb8fd6f61a062351d6,86,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/StepsCard.tsx,7485f276814d34b51b73b8408fd50bb2d7412dae,190,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/StoryCard.tsx,9e05f19953a619f42c7e1512d70855fafd66807d,129,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/SyncCard.tsx,77ee8e540b8336b3acc17d0af810620ebf1a0919,82,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Text.tsx,cea851d5fbe7625be567728924febdcfbf34f8aa,57,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Toast.tsx,1ed4adac604cc0137c506c35401afac4f9cf917a,75,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/TodayStrip.tsx,fffb5ff3c54eeecd5de585b92277142055cf8a16,51,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/Toggle.tsx,061ad0353e205e38ab52fd0f23dfeb0ad08375b5,62,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/TourCard.tsx,1c8e7d72a64b23d644927d6f49e5f800619897c0,47,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/TrainingBlockCard.tsx,81862eeb19d929b3a69d87f8d21c14665b59f97d,237,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/WeekPlanCard.tsx,214fc5889211ca39d0d6354757879b1ead9a15c8,178,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/WeekReviewCard.tsx,dadaeb1735de37f780da6a0c4e8760086b7aee24,297,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/WorldPathMap.tsx,b49bc7bbef6af152679f5ccb2c29240648b1a1e0,44,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/components/WorldStory.tsx,74202d62cfb7baa2a953f85dcf7489823e9de410,36,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/clubAgenda.ts,934442beb8c4df6ff471ce05b23799ab1eeced36,55,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/clubMatch.ts,ae6a20a6dd5ac330da700cb8b2371c9adabf6819,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/clubSeason.ts,8a1ce8c073e389371cc7f64e61a6a2241f0a584d,48,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/coachCycle.ts,7b71f34dec445505e5b5df5f793f1ddce3b80aa4,58,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/coachFeedback.ts,227eb3f3034e96d8f8bb22bbb047867aadb5e045,32,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/coachFollowup.ts,e5347f043e7c62250c40a3cc2c167567a4c98888,34,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/coachProgram.ts,486cdcfab0f9a7260d3cbd93251c957d3150105a,35,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/cordee.ts,a3fbbcaaec8fbf181af484bc608963ec62d953cd,116,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/cosmetics.ts,b125d267605672aac2221cf59558c76d60a97bcf,29,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/icons.generated.ts,08ca26b656e6d0e159ba0a10af7b9458f6bb2251,4,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/images.ts,cb256556d2fdf3f05da6ffff1f05fca173c3bbe6,35,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/index.ts,72e919074090f27bc3a350a12a6d65d707d438ee,725,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/live.ts,716a4c719b7aaa6a3918ff9d507d13e91f1a108c,198,source,ios+partagé,E3,CORRIGÉ,198,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/core/liveJournal.ts,40ef52ad5fb7adb3c13bcab2f958d8a4a70af83c,62,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/moment.ts,80d9900386c31ff2804e0155eea449a61569c059,80,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/program.ts,579c5e6211813842e850b18bb56362906f3da1cc,61,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/session.ts,ed97cf027af83186e1a79d0bce0b8558df7a0b72,564,source,ios+partagé,E3,CORRIGÉ,9,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/core/shareStory.ts,2fef73231dd1579476e8d0d4ffeb5ffebe0e2680,258,source,ios+partagé,E3,CORRIGÉ,258,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/core/sportMetrics.ts,3488f1e65e0e9013c61da1ca2e892753bc4414b8,87,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/types.ts,fc845794e6d66581cb672c18e210c8682f620baf,135,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-access.js,0f0b2ea9b9dc166aa45df38d2971d04a564e526f,15,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-branches.js,16020dd5ae6500c8d365d3b7f0d66fad8e03352b,134,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-campaigns.js,6ddb210e08fba2278ac689b9fbcb927ea1087c6d,549,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-chronicles.js,0d2edbe363dcff3aa51419b76e674f7aa3d9f7a8,324,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-consequence.js,0721710dcb526dbf90c99b5f5e0d302341d59fd4,156,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-guardian.js,abcfbc353cb96bbf33a3a8f12d12708f17a99b2c,197,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-quests.js,41d6d7267532659732be4ab9e766a35dd1460fdb,383,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/adventure-rpg.js,63d1cc7672523121ffae3cca76907f803c4787d5,29,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/block-scenario.js,395903172224290f49bd90d9e7f2c801f17a9920,654,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/campaign-encounters.js,f87b92f01bd0ad47f05daed0f0f0f33d2c7bdb11,72,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/campaign-quests.js,14a34e7846153e178774e6ea5c4d5e1e24f2da61,79,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/career.js,e67bae912b63b49fb732fac4bda520acd0fbfa84,308,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/club-agenda.js,3536be0aa40ef957c3d692568f0524e333cfa811,337,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/club-match.js,2d2ceb3f22dfccd389603ae08f5f7c57c8629a41,262,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/club-season.js,2726b65f9f8cec0272b1b15ea582d58c1b34a76b,215,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/coach-cycle.js,8395cf8ddd4b41231eb9ba701bc51d085f1a1001,295,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/coach-feedback.js,8c1f7adc6a22351dc605a04610254ea99fe4f10a,186,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/coach-followup.js,ac5c79e57029a596bd5635c77ac0c5d830ff62b5,215,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/coach-program.js,cc1c2eb7b8f2ea72b09fed96aae5a98b4dd42cbe,210,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/cordee.js,8918ccf728a16a8275733c4761fcbaa0b59fa5d0,404,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/directory.js,68a22ca4b842273e5a8700acdfcc499b3f63541d,116,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/discipline-analysis.js,0e0c2bbea5049c83e543bffa594ee32e00e484f7,512,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/effort.js,0aa9e9708955caced0af509c987151c17fe2f3fe,217,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/format.js,f0b451b566598189221e76c12a431e96d164bc9b,163,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/gps-engine.js,29883ed35967beea5d94bb32efa38f97700e0d31,383,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/gps-nav.js,2af5d71323300e07755ec586e383c1870c435b55,316,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/gps-session.js,876cc55492dfcaa345c96deb597e42919fb17c74,211,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/gpx.js,68295633a7cdd0badbb4ca6682a3734e8072a792,280,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/history-ledger.js,4889b95b919c7a2b5380e1cd27c3ee216461244f,215,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/history-migration.js,dd592283c416c50867345acb332374c502140fe1,525,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/history-window.js,fd0f4a8fc3fe101da776fbcbdd1e818f0ec46479,255,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/journey.js,520ef753313bf9dcb3d2f553a8070f4a932fc002,89,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/live-engine.js,676bfe1cc98f9057ff1fb40193d565b4a8c76573,956,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/live-prepare.js,b4fa2294cb01b3188d790c06019ab52a7c1be402,97,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/live-scene.js,56e203735ab5549924bfdf3a728e7288ea277611,116,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/live-voies.js,44e5ff1f35b21f69c0e142e763edb28bc74fa1da,1153,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/live-world.js,3a2840b20d93a01e9828de60fd9fcbe65c511dfc,272,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/manifest.json,aa777594bf115f068b4e9b20c26769cc31a1c9d2,64,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/periodic-quests.js,3ad674ef0225eb8f82146019c2eaa28f6ab22fd1,48,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/program-grid.js,7930cfaf0b8ab203773955e1d2fb582c1d258bb2,145,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/progress.js,7cdb5471235e8d4cbf945eeaeecbe52fffd8f742,774,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/progression.js,e8be3bf41f7ac0d8643676727793e01123f10e27,596,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/questions.js,7f3d571519dc8778c8e5ec2f9a6d7a16e96b025a,183,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/renaissance-catalog.js,c172a8142959e1e7404698fe91606f1e3ccbad03,364,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/renaissance-engine.js,8612cdafb85412a6832b1e6fd077bc4778447238,424,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/session-match.js,7e16e7562bd8914c10ed8b9ea298bde5049424b8,301,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/share-story.js,8381d58958708674146f37712dc4bfb63e392ec7,586,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/social-digest.js,66f1af5fbf8282281ab88a5478318065656f3abb,82,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/source-center.js,0081168a7a2251c5766f5667d79fc70f69bfdf7f,363,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/sport-contracts.js,f3732f9137502f9fbfb3f56a2be02f26107b95b3,206,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/sport-insights.js,94fcb02aa7eb18c1a6a6efdd9224f64860b643b0,372,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/sport-navigation.js,81115669bea8299f955ed4598dc8815127080c96,40,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/sports-catalog.js,06477e07e5d82f8af81e2536282836a5f496e944,7,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/sports.js,07c5b8d7ce4e249686978df8cf408f19555a3880,318,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/sync-state.js,28070c564167daf72ad0bf366274438e3b030c08,109,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/training-block.js,580d1c9dcc1a0abef3c02ee3d2be46e643e4f562,792,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/training-store.js,46e795849472183071c976df85cec4ca8f10dd8a,484,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/week-plan.js,b9f74824a0f7296b2b2039357a576008772dfdb5,474,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/core/web/week-review.js,ec5e3122bd01ff661317a350e2ff256c0e8ef8bd,496,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/BillingRecovery.tsx,74a39ef3a857c2c5b8de44110bfe20910c9b478f,59,source,ios+partagé,E3,CORRIGÉ,8,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/data/ReminderSync.tsx,1170ef9230ee4438196a51400202e62fbfd076c2,57,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/SyncManager.tsx,a3d1ae4b5c29472be9cd93c58adab42fb0614299,35,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/adventureChronicles.ts,d6d3108d24ba29d5464f8649b7e0f4a518eda4c6,50,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/adventureConsequence.ts,3d397d8095d1c048afc3a709ea648be12e5c729a,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/adventureQuests.ts,e9675e0e3d158d77108f600d02049c48aaa88955,49,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/adventureRpg.ts,d0e2830c2f2e76660627c576fcd3e78d5e978932,84,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/api.ts,6639bd821ba311c40e90a5592f13157c234db8a7,626,source,ios+partagé,E3,LU,626,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/data/auth.tsx,c300359949f7bba91bb7efb9e1def1d93956ad2f,248,source,ios+partagé,E3,CORRIGÉ,248,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/data/career.ts,2889ccb801e99bf637dc3bfd3773ca7f5f295bf6,41,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/drafts.ts,71f8c74f30eda54994cd240a73726407cfcf8ee3,139,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/flags.ts,824bce23774d9bcfda3303fbe8afb027913a56a9,37,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/history.ts,6f6907e463b8e6846b254b9c29b4437336ffa829,70,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/historyCoverage.ts,5c556e0ed07e6ba43d2778c33800d8b3abd00b8c,22,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/hooks.ts,1b1f3bd0c6176bcba510995432ab5fb0d92ab25c,249,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/journey.ts,312a96b8c0fb2e82fd9e3b9f556ca514ae9cfde2,47,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/live.ts,22c6c80c3888ff1aef7088f40b4809f762648c67,179,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/logsCache.ts,7b499af4165be13b5f6c0d5952181f39f650485b,76,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/pedometer.ts,b77b40ee5f217d8b1e917c756f120bb67d4f6f5f,192,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/pins.ts,3eb0c07bdba23a63929b941231171f0d16ddc179,107,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/profileCopies.ts,cb85e2a20f8551d6a9f123d5b07f4ce28ca52459,57,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/queryClient.ts,101caae21cb39bdc19d348b4422db08ec3adbc05,27,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/queue.ts,fdec474720005613ff17d66555e771d68b60b3aa,205,source,ios+partagé,E3,LU,205,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/data/receipts.ts,8a3edc70b98d74d50cb402be385b2dc437b30bd1,21,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/data/steps.ts,2b7e40f20d8e4436ca5833b50d72aff5c2992413,175,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/define.ts,9570ee68641d778860f451b70409bed6faeea70d,16,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/glossary.ts,59867c32e20c3769a9e9058f8065001c1f8cee9b,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/index.ts,9c0e766155535fb117f213551dc1ef948a06783f,222,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/localize.ts,7b4d365b2ac54810c17de99b4bc1b64bd4e90c37,167,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/messages/adventure.ts,5a56edc6b8c38c10232fdc0b3d4c02b6be1b23f9,4140,source,ios+partagé,E3,CORRIGÉ,870,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/i18n/messages/auth.ts,30f8906caccf96700c64968f09ff075563a866ac,485,source,ios+partagé,E3,CORRIGÉ,15,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/i18n/messages/common.ts,f074a93946b54058d92b559e77c79998c8a09fe5,605,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/messages/community.ts,b5373ca7e367933758ca8f2a9e606ad6269e2cd5,2092,source,ios+partagé,E3,CORRIGÉ,33,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/i18n/messages/home.ts,000db77dddd337b9738e024f57fe6eb1c08e8188,960,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/messages/index.ts,58db4ca9a26f635964297463b894a313f2979a99,25,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/messages/live.ts,493356640d90e0289f3f19852657a419f89f9f47,3702,source,ios+partagé,E3,CORRIGÉ,189,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/i18n/messages/progress.ts,95e4265dac32366fc5a161385113e0eae6f1b94e,2849,source,ios+partagé,E3,CORRIGÉ,3,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/i18n/messages/session.ts,3c6734ea6fce9e90c88c9e8743ef8fdf4b7fea05,2310,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/messages/settings.ts,1e84f5e720834bdade0ae133893e844c0cb32dab,2428,source,ios+partagé,E3,CORRIGÉ,132,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/i18n/review.json,0967ef424bce6791893e9a57bb952f80fd536e93,1,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/i18n/sports.ts,621459cb43c6c1ed0f0ab08ae7a7e877e1fd2917,677,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/actionText.ts,05f8ff06b80c0ee739503674cbf0cabb0293d947,147,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/adventureAccess.ts,64ccd80808ceb3f03bc0b148cfcca5d4f5065007,170,source,ios+partagé,E3,CORRIGÉ,170,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/appleBilling.ts,f6bd1d274f701650295fc5c9eecbd34e6bbbc17c,386,source,ios+partagé,E3,CORRIGÉ,386,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/baseline.ts,4061a824424e87ee9478483366b9de9bc6fda124,36,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/calendar.ts,bd52a6c8b0dfafed1306d3c83cfcad1ed6cfbd17,60,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/community.ts,d4b88a77548f6098173bdf4ac17023081a85c56c,69,source,ios+partagé,E3,CORRIGÉ,23,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/lib/config.ts,324582958d386bb448b27b3038292a47a7fced9e,12,source,ios+partagé,E3,LU,12,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/deferred.ts,618765c46848a768fd5e006b6b39314b04c25157,16,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/errors.ts,771df85959ddd3e6911698777ba332f4af0f1af5,102,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/exportFile.ts,09b7310cc2ec9587dd99a93823823f6fe6047c1c,38,source,ios+partagé,E3,LU,38,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/feedback.ts,0e72d37fe268e368f979f82907a549e7cc24529f,32,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/firstVisit.ts,fcdec0b2013bfa9b7b72a827d0de896ee7574e70,52,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/googleAuth.ts,eadd07d80e4ed2bdd671c28ccbe03ff7b266c757,124,source,ios+partagé,E3,CORRIGÉ,124,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/gpsDraft.ts,592f2814574ba3e7780eba1b2e32b880ca243b95,53,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/gpsNative.ts,7b540f934cc9ccaf5a5cc8344767dca92dcca60e,126,source,ios+partagé,E3,LU,126,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/gpsPrefs.ts,e818762674d73f6206dcb02c8e33f09acb9f8430,68,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/gpsRecorder.ts,8232a36d45e2699e58aab2ef8f13821955eccdfa,392,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/gpsStore.ts,ee10f7ba55b1e939bf90dadee5507384a24285a8,52,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/gpsTrack.ts,e028279f25943fd957743761fcbd1c8d3c1fab2f,262,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/habits.ts,3d55901abe54e8dc490d4c08677b9f14ab1769ea,102,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/haptics.ts,a6b799c0e1f62994e3d939a9a0de760f57fe5c2e,22,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/healthConnect.ts,a865ab1285a0ae3a4008c0f3ca8d3d053328de33,174,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/intention.ts,509b5d30acaf6ecca3db933438f81ddfaea93498,10,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/invite.ts,4249700b199b148df021a544f34dfdda8160a98a,70,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/journey.ts,4d008bf6baf17dbaa328a97e849d632dca9765d1,18,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/liveCells.ts,e3b3c43df8294a566d8c12ec0eb05ecfe27bda6c,38,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/liveCompanion.ts,4e49c9bbd0e14f0388db94d2e4e142d72f930843,98,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/memories.ts,7b689ed81cb4a75575e7d8c2d7dcf8a47d9d622d,64,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/milestones.ts,4f5c76aa402999664346766bdcddaa8f271c2151,53,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/motion.ts,01cae8dda6be0ed96134fd2d4d3731ecf79c81a7,29,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/nativeConnections.ts,10ec4b647d34364a21fb5796fe54c7ee4d8ab190,154,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/network.ts,6186a3f10da1bb7f27a2bfc87fd183cc774ee37c,48,source,ios+partagé,E3,LU,48,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/notificationChannels.ts,2e5c346071a086bd8d0c79754417b97f85f7173e,51,source,ios+partagé,E3,CORRIGÉ,51,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/pedometer.ts,a331c02c8d082746948bb0f8f861d6d75421a269,78,source,ios+partagé,E3,LU,78,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/permissionCopy.ts,15f11046b093f3a10511b0df5846be8673ae48a7,33,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/places.ts,999fa347d39f3b266d2e39441e5c459cd1f69b5d,273,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/playBilling.ts,db9af65731930394990405ae575dd147c55ea7ec,406,source,ios+partagé,E3,CORRIGÉ,1,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/lib/poi.ts,fb339a519dd91b161528de7300b1e2a31b419f55,165,source,ios+partagé,E3,CORRIGÉ,165,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/prefsLocal.ts,571856ef7056858741be6f014cd0e62590ecee12,16,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/recordBook.ts,68be605a2c49d3c7214bcf97a03e09326dfb22bd,61,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/reminders.ts,5212f7b0684ef601cd8ba82927ad1b9283ffdbcd,148,source,ios+partagé,E3,LU,148,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/restNotify.ts,8c7e5f32a64528ebc73e2cd4e4dbeef19999b629,29,source,ios+partagé,E3,LU,29,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/restTimer.ts,b9b066fc9e880a85f0685691ae1c7a9b6d426148,20,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/retro.ts,94964d95003bfef4f69a818d703aaf788ca80e2f,134,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/review.ts,0ce8226c88e5b5f851895e42c209e220b40350d2,36,source,ios+partagé,E3,CORRIGÉ,36,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/routeLibrary.ts,6634b3f1457525dc1bbb4d752e94f0434f4d66e9,297,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/routePlanner.ts,91597536ca8ef61accec74d55b161a86a6ac4081,195,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/routeSync.ts,98150adf85f0a4e3b852c5cb9535acfb45def6d6,140,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/secureStorage.ts,fcb5414b8e4233882bf5de1b63f40b29f65fd882,81,source,ios+partagé,E3,CORRIGÉ,81,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/shareImage.ts,c77c2a5e7c8402f19fc9b29563d733ac47679937,13,source,ios+partagé,E3,LU,13,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/sourceSync.ts,f2c6daa567e9c84d6058564e76cf3eae40db832c,111,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/sources.ts,cbe7056fd4a423975edc2a129147fafe8ae3d237,39,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/stepLedger.ts,9ff8c19388f4809dbca3a0fe90910c46aae6c9dd,157,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/steps.ts,cae04bb3ba8783d6a7576015f7e03ae51374b210,77,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/storage.ts,c2919ea6ef8f54b0adbe995ef5ed6c71a58f3aa1,52,source,ios+partagé,E3,LU,52,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/storyExport.ts,5fcb6954c1302dfe67aaf9d0866f0e13f976ad3b,69,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/storyRoute.ts,086b991426c126f56361a7454af7e53eea7d9de3,37,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/supabase.ts,a12e3ae9e4f9aaa451f32473671ecc317cb1a94e,25,source,ios+partagé,E3,CORRIGÉ,25,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/lib/tiles.ts,0032fdc69c4da2edde69c5e0627b045e6c2f1d46,73,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/tour.ts,0e4942b19d7709daa19f8b7725b8df62026731da,94,source,ios+partagé,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/lib/typography.ts,9964c1d7a03d7c517b32f374accd4ca12757461c,2,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/useGpsRecording.ts,b2975a803ee18259c2e005413a449bdaa9608024,23,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/visit.ts,09fbae6e96bb3879d9058e2033500de74ad63863,30,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/voice.ts,5b6779064acd01f07c50b3170c2ac78a516d499c,36,source,ios+partagé,E3,LU,36,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/voiceCoach.ts,18b25e09857f6da5551d3853b2b841f369bb58c4,39,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/webHub.ts,1509f32f0db7a5dd900e0e3d99e0fe702e3ef187,59,source,ios+partagé,E3,LU,59,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/lib/weekPlan.ts,f960030f747e9771a94d8618597ae43379001355,67,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/lib/worldPath.ts,5b856ac9f2200da04e165f9f9e9403047adcda97,40,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/navigation/RootNavigator.tsx,38e88bde164dae64421749e258be4209286ce03e,166,source,ios+partagé,E3,LU,166,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/navigation/TabTop.tsx,dfbc51ec1437a133382596314a964de337cf159b,105,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/navigation/Tabs.tsx,4e0b410044ada5958c300aef0535a4288cc5afc5,165,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/navigation/href.ts,fb1cf6b893cdfcc4b146f08a10d93af086e719a1,45,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/navigation/linking.ts,3e32dc43813d2af42e211abc76a8154233414730,70,source,ios+partagé,E3,LU,70,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/navigation/types.ts,483c9dcfc977babe4e8e988dbbfc13f52d6ff91c,92,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/adventure/AdventureScreen.tsx,5e66e7c9f77cf2c126ea885f314af36200adaee2,293,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/adventure/SentiersScreen.tsx,fbe9f30c10d8060af4188c1b1bc84848300d5a97,8,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/adventure/WorldScreen.tsx,31919e56126806de860723407599c71d65987aa2,317,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/auth/ForgotScreen.tsx,f869673797e91ff45c6b692e6410bfd464a0a259,86,source,ios+partagé,E3,CORRIGÉ,33,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/auth/LoginScreen.tsx,9ad0aef7401dbb0541c8b87a4d68e6552b922d66,72,source,ios+partagé,E3,LU,72,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/screens/auth/OnboardingScreen.tsx,dbf0aa43fdfe1d159a39d472c44a1c66e635089b,236,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/auth/SignupScreen.tsx,774dd80d95d84ab2ef8a1c46b86cf24919d28e44,124,source,ios+partagé,E3,CORRIGÉ,124,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/auth/TourScreen.tsx,81f0ae8fedb4ab2f4f0ca24ab10f420bdaeb5004,320,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/auth/WelcomeScreen.tsx,3dc4a2ec647ed2aeb3e58d65e60cf1c36bed49e7,122,source,ios+partagé,E3,CORRIGÉ,5,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/community/ChallengeLinkCard.tsx,047775783f9008da47119242c8715bb6e4a36712,101,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CircleDigestCard.tsx,b37cd7e4cace8d6c87e8191f3eff99c0dbfb7f44,44,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CoachCycles.tsx,2f8e542365b51eeb5348a2ceb4e21ab096d8afcb,226,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CoachFeedback.tsx,2ce928f095da92b0f6179ec45785a3693cb4de7e,105,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CoachFollows.tsx,f7df4a3232dcdcecb153493de5dc45d54bb53992,177,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CoachPrograms.tsx,0a51f57ab22a4c12028a2aab08ed9788b63953b4,125,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CoachProposals.tsx,a3e9c6eebc16b4358e3bdf2998376c96776b6b44,138,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/CoachScreen.tsx,6290620ce9e1e0bf99ed5d9fd91f16c4e7786fbd,159,source,ios+partagé,E3,CORRIGÉ,159,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/community/CommunityScreen.tsx,d2d72f7d459c9b8559862890cbe1b070fe03fef1,570,source,ios+partagé,E3,CORRIGÉ,11,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/community/CordeePanel.tsx,5c1fb19ef6bdfaca3152107a5461d12c21223478,337,source,ios+partagé,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/community/DuoCard.tsx,b745d57f48a59aa83b3d97362e778e98b2d788d2,123,source,ios+partagé,E3,CORRIGÉ,10,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/community/EventsScreen.tsx,a784766de4cde73a113d85f43aba721ea95dd413,193,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/community/FriendLinks.tsx,5af6e4bd956de2ade23aebf88087450f16aa45e2,142,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/home/HomeScreen.tsx,f3e9a0e0d8d09db37c1ba4ef00097233ef15e039,355,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/home/VerificationBanner.tsx,cc0d08d2ccbd4ac16cb9e90c38c2ca11b18fb901,81,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/live/CampScreen.tsx,6e4c3a96b6753c759a6616a0c36a6934b1c7ebe4,156,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/live/LivePanels.tsx,7b0305fe24556baf470afdaae8ff8f0e7d594302,251,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/live/LiveSessionScreen.tsx,408a9d031a903819939650be41ed290a3eb0dafd,625,source,ios+partagé,E3,CORRIGÉ,5,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/profile/AtelierScreen.tsx,b10b14f741dfb3692e0f0ff90c1540ad71f673b0,196,source,ios+partagé,E3,CORRIGÉ,3,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/profile/CapsuleScreen.tsx,2aed73aab9e240d10fa14bb8eadba43cd164f072,143,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/profile/ProfileScreen.tsx,a8450f49caa246fe7f687345e6d1158798af7850,357,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/profile/PublicCardScreen.tsx,4e0d90ebb24d9e1473bc2c50bf47eb73e9cf7f6a,95,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/progress/CareerScreen.tsx,b544999190a339a921cabfaf94166d4bd00ec7e2,361,source,ios+partagé,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/progress/GoalsScreen.tsx,3bd47b7f5c860b7cdcf8daa86ec47c089bc2380b,217,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/progress/JournalScreen.tsx,38e2dd5065c871fdf72498114cf15016e5be2ffd,139,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/progress/PlanScreen.tsx,d1742a6507a4ff0cbac9d191324e7313e8e3b6c3,227,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/progress/ProgressScreen.tsx,1f4a0aa9e163a5bae96ecab89b85d0b61d179769,348,source,ios+partagé,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/progress/Questions.tsx,1b74959b944f12e7cac5fc115d0d3f6e78e5dd51,210,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/progress/RecordsScreen.tsx,ff0ecd9cb9182956dfeebe4e9b060ab3f0c418d3,159,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/progress/RetroScreen.tsx,c0c246ee6bc9dac4311fc28a1e337a15e4f04085,81,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/ExerciseEditor.tsx,0547321ec7a2edfff0db671fea81d9c00d96f2e9,221,source,ios+partagé,E3,CORRIGÉ,221,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/session/GpsRecordScreen.tsx,0870c42d540a5c2f0115440170ed0b21832d5692,551,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/PendingScreen.tsx,091a249a93cd28db47cb23a90301e10fcc8ca6e6,92,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/PlacesScreen.tsx,f74073eb5a55cf1014fe296b022f2ec8b98e5230,282,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/RecordScreen.tsx,474f74c06ca6fba53b9a84cb30c23fbd27bc4511,203,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/RoutePlannerScreen.tsx,9c7f72056d65a3082b026c43cd107ae7e472fff4,371,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/RoutesScreen.tsx,31729f4cb155c31ea293394b66bead5f521e0b4d,974,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/SessionDetailScreen.tsx,8f78d4736c81dae2246d5d64668618872419f68b,259,source,ios+partagé,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/session/SessionEditScreen.tsx,00c92a6b588fc747ba138c001a83a0820f124446,159,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/SessionFormScreen.tsx,9088d5235bb0386e8b17f6e187e71eb3be89509f,710,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/SessionResultScreen.tsx,3f89ed5e1c5630e13ac0bb365fd308b3fa38097d,541,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/SportMetricsEditor.tsx,433afce0a6e186c64313f9f37ae83eb88fb8f870,42,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/session/SportSheet.tsx,0c4041c3965b0b461e72ac9f50930c9e555f8fe2,75,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/AboutScreen.tsx,c3c8b4953ed61e830bbb29678db9f6049e382d9a,30,source,ios+partagé,E3,LU,30,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/AccountScreen.tsx,2944499fdf25d356d064ba51c855e964e2f192d2,120,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/DeleteAccountScreen.tsx,f9a8d1a71deb300ce88ecf06b81829c26da7212c,80,source,ios+partagé,E3,CORRIGÉ,80,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/FeedbackScreen.tsx,eb242b2df4c4c903bd0e94695981911cdf9e8175,91,source,ios+partagé,E3,LU,91,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/FonctionsScreen.tsx,0659a6b0bc1227eee80cbde3fa9b421f2618c9c8,158,source,ios+partagé,E3,CORRIGÉ,5,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/GarminScreen.tsx,6b0d29df7194cbe6212d6688f64787208bc4558e,152,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/GuideScreen.tsx,466bcf4c6b8053bfdec4b07c8a33ce4d25b481b3,117,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/HealthConnectScreen.tsx,14ad2f68500d6fbe40b0fcad212566e38c4a8e04,211,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/HelpScreen.tsx,a281e65c78c5d64712df3845cbb5e9900e462068,60,source,ios+partagé,E3,CORRIGÉ,60,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/HistoryImportScreen.tsx,d7302dbd3c046d2704edda6a26c20308283437ff,269,source,ios+partagé,E3,CORRIGÉ,5,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/LegalScreen.tsx,5f712d34e71deafcf71cf954b262fc2f47db50f6,33,source,ios+partagé,E3,CORRIGÉ,33,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/NotificationsScreen.tsx,0f5ab5e16031ee8aeb120df5276afadebefae044,99,source,ios+partagé,E3,LU,99,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/PrivacyScreen.tsx,b68c10af022adf3c3ce83f8ec794a8421023b1e0,99,source,ios+partagé,E3,CORRIGÉ,3,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/SaveAccountScreen.tsx,717f45c6d45fcf61a7ac1b6c952df549d4b90dc4,81,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/SettingsScreen.tsx,16d1e790e1076f5a9ca8a23a6fe64d2d4c974739,89,source,ios+partagé,E3,LU,89,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/SourcesScreen.tsx,33eda438d8723fed726ecdb6f85afd2dccb3033a,269,source,ios+partagé,E3,CORRIGÉ,1,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/SportsScreen.tsx,3438f2b93c2dcefe657f27ac3e09b112258991b5,59,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/settings/TitanPlusIos.tsx,e5224b30d3e22c3b2f595bfd896483f16404d613,224,source,ios+partagé,E3,CORRIGÉ,224,Claude Opus 5.5,modifié par E3 et relu en entier à la finalisation,voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/TitanPlusScreen.tsx,06822af9113d60669d255457d96020ae5f6c948b,247,source,ios+partagé,E3,CORRIGÉ,12,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+mobile/src/screens/settings/WebHubScreen.tsx,2883f27196892bd7113b0c7b40d5b7f79463d795,26,source,ios+partagé,E3,LU,26,Claude Opus 5.5,"relu en entier à la finalisation, sans défaut restant",voir TESTS.md,1c3ead5b,
+mobile/src/screens/share/ShareStoryScreen.tsx,ecb0d9aff2a68d522f7bfaadb943da1a7d0f6309,175,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/screens/steps/StepsScreen.tsx,6cae3d11d084462b7bbb941080941c496b9dedf2,202,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/theme/space.tsx,e5226f20602eef27b792b4d7d7f76c08e039abf3,29,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/src/theme/tokens.ts,208a47e3778319e8b473ffd7f4c82cbcf1f74946,80,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/test-fixtures/adventure-chronicles.json,5a1764cd9ef0772de042ef922a72728bd70da9de,2057,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/test-fixtures/data.ts,1502e31c46b327c4bb3e23828b4a9a095a0438f8,121,source,ios+partagé,E3,NON LU,0,,,,,
+mobile/tsconfig.json,37179b81572280cd878b69ffa34feffb791beb1c,7,source,ios+partagé,E3,NON LU,0,,,,,
+netlify/functions/admob-ssv.mts,81645c5e211631faa878b14d50589131102f1bb3,2,source,serveur,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+netlify/functions/apple-billing.mts,3cd08bb0301840e5bf61f507fec549673eae9ec5,2,source,serveur,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+netlify/functions/apple-notifications.mts,df43ba7d05357b2eb1ed5f314c75fd21bd552d50,2,source,serveur,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+netlify/functions/apple-reconcile.mts,806478d21feb054aee4fd1061ce51d93074b8a79,4,source,serveur,E3,CORRIGÉ,4,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+package.json,a916d12521ae1da9a34de5dd6c4e127a54e43aa6,35,source,serveur,E3,CORRIGÉ,1,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+supabase/proposed/20261207110100_guild_message_report.sql,b3e24900d43d1163157b355a37b38a44fcf3f064,143,source,serveur,E3,CORRIGÉ,5,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+supabase/proposed/20261208150000_d1_sports_catalog_version.sql,bc04fca2862202d115bbbe0ce0739b89f5975342,74,source,serveur,E3,CORRIGÉ,4,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+supabase/proposed/20261208210000_e3_app_store_billing.sql,1e43cc6ef861d45d248b130fa54a614a45f147ee,358,source,serveur,E3,CORRIGÉ,358,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+supabase/proposed/20261208220000_e3_content_moderation.sql,20c4cc1f0a5c9cb133dbe7a30f4cb67c8a32acd4,262,source,serveur,E3,CORRIGÉ,262,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+supabase/proposed/20261208230000_e3_ad_reward.sql,b31263adb0b1ca82511cf351a923c1758c5a1045,104,source,serveur,E3,CORRIGÉ,104,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+supabase/proposed/README.md,dac113dcec63b10e8d822961f01eea43cb278c8b,17,document,serveur,E3,CORRIGÉ,6,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+supabase/proposed/tests/e3_ad_reward.sql,5bdb22dae7fc22e503386f77a5d0224f613e8ac0,67,test,serveur,E3,CORRIGÉ,67,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+supabase/proposed/tests/e3_app_store_billing.sql,069542a4360ed719c32acf09e816f655072c2c5b,113,test,serveur,E3,CORRIGÉ,113,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+supabase/proposed/tests/e3_content_moderation.sql,57b5b40c2a506f50a1a7d1f5e666fd1bf26f7a0a,87,test,serveur,E3,CORRIGÉ,87,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tests/admin-member-reports.test.mjs,a6939c9c6971b8e527735516d2cd4b4d07565c1c,31,test,serveur,E3,CORRIGÉ,31,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tests/admob-ssv.test.mjs,7bf1151d08681f543e63a2e200054eafbd7e9668,83,test,serveur,E3,CORRIGÉ,83,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tests/apple-billing.test.mjs,cae4661b4cbecad110229ce76e354ce754769f3f,417,test,serveur,E3,CORRIGÉ,417,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tests/coherence-offers.test.mjs,08f3fdf1da0d7d7f80d95fd382853519e12a8bbf,409,test,serveur,E3,CORRIGÉ,3,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+tests/helpers/apple-fake.mjs,2d86de8834aa33210f576150827cb351ba8315a2,58,test,serveur,E3,CORRIGÉ,58,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tests/ios-admob-check.test.mjs,30c28269c40c57d1c7b23cc0570f3156d20aff67,35,test,serveur,E3,CORRIGÉ,35,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tests/ios-testflight-workflow.test.mjs,30e17d77a3e0d09c41062461856d4bc7dd6702df,66,test,serveur,E3,CORRIGÉ,66,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,
+tools/db/test-migrations.sh,3933d3de723c3a1233f008a7dd12e47e5bf1d112,242,source,serveur,E3,CORRIGÉ,2,Claude Fable 5.2 / Claude Opus 5.5,modifié par E3 (seules les lignes ajoutées sont comptées comme lues),voir TESTS.md,1c3ead5b,
+tools/db/test-proposed.sh,6b53cecf19d600560b14bb61cce70922bc5e849b,56,source,serveur,E3,CORRIGÉ,56,Claude Fable 5.2 / Claude Opus 5.5,créé par E3 (lu en entier),voir TESTS.md,1c3ead5b,

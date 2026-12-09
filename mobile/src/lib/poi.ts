@@ -147,7 +147,9 @@ export const poiTitle = (p: Pick<Poi, "name" | "kind">) => p.name || poiKindLabe
 export function poiAsPlace(p: Poi, fetchedAt: string): { name: string; kind: PlaceKind; lat: number; lon: number; note: string } {
   const d = new Date(fetchedAt);
   const day = Number.isFinite(d.getTime()) ? ` le ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}` : "";
-  return { name: poiTitle(p).slice(0, 60), kind: (p.kind in PLACE_KINDS ? p.kind : "other") as PlaceKind, lat: p.lat, lon: p.lon, note: `Repris d’OpenStreetMap${day}` };
+  // The note is written once, in the language of the app at that moment (E3: it was French in every language). French keeps its text.
+  const note = getLocale() === "fr" ? `Repris d’OpenStreetMap${day}` : Number.isFinite(d.getTime()) ? t("live.places.osmNoteOn", { date: formatDate(d, { day: "2-digit", month: "2-digit", year: "numeric" }) }) : t("live.places.osmNote");
+  return { name: poiTitle(p).slice(0, 60), kind: (p.kind in PLACE_KINDS ? p.kind : "other") as PlaceKind, lat: p.lat, lon: p.lon, note };
 }
 /** The points within `maxM` of the route, in the order they are met, with the kilometre where each one is. */
 export function poisAlong<P extends { lat: number; lon: number }>(pois: P[], route: NavRoute, maxM = POI_ALONG_M): (P & { offM: number; alongM: number; km: string })[] {

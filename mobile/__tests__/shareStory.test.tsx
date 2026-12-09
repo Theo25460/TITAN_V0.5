@@ -218,3 +218,27 @@ describe("the preview screen", () => {
     expect(nav.navigate).toHaveBeenCalledWith("Community", { sheet: "invite" });
   });
 });
+
+describe("C2-P2-5 (E3): a translated line is fitted to its box, never cut by an ellipsis the French did not have", () => {
+  test("every text of the card fits its box in English and German, in the three styles", () => {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const { storyLayout } = require("../src/core/shareStory");
+    const { setLocaleForTests } = require("../src/i18n");
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    const req: StoryRequest = { kind: "achievement", input: { type: "record", title: "Nouveau record", value: "42,2 km", label: "Plus longue distance", sport: "Course à pied", sportId: "running", previous: "21,1 km", date: "2026-12-08", name: "Athlète Test" } };
+    try {
+      for (const locale of ["en", "de"]) {
+        setLocaleForTests(locale);
+        for (const style of ShareStory.STYLES) {
+          const plan = storyLayout(buildStory(req, { name: true }), style);
+          for (const op of plan.ops) {
+            if (op.t !== "text") continue;
+            expect([locale, style, op.text, ShareStory.measure(op.text, op.font, op.size, op.tracking || 0) <= op.w + 1]).toEqual([locale, style, op.text, true]);
+          }
+        }
+      }
+    } finally {
+      setLocaleForTests("fr");
+    }
+  });
+});

@@ -13,6 +13,10 @@ TITAN screens; external links (legal texts, help centre) open in the browser on 
 - Install packages with `EXPO_OFFLINE=1 npx expo install <pkg>` (the Expo API is not reachable from the cloud sandbox).
 - Checks: `npm run typecheck`, `npm test`, `npx expo export:embed --platform android --dev false --entry-file index.ts
   --bundle-output /tmp/b.js --assets-dest /tmp/a`. The Gradle build runs in `.github/workflows/android-native.yml`.
-- iOS (V2.1, prototype C1, nothing signed): `docs/IOS_ARCHITECTURE_C1.md`. `npm run prebuild:ios` generates `ios/` (not committed),
-  `npm run ios:preflight -- --ios-dir ios` checks it. AdMob, Health Connect, the step counter and expo-iap are not linked on iOS; iOS builds
-  must not set `EXPO_PUBLIC_TITAN_ADS`, `EXPO_PUBLIC_TITAN_BILLING` or `EXPO_PUBLIC_TITAN_GOOGLE`. Android output is unchanged by the ios block.
+- iOS (V2.1; nothing signed or distributed yet): `docs/IOS_ARCHITECTURE_C1.md`, `docs/C3_TESTFLIGHT_SORTIE_IOS.md`, `../docs/v2/e-final/e3/`.
+  `npm run prebuild:ios` generates `ios/` (not committed), `npm run ios:preflight -- --ios-dir ios` checks it. Health Connect and the
+  step counter are Android-only. expo-iap IS linked on iOS (StoreKit 2): App Store purchases live in `src/lib/appleBilling.ts`, on only
+  with `EXPO_PUBLIC_TITAN_IOS_BILLING=1`. The Google Mobile Ads pod is linked on iOS only with `EXPO_PUBLIC_TITAN_IOS_ADS=test|live`
+  (`src/ads/ios*.ts`, `src/components/IosAdSlot.tsx`). iOS builds must not set the Android switches `EXPO_PUBLIC_TITAN_ADS`,
+  `EXPO_PUBLIC_TITAN_BILLING` or `EXPO_PUBLIC_TITAN_GOOGLE` (the pre-flight refuses them). Android output is unchanged by the ios block.
+- The suite pins `TZ=UTC` (`jest.global-setup.js`). Use `npx jest --ci --forceExit`: without it the process may not exit in a sandbox.

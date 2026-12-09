@@ -1,6 +1,7 @@
 /* Typed façade over the website's TITAN LIVE modules (src/core/web/live-*.js, copied unchanged by
    scripts/sync-web-core.mjs). The engine is the same on both platforms; only the screens differ. */
 import "./index";
+import { Platform } from "react-native";
 import { formatNumber, getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import type { LiveJournal } from "./liveJournal";
@@ -165,6 +166,21 @@ export function engineText(key: string, french: string): string {
 }
 type Beat = { id: string; one: string; many: string };
 export const LiveText = {
+  /** E3: the line under a voie's setup (« sans GPS… »). Translated (it was shown in French in every language), and on iPhone the swim
+      voie does not send the athlete to Health Connect, which the iPhone does not have (App Store rule 2.3.10). */
+  // i18n-dynamic: "live.engine.fallback."
+  fallback: (id: string, french: string) => {
+    const ios = `live.engine.fallback.${id}Ios`;
+    if (Platform.OS === "ios" && hasMessage(ios)) return t(ios as MessageKey);
+    return engineText(`live.engine.fallback.${id}`, french);
+  },
+  /** E3 (REPO-C2-03, LIVE part): a voie's name and its one-line promise in the app language (French kept as the engine writes it). */
+  // i18n-dynamic: "live.voie."
+  voie: (id: string, field: "name" | "tagline", french: string) => {
+    if (getLocale() === "fr") return french;
+    const key = `live.voie.${id}.${field}`;
+    return hasMessage(key) ? t(key as MessageKey) : french;
+  },
   intent: (id: Intent, field: "label" | "promise") => engineText(`live.engine.intent.${id}.${field}`, LiveVoies.INTENTS[id][field]),
   brings: (id: Intent) => LiveVoies.INTENTS[id].brings.map((b, i) => engineText(`live.engine.intent.${id}.brings${i + 1}`, b)),
   immersion: (id: Immersion, field: "label" | "hint") => engineText(`live.engine.immersion.${id}.${field}`, LiveVoies.IMMERSION[id][field]),

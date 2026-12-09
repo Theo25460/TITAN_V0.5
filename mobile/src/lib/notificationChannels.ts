@@ -23,7 +23,11 @@ export const CATEGORY_REMINDER = "titan-reminder";
 export const ACTION_OPEN_SESSION = "open-session";
 
 export async function ensureChannels() {
-  if (Platform.OS !== "android") return;
+  if (Platform.OS !== "android") {
+    // iOS has no channels, but the reminder's action button only appears once its category is registered (E3).
+    await registerCategories();
+    return;
+  }
   await Notifications.setNotificationChannelGroupAsync(GROUP, { name: "TITAN", description: t("settings.channels.groupDescription") }).catch(() => {});
   for (const c of Object.values(CHANNELS))
     await Notifications.setNotificationChannelAsync(c.id, {
@@ -39,5 +43,9 @@ export async function ensureChannels() {
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE, // title only is not shown on a locked screen: private content stays private
       showBadge: false,
     }).catch(() => {});
+  await registerCategories();
+}
+
+async function registerCategories() {
   await Notifications.setNotificationCategoryAsync(CATEGORY_REMINDER, [{ identifier: ACTION_OPEN_SESSION, buttonTitle: t("settings.channels.recordAction"), options: { opensAppToForeground: true } }]).catch(() => {});
 }

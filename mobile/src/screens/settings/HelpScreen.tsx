@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Linking, Platform } from "react-native";
 import { Card } from "../../components/Card";
+import { Alert } from "../../components/Dialog";
 import { Group, ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
@@ -22,7 +23,9 @@ const FAQ: [MessageKey, MessageKey][] = [
 /** The subject names the real system (P2-3): « TITAN Android — … » or « TITAN iOS — … ». */
 function mail(topic: string) {
   const platform = Platform.OS === "ios" ? "iOS" : "Android";
-  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`TITAN ${platform} — ${topic}`)}`);
+  // E3: an iPhone without a mail account (or without the Mail app) refuses mailto: the athlete is given the address instead of nothing.
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`TITAN ${platform} — ${topic}`)}`)
+    .catch(() => Alert.alert(t("settings.help.contact"), t("settings.feedback.failed", { email: SUPPORT_EMAIL })));
 }
 
 export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "Help">) {

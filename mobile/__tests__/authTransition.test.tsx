@@ -17,7 +17,7 @@ jest.mock("../src/lib/supabase", () => ({ supabase: { auth: {
     return { data: { subscription: { unsubscribe: jest.fn() } } };
   },
 } } }));
-jest.mock("../src/lib/googleAuth", () => ({ googleEnabled: () => false, createReturnWatch: () => ({ start: jest.fn(), foreground: jest.fn(), received: jest.fn(), pending: () => false }), watchAppState: () => () => {}, GOOGLE_NO_RETURN: "x", parseCallback: () => null }));
+jest.mock("../src/lib/googleAuth", () => ({ googleEnabled: () => false, googleOffered: () => false, createReturnWatch: () => ({ start: jest.fn(), foreground: jest.fn(), received: jest.fn(), pending: () => false }), watchAppState: () => () => {}, GOOGLE_NO_RETURN: "x", parseCallback: () => null }));
 jest.mock("../src/lib/network", () => ({ isOnline: () => mockOnline }));
 jest.mock("../src/data/api", () => ({ fetchProfile: (owner: string) => mockFetch(owner), createProfile: jest.fn() }));
 jest.mock("../src/data/queue", () => ({ loadQueue: (owner: string | null) => mockLoadQueue(owner) }));

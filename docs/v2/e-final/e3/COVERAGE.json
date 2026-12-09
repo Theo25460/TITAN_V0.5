@@ -1,0 +1,38 @@
+{
+  "commit": "1c3ead5bcd0ffe158bd2c14f773b07113f814769",
+  "base": "5bbedc5e37f93bbfe20526a29368b882387942fc",
+  "method": "git ls-tree + git diff --numstat ; un fichier créé par E3 compte en entier, un fichier modifié compte pour ses lignes ajoutées ; aucune autre ligne n'est déclarée lue, même si elle a été consultée",
+  "scope": {
+    "files": 890,
+    "lines": 139342,
+    "lines_read": 15391,
+    "NON LU": 373,
+    "LU": 24,
+    "TESTÉ": 183,
+    "CORRIGÉ": 121,
+    "EXCLU JUSTIFIÉ": 189
+  },
+  "source_only": {
+    "files": 465,
+    "lines": 113200,
+    "lines_read": 12723,
+    "NON LU": 351,
+    "LU": 24,
+    "TESTÉ": 0,
+    "CORRIGÉ": 87,
+    "EXCLU JUSTIFIÉ": 3
+  },
+  "tests_only": {
+    "files": 214,
+    "lines": 24021,
+    "lines_read": 2653,
+    "NON LU": 0,
+    "LU": 0,
+    "TESTÉ": 183,
+    "CORRIGÉ": 31,
+    "EXCLU JUSTIFIÉ": 0
+  },
+  "e3_changed_files": 146,
+  "e3_insertions": 9875,
+  "e3_deletions": 270
+}

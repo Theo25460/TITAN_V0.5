@@ -1,12 +1,12 @@
 /* Authentication with the same Supabase accounts as titan-app.fr. The session (access + refresh token) is kept in the
-   Android Keystore; switching or losing the account clears every cached view of the previous one. */
+   Android Keystore or the iOS Keychain; switching or losing the account clears every cached view of the previous one. */
 import type { Session } from "@supabase/supabase-js";
 import { Linking } from "react-native";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SITE_URL } from "../lib/config";
 import { toAppError } from "../lib/errors";
 import { t } from "../i18n";
-import { createReturnWatch, exchange, googleEnabled, googleNoReturn, parseCallback, startGoogle, watchAppState } from "../lib/googleAuth";
+import { createReturnWatch, exchange, googleNoReturn, googleOffered, parseCallback, startGoogle, watchAppState } from "../lib/googleAuth";
 import { isOnline } from "../lib/network";
 import { forgetAccountCache } from "../lib/storage";
 import { supabase } from "../lib/supabase";
@@ -147,11 +147,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // One Google attempt at a time is watched: back in the app without the callback = told, never silent (V12-03).
   const googleWatch = useRef<ReturnType<typeof createReturnWatch> | null>(null);
   if (!googleWatch.current) googleWatch.current = createReturnWatch({ onMissing: () => setNotice(googleNoReturn()) });
-  useEffect(() => (googleEnabled() ? watchAppState(googleWatch.current!) : undefined), []);
+  useEffect(() => (googleOffered() ? watchAppState(googleWatch.current!) : undefined), []);
 
   // The browser comes back with titan://auth-callback?code=…: the code becomes a session (a failure is told, never silent).
   useEffect(() => {
-    if (!googleEnabled()) return;
+    if (!googleOffered()) return;
     let alive = true;
     const handled = new Set<string>();
     const handle = async (url: string | null) => {

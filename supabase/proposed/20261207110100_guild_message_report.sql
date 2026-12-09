@@ -14,7 +14,7 @@
 --     public.titan_list_guild_messages already filters out); hiding closes every open report on the same message;
 --   * a report is never shown to the guild nor to the reported person; the reporter's id is kept for the team only and removed (not the
 --     report) when the reporter erases their account (on delete set null), as is the sender's id.
--- The client shows « Signaler » only while the server flag guild_report_v1 is on (seeded closed here): the app never calls this function
+-- The client shows « Signaler » only while the server flag guild_report_v1 is on (absent = closed): the app never calls this function
 -- before the owner applies the migration and opens the flag. No XP, no credit, no notification.
 -- Additive and idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 -- Application (only after the owner's explicit agreement): apply this file, check the grants below with the postflight queries of the
@@ -25,7 +25,6 @@
 --   drop function if exists public.titan_guild_message_reports_admin_list_v1();
 --   drop function if exists public.titan_guild_message_report_v1(uuid, text, text);
 --   drop table if exists private.titan_guild_message_reports;
---   delete from private.titan_feature_flags where key = 'guild_report_v1';
 -- (A message hidden by a decision stays hidden: set public.guild_messages.hidden = false by hand only if the decision was wrong.)
 
 create table if not exists private.titan_guild_message_reports (
@@ -138,7 +137,7 @@ revoke all on function public.titan_guild_message_report_v1(uuid, text, text), p
 grant execute on function public.titan_guild_message_report_v1(uuid, text, text), public.titan_guild_message_reports_admin_list_v1(),
   public.titan_guild_message_report_resolve_v1(uuid, text, text) to authenticated;
 
--- The client's switch, closed: « Signaler » appears only once the owner opens it (absent or false = hidden, see mobile/src/data/flags.ts).
-insert into private.titan_feature_flags (key, enabled, rollout, description)
-values ('guild_report_v1', false, 100, 'C2: « Signaler » on guild chat messages (needs public.titan_guild_message_report_v1). iOS shows the guild chat only when on.')
-on conflict (key) do nothing;
+-- The client's switch is the server flag guild_report_v1: « Signaler » appears only once the owner opens it (absent or false = hidden, see
+-- mobile/src/data/flags.ts). E3 (8 December 2026): the flag is NOT seeded here any more. The canonical contract
+-- (sql/tests/300_feature_flags.sql) is that no migration seeds a flag — nothing changes until an administrator sets one — and that
+-- test failed once this file was replayed on a replica. An absent flag reads as closed, exactly like the seeded closed row did.

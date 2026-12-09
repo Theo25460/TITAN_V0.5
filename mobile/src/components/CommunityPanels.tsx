@@ -9,6 +9,7 @@
    history, the precise place only when the server gives it, the finished card with a declared presence and one's own session linked by
    choice (never written for anyone); the organiser switches to the fallback or cancels after a dialog. Proposing, moving and managing a
    series stay on the website. */
+import { ClubReportButton } from "./PlayerSafety";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { View } from "react-native";
@@ -406,10 +407,18 @@ function ClubsPanelOpen({ invite }: { invite: string | null }) {
       {rdv.notice ? <T variant="small" tone="warn" accessibilityRole="alert" testID="club-agenda-invite-notice">{rdv.notice}</T> : null}
       {clubs.map((c) => (
         <Card key={c.id} style={{ gap: 6 }}>
-          <T variant="title">{c.name}</T>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <T variant="title" style={{ flex: 1 }}>{c.name}</T>
+            {c.role === "admin" ? null : <ClubReportButton clubId={c.id} name={c.name} testID={`club-report-${c.id}`} />}
+          </View>
           <T variant="caption" tone="faint">{c.role === "admin" && c.code ? t("community.clubs.membersCode", { members: t("community.clubs.members", { count: c.members }), code: c.code }) : t("community.clubs.members", { count: c.members })}</T>
           {c.description ? <T variant="small">{c.description}</T> : null}
-          {(c.announcements ?? []).slice(0, 2).map((a) => <T key={a.id} variant="small" tone="muted">{t("community.clubs.quoted", { text: a.body })}</T>)}
+          {(c.announcements ?? []).slice(0, 2).map((a) => (
+            <View key={a.id} style={{ flexDirection: "row", alignItems: "center" }}>
+              <T variant="small" tone="muted" style={{ flex: 1 }}>{t("community.clubs.quoted", { text: a.body })}</T>
+              {c.role === "admin" ? null : <ClubReportButton clubId={c.id} announcementId={a.id} name={c.name} testID={`club-report-${a.id}`} />}
+            </View>
+          ))}
           {(c.trophies ?? []).slice(0, 3).map((tr) => <T key={tr.id} variant="caption" tone="amber">{t("community.clubs.trophy", { title: tr.title })}</T>)}
           <ClubWeek owner={owner} club={c.id} />
           <ClubAgendaBlock owner={owner} club={c.id} invited={rdv.club === c.id ? rdv.slot : null} />

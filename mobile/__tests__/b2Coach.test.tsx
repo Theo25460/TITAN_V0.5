@@ -62,6 +62,7 @@ test("the coach space: places, the offer, what is to decide, the athletes, and t
   expect(screen.getByText("Sportif 1 · Footing 40 min")).toBeTruthy();
   expect(screen.getByText(/1 suivi\(s\) en pause/)).toBeTruthy();
   for (const id of ["1", "2", "3", "4"]) expect(screen.getByTestId(`coach-athlete-${id}`)).toBeTruthy();
+  for (const id of ["1", "2", "3", "4"]) expect(screen.getByTestId(`safety-athlete-${id}`)).toBeTruthy(); // E3, App Store 1.2
   expect(screen.queryByTestId("coach-athlete-x")).toBeNull(); // my own coach is not one of my athletes
   fireEvent.press(screen.getByTestId("coach-site"));
   expect(open).toHaveBeenCalledWith("https://titan-app.fr/coaching");

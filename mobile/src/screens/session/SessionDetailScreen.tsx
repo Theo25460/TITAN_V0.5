@@ -18,7 +18,7 @@ import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Format, Progress, Sports, Training } from "../../core";
 import { recordText, sessionRecords } from "../../core/moment";
-import { climbLabel, rpeText } from "../../core/session";
+import { climbLabel, exerciseLabel, rpeText } from "../../core/session";
 import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel } from "../../core/sportMetrics";
 import { formatNumber, getLocale, t } from "../../i18n";
 import { sessionStory } from "../../core/shareStory";
@@ -180,7 +180,7 @@ function SessionSheet({ navigation, log, logs }: NativeStackScreenProps<RootPara
           {ex.map((e, i) => (
             <Card key={i} style={{ gap: 6 }}>
               <T variant="bodyStrong">
-                {e.name}
+                {exerciseLabel(e.name)}
                 {e.variant ? ` · ${e.variant}` : ""}
               </T>
               {(e.setRows || []).map((s, k) => (

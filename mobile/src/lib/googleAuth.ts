@@ -36,7 +36,7 @@ const pkce = () =>
   (pkceClient ||= createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     // persistSession must be true: with false, supabase-js swaps the storage for an in-memory one and the verifier would not survive an app restart.
     auth: { flowType: "pkce", storage: pkceStorage, storageKey: "titan-google", autoRefreshToken: false, persistSession: true, detectSessionInUrl: false },
-    global: { headers: { "x-titan-client": "android-native" } },
+    global: { headers: { "x-titan-client": "android-native" } }, // Google sign-in exists on Android only
   }));
 
 /** The authorisation code of a callback address, or null when the address is anything else (a failed attempt carries an error instead). */

@@ -142,18 +142,20 @@ describe("Android-only native modules stay out of the iOS app", () => {
     }
   });
 
-  test("the Android-only packages are only required from their guarded modules", () => {
-    const guarded: Record<string, string> = {
-      "react-native-health-connect": "src/lib/healthConnect.ts",
-      "react-native-google-mobile-ads": "src/ads/sdk.ts",
-      "expo-iap": "src/lib/playBilling.ts",
+  test("the store and Android-only packages are only required from their guarded modules", () => {
+    // E3 (decision A1): expo-iap is the StoreKit 2 client on iPhone too, behind its own guarded module (appleBilling.ts, iOS builds
+    // with EXPO_PUBLIC_TITAN_IOS_BILLING=1 only); the Google Play flow stays in playBilling.ts.
+    const guarded: Record<string, string[]> = {
+      "react-native-health-connect": ["src/lib/healthConnect.ts"],
+      "react-native-google-mobile-ads": ["src/ads/sdk.ts"],
+      "expo-iap": ["src/lib/appleBilling.ts", "src/lib/playBilling.ts"],
     };
     const files: string[] = [];
     const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.(ts|tsx|js)$/.test(e.name) && files.push(path.join(d, e.name))));
     walk(path.join(root, "src"));
-    for (const [pkgName, owner] of Object.entries(guarded)) {
-      const users = files.filter((f) => new RegExp(`(require\\(|from )["']${pkgName}["']`).test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(root, f));
-      expect(users).toEqual([owner]);
+    for (const [pkgName, owners] of Object.entries(guarded)) {
+      const users = files.filter((f) => new RegExp(`(require\\(|from )["']${pkgName}["']`).test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(root, f)).sort();
+      expect(users).toEqual(owners);
     }
   });
 
