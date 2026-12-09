@@ -28,7 +28,9 @@ test("the request is sent once for the typed address, and the confirmation promi
   fireEvent.press(screen.getByTestId("forgot-send"));
   await settle();
   expect(mockReset).toHaveBeenCalledTimes(1);
-  expect(mockReset).toHaveBeenCalledWith("  Lea@Example.org ");
+  // E4.1 merge with E2 (AUTH-03): the screen sends the normalised address it confirms; resetPassword normalises it the same way
+  // (src/data/auth.tsx), so the server receives the identical value either way.
+  expect(mockReset).toHaveBeenCalledWith("lea@example.org");
   expect(screen.getByText("Vérifie ta boîte mail")).toBeTruthy();
   expect(screen.getByText(/Si un compte existe pour/)).toBeTruthy();
   expect(screen.getByText("lea@example.org")).toBeTruthy();
