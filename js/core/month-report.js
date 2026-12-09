@@ -14,7 +14,9 @@
   /** @param {Date} d */
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   /** @param {JournalLog | null | undefined} l */
-  const counted = (l) => l && !l.archived_at && !l.is_suspicious && !["flagged", "pending_review"].includes(String(l.status)) && Number.isFinite(new Date(l.date).getTime());
+  // E4.1 (E1-R-02): the same rule as TitanTraining.counted (js/training-store.js): a refused session or one whose sending failed counts
+  // in no report.
+  const counted = (l) => l && !l.archived_at && !l.is_suspicious && !["rejected", "flagged", "pending_review"].includes(String(l.status)) && l.syncStatus !== "error" && Number.isFinite(new Date(l.date).getTime());
 
   /** @param {JournalLog[]} logs @param {Date} from @param {Date} to @param {MinutesOf} minutesOf @param {(sport: string) => string} label @returns {Slice} */
   function slice(logs, from, to, minutesOf, label) {

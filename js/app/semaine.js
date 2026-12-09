@@ -326,15 +326,19 @@
     const p = Q().paceTrend(logs());
     if (!p || !p.points.length) return "";
     const label = SP().label(p.sport);
-    const fmtPace = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-    if (!p.enough) return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, "Il faut au moins deux mois avec deux sorties de 3 km ou plus pour répondre sans se tromper.", "", "Allure médiane mensuelle des séances de 3 km et plus.");
+    // E4.1 (E1-R-03): a speed sport (cycling) speaks in km/h, never in min/km.
+    const speed = p.mode === "speed";
+    const fmtPace = speed ? (s) => `${(3600 / s).toFixed(1).replace(".", ",")}` : (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+    const unit = speed ? "km/h" : "/km", what = speed ? "vitesse médiane" : "allure médiane";
+    if (!p.enough) return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, "Il faut au moins deux mois avec deux sorties de 3 km ou plus pour répondre sans se tromper.", "", `${Cap} mensuelle des séances de 3 km et plus.`);
     const d = p.delta;
-    const answer = Math.abs(d) < 3 ? `<strong>Stable</strong> : allure médiane autour de ${fmtPace(p.last.pace)} /km.` : d < 0 ? `<strong>Oui.</strong> Ton allure médiane passe de ${fmtPace(p.first.pace)} à ${fmtPace(p.last.pace)} /km (${p.first.label} → ${p.last.label}).` : `<strong>Allure plus lente</strong> : ${fmtPace(p.first.pace)} → ${fmtPace(p.last.pace)} /km. Sorties plus longues, plus de dénivelé ou plus faciles ? Le contexte compte.`;
+    const Cap = what[0].toUpperCase() + what.slice(1);
+    const answer = Math.abs(d) < 3 ? `<strong>Stable</strong> : ${what} autour de ${fmtPace(p.last.pace)} ${unit}.` : d < 0 ? `<strong>Oui.</strong> Ta ${what} passe de ${fmtPace(p.first.pace)} à ${fmtPace(p.last.pace)} ${unit} (${p.first.label} → ${p.last.label}).` : `<strong>${speed ? "Vitesse plus basse" : "Allure plus lente"}</strong> : ${fmtPace(p.first.pace)} → ${fmtPace(p.last.pace)} ${unit}. Sorties plus longues, plus de dénivelé ou plus faciles ? Le contexte compte.`;
     const max = Math.max(...p.points.map((x) => x.pace));
     const min = Math.min(...p.points.map((x) => x.pace));
     // Faster = taller bar.
     const values = p.points.map((x) => (max === min ? 1 : 0.25 + (0.75 * (max - x.pace)) / (max - min)));
-    return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, answer, bars(values, { labels: p.points.map((x) => x.label), format: (v) => "" }) + `<p class="asc-small asc-muted wk-values">${p.points.map((x) => `${esc(x.label)} ${fmtPace(x.pace)}`).join(" · ")}</p>`, "Allure médiane par mois, séances de 3 km et plus. Une barre plus haute est plus rapide.");
+    return card(`Est-ce que j’avance en ${label.toLowerCase()} ?`, answer, bars(values, { labels: p.points.map((x) => x.label), format: (v) => "" }) + `<p class="asc-small asc-muted wk-values">${p.points.map((x) => `${esc(x.label)} ${fmtPace(x.pace)}${speed ? " km/h" : ""}`).join(" · ")}</p>`, `${Cap} par mois, séances de 3 km et plus. Une barre plus haute est plus rapide.`);
   }
 
   function qStrength() {

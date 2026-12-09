@@ -712,7 +712,8 @@
     const f = state.fields;
     const inc = (k, n = 1) => { f[k] = num(f[k], 0) + n; };
     if (kind === "set") {
-      if (d.exercise && !state.known.exercises.includes(d.exercise)) { state.known.exercises.push(d.exercise); inc("newExercises"); }
+      // E4.1 (E1-R-06): known exercises are compared by their key, not by the exact spelling typed.
+      if (d.exercise && !state.known.exercises.some((x) => exKey(x) === exKey(d.exercise))) { state.known.exercises.push(d.exercise); inc("newExercises"); }
       // The threshold is measured against the reference, never declared: once per exercise, only when surpassing was chosen,
       // never in a recovery session nor after the athlete said the effort is hard.
       const key = exKey(d.exercise);

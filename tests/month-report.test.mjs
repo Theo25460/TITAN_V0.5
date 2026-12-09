@@ -131,3 +131,14 @@ test("a week without session or without a previous week is said plainly (COM-B8)
   assert.match(describe(first).text, /Première semaine mesurée/);
   assert.match(describe(build([], { ...opts, period: "week", offset: 1 })).title, /Une semaine de repos/);
 });
+
+test("E4.1 (E1-R-02): a refused session and one whose sending failed count in no report, as in TitanTraining.counted", () => {
+  const r = build([
+    log(new Date(2026, 9, 2, 8)),
+    log(new Date(2026, 9, 3, 8), "running", { status: "rejected" }),
+    log(new Date(2026, 9, 4, 8), "running", { syncStatus: "error" }),
+    log(new Date(2026, 9, 5, 8), "running", { syncStatus: "pending" }),
+  ], opts);
+  assert.equal(r.sessions, 2, "the confirmed session and the one still waiting to be sent");
+  assert.equal(r.activeDays, 2);
+});

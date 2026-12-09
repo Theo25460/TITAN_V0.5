@@ -110,3 +110,12 @@ test("two periods across sports compare declared minutes; estimates are counted 
 test("the Android app runs the same progression module", () => {
   assert.equal(readFileSync(new URL("../mobile/src/core/web/progression.js", import.meta.url), "utf8"), readFileSync(new URL("../js/core/progression.js", import.meta.url), "utf8"));
 });
+
+test("E4.1 (E1-R-05): an exercise loaded in some sessions and done with body weight in others never mixes kilos and repetitions", () => {
+  const now = new Date(Date.UTC(2026, 9, 31));
+  const loaded = [lift("a", 5, [{ weight: 60, reps: 5 }]), lift("b", 8, [{ weight: 62, reps: 5 }]), lift("c", 25, [{ weight: 70, reps: 5 }])];
+  const bodyweight = [lift("d", 26, [{ weight: 0, reps: 25 }]), lift("e", 27, [{ weight: 0, reps: 30 }])];
+  const m = P.disciplines([...loaded, ...bodyweight], { now, weeks: 6 }).find((x) => x.sport === "muscu_gym");
+  assert.equal(m.trend.unit, "kg", "the series with the most points: the loaded one");
+  assert.equal(m.trend.sessions, 3, `the three loaded sessions only, the two body-weight ones are another series: ${JSON.stringify(m.trend)}`);
+});

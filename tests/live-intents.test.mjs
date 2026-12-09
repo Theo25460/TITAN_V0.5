@@ -397,3 +397,14 @@ test("review: a tiny distance goal never breaks the story, and an old state can 
   for (const k of ["thresholds", "discoveries", "calm", "reference"]) delete old[k];
   assert.equal(Live.thresholdOf(old, T0).status, "none");
 });
+
+test("E4.1 (E1-R-06): an exercise already practised is never « new », whatever its spelling or its age in the history", () => {
+  // Engine: « squat » known, « Squat » done → not new; « Fentes » never done → new.
+  const novel = run("muscu_gym", { intent: "explorer", knownExercises: ["squat"] }, [[2, set("Squat", 40, 10, 3)], [4, set("Fentes", 20, 10, 3)]]);
+  assert.equal(novel.state.fields.newExercises, 1);
+  // Prepare: 35 different exercises long ago, then 5 recent sessions: the oldest exercise is still known.
+  const old = Array.from({ length: 35 }, (_, i) => ({ sport: "muscu_gym", date: new Date(Date.UTC(2026, 5, 1 + i, 10)).toISOString(), unit: "min", val: 60, details: { duration: 60, exercises: [{ name: `Exercice ${i}`, setRows: [{ weight: 20, reps: 10 }] }] } }));
+  const ctx = Prepare.context("muscu_gym", old, { now: Date.UTC(2026, 10, 17) });
+  assert.ok(ctx.knownExercises.includes("Exercice 0"), "the first exercise of the history is known");
+  assert.equal(new Set(ctx.knownExercises.map((n) => n.toLowerCase())).size, ctx.knownExercises.length, "one entry per exercise");
+});

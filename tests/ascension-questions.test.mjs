@@ -81,3 +81,29 @@ test("family share splits time by family", () => {
   assert.equal(f.families.length, 2);
   assert.equal(f.families[0].share, 0.5);
 });
+
+test("E4.1 (E1-R-04): a journal two weeks old is not divided by four, and Wednesday is compared with three days of a usual week", () => {
+  // Wednesday NOW. Two full weeks of history (load 300 each: one session of 60 min at RPE 5), then this week: 0, 1 and 2 days in.
+  const two = [run(7, 5, 60, 5), run(14, 5, 60, 5)];
+  const a = Q.load([...two, run(0, 5, 60, 2), run(1, 5, 30, 5)], { now: NOW });
+  assert.equal(a.enough, true);
+  assert.equal(a.base, 300, "average of the two weeks the journal covers, not 600 / 4");
+  assert.equal(a.weeks, 2);
+  assert.equal(a.partial, true);
+  // 120 + 150 = 270 in three days against 300 × 3/7 ≈ 129: well above a usual pace for this point of the week.
+  assert.equal(a.level, "high");
+  // The same 270 compared with a full week would have read « usual »: the partial week is not judged against full weeks.
+  assert.ok(Math.abs(a.ratio - 270 / (300 * 3 / 7)) < 1e-9);
+});
+
+test("E4.1 (E1-R-03): cycling above 30 km/h is kept and answered in km/h, not dropped as a running typo", () => {
+  W.TitanSports = { paceMode: (s) => (s === "cycling" ? "speed" : "pace") };
+  try {
+    const ride = (daysAgo, km, minutes) => ({ ...run(daysAgo, km, minutes), sport: "cycling" });
+    const logs = [ride(66, 40, 75), ride(64, 40, 72), ride(5, 40, 66), ride(3, 42, 66)];
+    const p = Q.paceTrend(logs, { now: NOW });
+    assert.equal(p.mode, "speed");
+    assert.equal(p.enough, true, "rides at 32 to 38 km/h are kept");
+    assert.ok(p.delta < 0, "faster rides lower the time per km");
+  } finally { delete W.TitanSports; }
+});
