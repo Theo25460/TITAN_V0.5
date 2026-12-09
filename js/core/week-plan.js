@@ -132,7 +132,7 @@
       const w = pick.l.removed ? null : pick.l.weeks[index];
       const days = pick.l.removed ? null : storedDays(w?.days);
       if (!pick.l.removed && !days) continue;
-      const c = { id, index, from: pick.from, at: pick.l.at || null, removed: !!pick.l.removed, days, kind: w?.kind || null, label: w?.label || null, origin: pick.l.origin || null };
+      const c = { id, index, from: pick.from, at: pick.l.at || null, removed: !!pick.l.removed, days, kind: w?.kind || null, label: w?.label || null, origin: pick.l.origin || null, ...(typeof pick.l.restores === "string" ? { restores: pick.l.restores } : {}) };
       if (!best || String(c.at || "") > String(best.at || "")) best = c;
     }
     return best;
@@ -146,7 +146,9 @@
     const rec = record(schedule, week);
     const kept = storedDays(rec?.ref?.days);
     const blk = blockAt(schedule, week);
-    if (blk && (!kept || String(blk.at || "") > String(rec.ref.at || ""))) {
+    // E4.1 (V176-02): an undone scenario compares with the time of the plan it gave back, not with the time of the undo.
+    const blkAt = blk && typeof blk.restores === "string" ? blk.restores : blk?.at;
+    if (blk && (!kept || String(blkAt || "") > String(rec.ref.at || ""))) {
       if (!blk.removed) return { days: blk.days, source: "block", at: blk.at, block: { id: blk.id, index: blk.index, from: blk.from, kind: blk.kind, label: blk.label } };
       return typeReference(schedule, week, current);
     }

@@ -474,7 +474,9 @@
     const lay = block ? B.latest(block) : null;
     if (!lay || removedBlock(block) || lay.at !== ap.written) fail("SCENARIO_CHANGED_SINCE");
     if (ap.created) {
-      block.layouts = { ...keyed(block.layouts), [key]: { removed: true, start: lay.start, count: lay.weeks.length, weeks: clone(lay.weeks), at, origin: "scenario-undo", base: lay.at } };
+      // E4.1 (V176-02): « restores » is when the plan given back was written (here: no block before the scenario), so a week that
+      // carries a V1.7.2 decision gets its kept reference back instead of reading the undo as a newer block.
+      block.layouts = { ...keyed(block.layouts), [key]: { removed: true, start: lay.start, count: lay.weeks.length, weeks: clone(lay.weeks), at, origin: "scenario-undo", base: lay.at, restores: "" } };
       block.removed = at;
     } else {
       const cut = W.daysBetween(lay.start, key) / 7;
@@ -482,7 +484,7 @@
       // Milestones the scenario moved into a week begun since stay where they were lived; the others go back.
       const livedIds = new Set(weeks.slice(0, cut).flatMap((w) => w.milestones || []));
       for (let i = cut; i < weeks.length; i++) weeks[i] = { ...weeks[i], milestones: (weeks[i].milestones || []).filter((m) => !livedIds.has(m)) };
-      block.layouts = { ...keyed(block.layouts), [key]: { start: lay.start, weeks, at, origin: "scenario-undo", base: key === ap.from ? ap.prior.at || null : lay.at } };
+      block.layouts = { ...keyed(block.layouts), [key]: { start: lay.start, weeks, at, origin: "scenario-undo", base: key === ap.from ? ap.prior.at || null : lay.at, restores: ap.prior.at || "" } };
       block.at = at;
     }
     const pv = preview(schedule, next, sc, "undo", { from: key, today, logs, zone, variant: ap.variant, name: ap.name, block: ap.block });

@@ -4586,7 +4586,7 @@
           "past": false,
           "paused": false,
           "reference": {
-            "source": "block",
+            "source": "week",
             "days": [
               null,
               "bouldering",
@@ -4668,7 +4668,7 @@
             "extra": 0,
             "gaps": 1
           },
-          "signature": "2026-12-07|block|2026-12-07/1:planned:moved::|2026-12-07/3:planned:-::|2026-12-07/5:planned:-::"
+          "signature": "2026-12-07|week|2026-12-07/1:planned:moved::|2026-12-07/3:planned:-::|2026-12-07/5:planned:-::"
         }
       ],
       "compare": [],
@@ -6065,7 +6065,7 @@
           "past": false,
           "paused": false,
           "reference": {
-            "source": "block",
+            "source": "week",
             "days": [
               null,
               "bouldering",
@@ -6147,7 +6147,7 @@
             "extra": 0,
             "gaps": 1
           },
-          "signature": "2026-12-07|block|2026-12-07/1:planned:moved::|2026-12-07/3:planned:-::|2026-12-07/5:planned:-::"
+          "signature": "2026-12-07|week|2026-12-07/1:planned:moved::|2026-12-07/3:planned:-::|2026-12-07/5:planned:-::"
         }
       ],
       "compare": [],
@@ -12453,7 +12453,7 @@
           "past": false,
           "paused": false,
           "reference": {
-            "source": "block",
+            "source": "week",
             "days": [
               null,
               "bouldering",
@@ -12535,7 +12535,7 @@
             "extra": 0,
             "gaps": 1
           },
-          "signature": "2026-12-07|block|2026-12-07/1:planned:moved::|2026-12-07/3:planned:-::|2026-12-07/5:planned:-::"
+          "signature": "2026-12-07|week|2026-12-07/1:planned:moved::|2026-12-07/3:planned:-::|2026-12-07/5:planned:-::"
         }
       ],
       "compare": [

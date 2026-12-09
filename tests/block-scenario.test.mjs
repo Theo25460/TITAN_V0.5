@@ -97,6 +97,10 @@ test("apply then undo restores the previous plan; the sessions already done are 
   assert.deepEqual(applied.calendar["2026-12-21"], [null, null, null, null, null, null, null]);
   // After the undo: every calendar, every occurrence, decision, state and tie of the weeks read is the one of the plan before.
   assert.deepEqual(undone.calendar, none.calendar);
+  // E4.1 (V176-02): the week that carries a V1.7.2 decision gets its kept reference back (« week »), not « block ».
+  const ref = (res) => res.weeks.find((w) => w.week === "2026-12-07")?.reference?.source;
+  assert.equal(ref(none), "week");
+  assert.equal(ref(undone), ref(none));
   assert.deepEqual(lived(undone), lived(none));
   // The journal is untouched: same sessions, same ids, same values.
   assert.deepEqual(undone.journal, none.journal);
