@@ -54,9 +54,11 @@ const rnModules = Object.entries(autolinking("react-native-config", "--platform"
   .filter(([, v]) => v.platforms?.ios)
   .map(([k]) => k);
 const linked = new Set([...expoModules, ...rnModules]);
-for (const pkg of ["react-native-health-connect", "titan-pedometer"]) {
+for (const pkg of ["react-native-health-connect"]) {
   check(!linked.has(pkg), `${pkg} not linked on iOS`, "Android-only; linking it adds an unused (or crashing) native SDK");
 }
+// E5: TITAN's own step counter is linked on iPhone too (Core Motion, modules/titan-pedometer/ios).
+check(linked.has("titan-pedometer"), "titan-pedometer linked on iOS (Core Motion step counter)", "the iPhone step counter needs its native module");
 // E3: the advertising SDK is linked in an iPhone build with ads, and only there.
 check(linked.has("react-native-google-mobile-ads") === (iosAds !== "off"), iosAds === "off" ? "react-native-google-mobile-ads not linked on iOS (build without ads)" : `react-native-google-mobile-ads linked on iOS (ads: ${iosAds})`, "the pod and the EXPO_PUBLIC_TITAN_IOS_ADS switch disagree (react-native.config.js)");
 // expo-iap stays linked: it is the StoreKit 2 client of the iOS subscriptions (decision A1, src/lib/appleBilling.ts).
@@ -85,6 +87,7 @@ if (iosArg > 0) {
     check(!info.NSFaceIDUsageDescription, "no Face ID text", "TITAN never uses Face ID");
     check(!info.NSLocationAlwaysUsageDescription && !info.NSLocationAlwaysAndWhenInUseUsageDescription, "no 'always' location text", "location is when-in-use only");
     check(typeof info.NSLocationWhenInUseUsageDescription === "string" && /TITAN/.test(info.NSLocationWhenInUseUsageDescription), "when-in-use location text is TITAN's", "the default English library text would be shown");
+    check(typeof info.NSMotionUsageDescription === "string" && /TITAN/.test(info.NSMotionUsageDescription) && /pas/.test(info.NSMotionUsageDescription), "motion text is TITAN's and names the steps (E5)", "the iPhone step counter needs the Motion & Fitness text, not the library default");
     check(info.ITSAppUsesNonExemptEncryption === false, "export compliance answered", "ITSAppUsesNonExemptEncryption must be false");
     check(!!privacy && privacy.NSPrivacyTracking === false && (privacy.NSPrivacyAccessedAPITypes || []).length >= 4, "privacy manifest present, no tracking", "PrivacyInfo.xcprivacy missing or incomplete");
     // C3: the collected data types must match the App Privacy answers (docs/C3_TESTFLIGHT_SORTIE_IOS.md §6): none for tracking.
@@ -112,6 +115,7 @@ if (iosArg > 0) {
       const f = path.join(iosDir, app, "Supporting", `${l}.lproj`, "InfoPlist.strings");
       const txt = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
       check(/NSLocationWhenInUseUsageDescription = "TITAN [^"]+";/.test(txt), `${l}: localized location prompt`, `${f} missing or without the TITAN location text`);
+      check(/NSMotionUsageDescription = "TITAN [^"]+";/.test(txt), `${l}: localized motion prompt`, `${f} missing or without the TITAN motion text`);
     }
     check(langs.every((l) => new RegExp(`\\b${l}\\b`).test((pbx.match(/knownRegions = \(([^)]*)\)/) || [])[1] || "")), "Xcode project knows fr, en, de", "knownRegions must list the three languages");
   }

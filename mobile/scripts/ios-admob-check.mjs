@@ -4,6 +4,7 @@
           npm run ios:ads:check -- --live  (also exit 1 unless every value a live build needs is present)
    It never guesses and never contacts AdMob: it only tells whether the values typed are usable, and prints the two server variables
    that must match them. Nothing here is a secret: ad identifiers ship inside the app. */
+import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 
 const FILE = new URL("../config/ios-admob.json", import.meta.url);
@@ -51,7 +52,7 @@ export function checkIosAdmob(config, { live = false } = {}) {
   return { errors, missing, rewarded: String(units.TITAN_iOS_Rewarded_RPG ?? "").trim() || null, skad: skad.length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const live = process.argv.includes("--live");
   let config;
   try { config = JSON.parse(readFileSync(FILE, "utf8")); } catch (e) { console.error(`config/ios-admob.json cannot be read: ${e.message}`); process.exit(1); }

@@ -17,6 +17,7 @@
 //     never mistake an old migration for a canonical one;
 //   * a migration's body is the lot's file byte for byte, except the edits listed in `edit` (reason given, new checksum kept);
 //   * an applied migration (production registry) is never renamed nor edited: everything here is above 20261122090000.
+import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -288,7 +289,7 @@ ${origins.join("\n") || `Aucun : ce paquet est écrit par la mission ${list[0].l
   return order;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cmd = process.argv[2];
   if (cmd === "apply") apply();
   else if (cmd === "map") map();

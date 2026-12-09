@@ -10,6 +10,7 @@
 // A failed guard or statement aborts that transaction only: nothing of that migration is kept and the same file can be replayed.
 // It also writes 00-check-before.sql and 99-check-after.sql (read-only) with the function fingerprints expected before and after,
 // measured on a replica built from this repository (tools/db/test-migrations.sh). Running the files in name order is the procedure.
+import { pathToFileURL } from "node:url";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BUNDLES as CANONICAL, ALL as ALL_CANONICAL } from "./v2-canonical.mjs";
@@ -191,7 +192,7 @@ export function build(name = NAME) {
   return { list, files, out: bundle.out };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { list, files, out } = build();
   const OUT = join(ROOT, out);
   mkdirSync(OUT, { recursive: true });

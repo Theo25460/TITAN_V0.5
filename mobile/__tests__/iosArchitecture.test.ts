@@ -91,7 +91,7 @@ describe("iOS app config (prototype, nothing signed)", () => {
     expect(types.NSPrivacyAccessedAPICategoryDiskSpace).toContain("E174.1");
   });
 
-  test("location: when-in-use only, no 'always' text, background mode on (decision A3), no motion prompt", () => {
+  test("location: when-in-use only, no 'always' text, background mode on (decision A3); motion text for the step counter (E5)", () => {
     const loc = plugin(loadConfig(), "expo-location") as [string, Record<string, unknown>];
     expect(typeof loc[1].locationWhenInUsePermission).toBe("string");
     expect(loc[1].locationAlwaysAndWhenInUsePermission).toBe(false);
@@ -100,7 +100,8 @@ describe("iOS app config (prototype, nothing signed)", () => {
     expect(loc[1].isIosBackgroundLocationEnabled).toBe(true);
     const swift = fs.readFileSync(path.join(root, "node_modules/expo-location/ios/LocationModule.swift"), "utf8");
     expect(swift).toMatch(/hasBackgroundModeEnabled\("location"\)/);
-    expect(loc[1].motionUsagePermission).toBe(false);
+    expect(loc[1].motionUsagePermission).toMatch(/^TITAN .*pas/);
+    for (const l of ["fr", "en", "de"]) expect(JSON.parse(fs.readFileSync(path.join(root, `locales/${l}.json`), "utf8")).ios.NSMotionUsageDescription).toMatch(/^TITAN /);
     // Android keeps its foreground service exactly as before.
     expect(loc[1].isAndroidForegroundServiceEnabled).toBe(true);
     expect(loc[1].isAndroidBackgroundLocationEnabled).toBe(false);
@@ -136,8 +137,9 @@ describe("Android-only native modules stay out of the iOS app", () => {
     expect(iap.platforms).toContain("ios");
     const rn = require("../react-native.config.js");
     expect(rn.dependencies["react-native-google-mobile-ads"].platforms).toEqual({ ios: null });
-    // Health Connect and the step counter declare Android as their only platform.
-    for (const p of ["node_modules/react-native-health-connect/expo-module.config.json", "modules/titan-pedometer/expo-module.config.json"]) {
+    // Health Connect declares Android as its only platform; E5: the step counter is linked on iPhone too (Core Motion).
+    expect(JSON.parse(fs.readFileSync(path.join(root, "modules/titan-pedometer/expo-module.config.json"), "utf8")).platforms).toEqual(["apple", "android"]);
+    for (const p of ["node_modules/react-native-health-connect/expo-module.config.json"]) {
       expect(JSON.parse(fs.readFileSync(path.join(root, p), "utf8")).platforms).toEqual(["android"]);
     }
   });

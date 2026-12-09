@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "TITAN",
-    "NSLocationWhenInUseUsageDescription": "TITAN nutzt deinen Standort nur während einer Einheit, die du aufzeichnest."
+    "NSLocationWhenInUseUsageDescription": "TITAN nutzt deinen Standort nur während einer Einheit, die du aufzeichnest.",
+    "NSMotionUsageDescription": "TITAN liest deine Schrittzahl, um sie in der App anzuzeigen. Nichts verlässt dein Telefon."
   }
 }

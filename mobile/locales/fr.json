@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "TITAN",
-    "NSLocationWhenInUseUsageDescription": "TITAN utilise ta position uniquement pendant une séance que tu enregistres."
+    "NSLocationWhenInUseUsageDescription": "TITAN utilise ta position uniquement pendant une séance que tu enregistres.",
+    "NSMotionUsageDescription": "TITAN lit ton nombre de pas pour l’afficher dans l’app. Rien ne quitte ton téléphone."
   }
 }

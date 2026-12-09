@@ -122,6 +122,35 @@ export function applyReading(ledger: Ledger, r: Reading): Ledger {
   return { ...base, days: d, est: e };
 }
 
+/** E5 — iPhone: Core Motion's exact count for each local day (it keeps about a week itself). */
+export type DayTotals = { days: { day: string; steps: number }[]; at: number };
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const dayStart = (t: number) => {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+
+/** iPhone counts replace the day's number: the same answer twice, or a re-read after reopening, changes nothing and never adds up.
+    Counting starts on the day the person switched the counter on for this account (the whole of that day, as iOS measured it); days
+    iOS still remembers from before belong to the phone, not to this account, and are not imported. A later gap with TITAN closed is
+    recovered exactly, never shared out as an estimate. */
+export function applyDayTotals(ledger: Ledger, u: DayTotals): Ledger {
+  if (!Number.isFinite(u.at)) return ledger;
+  const firstAt = ledger.firstAt ?? dayStart(u.at);
+  const from = dayKey(firstAt);
+  const days = { ...ledger.days };
+  const est = { ...ledger.est };
+  for (const r of u.days) {
+    if (!DAY.test(r.day) || r.day < from || !Number.isFinite(r.steps) || r.steps < 0) continue;
+    days[r.day] = Math.min(MAX_DAY, Math.round(r.steps));
+    delete est[r.day];
+  }
+  const { d, e } = prune(days, est, dayKey(u.at));
+  return { ...ledger, firstAt, lastAt: u.at, days: d, est: e };
+}
+
 /** Steps counted today, or null when nothing has been counted yet (never a made-up zero). */
 export function todaySteps(ledger: Ledger, now: number): number | null {
   if (ledger.firstAt === null) return null;

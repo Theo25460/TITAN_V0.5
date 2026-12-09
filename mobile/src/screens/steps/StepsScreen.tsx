@@ -60,7 +60,7 @@ export function StepsScreen() {
       const r = await s.own.enable(() => ask(PERMISSION_COPY.steps.title, PERMISSION_COPY.steps.message, { confirmLabel: PERMISSION_COPY.steps.confirmLabel }));
       if (r === "cancelled") return;
       if (r === "unsupported") toast({ kind: "warn", title: t("settings.steps.noSensorTitle"), message: t("settings.steps.noSensorText") });
-      else if (r === "blocked") toast({ kind: "warn", title: t("settings.steps.blockedTitle"), message: t("settings.steps.blockedText") });
+      else if (r === "blocked") toast({ kind: "warn", title: t("settings.steps.blockedTitle"), message: t(Platform.OS === "ios" ? "settings.steps.blockedTextIos" : "settings.steps.blockedText") });
       else if (r === "denied") toast({ kind: "warn", title: t("settings.steps.deniedTitle"), message: t("settings.steps.deniedText") });
       else toast({ kind: "ok", title: t("settings.steps.enabledTitle"), message: t("settings.steps.enabledText") });
     } else await s.own.disable();
@@ -150,9 +150,10 @@ export function StepsScreen() {
           value={s.own.enabled}
           disabled={!s.own.supported}
           onChange={toggleOwn}
+          last={Platform.OS === "ios"}
           testID="steps-own-toggle"
         />
-        <ListRow icon="heart" title={t("settings.sources.healthConnect")} subtitle={s.connected ? t("settings.steps.hcConnected") : t("settings.steps.hcOptional")} onPress={() => navigation.navigate("HealthConnect")} last />
+        {Platform.OS === "ios" ? null : <ListRow icon="heart" title={t("settings.sources.healthConnect")} subtitle={s.connected ? t("settings.steps.hcConnected") : t("settings.steps.hcOptional")} onPress={() => navigation.navigate("HealthConnect")} last />}
       </Group>}
 
       {s.connected ? (

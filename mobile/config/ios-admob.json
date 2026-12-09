@@ -1,12 +1,12 @@
 {
   "_readme": "E3 — iPhone AdMob identifiers, the ONE place to fill them. Public by design (they ship in the app), never secrets, never guessed: copy them from AdMob › Apps › TITAN (iOS). Leave a value empty until it exists. Check with: npm run ios:ads:check. Used only by a build with EXPO_PUBLIC_TITAN_IOS_ADS=live; an EXPO_PUBLIC_TITAN_IOS_AD_* or TITAN_IOS_ADMOB_APP_ID variable, when set, wins over this file.",
-  "appId": "",
+  "appId": "ca-app-pub-8126986266950187~1249706630",
   "units": {
-    "TITAN_iOS_Banner_Dashboard": "",
-    "TITAN_iOS_Banner_Statistics": "",
-    "TITAN_iOS_Native_Feed": "",
-    "TITAN_iOS_Native_Dashboard": "",
-    "TITAN_iOS_Rewarded_RPG": ""
+    "TITAN_iOS_Banner_Dashboard": "ca-app-pub-8126986266950187/6142940665",
+    "TITAN_iOS_Banner_Statistics": "ca-app-pub-8126986266950187/2179644920",
+    "TITAN_iOS_Native_Feed": "ca-app-pub-8126986266950187/8410011355",
+    "TITAN_iOS_Native_Dashboard": "ca-app-pub-8126986266950187/1573140261",
+    "TITAN_iOS_Rewarded_RPG": "ca-app-pub-8126986266950187/9531521331"
   },
   "skAdNetworkIds": []
 }

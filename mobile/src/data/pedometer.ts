@@ -4,8 +4,8 @@
    in front, so the number moves as the person walks. Nothing runs in the background and nothing leaves the phone. */
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { AppState, type AppStateStatus } from "react-native";
-import { pedometer } from "../lib/pedometer";
-import { applyReading, emptyLedger, type Ledger, type Reading } from "../lib/stepLedger";
+import { pedometer, type PedometerUpdate } from "../lib/pedometer";
+import { applyDayTotals, applyReading, emptyLedger, type Ledger } from "../lib/stepLedger";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { useOwner } from "./auth";
 
@@ -52,11 +52,11 @@ function schedulePersist() {
   if (!persistTimer) persistTimer = setTimeout(persistNow, 3000);
 }
 
-function apply(owner: string, reading: Reading) {
+function apply(owner: string, reading: PedometerUpdate) {
   // A reading that arrives after the account changed belongs to nobody any more; one that arrives while the stored ledger
   // is still being read (the same account signed in again) would be counted on an empty placeholder and then thrown away.
   if (state.owner !== owner || !state.ready) return;
-  set({ ledger: applyReading(state.ledger, reading), liveAt: reading.at });
+  set({ ledger: "days" in reading ? applyDayTotals(state.ledger, reading) : applyReading(state.ledger, reading), liveAt: reading.at });
   schedulePersist();
 }
 
@@ -97,9 +97,20 @@ async function load(owner: string) {
   startCounting().catch(() => {});
 }
 
+/** E5: access withdrawn in the phone's settings while TITAN was in the background (iPhone keeps the app alive): counting stops and
+    the screen says where to turn it back on, instead of showing a number that no longer moves. */
+async function resume() {
+  const owner = state.owner;
+  if (owner && state.permission === "granted" && !(await pedometer().permission())) {
+    if (state.owner === owner) set({ permission: "blocked" });
+    return;
+  }
+  await startCounting();
+}
+
 function onAppState(next: AppStateStatus) {
   appActive = next === "active";
-  if (appActive) startCounting().catch(() => {});
+  if (appActive) resume().catch(() => {});
   else stopCounting();
 }
 

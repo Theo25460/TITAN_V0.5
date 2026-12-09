@@ -224,8 +224,9 @@ const config: ExpoConfig = {
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         isIosBackgroundLocationEnabled: true,
-        // The step counter is Android-only (modules/titan-pedometer): no motion prompt text on iOS.
-        motionUsagePermission: false,
+        // E5: the step counter reads Core Motion on iPhone (modules/titan-pedometer/ios): "Motion & Fitness" text, asked only when the
+        // person switches the counter on, after TITAN's own explanation (locales/*.json carry the EN/DE versions).
+        motionUsagePermission: "TITAN lit ton nombre de pas pour l’afficher dans l’app. Rien ne quitte ton téléphone.",
       },
     ],
     [

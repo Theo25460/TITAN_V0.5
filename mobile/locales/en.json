@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "TITAN",
-    "NSLocationWhenInUseUsageDescription": "TITAN uses your location only during a session you are recording."
+    "NSLocationWhenInUseUsageDescription": "TITAN uses your location only during a session you are recording.",
+    "NSMotionUsageDescription": "TITAN reads your step count to show it in the app. Nothing leaves your phone."
   }
 }

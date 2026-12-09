@@ -11,6 +11,7 @@
 // meeting; q is drawn around the club's mean completion (μ × perWeek / 7) with a spread of 0.12, clipped to [0, 1]. A club's "true"
 // completion is μ. Two clubs with the same μ should get close results whatever their sizes; a single very active member should not
 // carry their club; a withdrawal, an invalidated session or a small team should move the result by the published rule only.
+import { pathToFileURL } from "node:url";
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -245,7 +246,7 @@ export function markdown(res) {
   return L.join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const i = process.argv.indexOf("--runs");
   const res = all(i > 0 ? Number(process.argv[i + 1]) : 20000);
   const md = markdown(res);

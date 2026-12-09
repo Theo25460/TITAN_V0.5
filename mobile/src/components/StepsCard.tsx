@@ -1,5 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSteps } from "../data/steps";
 import { Format } from "../core";
 import { formatNumber, formatTime, getLocale, t } from "../i18n";
@@ -114,12 +114,13 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
           <Button label={t("home.steps.enable")} icon="check" onPress={() => s.own.enable(() => ask(PERMISSION_COPY.steps.title, PERMISSION_COPY.steps.message, { confirmLabel: PERMISSION_COPY.steps.confirmLabel }))} testID="steps-start-open" />
           {s.own.permission === "denied" || s.own.permission === "blocked" ? (
             <T variant="caption" tone="warn" accessibilityRole="alert">
-              {s.own.permission === "blocked" ? t("home.steps.blocked") : t("home.steps.denied")}
+              {s.own.permission === "blocked" ? t(Platform.OS === "ios" ? "home.steps.blockedIos" : "home.steps.blocked") : t("home.steps.denied")}
             </T>
           ) : null}
         </Card>
       );
-    if (s.connected === false || !s.own.supported)
+    // Santé Connect is Android-only: an iPhone is never sent to it (E5).
+    if (Platform.OS !== "ios" && (s.connected === false || !s.own.supported))
       return (
         <Card style={{ gap: 6 }} testID="steps-connect">
           <T variant="bodyStrong">{t("home.steps.connectTitle")}</T>
