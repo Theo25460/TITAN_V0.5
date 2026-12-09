@@ -8,3 +8,17 @@ jest.mock("expo-localization", () => {
   const fr = { languageTag: "fr-FR", languageCode: "fr", languageScriptCode: "Latn", regionCode: "FR", languageRegionCode: "FR", currencyCode: "EUR", currencySymbol: "€", languageCurrencyCode: "EUR", languageCurrencySymbol: "€", decimalSeparator: ",", digitGroupingSeparator: " ", textDirection: "ltr", measurementSystem: "metric", temperatureUnit: "celsius" };
   return { ...actual, getLocales: () => [fr], getCalendars: () => [{ calendar: "gregory", timeZone: "Europe/Paris", uses24hourClock: true, firstWeekday: 2 }] };
 });
+/* E4.1 (V155-07): Jest needed --forceExit because React Query keeps a garbage-collection timer per query and mutation (gcTime,
+   5 minutes by default, @tanstack/query-core removable.ts scheduleGc): the suite was over but those real timers held the process
+   for up to 5 minutes. They are left unreferenced here, in tests only: they still fire if the process lives, they no longer keep it
+   alive. The global setTimeout is read at each call, so a test's fake timers still drive them. */
+{
+  const { timeoutManager } = require("@tanstack/react-query");
+  const unref = (t) => { if (t && typeof t.unref === "function") t.unref(); return t; };
+  timeoutManager.setTimeoutProvider({
+    setTimeout: (cb, ms) => unref(globalThis.setTimeout(cb, ms)),
+    clearTimeout: (t) => globalThis.clearTimeout(t),
+    setInterval: (cb, ms) => unref(globalThis.setInterval(cb, ms)),
+    clearInterval: (t) => globalThis.clearInterval(t),
+  });
+}
