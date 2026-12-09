@@ -56,8 +56,11 @@
     if (key === undefined) {
       key = [ex.name, ex.variant || "", ex.equipment || ""]
         .map((v) =>
+          // E4.1 (V171-07): accents do not make another exercise (« Developpe couche » = « Développé couché »), as on Android.
           String(v || "")
             .trim()
+            .normalize("NFD")
+            .replace(/\p{Diacritic}/gu, "")
             .toLocaleLowerCase("fr-FR"),
         )
         .join("|");

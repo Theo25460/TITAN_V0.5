@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "7310a9264f5d323946e67385ecd48e5923ee089e",
+  "sha": "7501ca896655feb7149d289766c32d4510461bbd",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "6b496c383d766ba84e00e43998e93e5e33dbdbf1b7a8982e1a8f0976b324af58",
@@ -8,8 +8,8 @@
     "sports-catalog.js": "6e96795b3face2c78353c804aec29050e07a5aec6cb9671ae176547f03bab290",
     "sports.js": "91e5545639c29d3146f77f45d5aa9d7f7e122be6ee9ba2480dfc97adadf7371e",
     "sport-contracts.js": "c44a62d3ab2b31e66de302f9e96beac785299b4993aec6624a8a8d62143d6418",
-    "progression.js": "bcfbbe2e6468781b2548808f6d0978d63ae2df7e0945b5fd0b1c9f74914a77c9",
-    "sport-insights.js": "799ad4b7d0c79261c6b91c5f45a1346537cd57cc6c0a71d2eaa6cc9fc7f4267f",
+    "progression.js": "f53e39184d7b862dacd3b38e21e524e749049b53ae9602143c623b4d7b0bda74",
+    "sport-insights.js": "e25e743a5fe8f8cfd5ae6285979a97ac28a5c6d2d4bd383550fb5dfb5ad85d38",
     "progress.js": "9cb7ad4cbe47ff662a9d192744033bbaf1bb436a4ccce2dfe9bec64a5517018b",
     "questions.js": "ef0c500ab422c2aa49d95721ea25f86cab240de377260b99eb9d62105b8a3a52",
     "renaissance-catalog.js": "a9b08c20e48a71878ad9ea7596ec4cb4aa1c52d41ae5c9e917569dbb030ce41e",
@@ -47,7 +47,7 @@
     "week-review.js": "20037c60c01eeba792e188b70dc8bf608e2d3441fb37db3fee3ae2905d567f76",
     "training-block.js": "b4d2acf460f07496769efe9d40d69cb5166152e67dafd8debbac7ba4bc99167c",
     "block-scenario.js": "a1dd220847f860020edd4dc55db1851db31691f3978e337fa026adc9974e761f",
-    "discipline-analysis.js": "1171421cb012a394218bfef78ed9afe4c387b17b74598b7abdd959f9e6dd3b3d",
+    "discipline-analysis.js": "f3d2ec77b9da0748c503256ca1c0f55931d43ecea41562277cca4d93385a9ab8",
     "gps-engine.js": "828fa0c7effb057260a43336541f6010051b45536b6ca2f61c6313732a9679b3",
     "gps-nav.js": "3bef75f3a73c422549d736678bfbdb2a60a09dec5337126ca3cb15fec5a437ec",
     "gps-session.js": "618426f272835edf69d47c07c12d27f01296e8f71e17461adddd8f655f37c40a",
