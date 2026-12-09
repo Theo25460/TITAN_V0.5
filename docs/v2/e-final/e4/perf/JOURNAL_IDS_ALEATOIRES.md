@@ -40,3 +40,18 @@ node tools/journal-profile/bench-web.mjs --tree . --net faible --runs 2 --random
 
 - Le réseau est un modèle, pas une mesure radio.
 - Il n'y a ni téléphone réel ni compte réel.
+
+## Poids transféré d'une page applicative (REPO-B2-16)
+
+Mesure faite sur `dist/` le 09/12/2026. Elle compte la page HTML, plus les CSS et JS qu'elle charge, compressés en gzip niveau 9.
+
+| Page | Fichiers | Brut | Compressé |
+|---|---|---|---|
+| /journal | 57 | 2 417 Ko | 658 Ko |
+| /training | 44 | 2 115 Ko | 557 Ko |
+| /adventure | 55 | 2 150 Ko | 566 Ko |
+
+Décision : aucune compression n'est à ajouter côté dépôt.
+
+- Netlify compresse déjà les fichiers texte à la volée, en Brotli ou en gzip selon le navigateur. Le poids réellement transféré est donc proche de la colonne « compressé », ou plus bas avec Brotli.
+- Depuis E4.1 (D1-08), le service worker garde ces fichiers d'une version à l'autre et ne retélécharge que ceux qui ont changé.
