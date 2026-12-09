@@ -39,7 +39,9 @@ jobs:
   build:
     name: ${{ matrix.target == 'device' && 'iPhone (arm64, non signé)' || 'Simulateur iOS (lancement)' }}
     runs-on: macos-26
-    timeout-minutes: 75
+    # E5: the simulator leg (build 18 min, launch 11 min, C3 captures 43+ min) was cut at 75 min on #169 and #170 while capturing,
+    # after a successful launch. Same steps, nothing skipped: only the ceiling moves (public repository: macOS minutes cost nothing).
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

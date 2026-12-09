@@ -99,7 +99,7 @@ jobs:
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     # 1 093 journeys run one at a time (24.4 min on 18 Nov 2026, the consolidated release added journeys): room to grow without a silent cut.
-    # E5: the E4 journeys took the suite past 45 min; both PR #169 (0b2c468) and #170 were cut at 45 min (cancelled, not failed). Same
+    # E5: the E4 journeys took the suite past 45 min: on PR #170 it was cut at 45 min (cancelled, not failed; #169 failed at 39 min). Same
     # suite, same order, nothing skipped: only the ceiling moves, to the iOS workflow's 75 min.
     timeout-minutes: 75
     steps:
