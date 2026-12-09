@@ -68,7 +68,9 @@
     }
     const cur = slice(list, from, to, minutesOf, label);
     const prev = slice(list, prevFrom, prevTo, minutesOf, label);
-    const comparable = prev.sessions > 0;
+    // E4.1 (E1-R-07): « première semaine / premier mois mesuré » only when nothing was recorded before; a previous stretch with no
+    // session in a longer journal is a real comparison with zero (a rest Monday), not a first time.
+    const comparable = prev.sessions > 0 || list.some((l) => new Date(l.date).getTime() < from.getTime());
     /** @param {Date} d */
     const name = (d) => (week ? `la semaine du ${d.getDate()} ${MONTHS[d.getMonth()]}` : year ? String(d.getFullYear()) : MONTHS[d.getMonth()]);
     return {

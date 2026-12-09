@@ -61,3 +61,7 @@ test('reports: a truly empty period remains zero with a complete observed calend
   assert.equal(R.valid(j,options(j),owner),true);
   assert.match(R.csv(j),/"Total";"Tous les sports".*;"0";"0";"0";"0"/);
 });
+test('E4.1 (E1-R-07): reports: the « ; » CSV writes decimal numbers with a comma, as a French spreadsheet reads them',()=>{
+  const j=fixture();j.minutes=37.5;
+  assert.match(R.csv(j,id=>id).split('\r\n')[1],/;"37,5";/);
+});

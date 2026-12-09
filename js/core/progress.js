@@ -130,7 +130,9 @@
     const thisWeek = weeks[weeks.length - 1];
     const currentPaused = paused.has(F().dateKey(current));
     const remaining = currentPaused ? 0 : Math.max(0, goal - (thisWeek?.activeDays || 0));
-    const daysLeft = 7 - ((new Date(now).getDay() + 6) % 7);
+    // E4.1 (E1-R-07): a day already active cannot hold one more active day; the days left start tomorrow when today counts.
+    const todayActive = days.get(F().dateKey(current))?.has?.(F().dateKey(new Date(now))) === true;
+    const daysLeft = 7 - ((new Date(now).getDay() + 6) % 7) - (todayActive ? 1 : 0);
     return {
       target: goal,
       weeks,
@@ -605,7 +607,8 @@
           priority: 42,
           tone: "cy",
           title: `${m.label} : maîtrise ${m.next.level} en vue`,
-          text: `${m.next.name}, à ${needH > 0 ? f.duration(needH * 60) : ""}${needH > 0 && needW > 0 ? " et " : ""}${needW > 0 ? f.plural(needW, "semaine", "semaines") : ""} de pratique.`,
+          // E4.1 (E1-R-07): when what is left rounds to nothing, the sentence says so instead of « à  de pratique ».
+          text: Math.round(needH * 60) < 1 && needW <= 0 ? `${m.next.name}, à ta prochaine séance.` : `${m.next.name}, à ${Math.round(needH * 60) >= 1 ? f.duration(needH * 60) : ""}${Math.round(needH * 60) >= 1 && needW > 0 ? " et " : ""}${needW > 0 ? f.plural(needW, "semaine", "semaines") : ""} de pratique.`,
           why: `La maîtrise mesure la pratique (heures et semaines), jamais la performance. Actuellement : ${f.number(m.hours, 1)} h sur ${m.weeks} semaines.`,
           cta: { label: "Voir mes maîtrises", href: "/profile#maitrise" },
         });

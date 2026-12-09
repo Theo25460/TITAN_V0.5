@@ -72,7 +72,8 @@
   }
   function csv(j, labelOf = v => v) {
     const cell = v => {
-      let s = String(v);
+      // E4.1 (E1-R-07): a « ; » CSV is the French spreadsheet format: its decimal separator is the comma (37,5 and not 37.5).
+      let s = typeof v === "number" ? String(v).replace(".", ",") : String(v);
       if (typeof v === "string" && /^[\s\u0000-\u001f]*[=+@-]/.test(s)) s = "'" + s;
       return '"' + s.replace(/"/g, '""') + '"';
     };

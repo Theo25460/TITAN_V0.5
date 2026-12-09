@@ -329,3 +329,20 @@ test("E4.1 (E1-R-01): in a session measured by time, the periodic events fire as
   const { outs } = run("running", { intent: "atteindre" }, script);
   assert.deepEqual(outs.filter((o) => o.type === "event").map((o) => o.event.key), ["borne_ancienne:5", "borne_ancienne:10"]);
 });
+
+test("E4.1 (E1-R-07): the first logged game never takes the count back below the time already played", () => {
+  const { state, now } = run("tennis", { intent: "atteindre" }, [[50, { type: "tick" }], [51, { type: "beat", kind: "game" }]]);
+  assert.equal(Live.beatCount(state, now), 5, "5 by time at 50 minutes, still 5 after the first logged game");
+});
+
+test("E4.1 (E1-R-07): beyond 40 events, a lasting-condition event is not evicted, so it is never said twice", () => {
+  let s = Live.create({ sportId: "running", seed: "seed-1", intent: "atteindre", echo: { minutes: 30, beats: 5 } });
+  let echoes = 0;
+  const step = (input, t) => { const r = Live.step(s, input, t); s = r.state; echoes += r.out.filter((o) => o.type === "event" && o.event.id === "echo_cote").length; };
+  step({ type: "start", missions: [] }, T0);
+  step({ type: "tick" }, T0 + 2 * MIN);
+  // A long session: the list is full of repeating events after the echo.
+  s = { ...s, events: [...s.events, ...Array.from({ length: 39 }, (_, i) => ({ id: "x", key: `x:${i}`, at: 0, text: "" }))] };
+  for (let m = 3; m <= 40; m++) step({ type: "tick" }, T0 + m * MIN);
+  assert.equal(echoes, 1, "the echo is said once");
+});

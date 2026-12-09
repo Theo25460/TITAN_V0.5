@@ -1338,7 +1338,7 @@
  {
   "sport": "sumo",
   "label": "Sumo",
-  "signature": "Le Dojo à la cloche : 10 rounds de 0.5 min, repos 60 s.",
+  "signature": "Le Dojo à la cloche : 10 rounds de 0,5 min, repos 60 s.",
   "voie": "dojo",
   "essence": "ardeur",
   "family": "jeu",
@@ -3816,7 +3816,7 @@
  {
   "sport": "beach_tennis",
   "label": "Beach tennis",
-  "signature": "La Joute en jeus et sets.",
+  "signature": "La Joute en jeux et sets.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",
@@ -3842,7 +3842,7 @@
  {
   "sport": "real_tennis",
   "label": "Jeu de paume",
-  "signature": "La Joute en jeus et sets.",
+  "signature": "La Joute en jeux et sets.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",
@@ -3894,7 +3894,7 @@
  {
   "sport": "pickleball",
   "label": "Pickleball",
-  "signature": "La Joute en jeus et jeus à 11 points.",
+  "signature": "La Joute en jeux à 11 points.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",
@@ -3917,7 +3917,7 @@
  {
   "sport": "platform_tennis",
   "label": "Platform tennis",
-  "signature": "La Joute en jeus et sets.",
+  "signature": "La Joute en jeux et sets.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",
@@ -3943,7 +3943,7 @@
  {
   "sport": "racketlon",
   "label": "Racketlon",
-  "signature": "La Joute en sets et sets à 21 points.",
+  "signature": "La Joute en sets à 21 points.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",
@@ -3966,7 +3966,7 @@
  {
   "sport": "racquetball",
   "label": "Racquetball",
-  "signature": "La Joute en jeus et jeus à 15 points.",
+  "signature": "La Joute en jeux à 15 points.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",
@@ -4061,7 +4061,7 @@
  {
   "sport": "wheelchair_tennis",
   "label": "Tennis fauteuil",
-  "signature": "La Joute en jeus et sets.",
+  "signature": "La Joute en jeux et sets.",
   "voie": "joute",
   "essence": "ardeur",
   "family": "jeu",

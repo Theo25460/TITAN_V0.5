@@ -141,3 +141,14 @@ test("E4.1 (E1-R-05): an exercise loaded in some sessions and done with body wei
   assert.equal(m.trend.unit, "kg", "the series with the most points: the loaded one");
   assert.equal(m.trend.sessions, 3, `the three loaded sessions only, the two body-weight ones are another series: ${JSON.stringify(m.trend)}`);
 });
+
+test("E4.1 (E1-R-07): the strength question follows one exercise with its variant, never the heavier variant of the same name", () => {
+  require("../js/core/questions.js");
+  const now = new Date(Date.UTC(2026, 9, 31));
+  const both = (id, d, back, front) => ({ id, sport: "muscu_gym", unit: "kg", val: 1, date: at(d), details: { duration: 60, exercises: [
+    { name: "Squat", variant: "Barre", setRows: [{ weight: back, reps: 5 }] }, { name: "Squat", variant: "Front", setRows: [{ weight: front, reps: 3 }] }] } });
+  const logs = [both("a", 2, 100, 140), both("b", 4, 102, 142), both("c", 20, 105, 150)].map((l, i) => ({ ...l, date: new Date(Date.UTC(2026, 8 + (i > 1 ? 1 : 0), 3 + i, 18)).toISOString() }));
+  const q = globalThis.TitanQuestions.strengthTrend(logs, { now });
+  const own = q.variant === "Front" ? [142, 150] : [102, 105];
+  assert.deepEqual(q.points.map((p) => p.weight), own, `${q.name} (${q.variant}): ${JSON.stringify(q.points)}`);
+});

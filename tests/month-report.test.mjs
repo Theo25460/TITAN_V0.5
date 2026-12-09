@@ -142,3 +142,10 @@ test("E4.1 (E1-R-02): a refused session and one whose sending failed count in no
   assert.equal(r.sessions, 2, "the confirmed session and the one still waiting to be sent");
   assert.equal(r.activeDays, 2);
 });
+
+test("E4.1 (E1-R-07): an older journal with nothing in the previous stretch is compared with zero, never called a first month", () => {
+  const r = build([log(new Date(2026, 6, 10, 8)), log(new Date(2026, 9, 4, 8))], opts);
+  assert.equal(r.previous.sessions, 0);
+  assert.equal(r.comparison.minutes, 60);
+  assert.doesNotMatch(describe(r).text, /Premier mois mesuré/);
+});

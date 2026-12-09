@@ -364,3 +364,14 @@ test("a goal counted in active days says « jours actifs » in the plural, « jo
   const one = P.insights({ logs: days, goals: [mk(6)], now: NOW }).find((i) => i.id === "goal-gd");
   assert.match(one.title, /Encore 1 jour actif pour/);
 });
+
+test("E4.1 (E1-R-07): on a Sunday already active, one more active day is out of reach this week", () => {
+  const sunday = new Date("2026-10-11T18:00:00");
+  const logs = [log("2026-10-07T08:00:00"), log("2026-10-11T08:00:00")];
+  const c = P.cadence(logs, { target: 3, now: sunday });
+  assert.equal(c.remaining, 1);
+  assert.equal(c.daysLeftInWeek, 0, "today already counts");
+  assert.equal(c.reachable, false);
+  const saturday = P.cadence([log("2026-10-07T08:00:00"), log("2026-10-10T08:00:00")], { target: 3, now: new Date("2026-10-10T18:00:00") });
+  assert.deepEqual([saturday.daysLeftInWeek, saturday.reachable], [1, true], "Saturday active: Sunday is still free");
+});

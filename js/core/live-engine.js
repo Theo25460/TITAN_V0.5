@@ -129,7 +129,15 @@
     const fromTime = every.effortMin ? Math.floor(eff / every.effortMin) : 0;
     const fromElev = every.elevationM ? Math.floor(state.gps.elevationM / every.elevationM) : 0;
     const logged = every.beat ? loggedBeats(state, every.beat) : 0;
-    if (every.beat) return logged > 0 || !every.effortMin ? logged : fromTime;
+    if (every.beat) {
+      if (!every.effortMin) return logged;
+      if (!logged) return fromTime;
+      // E4.1 (E1-R-07): the first logged beat never takes the count back (tennis after 50 minutes: 5 by time, then 1 once a game is
+      // logged, after « Plan tenu » had been said). The time equivalent reached when logging began stays the floor.
+      const first = state.beats.find((x) => x.kind === every.beat);
+      const before = first ? Math.floor(countedMinutes(num(first.at) / 60, null) / every.effortMin) : 0;
+      return Math.max(logged, before);
+    }
     return Math.max(fromTime, fromElev);
   }
 
@@ -531,7 +539,12 @@
       if (!fire || state.events.some((e) => e.key === key)) continue;
       const event = { id: ev.id, key, at: Math.round(activeMs(state, now) / 1000), text: ev.text };
       state.events.push(event);
-      if (state.events.length > 40) state.events.shift();
+      // E4.1 (E1-R-07): beyond 40 events, the oldest REPEATING one leaves (its key carries a counter); an event of a lasting condition
+      // (an echo, a team) stays, so it is never said a second time after an eviction.
+      if (state.events.length > 40) {
+        const i = state.events.findIndex((e) => String(e.key).includes(":"));
+        state.events.splice(i >= 0 ? i : 0, 1);
+      }
       out.push({ type: "event", event, narrate: state.level >= 3 });
     }
   }

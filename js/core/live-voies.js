@@ -837,13 +837,16 @@
     skateboarding: "Des figures posées à ton niveau, des spots nouveaux : aucune prise de risque récompensée.",
   };
 
+  // E4.1 (E1-R-07): French plurals (« jeux », not « jeus ») and decimal commas (« 1,5 min ») in the signatures.
+  const plural = (w) => (/[sxz]$/.test(w) ? w : /(eu|au)$/.test(w) ? `${w}x` : `${w}s`);
+  const frNum = (n) => String(n).replace(".", ",");
   function signatureOf(sport, voie, tuning) {
     if (SIGNATURES[sport.id]) return SIGNATURES[sport.id];
     if (tuning.periods) return `${voie.name} au rythme du ${sport.label.toLowerCase()} : ${tuning.periods.count} ${tuning.periods.label}${tuning.periods.count > 1 && !/s$/.test(tuning.periods.label) ? "s" : ""} de ${tuning.periods.minutes} min, un serment, un rapport.`;
-    if (tuning.bell && voie.panel === "rounds") return `${voie.name} à la cloche : ${tuning.bell.rounds} rounds de ${Math.round(tuning.bell.workS / 6) / 10} min, repos ${tuning.bell.restS} s.`;
+    if (tuning.bell && voie.panel === "rounds") return `${voie.name} à la cloche : ${tuning.bell.rounds} rounds de ${frNum(Math.round(tuning.bell.workS / 6) / 10)} min, repos ${tuning.bell.restS} s.`;
     if (tuning.end) return `${voie.name} par ${tuning.end.many} : ${tuning.end.plan} prévues, chacune allume une étoile.`;
-    if (tuning.score) return `${voie.name} en ${tuning.score.game}s et ${tuning.score.set}s${tuning.score.points ? ` à ${tuning.score.points} points` : ""}.`;
-    if (tuning.interval) return `${voie.name} : ${tuning.interval.rounds} ${tuning.interval.label || "vague"}s à la cloche.`;
+    if (tuning.score) return `${voie.name} en ${plural(tuning.score.game)}${tuning.score.set !== tuning.score.game ? ` et ${plural(tuning.score.set)}` : ""}${tuning.score.points ? ` à ${tuning.score.points} points` : ""}.`;
+    if (tuning.interval) return `${voie.name} : ${tuning.interval.rounds} ${plural(tuning.interval.label || "vague")} à la cloche.`;
     return `${sport.label} dans ${voie.name.charAt(0).toLowerCase()}${voie.name.slice(1)} : ${voie.tagline.charAt(0).toLowerCase()}${voie.tagline.slice(1)}`;
   }
 
