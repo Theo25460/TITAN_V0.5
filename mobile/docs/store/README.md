@@ -82,7 +82,8 @@ Le script refuse aussi :
 ## Ce que les fiches ne promettent pas
 
 Lancement iOS **gratuit** : aucun achat ni abonnement sur iOS, aucune publicité, pas de connexion Google sur iOS (compte TITAN seul),
-pas de HealthKit, pas de Health Connect sur iOS, pas de compteur de pas sur iOS (le comptage de pas est Android seulement). Les fiches
+pas de HealthKit, pas de Health Connect sur iOS. E5 : l'iPhone compte les pas avec son podomètre (Core Motion, rien ne quitte le téléphone),
+mais les fiches n'en font pas un argument (le contrôle refuse toujours « compteur de pas » dans une fiche App Store). Les fiches
 Play (EN, DE) ne parlent pas non plus des pas ni des offres : elles traduisent la fiche française telle quelle. « Gratuit » reste vrai
 sur Play même si les offres TITAN+ existent (facultatives, Play affiche « Achats intégrés ») ; « sans publicité » n'est vrai qu'avec
 `ads=off` (sinon reprendre les textes de `docs/play-store/README.md` et les faire traduire).

@@ -8,8 +8,8 @@
     "E4": 556
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 167,
-    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 122,
+    "CORRIGÉ ET RETESTÉ": 168,
+    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 121,
     "NON APPLICABLE": 8,
     "BLOCAGE EXTERNE RÉEL": 731,
     "EN COURS": 0
@@ -30,8 +30,8 @@
       "EN COURS": 0
     },
     "E3": {
-      "CORRIGÉ ET RETESTÉ": 37,
-      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 2,
+      "CORRIGÉ ET RETESTÉ": 38,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 1,
       "NON APPLICABLE": 4,
       "BLOCAGE EXTERNE RÉEL": 0,
       "EN COURS": 0
@@ -356,5 +356,6 @@
     "V195-09",
     "V196-07",
     "V20-08"
-  ]
+  ],
+  "e5_note": "E5 (integration/e5-release-candidate) : C1-07 passe de DÉJÀ RÉSOLU à CORRIGÉ ET RETESTÉ (compteur de pas iPhone) ; E3-23 reste CORRIGÉ ET RETESTÉ avec la preuve E5 ; E3-03 et REPO-TODO-25 restent des portes du propriétaire (notes E5)."
 }

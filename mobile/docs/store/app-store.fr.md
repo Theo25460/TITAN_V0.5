@@ -1,7 +1,9 @@
 # Fiche App Store — français (langue de référence)
 
 Source : fiche Google Play de `mobile/docs/PUBLIER_PLAY_CONSOLE.md` §3 (variante `ads=off`), adaptée au lancement iOS **gratuit** :
-aucun achat, aucune publicité, aucune connexion Google, aucune donnée Santé (HealthKit), pas de compteur de pas sur iOS.
+aucun achat, aucune publicité, aucune connexion Google, aucune donnée Santé (HealthKit). E5 : l'iPhone compte les pas avec son podomètre
+(Core Motion, données restant sur le téléphone) ; la fiche n'en fait pas un argument. Un build avec publicité (`EXPO_PUBLIC_TITAN_IOS_ADS=live`)
+impose de retirer « sans publicité » des champs avant soumission.
 Chaque champ est le bloc `text` sous son titre ; `node mobile/docs/store/check-store-limits.mjs` vérifie les limites.
 
 ## Nom — `name` (30 caractères max)
