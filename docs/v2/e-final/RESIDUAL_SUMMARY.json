@@ -8,11 +8,11 @@
     "E4": 150
   },
   "by_state": {
-    "CORRIGÉ ET RETESTÉ": 99,
-    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 16,
+    "CORRIGÉ ET RETESTÉ": 100,
+    "DÉJÀ RÉSOLU SUR LE CANDIDAT": 17,
     "NON APPLICABLE": 4,
     "BLOCAGE EXTERNE RÉEL": 485,
-    "EN COURS": 423
+    "EN COURS": 421
   },
   "by_owner_and_state": {
     "E1": {
@@ -23,8 +23,8 @@
       "EN COURS": 282
     },
     "E2": {
-      "CORRIGÉ ET RETESTÉ": 10,
-      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 7,
+      "CORRIGÉ ET RETESTÉ": 11,
+      "DÉJÀ RÉSOLU SUR LE CANDIDAT": 8,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 0,
       "EN COURS": 0
@@ -41,7 +41,7 @@
       "DÉJÀ RÉSOLU SUR LE CANDIDAT": 0,
       "NON APPLICABLE": 0,
       "BLOCAGE EXTERNE RÉEL": 1,
-      "EN COURS": 140
+      "EN COURS": 138
     },
     "PROPRIETAIRE": {
       "CORRIGÉ ET RETESTÉ": 0,
@@ -55,7 +55,7 @@
     "P0": 20,
     "P1": 243,
     "P2": 348,
-    "P3": 253,
+    "P3": 251,
     "info": 44
   },
   "closed_ids": [
@@ -171,6 +171,8 @@
     "REPO-M1-17",
     "REPO-TODO-05",
     "V154-07",
+    "V154-08",
+    "V155-07",
     "V162-06",
     "V165-06",
     "V165-11",

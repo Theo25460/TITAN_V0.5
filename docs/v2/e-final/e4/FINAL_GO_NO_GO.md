@@ -27,7 +27,7 @@ Git `titan-e4-candidate.bundle`, car l'écriture GitHub a été refusée à la s
 1. **Portes bloquantes sans preuve** : récupération de compte prouvée sur Gmail seulement (Outlook et iCloud manquent,
    nouveaux modèles non appliqués). Aucun achat bac à sable Play ou Apple. Aucune recette S23 ni iPhone. Aucune
    pub de test vue sur appareil. Aucune relecture humaine EN/DE. Aucun pilote.
-2. **Résidus réalisables encore ouverts : 423 lignes « EN COURS »** dans `RESIDUAL_CLOSURE.csv` (282 d’E1, 140 d’E4,
+2. **Résidus réalisables encore ouverts : 421 lignes « EN COURS »** dans `RESIDUAL_CLOSURE.csv` (282 d’E1, 138 d’E4,
    1 autre). La lecture intégrale du code éligible n'est pas faite. Couverture lue en E4.1 : les zones critiques modifiées
    seulement (voir `AUDIT_COVERAGE.md`).
 3. **E3-26 corrigé (reprise du 09/12, `d114b6ec`)** : le récit live est en anglais et en allemand (802 phrases). La relecture

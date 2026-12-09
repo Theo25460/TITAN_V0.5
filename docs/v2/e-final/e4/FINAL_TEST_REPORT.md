@@ -14,6 +14,19 @@ Toutes les commandes ont été lancées sans `|| true`. Le code retour et les co
 | Typage, audit, contrôle de sortie | `pnpm run typecheck`, `audit`, `release-check` | code 0 tous les trois ; « Release safety check OK: 4230 tracked files » |
 | Navigateur complet | `PW_CHROMIUM=/usr/bin/google-chrome pnpm run test:e2e` | **1 352 / 1 355**, code 1, 53 min : 3 échecs intermittents (ci-dessous) ; coach-followup et month-report désormais verts |
 
+## Reprise du 09/12 après-midi (SHA `9e54ec8a`, code modifié depuis `e9082211`)
+
+Chaque correction a son test, rouge sans elle (voir le registre, colonne preuve). Suites complètes rejouées sur `9e54ec8a` :
+
+| Suite | Commande | Résultat |
+|---|---|---|
+| Racine | `pnpm test` (sur `3a00fa97`, dernier changement du site) | **1 411 / 1 411**, code 0 |
+| Mobile (Jest complet, **sans** `--forceExit`) | `cd mobile && TZ=UTC node node_modules/jest/bin/jest.js --ci --runInBand` | **212 suites, 1 802 / 1 802**, code 0, 208 s : le processus se termine seul (V155-07 corrigé) |
+| Mobile, typage et catalogues | `npx tsc --noEmit`, `npm run i18n:check` | code 0 ; 0 traduction manquante |
+| Navigateur, fichiers touchés | `coach-tools`, `moment-context-focus` (6 fois), `accessibilite-b2` contraste (3 fois), `week-review` (16 fois, dont 8 sous charge) | tous verts |
+| Navigateur complet | `PW_CHROMIUM=/usr/bin/google-chrome pnpm run test:e2e` | lancé sur `9e54ec8a` ; résultat consigné ci-dessous quand il est connu |
+| CI de la PR #169 (`8bcd409`) | GitHub Actions | tests unitaires, migrations, APK/AAB, iPhone non signé verts ; émulateur Android : 01, 02, 03 passent, 04 et 03b en échec (écran d'intention) → corrigé dans `bd48661d`, à relire |
+
 ## Sur les SHA intermédiaires `fe5f28c3` à `20a96295` (identiques au SHA final hors `js/app/semaine.js`, un test mobile et deux tests e2e)
 
 | Suite | Résultat |
