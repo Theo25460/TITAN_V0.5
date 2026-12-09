@@ -19,6 +19,7 @@ contrôle mené en parallèle ; la porte finale reste à passer sur le SHA final
 | Achat Apple : `apple-jws`, `apple-billing`, `apple-api`, `apple-notifications`, `apple-reconcile`, migration `…210000` | CONTRE-AUDITÉ (les trois derniers fichiers et la migration : lecture provisoire, Opus ne les avait pas encore relus) | inchangés depuis E3 | **2 défauts P1 latents** (RO-E42-01, -02) |
 | Récompense publicitaire : `admob-ssv.mjs`, migration `…230000` | CONTRE-AUDITÉ | inchangés depuis E3 | Pas de défaut |
 | Webhook Web (Paddle) : signature et rejeu, `functions/webhook.mjs` 103–141, 255–300 | CONTRE-AUDITÉ (partiel) | inchangé | Pas de défaut sur la partie lue |
+| Achat Google Play (ouvert en production) : `play-billing.mjs`, `play-notifications.mjs`, `play-auth.mjs`, `play-reconcile.mjs` 30–94 | CONTRE-AUDITÉ (fonctions lues ; migrations Play héritées, non relues) | inchangés depuis E2 | Pas de défaut. Remarque : un 404 de Google écrit aussi « gone » ; Google ne documente pas de 404 passager, donc pas de ticket |
 | Isolation des données (RLS, droits, fonctions) au niveau du catalogue | CONTRE-AUDITÉ (banc seulement) | 132 migrations + 6 propositions | Pas de défaut |
 | Mot de passe oublié mobile : `ForgotScreen.tsx`, test, `auth.tsx` 218–222 | CONTRE-AUDITÉ | inchangés depuis `e9082211` | Conforme, pas de masquage |
 | Test de modération (E4-02), banc SQL en UTC (E4-01) | CONTRE-AUDITÉ | inchangés | Conforme |
@@ -28,7 +29,7 @@ contrôle mené en parallèle ; la porte finale reste à passer sur le SHA final
 | Mobile live, brouillons, stockage, GPX, export, événements, Atelier (35 fichiers), `js/core/live-voies.js` | **EN COURS OPUS** | modifiés après `e9082211` | Non audité |
 | DATA-03 (`logsCache.ts`, plafond AsyncStorage) | EN ATTENTE | dépend de `mobile/src/lib/storage.ts`, modifié par `8bcd409` | Non audité |
 | `js/app/semaine.js` 432–465 et tests e2e associés (E4-06, E4-07) | LIBÉRÉ, non traité | inchangés | Reste à faire |
-| Google Play (`play-*.mjs`), `BillingRecovery.tsx`, `auth.tsx` entier, liens profonds, XP/crédits/GPS hors ligne | LIBÉRÉ ou hérité, non traité | inchangés | Reste à faire |
+| `BillingRecovery.tsx`, `auth.tsx` entier, liens profonds, XP/crédits/GPS hors ligne, migrations Play | LIBÉRÉ ou hérité, non traité | inchangés | Reste à faire |
 | Appareils, achats bac à sable, e-mails Outlook/iCloud, pilote | **BLOQUÉ EXTERNE** | — | Non testé, non prouvé |
 
 ## Contrôles réellement faits
@@ -51,7 +52,8 @@ contrôle mené en parallèle ; la porte finale reste à passer sur le SHA final
 | Reproductions | `fable-repro/ro-e42-01…sql`, `fable-repro/ro-e42-02…mjs` | défauts reproduits |
 
 Lu ligne à ligne par moi : `apple-jws.mjs`, `apple-billing.mjs`, `apple-api.mjs`, `apple-notifications.mjs`,
-`apple-reconcile.mjs`, `admob-ssv.mjs`, les migrations `…210000` et `…230000`, `ForgotScreen.tsx`. Empreinte de la
+`apple-reconcile.mjs`, `admob-ssv.mjs`, `play-billing.mjs`, `play-notifications.mjs`, `play-auth.mjs`, les migrations
+`…210000` et `…230000`, `ForgotScreen.tsx`. Empreinte de la
 racine Apple G3 : conforme à ma connaissance, non revérifiée en ligne. Tout le reste est hérité, non relu.
 
 ## Échantillonnage du registre
@@ -87,5 +89,5 @@ racine Apple G3 : conforme à ma connaissance, non revérifiée en ligne. Tout l
 2. Vérifier que manifeste, index et rapport de tests portent ce SHA, et que les runs CI de ce SHA sont verts.
 3. Recontrôler les correctifs RO-E42-01 et -02 (diff et tests), puis rejouer `pnpm test`, les deux bancs SQL et les
    sentinelles paiement.
-4. Traiter les lots « reste à faire » ci-dessus, en priorité Google Play, `auth.tsx`, liens profonds, hors ligne.
+4. Traiter les lots « reste à faire » ci-dessus, en priorité `auth.tsx`, liens profonds, hors ligne.
 5. Vérifier qu'il ne reste aucun P0/P1 technique réalisable ouvert, puis seulement rendre le verdict.
