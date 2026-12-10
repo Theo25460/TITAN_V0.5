@@ -1,0 +1,65 @@
+{
+  "duration": 20,
+  "markers": [
+    {
+      "t": 3.281,
+      "label": "freeze — scratch (beat 7)"
+    },
+    {
+      "t": 4.219,
+      "label": "card « 3 jours plus tard. »"
+    },
+    {
+      "t": 6.094,
+      "label": "dramatic zoom on Zak (beat 13)"
+    },
+    {
+      "t": 7.031,
+      "label": "montage starts (beat 15)"
+    },
+    {
+      "t": 7.969,
+      "label": "Léa bike (beat 17)"
+    },
+    {
+      "t": 8.906,
+      "label": "Zak runs, phone (beat 19)"
+    },
+    {
+      "t": 9.844,
+      "label": "split-screen (beat 21)"
+    },
+    {
+      "t": 11.719,
+      "label": "Léa narrows her eyes (beat 25)"
+    },
+    {
+      "t": 12.188,
+      "label": "collapse (beat 26)"
+    },
+    {
+      "t": 13.125,
+      "label": "pillow lands on Zak (beat 28)"
+    },
+    {
+      "t": 13.664,
+      "label": "notification"
+    },
+    {
+      "t": 15.281,
+      "label": "« Certainement pas. »"
+    },
+    {
+      "t": 16.406,
+      "label": "product (beat 35)"
+    },
+    {
+      "t": 17.109,
+      "label": "swipe → défis"
+    },
+    {
+      "t": 17.813,
+      "label": "end card (beat 38)"
+    }
+  ]
+}

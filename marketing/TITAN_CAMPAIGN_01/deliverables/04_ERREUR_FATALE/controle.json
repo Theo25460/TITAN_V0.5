@@ -1,0 +1,24 @@
+{
+  "film": "04_ERREUR_FATALE",
+  "file": "deliverables/04_ERREUR_FATALE/TITAN_04_ERREUR_FATALE.mp4",
+  "sizeMB": 49,
+  "duration": 20,
+  "width": 1080,
+  "height": 1920,
+  "fps": "30/1",
+  "codec": "h264",
+  "profile": "High",
+  "pix": "yuv420p",
+  "bitrateMbps": 19.61,
+  "audio": "aac 48000 Hz 2 ch",
+  "loudness": {
+    "lufs": -14,
+    "truePeak": -1
+  },
+  "loudnessPlateforme": {
+    "lufs": -16,
+    "truePeak": -1
+  },
+  "blackSegments": 0,
+  "frozenSegments": 0
+}

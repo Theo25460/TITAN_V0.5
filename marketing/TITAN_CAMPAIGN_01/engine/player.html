@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TITAN — Campagne 01</title>
+<link rel="stylesheet" href="./player.css">
+<script>
+// Import map injected by a classic script: the repository check parses every inline script as JavaScript.
+(function () {
+  var map = document.createElement("script");
+  map.type = "importmap";
+  map.textContent = JSON.stringify({ imports: { three: "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } });
+  document.currentScript.after(map);
+})();
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="540" height="960"></canvas>
+  <div id="ui"></div>
+</div>
+<script type="module" src="./player.mjs"></script>
+</body>
+</html>

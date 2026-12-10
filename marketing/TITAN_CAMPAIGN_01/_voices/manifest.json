@@ -1,0 +1,1044 @@
+{
+ "v1_n1": {
+  "voice": "Adrian Laurent - Documentary Narrator",
+  "prompt": "[serious] [deadpan] Dans ma ville… faire du sport donne de l'expérience.",
+  "file": "raw/v1_n1.mp3",
+  "duration": 3.552653,
+  "words": [
+   {
+    "text": "Dans",
+    "start": 0.16,
+    "end": 0.32
+   },
+   {
+    "text": "ma",
+    "start": 0.4,
+    "end": 0.48
+   },
+   {
+    "text": "ville…",
+    "start": 0.64,
+    "end": 1.12
+   },
+   {
+    "text": "faire",
+    "start": 1.44,
+    "end": 1.6
+   },
+   {
+    "text": "du",
+    "start": 1.68,
+    "end": 1.76
+   },
+   {
+    "text": "sport",
+    "start": 1.96,
+    "end": 2.16
+   },
+   {
+    "text": "donne",
+    "start": 2.32,
+    "end": 2.48
+   },
+   {
+    "text": "de",
+    "start": 2.52,
+    "end": 2.56
+   },
+   {
+    "text": "l'expérience.",
+    "start": 2.587,
+    "end": 3.6
+   }
+  ]
+ },
+ "v1_n2": {
+  "voice": "Adrian Laurent - Documentary Narrator",
+  "prompt": "[serious] [deadpan] Et à chaque niveau… toute la ville fait… [long pause] Sauf Kevin. [pause] Kevin est niveau un… depuis six mois. [long pause] Le pire ? [short pause] Cette application existe vraiment.",
+  "file": "raw/v1_n2.mp3",
+  "duration": 12.120816,
+  "words": [
+   {
+    "text": "Et",
+    "start": 0.08,
+    "end": 0.16
+   },
+   {
+    "text": "à",
+    "start": 0.24,
+    "end": 0.32
+   },
+   {
+    "text": "chaque",
+    "start": 0.36,
+    "end": 0.56
+   },
+   {
+    "text": "niveau…",
+    "start": 0.6,
+    "end": 1.24
+   },
+   {
+    "text": "toute",
+    "start": 1.52,
+    "end": 1.68
+   },
+   {
+    "text": "la",
+    "start": 1.76,
+    "end": 1.84
+   },
+   {
+    "text": "ville",
+    "start": 1.96,
+    "end": 2.08
+   },
+   {
+    "text": "fait…",
+    "start": 2.16,
+    "end": 2.56
+   },
+   {
+    "text": "Sauf",
+    "start": 3.84,
+    "end": 4.0
+   },
+   {
+    "text": "Kevin.",
+    "start": 4.08,
+    "end": 4.92
+   },
+   {
+    "text": "Kevin",
+    "start": 5.616,
+    "end": 5.68
+   },
+   {
+    "text": "est",
+    "start": 5.72,
+    "end": 5.76
+   },
+   {
+    "text": "niveau",
+    "start": 5.84,
+    "end": 6.08
+   },
+   {
+    "text": "un…",
+    "start": 6.16,
+    "end": 6.56
+   },
+   {
+    "text": "depuis",
+    "start": 6.8,
+    "end": 7.2
+   },
+   {
+    "text": "six",
+    "start": 7.28,
+    "end": 7.36
+   },
+   {
+    "text": "mois.",
+    "start": 7.4,
+    "end": 8.12
+   },
+   {
+    "text": "Le",
+    "start": 8.777,
+    "end": 8.8
+   },
+   {
+    "text": "pire",
+    "start": 8.96,
+    "end": 9.12
+   },
+   {
+    "text": "?",
+    "start": 9.76,
+    "end": 9.8
+   },
+   {
+    "text": "Cette",
+    "start": 10.427,
+    "end": 10.48
+   },
+   {
+    "text": "application",
+    "start": 10.56,
+    "end": 11.04
+   },
+   {
+    "text": "existe",
+    "start": 11.12,
+    "end": 11.52
+   },
+   {
+    "text": "vraiment.",
+    "start": 11.56,
+    "end": 12.16
+   }
+  ]
+ },
+ "v1_kevin": {
+  "voice": "Lucien - Natural, Dry & Casual",
+  "prompt": "[annoyed] [sighs] Oh, ça va…",
+  "file": "raw/v1_kevin.mp3",
+  "duration": 2.272653,
+  "words": [
+   {
+    "text": "Oh,",
+    "start": 0.56,
+    "end": 0.96
+   },
+   {
+    "text": "ça",
+    "start": 1.12,
+    "end": 1.28
+   },
+   {
+    "text": "va…",
+    "start": 1.36,
+    "end": 2.08
+   }
+  ]
+ },
+ "v1_huss_a": {
+  "voice": "Julien - Punchy and Lively",
+  "prompt": "[shouting] HUSS ! HUSS ! HUSS !",
+  "file": "raw/v1_huss_a.mp3",
+  "duration": 2.429388,
+  "words": [
+   {
+    "text": "HUSS",
+    "start": 0.16,
+    "end": 0.56
+   },
+   {
+    "text": "HUSS",
+    "start": 0.987,
+    "end": 1.28
+   },
+   {
+    "text": "HUSS",
+    "start": 1.813,
+    "end": 2.08
+   }
+  ]
+ },
+ "v1_huss_b": {
+  "voice": "Céline - Breezy and Candid",
+  "prompt": "[shouting] HUSS ! HUSS ! HUSS !",
+  "file": "raw/v1_huss_b.mp3",
+  "duration": 2.586122,
+  "words": [
+   {
+    "text": "HUSS",
+    "start": 0.16,
+    "end": 0.56
+   },
+   {
+    "text": "HUSS",
+    "start": 1.04,
+    "end": 1.36
+   },
+   {
+    "text": "HUSS",
+    "start": 1.893,
+    "end": 2.24
+   }
+  ]
+ },
+ "v1_huss_c": {
+  "voice": "Thibault - Easygoing and Bright",
+  "prompt": "[shouting] HUSS ! HUSS ! HUSS !",
+  "file": "raw/v1_huss_c.mp3",
+  "duration": 2.35102,
+  "words": [
+   {
+    "text": "HUSS",
+    "start": 0.08,
+    "end": 0.48
+   },
+   {
+    "text": "HUSS",
+    "start": 0.88,
+    "end": 1.12
+   },
+   {
+    "text": "HUSS",
+    "start": 1.653,
+    "end": 2.0
+   }
+  ]
+ },
+ "v1_huss_d": {
+  "voice": "Aurélie - Lively and Natural",
+  "prompt": "[shouting] HUSS ! HUSS ! HUSS !",
+  "file": "raw/v1_huss_d.mp3",
+  "duration": 2.76898,
+  "words": [
+   {
+    "text": "HUSS",
+    "start": 0.08,
+    "end": 0.56
+   },
+   {
+    "text": "HUSS",
+    "start": 1.093,
+    "end": 1.44
+   },
+   {
+    "text": "HUSS",
+    "start": 2.027,
+    "end": 2.4
+   }
+  ]
+ },
+ "v1_huss_e": {
+  "voice": "Hugo - Casual",
+  "prompt": "[shouting] HUSS ! HUSS ! HUSS !",
+  "file": "raw/v1_huss_e.mp3",
+  "duration": 2.194286,
+  "words": [
+   {
+    "text": "HUSS",
+    "start": 0.08,
+    "end": 0.48
+   },
+   {
+    "text": "HUSS",
+    "start": 0.88,
+    "end": 1.12
+   },
+   {
+    "text": "HUSS",
+    "start": 1.573,
+    "end": 1.84
+   }
+  ]
+ },
+ "v2_voice": {
+  "voice": "Corinne - Grounded and Candid",
+  "prompt": "[softly] [tired] Personne n'a vu quand tu t'es levé. [long pause] Personne n'a vu… quand tu voulais abandonner. [long pause] Ni tous les jours où tu as recommencé. [long pause] [warmly] Mais aucun de ces efforts n'était inutile. [long pause] Chaque effort compte. [pause] Il est temps de le voir.",
+  "file": "raw/v2_voice.mp3",
+  "duration": 17.397551,
+  "words": [
+   {
+    "text": "Personne",
+    "start": 0.08,
+    "end": 0.48
+   },
+   {
+    "text": "n'a",
+    "start": 0.533,
+    "end": 0.64
+   },
+   {
+    "text": "vu",
+    "start": 0.72,
+    "end": 0.8
+   },
+   {
+    "text": "quand",
+    "start": 0.84,
+    "end": 0.96
+   },
+   {
+    "text": "tu",
+    "start": 1.04,
+    "end": 1.12
+   },
+   {
+    "text": "t'es",
+    "start": 1.147,
+    "end": 1.2
+   },
+   {
+    "text": "levé.",
+    "start": 1.28,
+    "end": 1.64
+   },
+   {
+    "text": "Personne",
+    "start": 3.36,
+    "end": 3.76
+   },
+   {
+    "text": "n'a",
+    "start": 3.8,
+    "end": 3.92
+   },
+   {
+    "text": "vu…",
+    "start": 4.0,
+    "end": 4.52
+   },
+   {
+    "text": "quand",
+    "start": 4.8,
+    "end": 4.96
+   },
+   {
+    "text": "tu",
+    "start": 5.0,
+    "end": 5.04
+   },
+   {
+    "text": "voulais",
+    "start": 5.12,
+    "end": 5.36
+   },
+   {
+    "text": "abandonner.",
+    "start": 5.4,
+    "end": 5.96
+   },
+   {
+    "text": "Ni",
+    "start": 7.52,
+    "end": 7.6
+   },
+   {
+    "text": "tous",
+    "start": 7.76,
+    "end": 7.84
+   },
+   {
+    "text": "les",
+    "start": 7.92,
+    "end": 8.08
+   },
+   {
+    "text": "jours",
+    "start": 8.2,
+    "end": 8.32
+   },
+   {
+    "text": "où",
+    "start": 8.36,
+    "end": 8.44
+   },
+   {
+    "text": "tu",
+    "start": 8.48,
+    "end": 8.56
+   },
+   {
+    "text": "as",
+    "start": 8.6,
+    "end": 8.64
+   },
+   {
+    "text": "recommencé.",
+    "start": 8.72,
+    "end": 9.4
+   },
+   {
+    "text": "Mais",
+    "start": 10.8,
+    "end": 10.96
+   },
+   {
+    "text": "aucun",
+    "start": 11.04,
+    "end": 11.36
+   },
+   {
+    "text": "de",
+    "start": 11.4,
+    "end": 11.44
+   },
+   {
+    "text": "ces",
+    "start": 11.52,
+    "end": 11.68
+   },
+   {
+    "text": "efforts",
+    "start": 11.76,
+    "end": 12.08
+   },
+   {
+    "text": "n'était",
+    "start": 12.187,
+    "end": 12.4
+   },
+   {
+    "text": "inutile.",
+    "start": 12.48,
+    "end": 13.06
+   },
+   {
+    "text": "Chaque",
+    "start": 14.16,
+    "end": 14.4
+   },
+   {
+    "text": "effort",
+    "start": 14.52,
+    "end": 14.8
+   },
+   {
+    "text": "compte.",
+    "start": 14.88,
+    "end": 15.307
+   },
+   {
+    "text": "Il",
+    "start": 16.24,
+    "end": 16.32
+   },
+   {
+    "text": "est",
+    "start": 16.4,
+    "end": 16.48
+   },
+   {
+    "text": "temps",
+    "start": 16.56,
+    "end": 16.64
+   },
+   {
+    "text": "de",
+    "start": 16.68,
+    "end": 16.72
+   },
+   {
+    "text": "le",
+    "start": 16.76,
+    "end": 16.8
+   },
+   {
+    "text": "voir.",
+    "start": 16.88,
+    "end": 17.44
+   }
+  ]
+ },
+ "v3_boss": {
+  "voice": "Benoît - Gravelly and Assured",
+  "prompt": "[deep voice] [mockingly] Encore… demain ?",
+  "file": "raw/v3_boss.mp3",
+  "duration": 2.115918,
+  "words": [
+   {
+    "text": "Encore…",
+    "start": 0.08,
+    "end": 1.04
+   },
+   {
+    "text": "demain",
+    "start": 1.28,
+    "end": 1.68
+   },
+   {
+    "text": "?",
+    "start": 1.76,
+    "end": 2.08
+   }
+  ]
+ },
+ "v3_narr": {
+  "voice": "Pierre - French Documentary Narrator",
+  "prompt": "[dramatically] Il avait perdu ce combat… des centaines de fois. [long pause] Cette fois… il n'a pas attendu demain. [long pause] Le prochain niveau… c'est toi.",
+  "file": "raw/v3_narr.mp3",
+  "duration": 10.187755,
+  "words": [
+   {
+    "text": "Il",
+    "start": 0.08,
+    "end": 0.16
+   },
+   {
+    "text": "avait",
+    "start": 0.24,
+    "end": 0.48
+   },
+   {
+    "text": "perdu",
+    "start": 0.56,
+    "end": 0.8
+   },
+   {
+    "text": "ce",
+    "start": 0.88,
+    "end": 0.96
+   },
+   {
+    "text": "combat…",
+    "start": 1.16,
+    "end": 1.6
+   },
+   {
+    "text": "des",
+    "start": 1.84,
+    "end": 2.0
+   },
+   {
+    "text": "centaines",
+    "start": 2.08,
+    "end": 2.56
+   },
+   {
+    "text": "de",
+    "start": 2.64,
+    "end": 2.72
+   },
+   {
+    "text": "fois.",
+    "start": 2.8,
+    "end": 3.16
+   },
+   {
+    "text": "Cette",
+    "start": 4.72,
+    "end": 4.88
+   },
+   {
+    "text": "fois…",
+    "start": 5.04,
+    "end": 5.48
+   },
+   {
+    "text": "il",
+    "start": 5.76,
+    "end": 5.84
+   },
+   {
+    "text": "n'a",
+    "start": 5.92,
+    "end": 6.08
+   },
+   {
+    "text": "pas",
+    "start": 6.12,
+    "end": 6.16
+   },
+   {
+    "text": "attendu",
+    "start": 6.32,
+    "end": 6.56
+   },
+   {
+    "text": "demain.",
+    "start": 6.64,
+    "end": 6.92
+   },
+   {
+    "text": "Le",
+    "start": 8.16,
+    "end": 8.24
+   },
+   {
+    "text": "prochain",
+    "start": 8.32,
+    "end": 8.64
+   },
+   {
+    "text": "niveau…",
+    "start": 8.773,
+    "end": 9.28
+   },
+   {
+    "text": "c'est",
+    "start": 9.52,
+    "end": 9.68
+   },
+   {
+    "text": "toi.",
+    "start": 9.8,
+    "end": 10.24
+   }
+  ]
+ },
+ "v4_zak": {
+  "voice": "Zak - Young & Natural French Male",
+  "prompt": "[casual] On installe TITAN ? Juste pour se motiver. [long pause] [outraged] Elle a ENCORE fait une séance, cette malade ! [long pause] [breathless] Certainement pas.",
+  "file": "raw/v4_zak.mp3",
+  "duration": 8.672653,
+  "words": [
+   {
+    "text": "On",
+    "start": 0.08,
+    "end": 0.12
+   },
+   {
+    "text": "installe",
+    "start": 0.16,
+    "end": 0.4
+   },
+   {
+    "text": "TITAN",
+    "start": 0.48,
+    "end": 0.72
+   },
+   {
+    "text": "?",
+    "start": 1.12,
+    "end": 1.16
+   },
+   {
+    "text": "Juste",
+    "start": 1.2,
+    "end": 1.36
+   },
+   {
+    "text": "pour",
+    "start": 1.4,
+    "end": 1.44
+   },
+   {
+    "text": "se",
+    "start": 1.48,
+    "end": 1.52
+   },
+   {
+    "text": "motiver.",
+    "start": 1.6,
+    "end": 1.96
+   },
+   {
+    "text": "Elle",
+    "start": 3.509,
+    "end": 3.6
+   },
+   {
+    "text": "a",
+    "start": 3.68,
+    "end": 3.76
+   },
+   {
+    "text": "ENCORE",
+    "start": 3.84,
+    "end": 4.32
+   },
+   {
+    "text": "fait",
+    "start": 4.4,
+    "end": 4.48
+   },
+   {
+    "text": "une",
+    "start": 4.56,
+    "end": 4.64
+   },
+   {
+    "text": "séance,",
+    "start": 4.68,
+    "end": 5.0
+   },
+   {
+    "text": "cette",
+    "start": 5.04,
+    "end": 5.2
+   },
+   {
+    "text": "malade",
+    "start": 5.28,
+    "end": 5.68
+   },
+   {
+    "text": "!",
+    "start": 5.76,
+    "end": 5.8
+   },
+   {
+    "text": "Certainement",
+    "start": 7.68,
+    "end": 8.0
+   },
+   {
+    "text": "pas.",
+    "start": 8.08,
+    "end": 8.64
+   }
+  ]
+ },
+ "v4_lea": {
+  "voice": "Léa - Bubbly and Fresh",
+  "prompt": "[casual] Ouais, tranquille. [long pause] [tired] On fait une pause demain ?",
+  "file": "raw/v4_lea.mp3",
+  "duration": 4.832653,
+  "words": [
+   {
+    "text": "Ouais,",
+    "start": 0.16,
+    "end": 0.52
+   },
+   {
+    "text": "tranquille.",
+    "start": 0.64,
+    "end": 1.36
+   },
+   {
+    "text": "On",
+    "start": 3.328,
+    "end": 3.36
+   },
+   {
+    "text": "fait",
+    "start": 3.4,
+    "end": 3.44
+   },
+   {
+    "text": "une",
+    "start": 3.56,
+    "end": 3.68
+   },
+   {
+    "text": "pause",
+    "start": 3.8,
+    "end": 3.92
+   },
+   {
+    "text": "demain",
+    "start": 4.0,
+    "end": 4.32
+   },
+   {
+    "text": "?",
+    "start": 4.48,
+    "end": 4.8
+   }
+  ]
+ },
+ "v5_voice": {
+  "voice": "Olivier - Smooth and Commanding",
+  "prompt": "[confidently] Dans un jeu, chaque effort te fait progresser. [long pause] Dans la vraie vie ? [long pause] On a décidé de changer ça. [long pause] Chaque séance te fait évoluer. Chaque défi te pousse plus loin. Et chaque effort construit ton histoire. [long pause] Le sport est ton aventure. [long pause] Change les règles du jeu.",
+  "file": "raw/v5_voice.mp3",
+  "duration": 19.40898,
+  "words": [
+   {
+    "text": "Dans",
+    "start": 0.08,
+    "end": 0.24
+   },
+   {
+    "text": "un",
+    "start": 0.28,
+    "end": 0.32
+   },
+   {
+    "text": "jeu,",
+    "start": 0.4,
+    "end": 0.88
+   },
+   {
+    "text": "chaque",
+    "start": 0.96,
+    "end": 1.12
+   },
+   {
+    "text": "effort",
+    "start": 1.2,
+    "end": 1.52
+   },
+   {
+    "text": "te",
+    "start": 1.6,
+    "end": 1.68
+   },
+   {
+    "text": "fait",
+    "start": 1.76,
+    "end": 1.84
+   },
+   {
+    "text": "progresser.",
+    "start": 2.04,
+    "end": 2.48
+   },
+   {
+    "text": "Dans",
+    "start": 3.68,
+    "end": 3.76
+   },
+   {
+    "text": "la",
+    "start": 3.84,
+    "end": 3.88
+   },
+   {
+    "text": "vraie",
+    "start": 3.92,
+    "end": 4.08
+   },
+   {
+    "text": "vie",
+    "start": 4.16,
+    "end": 4.4
+   },
+   {
+    "text": "?",
+    "start": 4.416,
+    "end": 4.432
+   },
+   {
+    "text": "On",
+    "start": 5.68,
+    "end": 5.76
+   },
+   {
+    "text": "a",
+    "start": 5.8,
+    "end": 5.84
+   },
+   {
+    "text": "décidé",
+    "start": 5.92,
+    "end": 6.32
+   },
+   {
+    "text": "de",
+    "start": 6.36,
+    "end": 6.4
+   },
+   {
+    "text": "changer",
+    "start": 6.48,
+    "end": 6.8
+   },
+   {
+    "text": "ça.",
+    "start": 6.92,
+    "end": 7.06
+   },
+   {
+    "text": "Chaque",
+    "start": 8.2,
+    "end": 8.4
+   },
+   {
+    "text": "séance",
+    "start": 8.48,
+    "end": 8.8
+   },
+   {
+    "text": "te",
+    "start": 8.88,
+    "end": 8.96
+   },
+   {
+    "text": "fait",
+    "start": 9.04,
+    "end": 9.12
+   },
+   {
+    "text": "évoluer.",
+    "start": 9.2,
+    "end": 10.0
+   },
+   {
+    "text": "Chaque",
+    "start": 10.08,
+    "end": 10.24
+   },
+   {
+    "text": "défi",
+    "start": 10.32,
+    "end": 10.64
+   },
+   {
+    "text": "te",
+    "start": 10.72,
+    "end": 10.8
+   },
+   {
+    "text": "pousse",
+    "start": 10.88,
+    "end": 11.12
+   },
+   {
+    "text": "plus",
+    "start": 11.2,
+    "end": 11.28
+   },
+   {
+    "text": "loin.",
+    "start": 11.36,
+    "end": 11.92
+   },
+   {
+    "text": "Et",
+    "start": 12.0,
+    "end": 12.08
+   },
+   {
+    "text": "chaque",
+    "start": 12.12,
+    "end": 12.32
+   },
+   {
+    "text": "effort",
+    "start": 12.44,
+    "end": 12.8
+   },
+   {
+    "text": "construit",
+    "start": 12.96,
+    "end": 13.36
+   },
+   {
+    "text": "ton",
+    "start": 13.44,
+    "end": 13.52
+   },
+   {
+    "text": "histoire.",
+    "start": 13.76,
+    "end": 14.027
+   },
+   {
+    "text": "Le",
+    "start": 15.24,
+    "end": 15.28
+   },
+   {
+    "text": "sport",
+    "start": 15.36,
+    "end": 15.76
+   },
+   {
+    "text": "est",
+    "start": 15.92,
+    "end": 16.0
+   },
+   {
+    "text": "ton",
+    "start": 16.08,
+    "end": 16.24
+   },
+   {
+    "text": "aventure.",
+    "start": 16.32,
+    "end": 16.98
+   },
+   {
+    "text": "Change",
+    "start": 18.16,
+    "end": 18.4
+   },
+   {
+    "text": "les",
+    "start": 18.44,
+    "end": 18.48
+   },
+   {
+    "text": "règles",
+    "start": 18.56,
+    "end": 18.8
+   },
+   {
+    "text": "du",
+    "start": 18.84,
+    "end": 18.88
+   },
+   {
+    "text": "jeu.",
+    "start": 18.96,
+    "end": 19.44
+   }
+  ]
+ }
+}

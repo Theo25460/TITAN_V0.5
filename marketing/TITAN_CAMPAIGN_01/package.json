@@ -1,0 +1,17 @@
+{
+  "name": "titan-campaign-01",
+  "private": true,
+  "type": "module",
+  "description": "TITAN — campagne 01 « Change les règles du jeu » : cinq films verticaux rendus par le code.",
+  "scripts": {
+    "screens": "node engine/capture-screens.mjs",
+    "sheet": "node engine/render.mjs --sheet",
+    "preview": "node engine/render.mjs --preview",
+    "render": "node engine/render.mjs",
+    "sound": "node engine/sound.mjs",
+    "finish": "node engine/finish.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

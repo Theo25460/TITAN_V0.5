@@ -1,0 +1,6 @@
+node_modules/
+out/
+_voices/raw/*.wav
+# Heavy renders stay out of the repository: rebuilt by engine/render.mjs, engine/sound.mjs and engine/finish.mjs
+deliverables/**/*.mp4
+deliverables/**/*.wav
