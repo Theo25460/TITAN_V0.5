@@ -16,3 +16,10 @@ IOS_STORE=1 node scripts/preview-shots.mjs /tmp/preview /tmp/shots QG "SessionRe
 
 `PW_CHROMIUM=<chemin>` utilise un Chromium déjà installé si celui de Playwright ne peut pas être téléchargé.
 Ce ne sont pas des captures d'un appareil : la barre d'état iOS n'y figure pas.
+
+## Captures pour l'examen des abonnements
+
+`abonnement-01-titan-plus.png`, `abonnement-02-coach.png`, `abonnement-03-coach-ultra.png` : la page d'achat iPhone
+(`TitanPlusIos`), une par abonnement (`titan01`, `titan02`, `titan03`), à joindre dans App Store Connect › Abonnements ›
+« Informations pour la vérification ». Aperçu `#TitanPlusIos` : faux StoreKit aux prix 4,99 €, 19,99 € et 39,99 € par mois.
+Les avantages « sans publicité » n'y figurent pas (l'aperçu Web ne se déclare pas iPhone avec publicité).
