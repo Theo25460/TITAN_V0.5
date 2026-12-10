@@ -25,3 +25,4 @@ Ce ne sont pas des captures d'un appareil : la barre d'état iOS n'y figure pas.
 Les avantages « sans publicité » n'y figurent pas (l'aperçu Web ne se déclare pas iPhone avec publicité).
 
 Variante 1290 × 2796 (`iphone-1290-*.png`, `IOS_SIZE=1290`), au cas où App Store Connect refuse le 1320 × 2868.
+Variante 6,3" 1206 × 2622 (`iphone-63-*.png`, `IOS_SIZE=1206`).

@@ -13,7 +13,7 @@ const PLAY = process.env.PLAY_STORE === "1";
 // IOS_STORE=1: 1320×2868 screenshots, the 6.9" iPhone size App Store Connect requires (440×956 pt at density 3).
 const IOS = process.env.IOS_STORE === "1";
 const STORE = PLAY || IOS;
-const VIEW = IOS ? (process.env.IOS_SIZE === "1290" ? { width: 430, height: 932 } : { width: 440, height: 956 }) : PLAY ? { width: 412, height: 824 } : { width: 412, height: 915 };
+const VIEW = IOS ? (process.env.IOS_SIZE === "1290" ? { width: 430, height: 932 } : process.env.IOS_SIZE === "1206" ? { width: 402, height: 874 } : { width: 440, height: 956 }) : PLAY ? { width: 412, height: 824 } : { width: 412, height: 915 };
 const DSF = IOS ? 3 : PLAY ? 1080 / 412 : 2;
 if (!dist || !out) throw new Error("usage: preview-shots.mjs <exportDir> <outDir> [Screen ...]");
 // Playwright lives in the website's dev dependencies (repository root).
