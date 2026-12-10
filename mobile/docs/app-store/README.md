@@ -23,3 +23,5 @@ Ce ne sont pas des captures d'un appareil : la barre d'état iOS n'y figure pas.
 (`TitanPlusIos`), une par abonnement (`titan01`, `titan02`, `titan03`), à joindre dans App Store Connect › Abonnements ›
 « Informations pour la vérification ». Aperçu `#TitanPlusIos` : faux StoreKit aux prix 4,99 €, 19,99 € et 39,99 € par mois.
 Les avantages « sans publicité » n'y figurent pas (l'aperçu Web ne se déclare pas iPhone avec publicité).
+
+Variante 1290 × 2796 (`iphone-1290-*.png`, `IOS_SIZE=1290`), au cas où App Store Connect refuse le 1320 × 2868.
