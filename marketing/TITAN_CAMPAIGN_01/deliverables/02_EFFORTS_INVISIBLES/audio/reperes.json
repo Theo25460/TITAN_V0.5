@@ -1,0 +1,49 @@
+{
+  "duration": 22,
+  "markers": [
+    {
+      "t": 0,
+      "label": "silence (pas de musique)"
+    },
+    {
+      "t": 0.667,
+      "label": "réveil 6:12"
+    },
+    {
+      "t": 4,
+      "label": "coupe pluie — temps 1 de la mesure 3"
+    },
+    {
+      "t": 8,
+      "label": "entrée musique — montée, 1 coupe/mesure-temps"
+    },
+    {
+      "t": 10,
+      "label": "coupes sur les demi-temps"
+    },
+    {
+      "t": 12,
+      "label": "retombée: elle s'arrête (musique se suspend)"
+    },
+    {
+      "t": 13.45,
+      "label": "écran TITAN — premier cyan"
+    },
+    {
+      "t": 16.667,
+      "label": "lever de soleil — accord ouvert"
+    },
+    {
+      "t": 17.333,
+      "label": "premier rayon chaud"
+    },
+    {
+      "t": 20,
+      "label": "bloc marque"
+    },
+    {
+      "t": 22,
+      "label": "fin"
+    }
+  ]
+}
