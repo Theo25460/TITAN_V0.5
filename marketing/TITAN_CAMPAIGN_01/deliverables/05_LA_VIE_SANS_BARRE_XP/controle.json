@@ -1,0 +1,24 @@
+{
+  "film": "05_LA_VIE_SANS_BARRE_XP",
+  "file": "deliverables/05_LA_VIE_SANS_BARRE_XP/TITAN_05_LA_VIE_SANS_BARRE_XP.mp4",
+  "sizeMB": 58.2,
+  "duration": 23,
+  "width": 1080,
+  "height": 1920,
+  "fps": "30/1",
+  "codec": "h264",
+  "profile": "High",
+  "pix": "yuv420p",
+  "bitrateMbps": 20.24,
+  "audio": "aac 48000 Hz 2 ch",
+  "loudness": {
+    "lufs": -14.1,
+    "truePeak": -0.6
+  },
+  "loudnessPlateforme": {
+    "lufs": -16.1,
+    "truePeak": -0.9
+  },
+  "blackSegments": 1,
+  "frozenSegments": 0
+}

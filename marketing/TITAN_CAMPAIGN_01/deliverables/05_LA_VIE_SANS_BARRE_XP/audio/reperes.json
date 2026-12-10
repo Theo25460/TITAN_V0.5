@@ -1,0 +1,69 @@
+{
+  "duration": 23,
+  "markers": [
+    {
+      "t": 2.26,
+      "label": "level up 12 → 13"
+    },
+    {
+      "t": 3,
+      "label": "match cut — game → real"
+    },
+    {
+      "t": 4.4,
+      "label": "silence — only breath"
+    },
+    {
+      "t": 5.95,
+      "label": "screen on"
+    },
+    {
+      "t": 9,
+      "label": "cut — seance"
+    },
+    {
+      "t": 10,
+      "label": "cut — moment"
+    },
+    {
+      "t": 11.5,
+      "label": "cut — defis"
+    },
+    {
+      "t": 12.5,
+      "label": "cut — classement"
+    },
+    {
+      "t": 13.5,
+      "label": "cut — aventure"
+    },
+    {
+      "t": 14.5,
+      "label": "cut — quetes"
+    },
+    {
+      "t": 15,
+      "label": "cut — progres"
+    },
+    {
+      "t": 15.5,
+      "label": "cut — qg"
+    },
+    {
+      "t": 17,
+      "label": "final rise"
+    },
+    {
+      "t": 19.5,
+      "label": "black"
+    },
+    {
+      "t": 20,
+      "label": "drop — signature"
+    },
+    {
+      "t": 20.4,
+      "label": "CTA"
+    }
+  ]
+}
