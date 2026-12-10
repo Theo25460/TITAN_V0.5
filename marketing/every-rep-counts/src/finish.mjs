@@ -11,9 +11,16 @@ mkdirSync(join(DEL, "audio"), { recursive: true });
 const video = join(OUT, "video-only.mp4");
 if (!existsSync(video)) throw new Error("render the film first: npm run render");
 
+// The render master (out/video-only.mp4, crf 14 with film grain) runs near 70 Mb/s. Social platforms re-encode
+// everything anyway: deliver one 20 Mb/s-capped H.264 encode, shared by both versions.
+const delivery = join(OUT, "video-delivery.mp4");
+if (!existsSync(delivery) || statSync(delivery).mtimeMs < statSync(video).mtimeMs)
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", video, "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-maxrate", "20M", "-bufsize", "40M",
+    "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.2", "-tune", "film", "-g", "30", "-an", "-movflags", "+faststart", delivery]);
+
 const mux = (audio, name) => {
   const dst = join(DEL, name);
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart",
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", delivery, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart",
     "-metadata", "title=TITAN — EVERY REP COUNTS", "-metadata", "comment=titan-app.fr", dst]);
   return dst;
 };

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "deliverables/TITAN_EVERY_REP_COUNTS.mp4",
+    "size_mb": 49.8,
+    "duration_s": 20,
+    "video": "h264 High 1080x1920 30/1 fps yuv420p 20.6 Mb/s",
+    "audio": "aac 48000 Hz 2 ch",
+    "loudness": "I: -14.2 LUFS · Peak: -0.8 dBFS",
+    "black_over_0_25s": [],
+    "frozen_over_0_5s": []
+  },
+  {
+    "file": "deliverables/TITAN_EVERY_REP_COUNTS_PISTE_AUTORISEE.mp4",
+    "size_mb": 49.8,
+    "duration_s": 20,
+    "video": "h264 High 1080x1920 30/1 fps yuv420p 20.6 Mb/s",
+    "audio": "aac 48000 Hz 2 ch",
+    "loudness": "I: -19.1 LUFS · Peak: -4.8 dBFS",
+    "black_over_0_25s": [],
+    "frozen_over_0_5s": []
+  }
+]
