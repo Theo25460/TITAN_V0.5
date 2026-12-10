@@ -10,7 +10,7 @@
 set -euo pipefail
 umask 077
 HERE="$(cd "$(dirname "$0")" && pwd)"
-BASE="${SHIELD_VERIFY_PG_URL:-postgresql://postgres:postgres@127.0.0.1:5432/postgres}"
+BASE="${SHIELD_VERIFY_PG_URL:-postgresql://postgres@127.0.0.1:5432/postgres}"
 W="$(mktemp -d "${RUNNER_TEMP:-/tmp}/titan-drill.XXXXXX")"
 url() { node -e 'const u=new URL(process.argv[1]);u.pathname="/"+process.argv[2];console.log(u.toString())' "$BASE" "$1"; }
 cleanup() { for d in shield_drill shield_drill_user; do psql "$BASE" -X -q -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$W"; }

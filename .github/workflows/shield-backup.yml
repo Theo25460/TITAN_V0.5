@@ -51,12 +51,12 @@ jobs:
       verify:
         image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
         env:
-          POSTGRES_PASSWORD: shield-verify-local
+          POSTGRES_HOST_AUTH_METHOD: trust   # throwaway container reachable only from this job: no password at all
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      SHIELD_VERIFY_PG_URL: postgresql://postgres:shield-verify-local@127.0.0.1:5432/postgres
+      SHIELD_VERIFY_PG_URL: postgresql://postgres@127.0.0.1:5432/postgres
       KIND: ${{ github.event_name == 'schedule' && 'daily' || github.event_name == 'push' && 'premigration' || inputs.kind || 'manual' }}
     steps:
       - uses: actions/checkout@v4

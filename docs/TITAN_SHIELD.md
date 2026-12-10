@@ -250,7 +250,7 @@ personnelles** : gardez-les sur un disque chiffré et effacez-les après usage.
 Préparer une base jetable et les variables :
 
 ```bash
-docker run -d --name titan-scratch -e POSTGRES_PASSWORD=local -p 55432:5432 postgres:17.6-bookworm
+docker run -d --name titan-scratch -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgres:17.6-bookworm
 ```
 
 ```bash
@@ -258,7 +258,7 @@ export SHIELD_AGE_IDENTITY_FILE=~/coffre/titan-shield-principale.key
 ```
 
 ```bash
-export SCRATCH=postgresql://postgres:local@127.0.0.1:55432/postgres
+export SCRATCH=postgresql://postgres@127.0.0.1:55432/postgres
 ```
 
 Lister les sauvegardes, puis en récupérer une (`latest-daily`, `latest`, ou la clé exacte) :

@@ -32,7 +32,7 @@ jobs:
       scratch:
         image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
         env:
-          POSTGRES_PASSWORD: shield-drill-local
+          POSTGRES_HOST_AUTH_METHOD: trust   # throwaway container reachable only from this job: no password at all
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
@@ -55,7 +55,7 @@ jobs:
 
       - name: Restaurer et vérifier
         env:
-          SHIELD_VERIFY_PG_URL: postgresql://postgres:shield-drill-local@127.0.0.1:5432/postgres
+          SHIELD_VERIFY_PG_URL: postgresql://postgres@127.0.0.1:5432/postgres
           SHIELD_AGE_IDENTITY: ${{ secrets.SHIELD_AGE_IDENTITY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

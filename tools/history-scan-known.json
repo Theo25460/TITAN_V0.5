@@ -39,6 +39,26 @@
       "blob": "6c784ec0a9",
       "kind": "keystore password assigned a literal",
       "reason": "Claude Code, 28/10/2026: the first wording of the four reviews above quoted the name of an environment variable next to the word password. It is explanatory text in this very file, not a credential; the wording was changed in the next commit."
+    },
+    {
+      "blob": "21993a5db5",
+      "kind": "database URL with password",
+      "reason": "TITAN Shield, commit 6c8cfc43, .github/workflows/shield-backup.yml: URL of the throwaway Postgres container started inside the GitHub job (or 127.0.0.1 on a laptop) with a fixed local password; it holds only a scratch copy for the restore check and is destroyed with the runner, never reachable from outside. Replaced by passwordless trust authentication in the next commit. Reviewed 10/12/2026."
+    },
+    {
+      "blob": "6cd668292b",
+      "kind": "database URL with password",
+      "reason": "TITAN Shield, commit 6c8cfc43, .github/workflows/shield-restore-drill.yml: URL of the throwaway Postgres container started inside the GitHub job (or 127.0.0.1 on a laptop) with a fixed local password; it holds only a scratch copy for the restore check and is destroyed with the runner, never reachable from outside. Replaced by passwordless trust authentication in the next commit. Reviewed 10/12/2026."
+    },
+    {
+      "blob": "02a76e11f7",
+      "kind": "database URL with password",
+      "reason": "TITAN Shield, commit 6c8cfc43, tools/shield/backup.sh: URL of the throwaway Postgres container started inside the GitHub job (or 127.0.0.1 on a laptop) with a fixed local password; it holds only a scratch copy for the restore check and is destroyed with the runner, never reachable from outside. Replaced by passwordless trust authentication in the next commit. Reviewed 10/12/2026."
+    },
+    {
+      "blob": "7fd0d62f20",
+      "kind": "database URL with password",
+      "reason": "TITAN Shield, commit 6c8cfc43, tools/shield/drill.sh: URL of the throwaway Postgres container started inside the GitHub job (or 127.0.0.1 on a laptop) with a fixed local password; it holds only a scratch copy for the restore check and is destroyed with the runner, never reachable from outside. Replaced by passwordless trust authentication in the next commit. Reviewed 10/12/2026."
     }
   ]
 }
