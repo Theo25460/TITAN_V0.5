@@ -1497,6 +1497,17 @@ function beginTitanAccountTransition(owner) {
     window.titanCloudHistoryLoadedAt = null;
     window.dispatchEvent(new CustomEvent('titan:account-changing'));
 }
+// The account saved on this device has no session any more (refresh token revoked, signed out elsewhere, or a confirmation link
+// opened in a browser that still held another account): nothing would ever end the transition to "no account", so every page
+// stayed on « Synchronisation du compte… ». It ends here the way « Se déconnecter » does: local copy cleared (sessions waiting to be
+// sent are kept by titanSafeClearCache), then the login page, where the person signs in with the account they just confirmed.
+let titanSessionEndHandled = false;
+window.titanEndLostSession = function() {
+    if (titanSessionEndHandled || /^\/(login|update-password)(\.html)?\/?$/.test(location.pathname)) return;
+    titanSessionEndHandled = true;
+    try { window.titanSafeClearCache?.(); } catch (_) {}
+    location.replace('/login');
+};
 // Called synchronously by auth, before deferred profile/history work can run.
 window.titanInvalidateAccountSession = function(owner) {
     ++titanProfileSyncGeneration;
@@ -1527,7 +1538,7 @@ async function titanReadCloudProfile() {
 
         const { data: { session } } = sessionResult;
         if (!session) {
-            if (expectedOwner && !String(expectedOwner).startsWith('guest_')) beginTitanAccountTransition(null);
+            if (expectedOwner && !String(expectedOwner).startsWith('guest_')) { beginTitanAccountTransition(null); window.titanEndLostSession(); return; }
             if (typeof window.titanSetSyncStatus === 'function') window.titanSetSyncStatus('local', 'Sur cet appareil');
             return;
         }

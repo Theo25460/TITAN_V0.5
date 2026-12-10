@@ -438,10 +438,13 @@ async function setupTitanAuthListener() {
 
     window.__titanAuthListenerBound = true;
     window.titanClient.auth.onAuthStateChange((event, session) => {
+        // A saved account whose session the SDK has just dropped (refresh refused): signed out, not "synchronising" forever.
+        const lostAccount = event === 'SIGNED_OUT' && window.state?.user?.id && !String(window.state.user.id).startsWith('guest_');
         if (event === 'SIGNED_OUT' || ((event === 'SIGNED_IN' || event === 'USER_UPDATED')
             && session?.user?.id !== window.state?.user?.id)) {
             window.titanInvalidateAccountSession?.(session?.user?.id || null);
         }
+        if (lostAccount) window.titanEndLostSession?.();
         setTimeout(async()=>{
         if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
             // D1: supabase-js emits SIGNED_IN on every return to the tab (visibilitychange → _recoverAndRefresh), for the same account.
