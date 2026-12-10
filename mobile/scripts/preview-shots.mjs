@@ -10,8 +10,11 @@ import { extname, join, resolve } from "node:path";
 const [dist, out, ...only] = process.argv.slice(2);
 // PLAY_STORE=1: 1080×2160 phone screenshots (Play Console accepts at most a 2:1 ratio); otherwise 412×915 dp at density 2.
 const PLAY = process.env.PLAY_STORE === "1";
-const VIEW = PLAY ? { width: 412, height: 824 } : { width: 412, height: 915 };
-const DSF = PLAY ? 1080 / 412 : 2;
+// IOS_STORE=1: 1320×2868 screenshots, the 6.9" iPhone size App Store Connect requires (440×956 pt at density 3).
+const IOS = process.env.IOS_STORE === "1";
+const STORE = PLAY || IOS;
+const VIEW = IOS ? { width: 440, height: 956 } : PLAY ? { width: 412, height: 824 } : { width: 412, height: 915 };
+const DSF = IOS ? 3 : PLAY ? 1080 / 412 : 2;
 if (!dist || !out) throw new Error("usage: preview-shots.mjs <exportDir> <outDir> [Screen ...]");
 // Playwright lives in the website's dev dependencies (repository root).
 const require = createRequire(resolve(process.cwd(), "../package.json"));
@@ -36,7 +39,8 @@ const server = createServer((req, res) => {
 const port = server.address().port;
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+// PW_CHROMIUM: an already installed Chromium, when the pinned Playwright browser cannot be downloaded.
+const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const errors = [];
 for (const spec of only.length ? only : SCREENS) {
   // "Screen|click=Visible text" taps that text first (e.g. to show a confirmation or a reward); several clicks are played in order.
@@ -53,7 +57,7 @@ for (const spec of only.length ? only : SCREENS) {
   }
   const name = (screen + (click ? `-${click.normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 40)}` : "")).replace(/[?&=]/g, "_").replace(/[^A-Za-z0-9_-]/g, "");
   await page.screenshot({ path: join(out, `${name}.png`) });
-  if (!PLAY) {
+  if (!STORE) {
     // The whole screen too (tall viewport), so below-the-fold content is reviewed.
     await page.setViewportSize({ width: 412, height: 2400 });
     await page.waitForTimeout(500);
