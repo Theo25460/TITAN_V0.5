@@ -1,0 +1,24 @@
+{
+  "film": "03_BOSS_FINAL",
+  "file": "deliverables/03_BOSS_FINAL/TITAN_03_BOSS_FINAL.mp4",
+  "sizeMB": 54.9,
+  "duration": 21,
+  "width": 1080,
+  "height": 1920,
+  "fps": "30/1",
+  "codec": "h264",
+  "profile": "High",
+  "pix": "yuv420p",
+  "bitrateMbps": 20.93,
+  "audio": "aac 48000 Hz 2 ch",
+  "loudness": {
+    "lufs": -14,
+    "truePeak": -0.3
+  },
+  "loudnessPlateforme": {
+    "lufs": -15.9,
+    "truePeak": -0.4
+  },
+  "blackSegments": 0,
+  "frozenSegments": 0
+}

@@ -1,0 +1,101 @@
+{
+  "duration": 21,
+  "markers": [
+    {
+      "t": 0,
+      "label": "ouverture — arène, plan large"
+    },
+    {
+      "t": 1.667,
+      "label": "coupe — plongée"
+    },
+    {
+      "t": 3.333,
+      "label": "coupe — gros plan chaussures (temps fort)"
+    },
+    {
+      "t": 4,
+      "label": "lacet serré — coup sec"
+    },
+    {
+      "t": 6,
+      "label": "coupe — la créature se dresse"
+    },
+    {
+      "t": 6.667,
+      "label": "rugissement"
+    },
+    {
+      "t": 7.333,
+      "label": "attaque 1 — course (début de la montée)"
+    },
+    {
+      "t": 7.667,
+      "label": "onde cyan"
+    },
+    {
+      "t": 8.667,
+      "label": "impact 1 — 100 → 74 %"
+    },
+    {
+      "t": 9.333,
+      "label": "attaque 2 — musculation"
+    },
+    {
+      "t": 10.333,
+      "label": "barre verrouillée au-dessus de la tête"
+    },
+    {
+      "t": 10.667,
+      "label": "impact barre au sol (temps fort)"
+    },
+    {
+      "t": 10.833,
+      "label": "impact 2 — 74 → 46 %"
+    },
+    {
+      "t": 11.333,
+      "label": "attaque 3 — montée à vélo (double temps)"
+    },
+    {
+      "t": 11.833,
+      "label": "coup de pédale 1 — fissure"
+    },
+    {
+      "t": 12.333,
+      "label": "coup de pédale 2 — fissure"
+    },
+    {
+      "t": 12.833,
+      "label": "coup de pédale 3 — fissure"
+    },
+    {
+      "t": 13.333,
+      "label": "insert montre"
+    },
+    {
+      "t": 13.667,
+      "label": "fin de séance — coup final (0 %)"
+    },
+    {
+      "t": 13.833,
+      "label": "SILENCE"
+    },
+    {
+      "t": 14.267,
+      "label": "désintégration"
+    },
+    {
+      "t": 16.5,
+      "label": "lumière → téléphone (capture « moment »)"
+    },
+    {
+      "t": 17.667,
+      "label": "bloc marque"
+    },
+    {
+      "t": 19.75,
+      "label": "« c'est toi » — dernier temps fort"
+    }
+  ]
+}
