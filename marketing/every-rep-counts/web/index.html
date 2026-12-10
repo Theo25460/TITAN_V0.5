@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TITAN — EVERY REP COUNTS</title>
+<style>
+  @font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url(../assets/fonts/archivo-latin-variable.woff2) format("woff2-variations"); }
+  :root {
+    --bg: #090C10; --bg1: #0D1116; --bg2: #131920; --bg3: #1A222C; --bg4: #232D39;
+    --cy: #3DD9E8; --cy2: #8CEAF2; --am: #F4BB54; --tx: #F1F3EF; --tx2: #AEB7BD; --lime: #D7F25A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 540px; height: 960px; overflow: hidden; background: var(--bg); }
+  body { font-family: "Archivo", sans-serif; color: var(--tx); -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; width: 540px; height: 960px; overflow: hidden; }
+  canvas#gl { position: absolute; inset: 0; width: 540px; height: 960px; display: block; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+  .abs { position: absolute; will-change: transform, opacity; }
+  .disp { font-stretch: 75%; font-weight: 900; letter-spacing: -0.005em; line-height: 0.9; }
+  .fig { font-stretch: 62%; font-variant-numeric: tabular-nums; }
+
+  /* HUD — reprend la pastille « NIV » de l'app (asc-me-level) */
+  #hud { left: 26px; top: 74px; display: flex; flex-direction: column; gap: 8px; }
+  .lvl { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(13,17,22,.78); border: 1px solid rgba(226,234,236,.17); backdrop-filter: blur(2px); width: max-content; }
+  .lvl .dot { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--cy); display: grid; place-items: center; }
+  .lvl .dot svg { width: 18px; height: 18px; color: var(--cy); }
+  .lvl .t { display: flex; flex-direction: column; gap: 4px; }
+  .lvl .row { display: flex; align-items: baseline; gap: 6px; }
+  .lvl .niv { font-weight: 800; font-size: 13px; font-stretch: 88%; letter-spacing: .02em; }
+  .lvl .num { font-weight: 700; font-size: 22px; line-height: .8; }
+  .lvl .bar { width: 118px; height: 5px; border-radius: 3px; background: #232D39; overflow: hidden; }
+  .lvl .bar i { display: block; height: 100%; width: 0; background: var(--cy); border-radius: 3px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border-radius: 4px; background: rgba(215,242,90,.12); border: 1px solid rgba(215,242,90,.40); color: var(--lime); font-weight: 700; font-size: 13px; width: max-content; }
+  .chip b { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); }
+
+  /* Hook */
+  #hook { left: 26px; top: 152px; width: 470px; }
+  #hook .pov { font-weight: 800; font-stretch: 88%; font-size: 26px; color: var(--cy); margin-bottom: 6px; }
+  #hook .l { font-size: 60px; }
+  #hook .w { display: inline-block; margin-right: 0.18em; }
+  #hook .rpg { color: var(--cy); }
+
+  /* XP pop + data in space */
+  .xp { left: 0; top: 0; transform-origin: 0 0; white-space: nowrap; }
+  .xp .v { font-weight: 300; font-size: 64px; color: var(--cy); line-height: .85; }
+  .xp .u { font-weight: 800; font-stretch: 75%; font-size: 26px; color: var(--cy2); margin-left: 4px; }
+  .data { left: 0; top: 0; transform-origin: 0 0; white-space: nowrap; text-align: left; }
+  .data .v { font-weight: 300; font-size: 56px; line-height: .85; color: var(--tx); }
+  .data .u { font-weight: 700; font-stretch: 75%; font-size: 20px; color: var(--tx2); margin-left: 3px; }
+  .data .k { font-weight: 600; font-size: 13px; color: var(--cy2); letter-spacing: .01em; display: block; margin-bottom: 4px; }
+  .data .rule { height: 2px; width: 34px; background: var(--cy); margin-bottom: 6px; }
+
+  #levelup { left: 0; top: 168px; width: 540px; text-align: center; }
+  #levelup .big { font-size: 118px; font-weight: 900; font-stretch: 75%; line-height: .82; color: var(--tx); letter-spacing: -0.01em; }
+  #levelup .big span { display: inline-block; }
+  #levelup .sub { margin-top: 10px; font-size: 22px; font-weight: 800; font-stretch: 88%; color: var(--am); letter-spacing: .04em; }
+  #levelup .sub .fig { font-size: 30px; font-weight: 700; }
+
+  #reveal { left: 26px; top: 112px; width: 470px; }
+  #reveal .l { font-size: 64px; }
+  #reveal .l2 { color: var(--cy); }
+  #fine { left: 26px; width: 470px; top: 252px; text-align: left; font-size: 12px; font-weight: 500; color: #838E97; }
+
+  #sig { left: 0; top: 0; width: 540px; height: 960px; }
+  #brand { position: absolute; left: 50%; top: 112px; display: flex; align-items: center; gap: 14px; transform-origin: 50% 50%; }
+  #brand svg { width: 58px; height: 58px; color: var(--cy); }
+  #brand .name { font-weight: 900; font-stretch: 88%; font-size: 50px; letter-spacing: .03em; line-height: 1; }
+  #erc { position: absolute; left: 0; width: 540px; top: 214px; text-align: center; line-height: .84; font-size: 112px; font-weight: 900; font-stretch: 70%; }
+  #erc .w { display: inline-block; font-size: 112px; font-weight: 900; font-stretch: 70%; line-height: .84; letter-spacing: -0.012em; }
+  #erc .w.c { color: var(--cy); }
+  #cta { position: absolute; left: 0; width: 540px; top: 618px; text-align: center; }
+  #cta .a { font-size: 30px; font-weight: 800; font-stretch: 88%; }
+  #cta .b { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 8px; background: var(--cy); color: #02181B; font-size: 22px; font-weight: 800; font-stretch: 88%; letter-spacing: .01em; }
+
+  #flash { inset: 0; background: #E6FBFD; opacity: 0; mix-blend-mode: screen; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="540" height="960"></canvas>
+  <div id="ui">
+    <div id="labels"></div>
+    <div id="hud" class="abs">
+      <div class="lvl"><span class="dot"><svg viewBox="0 0 32 32"><path d="m9 15.5 7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="m9 23.5 7-7 7 7" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="t"><span class="row"><span class="niv">NIV</span><span class="num fig" id="lvlnum">1</span></span><span class="bar"><i id="lvlbar"></i></span></span></div>
+      <div class="chip" id="chip"><b></b><span id="chiptx">Séance · Musculation</span></div>
+    </div>
+    <div id="hook" class="abs">
+      <div class="pov">POV :</div>
+      <div class="disp l"><span class="w">tu</span><span class="w">viens</span><span class="w">de</span></div>
+      <div class="disp l"><span class="w">transformer</span></div>
+      <div class="disp l"><span class="w">ta</span><span class="w">vie</span><span class="w">en</span><span class="w rpg">RPG.</span></div>
+    </div>
+    <div id="levelup" class="abs"><div class="big"><span>LEVEL</span> <span>UP</span></div><div class="sub">NIVEAU <span class="fig" id="lvup">14</span> · NOUVELLE FORME</div></div>
+    <div id="reveal" class="abs"><div class="disp l l1">Ton sport.</div><div class="disp l l2">Ton aventure.</div></div>
+    <div id="fine" class="abs">Captures de l'application TITAN · transformations du personnage : illustration</div>
+    <div id="sig" class="abs">
+      <div id="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b1117"/><path id="ch1" d="m9 15.5 7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path id="ch2" d="m9 23.5 7-7 7 7" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="name">TITAN</span></div>
+      <div id="erc"><span class="w w1">EVERY</span> <span class="w w2">REP</span><br><span class="w w3 c">COUNTS.</span></div>
+      <div id="cta"><div class="a">Commence ton ascension.</div><div class="b">titan-app.fr</div></div>
+    </div>
+    <div id="flash" class="abs"></div>
+  </div>
+</div>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

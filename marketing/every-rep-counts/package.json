@@ -1,0 +1,19 @@
+{
+  "name": "titan-every-rep-counts",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TITAN Ascent — EVERY REP COUNTS : publicité verticale 9:16 générée entièrement par code (Three.js + Canvas + synthèse audio).",
+  "type": "module",
+  "scripts": {
+    "screens": "node src/capture-screens.mjs",
+    "audio": "node src/audio.mjs",
+    "preview": "node src/render.mjs --preview",
+    "render": "node src/render.mjs",
+    "thumbnail": "node src/render.mjs --thumb 1",
+    "finish": "node src/finish.mjs",
+    "stills": "node src/render.mjs --stills"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

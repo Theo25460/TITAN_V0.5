@@ -1,0 +1,11 @@
+{
+  "_comment": "Grille unique de la vidéo. Les trois accents « HUSS » pilotent l'image ET le son : pour caler une piste autorisée, mesurer ses trois accents et remplacer les valeurs de huss (secondes), puis relancer `npm run audio && npm run render`. Tout le reste se recale autour.",
+  "fps": 30,
+  "duration": 20,
+  "bpm": 80,
+  "huss": [3.0, 6.0, 9.0],
+  "reveal": 12.0,
+  "signature": 16.5,
+  "logo": 17.25,
+  "finalHit": 19.5
+}
