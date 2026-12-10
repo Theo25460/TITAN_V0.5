@@ -1,0 +1,85 @@
+{
+  "duration": 22,
+  "markers": [
+    {
+      "t": 2.3,
+      "label": "camera lands"
+    },
+    {
+      "t": 2.6,
+      "label": "XP bar on « l'expérience »"
+    },
+    {
+      "t": 3.6,
+      "label": "NIV. 7"
+    },
+    {
+      "t": 4.5,
+      "label": "NIV. 12"
+    },
+    {
+      "t": 5.1,
+      "label": "NIV. 4"
+    },
+    {
+      "t": 6,
+      "label": "HUSS 1"
+    },
+    {
+      "t": 6.6,
+      "label": "HUSS 2"
+    },
+    {
+      "t": 7.2,
+      "label": "HUSS 3"
+    },
+    {
+      "t": 7.8,
+      "label": "scratch · cut to Kevin"
+    },
+    {
+      "t": 8.25,
+      "label": "NIV. 1 over Kevin"
+    },
+    {
+      "t": 11.36,
+      "label": "silence · crickets"
+    },
+    {
+      "t": 14.3,
+      "label": "notification"
+    },
+    {
+      "t": 15.42,
+      "label": "shoes on"
+    },
+    {
+      "t": 15.62,
+      "label": "door"
+    },
+    {
+      "t": 16.8,
+      "label": "HUSS 1"
+    },
+    {
+      "t": 17.4,
+      "label": "HUSS 2"
+    },
+    {
+      "t": 18,
+      "label": "HUSS 3"
+    },
+    {
+      "t": 18,
+      "label": "NIV. 2"
+    },
+    {
+      "t": 18.4,
+      "label": "whip to the app"
+    },
+    {
+      "t": 19.8,
+      "label": "end card"
+    }
+  ]
+}
