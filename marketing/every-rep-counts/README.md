@@ -63,7 +63,7 @@ npm run thumbnail      # miniature → out/thumbnail.png
 npm run finish         # assemblage + contrôles → deliverables/
 ```
 
-Chaque image est une fonction pure du temps (`renderAt(t)` dans `web/scene.js`) : on peut rendre n'importe quel instant
+Chaque image est une fonction pure du temps (`renderAt(t)` dans `web/scene.mjs`) : on peut rendre n'importe quel instant
 seul, dans n'importe quel ordre. `timeline.json` porte la grille du film.
 
 ### Caler une piste autorisée

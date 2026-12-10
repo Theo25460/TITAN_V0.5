@@ -74,8 +74,14 @@
 
   #flash { inset: 0; background: #E6FBFD; opacity: 0; mix-blend-mode: screen; }
 </style>
-<script type="importmap">
-{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+<script>
+// Import map injected by a classic script: the repository check parses every inline script as JavaScript.
+(function () {
+  var map = document.createElement("script");
+  map.type = "importmap";
+  map.textContent = JSON.stringify({ imports: { three: "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } });
+  document.currentScript.after(map);
+})();
 </script>
 </head>
 <body>
@@ -105,6 +111,6 @@
     <div id="flash" class="abs"></div>
   </div>
 </div>
-<script type="module" src="./scene.js"></script>
+<script type="module" src="./scene.mjs"></script>
 </body>
 </html>

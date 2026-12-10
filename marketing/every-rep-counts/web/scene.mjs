@@ -541,7 +541,7 @@ const accum = new THREE.WebGLRenderTarget(W * DPR, Hh * DPR, { type: THREE.HalfF
 const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const fsGeo = new THREE.PlaneGeometry(2, 2);
 const accMat = new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, uniforms: { tex: { value: null }, w: { value: 1 } },
-  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `uniform sampler2D tex; uniform float w; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tex,vUv).rgb*w, w); }` });
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: `uniform sampler2D tex; uniform float w; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tex,vUv).rgb*w, 1.0); }` });
 const accScene = new THREE.Scene(); accScene.add(new THREE.Mesh(fsGeo, accMat));
 const gradeMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tex: { value: accum.texture }, uT: { value: 0 }, uCA: { value: 0 }, uVig: { value: 1 }, uFade: { value: 1 }, uGrain: { value: 0.05 }, uRes: { value: new THREE.Vector2(W * DPR, Hh * DPR) } },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
