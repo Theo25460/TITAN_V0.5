@@ -192,3 +192,19 @@
 .ob-guest[data-discovery-status] .t-icon { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--tx-2); }
 .ob-guest[data-discovery-status] strong { color: var(--tx); }
 .ob-intent-sport { margin: 0; }
+
+/* ---------- Sign-in : TITAN Ascent, the mobile app, under the form ---------- */
+.auth-apps { display: grid; gap: var(--s3); margin-top: var(--s3); padding: var(--s4); border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); border-radius: var(--r2, 12px); background: var(--bg-2); }
+.auth-apps-head { display: grid; gap: 2px; margin: 0; text-align: center; }
+.auth-apps-head strong { font-size: 17px; letter-spacing: 0.02em; color: var(--tx); }
+.auth-apps-head span { font-size: 13px; color: var(--tx-2); }
+.auth-apps-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.auth-store { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; padding: var(--s2) var(--s3); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; background: #000; color: #fff; text-decoration: none; line-height: 1.1; }
+.auth-store svg { width: 22px; height: 22px; flex: none; fill: currentColor; }
+.auth-store > span { display: grid; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.auth-store small { font-size: 10px; font-weight: 500; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.75); }
+a.auth-store:hover { border-color: var(--cy); }
+a.auth-store:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+a.auth-store svg { fill: var(--cy); }
+.auth-store.is-soon { opacity: 0.6; cursor: default; }
+@media (max-width: 359px) { .auth-apps-row { grid-template-columns: 1fr; } }

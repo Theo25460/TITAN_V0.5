@@ -442,4 +442,10 @@
   else document.addEventListener("DOMContentLoaded", paint);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  // Inside the Android app (Trusted Web Activity) the application is already installed: the store badges are not shown (GP14).
+  try {
+    if (new URLSearchParams(location.search).get("source") === "twa" || document.referrer.startsWith("android-app://") || localStorage.getItem("titan_twa") === "1") {
+      document.querySelectorAll("[data-store-badges]").forEach((el) => el.remove());
+    }
+  } catch (_) {}
 })();
