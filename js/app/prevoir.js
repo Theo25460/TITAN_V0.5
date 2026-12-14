@@ -61,8 +61,9 @@
     const doneLabel = d.done.length ? d.done.map((l) => SP().label(l.sport)).join(", ") : "";
     const words = d.state === "done" ? doneLabel : d.state === "other" ? `${doneLabel} à la place` : d.state === "missed" ? "Non réalisée" : d.state === "rest" ? "Repos" : d.isToday ? (d.sport ? "Aujourd’hui" : "Libre") : d.sport ? "À venir" : "Libre";
     const status = `${d.done.length ? icon("check") : ""}<span>${esc(words)}</span>`;
-    return `<button type="button" class="pv-day" data-day="${d.key}" data-state="${d.state}"${fam ? ` data-family="${esc(fam)}"` : ""} aria-label="${esc(`${NAMES[d.index]} : ${d.sport ? SP().label(d.sport) : "rien de prévu"}. ${words}`)}"${d.isToday ? ' data-today="true"' : ""}>
-      <span class="pv-day-head"><strong><span>${NAMES[d.index].slice(0, 1)}</span><span>${NAMES[d.index].slice(1, 3)}</span></strong><span class="asc-num">${d.date.getDate()}</span></span>
+    return `<button type="button" class="pv-day" aria-labelledby="pv-date-${d.key} pv-description-${d.key}" data-day="${d.key}" data-state="${d.state}"${fam ? ` data-family="${esc(fam)}"` : ""} aria-label="${esc(`${NAMES[d.index]} : ${d.sport ? SP().label(d.sport) : "rien de prévu"}. ${words}`)}"${d.isToday ? ' data-today="true"' : ""}>
+      <span class="pv-day-head" id="pv-date-${d.key}"><strong><span>${NAMES[d.index].slice(0, 1)}</span><span>${NAMES[d.index].slice(1, 3)}</span></strong><span class="asc-num">${d.date.getDate()}</span></span>
+      <span hidden id="pv-description-${d.key}">${esc(d.date.toLocaleDateString("fr-FR", {month:"long"}))}, ${NAMES[d.index]}, ${d.sport ? esc(SP().label(d.sport)) : "rien de prévu"}. ${esc(words)}</span>
       <span class="pv-day-plan">${d.sport ? `${icon(SP().iconOf(d.sport))}<span>${esc(SP().label(d.sport))}${d.minutes ? `<small>${esc(F().duration(d.minutes))}</small>` : ""}</span>` : '<span class="asc-faint">—</span>'}</span>
       <span class="pv-day-status">${status}</span>
     </button>`;

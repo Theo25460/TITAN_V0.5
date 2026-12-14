@@ -56,29 +56,39 @@ html[data-motion="reduced"]::view-transition-old(*),
 html[data-motion="reduced"]::view-transition-new(*) { animation: none !important; }
 
 /* ---------- 2. Le relief et la coupe : the header field ---------- */
+/* Keep the territory colour in the contour lines and the controls. */
+body.asc:has(.asc-page-head) {
+  --head-ink: var(--tx);
+  --head-line: var(--line-3);
+  --head-wash: var(--bg-2);
+}
 .asc-page-head {
   position: relative;
   isolation: isolate;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  --space-ink: var(--tx);
+  background: linear-gradient(105deg, var(--bg) 15%, var(--space-field));
+  color: var(--tx);
+  gap: var(--s3);
 }
 .asc-page-head::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--space-ink);
-  -webkit-mask: var(--relief) right -250px top -150px / 760px auto no-repeat;
-  mask: var(--relief) right -250px top -150px / 760px auto no-repeat;
-  opacity: 0.6;
+  background: var(--space);
+  mask: var(--relief) right -120px center / 650px auto no-repeat;
+  opacity: .46;
   pointer-events: none;
 }
-@media (min-width: 960px) {
-  .asc-page-head::before {
-    -webkit-mask-size: 1100px auto;
-    mask-size: 1100px auto;
-    -webkit-mask-position: right -80px top -180px;
-    mask-position: right -80px top -180px;
-  }
+.asc-page-head .asc-btn-primary { background: var(--space); color: var(--bg); }
+.asc-page-head .asc-btn-primary:hover { background: var(--space-hi); }
+.asc-page-head :is(.asc-btn-ghost,.asc-btn-secondary) { border-color: var(--line-3); }
+.asc-page-head .asc-eyebrow { color: var(--space); }
+.asc-page-head .asc-field-figures dd { color: var(--space); }
+.asc-page-head .asc-field-figures dt { color: var(--tx-2); }
+.asc-page-head :focus-visible { outline-color: var(--space); }
+@media (min-width:960px) {
+  .asc-page-head { padding-block: var(--s7) var(--s6); }
 }
 /* A field that holds a control whose list opens below it (the sport search) keeps its straight edge: nothing may be clipped. */
 .asc-page-head.is-open-edge { clip-path: none; }
@@ -307,3 +317,8 @@ button.asc-row:active { background: var(--bg-2); }
 }
 @keyframes sig-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes sig-fill { from { transform: scaleX(0); } }
+.asc-page-head .seance-search { --space-ink: var(--signal-ink); }
+.seance-field .seance-search .asc-input { background: var(--bg-2); border-color: var(--line-4); }
+.seance-field .seance-search .asc-input:focus { border-color: var(--signal); }
+.asc-page-head .seance-modes { border-color: var(--line-3); }
+.asc-page-head .seance-modes button[aria-pressed=true] { color: var(--signal-ink); background: var(--signal); }

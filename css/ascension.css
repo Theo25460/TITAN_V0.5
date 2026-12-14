@@ -33,7 +33,7 @@
   /* Text. --tx-4 is for marks and disabled states, never for a sentence. */
   --tx: #f1f3ef;
   --tx-2: #aeb7bd;
-  --tx-3: #838e97;
+  --tx-3: #96a4ad;
   --tx-4: #525c66;
   /* Progression (XP, level, the ascent): cyan, in every space. */
   --cy: #3dd9e8;
@@ -75,7 +75,7 @@
   --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
   --w-text: 100%;
-  --w-title: 75%;
+  --w-title: 84%;
   --w-figure: 62%;
   /* Spacing (4 px grid). */
   --s1: 4px;
@@ -96,7 +96,11 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t-fast: 140ms;
   --t-med: 240ms;
-  --rail: 232px;
+  --rail: 208px;
+  --measure: 66ch;
+  --title-size: clamp(1.875rem, 3.4vw, 2.75rem);
+  --section-gap: clamp(24px, 3vw, 40px);
+  --rule: 1px solid var(--line-2);
   --tabbar: 68px;
   --topbar: 56px;
   --content: 1200px;
@@ -282,13 +286,13 @@ body.asc {
 }
 :where(.asc) h1,
 .asc-h1 {
-  font-size: clamp(36px, 9.5vw, 64px);
+  font-size: var(--title-size);
   line-height: 0.98;
   letter-spacing: -0.012em;
 }
 :where(.asc) h2,
 .asc-h2 {
-  font-size: clamp(24px, 3.6vw, 30px);
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
 }
 :where(.asc) h3,
 .asc-h3 {
@@ -636,7 +640,7 @@ body.asc {
     font-size: 12.5px;
   }
   .asc-main {
-    --pad: max(var(--s8), calc((100vw - var(--rail) - var(--content)) / 2));
+    --pad: max(var(--s7), calc((100vw - var(--rail) - var(--content)) / 2));
     width: auto;
     margin-left: var(--rail);
     padding: var(--s8) var(--pad) var(--s10);
@@ -2230,3 +2234,21 @@ html[data-motion="reduced"] *::after {
     padding: var(--s10) var(--pad) var(--s5);
   }
 }
+
+/* Signature Web · a continuous surface for work and local colour for actions. */
+@media (min-width: 960px) and (max-width: 1179px) {
+  :root { --rail: 184px; }
+  .asc-rail { padding-inline: var(--s3); }
+  .asc-rail .asc-rail-link { padding-inline: var(--s2); }
+}
+:is(.asc-page-head,.pub-page-head) :is(h1,h2,.pub-wrap,.asc-lead) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.asc :where(.asc-note, [role=status], [role=alert]) { overflow-wrap: anywhere; }
+.asc :where(button, a, input, select, summary):focus-visible {
+  scroll-margin-block: calc(var(--topbar) + 1rem) calc(var(--tabbar) + 2rem);
+}
+.asc :where(.asc-num, time, dd) { font-variant-numeric: tabular-nums; }
+.asc :where(summary,button,a) { touch-action: manipulation; }

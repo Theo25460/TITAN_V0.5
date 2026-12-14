@@ -694,71 +694,32 @@ a.pub-card:hover {
 }
 
 /* Guide pages */
-/* A public page opens like a page of the application: a flat field of the space colour (cyan, the QG's), its title in the field's
-   ink. Text on the field is that ink at two strengths, never grey; actions and links take the ink too. */
 .pub-page-head {
-  padding: clamp(40px, 7vw, 88px) 0 clamp(28px, 4vw, 48px);
-  background: var(--space);
-  color: var(--space-ink);
+  padding: clamp(24px, 4vw, 56px) 0;
+  background: linear-gradient(120deg, var(--bg), #0c202a);
+  color: var(--tx);
+  position: relative;
+  isolation: isolate;
 }
-.pub-page-head h1,
-.pub-page-head h2,
-.pub-page-head p,
-.pub-page-head li,
-.pub-page-head small,
-.pub-page-head time,
-.pub-page-head strong,
-.pub-page-head .pub-eyebrow,
-.pub-page-head .pub-lead,
-.pub-page-head .pub-breadcrumb ol,
-.pub-page-head .t-icon {
-  color: var(--space-ink);
+.pub-page-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cy);
+  mask: url(/assets/ascension/contours.svg) right -160px center / 850px auto no-repeat;
+  opacity: .5;
+  pointer-events: none;
 }
-.pub-page-head .pub-lead,
-.pub-page-head .pub-breadcrumb ol,
-.pub-page-head small,
-.pub-page-head time {
-  opacity: 0.86;
-}
-.pub-page-head a:not(.asc-btn),
-.pub-page-head .pub-breadcrumb a {
-  color: var(--space-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pub-page-head .pub-toc a {
-  border-color: var(--space-ink);
-  color: var(--space-ink);
-  text-decoration: none;
-}
-.pub-page-head .pub-toc a:hover {
-  background: var(--space-ink);
-  color: var(--space);
-}
-.pub-page-head .asc-btn-primary {
-  background: var(--space-ink);
-  color: var(--space);
-}
-.pub-page-head :where(.asc-btn-secondary, .asc-btn-ghost) {
-  border: 1.5px solid var(--space-ink);
-  background: transparent;
-  color: var(--space-ink);
-}
-.pub-page-head :focus-visible {
-  outline-color: var(--space-ink);
-}
-.pub-page-head ::selection {
-  background: var(--space-ink);
-  color: var(--space);
-}
+.pub-page-head h1 { font-size: clamp(2rem,4vw,3.75rem); max-width: 24ch; line-height: 1.03; }
+.pub-page-head .pub-lead { max-width: var(--measure); font-size: clamp(1rem,1.3vw,1.2rem); }
+.pub-page-head .pub-eyebrow { color: var(--cy); }
 .pub-page-head .pub-wrap {
   display: grid;
+  grid-template-columns: minmax(0,1fr);
   gap: var(--s4);
 }
-/* An action in the page head keeps the width of its label instead of stretching across the page. */
-.pub-page-head .pub-wrap > .asc-btn {
-  justify-self: start;
-}
+.pub-page-head .pub-wrap > .asc-btn { justify-self: start; }
 .pub-breadcrumb ol {
   display: flex;
   flex-wrap: wrap;
@@ -1127,27 +1088,6 @@ a.pub-card:hover {
 .pub-world::before { background: linear-gradient(0deg, rgba(9, 12, 16, 0.96) 6%, rgba(9, 12, 16, 0.55) 38%, rgba(9, 12, 16, 0) 72%); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   a.pub-world:hover img { transform: scale(1.04); }
-}
-/* A public page opens on the same field as the application: terrain inked in the field's ink, and the cut. */
-.pub-page-head {
-  position: relative;
-  isolation: isolate;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
-}
-.pub-page-head::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--space-ink);
-  -webkit-mask: url(/assets/ascension/contours.svg) right -220px top -160px / 900px auto no-repeat;
-  mask: url(/assets/ascension/contours.svg) right -220px top -160px / 900px auto no-repeat;
-  opacity: 0.55;
-  pointer-events: none;
-}
-@media (min-width: 960px) {
-  .pub-page-head { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 32px), calc(100% - 32px) 100%, 0 100%); }
-  .pub-page-head::before { -webkit-mask-size: 1200px auto; mask-size: 1200px auto; -webkit-mask-position: right -60px top -220px; mask-position: right -60px top -220px; }
 }
 /* Page to page: the public pages cross-fade like the application (js/passage.js is read in their <head>). */
 @view-transition { navigation: auto; }
