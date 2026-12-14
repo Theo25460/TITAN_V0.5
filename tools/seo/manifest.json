@@ -121,6 +121,7 @@
     },
     {
       "path": "/sports",
+      "allowScripts": ["/js/catalogue.js"],
       "group": "marketing",
       "criticality": "important"
     },

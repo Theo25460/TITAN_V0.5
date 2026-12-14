@@ -828,23 +828,6 @@
   .tp-offers,
   .tp-compare { --tp-cut: 28px; }
 }
-/* The field: the same cut and the same terrain as the application's header fields. */
-.tp-head {
-  position: relative;
-  isolation: isolate;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tp-cut)), calc(100% - var(--tp-cut)) 100%, 0 100%);
-}
-.tp-head::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--space-ink);
-  -webkit-mask: url(/assets/ascension/contours.svg) right -220px top -160px / 900px auto no-repeat;
-  mask: url(/assets/ascension/contours.svg) right -220px top -160px / 900px auto no-repeat;
-  opacity: 0.5;
-  pointer-events: none;
-}
 .tp-head .pub-lead { max-width: 68ch; }
 .tp-head-actions {
   display: flex;
@@ -852,7 +835,7 @@
   gap: var(--s2);
   margin-top: var(--s5);
 }
-.tp-head-actions .asc-btn-ghost { color: var(--space-ink); text-decoration: underline; text-underline-offset: 4px; }
+.tp-head-actions .asc-btn-ghost { color: var(--cy); text-decoration: underline; text-underline-offset: 4px; }
 
 /* The plans: two plates side by side, the same height, the cut on the corner. */
 .tp-offers .pub-head { margin-bottom: var(--s6); }

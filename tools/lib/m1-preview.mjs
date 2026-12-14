@@ -64,12 +64,14 @@ function card(list) {
   return `<article class="m1-card" aria-label="Exemple de séance" data-m1-panel>
       <p class="m1-card-tag" data-m1-label>Exemple · données fictives · rien n’est enregistré</p>
       <div class="m1-card-head"><h3>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.label)}</span>`)}</h3><p>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.line)}</span>`)} · ressenti ${EFFORTS.map((e) => `<span data-effort="${e.rpe}">${e.label.toLowerCase()}</span>`).join("")}</p></div>
+      <p class="m1-figure">${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.derived.replace(", calculée pour toi", ""))}</span>`)}</p>
+      <details class="m1-info"><summary>Comment est-ce calculé ?</summary>
+      <p>La vitesse divise la distance par la durée. L’allure indique le temps par kilomètre ou par 100 m en natation. Une mesure absente reste absente.</p>
       <ul class="m1-gets">
         <li>${icon("journal")}<span><strong>Ton journal la garde</strong> avec ses vraies mesures : ${each((ex, i) => `<span ${attrs(ex, i)}>${esc(measures(ex))}</span>`)}.</span></li>
-        <li>${icon("chart")}<span><strong>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.derived)}</span>`)}.</strong> Une mesure absente reste absente.</span></li>
         <li>${icon("star")}<span><strong>Premier repère :</strong> la prochaine séance comparable dira si tu le bats. Chaque record garde sa séance source.</span></li>
         <li>${icon("calendar")}<span><strong>Ta semaine avance d’un jour actif</strong> sur le rythme que tu choisis (1 à 7 jours).</span></li>
-      </ul>
+      </ul></details>
       <div class="m1-rpg-layer" data-m1-rpg>
         <p class="pub-eyebrow">${icon("compass")} Couche aventure · facultative</p>
         <p data-m1-xp>${each((ex, i) => EFFORTS.map((e) => { const x = exampleXp(ex, e.rpe); return `<span ${attrs(ex, i)} data-effort="${e.rpe}"><strong>≈ ${nb(x.xp)} XP</strong> estimés pour ${ex.minutes} min d’effort ${e.label.toLowerCase()}${x.capped ? `, plafonnés à ${nb(E.DAILY_XP_CAP)} XP par jour` : ""}.</span>`; }).join(""))} L’XP suit la durée et le ressenti, pas le nombre de séances. Le calcul officiel est fait par le serveur, avec les mêmes plafonds pour tous ; un exemple ne rapporte rien.</p>
@@ -89,17 +91,17 @@ function card(list) {
 export function previewSection({ only = null, eyebrow = "Essayer sans compte" } = {}) {
   const list = only ? EXAMPLES.filter((e) => e.id === only) : EXAMPLES;
   if (!list.length) throw new Error(`m1-preview: unknown sport ${only}`);
-  const heading = only ? `Une séance de ${esc(list[0].short)} en exemple,<br>avant de t’inscrire.` : "Choisis un sport.<br>Vois ce que TITAN en fait.";
+  const heading = only ? `Une séance de ${esc(list[0].short)} en exemple,<br>avant de t’inscrire.` : "Essaie avec ton sport.";
   const sports = list.length > 1
     ? `<fieldset class="m1-choices m1-sport"><legend>1. Ton sport</legend><div class="m1-chips">${list.map((e, i) => `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${e.id}" value="${e.id}"${i === 0 ? " checked" : ""}><label class="m1-chip" for="m1-sport-${e.id}">${icon(e.icon)}${esc(e.label)}</label>`).join("")}</div><p class="pub-fine"><a href="/sports">Les 260 sports</a> gardent chacun leurs mesures.</p></fieldset>`
     : `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${list[0].id}" value="${list[0].id}" checked hidden>`;
   return `<section class="pub-section m1" id="essayer" aria-labelledby="m1-title"><div class="pub-wrap">
-  <div class="pub-head"><p class="pub-eyebrow">${icon("play")} ${esc(eyebrow)}</p><h2 id="m1-title">${heading}</h2><p class="pub-lead">Un exemple, pas ta séance : ni compte, ni e-mail, ni enregistrement. Tu vois ce que TITAN garde et ce qu’il en tire, puis tu décides.</p></div>
+  <div class="pub-head"><p class="pub-eyebrow">${icon("play")} ${esc(eyebrow)}</p><h2 id="m1-title">${heading}</h2><p class="pub-lead">Choisis ton effort pour voir le résultat.</p></div>
   <div class="m1-try${list.length === 1 ? " is-single" : ""}" data-m1 role="group" aria-label="Exemple interactif">
     ${sports}
-    <div class="m1-result" aria-live="polite">${card(list)}</div>
     <fieldset class="m1-choices m1-effort"><legend>${list.length > 1 ? "2. " : ""}Ton ressenti</legend><div class="m1-chips">${EFFORTS.map((e) => `<input type="radio" class="m1-in" name="m1-effort" id="m1-effort-${e.rpe}" value="${e.rpe}"${e.rpe === DEFAULT_RPE ? " checked" : ""}><label class="m1-chip" for="m1-effort-${e.rpe}">${e.label}</label>`).join("")}</div></fieldset>
-    <div class="m1-switch"><input type="checkbox" class="m1-in" id="m1-rpg" name="m1-rpg"><label for="m1-rpg"><span>Voir aussi la couche aventure</span><small>Facultative : le suivi fonctionne pleinement sans elle.</small></label></div>
+    <div class="m1-result" aria-live="polite">${card(list)}</div>
+    <div class="m1-switch"><input type="checkbox" class="m1-in" id="m1-rpg" name="m1-rpg"><label for="m1-rpg"><span>Estimer les XP de cette séance</span></label></div>
   </div>
 </div></section>`;
 }

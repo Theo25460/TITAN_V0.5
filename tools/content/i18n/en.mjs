@@ -46,13 +46,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     ["Can you cheat?", "It earns nothing. Rewards are calculated by the server and capped, and a session logged more than 30 days after its date joins your history without XP. Your log stays yours; the progression stays fair."],
   ], "The questions people ask us");
   const l11 = E.levelRequirement(11);
-  const heroMock = `<div class="pub-mock" aria-label="Example of a TITAN screen with fictitious data">
-  <span class="pub-mock-tag">Example · fictitious data</span>
-  <div class="pub-mock-card"><div class="pub-mock-id"><img src="/assets/renaissance/navigator-s.webp" alt="" width="104" height="104"><div><strong>Guardian · level&nbsp;11</strong><small>Next rank: Champion at level 15</small></div><img class="pub-mock-crest" src="/assets/ranks/gardien-256.webp" alt="" width="64" height="64" decoding="async"></div><div class="pub-bar"><span style="--p:62%"></span></div><div class="pub-row"><span>Level 11</span><strong>${nb(Math.round(l11 * 0.62))} / ${nb(l11)} XP</strong></div></div>
-  <div class="pub-mock-card"><div class="pub-row"><span>This week</span><strong>3 of 4 days aimed for</strong></div><div class="pub-days"><span class="on">M</span><span>T</span><span class="on">W</span><span>T</span><span class="on">F</span><span>S</span><span>S</span></div></div>
-  <div class="pub-mock-card pub-mock-record"><p class="pub-eyebrow">${icon("star")} Record · running</p><strong class="big">10 km · 47:12</strong><div class="pub-row"><span>Before: 49:03</span><span>Source session of 3 Oct</span></div></div>
-  <div class="pub-mock-card"><div class="pub-row"><span>Running · mastery</span><strong>Experience · 6/10</strong></div><div class="pub-bar"><span style="--p:58%"></span></div></div>
-</div>`;
+  const record = `<div class="pub-record"><span>Example · fictitious data · 10 km</span><strong>47:12</strong><span>Previous best · 49:03</span><b>${icon("star")} 1 min 51 s faster</b></div>`;
   const FREE = [
     "Complete multisport log: 260 sports, list, calendar, editing, CSV and JSON export",
     "Records with their source session, dated goals, weekly recap",
@@ -89,15 +83,13 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     description: "A free sports tracking app: a log for 260 sports, your stats, your records and an RPG-style progression. Private by default.",
     schema: [homeFaq.schema],
     body: `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
-  <div class="pub-wrap"><div class="pub-hero-copy"><p class="pub-eyebrow">${icon("bolt")} Multisport log · progression · adventure</p>
-    <h1>Your real sport.<br><em>Progress that lasts.</em></h1>
-    <p class="pub-lead">Running, strength training, climbing, swimming, padel: log what you really do. TITAN turns it into clear markers, a mastery that grows sport by sport and an adventure that moves forward with your sessions. Here, only effort moves you forward.</p>
-    <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Get started · 2 minutes ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#loop">How it works</a></div>
-    <p class="pub-fine">Free · Ad-free website · No credit card · Try without an account</p><p class="pub-fine">${inFrench}</p></div>${heroMock}</div></section>
+  <div class="pub-wrap"><div class="pub-hero-copy"><h1>Your sport.<br><em>Your ascent.</em></h1>
+    <p class="pub-lead">Track your workouts, beat your records and explore four worlds at your own pace.</p></div>${record}<div class="pub-start"><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Get started · 2 minutes ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#loop">How it works</a></div>
+    <p class="pub-fine">Free · Ad-free website · No credit card · Try without an account</p><p class="pub-fine">${inFrench}</p></div></div></section>
   <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 sports, each with its own measures</span><span>${icon("offline")} Works offline</span><span>${icon("lock")} Private by default</span><span>${icon("shield")} No progression for sale</span></div></div>
 
   <section class="pub-section" id="loop"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">The loop</p><h2>Plan. Move. Understand.<br>And come back keen.</h2><p class="pub-lead">Every session turns the same loop, with no needless screen between you and your training.</p></div>
-    <ol class="pub-loop"><li><div><strong>I plan</strong><span>A typical week, sport by sport. HQ tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Rank, mastery per sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, an expedition moves forward with the others.</span></div></li></ol></div></section>
+    <ol class="pub-loop"><li><div><strong>I plan</strong><span>A typical week, sport by sport. HQ tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Rank, mastery per sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, an expedition moves forward with the others.</span></div></li></ol></div></section><details class="pub-wrap pub-expand"><summary>Explore the training log, stats and community</summary>
 
   <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">A real log</p><h2>Each sport keeps<br>its own measures.</h2><p class="pub-lead">A missing value stays missing: TITAN invents nothing to fill a chart.</p></div>
     ${cards([
@@ -140,7 +132,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["lock", "Private by default", "Friends on accepted request, public profile off, usage statistics linked to your account only with your consent."],
     ])}</div></section>
 
-  <section class="pub-section" id="offers"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Free and TITAN+</p><h2>The core is free.<br>For good.</h2><p class="pub-lead">TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p></div>${offers}</div></section>
+</details>  <section class="pub-section" id="offers"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Free and TITAN+</p><h2>The core is free.<br>For good.</h2><p class="pub-lead">TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p></div><details class="pub-expand"><summary>Compare plans</summary>${offers}</details></div></section>
   ${homeFaq.html}${finalCta(t, "valley")}`,
   };
 

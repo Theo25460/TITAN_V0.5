@@ -46,13 +46,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     ["Kann man schummeln?", "Es bringt nichts. Belohnungen werden vom Server berechnet und gedeckelt, und eine Einheit, die mehr als 30 Tage nach ihrem Datum eingetragen wird, kommt ohne XP in deinen Verlauf. Dein Trainingstagebuch bleibt deins; der Fortschritt bleibt fair."],
   ], "Die Fragen, die man uns stellt");
   const l11 = E.levelRequirement(11);
-  const heroMock = `<div class="pub-mock" aria-label="Beispiel eines TITAN-Bildschirms mit erfundenen Daten">
-  <span class="pub-mock-tag">Beispiel · erfundene Daten</span>
-  <div class="pub-mock-card"><div class="pub-mock-id"><img src="/assets/renaissance/navigator-s.webp" alt="" width="104" height="104"><div><strong>Wächter · Level&nbsp;11</strong><small>Nächster Rang: Champion ab Level 15</small></div><img class="pub-mock-crest" src="/assets/ranks/gardien-256.webp" alt="" width="64" height="64" decoding="async"></div><div class="pub-bar"><span style="--p:62%"></span></div><div class="pub-row"><span>Level 11</span><strong>${nb(Math.round(l11 * 0.62))} / ${nb(l11)} XP</strong></div></div>
-  <div class="pub-mock-card"><div class="pub-row"><span>Diese Woche</span><strong>3 von 4 geplanten Tagen</strong></div><div class="pub-days"><span class="on">M</span><span>D</span><span class="on">M</span><span>D</span><span class="on">F</span><span>S</span><span>S</span></div></div>
-  <div class="pub-mock-card pub-mock-record"><p class="pub-eyebrow">${icon("star")} Rekord · Laufen</p><strong class="big">10 km · 47:12</strong><div class="pub-row"><span>Vorher: 49:03</span><span>Quelleinheit vom 3. Okt.</span></div></div>
-  <div class="pub-mock-card"><div class="pub-row"><span>Laufen · Meisterschaft</span><strong>Erfahrung · 6/10</strong></div><div class="pub-bar"><span style="--p:58%"></span></div></div>
-</div>`;
+  const record = `<div class="pub-record"><span>Beispiel · fiktive Daten · 10 km</span><strong>47:12</strong><span>Bisherige Bestzeit · 49:03</span><b>${icon("star")} 1 min 51 s schneller</b></div>`;
   const FREE = [
     "Vollständiges Multisport-Trainingstagebuch: 260 Sportarten, Liste, Kalender, Bearbeitung, Export als CSV und JSON",
     "Rekorde mit ihrer Quelleinheit, datierte Ziele, Wochenrückblick",
@@ -89,15 +83,13 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     description: "Kostenlose Sport-App: ein Trainingstagebuch für 260 Sportarten, deine Statistiken, deine Rekorde und Fortschritt wie in einem Rollenspiel. Standardmäßig privat.",
     schema: [homeFaq.schema],
     body: `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
-  <div class="pub-wrap"><div class="pub-hero-copy"><p class="pub-eyebrow">${icon("bolt")} Multisport-Trainingstagebuch · Fortschritt · Abenteuer</p>
-    <h1>Dein echter Sport.<br><em>Ein Fortschritt, der bleibt.</em></h1>
-    <p class="pub-lead">Laufen, Krafttraining, Klettern, Schwimmen, Padel: Trag ein, was du wirklich machst. TITAN macht daraus klare Orientierungspunkte, eine Meisterschaft, die Sportart für Sportart wächst, und ein Abenteuer, das mit deinen Einheiten vorankommt. Hier bringt dich nur die Anstrengung weiter.</p>
-    <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Loslegen · 2 Minuten ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#kreislauf">So funktioniert es</a></div>
-    <p class="pub-fine">Kostenlos · Website ohne Werbung · Ohne Kreditkarte · Ausprobieren ohne Konto</p><p class="pub-fine">${inFrench}</p></div>${heroMock}</div></section>
+  <div class="pub-wrap"><div class="pub-hero-copy"><h1>Dein Sport.<br><em>Dein Aufstieg.</em></h1>
+    <p class="pub-lead">Erfasse dein Training, verfolge deine Rekorde und entdecke vier Welten in deinem Tempo.</p></div>${record}<div class="pub-start"><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Loslegen · 2 Minuten ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#kreislauf">So funktioniert es</a></div>
+    <p class="pub-fine">Kostenlos · Website ohne Werbung · Ohne Kreditkarte · Ausprobieren ohne Konto</p><p class="pub-fine">${inFrench}</p></div></div></section>
   <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 Sportarten, jede mit ihren Messwerten</span><span>${icon("offline")} Funktioniert offline</span><span>${icon("lock")} Standardmäßig privat</span><span>${icon("shield")} Kein Fortschritt zu kaufen</span></div></div>
 
   <section class="pub-section" id="kreislauf"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Der Kreislauf</p><h2>Planen. Bewegen. Verstehen.<br>Und mit Lust wiederkommen.</h2><p class="pub-lead">Jede Einheit dreht denselben Kreislauf, ohne überflüssigen Bildschirm zwischen dir und deinem Training.</p></div>
-    <ol class="pub-loop"><li><div><strong>Ich plane</strong><span>Eine typische Woche, Sportart für Sportart. Die Basis zeigt dir, was heute geplant ist.</span></div></li><li><div><strong>Ich bewege mich</strong><span>Der Sport, den du liebst, in deinem Rhythmus. TITAN schreibt dir weder Pace noch Belastung vor.</span></div></li><li><div><strong>Ich trage ein</strong><span>In wenigen Sekunden, auch ohne Netz. Die Felder passen sich der Sportart an.</span></div></li><li><div><strong>Ich verstehe</strong><span>Der Wochenrückblick beantwortet echte Fragen, mit den Quelleinheiten.</span></div></li><li><div><strong>Ich komme voran</strong><span>Rang, Meisterschaft pro Sportart, datierte Rekorde. Ein langer Fortschritt, nie gekauft.</span></div></li><li><div><strong>Die Welt reagiert</strong><span>Ein Leuchtfeuer geht an, ein Wächter weicht zurück, eine Expedition kommt mit den anderen voran.</span></div></li></ol></div></section>
+    <ol class="pub-loop"><li><div><strong>Ich plane</strong><span>Eine typische Woche, Sportart für Sportart. Die Basis zeigt dir, was heute geplant ist.</span></div></li><li><div><strong>Ich bewege mich</strong><span>Der Sport, den du liebst, in deinem Rhythmus. TITAN schreibt dir weder Pace noch Belastung vor.</span></div></li><li><div><strong>Ich trage ein</strong><span>In wenigen Sekunden, auch ohne Netz. Die Felder passen sich der Sportart an.</span></div></li><li><div><strong>Ich verstehe</strong><span>Der Wochenrückblick beantwortet echte Fragen, mit den Quelleinheiten.</span></div></li><li><div><strong>Ich komme voran</strong><span>Rang, Meisterschaft pro Sportart, datierte Rekorde. Ein langer Fortschritt, nie gekauft.</span></div></li><li><div><strong>Die Welt reagiert</strong><span>Ein Leuchtfeuer geht an, ein Wächter weicht zurück, eine Expedition kommt mit den anderen voran.</span></div></li></ol></div></section><details class="pub-wrap pub-expand"><summary>Trainingstagebuch, Statistiken und Community entdecken</summary>
 
   <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Ein echtes Trainingstagebuch</p><h2>Jede Sportart behält<br>ihre eigenen Messwerte.</h2><p class="pub-lead">Ein fehlender Wert bleibt fehlend: TITAN erfindet nichts, um ein Diagramm zu füllen.</p></div>
     ${cards([
@@ -140,7 +132,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["lock", "Standardmäßig privat", "Freunde nur auf angenommene Anfrage, öffentliches Profil aus, Nutzungsstatistiken nur mit deiner Einwilligung mit deinem Konto verknüpft."],
     ])}</div></section>
 
-  <section class="pub-section" id="angebote"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Kostenlos und TITAN+</p><h2>Der Kern ist kostenlos.<br>Für immer.</h2><p class="pub-lead">TITAN+ unterstützt das Projekt mit mehr Routinen, mehr Kapazität für Coaches und mehr Personalisierung. Die vier Welten gehören zum kostenlosen Angebot; kein Abo kauft Fortschritt.</p></div>${offers}</div></section>
+</details>  <section class="pub-section" id="angebote"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Kostenlos und TITAN+</p><h2>Der Kern ist kostenlos.<br>Für immer.</h2><p class="pub-lead">TITAN+ unterstützt das Projekt mit mehr Routinen, mehr Kapazität für Coaches und mehr Personalisierung. Die vier Welten gehören zum kostenlosen Angebot; kein Abo kauft Fortschritt.</p></div><details class="pub-expand"><summary>Angebote vergleichen</summary>${offers}</details></div></section>
   ${homeFaq.html}${finalCta(t, "valley")}`,
   };
 

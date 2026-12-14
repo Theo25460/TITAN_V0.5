@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
 import { icon, SITE, E, typical, page, breadcrumbTrail, faq, finalCta, cards, esc } from "./lib/public-template.mjs";
-import { previewSection } from "./lib/m1-preview.mjs";
+import { previewSection, EXAMPLES } from "./lib/m1-preview.mjs";
 
 const UPDATED = "5 octobre 2026";
 const SUPPORT = "titanteam.app@gmail.com";
@@ -326,16 +326,22 @@ writeFileSync(
   "sports.html",
   page({
     route: "/sports",
+    scripts: ["/js/catalogue.js?v=1"],
     title: `Les ${rows.length} sports suivis par TITAN, famille par famille`,
     description: `Course, musculation, escalade, natation, raquette, combat, équipe, glisse : les ${rows.length} sports que TITAN journalise, avec leurs mesures.`,
     image: "archipelago",
-    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Catalogue</p><h1>${rows.length} sports.<br>Chacun ses mesures.</h1><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a></div></header>
+    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Catalogue</p><h1>${rows.length} sports</h1>
+      <div hidden id="catalog-search"><label for="catalog-q">Recherche par sport</label><input id="catalog-q" class="asc-input" type="search" placeholder="Course, gravel, yoga…" autocomplete="off"><p role="status"></p></div>
+      <nav class="pub-toc" aria-label="Familles">${[...byFamily.keys()].map(f => `<a href="#fam-${f}">${esc(SP.FAMILY_LABEL[f] || f)}</a>`).join("")}</nav><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a></div></header>
       ${[...byFamily.entries()]
         .sort((a, b) => b[1].length - a[1].length)
         .map(([fam, list]) => {
           const guides = FAMILY_GUIDES[fam] || [];
-          return `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">${icon(SP.FAMILY_ICON[fam] || "bolt")} ${list.length} sports</p><h2>${esc(SP.FAMILY_LABEL[fam] || fam)}</h2><p class="pub-lead">${FAMILY_TEXT[fam] || ""}</p></div>
-            <p class="pub-prose" style="max-width:none">${list.sort((a, b) => a.localeCompare(b, "fr")).map(esc).join(" · ")}</p>
+          return `<section class="pub-section catalog-family" id="fam-${fam}"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">${icon(SP.FAMILY_ICON[fam] || "bolt")} ${list.length} sports</p><h2>${esc(SP.FAMILY_LABEL[fam] || fam)}</h2><p class="pub-lead">${FAMILY_TEXT[fam] || ""}</p></div>
+            <p class="pub-prose" style="max-width:none">${list.sort((a, b) => a.localeCompare(b, "fr")).map(label => {
+              const row = rows.find(r => r[1] === label && SP.familyOf(r[0]) === fam);
+              return `<a href="/onboarding?sport=${encodeURIComponent(row[0])}">${esc(label)}</a>`;
+            }).join(" ")}</p>
             ${guides.map(([href, label]) => `<a class="pub-link" href="${href}" style="margin-top:16px">${label} ${icon("arrow")}</a>`).join("")}</div></section>`;
         })
         .join("")}${finalCta("valley")}`,
@@ -394,7 +400,7 @@ function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, s
       image,
       schema: [f.schema],
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1><p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${sport ? "#essayer" : "/fonctionnalites"}">${sport ? "Voir un exemple" : "Toutes les fonctionnalités"}</a></div></div></header>
+      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sport ? sportSample(sport) : ""}<p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${sport ? "#essayer" : "/fonctionnalites"}">${sport ? "Voir un exemple" : "Toutes les fonctionnalités"}</a></div></div></header>
         ${sport ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : ""}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body]) => `<section><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
     }),
   );
@@ -668,3 +674,8 @@ writeFileSync(
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");
+
+function sportSample(sport) {
+  const example = EXAMPLES.find(item => item.id === sport);
+  return `<div class="pub-sample"><span>Exemple fictif · ${esc(example.label)}</span><strong>${esc(example.line)}</strong>${esc(example.derived)}</div>`;
+}

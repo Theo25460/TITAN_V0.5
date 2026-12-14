@@ -146,7 +146,7 @@
   .ob-art-ranks li:nth-child(3) img { width: 72px; height: 72px; }
   .ob-art-ranks li:nth-child(4) img { width: 84px; height: 84px; }
   .ob-art-line { margin: 0; color: var(--tx-2); font-size: 15.5px; line-height: 1.5; }
-  .ob-main { margin-left: calc(44vw + (56vw - 640px) / 2); margin-right: auto; padding-top: var(--s8); }
+  .ob-main { width: min(56%,640px); margin-left: max(44%, calc(44% + (56% - 640px) / 2)); margin-right: auto; padding-top: var(--s8); }
   .ob-flow { margin-top: var(--s5); }
 }
 
@@ -208,3 +208,8 @@ a.auth-store:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; 
 a.auth-store svg { fill: var(--cy); }
 .auth-store.is-soon { opacity: 0.6; cursor: default; }
 @media (max-width: 359px) { .auth-apps-row { grid-template-columns: 1fr; } }
+.auth-page .auth-check strong { display: block; margin-bottom: 4px; color: var(--tx); }
+.auth-page .auth-check + .auth-check { padding-top: 16px; border-top: var(--rule); }
+.auth-page .auth-apps { padding-inline: 0; border: 0; border-top: var(--rule); border-radius: 0; background: transparent; }
+.auth-page .auth-msg:empty { display: none; }
+.auth-page .auth-msg[data-kind="err"] { color: #ffaba2; }

@@ -60,8 +60,8 @@
         <label class="asc-field"><span>Mot de passe</span><span class="auth-pass"><input class="asc-input" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" minlength="${signup ? 8 : 1}" required><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-reveal aria-label="Afficher le mot de passe">${icon("eye")}</button></span>${signup ? "<small>8 caractères minimum. Une phrase courte est plus sûre qu’un mot compliqué.</small>" : ""}</label>
         ${
           signup
-            ? `<label class="auth-check"><input type="checkbox" name="terms" required><span>J’accepte les <a href="/legal_cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/legal_privacy" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
-               <label class="auth-check"><input type="checkbox" name="analytics"><span>J’aide à améliorer TITAN avec des statistiques d’usage. Jamais de santé, de poids, de GPS ni de notes. <small class="asc-faint">Facultatif, modifiable à tout moment.</small></span></label>`
+            ? `<label class="auth-check"><input type="checkbox" name="terms" required><span><strong>Obligatoire</strong>J’accepte les <a href="/legal_cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/legal_privacy" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
+               <label class="auth-check"><input type="checkbox" name="analytics"><span><strong>Facultatif</strong>J’aide à améliorer TITAN avec des statistiques d’usage. Jamais de santé, de poids, de GPS ni de notes. <small class="asc-faint">Modifiable à tout moment.</small></span></label>`
             : ""
         }
         <p id="auth-validation-error" class="auth-msg" role="alert" aria-live="assertive"></p>
@@ -106,6 +106,8 @@
     message(text);
     const field = document.querySelector(`#auth-form [name="${name}"]`);
     if (!field) return;
+    const error = document.getElementById("auth-validation-error");
+    if (error) field.closest("label")?.after(error);
     validationField = field;
     field.setAttribute("aria-invalid", "true");
     const refs = new Set((field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));

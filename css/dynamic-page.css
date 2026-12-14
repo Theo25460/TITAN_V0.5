@@ -159,3 +159,7 @@ a {
         width: 100%;
     }
 }
+.dynamic-page:has(.dynamic-missing) { border: 0; box-shadow: none; background: none; padding: 0; }
+.dynamic-missing { background: linear-gradient(120deg,#090c10,#0c202a); padding: clamp(24px,5vw,56px); text-align: left; align-items: start; justify-items: start; }
+.dynamic-missing strong { color: #3dd9e8; }
+.dynamic-missing h1 { font-size: clamp(2rem,4vw,3.75rem); max-width: 22ch; line-height: 1.03; }
