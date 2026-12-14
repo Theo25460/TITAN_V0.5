@@ -284,7 +284,7 @@
     if (ui.archived) return `<div class="asc-empty sig-empty">${icon("archive")}<h2>Aucune séance archivée</h2><p>Une séance archivée sort de tes statistiques mais reste ici, restaurable à tout moment.</p></div>`;
     if (!any && !activeFilters().length) {
       const guest = String(window.state?.user?.id || "").startsWith("guest_");
-      if (!guest && window.titanHistoryLoading && !readFailed) return '<p class="asc-note" role="status">Recherche de tes séances…</p>';
+      if (!guest && window.titanHistoryLoading && !readFailed) return '<p class="jr-loading" role="status">Recherche de tes séances…</p>';
       const archives = window.state?.archivedHistory?.length;
       const title = !guest && (readFailed || !navigator.onLine) ? "Historique indisponible sur cet appareil"
         : archives ? "Tes séances sont dans les archives" : "Ton journal commence à ta première séance";

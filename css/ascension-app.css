@@ -1142,44 +1142,36 @@
   gap: var(--s4);
 }
 .moment > * { min-width: 0; }
-/* The end of a session: the sheet opens on a flat field of the Séance lime (amber when a record fell), with the figure that says
-   the session set large in the ink of the field. What it changed follows on the ground, under hairlines: no box inside the sheet. */
-.moment-sheet .asc-sheet-body {
-  padding-top: 0;
-}
+/* Distance or record first, with the local save state beside the effort. */
+.moment-sheet .asc-sheet-body { padding-top:0; }
 .moment-sheet .asc-sheet-head {
-  margin: 0 calc(-1 * var(--s5));
-  padding: var(--s5) var(--s5) var(--s2);
-  background: var(--space);
-  color: var(--space-ink);
+  margin:0 calc(-1 * var(--s5));
+  padding:var(--s5) var(--s5) var(--s2);
+  background:#0b141a;
+  color:var(--tx);
 }
 .moment-sheet[data-record] {
-  --space: var(--am);
-  --space-ink: var(--am-ink);
+  --space:var(--am);
+  --space-ink:var(--am-ink);
 }
-.moment-sheet .asc-sheet-head :where(h2, .asc-eyebrow) {
-  color: var(--space-ink);
-}
-.moment-sheet .asc-sheet-head .asc-btn-ghost {
-  color: var(--space-ink);
-}
-.moment-sheet .asc-sheet-head .asc-btn-ghost:hover {
-  background: rgba(0, 0, 0, 0.1);
-}
+.moment-sheet .asc-sheet-head :where(h2,.asc-eyebrow,.asc-btn-ghost) { color:var(--tx); }
+.moment-sheet .asc-sheet-head .asc-btn-ghost:hover { background:var(--bg-3); }
 .moment-sheet .asc-sheet-head :focus-visible,
-.moment-field :focus-visible {
-  outline-color: var(--space-ink);
-}
+.moment-field :focus-visible { outline-color:var(--tx); }
 .moment-field {
-  margin: 0 calc(-1 * var(--s5));
-  padding: 0 var(--s5) var(--s5);
-  background: var(--space);
-  color: var(--space-ink);
+  margin:0 calc(-1 * var(--s5));
+  padding:var(--s3) var(--s5) var(--s5);
+  background:linear-gradient(180deg,#0b141a,transparent 36%,#111820),
+    linear-gradient(90deg,#0b141af5 10%,#0b141a99),url('/assets/renaissance/valley-xs.webp') center / cover;
+  color:var(--tx);
 }
-.moment-field ::selection {
-  background: var(--space-ink);
-  color: var(--space);
-}
+.moment-field .moment-lead .asc-num { color:var(--space); font-weight:550; }
+.moment-field .moment-lead small, .moment-field .moment-metrics dt { opacity:1; }
+.moment-field .moment-metrics { border-color:#ffffff40; }
+.moment-field .moment-mark { background:#ffffff40; }
+.moment-field .mm-now { background:var(--am); }
+.moment-field .mm-was { background:#fff; box-shadow:0 0 0 1px #0b141a; }
+.moment-field .moment-pending { display:inline-flex; align-items:center; gap:8px; color:var(--tx); font-weight:700; min-height:44px; text-decoration:underline; text-underline-offset:4px; }
 .moment-label {
   margin: 0;
   font-family: var(--font);
@@ -1194,10 +1186,7 @@
 .moment-label.am {
   color: var(--am);
 }
-.moment-field .moment-label {
-  color: var(--space-ink);
-  opacity: 0.84;
-}
+.moment-field .moment-label { color:var(--tx); }
 .moment-lead {
   display: flex;
   align-items: baseline;

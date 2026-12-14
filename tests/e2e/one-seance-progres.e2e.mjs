@@ -253,3 +253,29 @@ test("Journal desktop keeps the list usable and Back closes the selected session
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("A local 5 km links to the queue before confirmation and shows XP only after confirmation", async () => {
+  const { page, context, errors } = await open("/training?sport=running", { width:320 });
+  try {
+    await page.evaluate(() => {
+      const row = { id:"test-local", user_id:window.state.user.id, sport:"running", date:new Date().toISOString(),
+        val:5, unit:"km", details:{duration:30}, syncStatus:"pending", xp:0 };
+      window.state.history.unshift(row);
+      window.TitanMoment.open(row);
+    });
+    const panel = page.locator("dialog.moment-sheet[open]");
+    const queue = panel.locator("a.moment-pending");
+    assert.equal(await queue.getAttribute("href"), "/journal#attente");
+    assert.match(await queue.innerText(), /Sur cet appareil/);
+    assert.doesNotMatch(await panel.locator(".moment-reward").innerText(), /\+\s*\d+\s*XP/);
+    assert.equal(await queue.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true);
+    await page.evaluate(() => {
+      const row = window.state.history.find(l => l.id === "test-local");
+      Object.assign(row, { syncStatus:"confirmed", xp:300 });
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    await queue.waitFor({state:"detached",timeout:3000});
+    assert.match(await panel.locator(".moment-reward").textContent(), /300\s*XP/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

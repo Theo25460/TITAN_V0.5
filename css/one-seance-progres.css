@@ -919,10 +919,14 @@
   #seance:has(.seance-form) .seance-bar { grid-column:2; top:24px; bottom:auto; flex-direction:column; align-items:stretch; gap:16px; padding:20px; }
   #seance .seance-save { width:100%; }
 }
-.moment-pending { display:inline-flex; align-items:center; gap:8px; color:inherit; font-weight:700; min-height:44px; text-decoration:underline; text-underline-offset:4px; }
 
 #seance .seance-modes-link .asc-link { display:flex; white-space:normal; min-width:0; max-width:100%; text-align:start; }
 .wk-trends { margin-block:var(--section-gap); border-block:var(--rule); }
 .wk-trends summary { cursor:pointer; padding-block:20px; font-size:1.25rem; font-weight:750; }
 .wk-trends .wk-questions { padding-bottom:var(--s5); }
 .wk-questions .wk-q { padding:18px 0; border-top:var(--rule); border-radius:0; background:none; }
+
+#journal:has(.jr-welcome [data-archived]) .jr-foot [data-archived] { display:none; }
+#journal:has(.jr-loading) .jr-tools { display:none; }
+.jr-loading { display:flex; gap:12px; align-items:center; min-height:96px; font-size:1.125rem; color:var(--tx-2); }
+.jr-loading::before { content:""; width:4px; height:40px; background:var(--space); }

@@ -332,7 +332,7 @@
       },
     });
     dialog.classList.add("moment-sheet");
-    // The end of a session is set in the lime of the Séance space, whatever page it opens over; a record turns its field amber.
+    // The lead figure uses the session colour, or amber for a new record.
     dialog.dataset.space = "seance";
     const markRecord = () => dialog.toggleAttribute("data-record", !!body.querySelector(".moment[data-record]"));
     markRecord();

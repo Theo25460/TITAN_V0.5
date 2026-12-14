@@ -8,7 +8,7 @@ const port=process.env.PORT || '8234', base='http://127.0.0.1:'+port;
 const server=spawn(process.execPath,[process.cwd()+'/tools/local-static-server.mjs'],{cwd:source,env:{...process.env,PORT:port},stdio:'ignore'});
 process.on('exit',()=>server.kill());
 const pub='index sports suivi-velo carnet-musculation journal-course-a-pied suivi-escalade titan-plus fonctionnalites de/datenschutz en/index de/index service 404 dynamic-page login onboarding aventures-sportives changelog comprendre-mes-donnees debuter-titan defis-sportifs journal-entrainement legal_cgu legal_hub legal_mentions legal_privacy motivation-sport network-error niveaux-et-xp partenariats pour-les-coachs progression-sportive recours regles-communaute suivi-sportif supprimer-mon-compte update-password en/delete-account en/getting-started en/privacy en/support de/erste-schritte de/hilfe de/konto-loeschen'.split(' ');
-const routes={empty:'journal',single:'journal',large:'journal',detail:'journal',start:'aujourdhui',course:'training?sport=running',settings:'profile#compte',quests:'adventure#quetes',classement:'social#classement',analyse:'stats#analyses',bilan:'stats#bilans',trial:'index#essayer',signup:'login?mode=signup',consent:'index',gravel:'sports',coach:'coaching',atelier:'profile#personnage',collection:'profile#collection'};
+const routes={pending:'training?sport=running',refused:'training?sport=running',saved:'training?sport=running',noresult:'journal',archived:'journal',unavailable:'journal',loading:'journal',worlds:'index#boucle',empty:'journal',single:'journal',large:'journal',detail:'journal',start:'aujourdhui',course:'training?sport=running',settings:'profile#compte',quests:'adventure#quetes',classement:'social#classement',analyse:'stats#analyses',bilan:'stats#bilans',trial:'index#essayer',signup:'login?mode=signup',consent:'index',gravel:'sports',coach:'coaching',atelier:'profile#personnage',collection:'profile#collection'};
 const queue=selection.length?selection:[...pub,'aujourdhui','journal','training','stats','records','objectifs','prevoir','carriere','adventure','social','profile','boutique','coaching','fonctions','athlete','defi','seance-live','sortie','admin',...Object.keys(routes)];
 const browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM || undefined});
 const widths=(process.env.WIDTHS || '390,1440,320,360,768,1024,1280,1920').split(',').map(Number);
@@ -35,6 +35,28 @@ async function check(key){
       await p.waitForTimeout(500);
       if(key==='gravel'&&await p.locator('#catalog-q').count())await p.fill('#catalog-q','gravel');
       if(key==='coach')await p.locator('[data-mode=coach]').first().click();
+      if (['pending','refused','saved'].includes(key)) {
+        await p.waitForFunction(()=>window.TitanMoment && window.state?.user?.id);
+        await p.evaluate(key=>{
+          const row = { id:"local-test", sport:"running", user_id:window.state.user.id,
+            unit:"km", val:5, date:new Date().toISOString(), details:{duration:30},
+            syncStatus:{pending:"pending",refused:"error",saved:"confirmed"}[key], xp:key==="saved"?300:0 };
+          window.state.history.unshift(row);
+          window.TitanMoment.open(row);
+        },key);
+        await p.locator("dialog[open] .moment").waitFor();
+      }
+      if (key==="noresult") await p.fill("#jr-q","zzzzzzz");
+      if (["archived","unavailable","loading"].includes(key)) {
+        await p.locator(".jr-row").first().waitFor();
+        await p.evaluate(key=>{
+          window.state.archivedHistory=key==="archived" ? window.state.history.slice(0,1).map(l=>({...l,archived_at:new Date().toISOString()})) : [];
+          window.state.history=[];
+          window.titanHistoryLoading=key==="loading";
+          window.dispatchEvent(new Event(key==="unavailable"?"titan:history-error":"titan:history-updated"));
+        },key);
+        await p.waitForTimeout(300);
+      }
       if(key==='detail'){
         await p.locator('.jr-row').nth(1).focus();
         await p.keyboard.press('Enter');
