@@ -37,7 +37,7 @@ test("the navigation is drawn without shell.js, from what the device remembers, 
     const tabs = page.locator(".asc-tabbar a");
     await tabs.first().waitFor();
     assert.equal(await tabs.count(), 5);
-    assert.equal(await page.locator('.asc-tabbar a[aria-current="page"]').getAttribute("href"), "/stats");
+    assert.equal(await page.locator('.asc-tabbar a[aria-current="page"]').getAttribute("href"), "/journal");
     assert.match(await page.locator(".asc-topbar .asc-me").innerText(), /NIV 14/);
     assert.equal(await page.locator(".asc-rail-foot strong").textContent(), "Camille R.");
     assert.equal(await page.locator(".asc-rail-foot .asc-nav-crest").getAttribute("src"), "/assets/ranks/gardien-256.webp");

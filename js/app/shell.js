@@ -142,6 +142,8 @@
     const u = user();
     syncState = computeSync();
     NAV.mount(u, syncState);
+    const status = document.getElementById("qg-sync");
+    if (status && status.textContent !== syncState.label) status.textContent = syncState.label;
     // The account the next page will draw before its scripts are read. A profile still loading keeps what the device remembers.
     if (window.state?.user?.id) NAV.remember(u);
     // Drawn before the content on the first frame, the tab bar goes back to the end of the page, where a keyboard meets it last.
@@ -153,7 +155,7 @@
 
     const sub = document.querySelector("[data-subnav]");
     // Navigation A: the Journal tab opens on the journal, Progrès (« Semaine ») is its second page.
-    const pages = territory() === "progres" && NAV.b1?.() ? [SUBNAV.progres[1], SUBNAV.progres[0], ...SUBNAV.progres.slice(2)] : SUBNAV[territory()];
+    const pages = territory() === "progres" ? [SUBNAV.progres[1], SUBNAV.progres[0], ...SUBNAV.progres.slice(2)] : SUBNAV[territory()];
     if (sub && pages) {
       const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
       sub.setAttribute("aria-label", "Pages de " + (NAV.model().primary.find((t) => t.id === NAV.territory())?.label || TERRITORIES.find((t) => t.id === territory())?.label || "la section"));

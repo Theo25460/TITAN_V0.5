@@ -136,7 +136,7 @@
     const said = cad.currentPaused ? "cadence en pause" : `${days} jour${days > 1 ? "s" : ""} actif${days > 1 ? "s" : ""} sur ${target}${cad.remaining === 0 ? ", semaine tenue" : ""}`;
     return `<a class="qg-pulse asc-appear" href="/stats" aria-label="Cette semaine : ${esc(said)}${minutes ? `, ${esc(F().duration ? F().duration(Math.round(minutes)) : Math.round(minutes) + " min")} de pratique` : ""}. Voir ma semaine dans Progrès.">
       ${grid ? V.days(grid) : ""}
-      <span class="qg-pulse-text" aria-hidden="true"><strong class="asc-num">${days}<small>/${target}</small></strong><span class="qg-pulse-label">${state}<small>cette semaine</small></span></span>
+      <span class="qg-pulse-text" aria-hidden="true"><strong class="asc-num">${days}<small>/${target}</small></strong><span class="qg-pulse-label">${state}<small>cette semaine</small>${minutes ? `<span class="qg-time">${esc(F().duration(Math.round(minutes)))}</span>` : ""}</span></span>
     </a>`;
   }
 
@@ -483,13 +483,10 @@
     // Two columns on a wide screen: what I do (the action, my week) on the left; where I stand and where to go on the right.
     paint(el, `
       ${list.length ? "" : `<p class="asc-lead" id="qg-lead">Ton journal de sport : chaque séance fait monter ton niveau et avancer ton aventure.</p>`}
-      <div class="qg-status">
-        ${list.length ? pulseHtml(cad, recapNow) : ""}
-        ${ascentHtml(D().progression())}
-        ${window.TitanStepsCard?.glance?.() || ""}
-      </div>
       <div class="qg-cols">
         <div class="qg-col qg-col-main">
+          ${ascentHtml(D().progression())}
+          ${window.TitanStepsCard?.glance?.() || ""}
           ${heroHtml(action)}
           ${ascentFootHtml(D().progression())}
           ${!online ? `<div class="asc-note qg-offline">${icon("offline")}<span><strong>Hors ligne.</strong> Tes séances saisies ici restent sur cet appareil.</span></div>` : ""}
@@ -501,11 +498,14 @@
           ${shortcutsHtml(list)}
         </div>
         <div class="qg-col qg-col-side">
+          <div class="qg-status">
+            ${list.length ? pulseHtml(cad, recapNow) : ""}
+          </div>
+          ${lastHtml(list, guest)}
           <section class="asc-section asc-appear" aria-labelledby="qg-paths"><div class="asc-section-head"><h2 id="qg-paths">En cours</h2></div>
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>
           ${doorsHtml()}
-          ${lastHtml(list, guest)}
           ${insightsHtml(others)}
         </div>
       </div>

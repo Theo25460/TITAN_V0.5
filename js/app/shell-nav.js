@@ -9,23 +9,14 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-  const TERRITORIES = [
-    { id: "qg", label: "QG", href: "/aujourdhui", icon: "home" },
-    { id: "progres", label: "Progrès", href: "/stats", icon: "chart" },
-    { id: "seance", label: "Séance", href: "/training", icon: "plus", record: true },
-    { id: "aventure", label: "Aventure", href: "/adventure", icon: "compass" },
-    { id: "profil", label: "Profil", href: "/profile", icon: "user" },
-  ];
+  // The destinations stay in place while account flags load. B1 retains the
+  // directory, pending count and its own secondary labels.
+  const PROGRESS = { id: "progres", label: "Progrès", href: "/stats", icon: "chart" };
   const SECONDARY = [
-    { id: "communaute", label: "Communauté", href: "/social", icon: "group" },
     { id: "coaching", label: "Coaching", href: "/coaching", icon: "shield" },
-    { id: "atelier", label: "Atelier", href: "/boutique", icon: "sparkle" },
+    { id: "atelier", label: "Mon Atelier", href: "/boutique", icon: "sparkle" },
     { id: "aide", label: "Assistance", href: "/service", icon: "help" },
   ];
-  /* B2 — navigation A of B1 (docs/v2/b1/B1_DESIGN_NAVIGATION.md § 4-5), drawn only while the server flag screens.nav_b1 is on for
-     the account (closed by default; opening it is the owner's decision). « Accueil » is the functional name of the QG; Profil
-     moves to the avatar of the top row and the rail foot; Progrès is the second page of the Journal; Communauté joins the bar.
-     Every former address keeps working: nothing here removes a route. */
   const TERRITORIES_B1 = [
     { id: "qg", label: "Accueil", href: "/aujourdhui", icon: "home" },
     { id: "journal", label: "Journal", href: "/journal", icon: "journal" },
@@ -33,6 +24,7 @@
     { id: "aventure", label: "Aventure", href: "/adventure", icon: "compass" },
     { id: "communaute", label: "Communauté", href: "/social", icon: "group" },
   ];
+  const TERRITORIES = [...TERRITORIES_B1];
   const SECONDARY_B1 = [
     { id: "atelier", label: "Atelier — Personnalisation", href: "/boutique", icon: "sparkle" },
     { id: "coaching", label: "Coaching", href: "/coaching", icon: "shield" },
@@ -61,7 +53,7 @@
   /* The territory a page declares, as navigation A reads it: the Progrès pages live under the Journal tab. */
   const territory = () => {
     const t = document.body?.dataset.territory || "";
-    return t === "progres" && b1() ? "journal" : t;
+    return t === "progres" ? "journal" : t;
   };
   const model = () => (b1() ? { primary: TERRITORIES_B1, secondary: SECONDARY_B1 } : { primary: TERRITORIES, secondary: SECONDARY });
 
@@ -137,7 +129,8 @@
   const badgeLabel = (t, count) => (count > 0 ? ` aria-label="${esc(badgeName(t, count))}"` : "");
 
   function navLink(t, cls, pending) {
-    const current = territory() === t.id ? ' aria-current="page"' : "";
+    const page = territory() === "journal" && !/^\/journal(?:\.html)?\/?$/.test(window.location?.pathname || "/journal") ? "progres" : territory();
+    const current = page === t.id ? ' aria-current="page"' : "";
     const count = badgeOf(t, pending);
     return `<a class="${cls}${t.record && cls === "asc-rail-link" ? " asc-rail-record" : ""}" href="${t.href}"${current}${badgeLabel(t, count)}>${icon(t.icon)}<span>${t.record && cls === "asc-rail-link" ? "Nouvelle séance" : t.label}</span>${badgeHtml(count, "asc-nav-badge")}</a>`;
   }
@@ -211,14 +204,15 @@
     const pending = isB1 ? communityPending() : 0;
     const community = [...primary, ...secondary].find((t) => t.id === "communaute") || null;
     const railHtml = (n) => `
-      <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, ${isB1 ? "Accueil" : "QG"}">${window.titanMark ? window.titanMark() : ""}TITAN</a>
+      <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, Accueil">${window.titanMark ? window.titanMark() : ""}TITAN</a>
       <div class="asc-rail-nav">
         ${primary.filter((t) => !t.record).slice(0, 2).map((t) => navLink(t, "asc-rail-link", n)).join("")}
+        ${navLink(PROGRESS, "asc-rail-link", n)}
         ${navLink(primary.find((t) => t.record), "asc-rail-link", n)}
         ${primary.filter((t) => !t.record).slice(2).map((t) => navLink(t, "asc-rail-link", n)).join("")}
       </div>
       <div class="asc-rail-sub">${secondary.map((t) => navLink(t, "asc-rail-link", n)).join("")}</div>
-      <a class="asc-rail-foot" href="/profile"${isB1 ? ` aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}"${territory() === "profil" ? ' aria-current="page"' : ""}` : ""}>${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`;
+      <a class="asc-rail-foot" href="/profile"${u ? ` aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}"${territory() === "profil" ? ' aria-current="page"' : ""}` : ""}>${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`;
     place(rail, railHtml(pending), railHtml(0), community, pending, "asc-nav-badge");
 
     let top = document.querySelector(".asc-topbar");
@@ -233,7 +227,7 @@
       ${isHome ? '<span style="flex:1"></span>' : ""}
       ${isB1 ? `<a class="asc-btn asc-btn-ghost asc-btn-icon asc-find" href="/fonctions" aria-label="Toutes les fonctions"${territory() === "fonctions" ? ' aria-current="page"' : ""}>${icon("search")}</a>` : ""}
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon asc-more" data-shell-more aria-label="Plus : ${secondary.map((t) => t.label).join(", ")}"${secondary.some((t) => t.id === territory()) ? ' aria-current="page"' : ""}>${icon("menu")}</button>
-      <a class="asc-me" href="/profile" aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}. ${esc(sync.label)}"${isB1 && territory() === "profil" ? ' aria-current="page"' : ""}>
+      <a class="asc-me" href="/profile" aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}. ${esc(sync.label)}"${territory() === "profil" ? ' aria-current="page"' : ""}>
         <span class="asc-sync" data-state="${sync.state}"></span>
         <span class="asc-me-level">${u.guest ? "Découverte" : `NIV ${u.level}`}</span>
         ${avatarImg(u)}

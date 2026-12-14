@@ -91,7 +91,7 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
 test("shell focus: desktop rail retains the exact duplicate Profile link and secondary links", async () => {
   const { page, context, errors } = await shellPage(1280);
   try {
-    for (const selector of ['.asc-rail-foot', '.asc-rail-nav a[href="/profile"]', '.asc-rail-sub a[href="/service"]', '.asc-rail .asc-brand']) {
+    for (const selector of ['.asc-rail-foot', '.asc-rail-nav a[href="/stats"]', '.asc-rail-sub a[href="/service"]', '.asc-rail .asc-brand']) {
       const link = page.locator(selector);
       await link.focus(); await refresh(page); await active(link);
     }
@@ -102,11 +102,11 @@ test("shell focus: desktop rail retains the exact duplicate Profile link and sec
 test("shell focus: mobile tabs retain the selected logical destination", async () => {
   const { page, context, errors } = await shellPage();
   try {
-    for (const href of ["/stats", "/training", "/profile"]) {
+    for (const href of ["/journal", "/training", "/social"]) {
       const link = page.locator(`.asc-tabbar a[href="${href}"]`);
       await link.focus(); await refresh(page); await active(link);
     }
-    assert.equal(await page.locator('.asc-tabbar a[href="/stats"]').getAttribute("aria-current"), "page");
+    assert.equal(await page.locator('.asc-tabbar a[href="/journal"]').getAttribute("aria-current"), "page");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

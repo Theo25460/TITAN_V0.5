@@ -46,7 +46,7 @@ test("first frame: the remembered account, its rank crest, and the current space
   assert.match(rail.innerHTML, /data-frame="frame-tide"/);
   assert.match(top.innerHTML, /NIV 14/);
   assert.equal((tabs.innerHTML.match(/aria-current="page"/g) || []).length, 1);
-  assert.match(tabs.innerHTML, /href="\/stats" aria-current="page"/);
+  assert.match(tabs.innerHTML, /href="\/journal" aria-current="page"/);
 });
 
 test("nothing remembered, a damaged memory or a forged one: the visitor, and no markup from storage", () => {
@@ -92,12 +92,12 @@ test("every page that opts in to page transitions reads passage.js in its head, 
   assert.match(passage, /\^Transition was \(aborted\|skipped\)/, "only the browser's own abandoned transition is answered");
 });
 
-// B2 — navigation A (docs/v2/b1 § 4-5) is drawn only while screens.nav_b1 is on for the account; off, nothing changes.
+// B2 — navigation A (docs/v2/b1 § 4-5) is drawn only while screens.nav_b1 is on for the account; the directory remains gated.
 test("navigation A: drawn only when the account's cached flags say screens.nav_b1 is on", () => {
   const account = { id: "u1", guest: false, name: "Sam", level: 6 };
   const off = boot(account).made;
-  assert.match(off[2].innerHTML, /href="\/profile"/);
-  assert.doesNotMatch(off[2].innerHTML, /href="\/social"/);
+  assert.match(off[1].innerHTML, /href="\/profile"/);
+  assert.match(off[2].innerHTML, /href="\/social"/);
   assert.doesNotMatch(off[1].innerHTML, /href="\/fonctions"/);
 
   const on = bootWith(account, { "titan_flags_v1:u1": JSON.stringify({ at: 1, flags: { "screens.nav_b1": true } }) });
@@ -110,8 +110,8 @@ test("navigation A: drawn only when the account's cached flags say screens.nav_b
   assert.match(top.innerHTML, /class="asc-me" href="\/profile"/);
   assert.match(rail.innerHTML, /Atelier — Personnalisation/);
   // Another account's flags, or a damaged cache, never switch it on.
-  assert.doesNotMatch(bootWith(account, { "titan_flags_v1:u2": JSON.stringify({ at: 1, flags: { "screens.nav_b1": true } }) }).made[2].innerHTML, /\/social/);
-  assert.doesNotMatch(bootWith(account, { "titan_flags_v1:u1": "{broken" }).made[2].innerHTML, /\/social/);
+  assert.doesNotMatch(bootWith(account, { "titan_flags_v1:u2": JSON.stringify({ at: 1, flags: { "screens.nav_b1": true } }) }).made[1].innerHTML, /\/fonctions/);
+  assert.doesNotMatch(bootWith(account, { "titan_flags_v1:u1": "{broken" }).made[1].innerHTML, /\/fonctions/);
 });
 
 function bootWith(stored, extra) {

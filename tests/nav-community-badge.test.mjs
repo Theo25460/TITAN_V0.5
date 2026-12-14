@@ -1,5 +1,5 @@
 // B2 (B1 § 10.3): the Communauté entry of navigation A wears the number of answers awaited, counted only from what the page already
-// holds (the Communauté page's own count, else the Cordée and Duo modules); the closed flag draws exactly the former navigation.
+// holds (the Communauté page's own count, else the Cordée and Duo modules); the closed flag draws exactly the shared navigation.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -70,9 +70,9 @@ test("elsewhere (the QG): the Cordée and Duo modules already loaded give the co
   assert.match(tabs.innerHTML, /aria-label="Communauté, 1 action en attente"/, "a Cordée the server keeps closed does not count");
 });
 
-test("flag off: the former navigation, without any badge even when something waits", () => {
+test("flag off: the shared navigation, without any badge even when something waits", () => {
   const { tabs, rail } = boot({ flag: false, extra: { TitanCommunityPending: () => 4 } });
   assert.doesNotMatch(tabs.innerHTML, /badge|en attente/);
   assert.doesNotMatch(rail.innerHTML, /badge|en attente/);
-  assert.doesNotMatch(tabs.innerHTML, /href="\/social"/, "the Communauté is not a tab of the former navigation");
+  assert.match(tabs.innerHTML, /href="\/social"/, "Community remains reachable without a badge");
 });

@@ -322,3 +322,16 @@ button.asc-row:active { background: var(--bg-2); }
 .seance-field .seance-search .asc-input:focus { border-color: var(--signal); }
 .asc-page-head .seance-modes { border-color: var(--line-3); }
 .asc-page-head .seance-modes button[aria-pressed=true] { color: var(--signal-ink); background: var(--signal); }
+/* One set of five destinations, including on the first frame before the flag cache. */
+.asc-tabbar .asc-tab { font-stretch: 87%; overflow-wrap: anywhere; }
+@media (max-width: 379px) {
+  .asc-tabbar .asc-tab { font-stretch: 77%; font-size: .6875rem; }
+}
+@media (min-width:960px) {
+  .asc-rail .asc-rail-link { gap:10px; padding-inline:10px; font-size:.9375rem; min-height:44px; }
+  .asc-rail .asc-rail-record { color:var(--signal); background:none; clip-path:none; margin:0; justify-content:start; }
+  .asc-rail .asc-rail-record:is(:hover,[aria-current=page]) { background:var(--space-soft); color:var(--signal); }
+  .asc-rail .asc-rail-sub { padding-top:16px; }
+  .asc-rail .asc-rail-sub a { font-size:.875rem; }
+  .asc-rail .asc-rail-nav { gap:4px; }
+}

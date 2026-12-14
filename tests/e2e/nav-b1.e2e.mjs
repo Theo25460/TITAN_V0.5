@@ -32,7 +32,7 @@ const tabs = page => page.$$eval(".asc-tabbar a", as => as.map(a => [a.textConte
 test("flag absent or off: the navigation does not change", async () => {
   for (const flag of [undefined, false]) {
     const { page, context } = await open("/journal", flag);
-    assert.deepEqual((await tabs(page)).map(t => t[0]), ["QG", "Progrès", "Séance", "Aventure", "Profil"]);
+    assert.deepEqual((await tabs(page)).map(t => t[0]), ["Accueil", "Journal", "Séance", "Aventure", "Communauté"]);
     assert.equal(await page.$(".asc-find"), null);
     await context.close();
   }
