@@ -148,3 +148,24 @@ test("week focus: a command disabled by a history refresh falls back to the reca
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("week: report shortcuts move keyboard focus and survive an asynchronous update", async () => {
+  for (const width of [320, 1440]) {
+    const { context, page, errors } = await weekPage(width);
+    try {
+      for (const target of ["da-title", "wk-month-title", "wk-year-title"]) {
+        const link = page.locator(`.wk-jump a[href="#${target}"]`);
+        await link.focus();
+        await refresh(page);
+        assert.ok(await link.evaluate(el => el === document.activeElement));
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(id => document.activeElement?.id === id, target, {timeout:3000});
+        await refresh(page);
+        assert.equal(await page.evaluate(() => document.activeElement?.id), target);
+        const box = await page.locator("#" + target).boundingBox();
+        assert.ok(box.y >= 0 && box.y < 850, "focused heading in the viewport");
+      }
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});

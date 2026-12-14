@@ -930,3 +930,9 @@
 #journal:has(.jr-loading) .jr-tools { display:none; }
 .jr-loading { display:flex; gap:12px; align-items:center; min-height:96px; font-size:1.125rem; color:var(--tx-2); }
 .jr-loading::before { content:""; width:4px; height:40px; background:var(--space); }
+
+/* Raccourcis internes vers les rapports longs, après les chiffres de la semaine. */
+.wk-jump { display:flex; flex-wrap:wrap; gap:0 clamp(12px,3vw,32px); }
+.wk-jump a { display:inline-flex; align-items:center; min-height:44px; color:var(--space); font-size:.875rem; font-weight:650; text-decoration:underline; text-underline-offset:4px; }
+.wk-jump a:hover { color:var(--craie); }
+#semaine :is(#da-title,#wk-month-title,#wk-year-title) { scroll-margin-block-start:5rem; }
