@@ -446,11 +446,18 @@
     return `${window.TitanTrainingBlockView.contextHtml(recapFor(offset).from)}${window.TitanBlockScenarioView ? window.TitanBlockScenarioView.contextHtml(recapFor(offset).from) : ""}`;
   }
 
+  // These comparisons read the full journal. Only compute them for an open panel.
+  function showTrends(panel) {
+    if (!panel?.open || !panel.isConnected) return;
+    const body = panel.querySelector(".wk-questions");
+    if (!body.hasChildNodes()) body.innerHTML = [qVolume(), qShare(), qPeriods(), qPace(), qStrength(), qClimb(), qDisciplines(), qLoad(), qCadence()].filter(Boolean).join("");
+  }
+
   function render() {
     if (!root) return;
     const active = document.activeElement;
     // E4.1: the month and year titles too — the goals read and journal refreshes re-render the page just after a change of period.
-    const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next", "wk-month-title", "wk-year-title", "da-title", "wk-to-month", "wk-to-year", "wk-to-analysis"].includes(active.id) ? active.id : null;
+    const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next", "wk-month-title", "wk-year-title", "da-title", "wk-to-month", "wk-to-year", "wk-to-analysis", "wk-trend-title"].includes(active.id) ? active.id : null;
     // V2.0 (A2): a re-render that lands just after a change of the V1.7.5 analysis controls (a refresh of the journal, a plan read)
     // used to drop the focus the control had just been given; the same control gets it back, whatever render redrew it.
     const analysisKey = root.contains(active) && active?.matches?.("[data-analysis] select, [data-analysis-discipline]")
@@ -461,7 +468,6 @@
     // arrival of the goals, the quests or a refreshed journal.
     const openKeys = new Set([...root.querySelectorAll("details[open]")].map(openKeyOf).filter(Boolean));
     const r = recapFor(offset);
-    const questions = [qVolume(), qShare(), qPeriods(), qPace(), qStrength(), qClimb(), qDisciplines(), qLoad(), qCadence()].filter(Boolean);
     const any = P().activeLogs(logs()).length > 0;
     const analysis = any ? window.TitanDisciplineAnalysisView?.html?.() || "" : "";
     const periods = any && window.TitanMonthReport;
@@ -477,17 +483,22 @@
       ${blockHtml()}
       ${programHtml()}
       <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
-      ${any ? `<details class="wk-trends" data-week-trends><summary>Tendances et comparaisons</summary><div class="wk-questions">${questions.join("")}</div></details>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
+      ${any ? `<details class="wk-trends" data-week-trends><summary id="wk-trend-title">Tendances et comparaisons</summary><div class="wk-questions"></div></details>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
       ${analysis}
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;
     root.setAttribute("aria-busy", "false");
     if (openKeys.size) root.querySelectorAll("details").forEach((d) => { if (openKeys.has(openKeyOf(d))) d.open = true; });
+    const trends = root.querySelector("[data-week-trends]");
+    if (trends) {
+      showTrends(trends);
+      trends.addEventListener("toggle", () => showTrends(trends));
+    }
     keepAddress();
     if (analysisKey) root.querySelector(`[${analysisKey}]`)?.focus({ preventScroll: true });
     if (focusId) {
       const target = document.getElementById(focusId);
-      (target?.disabled ? root.querySelector("#wk-title") : target)?.focus(focusId === "wk-month-title" || focusId === "wk-year-title" || focusId === "da-title" || focusId.startsWith("wk-to-") ? { preventScroll: true } : undefined);
+      (target?.disabled ? root.querySelector("#wk-title") : target)?.focus({ preventScroll: true });
     }
   }
 

@@ -42,8 +42,15 @@ async function open(path) {
 test("stats: every discipline on its own figure, and four weeks against the four before, held sessions left out", async () => {
   const { context, page, errors } = await open("/stats");
   try {
-    await page.locator("[data-week-trends] > summary").click();
+    assert.equal(await page.locator(".wk-questions > *").count(), 0);
+    const summary = page.locator("[data-week-trends] > summary");
+    await summary.focus();
+    await page.keyboard.press("Enter");
     await page.waitForFunction(() => /Quelles disciplines progressent/.test(document.body.innerText));
+    const old = await summary.elementHandle();
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+    await page.waitForFunction(el => !el.isConnected, old);
+    assert.ok(await summary.evaluate(el => el.parentElement.open && document.activeElement === el));
     const text = (await page.locator(".wk-questions").innerText()).replace(/\s+/g, " ");
     assert.match(text, /Course à pied progresse sur 12 semaines/);
     assert.match(text, /5:57 \/km → 5:22 \/km · en progrès/);
