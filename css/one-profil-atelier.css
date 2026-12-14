@@ -975,3 +975,35 @@
 }
 #profil .pf-categories a:hover { border-color: var(--line-3); }
 #profil .pf-categories .t-icon { width: 16px; height: 16px; flex: none; }
+
+/* Le portrait et le blason se détachent sur le ciel des Aurores. */
+.pf-main { background:none; --pf-field:clamp(308px,28vw,384px); }
+.pf-main .pf-head { --space-ink:var(--tx); color:var(--tx); background:none; }
+.pf-main .pf-head h1 { color:var(--tx); }
+#profil .pf-hero {
+  --space-ink:#f4f8ff;
+  background:linear-gradient(180deg,rgba(8,15,28,.32),#101926 68%),url('/assets/renaissance/aurora-small.webp') center top / cover;
+  padding-block:var(--s5);
+}
+#profil .pf-hero .asc-ascent > span { background:var(--cy); }
+#profil .pf-ways { gap:0; flex-direction:column; }
+#profil .pf-ways .asc-btn { justify-content:flex-start; background:none; color:var(--tx); border:0; border-radius:0; box-shadow:none; border-top:var(--rule); padding:8px 0; min-height:44px; }
+#profil .pf-ways .asc-btn:hover { color:var(--cy); }
+#profil .pf-ways [data-profile-atelier] { color:var(--cy); }
+#profil .pf-categories { gap:0 var(--s4); }
+#profil .pf-categories a { background:none; padding-inline:0; border:0; border-radius:0; box-shadow:none; }
+#profil .pf-categories a:hover { color:var(--cy); }
+#profil .pf-group-icon { background:none; }
+#atelier .at-wallet { border-radius:0; clip-path:none; background:linear-gradient(100deg,#173344,transparent); box-shadow:none; }
+#atelier .at-look-slot { background:none; border-radius:0; border-bottom:var(--rule); }
+@media(min-width:1100px) {
+  #profil .pf-hero { margin:0; padding:24px; }
+  #profil .pf-name { font-size:clamp(2rem,3.4vw,3rem); }
+  #profil .pf-avatar img { width:108px; height:108px; }
+  #profil .pf-crest .crest { width:88px; }
+}
+@media(max-width:1099px) {
+  #profil .pf-hero { background-image:linear-gradient(90deg,rgba(7,15,23,.9),rgba(7,15,23,.62)),url('/assets/renaissance/aurora-small.webp'); }
+  #profil .pf-ways { flex-direction:row; gap:0 16px; }
+}
+#atelier .at-card[data-card="card-default"] small { color:#c1d1dc; opacity:1; font-size:.75rem; }

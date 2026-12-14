@@ -870,3 +870,38 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 }
 @media (max-width: 419px) { .ap-crest { --obj: 64px; } }
 @media (min-width: 720px) { .ap-hero { padding: var(--s7); } }
+
+/* Le répertoire et la fiche partagent la largeur disponible. */
+#coaching :is(.co-detail,[data-roster-warning],[data-co-legacy-nav])[hidden],
+#coaching [role=tabpanel] > :empty { display:none; }
+#coaching .co-card { border-radius:0; clip-path:none; box-shadow:none; padding:var(--s4) 0; border-top:var(--rule); background:none; }
+#coaching .co-head { margin:0; padding-block:var(--s4); }
+#coaching [data-co-roster] .co-person { border-radius:0; border-bottom:var(--rule); }
+#coaching [data-co-roster] .co-person[aria-pressed=true] { box-shadow:inset 3px 0 var(--space); }
+#coaching [data-co-roster] .co-roster-grid { gap:0; }
+#coaching .co-detail, #coaching .co-layout { min-width:0; }
+@media (min-width:1260px) {
+  #co-panel-coach:has([data-co-roster]):has(.co-layout) { grid-template-columns: minmax(260px,28%) minmax(0,1fr); align-items:start; }
+  #co-panel-coach > * { grid-column:1/-1; min-width:0; }
+  #co-panel-coach:has([data-co-roster]):has(.co-layout) > [data-co-roster-slot] { grid-column:1; position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow:auto; padding-inline:4px; }
+  #co-panel-coach:has([data-co-roster]) > .co-layout { grid-column:2; }
+  #coaching [data-co-roster] :is(.co-roster-grid,.asc-form-grid) { grid-template-columns:minmax(0,1fr); }
+}
+#coaching [data-roster-warning]:not([hidden]) { margin:0; border-top:var(--rule); padding:var(--s5); font-size:1rem; }
+.cm-head .cm-circle { --space-ink:var(--tx); }
+.cm-head .cm-face-img { background:var(--bg-2); box-shadow:none; }
+.cm-head .cm-face-add .cm-face-img { border-color:var(--space); color:var(--space); }
+.cm-jump { display:flex; flex-wrap:wrap; gap:0 var(--s4); border-bottom:var(--rule); }
+.cm-jump a { min-height:44px; display:inline-flex; gap:6px; align-items:center; font-weight:700; color:var(--tx); }
+.cm-jump a:hover { color:var(--space); }
+.cm-jump .t-icon { width:16px; height:16px; color:var(--space); }
+.cm-col .cm-door { border-radius:0; border-left:3px solid var(--space); clip-path:none; }
+.cm-live-nav .cm-live-tab { border-radius:0; border-bottom:2px solid transparent; background:none; }
+.cm-live-nav .cm-live-tab[aria-current=true] { border-color:var(--space); color:var(--space); }
+.cm-live-nav .cm-live-tab[aria-current=true] :is(.t-icon,.cm-live-tab-status) { color:var(--space); }
+.cm-live-nav .cm-live-tab:focus-visible { outline-color:var(--tx); }
+@media(max-width:359px) { .cm-jump .t-icon { display:none; } }
+@media(max-width:1259px) {
+  #co-panel-coach:has([data-roster-warning]:not([hidden])) > [data-co-roster-slot] { order:1; }
+  #co-panel-coach:has([data-roster-warning]:not([hidden])) > .co-layout { order:0; }
+}

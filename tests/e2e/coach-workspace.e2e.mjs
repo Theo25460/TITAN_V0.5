@@ -43,6 +43,10 @@ test('Coach roster searches accents, filters shared sports without requests and 
   await page.locator('[data-co-roster]').waitFor();const before=f.calls.length;
   await page.getByLabel('Rechercher un athlète').fill('EMILIE');assert.equal(await page.locator('[data-co-roster] [data-link]').count(),1);assert.equal(f.calls.length,before);
   await page.getByLabel('Rechercher un athlète').fill('');await page.getByLabel('Sport partagé').selectOption('yoga');assert.equal(await page.locator('[data-co-roster] [data-link]').count(),2);
+  assert.equal(await page.locator('[data-roster-warning]').isVisible(),true);
+  assert.equal(await page.locator('.co-detail').isVisible(),false);
+  assert.equal(await page.locator('.co-detail').evaluate(node=>node.inert),true);
+  assert.equal(f.calls.length,before);
   await page.locator('[data-co-roster] [data-link="two"]').click();await page.getByRole('heading',{name:'Malo',exact:true}).waitFor();
   assert.equal(f.calls.filter(c=>c.action==='sessions').at(-1).data.link_id,'two');
   await audit(page,'[data-co-roster]');await page.screenshot({path:'/tmp/titan-workspace-'+width+'.png',fullPage:true});assert.deepEqual(f.errors,[]);

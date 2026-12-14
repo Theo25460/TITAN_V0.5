@@ -51,7 +51,7 @@ for (const width of [320, 360, 1280]) {
         await mkdir("artifacts/v13", { recursive: true });
         await page.screenshot({ path: `artifacts/v13/profile-web-${width}.png`, fullPage: true });
       }
-      await page.getByRole("link", { name: "Personnaliser" }).click();
+      await page.getByRole("link", { name: "Mon avatar", exact: true }).click();
       assert.equal(await group("identity").getAttribute("open"), "");
       await page.locator('[data-profile-metric-slot="0"]').selectOption("favorite");
       await page.locator('[data-profile-metric="favorite"]').waitFor();

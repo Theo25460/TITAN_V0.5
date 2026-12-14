@@ -1221,3 +1221,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* La carte garde la couleur du monde. Le prochain geste se lit à sa lisière. */
+.av-main .av-world { border-radius:3px; }
+.av-main .av-world img { opacity:.78; filter:saturate(.88); }
+.av-main .av-world::after { background:linear-gradient(15deg,#060d17 4%,rgba(6,13,23,.74) 54%,transparent); }
+.av-main .av-world[aria-selected=true]::after { background:linear-gradient(15deg,#07141c 2%,rgba(7,20,28,.68) 54%,transparent); }
+.av-main .av-world::before { border:0; }
+.av-main .av-world[aria-selected=true]::before { border-bottom:4px solid var(--space); }
+.av-main .av-mission { --space-ink:#f4fbfc; border-radius:0; clip-path:none; box-shadow:none; background:linear-gradient(150deg,#1d3539,#0d161c 80%); border-top:3px solid var(--space); }
+.av-main .av-mission .asc-eyebrow, .av-main .av-mission .av-todo-label { color:var(--space); }
+.av-main .av-mission .asc-ascent > span { background:var(--space); }
+.av-main .av-mission .asc-btn-primary { background:var(--space); color:#071617; }
+.av-main .av-mission .asc-btn-primary:hover { background:#fff; }
+.av-main .av-mission .asc-btn-primary span { color:inherit; }
+.av-main .av-mission .av-mission-details { color:var(--tx); background:none; padding-inline:0; }
+.av-main .av-map { border-radius:0; }
+.av-main .av-views .av-view-btn { border-radius:0; }
+.av-main [data-periodic-quests] [data-quest] { border-top:var(--rule); border-radius:0; padding:var(--s4) 0; background:none; }
+@media(min-width:1200px) {
+  .av-main .av-world { min-height:148px; }
+  .av-main .av-world-copy strong { font-size:clamp(1.125rem,1.45vw,1.5rem); }
+  .av-main .av-grid { gap:0; }
+  .av-main .av-mission { padding:clamp(20px,2vw,36px); }
+}
+.av-main .av-pq { background:none; border-radius:0; border-top:var(--rule); padding:var(--s4) 0; box-shadow:none; clip-path:none; }
+.av-main .av-pq[data-state=ready] { border-color:var(--space); background:linear-gradient(180deg,#13312d,transparent); padding-inline:var(--s4); }
+.av-main .av-pq .av-pq-title { font-size:clamp(1.375rem,2.4vw,2rem); }

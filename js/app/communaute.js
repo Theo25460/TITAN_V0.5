@@ -313,7 +313,14 @@
   function featured(state) {
     if (chosen && state[chosen]) return chosen;
     if (shown && state[shown]) return shown;
-    return LIVE.map((l) => l.id).filter((id) => state[id]).sort((a, b) => state[b].score - state[a].score)[0] || "defis";
+    const available = LIVE.map(l => l.id).filter(id => state[id]).sort((a,b) => state[b].score - state[a].score);
+    const invitation = available.find(id => state[id].attention);
+    if (invitation) return invitation;
+    try {
+      const last = owner() && sessionStorage.getItem("titan:community:scene:" + owner());
+      if (available.includes(last)) return last;
+    } catch { /* Optional, the page also works without storage. */ }
+    return available[0] || "defis";
   }
   const liveNavHtml = (state, on) => LIVE.filter((l) => state[l.id]).map((l) => `<a class="cm-live-tab" href="#${l.id}" data-live="${l.id}"${l.id === on ? ' aria-current="true"' : ""}>${icon(l.icon)}<span class="cm-live-tab-text"><strong>${l.title}</strong><span class="cm-live-tab-status${state[l.id].attention ? " cm-attention" : ""}">${esc(state[l.id].status)}</span></span></a>`).join("");
 
@@ -695,7 +702,7 @@
       root.setAttribute("aria-busy", "false");
       return;
     }
-    const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
+    const mount = paint(`<div class="cm-col cm-col-main"><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav><div class="cm-todo-slot" data-cm-todo></div>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
     paintLive();
@@ -881,6 +888,9 @@
       // Another scene: it opens in place, the address remembers it, the focus goes to it. No jump, no history entry.
       e.preventDefault();
       chosen = tab.dataset.live;
+      try {
+        if (owner() && current(viewContext)) sessionStorage.setItem("titan:community:scene:" + owner(), chosen);
+      } catch { /* Private browsing may disable storage. */ }
       try { history.replaceState(history.state, "", "#" + chosen); } catch { /* the scene still opens */ }
       paintLive();
       const target = document.getElementById(chosen);

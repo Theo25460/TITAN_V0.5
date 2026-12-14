@@ -155,7 +155,7 @@ for (const width of [320, 1440]) {
       await page.locator(".pf-ways").waitFor();
       assert.equal(await page.locator(".pf-crest.sig-object .crest").isVisible(), true);
       const ways = page.locator(".pf-ways a");
-      assert.deepEqual((await ways.allInnerTexts()).map(t => t.trim()), ["Personnaliser", "Atelier", "Carte publique"]);
+      assert.deepEqual((await ways.allInnerTexts()).map(t => t.trim()), ["Mon avatar", "Mon Atelier", "Carte publique"]);
       assert.equal(await ways.evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
       assert.equal(await page.locator("[data-profile-atelier]").getAttribute("href"), "/boutique");
       assert.equal(await page.locator("[data-profile-group] > summary .pf-group-icon").count(), 4);

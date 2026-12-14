@@ -400,8 +400,25 @@
   let exportSeq = 0, exportTask = null, exportStatus = "", exportError = "";
   function cancelExport() { ++exportSeq; exportTask = null; exportStatus = exportError = ""; }
   function resetWorkspace() { rosterQuery = rosterSport = calendarStatus = ""; calendarMonth = isoDay().slice(0,7); cancelExport(); }
+  function filteredRoster() {
+    return workspace()?.roster({ links:snapshot?.links || [], owner:owner(), query:rosterQuery, sport:rosterSport }) || [];
+  }
+  function outsideRoster(id = selected) {
+    return coachView() && feature("screens.coachworkspace") && !!id && !filteredRoster().some(link => link.id === id);
+  }
+  function syncRosterSelection() {
+    const excluded = outsideRoster();
+    const detail = root?.querySelector(".co-detail");
+    const warning = root?.querySelector("[data-roster-warning]");
+    if (detail) detail.hidden = detail.inert = excluded;
+    if (warning) warning.hidden = !excluded;
+    if (excluded && exportTask) {
+      cancelExport();
+      refreshSlot("[data-co-export-slot]", exportHtml());
+    }
+  }
   function rosterResultsHtml() {
-    const list = workspace()?.roster({links:snapshot?.links||[], owner:owner(), query:rosterQuery, sport:rosterSport}) || [];
+    const list = filteredRoster();
     return `<p class="asc-small asc-muted" role="status">${list.length} suivi(s) affiché(s). Le filtre porte sur le sport autorisé, pas sur les séances pratiquées.</p>
       ${list.length ? `<div class="co-roster-grid">${list.map(l=>`<button type="button" class="co-person" data-link="${esc(l.id)}" aria-pressed="${l.id===selected}"><span><strong>${esc(l.athlete_name||"Compte TITAN")}</strong><small>${l.sport ? esc(SP().label(l.sport)) : "Tous les sports partagés"} · depuis le ${esc(date(l.since_date))}${l.paused ? " · en pause" : ""}</small></span></button>`).join("")}</div>` : `<p class="asc-small">Aucun suivi ne correspond à ces filtres.</p>`}`;
   }
@@ -426,7 +443,7 @@
       <p class="asc-small asc-faint">Ce calendrier organise les propositions existantes. Une séance déclinée ou en attente n’est pas une séance manquée.</p></section>`;
   }
   function exportHtml() {
-    if (!coachView() || !current() || !feature("screens.coachexport")) return "";
+    if (!coachView() || outsideRoster() || !current() || !feature("screens.coachexport")) return "";
     return `<section class="co-card asc-stack" data-co-export aria-labelledby="co-export-title"><h3 id="co-export-title" class="asc-h3">Exporter ce suivi</h3>
       <p class="asc-small asc-muted">CSV des séances de la période appliquée, après nouvelle vérification du partage. Date UTC, sport, valeur/unité et durée renseignée uniquement ; notes, santé et localisation exclues.</p>
       <button type="button" class="asc-btn asc-btn-secondary" data-co-export-csv${exportTask?" disabled":""}>${icon("download")} Exporter les séances partagées (CSV)</button>
@@ -450,9 +467,10 @@
     const legacy=root?.querySelector("[data-co-legacy-nav]"),overview=mode==="coach"&&feature("screens.coachworkspace");
     if(legacy)legacy.hidden=overview;
     root?.querySelector(".co-layout")?.classList.toggle("is-single",links().length===1||overview);
+    syncRosterSelection();
   }
   async function exportCsv() {
-    if (!coachView() || !current() || !feature("screens.coachexport") || exportTask) return;
+    if (!coachView() || outsideRoster() || !current() || !feature("screens.coachexport") || exportTask) return;
     const job=viewContext, link={...current()}, from=fromDate, to=toDate, id=++exportSeq;
     exportTask=id;exportStatus="Vérification du partage…";exportError="";
     const alive=()=>exportTask===id&&exportSeq===id&&sameContext(job)&&mode==="coach"&&feature("screens.coachexport")&&current()?.id===link.id&&current()?.revision===link.revision&&fromDate===from&&toDate===to;
@@ -1081,6 +1099,7 @@
       <div data-co-roster-slot>${rosterHtml()}</div>
       ${list.length ? `<div class="co-layout${list.length === 1 || mode === "coach" && feature("screens.coachworkspace") ? " is-single" : ""}">
         ${list.length === 1 ? "" : `<nav class="co-people" data-co-legacy-nav aria-label="Suivis"${mode === "coach" && feature("screens.coachworkspace")?" hidden":""}>`}${list.length === 1 ? "" : list.map((x) => `<button type="button" class="co-person" data-link="${esc(x.id)}" aria-pressed="${x.id === selected}">${icon(mode === "coach" ? "user" : "group")}<span><strong>${esc((mode === "coach" ? x.athlete_name : x.coach_name) || "Compte TITAN")}</strong><small>Depuis le ${esc(date(x.accepted_at))}</small></span></button>`).join("") + "</nav>"}
+        <p class="asc-note warn" role="status" data-roster-warning hidden>Hors filtre · Sélectionne un sportif de la liste ou efface le filtre pour retrouver le suivi.</p>
         ${l ? `<div class="co-detail">
           <section class="co-card sig-plate is-relief" data-co-card><p class="asc-eyebrow">${mode === "coach" ? "Sportif accompagné" : "Mon coach"}</p>
             <div class="asc-between"><h3 class="asc-h3">${esc((mode === "coach" ? l.athlete_name : l.coach_name) || "Mon suivi")}</h3><span class="sig-state ${l.paused ? "is-locked" : "is-worn"}">${l.paused ? "En pause" : "Partage actif"}</span></div>${l.paused ? `<p class="asc-small">${esc(MESSAGES.COACH_CAPACITY_PAUSED)}</p>` : ""}
@@ -1108,6 +1127,7 @@
       ${mode === "athlete" ? '<div data-co-cycle-ended-slot></div>' : ""}</div><div id="co-panel-${mode === "athlete" ? "coach" : "athlete"}" role="tabpanel" aria-labelledby="co-tab-${mode === "athlete" ? "coach" : "athlete"}" tabindex="-1" hidden></div>
       <p class="asc-small asc-faint co-foot">TITAN facilite l’organisation entre vous. Il ne vérifie pas les qualifications d’un coach et ses propositions ne sont pas un avis médical.</p>`;
     root.setAttribute("aria-busy", "false");
+    syncRosterSelection();
     mountTools();
     mountPrograms();
     mountCycles();
@@ -1178,6 +1198,7 @@
   function onClick(e) {
     const b = e.target.closest("button");
     if (!b || !root.contains(b) || !activeView()) return;
+    if (b.closest(".co-detail") && outsideRoster()) return;
     if (b.dataset.mode) {
       resetWorkspace();
       mode = b.dataset.mode;
@@ -1213,6 +1234,7 @@
       refreshSlot("[data-co-calendar-slot]",calendarHtml());root.querySelector(target)?.focus({preventScroll:true});return;
     }
     if (b.dataset.link) {
+      if (outsideRoster(b.dataset.link)) return;
       cancelExport();calendarMonth=isoDay().slice(0,7);calendarStatus="";
       selected = b.dataset.link;
       sessions = null;
@@ -1251,7 +1273,7 @@
   function onSubmit(e) {
     if (!e.target.matches("[data-period]")) return;
     e.preventDefault();
-    if (!activeView()) return;
+    if (!activeView() || outsideRoster()) return;
     const f = new FormData(e.target);
     cancelExport();
     fromDate = f.get("from");
@@ -1263,8 +1285,14 @@
 
   function onWorkspaceInput(e) {
     if (!activeView() || !coachView()) return;
-    if (e.target.matches("[data-roster-query]")) {rosterQuery=e.target.value.slice(0,80);const results=root.querySelector("[data-roster-results]");if(results)results.innerHTML=rosterResultsHtml();}
-    if (e.target.matches("[data-roster-sport]")) {rosterSport=e.target.value;const results=root.querySelector("[data-roster-results]");if(results)results.innerHTML=rosterResultsHtml();}
+    if (e.target.matches("[data-roster-query], [data-roster-sport]")) {
+      if (e.target.matches("[data-roster-query]")) rosterQuery = e.target.value.slice(0,80);
+      else rosterSport = e.target.value;
+      const results = root.querySelector("[data-roster-results]");
+      if (results) results.innerHTML = rosterResultsHtml();
+      syncRosterSelection();
+      return;
+    }
     if (e.target.matches("[data-queue-link]") && e.type === "change") { queueLink = e.target.value; loadQueue(); return; }
     if (e.target.matches("[data-calendar-status]")) {calendarStatus=e.target.value;refreshSlot("[data-co-calendar-slot]",calendarHtml());}
   }
