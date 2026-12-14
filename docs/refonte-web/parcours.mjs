@@ -7,9 +7,9 @@ const [source='.', out='test-results/signature', ...selection]=process.argv.slic
 const port=process.env.PORT || '8234', base='http://127.0.0.1:'+port;
 const server=spawn(process.execPath,['tools/local-static-server.mjs'],{cwd:source,env:{...process.env,PORT:port},stdio:'ignore'});
 process.on('exit',()=>server.kill());
-const pub='index sports suivi-velo carnet-musculation journal-course-a-pied suivi-escalade titan-plus fonctionnalites de/datenschutz en/index de/index service 404 dynamic-page login onboarding'.split(' ');
+const pub='index sports suivi-velo carnet-musculation journal-course-a-pied suivi-escalade titan-plus fonctionnalites de/datenschutz en/index de/index service 404 dynamic-page login onboarding aventures-sportives changelog comprendre-mes-donnees debuter-titan defis-sportifs journal-entrainement legal_cgu legal_hub legal_mentions legal_privacy motivation-sport network-error niveaux-et-xp partenariats pour-les-coachs progression-sportive recours regles-communaute suivi-sportif supprimer-mon-compte update-password en/delete-account en/getting-started en/privacy en/support de/erste-schritte de/hilfe de/konto-loeschen'.split(' ');
 const routes={empty:'journal',single:'journal',large:'journal',detail:'journal',start:'aujourdhui',course:'training?sport=running',settings:'profile#compte',quests:'adventure#quetes',classement:'social#classement',analyse:'stats#analyses',bilan:'stats#bilans',trial:'index#essayer',signup:'login?mode=signup',consent:'index',gravel:'sports',coach:'coaching',atelier:'profile#personnage',collection:'profile#collection'};
-const queue=selection.length?selection:[...pub,'aujourdhui','journal','training','stats','records','objectifs','prevoir','carriere','adventure','social','profile','boutique','coaching',...Object.keys(routes)];
+const queue=selection.length?selection:[...pub,'aujourdhui','journal','training','stats','records','objectifs','prevoir','carriere','adventure','social','profile','boutique','coaching','fonctions','athlete','defi','seance-live','sortie','admin',...Object.keys(routes)];
 const browser=await chromium.launch({executablePath:process.env.PW_CHROMIUM || undefined});
 const widths=(process.env.WIDTHS || '390,1440,320,360,768,1024,1280,1920').split(',').map(Number);
 fs.mkdirSync(out,{recursive:true});
@@ -41,7 +41,10 @@ async function check(key){
         await p.locator('dialog[open]').waitFor();
       }
     }
-    await p.evaluate(()=>document.fonts.ready);
+    await p.evaluate(async()=>{
+      await document.fonts.ready;
+      await Promise.all([...document.images].filter(el=>el.getBoundingClientRect().top < innerHeight && el.getBoundingClientRect().bottom > 0 && el.offsetWidth).map(el=>el.decode().catch(()=>{})));
+    });
     await p.waitForTimeout(110);
     const file=out+'/'+name+width;
     const m=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.documentElement.scrollHeight,document.body.innerText.trim().split(/\s+/).length,document.querySelectorAll('h1').length,location.pathname]);
