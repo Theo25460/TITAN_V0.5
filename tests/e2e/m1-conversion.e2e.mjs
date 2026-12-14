@@ -50,7 +50,7 @@ for (const width of [320, 390, 1440]) {
     try {
       await page.goto(BASE + "/");
       assert.equal(await page.locator('.pub-hero .pub-cta a[href="#essayer"]').textContent(), "Essayer un exemple");
-      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/pwa.js"], "no script added to the shop window");
+      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/public-worlds.js", "/js/pwa.js"], "only the local landscape loader in addition to the shared scripts");
       const requests = [];
       page.on("request", (r) => requests.push(r.url()));
       // Default: the first sport, a moderate effort, the adventure layer closed (sport value first).
@@ -206,3 +206,45 @@ for (const [consent, expected] of [["granted", ["m1_example_used", "m1_example_a
     } finally { await context.close(); }
   });
 }
+
+test("the world links remain usable without JavaScript and the four illustrations load on approach", async () => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({ javaScriptEnabled, viewport:{ width:390, height:844 }, serviceWorkers:"block" });
+    try {
+      await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+      const page = await context.newPage();
+      const scenes = new Set();
+      page.on("response", r => {
+        if (r.ok() && /\/renaissance\/[^/]+-xs\.webp$/.test(r.url())) scenes.add(r.url());
+      });
+      await page.goto(BASE + "/");
+      const links = page.locator(".pub-realms a");
+      assert.equal(await links.count(), 4);
+      if (javaScriptEnabled) assert.equal(scenes.size, 0);
+      await links.first().scrollIntoViewIfNeeded();
+      for (let n=0; n<50 && scenes.size<4; n++) await page.waitForTimeout(50);
+      assert.equal(scenes.size, 4);
+      await links.nth(1).click();
+      assert.equal(new URL(page.url()).hash, "#marees");
+    } finally { await context.close(); }
+  }
+});
+
+test("catalogue filters accents, recovers from no matches, and keeps sport URLs", async () => {
+  const { page, context, errors } = await open(320);
+  try {
+    await page.goto(BASE + "/sports");
+    const rows = page.locator(".catalog-family .pub-prose a:visible");
+    assert.equal(await rows.count(),260);
+    await page.fill("#catalog-q","velo");
+    assert.ok(await rows.count()>0 && await rows.count()<260);
+    await page.fill("#catalog-q","zzz-not-a-sport");
+    assert.equal(await rows.count(),0);
+    await page.locator('a[href^="#fam-"]').first().click();
+    assert.equal(await rows.count(),260);
+    await page.fill("#catalog-q","gravel");
+    assert.equal(await rows.count(),1);
+    assert.match(await rows.first().getAttribute("href"),/^\/onboarding\?sport=gravel/);
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();}
+});

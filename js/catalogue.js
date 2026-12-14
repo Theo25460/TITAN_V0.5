@@ -13,6 +13,7 @@
   function filter() {
     const query = normalize(input.value);
     let count = 0;
+    document.getElementById("contenu").classList.toggle("catalog-filtered", !!query);
     for (const {section, entries} of families) {
       const before = count;
       for (const {link, terms} of entries) {

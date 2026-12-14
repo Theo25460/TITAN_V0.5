@@ -400,7 +400,7 @@ function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, s
       image,
       schema: [f.schema],
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sport ? sportSample(sport) : ""}<p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${sport ? "#essayer" : "/fonctionnalites"}">${sport ? "Voir un exemple" : "Toutes les fonctionnalités"}</a></div></div></header>
+      body: `<header class="pub-page-head"><div class="pub-wrap"${sport ? ` data-scenery="${image}"` : ""}>${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sport ? sportSample(sport) : ""}<p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${sport ? "#essayer" : "/fonctionnalites"}">${sport ? "Voir un exemple" : "Toutes les fonctionnalités"}</a></div></div></header>
         ${sport ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : ""}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body]) => `<section><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
     }),
   );

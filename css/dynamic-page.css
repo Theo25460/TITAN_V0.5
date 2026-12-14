@@ -163,3 +163,10 @@ a {
 .dynamic-missing { background: linear-gradient(120deg,#090c10,#0c202a); padding: clamp(24px,5vw,56px); text-align: left; align-items: start; justify-items: start; }
 .dynamic-missing strong { color: #3dd9e8; }
 .dynamic-missing h1 { font-size: clamp(2rem,4vw,3.75rem); max-width: 22ch; line-height: 1.03; }
+body:has(.dynamic-missing) { background:#090c10; }
+.dynamic-shell:has(.dynamic-missing) .dynamic-nav { flex-direction:row; align-items:center; gap:8px; }
+.dynamic-shell:has(.dynamic-missing) .dynamic-nav a { width:auto; padding-inline:0; border:0; background:none; }
+.dynamic-state.dynamic-missing { border:0; border-radius:0; min-height:0; gap:16px; }
+.dynamic-page .dynamic-missing h1 { margin:0; text-transform:none; line-height:1.04; letter-spacing:-.03em; }
+.dynamic-missing .dynamic-recovery { justify-content:flex-start; margin-top:6px; }
+.dynamic-missing .dynamic-back:first-child { color:#08181a; background:#3dd9e8; }

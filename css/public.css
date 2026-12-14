@@ -329,18 +329,6 @@ a.pub-card:hover {
   margin-top: 2px;
 }
 @media (max-width: 719px) {
-  .pub-feature {
-    grid-template-columns: 26px minmax(0, 1fr);
-    column-gap: var(--s3);
-    row-gap: 6px;
-    padding: var(--s4);
-    border-radius: var(--r3);
-  }
-  .pub-feature > .t-icon {
-    width: 22px;
-    height: 22px;
-    margin-top: 1px;
-  }
   .pub-feature h3 {
     font-size: 18px;
   }
@@ -418,35 +406,14 @@ a.pub-card:hover {
   margin-top: var(--s3);
 }
 
-/* The loop */
-.pub-loop {
-  display: grid;
-  gap: var(--s2);
-  counter-reset: step;
-}
-.pub-loop li {
-  list-style: none;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: start;
-  padding: var(--s4);
-  border-radius: var(--r3);
-  border: 0;
-  background: var(--bg-2);
-}
+/* Translated guides */
+.pub-loop { display:grid; counter-reset:step; }
+.pub-loop li { list-style:none; display:grid; gap:var(--s3); align-items:start; }
 .pub-loop li::before {
-  counter-increment: step;
-  content: counter(step, decimal-leading-zero);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--cy-soft);
-  color: var(--cy-2);
-  font-family: var(--font-display);
-  font-weight: 800;
+  counter-increment:step;
+  content:counter(step,decimal-leading-zero);
+  font-family:var(--font-display);
+  font-weight:800;
 }
 .pub-loop strong {
   display: block;
@@ -959,15 +926,11 @@ a.pub-card:hover {
   .pub-actions .asc-btn { min-height: 44px; }
 }
 
-/* M1 — « Essayer un exemple » (tools/lib/m1-preview.mjs). HTML and CSS only: radios pick the sport and the felt effort, a checkbox adds
-   the adventure layer, :has() shows the matching panel. Without :has() every panel stays visible (a static gallery) and the choices,
-   which would then change nothing, are not shown. Nothing moves on its own; no animation. */
+/* Essai CSS. Résultat sous les choix sur mobile, à droite sur bureau. */
 .m1-try {
   display: grid;
   gap: var(--s5);
 }
-/* Phone: the example sits right under the sport just chosen, so a touch shows its answer without scrolling; the effort and the adventure
-   layer follow. Wide screens: the choices on the left, the example on the right. Document order = reading order on the phone. */
 @media (min-width: 960px) {
   .m1-try {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
@@ -1086,16 +1049,7 @@ a.pub-card:hover {
   .m1-try [data-effort]:not([data-effort="6"]) { display: none; }
 }
 
-/* =====================================================================
-   E5 — less template, more page. Measured on the landing (docs/v2/e-final/e5/VISUAL_ANTI_AI_AUDIT.md): every section repeated the
-   same kit — small coloured label, two-fragment heading, grid of rounded tiles each topped by an icon. The words, headings and links
-   are kept as they are (indexed content); only the dressing changes:
-   - features read as an open list under hairlines, not as filled tiles, and lose the icon that only decorated them;
-   - the steps of the loop are numbered in the margin, not inside badges;
-   - the product example is one plate, its parts divided by hairlines (no glass, no cards inside a card);
-   - labels above headings are quiet and carry no icon; the ribbon under the hero is plain text.
-   Prices, plans and the worlds keep their plates: there the frame says « this is one offer / one place ».
-   ===================================================================== */
+/* Open lists and chapter numbers. */
 .pub-feature {
   background: none;
   border-radius: 0;
@@ -1118,10 +1072,6 @@ a.pub-feature:hover { background: none; border-top-color: var(--cy); }
 }
 .pub-loop li::before {
   display: block;
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: none;
   color: var(--cy);
   font-size: 19px;
   line-height: 1.35;
@@ -1186,11 +1136,15 @@ a.pub-feature:hover { background: none; border-top-color: var(--cy); }
 .pub-narrative p:not(.pub-eyebrow), .pub-choice p { color: var(--tx-2); max-width: 52ch; }
 .pub-realms { display:grid; grid-template-columns: 1fr 1fr; gap:4px; }
 .pub-realms a { position:relative; isolation:isolate; display:grid; align-items:end; min-height:clamp(124px,14vw,220px); overflow:hidden; }
-.pub-realms img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1; }
+.pub-realms a::before { content:""; position:absolute; inset:0; z-index:-1; background:center / cover no-repeat; }
+.pub-realms a[href$="#aube"]::before { background-image:url('/assets/renaissance/valley-xs.webp'); }
+.pub-realms a[href$="#marees"]::before { background-image:url('/assets/renaissance/archipelago-xs.webp'); }
+.pub-realms a[href$="#forge"]::before { background-image:url('/assets/renaissance/forge-xs.webp'); }
+.pub-realms a[href$="#aurores"]::before { background-image:url('/assets/renaissance/aurora-xs.webp'); }
 .pub-realms span { padding: 42px 12px 12px; font-weight:700; background:linear-gradient(transparent,#05070bf5); line-height:1.15; }
 @media (prefers-reduced-motion:no-preference) {
-  .pub-realms img { transition:transform .5s var(--ease); }
-  .pub-realms a:is(:hover,:focus-visible) img { transform:scale(1.06); }
+  .pub-realms a::before { transition:transform .5s var(--ease); }
+  .pub-realms a:is(:hover,:focus-visible)::before { transform:scale(1.06); }
 }
 @media (min-width:800px) {
   .pub-narrative { grid-template-columns: 5fr 6fr; }
@@ -1242,4 +1196,42 @@ a.pub-feature:hover { background: none; border-top-color: var(--cy); }
 @media (min-width:960px) {
   .pub-page-head .pub-wrap:has(.pub-sample) { grid-template-columns: 1.4fr 1fr; }
   .pub-sample { grid-area: 1/2/7/3; align-self:center; padding-left:var(--s7); border-left:var(--rule); }
+}
+
+/* Une recherche courte garde ses résultats à portée du champ. */
+.catalog-filtered .pub-page-head :is(.pub-lead,.pub-link),
+.catalog-filtered .catalog-family :is(.pub-eyebrow,.pub-lead) { display:none; }
+.catalog-filtered .catalog-family { padding-block:var(--s4); }
+.catalog-filtered .catalog-family h2 { font-size:1.35rem; }
+.catalog-filtered .catalog-family .pub-head { margin-bottom:0; }
+.catalog-filtered .catalog-family .pub-prose a[href] { color:var(--cy); font-weight:700; }
+
+.pub-journey {
+  background:linear-gradient(90deg,rgba(6,10,15,.98),rgba(6,10,15,.74) 44%,rgba(6,10,15,.07)),url('/assets/renaissance/forge.webp') center 40% / cover;
+  padding-block:clamp(36px,6.5vw,112px);
+}
+.pub-journey::before { content:none; }
+.pub-journey .pub-lead { max-width:42ch; color:#f0f3f6; }
+.pub-chapter .pub-head h2 { max-width:14ch; }
+@media (min-width:960px) {
+  .pub-chapter .pub-wrap { display:grid; grid-template-columns: minmax(0,4fr) minmax(0,7fr); gap:var(--s5) var(--s8); }
+  .pub-chapter .pub-wrap > .pub-link { grid-column:2; justify-self:start; }
+  .pub-chapter .pub-grid:has(> .pub-feature) { gap:var(--s4) var(--s6); }
+}
+@media (max-width:760px) {
+  .pub-journey { background-image:linear-gradient(90deg,rgba(6,10,15,.95),rgba(6,10,15,.55)),url('/assets/renaissance/forge-small.webp'); }
+}
+
+.pub-page-head:has([data-scenery=archipelago]) { --view:url('/assets/renaissance/archipelago-small.webp'); }
+.pub-page-head:has([data-scenery=valley]) { --view:url('/assets/renaissance/valley-small.webp'); }
+.pub-page-head:has([data-scenery=aurora]) { --view:url('/assets/renaissance/aurora-small.webp'); }
+.pub-page-head:has([data-scenery=forge]) { --view:url('/assets/renaissance/forge-small.webp'); }
+.pub-page-head:has([data-scenery]) { background:linear-gradient(90deg,#090c10 25%,#090c10ab 75%,#090c10bf),var(--view) right center / 75% auto no-repeat,var(--bg); }
+.pub-page-head:has([data-scenery])::before { content:none; }
+[data-scenery] .pub-sample { color:var(--tx); }
+@media(max-width:959px) {
+  .pub-page-head:has([data-scenery]) { background:linear-gradient(90deg,#090c10f2,#090c1099),linear-gradient(0deg,#090c10 3%,transparent 55%),var(--view) center top / cover; }
+}
+@media (scripting:enabled) {
+  .pub-realms:not(.is-near) a::before { background-image:none; }
 }

@@ -101,6 +101,7 @@
   "routes": [
     {
       "path": "/",
+      "allowScripts": ["/js/public-worlds.js"],
       "group": "marketing",
       "criticality": "critical"
     },

@@ -60,6 +60,7 @@ const homeFaq = faq([
   ["Peut-on tricher ?", "Ça ne rapporte rien. Les récompenses sont calculées par le serveur, plafonnées, et une séance saisie plus de 30 jours après sa date rejoint ton historique sans XP. Ton journal reste à toi ; la progression reste équitable."],
 ]);
 const home = page({
+  scripts: ["/js/public-worlds.js?v=1"],
   route: "/",
   /* Search Console (Observatoire, 09–15/11/2026): the visible brand queries are « titan application », « application titan » and « titan app »,
      shared with other products named Titan (team GPS trackers, workout apps, sports clubs). The title therefore says what TITAN is — an
@@ -82,7 +83,7 @@ const home = page({
     <p>Ton 10 km en 47:12 rejoint le journal. Retrouve la sortie qui a battu ton record de 49:03, puis compare tes allures sur des distances similaires.</p>
     <p>Tu as lancé une campagne ? Si ta sortie remplit les conditions du chapitre, elle fait progresser ton aventure. Tu peux aussi garder le journal seul.</p>
     <a class="pub-link" href="/aventures-sportives">Découvrir les campagnes ${icon("arrow")}</a></div>
-    <div class="pub-realms">${C.worlds.map(w => `<a href="/aventures-sportives#${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy"><span>${w.name}</span></a>`).join("")}</div></div>
+    <div class="pub-realms">${C.worlds.map(w => `<a href="/aventures-sportives#${w.id}"><span>${w.name}</span></a>`).join("")}</div></div>
     <details class="pub-expand"><summary>Les mesures par sport</summary>${cards([
       ["weight", "Musculation", "Exercices, séries, charges, répétitions, RIR. Routines réutilisables, progression par exercice et par variante.", "/carnet-musculation"],
       ["run", "Course à pied", "Distance, durée à la seconde, allure et import GPX. Records sur 1, 5, 10, 21,1 et 42,2 km avec la séance source.", "/journal-course-a-pied"],
@@ -353,26 +354,26 @@ writeFileSync(
     description: "Tout ce que fait TITAN : journal de 260 sports, récap hebdomadaire, records sourcés, objectifs, rang et maîtrise, aventure, communauté, coaching et confidentialité.",
     image: "forge",
     schema: [featFaq.schema],
-    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Fonctionnalités</p><h1>Tout ce qu’il faut.<br>Rien de superflu.</h1><p class="pub-lead">Cinq espaces dans l’application : QG, Progrès, Séance, Aventure, Profil. Le reste est à un geste.</p></div></header>
-      <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">S’entraîner</p><h2>Enregistrer et préparer</h2></div>${cards([
+    body: `<header class="pub-page-head pub-journey"><div class="pub-wrap"><p class="pub-eyebrow">Fonctionnalités</p><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans le Journal la séance qui a fait la différence.</p><a class="asc-btn asc-btn-primary" href="/#essayer">Essayer une séance</a></div></header>
+      <section class="pub-section pub-chapter"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">S’entraîner</p><h2>Enregistrer et préparer</h2></div>${cards([
         ["plus", "Séance", "260 sports, champs adaptés à chacun, durée à la seconde, séries détaillées, import GPX, brouillon conservé.", "/suivi-sportif"],
         ["calendar", "Prévoir", "Ta semaine type sport par sport ; le QG te rappelle ce qui est prévu aujourd’hui."],
         ["layers", "Routines", "Mémorise tes séances de musculation et recharge-les en un geste."],
         ["offline", "Hors ligne", "Une séance sans réseau reste sur l’appareil et se synchronise toute seule."],
       ], 4)}</div></section>
-      <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Comprendre</p><h2>Progrès</h2></div>${cards([
+      <section class="pub-section pub-chapter"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Comprendre</p><h2>Progrès</h2></div>${cards([
         ["chart", "Semaine et bilans", "Récap hebdomadaire, bilans du mois et de l’année à partager, comparaison honnête avec tes périodes habituelles, questions qui répondent.", "/comprendre-mes-donnees"],
         ["journal", "Journal", "Recherche, familles, calendrier, détail, comparaison avec la séance précédente, correction, archive, export.", "/journal-entrainement"],
         ["star", "Records", "Par sport, avec la séance source, le contexte et l’historique des améliorations."],
         ["flag", "Objectifs", "Séances, jours, minutes ou kilomètres sur une période, avec projection de rythme."],
       ], 4)}<a class="pub-link" href="/progression-sportive" style="margin-top:20px">Comment lire ta progression sportive ${icon("arrow")}</a></div></section>
-      <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Progresser</p><h2>Rang, maîtrise, aventure</h2></div>${cards([
+      <section class="pub-section pub-chapter"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Progresser</p><h2>Rang, maîtrise, aventure</h2></div>${cards([
         ["crown", "Rang et niveau", "Sept rangs, une progression longue et identique pour tous.", "/niveaux-et-xp"],
         ["target", "Maîtrise", "Dix paliers par sport, en heures et en semaines.", "/niveaux-et-xp#maitrise"],
         ["compass", "Aventure", "Quatre mondes, gardiens, expéditions de saison.", "/aventures-sportives"],
-        ["sparkle", "Atelier", "Cadres, ambiances de carte et styles d’image, gagnés avec les crédits de tes séances."],
+        ["sparkle", "Mon Atelier", "Cadres, ambiances de carte et styles d’image, gagnés avec les crédits de tes séances."],
       ], 4)}</div></section>
-      <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Ensemble</p><h2>Communauté et coaching</h2></div>${cards([
+      <section class="pub-section pub-chapter"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Ensemble</p><h2>Communauté et coaching</h2></div>${cards([
         ["send", "Moments", "Partage un record ou une belle semaine avec tes amis, un Moment à la fois."],
         ["flag", "Défis", "Sans mise, en minutes d’effort ou en jours actifs.", "/defis-sportifs"],
         ["group", "Guilde", "Objectif d’effort commun et discussion."],
@@ -380,7 +381,7 @@ writeFileSync(
         ["qr", "Profil public", "Une carte d’athlète optionnelle, avec lien privé et QR code."],
         ["share", "Images", "Record, semaine ou ADN sportif en image, créée sur ton appareil."],
       ])}</div></section>
-      <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Confiance</p><h2>Tes données t’appartiennent</h2></div>${cards([
+      <section class="pub-section pub-chapter"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Confiance</p><h2>Tes données t’appartiennent</h2></div>${cards([
         ["lock", "Privé par défaut", "Profil privé, amis sur demande acceptée, profil public désactivé."],
         ["eye", "Statistiques d’usage", "Liées à ton compte seulement avec ton accord, sans santé, poids, GPS ni notes."],
         ["download", "Export", "Toutes tes données en JSON, ton journal en CSV, à tout moment."],

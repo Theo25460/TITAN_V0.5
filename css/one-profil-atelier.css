@@ -982,7 +982,7 @@
 .pf-main .pf-head h1 { color:var(--tx); }
 #profil .pf-hero {
   --space-ink:#f4f8ff;
-  background:linear-gradient(180deg,rgba(8,15,28,.32),#101926 68%),url('/assets/renaissance/aurora-small.webp') center top / cover;
+  background:linear-gradient(180deg,rgba(8,15,28,.32),#101926 68%),url('/assets/renaissance/aurora-xs.webp') center top / cover;
   padding-block:var(--s5);
 }
 #profil .pf-hero .asc-ascent > span { background:var(--cy); }
@@ -1003,7 +1003,7 @@
   #profil .pf-crest .crest { width:88px; }
 }
 @media(max-width:1099px) {
-  #profil .pf-hero { background-image:linear-gradient(90deg,rgba(7,15,23,.9),rgba(7,15,23,.62)),url('/assets/renaissance/aurora-small.webp'); }
+  #profil .pf-hero { background-image:linear-gradient(90deg,rgba(7,15,23,.9),rgba(7,15,23,.62)),url('/assets/renaissance/aurora-xs.webp'); }
   #profil .pf-ways { flex-direction:row; gap:0 16px; }
 }
 #atelier .at-card[data-card="card-default"] small { color:#c1d1dc; opacity:1; font-size:.75rem; }

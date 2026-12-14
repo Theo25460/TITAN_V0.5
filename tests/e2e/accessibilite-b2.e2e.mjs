@@ -54,6 +54,14 @@ test("phone: the journal's view switch, period and family chips are 44 px target
   const { page, context, errors } = await open("/journal", 390);
   try {
     await page.locator(".jr-view button").first().waitFor();
+    await page.locator(".jr-welcome").waitFor();
+    assert.equal(await page.locator(".jr-refine").isVisible(), false);
+    await page.evaluate(() => {
+      window.state.history = [{ id:"recent", user_id:window.state.user.id, sport:"running", unit:"km", val:4,
+        date:new Date().toISOString(), details:{ duration:24 } }];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    await page.locator(".jr-summary").waitFor();
     const all = [...await boxes(page, ".jr-view button"), ...await boxes(page, "select.jr-select"), ...await boxes(page, ".jr-fams .seance-chip")];
     assert.ok(all.length >= 4, JSON.stringify(all));
     assert.deepEqual(small(all, 44), []);
