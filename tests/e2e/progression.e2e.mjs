@@ -42,6 +42,7 @@ async function open(path) {
 test("stats: every discipline on its own figure, and four weeks against the four before, held sessions left out", async () => {
   const { context, page, errors } = await open("/stats");
   try {
+    await page.locator("[data-week-trends] > summary").click();
     await page.waitForFunction(() => /Quelles disciplines progressent/.test(document.body.innerText));
     const text = (await page.locator(".wk-questions").innerText()).replace(/\s+/g, " ");
     assert.match(text, /Course à pied progresse sur 12 semaines/);

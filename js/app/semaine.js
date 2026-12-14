@@ -82,7 +82,7 @@
     };
     const { comparison, story } = chapter;
     // E4.1 (B3-21): the page is already titled « Ta semaine » and the range says which week: the block names only its chapter.
-    const title = paused ? "Cadence en pause" : "Mon chapitre";
+    const title = paused ? "Cadence en pause" : !chapter.sessions ? "Semaine calme" : "";
     const sessions = local ? f.plural(chapter.sessions, "séance enregistrée sur cet appareil", "séances enregistrées sur cet appareil") : f.plural(chapter.sessions, "séance confirmée", "séances confirmées");
     const text = chapter.sessions ? `${sessions} · ${f.plural(chapter.activeDays, "jour actif", "jours actifs")}.` : `Aucune séance ${local ? "enregistrée" : "confirmée"} sur cette période. Une semaine calme ne t’enlève rien.`;
     const measured = comparison ? `${comparison.label} · ${f.duration(comparison.minutes)} renseignées, contre ${f.duration(comparison.previousMinutes)} la semaine précédente${comparison.partial ? " au même moment" : ""}.` : "";
@@ -133,8 +133,8 @@
       <div class="wk-nav"><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" id="wk-previous" data-week="${offset + 1}" aria-label="Semaine précédente" ${offset >= Math.max(max, 1) ? "disabled" : ""}>${icon("chevronLeft")}</button>
         <div><p class="asc-eyebrow cy">${esc(range)}</p><p class="asc-small asc-muted">${esc(r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))} – ${esc(r.to.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</p></div>
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" id="wk-next" data-week="${offset - 1}" aria-label="Semaine suivante" ${offset === 0 ? "disabled" : ""}>${icon("chevron")}</button></div>
-      <h2 id="wk-title" class="wk-title" tabindex="-1">${esc(h.title)}</h2>
-      <p class="asc-lead">${esc(h.text)}</p>
+      <h2 id="wk-title" class="wk-title" tabindex="-1">${esc(h.title || h.text)}</h2>
+      ${h.title ? `<p class="asc-lead">${esc(h.text)}</p>` : ""}
       ${h.measured ? `<p class="asc-small asc-muted" data-week-comparison>${esc(h.measured)}</p>` : ""}
       ${h.world ? `<p class="asc-small" data-week-story>Chapitre ${h.story.chapter} validé · ${esc(h.world.name)}.</p>` : ""}
       <a class="asc-btn asc-btn-ghost asc-btn-sm" href="${esc(h.next.href)}">${esc(h.next.label)}</a>
@@ -471,7 +471,7 @@
       ${blockHtml()}
       ${programHtml()}
       <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
-      ${any ? `<section class="asc-section"><div class="asc-section-head"><h2>Tes questions</h2></div><div class="wk-questions">${questions.join("")}</div></section>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
+      ${any ? `<details class="wk-trends" data-week-trends><summary>Tendances et comparaisons</summary><div class="wk-questions">${questions.join("")}</div></details>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
       ${any ? window.TitanDisciplineAnalysisView?.html?.() || "" : ""}
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;

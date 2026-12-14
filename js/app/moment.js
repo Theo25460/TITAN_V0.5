@@ -265,6 +265,7 @@
       <div class="moment-field">
         <h3 class="moment-label">Tu as fait</h3>
         ${lead ? `<p class="moment-lead"><span class="asc-num">${esc(lead[1])}</span><small>${esc(lead[0])}${top && top.previous ? `<br>avant : ${esc(fmtRecord(top, top.previous.value))}` : ""}</small></p>` : ""}
+        ${rw.state === "pending" && !isGuest() && log.syncStatus !== "confirmed" ? `<a class="moment-pending" href="/journal#attente">${log.syncStatus === "error" ? "Envoi refusé · Voir les options" : "Sur cet appareil · Envoi en attente"} ${icon("arrow")}</a>` : ""}
         ${mark}
         <dl class="moment-metrics">${rest.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="asc-num">${esc(v)}</dd></div>`).join("")}${lead && !top ? `<div class="sr-only"><dt>${esc(lead[0])}</dt><dd>${esc(lead[1])}</dd></div>` : ""}</dl>
       </div>

@@ -163,6 +163,7 @@
     try {
       const params = new URLSearchParams(location.search);
       ["session", "log", "sport", "q", "archives", "du", "au"].forEach((k) => params.delete(k));
+      if (panel?.open) params.set("log", panel.dataset.log);
       if (ui.range) { params.set("du", ui.range.from); params.set("au", ui.range.to); }
       if (ui.q.trim()) params.set("q", ui.q.trim());
       if (ui.archived) params.set("archives", "1");
@@ -273,10 +274,25 @@
     return out;
   }
 
+  let readFailed = false;
+  window.addEventListener("titan:history-error", () => { readFailed = true; });
+  for (const event of ["titan:history-updated", "titan:account-changing"]) {
+    window.addEventListener(event, () => { readFailed = false; });
+  }
   function emptyHtml() {
     const any = source().length;
     if (ui.archived) return `<div class="asc-empty sig-empty">${icon("archive")}<h2>Aucune séance archivée</h2><p>Une séance archivée sort de tes statistiques mais reste ici, restaurable à tout moment.</p></div>`;
-    if (!any) return `<div class="asc-empty sig-empty">${icon("journal")}<h2>Ton journal commence à ta première séance</h2><p>Course, musculation, escalade, padel : enregistre ce que tu as vraiment fait, en moins d’une minute.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`;
+    if (!any && !activeFilters().length) {
+      const guest = String(window.state?.user?.id || "").startsWith("guest_");
+      if (!guest && window.titanHistoryLoading && !readFailed) return '<p class="asc-note" role="status">Recherche de tes séances…</p>';
+      const archives = window.state?.archivedHistory?.length;
+      const title = !guest && (readFailed || !navigator.onLine) ? "Historique indisponible sur cet appareil"
+        : archives ? "Tes séances sont dans les archives" : "Ton journal commence à ta première séance";
+      return `<div class="jr-welcome"><h2>${title}</h2><div class="asc-row-flex">
+        ${archives ? `<button class="asc-btn asc-btn-secondary" data-archived>Voir les archives</button>` : ""}
+        ${window.titanFlags?.enabled?.("screens.activityhub", false) ? "" : `<a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a>`}
+      </div></div>`;
+    }
     return `<div class="asc-empty sig-empty">${icon("search")}<h2>Aucune séance ne correspond</h2><p>Change la période, la famille ou la recherche.</p><button type="button" class="asc-btn asc-btn-secondary" data-reset>${icon("restore")} Tout afficher</button></div>`;
   }
 
@@ -368,6 +384,7 @@
   function renderResults() {
     const box = document.getElementById("jr-results");
     if (!box) return render();
+    panel?.close();
     box.innerHTML = resultsHtml(filtered());
     const active = document.getElementById("jr-active");
     if (active) active.innerHTML = activeHtml();
@@ -426,6 +443,7 @@
     if (!root) return;
     loadMatches();
     const list = filtered();
+    if (panel && (ui.view !== "list" || !list.some(row => X().idOf(row) === panel.dataset.log))) panel.close();
     const fams = Object.keys(SP().FAMILY_LABEL);
     const archivedCount = (window.state?.archivedHistory || []).length;
     const focus = document.activeElement?.id;
@@ -692,7 +710,34 @@
     </div>`;
   }
 
+  // Desktop uses one non-modal dialog beside the list, with the same
+  // content, owner checks, edit actions and close event as the mobile sheet.
+  let panel = null;
   let detailRequest = 0;
+  const wide = window.matchMedia("(min-width:1180px)");
+  function showPanel(dialog, id, fromLink) {
+    panel = dialog;
+    dialog.dataset.log = id;
+    const url = new URL(location.href);
+    const replace = fromLink || url.searchParams.has("log");
+    url.searchParams.set("log", id);
+    history[replace ? "replaceState" : "pushState"](history.state, "", url);
+    const onResize = () => {
+      if (!wide.matches || root.clientWidth < 560) dialog.close();
+    };
+    window.addEventListener("resize", onResize);
+    dialog.addEventListener("close", () => {
+      window.removeEventListener("resize", onResize);
+      if (panel !== dialog) return;
+      panel = null;
+      syncAddress();
+    }, { once:true });
+  }
+  window.addEventListener("popstate", () => {
+    const id = new URLSearchParams(location.search).get("log");
+    if (id && panel?.dataset.log !== id) openDetail(id, { fromLink:true });
+    else if (!id && panel) { ++detailRequest; panel.close(); }
+  });
   const accountContext = () => ({ owner: window.state?.user?.id, client: window.titanClient, epoch: window.titanAccountTransition?.epoch });
   const currentAccount = (context) => !window.titanAccountTransition?.active
     && context.owner === window.state?.user?.id && context.client === window.titanClient && context.epoch === window.titanAccountTransition?.epoch;
@@ -769,7 +814,10 @@
     if (missing) { missing = null; render(); }
     const body = document.createElement("div");
     body.innerHTML = detailHtml(l);
-    const d = window.titanShell.sheet({ title: SP().label(l.sport), eyebrow: `${new Date(l.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${F().time(l.date)}`, body });
+    const dock = wide.matches && root.clientWidth >= (panel?.open ? 560 : 944) && ui.view === "list" ? root.parentElement : null;
+    panel?.close();
+    const d = window.titanShell.sheet({ dock, title: SP().label(l.sport), eyebrow: `${new Date(l.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${F().time(l.date)}`, body });
+    if (dock) showPanel(d, X().idOf(l), fromLink);
     guardDialog(d, context);
     // B2 SIM-10: back on the list where it was left. If the row was redrawn while the sheet was open, the focus returns to the same row.
     d.addEventListener("close", () => setTimeout(() => {

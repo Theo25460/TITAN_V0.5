@@ -230,3 +230,26 @@ test("Objectifs and Prévoir: where a goal stands is said in words, the week hol
     assert.deepEqual(plan.errors, []);
   } finally { await plan.context.close(); }
 });
+
+test("Journal desktop keeps the list usable and Back closes the selected session", async () => {
+  const { page, context, errors } = await open("/journal", { width:1440 });
+  try {
+    const ids = new Set();
+    for (const index of [1, 2, 3]) {
+      const row = page.locator(".jr-row").nth(index);
+      await row.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.locator(".jr-detail[open]");
+      await dialog.waitFor({ timeout:3000 });
+      const id = await dialog.getAttribute("data-log");
+      assert.equal(new URL(page.url()).searchParams.get("log"), id);
+      assert.equal(await dialog.evaluate(el => el.matches(":modal")), false);
+      ids.add(id);
+    }
+    assert.equal(ids.size, 3);
+    await page.goBack();
+    await page.locator(".jr-detail[open]").waitFor({ state:"detached", timeout:3000 });
+    assert.equal(new URL(page.url()).searchParams.has("log"), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

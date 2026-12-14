@@ -33,7 +33,7 @@ const FILE = [
   "r2;14/03/2024;18:00;Natation;40 min;1500;m;;",
   "r3;16/03/2024;08:00;Zumba X;45;;;;",
   "r4;17/03/2024;;Course à pied;30;5;km;;",
-  "r5;10/11/2026;08:00;Course à pied;30;5;km;;",
+  `r5;${new Date(Date.now() - 7 * 86400000).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })};08:00;Course à pied;30;5;km;;`, // Inside the rolling 30-day exclusion window.
   "r6;19/07/2024;07:00;Vélo;2h05;52;km;;Col",
 ].join("\n");
 

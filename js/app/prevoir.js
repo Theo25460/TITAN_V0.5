@@ -92,9 +92,7 @@
         ${!paused && planned && planned < target ? `<p class="asc-note">${icon("info")}<span>Ta cadence vise ${target} jours actifs par semaine et ta semaine type en prévoit ${planned}. Les jours libres comptent aussi dès que tu bouges.</span></p>` : ""}
       </section>
       ${nextHtml()}
-      ${window.TitanTrainingBlockView ? window.TitanTrainingBlockView.html() : ""}
-      ${window.TitanBlockScenarioView ? window.TitanBlockScenarioView.html() : ""}
-      <section class="asc-section"><div class="asc-section-head"><h2>Ta semaine type</h2><span class="asc-small asc-muted">Touchez un jour pour le modifier</span></div>
+      <section class="asc-section"><div class="asc-section-head"><h2>Ta semaine type</h2><span class="asc-small asc-muted">Choisis un jour à modifier</span></div>
         <div class="asc-list">${type
           .map(
             (d) => `<button type="button" class="asc-row" data-day="${d.key}"><span class="asc-row-icon"${d.sport ? ` data-family="${esc(SP().familyOf(d.sport))}"` : ""}>${icon(d.sport ? SP().iconOf(d.sport) : "moon")}</span><span class="asc-row-main"><span class="asc-row-title">${NAMES[d.index]}</span><span class="asc-row-sub">${d.sport ? `${esc(SP().label(d.sport))}${d.minutes ? ` · ${esc(F().duration(d.minutes))}` : ""}${d.note ? ` · ${esc(d.note)}` : ""}` : "Repos ou libre"}</span></span>${icon("edit")}</button>`,
@@ -102,6 +100,8 @@
           .join("")}</div>
         <p class="asc-small asc-faint pv-foot">Un repère, pas une obligation : une séance différente de celle prévue compte tout autant. Rien n’est perdu si un jour saute. Une modification faite en cours de semaine s’applique dès le lundi suivant : pour cette semaine, déplace, remplace ou écarte une séance prévue ci-dessus.</p>
       </section>
+      ${window.TitanTrainingBlockView ? window.TitanTrainingBlockView.html() : ""}
+      ${window.TitanBlockScenarioView ? window.TitanBlockScenarioView.html() : ""}
       <section class="asc-section" aria-labelledby="pv-cadence-title"><div class="asc-section-head"><h2 id="pv-cadence-title">${paused ? "Cadence en pause" : "Ma cadence"}</h2>
         <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cadence-pause>${paused ? "Reprendre la cadence" : "Mettre la cadence en pause"}</button></div>
         <p class="asc-small asc-muted">La pause met de côté ton repère de jours actifs pour cette semaine. Ton journal et tes acquis restent accessibles.</p>

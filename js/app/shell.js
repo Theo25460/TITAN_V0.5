@@ -214,7 +214,7 @@
   }
 
   /* ---------- Sheets ---------- */
-  function sheet({ title = "", eyebrow = "", body = "", onClose } = {}) {
+  function sheet({ title = "", eyebrow = "", body = "", onClose, dock = null } = {}) {
     const restoreFocus = retainNavigationFocus();
     const d = document.createElement("dialog");
     d.className = "asc-sheet";
@@ -232,8 +232,17 @@
       onClose?.();
       restoreFocus();
     });
-    document.body.append(d);
-    d.showModal();
+    if (dock) {
+      d.classList.add("jr-detail");
+      dock.append(d);
+      d.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !event.defaultPrevented) d.close();
+      });
+      d.show();
+    } else {
+      document.body.append(d);
+      d.showModal();
+    }
     return d;
   }
 

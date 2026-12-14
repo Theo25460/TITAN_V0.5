@@ -763,6 +763,13 @@
     return out;
   }
 
+  function effortHtml() {
+    return `<section class="seance-block" aria-labelledby="rpe-title"><div class="asc-between"><h2 id="rpe-title" class="seance-label">Ressenti <small class="asc-faint">facultatif</small></h2><span class="asc-small asc-muted" id="rpe-text">${S.rpe ? `${S.rpe}/10 · ${RPE_TEXT[S.rpe]}` : "Non renseigné"}</span></div>
+          <div class="asc-scale" role="group" aria-label="Effort ressenti de 1 à 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => `<button type="button" data-rpe="${n}" aria-pressed="${S.rpe === n}" aria-label="${n}, ${RPE_TEXT[n]}">${n}</button>`).join("")}</div>
+          <p class="asc-small asc-faint">${window.TitanData?.rulesV300?.() ? "L’intensité ajuste ton XP : 1 minute d’effort modéré ≈ 10 XP." : "L’intensité reste dans ton journal ; l’XP est calculée par le serveur."}</p>
+        </section>`;
+  }
+
   function measuresHtml() {
     const form = S_().formOf(S.sport);
     if (form === "distance") {
@@ -777,6 +784,7 @@
         ${S.gpx ? window.TitanGpxView?.render(S.gpx, { preview: true, download: localGpxOriginal?.draft === S }) || "" : ""}
         <input type="hidden" data-mode="${mode}">
       </section>
+      ${effortHtml()}
       ${measuresExtrasHtml(["elevation", "avg_speed", "avg_pace", "distance"])}`;
     }
     if (form === "swim")
@@ -949,7 +957,7 @@
       ${repeatHtml()}
       ${correctionHtml()}
       ${lastHtml()}
-      <div class="seance-chrono" data-running="${!!t.started}">
+      <div class="seance-chrono"${t.started || elapsedMs(t) || S.replaces || outing() || openLive() ? "" : " hidden"} data-running="${!!t.started}">
         <span class="asc-num seance-chrono-time" id="chrono" aria-live="off">00:00</span>
         <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="chrono">${icon(t.started ? "pause" : "play")}${t.started ? "Pause" : elapsedMs(t) ? "Reprendre" : "Chrono"}</button>
         ${elapsedMs(t) ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-act="chrono-reset" aria-label="Remettre le chrono à zéro">${icon("restore")}</button>` : ""}
@@ -957,10 +965,7 @@
       <div class="seance-form">
         ${whenHtml()}
         ${measuresHtml()}
-        <section class="seance-block" aria-labelledby="rpe-title"><div class="asc-between"><h2 id="rpe-title" class="seance-label">Ressenti <small class="asc-faint">facultatif</small></h2><span class="asc-small asc-muted" id="rpe-text">${S.rpe ? `${S.rpe}/10 · ${RPE_TEXT[S.rpe]}` : "Non renseigné"}</span></div>
-          <div class="asc-scale" role="group" aria-label="Effort ressenti de 1 à 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((n) => `<button type="button" data-rpe="${n}" aria-pressed="${S.rpe === n}" aria-label="${n}, ${RPE_TEXT[n]}">${n}</button>`).join("")}</div>
-          <p class="asc-small asc-faint">${window.TitanData?.rulesV300?.() ? "L’intensité ajuste ton XP : 1 minute d’effort modéré ≈ 10 XP." : "L’intensité reste dans ton journal ; l’XP est calculée par le serveur."}</p>
-        </section>
+        ${S_().formOf(S.sport) === "distance" ? "" : effortHtml()}
         <section class="seance-block"><label class="asc-field"><span>Note <small class="asc-faint">facultatif</small></span><textarea data-k="note" maxlength="2000" placeholder="Un repère pour plus tard : sensations, parcours, partenaire…">${esc(S.note)}</textarea></label></section>
         ${modeHtml(true)}
       </div>
@@ -1499,6 +1504,7 @@
     }
     if (t.dataset.intentWay === "chrono") {
       const tm = timer();
+      directOpen = false;
       if (!tm.started) setTimer({ elapsed: tm.elapsed, started: Date.now() });
       render();
       const chrono = root.querySelector('[data-act="chrono"]');
