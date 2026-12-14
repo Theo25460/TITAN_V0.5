@@ -1,0 +1,151 @@
+﻿Route,Balise,Identifiant,Classes,Début
+/404,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/admin,div,,modal-card,TITAN OS Action
+/aventures-sportives,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/aventures-sportives,details,,,Dois-je faire du sport tous les jours ? Non. Les chapitres c
+/aventures-sportives,details,,,Faire plus de kilomètres accélère-t-il l’aventure ? Non. Une
+/aventures-sportives,details,,,Que deviennent mes insignes si TITAN+ s’arrête ? Ils restent
+/carnet-musculation,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/carnet-musculation,details,,,Puis-je suivre des exercices au poids du corps ? Oui : les r
+/carnet-musculation,details,,,Que se passe-t-il si je corrige une série ? Les records et a
+/carnet-musculation,details,,,"Le carnet de musculation est-il gratuit ? Oui. Les séries, l"
+/changelog,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/comprendre-mes-donnees,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/comprendre-mes-donnees,details,,,Mes corrections changent-elles les records ? Oui. Records et
+/comprendre-mes-donnees,details,,,TITAN mesure-t-il ma santé ? Non. TITAN n’est pas un disposi
+/de/datenschutz,details,,pub-menu,Erste Schritte Hilfe Datenschutz Konto löschen Anmelden Site
+/de/erste-schritte,details,,pub-menu,Erste Schritte Hilfe Datenschutz Konto löschen Anmelden Site
+/de/erste-schritte,details,,,"Was kostet das erste Ausprobieren? Nichts. Das Ausprobieren,"
+/de/erste-schritte,details,,,Kann ich TITAN auf meinem Handy installieren? Ja: im Browser
+/de/hilfe,details,,pub-menu,Erste Schritte Hilfe Datenschutz Konto löschen Anmelden Site
+/de/hilfe,details,,,Meine Einheit zeigt „wartet auf Übertragung“: Ist sie verlor
+/de/hilfe,details,,,Warum hat diese Einheit keine XP gebracht? Drei mögliche Grü
+/de/hilfe,details,,,Wie korrigiere oder lösche ich eine Einheit? Trainingstagebu
+/de/hilfe,details,,,Wie installiere ich TITAN auf meinem Handy? Android (Chrome)
+/de/hilfe,details,,,Ich habe die Bestätigungs-E-Mail nicht bekommen. Sieh im Spa
+/de/hilfe,details,,,Ich habe mein Passwort vergessen. Auf dem Anmeldebildschirm 
+/de/hilfe,details,,,Wie beende ich TITAN+? Das Abo wird in Google Play verwaltet
+/de/hilfe,details,,,"Wie exportiere oder lösche ich meine Daten? Profil, Bereich "
+/de/hilfe,details,,,Jemand belästigt mich. Blockiere die Person in der Community
+/de/hilfe,details,,,Eine meiner Einheiten wurde ausgeschlossen oder mein Konto g
+/de/,details,,pub-menu,Erste Schritte Hilfe Datenschutz Konto löschen Anmelden Site
+/de/,details,,,Ist das ein Trainingstagebuch oder ein Spiel? Zuerst ein Tra
+/de/,details,,,Wie werden XP berechnet? Aus der Anstrengung: die Minuten de
+/de/,details,,,"Was passiert, wenn ich eine Pause mache? Nichts geht verlore"
+/de/,details,,,Sind meine Daten öffentlich? Nein. Alles ist standardmäßig p
+/de/,details,,,Funktioniert es offline? Ja. Eine ohne Netz gespeicherte Ein
+/de/,details,,,Kann man schummeln? Es bringt nichts. Belohnungen werden vom
+/de/konto-loeschen,details,,pub-menu,Erste Schritte Hilfe Datenschutz Konto löschen Anmelden Site
+/debuter-titan,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/debuter-titan,details,,,"Combien coûte le premier essai ? Rien. L’essai, le journal, "
+/debuter-titan,details,,,Puis-je installer TITAN sur mon téléphone ? Oui : depuis le 
+/defis-sportifs,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/defis-sportifs,details,,,Faut-il pratiquer le même sport pour se défier ? Non. Un déf
+/defis-sportifs,details,,,Que gagne-t-on à la fin d’un défi ? Rien qui s’achète ou qui
+/defis-sportifs,details,,,"Peut-on participer sans compte ? Non. Les défis, les quêtes "
+/defis-sportifs,details,,,"Les défis sont-ils gratuits ? Oui. La Communauté, les défis,"
+/en/delete-account,details,,pub-menu,Getting started Support Privacy Delete your account Sign in 
+/en/getting-started,details,,pub-menu,Getting started Support Privacy Delete your account Sign in 
+/en/getting-started,details,,,"How much does the first try cost? Nothing. The trial, the lo"
+/en/getting-started,details,,,"Can I install TITAN on my phone? Yes: from the browser, “Add"
+/en/,details,,pub-menu,Getting started Support Privacy Delete your account Sign in 
+/en/,details,,,"Is it a training log or a game? A log first: your sessions, "
+/en/,details,,,How is XP calculated? From effort: the minutes of the sessio
+/en/,details,,,What happens if I take a break? Nothing is lost: not your le
+/en/,details,,,Is my data public? No. Everything is private by default. Fri
+/en/,details,,,Does it work offline? Yes. A session saved without a network
+/en/,details,,,Can you cheat? It earns nothing. Rewards are calculated by t
+/en/privacy,details,,pub-menu,Getting started Support Privacy Delete your account Sign in 
+/en/support,details,,pub-menu,Getting started Support Privacy Delete your account Sign in 
+/en/support,details,,,My session says “waiting to be sent”: is it lost? No. It is 
+/en/support,details,,,Why did this session give no XP? Three possible reasons: the
+/en/support,details,,,"How do I correct or delete a session? Log, then the session:"
+/en/support,details,,,How do I install TITAN on my phone? Android (Chrome): menu ⋮
+/en/support,details,,,I didn’t receive the confirmation email. Check your spam fol
+/en/support,details,,,"I forgot my password. On the sign-in screen, “Forgot passwor"
+/en/support,details,,,How do I stop TITAN+? The subscription is managed in Google 
+/en/support,details,,,"How do I export or delete my data? Profile, Account and data"
+/en/support,details,,,Someone is harassing me. Block the person from Community (th
+/en/support,details,,,"One of my sessions was excluded, or my account was suspended"
+/fonctionnalites,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/fonctionnalites,details,,,"Qu’est-ce qui est gratuit ? Le journal, les analyses, les re"
+/fonctionnalites,details,,,TITAN est-il une application mobile ? C’est une application 
+/fonctionnalites,details,,,Mon coach voit-il mon journal automatiquement ? Non. Le part
+/,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/,details,,,C’est un journal d’entraînement ou un jeu ? Un journal d’abo
+/,details,,,Comment l’XP est-elle calculée ? À partir de l’effort : les 
+/,details,,,Que se passe-t-il si je fais une pause ? Rien ne se perd : n
+/,details,,,Mes données sont-elles publiques ? Non. Tout est privé par d
+/,details,,,Ça marche hors ligne ? Oui. Une séance enregistrée sans rése
+/,details,,,Peut-on tricher ? Ça ne rapporte rien. Les récompenses sont 
+/journal-course-a-pied,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/journal-course-a-pied,details,,,Faut-il une montre GPS ? Non. La distance et la durée suffis
+/journal-course-a-pied,details,,,Les records sont-ils des segments de ma trace ? Non : ils co
+/journal-course-a-pied,details,,,"Le journal de course est-il gratuit ? Oui. Le journal, les r"
+/journal-entrainement,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/journal-entrainement,details,,,Le journal est-il payant ? Non. Le journal complet est gratu
+/journal-entrainement,details,,,Puis-je essayer le journal sans créer de compte ? Oui. En mo
+/journal-entrainement,details,,,Mes séances sont-elles visibles par d’autres ? Non. Le journ
+/legal_cgu,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/legal_hub,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/legal_mentions,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/legal_privacy,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/motivation-sport,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/motivation-sport,details,,,"TITAN+ est-il nécessaire pour rester motivé ? Non. Cadence, "
+/motivation-sport,details,,,Que se passe-t-il si je manque une semaine ? Rien ne se perd
+/niveaux-et-xp,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/niveaux-et-xp,details,,,Pourquoi mon ressenti change-t-il l’XP ? Parce qu’une heure 
+/niveaux-et-xp,details,,,Les objectifs ou les défis donnent-ils de l’XP ? Non. Seules
+/niveaux-et-xp,details,,,"Puis-je perdre un niveau ? Non. Un niveau, une maîtrise ou u"
+/niveaux-et-xp,details,,,"TITAN+ fait-il progresser plus vite ? Non. Mêmes formules, m"
+/partenariats,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/pour-les-coachs,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/pour-les-coachs,details,,,Le coach peut-il modifier mes séances ? Non. Il lit le périm
+/pour-les-coachs,details,,,Puis-je retirer seulement mes notes ? Oui. Modifie le périmè
+/pour-les-coachs,details,,,Les données de santé sont-elles partagées ? Non. Le partage 
+/progression-sportive,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/progression-sportive,details,,,TITAN me dit-il comment m’entraîner ? Il propose la prochain
+/progression-sportive,details,,,Sur combien de temps juger une progression ? Sur plusieurs s
+/regles-communaute,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/service,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/service,details,,,Ma séance indique « en attente » : est-elle perdue ? Non. El
+/service,details,,,Pourquoi cette séance n’a-t-elle pas donné d’XP ? Trois rais
+/service,details,,,"Comment corriger ou supprimer une séance ? Journal, puis la "
+/service,details,,,Comment installer TITAN sur mon téléphone ? Android (Chrome)
+/service,details,,,Je n’ai pas reçu l’e-mail de confirmation. Vérifie les indés
+/service,details,,,"J’ai oublié mon mot de passe. Sur l’écran de connexion, « Mo"
+/service,details,,,Comment arrêter TITAN+ ? L’abonnement se gère dans Google Pl
+/service,details,,,"Comment exporter ou supprimer mes données ? Profil, section "
+/service,details,,,Quelqu’un me harcèle. Bloque la personne depuis Communauté (
+/service,details,,,"Une de mes séances est exclue, ou mon compte est suspendu, à"
+/social,details,,asc-fold,"Votes et idées Les décisions de l’équipe, la feuille de rout"
+/social,details,,asc-fold,Défis par lien Inviter quelqu’un qui n’est pas encore ton am
+/social,details,,asc-fold,Clubs Un espace privé pour ton club ou ton groupe
+/social,details,,asc-fold,Factions Trois camps pour porter une identité commune
+/social,details,,asc-fold,"Panthéon Des distinctions datées, jamais un classement"
+/sports,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/suivi-escalade,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/suivi-escalade,details,,,"Que veut dire 6A+ en bloc ? Dans le système Fontainebleau, 6"
+/suivi-escalade,details,,,Une couleur correspond-elle toujours à la même cotation ? No
+/suivi-escalade,details,,,Puis-je comparer un bloc 6A et une voie 6a ? Pas comme deux 
+/suivi-escalade,details,,,TITAN peut-il servir de carnet de croix ? En partie. TITAN g
+/suivi-escalade,details,,,Le carnet d’escalade est-il gratuit ? Oui. Le journal et ses
+/suivi-sportif,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/suivi-sportif,details,,,Mon sport n’est pas dans la liste. Écris-nous : le catalogue
+/suivi-sportif,details,,,Puis-je enregistrer deux sports le même jour ? Oui. Chaque s
+/suivi-sportif,details,,,"Le suivi multisport est-il gratuit ? Oui. Le journal, les 26"
+/suivi-velo,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/suivi-velo,details,,,Faut-il un capteur de puissance ou un compteur GPS ? Non. La
+/suivi-velo,details,,,Le vélotaf compte-t-il ? Oui. Vélotaf est un sport du catalo
+/suivi-velo,details,,,Le vélo d’intérieur est-il suivi à part ? Oui. Vélo d’intéri
+/suivi-velo,details,,,"Le journal vélo est-il gratuit ? Oui. Le journal, les record"
+/supprimer-mon-compte,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/titan-plus,details,,pub-menu,Fonctionnalités Progression Aventure Coachs TITAN+ Bien déma
+/titan-plus,details,,,"Que se passe-t-il à la fin de TITAN+ ? Ton journal, tes anal"
+/titan-plus,details,,,TITAN+ ajoute-t-il des analyses sportives ? Oui : les compar
+/titan-plus,details,,,Que contiennent les bilans TITAN+ ? Un bilan mensuel ou annu
+/titan-plus,details,,,Que sont les vues sauvegardées TITAN+ ? Retrouve 10 vues pri
+/titan-plus,details,,,Les routines au-delà de 5 sont-elles supprimées ? Non. Elles
+/titan-plus,details,,,Comment résilier ? L’abonnement se souscrit et se résilie da
+/titan-plus,details,,,Y a-t-il de la publicité ? Non. Le site et l’application Web
+/update-password,form,pw-form,asc-stack,Nouveau mot de passe 8 caractères minimum. Une phrase courte

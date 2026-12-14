@@ -1,0 +1,68 @@
+﻿Route,Composant,Déclaration,Ligne,Implémentation,Branche,Cas ouverts directement
+Tour,TourScreen,mobile/src/navigation/RootNavigator.tsx,95,mobile/src/screens/auth/TourScreen.tsx,pile,Tour
+Welcome,WelcomeScreen,mobile/src/navigation/RootNavigator.tsx,96,mobile/src/screens/auth/WelcomeScreen.tsx,pile,Welcome
+Login,LoginScreen,mobile/src/navigation/RootNavigator.tsx,97,mobile/src/screens/auth/LoginScreen.tsx,pile,Login
+Signup,SignupScreen,mobile/src/navigation/RootNavigator.tsx,98,mobile/src/screens/auth/SignupScreen.tsx,pile,Signup
+Forgot,ForgotScreen,mobile/src/navigation/RootNavigator.tsx,99,mobile/src/screens/auth/ForgotScreen.tsx,pile,Forgot
+Onboarding,OnboardingScreen,mobile/src/navigation/RootNavigator.tsx,113,mobile/src/screens/auth/OnboardingScreen.tsx,pile,Onboarding&state=new
+Tabs,Tabs,mobile/src/navigation/RootNavigator.tsx,114,mobile/src/navigation/Tabs.tsx,pile,
+Routes,RoutesScreen,mobile/src/navigation/RootNavigator.tsx,115,mobile/src/screens/session/RoutesScreen.tsx,pile,Routes
+Route,RouteDetailScreen,mobile/src/navigation/RootNavigator.tsx,116,mobile/src/screens/session/RoutesScreen.tsx,pile,Route?id=1
+RoutePlanner,RoutePlannerScreen,mobile/src/navigation/RootNavigator.tsx,117,mobile/src/screens/session/RoutePlannerScreen.tsx,pile,RoutePlanner
+Places,PlacesScreen,mobile/src/navigation/RootNavigator.tsx,118,mobile/src/screens/session/PlacesScreen.tsx,pile,Places
+GpsRecord,GpsRecordScreen,mobile/src/navigation/RootNavigator.tsx,119,mobile/src/screens/session/GpsRecordScreen.tsx,pile,GpsRecord?sport=running
+LiveSession,LiveSessionGate,mobile/src/navigation/RootNavigator.tsx,120,mobile/src/screens/live/LiveSessionScreen.tsx,pile,LiveSession?sport=running
+Camp,CampScreen,mobile/src/navigation/RootNavigator.tsx,121,mobile/src/screens/live/CampScreen.tsx,pile,Camp
+SessionForm,SessionFormScreen,mobile/src/navigation/RootNavigator.tsx,122,mobile/src/screens/session/SessionFormScreen.tsx,pile,SessionForm?sport=muscu_gym · SessionForm?sport=running
+SessionResult,SessionResultScreen,mobile/src/navigation/RootNavigator.tsx,123,mobile/src/screens/session/SessionResultScreen.tsx,pile,SessionResult?eventId=held · SessionResult?eventId=record
+SessionDetail,SessionDetailScreen,mobile/src/navigation/RootNavigator.tsx,124,mobile/src/screens/session/SessionDetailScreen.tsx,pile,SessionDetail?id=p0000000-0000-4000-8000-000000000001
+ShareStory,ShareStoryScreen,mobile/src/navigation/RootNavigator.tsx,125,mobile/src/screens/share/ShareStoryScreen.tsx,pile,ShareStory?case=gps
+SessionEdit,SessionEditScreen,mobile/src/navigation/RootNavigator.tsx,126,mobile/src/screens/session/SessionEditScreen.tsx,pile,SessionEdit?id=p0000000-0000-4000-8000-000000000001
+Pending,PendingScreen,mobile/src/navigation/RootNavigator.tsx,127,mobile/src/screens/session/PendingScreen.tsx,pile,Pending
+Journal,JournalScreen,mobile/src/navigation/RootNavigator.tsx,128,mobile/src/screens/progress/JournalScreen.tsx,pile,Journal&state=loading · Journal
+Records,RecordsScreen,mobile/src/navigation/RootNavigator.tsx,129,mobile/src/screens/progress/RecordsScreen.tsx,pile,Records
+Career,CareerScreen,mobile/src/navigation/RootNavigator.tsx,130,mobile/src/screens/progress/CareerScreen.tsx,pile,Career
+Goals,GoalsScreen,mobile/src/navigation/RootNavigator.tsx,131,mobile/src/screens/progress/GoalsScreen.tsx,pile,Goals
+Plan,PlanScreen,mobile/src/navigation/RootNavigator.tsx,132,mobile/src/screens/progress/PlanScreen.tsx,pile,Plan
+World,WorldScreen,mobile/src/navigation/RootNavigator.tsx,133,mobile/src/screens/adventure/WorldScreen.tsx,pile,World?id=aube
+Sentiers,SentiersScreen,mobile/src/navigation/RootNavigator.tsx,134,mobile/src/screens/adventure/SentiersScreen.tsx,pile,Sentiers
+Atelier,AtelierScreen,mobile/src/navigation/RootNavigator.tsx,135,mobile/src/screens/profile/AtelierScreen.tsx,pile,Atelier
+Community,CommunityScreen,mobile/src/navigation/RootNavigator.tsx,136,mobile/src/screens/community/CommunityScreen.tsx,pile,Community
+Events,EventsScreen,mobile/src/navigation/RootNavigator.tsx,137,mobile/src/screens/community/EventsScreen.tsx,pile,Events
+Retro,RetroScreen,mobile/src/navigation/RootNavigator.tsx,138,mobile/src/screens/progress/RetroScreen.tsx,pile,Retro
+SaveAccount,SaveAccountScreen,mobile/src/navigation/RootNavigator.tsx,139,mobile/src/screens/settings/SaveAccountScreen.tsx,pile,SaveAccount
+Capsules,CapsuleScreen,mobile/src/navigation/RootNavigator.tsx,140,mobile/src/screens/profile/CapsuleScreen.tsx,pile,Capsules
+HistoryImport,HistoryImportScreen,mobile/src/navigation/RootNavigator.tsx,141,mobile/src/screens/settings/HistoryImportScreen.tsx,pile,HistoryImport
+PublicCard,PublicCardScreen,mobile/src/navigation/RootNavigator.tsx,142,mobile/src/screens/profile/PublicCardScreen.tsx,pile,PublicCard
+Settings,SettingsScreen,mobile/src/navigation/RootNavigator.tsx,143,mobile/src/screens/settings/SettingsScreen.tsx,pile,Settings
+Account,AccountScreen,mobile/src/navigation/RootNavigator.tsx,144,mobile/src/screens/settings/AccountScreen.tsx,pile,Account
+Privacy,PrivacyScreen,mobile/src/navigation/RootNavigator.tsx,145,mobile/src/screens/settings/PrivacyScreen.tsx,pile,Privacy
+Notifications,NotificationsScreen,mobile/src/navigation/RootNavigator.tsx,146,mobile/src/screens/settings/NotificationsScreen.tsx,pile,Notifications
+Sports,SportsScreen,mobile/src/navigation/RootNavigator.tsx,147,mobile/src/screens/settings/SportsScreen.tsx,pile,Sports
+Help,HelpScreen,mobile/src/navigation/RootNavigator.tsx,148,mobile/src/screens/settings/HelpScreen.tsx,pile,Help
+WebHub,WebHubScreen,mobile/src/navigation/RootNavigator.tsx,149,mobile/src/screens/settings/WebHubScreen.tsx,pile,WebHub
+Sources,SourcesScreen,mobile/src/navigation/RootNavigator.tsx,150,mobile/src/screens/settings/SourcesScreen.tsx,pile,Sources
+Steps,StepsScreen,mobile/src/navigation/RootNavigator.tsx,151,mobile/src/screens/steps/StepsScreen.tsx,pile,Steps&state=steps
+HealthConnect,HealthConnectScreen,mobile/src/navigation/RootNavigator.tsx,152,mobile/src/screens/settings/HealthConnectScreen.tsx,pile,HealthConnect
+Garmin,GarminScreen,mobile/src/navigation/RootNavigator.tsx,153,mobile/src/screens/settings/GarminScreen.tsx,pile,Garmin
+Guide,GuideScreen,mobile/src/navigation/RootNavigator.tsx,154,mobile/src/screens/settings/GuideScreen.tsx,pile,Guide
+Tour,TourScreen,mobile/src/navigation/RootNavigator.tsx,155,mobile/src/screens/auth/TourScreen.tsx,pile,Tour
+Feedback,FeedbackScreen,mobile/src/navigation/RootNavigator.tsx,156,mobile/src/screens/settings/FeedbackScreen.tsx,pile,Feedback
+Legal,LegalScreen,mobile/src/navigation/RootNavigator.tsx,157,mobile/src/screens/settings/LegalScreen.tsx,pile,Legal
+About,AboutScreen,mobile/src/navigation/RootNavigator.tsx,158,mobile/src/screens/settings/AboutScreen.tsx,pile,About
+Fonctions,FonctionsScreen,mobile/src/navigation/RootNavigator.tsx,159,mobile/src/screens/settings/FonctionsScreen.tsx,pile,Fonctions
+Coach,CoachScreen,mobile/src/navigation/RootNavigator.tsx,160,mobile/src/screens/community/CoachScreen.tsx,pile,Coach
+TitanPlus,TitanPlusScreen,mobile/src/navigation/RootNavigator.tsx,161,mobile/src/screens/settings/TitanPlusScreen.tsx,pile,TitanPlus
+DeleteAccount,DeleteAccountScreen,mobile/src/navigation/RootNavigator.tsx,162,mobile/src/screens/settings/DeleteAccountScreen.tsx,pile,DeleteAccount
+QG,HomeScreen,mobile/src/navigation/Tabs.tsx,135,mobile/src/screens/home/HomeScreen.tsx,B1,QG&state=empty · QG&state=steps · QG
+JournalTab,JournalTabScreen,mobile/src/navigation/Tabs.tsx,136,mobile/src/screens/progress/JournalScreen.tsx,B1,
+Record,RecordTabScreen,mobile/src/navigation/Tabs.tsx,137,mobile/src/screens/session/RecordScreen.tsx,B1,Record
+Adventure,AdventureTabScreen,mobile/src/navigation/Tabs.tsx,138,mobile/src/screens/adventure/AdventureScreen.tsx,B1,Adventure&state=empty · Adventure
+CommunityTab,CommunityTabScreen,mobile/src/navigation/Tabs.tsx,139,mobile/src/screens/community/CommunityScreen.tsx,B1,
+Progress,ProgressTabScreen,mobile/src/navigation/Tabs.tsx,140,mobile/src/screens/progress/ProgressScreen.tsx,B1,Progress&state=empty · Progress
+Profile,ProfileScreen,mobile/src/navigation/Tabs.tsx,141,mobile/src/screens/profile/ProfileScreen.tsx,B1,Profile
+QG,HomeScreen,mobile/src/navigation/Tabs.tsx,145,mobile/src/screens/home/HomeScreen.tsx,standard,QG&state=empty · QG&state=steps · QG
+Progress,ProgressScreen,mobile/src/navigation/Tabs.tsx,146,mobile/src/screens/progress/ProgressScreen.tsx,standard,Progress&state=empty · Progress
+Record,RecordScreen,mobile/src/navigation/Tabs.tsx,147,mobile/src/screens/session/RecordScreen.tsx,standard,Record
+Adventure,AdventureScreen,mobile/src/navigation/Tabs.tsx,148,mobile/src/screens/adventure/AdventureScreen.tsx,standard,Adventure&state=empty · Adventure
+Profile,ProfileScreen,mobile/src/navigation/Tabs.tsx,149,mobile/src/screens/profile/ProfileScreen.tsx,standard,Profile
