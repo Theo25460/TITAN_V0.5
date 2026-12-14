@@ -1,0 +1,574 @@
+test,serie,dernier_resultat
+"18 real milestones, narrative choice, confirmed bestiary and narrow layout",universe-tests,OK
+A local 5 km links to the queue before confirmation and shows XP only after confirmation,stats8,OK
+"Atelier at 1440 px: the reserve, collections by real condition, a state in words on every plate, « essayer » that saves nothing",final-tests,OK
+"Atelier at 320 px: the reserve, collections by real condition, a state in words on every plate, « essayer » that saves nothing",final-tests,OK
+"Atelier at 390 px: the reserve, collections by real condition, a state in words on every plate, « essayer » that saves nothing",final-tests,OK
+"B1 § 10.6: an outing kept on this device is said at the head of Séance, in its exact state, one tap from /sortie",sports,OK
+"B1 § 6.1: the sheet of a sport has three ways; GPS only for an outdoor sport with screens.gps, never imposed",retest,OK
+"C2-07: back on the tab, the row of ways is not redrawn; when it must be, the focus returns to the same way",sports,OK
+"C2-17: the range a number field showed is said again in the help of its text field, read with it, and kept beside an error",sports,OK
+CSV discards a pending result after account change,droits,OK
+CSV discards a pending result after athlete change,droits,OK
+CSV discards a pending result after flag change,droits,OK
+CSV discards a pending result after mode change,droits,OK
+CSV discards a pending result after period change,droits,OK
+CSV rechecks access before and after paginated reads and downloads allowlisted complete data,droits,OK
+CSV refuses duplicate without creating a downloadable file,droits,OK
+CSV refuses foreign without creating a downloadable file,droits,OK
+CSV refuses network without creating a downloadable file,droits,OK
+CSV refuses revision without creating a downloadable file,droits,OK
+CSV refuses revoked without creating a downloadable file,droits,OK
+Carrière (SIM-11): cumulated steps are presented as an estimate over the chosen period,session-tests,OK
+"Carrière: the seven ranks are a ladder — reached, current, to come — and the period does not redraw it",stats8,OK
+"Coach calendar groups proposals in UTC, filters statuses, navigates months with focus and reports partial pages",droits,OK
+Coach roster preserves search focus through flag refresh and clears on account change,droits,OK
+"Coach roster searches accents, filters shared sports without requests and selects the correct athlete",droits,OK
+"Coach summary uses only consented data and displays coverage, sports and honest programme adherence",coach,OK
+E4.1 (E4-12): reporting a coach message sends a reason the server accepts and says it was sent,coach,OK
+"E4.1 (REPO-B2-09): « En direct » finds a LIVE session already open on this device and offers to resume it, never a second one",sports,OK
+"E4.1 (REPO-B2-10): the outing view never shows the same time twice, even when a chosen figure is a time",sports,OK
+GPX file analysis shows progress while the file is being read,sports,OK
+GPX hub uses the chosen compatible sport and keeps precise locations local,sports,OK
+GPX search can be reset without losing the selected sport,sports,OK
+"Inès answers session by session (accept, decline, to discuss), then accepts one change and keeps her version of another",coach,OK
+Inès keeps a read-only view while paused and after revoking; a closed flag makes no call,coach,OK
+"Inès retracts a note (gone from what her coach sees and from the next file), withdraws the access, then validates again",coach,OK
+Inès validates item by item: no note nor check-in ticked for her; validated once even when the answer is lost,coach,OK
+Journal desktop keeps the list usable and Back closes the selected session,stats8,OK
+Journal offers a direct free manual link and query bypasses the hub,sports,OK
+Journal: sessions are on the first screen of a phone and the first-visits note comes after them,stats8,OK
+"Marées first: the full arc on both routes, same sessions, same thresholds, two scenes, one chart mechanic, two resolutions",qa,OK
+"Monday review: for each athlete the case, the next action and its source; paused links named; all athletes on demand",coach,OK
+"Objectifs and Prévoir: where a goal stands is said in words, the week holds on a phone without scrolling sideways",stats8,OK
+"Profil at 1440 px: three ways out of the passport, groups one recognises, a drawn switch, the deletion alone",final-tests,OK
+"Profil at 320 px: three ways out of the passport, groups one recognises, a drawn switch, the deletion alone",final-tests,OK
+"Progrès (SIM-11): each figure of the week says its period and source, a dash says why, the sessions open in the journal and « Retour » finds the same week",session-tests,OK
+"Progrès › Semaine: the bilan of this week and of a past week, with its own reference and a pause kept",sports,OK
+QG (R-16 a): « Voir le détail des pas » opens the fold that holds the detail and moves the focus to it,session-tests,OK
+QG (R-16 b): an outing started or a stopwatch run in another tab updates the Accueil,session-tests,OK
+"QG first view (B1 6.1 and 10.1, R-13): rank, steps of the day, then the whole action of the day, without scrolling",focus,OK
+QG links to the refused sessions panel and focuses it on arrival,sports,OK
+QG recovers an owner-scoped draft as its only primary action,sports,OK
+QG resumes the actual guest form with its saved measurements,sports,OK
+"QG: after « Écarter ce brouillon », the focus lands on the new action, not on the page (critique C-12)",focus,OK
+QG: the rank is a plate with its crest; nothing leaves a 320 px screen,final-tests,OK
+Records: the relic stands on its plate with the marks beaten this month and what they replaced,stats8,OK
+"SIM-06: a decimal typed with a comma is read as typed, an illegible value is refused, a faulty folded field is opened and focused",sports,OK
+"SIM-07: « Refaire » takes the measures dated now, shows the past session apart, and copies no id, trace, XP, note or time",sports,OK
+"SIM-08 (Web): privacy folded before the start, a 64 px start, the time broken down with the GPS accuracy, 72 px actions",sports,OK
+SIM-09: the GPX import shows a preview before saving; a file without time gets no invented duration; a wrong format names the right one,sports,OK
+"Semaine → journal (C2-08, C2-14): the link counts the sessions the journal then shows; a saved family does not hide them and is not overwritten",session-tests,OK
+"Séance: a sport among 260 is found from the keyboard, families are tabs, and nothing scrolls sideways",stats8,OK
+"Séance: the form says its states — last session, offline, a draft found on the device",stats8,OK
+TITAN's own « Animations réduites » is on the document before the shell is read,final-tests,OK
+"TITAN+ at 1440 px: the offers in order, the comparison grouped and readable without sideways scroll",final-tests,OK
+"TITAN+ at 320 px: the offers in order, the comparison grouped and readable without sideways scroll",final-tests,OK
+"TITAN+ at 390 px: the offers in order, the comparison grouped and readable without sideways scroll",final-tests,OK
+"Toutes les fonctions (C2-12 Web): a pin whose flag is closed for now is kept, not erased by the next change, and comes back with the flag",session-tests,OK
+"Toutes les fonctions (R-16 c): a pin button keeps one name, its state is aria-pressed; a full set says why",session-tests,OK
+"Toutes les fonctions: synonyms, honest empty state, three pins at most, shown on the QG",focus,OK
+a URL with another account's implicit OAuth tokens cannot sign in the browser,droits,OK
+a confirmed progression arriving late keeps the open ascent explanation and its keyboard focus,sports,OK
+"a dead invitation only says it is no longer valid, with nothing to accept",universe-tests,OK
+a direct link opens the feedback; after revocation the same link shows nothing to the coach,coach,OK
+a discovery session recap offers a concrete signup action next to Terminé and keeps the session,session-tests,OK
+"a double click on Enregistrer sends one session, and the result reads: done, changed (confirmed), next",qa,OK
+a first visit draws the visitor's navigation; the tab bar ends the document once the page is read,final-tests,OK
+a form edit survives an immediate reload,sports,OK
+a function behind a closed flag is not listed in the directory,focus,OK
+"a guest who opens a cordée link sees the route, what it asks, what the others will see, and one way in",final-tests,OK
+a malformed GPX never replaces a stored draft and replacement can be cancelled,sports,OK
+a measure that depends on another follows it and never leaves stale data,sports,OK
+"a move recorded before the session: tied automatically on Thursday, one gap only, nothing outside the plan",sports,OK
+"a new account reads what TITAN does and its week target, without empty figures",sports,OK
+a password recovery link works in a separate mail browser with an isolated session,droits,OK
+a private profile creates a personal link; a sent request can be cancelled; blocks can be lifted,universe-tests,OK
+"a recovery link with token_hash is verified on the button press, not on arrival, and sets the password",droits,OK
+a refusal from the server never changes the worn title nor the profile,universe-tests,OK
+a request is answered with one thumb and the page keeps its place; a face opens the friend; a block can be taken back,final-tests,OK
+"a returning refusal stays quiet, and the pages excluded from the tag never load it even after a yes",droits,OK
+a server refusal completes the sheet as failed and tells the player in French,droits,OK
+"a session moved before being linked: planned date, date in force and the decision, in one queue",coach,OK
+a session still pending keeps the next step closed until validation and sync,universe-tests,OK
+a session stored for the previous account clears only its submitted draft,sports,OK
+a session stored for the previous account preserves its newer draft,sports,OK
+a session the server has not confirmed shows no XP figure at all,qa,OK
+"a signed-in new account lands on a readable QG: no modal over it, one primary action, no profile write",qa,OK
+a silent SDK session rollover during the worn-title read discards the private title,universe-tests,OK
+accepting sets sanitized stream defaults for every event and the choice can be taken back from the Statistiques button,droits,OK
+accessibility: no WCAG 2.0/2.1 A or AA violation found by axe-core in the three filled views,stats8,OK
+"account creation: back to the page asked for (same site only); without it, the first screen as before",final-tests,OK
+"account deletion: a Garmin link is withdrawn first, best effort, and a failure never blocks the deletion",universe-tests,OK
+account offer: the QG of discovery asks for an account with a return to the QG; the profile says how long sessions stay and erases them on request,final-tests,OK
+account switch clears visible data and drops an in-flight foreign snapshot,universe-tests,OK
+account switch removes the old shared summary before another athlete can load,coach,OK
+activation: free offer separates immediate use from prepared additions at 1280px,session-tests,OK
+activation: free offer separates immediate use from prepared additions at 360px,session-tests,OK
+activation: guest recap links directly to signup and keeps the saved session at 1280px,session-tests,OK
+activation: guest recap links directly to signup and keeps the saved session at 360px,session-tests,OK
+activation: onboarding navigation never covers the sport selection status at 1280px,session-tests,OK
+activation: onboarding navigation never covers the sport selection status at 360px,session-tests,OK
+activation: onboarding navigation never covers the sport selection status at 390px,session-tests,OK
+activation: onboarding offers optional adventure before a session without promising a badge at 1280px,session-tests,OK
+activation: onboarding offers optional adventure before a session without promising a badge at 360px,session-tests,OK
+adventure guardian art is centred in its single-column card,sports,OK
+"adventure: the mission card comes before the map, starting a campaign by keyboard lands on the mission, WCAG 2.2 target size holds",qa,OK
+after a revocation: the athlete leaves the queue and her dossier is no longer readable,coach,OK
+"after a withdrawal, a revision of the sharing scope, a pause or a revocation, the coach is shown no shared content",coach,OK
+all 260 real catalog forms render on a narrow phone without page overflow,sports,OK
+an account transition removes another account draft from the hub,sports,OK
+"an account without the pilot arc, and a server without V1.5.2: the Camp and the Vallée show no access, no error",universe-tests,OK
+"an earned insignia or expedition title can be worn, shown on the profile and taken off",universe-tests,OK
+"an old campaign, an abandoned run, then another one; two devices starting at once share one run",universe-tests,OK
+an opened invitation names the inviter as text and joins nothing before « Accepter »,universe-tests,OK
+"an ultra-distance session shows its endurance souvenirs in the Collection, decorative only",universe-tests,OK
+analysis is opt-in and coach-only; flag refresh adds no request or local cache,coach,OK
+"annual report: this year in progress, the year before on request, a card of the year",sports,OK
+another device resumes the same board; a late answer is not counted; offline sends nothing,qa,OK
+"app closed then reopened, and a second device: the same access, nothing to replay; a late answer changes nothing",universe-tests,OK
+app screens: the floating button never covers the tab bar; the choice reopens from Profil and the banner sits above the tab bar,droits,OK
+atelier access: a cached local flag cannot announce active access when the server read fails,universe-tests,OK
+atelier access: expired server profile fallback cannot announce active access,universe-tests,OK
+atelier access: server-confirmed access is neutral about payment and links cancellation terms,universe-tests,OK
+"atelier offline: the page says a purchase needs the network, and nothing opens or is sent",universe-tests,OK
+atelier retry: a missing RPC retains the read-only profile fallback,universe-tests,OK
+atelier retry: a new client and epoch can replace a pending same-owner read,universe-tests,OK
+atelier retry: a retry reaching an older server focuses its fallback notice,universe-tests,OK
+atelier retry: a stalled read times out and cannot overwrite a later successful retry,universe-tests,OK
+atelier retry: a successful keyboard retry focuses the resulting collection,universe-tests,OK
+atelier retry: account cleanup passes cancellation to an abort-aware RPC builder,universe-tests,OK
+atelier retry: account transition releases the old read without blocking the new one,universe-tests,OK
+atelier retry: another failure restores an enabled retry and useful focus,universe-tests,OK
+atelier retry: cached catalogue controls remain usable during a background read,universe-tests,OK
+atelier retry: completion keeps focus on an outside action,universe-tests,OK
+atelier retry: first load has a live status outside the busy placeholder,universe-tests,OK
+atelier retry: guest discovery sends no catalogue request,universe-tests,OK
+atelier retry: keyboard retry exposes progress and disables another retry,universe-tests,OK
+atelier retry: rapid retries and reconnect events share the current catalogue read,universe-tests,OK
+atelier retry: retry updates an existing live region rather than replacing it,universe-tests,OK
+"atelier: named in full, tried without spending, the reserve before and after, and a double press never debits twice",universe-tests,OK
+"athlete: saves a private check-in, toggles sharing, sees no templates",coach,OK
+authenticated resume: browser offline then reload and retry at 1280px,droits,OK
+authenticated resume: browser offline then reload and retry at 360px,droits,OK
+authenticated resume: committed receipt lost then reload and retry at 1280px,droits,OK
+authenticated resume: committed receipt lost then reload and retry at 360px,droits,OK
+authenticated resume: server unavailable then reload and retry at 1280px,droits,OK
+authenticated resume: server unavailable then reload and retry at 360px,droits,OK
+"aventure, account: a closed world gives the real reason of the access rule and a way to refresh",universe-tests,OK
+"aventure, new visitor at 1440 px: world, chapter, numbered goal, reward, what follows and « facultative » in the first view, before the path",universe-tests,OK
+"aventure, phone: the novice panel holds in 320 px; the path still comes after the explanation",universe-tests,OK
+"aventure: a world walked to its end seals its notebook, and its last beacon is a scene of confirmed facts",session-tests,OK
+"aventure: destinations, the world as a scene above the mission, one view at a time, the notebook as objects",session-tests,OK
+"background QG refresh retains hero nodes, expanded details and focus",sports,OK
+"catalogue filters accents, recovers from no matches, and keeps sport URLs",final-tests,OK
+"change of week: an edit of the typical week on Wednesday applies next Monday, this week keeps its start",sports,OK
+closed flag: no feedback request and nothing new on the proposals,coach,OK
+"closed flag: no queue, no follow-up request, the existing proposals stay as before",coach,OK
+"closing the Google Play sheet is silent: no request, no error message",droits,OK
+"coach: reads thread, sends a message, saves, reuses and deletes a template",coach,OK
+coaching context: a failed snapshot can reconnect and show only the current account,coach,OK
+coaching context: a late old snapshot cannot rebuild old-account content,coach,OK
+coaching context: a mismatched authenticated owner clears the old surface without sending,coach,OK
+coaching context: a normal consented scope request uses the matching token and keeps the current account,coach,OK
+coaching context: a pending revoke result cannot clear the new account,coach,OK
+coaching context: a retained old form cannot submit with the new account,coach,OK
+coaching context: a retained revoke confirmation cannot act after account transition,coach,OK
+coaching context: a session lookup begun by an old draft cannot send after transition,coach,OK
+coaching context: account cleanup leaves unrelated sheets intact,coach,OK
+coaching context: an old invitation response cannot display its private code under a new account,coach,OK
+coaching context: an older draft invalidates a silently changed refreshed view,coach,OK
+coaching context: discovery remains private and makes no coaching request,coach,OK
+coaching context: old detail success or failure cannot replace a new account's details,coach,OK
+"coaching context: silent owner, client and epoch changes invalidate the old action surface",coach,OK
+coaching context: switching account removes old private rows and the open scope draft,coach,OK
+coaching forms: a rejected request keeps the draft and restores focus and controls,coach,OK
+coaching forms: a transport failure restores the draft for one explicit retry,coach,OK
+coaching forms: accepted invitation retains the explicit consent captured before locking,coach,OK
+coaching forms: account transition still closes a busy draft and ignores its rejection,coach,OK
+coaching forms: an idle draft can be cancelled without a request,coach,OK
+coaching forms: backdrop cannot dismiss a pending request,coach,OK
+coaching forms: busy lock starts before the asynchronous session lookup returns,coach,OK
+coaching forms: cancel cannot dismiss a pending request,coach,OK
+coaching forms: close cannot dismiss a pending request,coach,OK
+coaching forms: escape cannot dismiss a pending request,coach,OK
+coaching forms: explicit retry clears the previous error and sends the preserved consent once,coach,OK
+coaching forms: pending scope is announced and its fields and exits are disabled,coach,OK
+coaching forms: preview completion opens a fresh consent form without implicitly accepting,coach,OK
+coaching forms: proposal text survives a rejection and becomes editable again,coach,OK
+coaching forms: recovery does not steal focus from a newer unrelated sheet,coach,OK
+coaching forms: recovery preserves a control that was already disabled,coach,OK
+coaching forms: repeated submit events cannot send another request while pending,coach,OK
+coaching forms: the progress live region is outside the busy form,coach,OK
+coaching: an active offer is the coach side even before a first athlete; a proposal names its one recipient before sending,universe-tests,OK
+"coaching: an offer that ended pauses the follow-ups beyond the places, says that nothing is deleted, and gives the way out",universe-tests,OK
+"coaching: « Mes suivis » names the athlete's side; without an offer or anyone followed, the coach side is « accès limité » with its way out",universe-tests,OK
+"communauté, navigation A: the Communauté tab wears the number of answers awaited, and it follows an answer",universe-tests,OK
+"communauté, visitor: a preview without any member, and the rules one press away",universe-tests,OK
+"communauté: « À traiter » first (request, Cordée, Duo and challenge invitations), then « En cours », then the rest; the rules are linked",universe-tests,OK
+comparison recovery: a superseding refresh keeps responsibility for lost focus,stats8,OK
+comparison recovery: account invalidates late content and focus,stats8,OK
+comparison recovery: calculation error restores a useful keyboard target,stats8,OK
+comparison recovery: calculation free restores a useful keyboard target,stats8,OK
+comparison recovery: calculation invalid restores a useful keyboard target,stats8,OK
+comparison recovery: calculation missing restores a useful keyboard target,stats8,OK
+comparison recovery: calculation ok restores a useful keyboard target,stats8,OK
+comparison recovery: close invalidates late content and focus,stats8,OK
+comparison recovery: completion respects a newer dialog,stats8,OK
+comparison recovery: completion respects a newer outside,stats8,OK
+comparison recovery: passive refresh preserves surviving #compare-panel > summary,stats8,OK
+comparison recovery: passive refresh preserves surviving #compare-sport-q,stats8,OK
+comparison recovery: passive refresh preserves surviving #compare-weeks,stats8,OK
+comparison recovery: period invalidates late content and focus,stats8,OK
+comparison recovery: refresh recovers focus from removed #compare-output details:last-child > summary,stats8,OK
+comparison recovery: refresh recovers focus from removed #compare-save-view,stats8,OK
+comparison recovery: refresh recovers focus from removed #compare-weekly > summary,stats8,OK
+comparison recovery: timeout allows explicit retry without automatic resend,stats8,OK
+"contrast: the profile pill takes the wash of the head, the world plates are shaded under their label",final-tests,OK
+"conversions: counted only with GA4 consent, only once, only after the server confirmed, never for a guest, with no personal data",droits,OK
+dialog return: Close restores mobile More after each shell event,focus,OK
+dialog return: Escape and backdrop dismissal restore the replaced opener,focus,OK
+dialog return: a removed logical opener does not send focus elsewhere,focus,OK
+dialog return: a stable non-navigation opener keeps native focus restoration,focus,OK
+dialog return: an onClose callback opening a new dialog keeps its new focus,focus,OK
+dialog return: confirmation failure retains retry and success returns to replaced More,focus,OK
+dialog return: native restoration without a shell refresh is preserved,focus,OK
+dialog return: onClose can deliberately focus another field,focus,OK
+dialog return: pending confirmation still blocks double action and user cancellation,focus,OK
+dialog return: the desktop navigation opener is restored after a sheet API close,focus,OK
+endurance — a history too short says its limit and shows only the values measured,stats8,OK
+"endurance — long gravel outings: side by side with the period before, a real training block and one outing",stats8,OK
+"escalade — attempts, successes and levels in Fontainebleau bloc; YDS shows only what is established",stats8,OK
+"example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at 1440px",final-tests,OK
+"example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at 320px",final-tests,OK
+"example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at 390px",final-tests,OK
+"example: every sport and effort of the home page matches the server rule mirror, capped like everyone",final-tests,OK
+explicit entry and decision; simultaneous confirmation on two devices; resume on a third device,universe-tests,OK
+export (C2-05): « tout le journal et ses archives » only over a whole history; a partial copy says what it holds and what the whole export needs,session-tests,OK
+"first visit: the banner asks, and nothing is requested from Google until the answer is yes",droits,OK
+flag absent or off: the navigation does not change,focus,OK
+flag closed: no group and no call; an athlete never sees a group,coach,OK
+flag off: no coach tools and no tool request,coach,OK
+flag off: the Android app shows no Google Play purchase and the existing note about the website,droits,OK
+flag on but no Digital Goods API: nothing is offered that could not work,droits,OK
+"flag on: Accueil, Journal, Séance, Aventure, Communauté; Profil on the avatar; a Progrès page under Journal",focus,OK
+"flag on: a repeated tap makes one purchase, the server gets the token with the session, and the sheet is completed as success",droits,OK
+flag refresh preserves chosen GPX discipline and keyboard focus,sports,OK
+"force — Squat (Barre) side by side, and a Squat (Front) session is not merged",stats8,OK
+funnel: GA4 denied — no event at all,final-tests,OK
+"funnel: GA4 granted — names only, once per page",final-tests,OK
+funnel: GA4 without answer — no event at all,final-tests,OK
+garmin Dailies: an activity link can explicitly add steps without regranting activity access,universe-tests,OK
+"garmin connect: authorised but never linked (the player left the Garmin screen), the button stays offered and the source line says so",universe-tests,OK
+"garmin connect: hidden while the server flag is off, nothing is sent",universe-tests,OK
+"garmin connect: linked (status answers linked), the button gives way to the source line",universe-tests,OK
+"garmin connect: once linked, the button gives way to the source line, and leaving goes through the server first",universe-tests,OK
+"garmin connect: with the flag on, consent first, then the server's consent address opens; an unavailable server says so and changes nothing",universe-tests,OK
+"garmin disconnect: Garmin did not confirm (no answer), the profile says what is left to do",universe-tests,OK
+"garmin disconnect: Garmin did not confirm (refused), the profile says what is left to do",universe-tests,OK
+"garmin disconnect: Garmin did not confirm (unavailable), the profile says what is left to do",universe-tests,OK
+garmin return: each result is said once in words and the address is cleaned,universe-tests,OK
+goals: autumn presets keep inclusive calendar days at mobile and desktop widths,sports,OK
+goals: current month retains real month boundaries including leap February,sports,OK
+goals: default and all four templates retain their 28 or 30 calendar days,sports,OK
+goals: local dates follow the browser timezone in UTC and New York,sports,OK
+"goals: selected dates survive creation, reload and editing without replacing manual dates",sports,OK
+goals: spring presets do not add a calendar day near midnight,sports,OK
+golf shows its three main measures at once and keeps the rest in an optional section,sports,OK
+google sign-in: a refusal or an error from Google is told on the form and the address is cleaned,droits,OK
+"google sign-in: coming back signed in continues to the requested page, never to another origin",droits,OK
+"google sign-in: not shown when the flag is off, absent or unreadable",droits,OK
+"google sign-in: shown with the flag on, says what TITAN receives, starts OAuth for the requested page",droits,OK
+google sign-in: without a requested page a new account lands on the first-launch steps; the page stays usable,droits,OK
+google uses PKCE and can redeem a provider code in the initiating browser,droits,OK
+"history too short: no change is suggested, the bilan offers to enrich the history or keep the plan",sports,OK
+hub passes a narrow-screen accessibility scan,sports,OK
+"journal (C2-04): a link read before the history arrived waits for it, then opens the session named by its client_event_id",session-tests,OK
+journal (C2-04): « ni dans ton compte » only after the account answered; offline the page cannot tell and says so,session-tests,OK
+journal (C2-14): a send started by one account never locks the button of the next one,session-tests,OK
+"journal (E4.1, B3-24): a single « Tout » among the filters (the period says « Depuis le début »)",session-tests,OK
+"journal (E4.1, B3-24): an empty journal offers no export of 0 sessions; a filter with no result hides the selection export",session-tests,OK
+"journal (SIM-11): a malformed or reversed range is ignored, never guessed",session-tests,OK
+"journal (SIM-11): « ?du=&au= » opens the sessions behind a figure, as a filter one can remove",session-tests,OK
+journal calendar: CSV receives the same selection as the selected day,sports,OK
+journal calendar: archives use only matching archived sessions,sports,OK
+journal calendar: clearing an empty search restores counts and day contents,sports,OK
+"journal calendar: family, search and period combine and survive view switches",sports,OK
+journal calendar: retained period is visible and filters older months,sports,OK
+"journal calendar: search changes counts, intensity and day results at both widths",sports,OK
+journal calendar: selecting a day does not narrow the monthly overview,sports,OK
+"journal corrects sport metrics, clears an optional value and retains unrecognised historic data",sports,OK
+journal: a link to a session that is not there explains it and leads back to the journal,session-tests,OK
+"journal: a session sheet compares with the last comparable session, measured values only",trends,OK
+"journal: a sheet names its actions in words, an archived session says what restoring does, the focus returns to its row",session-tests,OK
+"journal: the filters in force are shown, removed one at a time, kept in the address, and the export says its scope",session-tests,OK
+"journal: « Retour » after leaving from a sheet finds the same search, page of rows and place in the list",session-tests,OK
+"journal: « Réessayer l’envoi » sends once, stays locked through the redraws, then says what happened",session-tests,OK
+known zero durations remain visible as zero rather than unavailable,coach,OK
+"la corniche: from the Camp, the sketch and two landmarks open a shortcut, taken again in two actions",universe-tests,OK
+late flags never replace a sport search or a manual form; source UI is honest,sports,OK
+leaving the hub invalidates pending file reads,sports,OK
+"les feux de la côte, both routes of the Marées; two devices of one account: one manner, the conflict explained",universe-tests,OK
+les ruines: the fragment and the engravings reveal the annex room; a different content and a different action,universe-tests,OK
+"linked after the move, a refused second link, the dossier keeps the original, the correction and the activity; the coach handles the gap",coach,OK
+"live: three intents told apart before starting, a dark session with large targets, the Camp without a dead button",session-tests,OK
+"l’atelier oublié by the ruins: from the map of the Vallée to the notebook, a wrong mark corrected, a manner, the next encounter",universe-tests,OK
+measure: the same scenario before (existing screens) and after (weekly review),coach,OK
+"moments: a new level and a record are scenes of what the server confirmed, still with reduced motion, absent before it",session-tests,OK
+"moments: the scene of a new level plays to its end across the redraws of the sheet, then stays still",session-tests,OK
+month and year reports: a refresh right after a change keeps the focus on the new title,sports,OK
+month report: the card opens locally with the month title and nothing else leaves the device,sports,OK
+"month report: this month is compared with the same days of the previous month, volumes stay per sport",sports,OK
+more than eleven optional measures remain reachable and checkbox false is not lost,sports,OK
+mouse: the public links are at least 24 px high and the footer columns keep their rhythm,final-tests,OK
+"narrow (E4.1, REPO-B3-27): at 320 px no visible label is cut on the QG head or the journal tools",session-tests,OK
+no WCAG 2.0/2.1 A or AA violation found by axe-core on any player or public page,stats8,OK
+nothing happened: no card (a suggestion alone is not news); closed flag: no call,universe-tests,OK
+"observation and proposal are separate in the feedback, which the thread opens too",coach,OK
+offline catalog exposes yoga measures without injected fixtures and saves absent values as absent,sports,OK
+offline nothing is sent and the screen keeps the last state; without the V1.5.5 server nothing is shown and nothing breaks,universe-tests,OK
+offline: nothing is sent; back online the access reads the server state again,universe-tests,OK
+"offline: nothing is sent; back online, the outcome confirmed on another device is shown; a third device resumes",universe-tests,OK
+"offline: the decision is not sent; back online, the canonical state decided elsewhere is shown",universe-tests,OK
+old chapters and old servers: a legacy Marées journey keeps its version; without V1.5.3 the v1 journal keeps working,qa,OK
+"onboarding and sign-in open on the valley, usable at 320 px and on a wide screen",final-tests,OK
+onboarding first victory: a resumed demo opens the real form for the chosen sport,qa,OK
+onboarding resume: A→B→A restores only each owner’s draft,qa,OK
+"onboarding resume: a late finish cannot navigate, finish or clear the new owner",qa,OK
+onboarding resume: a silent owner change invalidates the old click instead of applying it to B,qa,OK
+onboarding resume: blocked storage is explained and does not prevent a local finish,qa,OK
+"onboarding resume: expired, future, malformed and foreign drafts never supply choices",qa,OK
+onboarding resume: return from another page then finish clears the draft; sport and adventure remain optional at 1280px,qa,OK
+onboarding resume: return from another page then finish clears the draft; sport and adventure remain optional at 360px,qa,OK
+onboarding resume: same-owner client and epoch replacements discard stale clicks,qa,OK
+onboarding resume: silent owner replacement during finish unlocks a fresh journey,qa,OK
+onboarding resume: sports/rhythm/step survive reload without applying preferences or draft consent at 1280px,qa,OK
+onboarding resume: sports/rhythm/step survive reload without applying preferences or draft consent at 360px,qa,OK
+"once a place is free the resumption serves only the athletes left, and a stale preview is refused",coach,OK
+"one gravel session through offline, restart, lost receipt, refusal and correction: one confirmed entry on both devices",session-tests,OK
+opt-in is explicit and double-click never sends two start writes,universe-tests,OK
+partial pages warn and suppress the rate until all proposal pages have been loaded,coach,OK
+"passport personalization, disclosure and reflow at 1280px",droits,OK
+"passport personalization, disclosure and reflow at 320px",droits,OK
+"passport personalization, disclosure and reflow at 360px",droits,OK
+"pause of the next week: the cadence pause of that week only, shown in the programme, undone from there",sports,OK
+"paused by the places of the offer: the athlete reads her programme and her own session, the coach reads nothing; flag closed: no call",coach,OK
+"phone: the journal's view switch, period and family chips are 44 px targets",final-tests,OK
+phone: the profile pill and the « Pourquoi … ? » of the QG are 44 px targets,final-tests,OK
+"phone: the public header, footer links and the team's address are 44 px targets",final-tests,OK
+planner keyboard: Escape returns to a replacement opener after a background render,focus,OK
+planner keyboard: a partially entered number is not saved as an empty optional duration,focus,OK
+planner keyboard: choosing a quick sport retains its replacement button at both widths,focus,OK
+planner keyboard: clearing a planned day returns to the same list entry,focus,OK
+"planner keyboard: duration range errors focus and describe the input, then clear on editing",focus,OK
+planner keyboard: refresh keeps the current day control and does not steal outside or dialog focus,focus,OK
+planner keyboard: saving returns to the originating grid or list day and persists after reload,focus,OK
+planner keyboard: selecting a search result continues from its selected chip,focus,OK
+planner keyboard: submitting without a sport links the error and focuses sport search,focus,OK
+"populated account on /adventure: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /aujourdhui: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /journal: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /objectifs: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /prevoir: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /profile: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /records: no error, nothing unreadable, and drawn quickly",focus,OK
+"populated account on /stats: no error, nothing unreadable, and drawn quickly",focus,OK
+"prepare from a template, preview the change, interrupted and resumed, sent once even when the first answer is lost",coach,OK
+"prerequisites and fallbacks: no clue, offline, a server without the migration, a guest",universe-tests,OK
+"preview, classification, a budget stop, a resume after reload, the per-row report and a safe withdrawal",session-tests,OK
+"profil (E4.1, REPO-B3-31): in discovery mode the XP is an estimate and says so (« ≈ »)",session-tests,OK
+"profil (R-18): the redraws of the loading page keep the nodes that did not change, an open group and the focus",session-tests,OK
+"profil (SIM-15): eight categories one recognises, each opens its group; data export, recourse, help and the directory are reachable",session-tests,OK
+"profile conflict, reload and explicit recovery at 1280px",droits,OK
+"profile conflict, reload and explicit recovery at 360px",droits,OK
+proposing again keeps the accepted version and sends only what changes,coach,OK
+qg context: A to B to A rejects the original epoch read,sports,OK
+qg context: a late old-account read cannot replace the new goals,sports,OK
+qg context: account change clears private goals before the new read completes,sports,OK
+qg context: an open cadence sheet closes on account transition,sports,OK
+qg context: current cadence and pause retain their settings contract,sports,OK
+qg context: failed current import can be retried explicitly,sports,OK
+qg context: failed reads settle without leaking old goals and a later event retries,sports,OK
+qg context: first candidate read waits for the adventure rules snapshot,sports,OK
+qg context: history reads are refreshed beyond the first event,sports,OK
+qg context: latest history read wins in the same account,sports,OK
+qg context: old import fail has no feedback under the new account,sports,OK
+qg context: old import release has no feedback under the new account,sports,OK
+qg context: pending import survives rerender without a second invocation,sports,OK
+qg context: silent owner mismatch blocks a cadence action,sports,OK
+"recap context: a background update invalidates silent owner, client, epoch and transition changes",focus,OK
+recap context: a retained action checks the owner even without a transition event or update,focus,OK
+recap context: account transition removes private recap and a retained share action cannot reopen it,focus,OK
+recap context: an inactive or missing owner cannot open a new recap,focus,OK
+recap context: closing unregisters refresh listeners and prevents delayed focus,focus,OK
+recap context: guest recaps confirm local storage without displaying XP or friend sharing,focus,OK
+recap context: switching accounts closes both recap and its nested share draft,focus,OK
+recap focus: a nested share draft keeps focus and content during parent refreshes,focus,OK
+recap focus: a removed share action falls back to Done after the log becomes historical,focus,OK
+recap focus: delayed initial focus cannot replace a user-selected journal link,focus,OK
+recap focus: history and adventure refreshes preserve each active action at both widths,focus,OK
+recap focus: normal initial focus still reaches Done when no other action was chosen,focus,OK
+recap focus: returning from share does not take focus from a newly opened dialog,focus,OK
+recap focus: server receipt updates the displayed reward once while retaining action focus,focus,OK
+recap: a held reward is explained instead of showing a hollow +0 XP,focus,OK
+recent sessions show official XP only once the server confirmed them,sports,OK
+record detail: a silent client change invalidates an old share action,sports,OK
+record detail: a silent epoch change invalidates an old share action,sports,OK
+record detail: a silent owner change invalidates an old share action,sports,OK
+record detail: a silent transition change invalidates an old share action,sports,OK
+record detail: account change removes old surface and retained actions cannot reopen private UI,sports,OK
+record detail: archiving a source updates its replacement then closes an absent record,sports,OK
+record detail: background updates leave a newer unrelated sheet and its focus intact,sports,OK
+record detail: dismissal after a history render returns to the current record trigger,sports,OK
+record detail: failed synchronization keeps old records withdrawn until fresh history arrives,sports,OK
+record detail: history correction updates values and preserves the chosen detail action,sports,OK
+record detail: records wait for history after account-changed rather than reusing old history,sports,OK
+record detail: retained actions from a normally closed detail stay inactive,sports,OK
+"record detail: source, image and friend sharing keep the current record",sports,OK
+record image: a delayed profile lookup cannot open an old account image after transition,sports,OK
+record image: an encoding completed after transition cannot download or share the old image,sports,OK
+record image: an unchanged history refresh keeps the current preview open,sports,OK
+record image: closing its source while profile lookup is pending prevents a late image,sports,OK
+record image: correcting history retires the open image and restores its current detail action,sports,OK
+record image: owner changes invalidate the cached public profile lookup,sports,OK
+recording modes stay above the page and the GPX sport picker is searchable by keyboard,sports,OK
+"reduced motion: no animation keeps running on the QG, the journal or the Aventure",final-tests,OK
+reduced motion: the Veilleur changes pose without transition and the caption describes the whole scene,universe-tests,OK
+reduced motion: the guardian takes its pose at once and the caption describes the scene,qa,OK
+"refusal: the preview cancelled, then « Pas maintenant » — the schedule, the pauses and the journal stay byte for byte",sports,OK
+region tabs use one keyboard stop and keep focus and the Sentiers anchor,universe-tests,OK
+remote modification: a decision made on the phone arrives with the profile and joins the one made here,sports,OK
+report recovery: a background refresh does not move focus out of the summary,sports,OK
+report recovery: a superseding refresh keeps responsibility for focus lost by its pending export,sports,OK
+report recovery: an old account response cannot restore content or focus,sports,OK
+report recovery: background refresh preserves the surviving period selector,sports,OK
+report recovery: closed panel rejects the old response and leaves its summary focused,sports,OK
+report recovery: completion respects dialog focus,sports,OK
+report recovery: completion respects outside focus,sports,OK
+report recovery: completion respects period focus,sports,OK
+report recovery: explicit recalculation announces its fresh result with keyboard focus,sports,OK
+report recovery: export error restores a useful keyboard target,sports,OK
+report recovery: export free restores a useful keyboard target,sports,OK
+report recovery: export invalid restores a useful keyboard target,sports,OK
+report recovery: export ok restores a useful keyboard target,sports,OK
+report recovery: period change cancels the previous export without stealing focus,sports,OK
+report recovery: refresh recovers focus from a replaced calendar summary,sports,OK
+report recovery: timeout enables explicit retry and does not resend automatically,sports,OK
+"retry after a synchronisation failure, then a corrected session closes the resolution again",universe-tests,OK
+revocation failure removes the previous private summary,coach,OK
+"revocation in the middle of the review: the send is refused, nothing reaches the athlete, the review follows the link",coach,OK
+roster flag changes retain an athlete navigation path without duplicated visible menus,droits,OK
+"scripts that empty the content, rewrite the canonical from the host or add noindex are caught",final-tests,OK
+session date: Hier does not skip Sunday after the spring clock change,sports,OK
+session date: Hier follows local dates in New York and UTC,sports,OK
+"session date: Hier preserves midnight, zero hours and zero minutes",sports,OK
+session date: Hier uses the preceding local date after the autumn clock change,sports,OK
+session date: Maintenant starts the duration before the save; explicit dates keep their local semantics,sports,OK
+session date: a cleared Hier time keeps the existing 18h fallback,sports,OK
+"session page: Back returns from the form to the list of sports and keeps the draft; after saving, one Back leaves the page",qa,OK
+"session page: the in-page « Changer de sport » button and Back agree, without a dead history step",qa,OK
+session save: a double tap and a slow durable write store the session once (AND14),sports,OK
+"session save: offline, the session is kept on the device and survives a reload (AND13)",sports,OK
+session save: the same effort already in the journal asks once before creating a second session,sports,OK
+shared icons fit their viewBox with room for their stroke,sports,OK
+shell focus: a live dialog keeps its input focused while navigation refreshes,focus,OK
+shell focus: desktop rail retains the exact duplicate Profile link and secondary links,focus,OK
+shell focus: mobile Profile and home-brand links retain focus,focus,OK
+shell focus: mobile tabs retain the selected logical destination,focus,OK
+shell focus: refreshing leaves a Journal search field and its selection usable,focus,OK
+shell focus: removing a destination does not focus a different link,focus,OK
+shell focus: subnavigation survives every refresh event at mobile and desktop widths,focus,OK
+shell focus: the mobile More command remains keyboard-operable after refresh,focus,OK
+shell focus: updated consumers bypass the previous script resource,focus,OK
+"shell: a refresh whose markup did not change replaces no navigation node (nothing repaints, nothing flickers)",focus,OK
+short consent never creates a zero-filled comparison for inaccessible previous days,coach,OK
+showcase: a refusal from the server changes nothing and says so,universe-tests,OK
+"showcase: nothing, an older server or a failed read leaves a complete card",universe-tests,OK
+showcase: the public card shows the chosen distinctions under the name,universe-tests,OK
+"showcase: up to three earned distinctions are chosen, the fourth waits, and a removal frees a place",universe-tests,OK
+signup uses PKCE and can redeem a provider code in the initiating browser,droits,OK
+"sources: an allowed source can be stopped, and what it brought can be archived",universe-tests,OK
+sources: nothing for an account without a connected source,universe-tests,OK
+sport intent: someone who already recorded a session goes straight to that sport's form; the optional heading is not lost,final-tests,OK
+"sport page: the guide carries its sport; the first screen opens on it, says « sans compte » in its first view, ignores a sport that is not in the catalogue",final-tests,OK
+"stats: every discipline on its own figure, and four weeks against the four before, held sessions left out",trends,OK
+"steps card: a new reading replaces the day, it is never added to the old one",qa,OK
+"steps card: nothing for a guest, for an account without any number, or on a server without the function",qa,OK
+"steps card: the monthly screen carries the thirty-day line, with honest wording about days without a number",qa,OK
+"steps card: the optional goal is local, validated, and can be removed",qa,OK
+"steps card: today, the last seven days, the source and the last refresh; a missing day is no data, not zero",qa,OK
+steps card: with only older days it says there is no number today,qa,OK
+strength form saves optional rest measures alongside structured sets,sports,OK
+"séance (E4.1, B3-28): on a first visit at 1440 px, no sport is listed twice; « Les plus pratiqués » says by whom",sports,OK
+the Vallée keeps its routes and clues: the Veilleur is played through the common API (solve = one sign),qa,OK
+"the alternative route at 320 px: the corniche player reaches the same workshop by the cairn, another manner, another scene",universe-tests,OK
+the athlete reads the feedback from the proposal and accepts the adjustment,coach,OK
+the athlete withdraws the details: previews and the feedback lose the exercises and the check-in at the next read,coach,OK
+the audit really detects a violation (the check is not vacuous),stats8,OK
+the banner and its button stay inside a phone screen and the banner does not hide the page for ever,droits,OK
+"the built public pages render with their content, title, canonical and call to action, and the journeys complete",final-tests,OK
+"the coach comments the session linked to the proposal, on its shared measures, and suggests an adjustment of the next proposal",coach,OK
+"the coach groups eight athletes, prepares one block, adapts it for three of them and sees who will receive which version",coach,OK
+"the coach prepares four weeks from a template, adapts them for Inès, previews what differs, sends once even when the answer is lost",coach,OK
+"the coach prepares the report: sourced figures, observations tied to sessions, decisions; proposed once even when the answer is lost",coach,OK
+"the coach reads the published version (= reference), downloads the authorised fields, prepares the next cycle from approved decisions only",coach,OK
+the coach sees which sessions were accepted; the case to discuss is in the queue and the review; one occurrence is replaced,coach,OK
+"the decision comes back the following week; change of period; flag closed: no call, no section",coach,OK
+"the group review shows the next action per athlete and the load, never their data; deleting the group keeps what they received",coach,OK
+"the navigation is drawn without shell.js, from what the device remembers, in the current space",final-tests,OK
+"the pages of Progrès and Séance are links in the page itself, the current one marked, scripts or not",final-tests,OK
+the planner can pause and resume this week's cadence without changing the journal,sports,OK
+"the queue filters by action and by athlete, and asks the server each time",coach,OK
+"the rank strip keeps character, level and crest on one row at 320 and 360 px, above the action of the day",sports,OK
+"the same engine in the Forge and the Aurores: order of pieces and beacons to link, two resolutions each",qa,OK
+"the scenario of the brief: a run planned Tuesday, a ride on Thursday; the athlete ties it, it counts once and keeps its measures",sports,OK
+"the scenario: the chronicle of the ruins, then a new run on the corniche played to its end, both stories kept",universe-tests,OK
+the send is told recipient by recipient; a lost answer is retried with the same op_id and nothing is sent twice,coach,OK
+"the spine: the circle on the field, who knocks, one scene featured and the others one tap away, then what happened and the circle",final-tests,OK
+the sport journal stays complete for someone who ignores the adventure entirely (RPG19),session-tests,OK
+"the switch is off by default; with the flag the page still opens on the sport question, import is one tap away and manual entry is free",sports,OK
+the world links remain usable without JavaScript and the four illustrations load on approach,final-tests,OK
+"time zone: read from New York, a run at 23:40 in Paris on Tuesday stays on Tuesday",sports,OK
+"two accounts, same sessions: observe, prepare with a corrected interpretation and resolve, for the same effort",universe-tests,OK
+"two accounts, same sessions: two routes with different scenes, interactions and clues for the same effort",universe-tests,OK
+"two consecutive weeks: the bilan proposes, the athlete tests Wednesday next week, the programme shows it, the next bilan reads it",sports,OK
+"two eligible sessions: TITAN asks, the athlete chooses, the other run stays outside the plan",sports,OK
+"two weeks later: week 1 is played, week 2 is shifted without replacing the session done; a lost answer replays the same revision",coach,OK
+"undo from the programme: the next week is back as planned, and the bilan says the choice was undone",sports,OK
+unsupported or oversized files leave hub and existing draft intact,sports,OK
+view name: an account transition clears the old draft and its error,sports,OK
+view name: cancelling and reopening removes the previous local diagnostic,sports,OK
+"view name: existing one-character, Unicode40 and whitespace normalization rules are preserved",sports,OK
+"view name: invalid input is linked, focused and corrected at mobile and desktop widths",sports,OK
+view name: network failure retains the draft and its general message during correction,sports,OK
+view name: overlong names are refused again after editing without sending a mutation,sports,OK
+view name: pending save remains single and retains the draft on failure,sports,OK
+view name: the native required refusal uses the same accessible field error,sports,OK
+view name: the versioned page does not reuse the preceding script resource,sports,OK
+views recovery: a newer dialog keeps its focus after background completion,sports,OK
+views recovery: a server name error is marked without taking focus from another action,sports,OK
+views recovery: an acknowledged save followed by failed list refresh never asks to resend,sports,OK
+views recovery: background refresh preserves the corresponding current row heading or action,sports,OK
+views recovery: confirmed rename focuses its resulting title and preserves the request contract,sports,OK
+views recovery: creating from analysis parameters retains name focus after list refresh,sports,OK
+views recovery: deleting a view focuses the next remaining title,sports,OK
+views recovery: deleting the final view focuses the available refresh control,sports,OK
+views recovery: failure leaves an outside action focused,sports,OK
+views recovery: live progress remains outside the busy form and list,sports,OK
+views recovery: old account completion cannot restore its draft or focus over the new account,sports,OK
+views recovery: refreshing a conflict focuses the fresh row without silently rebasing its draft,sports,OK
+views recovery: server name conflict is linked to the editable field and clears on correction,sports,OK
+views recovery: success leaves an outside action focused,sports,OK
+views recovery: uncertain save keeps the draft and focuses refresh before an explicit retry,sports,OK
+visiting hub and returning or reloading preserves the current manual draft,sports,OK
+week focus: Shift Tab reaches usable navigation and both bounds remain reachable,trends,OK
+week focus: a command disabled by a history refresh falls back to the recap heading,trends,OK
+week focus: a refresh does not move focus from the page skip link,trends,OK
+week focus: history and adventure refreshes retain focus on the recap heading,trends,OK
+week focus: keyboard navigation puts focus on the updated recap heading at both widths,trends,OK
+week focus: refreshes retain either enabled week command,trends,OK
+week: report shortcuts move keyboard focus and survive an asynchronous update,trends,OK
+"weekly detail: disciplines keep their own units, the comparison is honest, and it follows the week chosen",sports,OK
+weekly paths suggest a declared favorite and offer two routes open to any sport,universe-tests,OK
+"what happened since the last visit, as text, each line leading where it happened; the visit is then remembered",universe-tests,OK
+workspace additions remain off by default and absent from athlete mode,droits,OK

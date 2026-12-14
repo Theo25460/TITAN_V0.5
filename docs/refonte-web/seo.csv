@@ -1,0 +1,12 @@
+page,href_avant,href_apres,href_retires,jsonld_avant,jsonld_apres,identiques
+index,47,47,,1,1,True
+de/index,17,17,,1,1,True
+en/index,17,17,,1,1,True
+sports,28,293,,1,1,True
+suivi-velo,31,31,,1,1,True
+journal-course-a-pied,31,31,,1,1,True
+carnet-musculation,31,31,,1,1,True
+suivi-escalade,34,34,,1,1,True
+service,49,50,,1,1,True
+fonctionnalites,29,30,,1,1,True
+titan-plus,37,37,,1,1,True
