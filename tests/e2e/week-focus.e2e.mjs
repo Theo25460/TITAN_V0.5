@@ -153,6 +153,14 @@ test("week: report shortcuts move keyboard focus and survive an asynchronous upd
   for (const width of [320, 1440]) {
     const { context, page, errors } = await weekPage(width);
     try {
+      const tabs = page.locator(".asc-subnav a");
+      assert.ok(await tabs.count() >= 5);
+      assert.ok(await tabs.evaluateAll(items => items.every(item => {
+        const range = document.createRange();
+        range.selectNodeContents(item);
+        const text = range.getBoundingClientRect(), box = item.getBoundingClientRect();
+        return text.left >= box.left && text.right <= box.right;
+      })), "tab labels fit into their own touch target");
       for (const target of ["da-title", "wk-month-title", "wk-year-title"]) {
         const link = page.locator(`.wk-jump a[href="#${target}"]`);
         await link.focus();
@@ -162,6 +170,7 @@ test("week: report shortcuts move keyboard focus and survive an asynchronous upd
         await page.waitForFunction(id => document.activeElement?.id === id, target, {timeout:3000});
         await refresh(page);
         assert.equal(await page.evaluate(() => document.activeElement?.id), target);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const box = await page.locator("#" + target).boundingBox();
         assert.ok(box.y >= 0 && box.y < 850, "focused heading in the viewport");
       }

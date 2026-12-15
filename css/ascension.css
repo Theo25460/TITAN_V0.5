@@ -850,6 +850,18 @@ body.asc {
 .asc-subnav::-webkit-scrollbar {
   display: none;
 }
+.asc-subnav a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--s3);
+  border-bottom: 3px solid transparent;
+  color: var(--tx-2);
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+}
 /* Fit every tab on screen to avoid trapping vertical swipes. */
 @media (max-width: 959px) {
   .asc-subnav {
@@ -877,18 +889,6 @@ body.asc {
     font-size: 12.5px;
     letter-spacing: -0.01em;
   }
-}
-.asc-subnav a {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 var(--s3);
-  border-bottom: 3px solid transparent;
-  color: var(--tx-2);
-  font-weight: 600;
-  font-size: 15px;
-  white-space: nowrap;
 }
 .asc-subnav a:hover {
   color: var(--tx);

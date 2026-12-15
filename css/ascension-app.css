@@ -2232,6 +2232,9 @@
   gap: var(--s2) var(--s3);
 }
 .da-field select {
+  /* WebKit can include the full option width in the page scroll area. */
+  overflow: hidden;
+  text-overflow: ellipsis;
   width: 100%;
   min-width: 0;
 }
