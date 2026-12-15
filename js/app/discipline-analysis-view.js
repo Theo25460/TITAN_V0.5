@@ -99,8 +99,7 @@
       ${levelsHtml(v)}
       <details class="da-criteria"><summary>Règle du groupe (version ${esc(v.version)})</summary><ul class="asc-small">${v.group.criteria.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></details>
       <section class="da-reading" aria-label="Lecture du résultat"><h4>Lecture</h4><ul class="asc-small" data-analysis-reading>${A().reading(v).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`;
-    return `<section class="asc-section da" id="analyse-discipline" data-analysis data-discipline="${esc(v.discipline)}" data-status="${esc(v.status)}" data-signature="${esc(v.signature)}" aria-labelledby="da-title">
-      <div class="asc-section-head"><h2 id="da-title" tabindex="-1">Analyse par discipline</h2></div>
+    return `<section class="da" data-analysis data-discipline="${esc(v.discipline)}" data-status="${esc(v.status)}" data-signature="${esc(v.signature)}" aria-labelledby="da-title">
       <p class="asc-small asc-muted">Une mesure propre à ta discipline, comparée à une période, un bloc ou une séance, avec les séances qui l’expliquent. Seules les séances confirmées comptent ; une valeur absente reste absente.</p>
       ${controls}${body}</section>`;
   }

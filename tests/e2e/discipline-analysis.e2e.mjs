@@ -38,6 +38,9 @@ async function open() {
   await page.goto(BASE + "/stats");
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id && window.TitanDisciplineAnalysisView && window.TitanData?.blocks);
   await page.evaluate(({ h, s }) => { window.state.history = h; window.state.user.schedule = s; window.dispatchEvent(new Event("titan:history-updated")); }, { h: FIXTURE.history, s: FIXTURE.schedule });
+  await page.locator("#da-title").waitFor();
+  assert.equal(await page.locator("[data-analysis]").isVisible(), false);
+  await page.locator("#wk-to-analysis").click();
   await page.locator("[data-analysis]").waitFor();
   await page.selectOption("[data-analysis-weeks]", String(FIXTURE.weeks));
   return { context, page, errors };

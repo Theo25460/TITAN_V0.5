@@ -214,11 +214,15 @@
     const m = periodReport(period);
     const d = window.TitanMonthReport.describe(m, { duration: (x) => F().duration(x) });
     const rows = m.sports.slice(0, 5).map((s) => `<div class="asc-row"><span class="asc-row-icon" data-family="${esc(SP().familyOf(s.sport))}">${icon(SP().iconOf(s.sport))}</span><span class="asc-row-main"><span class="asc-row-title">${esc(s.label)}</span><span class="asc-row-sub">${s.sessions} séance${s.sessions > 1 ? "s" : ""} · ${esc(F().duration(s.minutes))}${s.distanceKm ? ` · ${esc(F().distance(s.distanceKm))}` : ""}</span></span></div>`).join("");
-    return `<section class="asc-section ${Y ? "wk-year" : "wk-month"}" aria-labelledby="${id}"><div class="asc-section-head"><h2 id="${id}" tabindex="-1">Bilan de ${esc(m.label)}</h2>
+    const highlights = monthHighlights(m);
+    return `<section class="asc-section ${Y ? "wk-year" : "wk-month"}" aria-labelledby="${id}"><div class="asc-section-head"><h2 id="${id}" tabindex="-1">Bilan ${/^[ao]/i.test(m.label) ? "d’" : "de "}${esc(m.label)}</h2>
         <span class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${attr}="${off + 1}" aria-label="${Y ? "Année précédente" : "Mois précédent"}">${icon("chevron")}</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${attr}="${off - 1}" aria-label="${Y ? "Année suivante" : "Mois suivant"}" ${off === 0 ? "disabled" : ""}>${icon("chevron")}</button></span></div>
       <p class="asc-lead">${esc(d.title)} ${esc(d.text)}</p>
-      ${m.sessions ? `<dl class="wk-stats"><div><dt>Séances</dt><dd class="asc-num">${m.sessions}</dd></div><div><dt>Jours actifs</dt><dd class="asc-num">${m.activeDays}</dd></div><div><dt>Temps</dt><dd class="asc-num">${m.minutes ? esc(F().duration(m.minutes)) : `—<small class="wk-why" data-stat-missing>durée non renseignée</small>`}</dd></div></dl><div class="asc-list">${rows}</div>${sourcesLink(m.from, new Date(m.to.getTime() - 1), m.sessions, Y ? "de cette année" : "de ce mois")}` : ""}
-      ${monthHighlights(m)}
+      ${m.sessions ? `<dl class="wk-stats"><div><dt>Séances</dt><dd class="asc-num">${m.sessions}</dd></div><div><dt>Jours actifs</dt><dd class="asc-num">${m.activeDays}</dd></div><div><dt>Temps</dt><dd class="asc-num">${m.minutes ? esc(F().duration(m.minutes)) : `—<small class="wk-why" data-stat-missing>durée non renseignée</small>`}</dd></div></dl>
+        <details class="wk-breakdown" data-report="${period}"><summary id="wk-${period}-summary">Sports${highlights ? " et temps forts" : ""} ${Y ? "de l’année" : "du mois"}</summary>
+          <div class="asc-list">${rows}</div>${highlights}
+        </details>${sourcesLink(m.from, new Date(m.to.getTime() - 1), m.sessions, Y ? "de cette année" : "de ce mois")}` : ""}
+      ${!m.sessions ? highlights : ""}
       ${d.notes.map((n) => `<p class="asc-small asc-faint">${esc(n)}</p>`).join("")}
       ${m.sessions && window.TitanCard ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" ${Y ? "data-year-card" : "data-month-card"}>${icon("share")} Image de ${Y ? "mon année" : "mon mois"}</button>` : ""}
     </section>`;
@@ -457,7 +461,7 @@
     if (!root) return;
     const active = document.activeElement;
     // E4.1: the month and year titles too — the goals read and journal refreshes re-render the page just after a change of period.
-    const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next", "wk-month-title", "wk-year-title", "da-title", "wk-to-month", "wk-to-year", "wk-to-analysis", "wk-trend-title"].includes(active.id) ? active.id : null;
+    const focusId = root.contains(active) && ["wk-title", "wk-previous", "wk-next", "wk-month-title", "wk-year-title", "da-title", "wk-to-month", "wk-to-year", "wk-to-analysis", "wk-trend-title", "wk-month-summary", "wk-year-summary"].includes(active.id) ? active.id : null;
     // V2.0 (A2): a re-render that lands just after a change of the V1.7.5 analysis controls (a refresh of the journal, a plan read)
     // used to drop the focus the control had just been given; the same control gets it back, whatever render redrew it.
     const analysisKey = root.contains(active) && active?.matches?.("[data-analysis] select, [data-analysis-discipline]")
@@ -466,6 +470,7 @@
       : null;
     // E4.1 (V173-05): the lists the athlete opened (sources of a review, extras of a week) stay open when the page redraws on the
     // arrival of the goals, the quests or a refreshed journal.
+    const hadAnalysis = !!root.querySelector("[data-week-analysis]");
     const openKeys = new Set([...root.querySelectorAll("details[open]")].map(openKeyOf).filter(Boolean));
     const r = recapFor(offset);
     const any = P().activeLogs(logs()).length > 0;
@@ -484,11 +489,12 @@
       ${programHtml()}
       <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
       ${any ? `<details class="wk-trends" data-week-trends><summary id="wk-trend-title">Tendances et comparaisons</summary><div class="wk-questions"></div></details>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
-      ${analysis}
+      ${analysis ? `<details class="wk-analysis" data-week-analysis id="analyse-discipline"><summary id="da-title">Analyse par discipline</summary>${analysis}</details>` : ""}
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;
     root.setAttribute("aria-busy", "false");
     if (openKeys.size) root.querySelectorAll("details").forEach((d) => { if (openKeys.has(openKeyOf(d))) d.open = true; });
+    if (analysis && !hadAnalysis && ["#da-title", "#analyse-discipline"].includes(location.hash)) revealAnalysis(true);
     const trends = root.querySelector("[data-week-trends]");
     if (trends) {
       showTrends(trends);
@@ -511,6 +517,13 @@
     render();
   }
 
+  function revealAnalysis(scroll) {
+    const panel = root.querySelector("[data-week-analysis]");
+    if (!panel) return;
+    panel.open = true;
+    if (scroll) panel.scrollIntoView({ block: "start" });
+  }
+
   let booted = false;
   function start() {
     root = document.getElementById("semaine");
@@ -523,7 +536,11 @@
       window.TitanWeekReviewView?.bind(root, reviewView, () => render());
       // V1.7.5 — Analyse avancée par discipline (js/app/discipline-analysis-view.js).
       window.TitanDisciplineAnalysisView?.bind(root, () => render());
+      window.addEventListener("hashchange", () => {
+        if (["#da-title", "#analyse-discipline"].includes(location.hash)) revealAnalysis(true);
+      });
       root.addEventListener("click", (e) => {
+        if (e.target.closest("#wk-to-analysis") && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) revealAnalysis(false);
         if (e.target.closest("[data-week-card]")) return weekCard();
         if (e.target.closest("[data-month-card]")) return monthCard();
         if (e.target.closest("[data-year-card]")) return periodCard("year");

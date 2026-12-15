@@ -53,7 +53,11 @@ async function monthPage(width = 360) {
 test("month report: this month is compared with the same days of the previous month, volumes stay per sport", async () => {
   const { page, context, errors } = await monthPage();
   try {
-    assert.match(await page.locator("#wk-month-title").textContent(), /Bilan de octobre 2026/);
+    assert.match(await page.locator("#wk-month-title").textContent(), /Bilan d’octobre 2026/);
+    const breakdown = page.locator("#wk-month-summary");
+    assert.equal(await breakdown.evaluate(el => el.parentElement.open), false);
+    await breakdown.click();
+    assert.equal(await page.locator("#wk-year-summary").evaluate(el => el.parentElement.open), false);
     const text = await page.locator(".wk-month").innerText();
     assert.match(text, /2 jours actifs, 2 sports/);
     assert.match(text, /Mois en cours/);

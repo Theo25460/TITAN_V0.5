@@ -936,3 +936,15 @@
 .wk-jump a { display:inline-flex; align-items:center; min-height:44px; color:var(--space); font-size:.875rem; font-weight:650; text-decoration:underline; text-underline-offset:4px; }
 .wk-jump a:hover { color:var(--craie); }
 #semaine :is(#da-title,#wk-month-title,#wk-year-title) { scroll-margin-block-start:5rem; }
+
+/* Synthèse de période et accès aux mesures détaillées. */
+.wk-trends:has(+ .wk-analysis) { margin-bottom:0; border-bottom:0; }
+.wk-analysis { scroll-margin-block-start:5rem; border-block:var(--rule); margin-bottom:var(--section-gap); }
+.wk-analysis > summary, .wk-breakdown > summary { cursor:pointer; padding-block:16px; font-size:1.25rem; font-weight:750; }
+.wk-analysis[open] > .da { padding-bottom:var(--s5); }
+.wk-breakdown > summary { color:var(--space); font-size:1rem; }
+.wk-breakdown .asc-row-title { white-space:normal; overflow-wrap:anywhere; }
+.wk-periods { align-items:start; }
+.wk-periods .wk-stats dd { font-variant-numeric:tabular-nums; color:var(--space); }
+.wk-periods .asc-section-head { flex-wrap:wrap; }
+.wk-periods .asc-section-head button:first-child .t-icon { transform:rotate(180deg); }
