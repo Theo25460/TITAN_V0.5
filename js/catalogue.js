@@ -43,6 +43,17 @@
     filter();
   }));
   window.addEventListener("pageshow", filter);
+  // Once the lists fold, Chromium may preload the footer landscape several screens early.
+  const scene = document.querySelector(".pub-final img");
+  if (scene && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      scene.hidden = false;
+      observer.disconnect();
+    }, { rootMargin: "300px" });
+    scene.hidden = true;
+    observer.observe(scene.parentElement);
+  }
   search.hidden = false;
   filter();
 })();

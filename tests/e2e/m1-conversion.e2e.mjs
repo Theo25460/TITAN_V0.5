@@ -233,10 +233,15 @@ test("the world links remain usable without JavaScript and the four illustration
 test("catalogue filters accents, recovers from no matches, and keeps sport URLs", async () => {
   const { page, context, errors } = await open(320);
   try {
+    const scenes = [];
+    page.on("response", r => {
+      if (r.ok() && r.url().endsWith("/assets/renaissance/valley-small.webp")) scenes.push(r.url());
+    });
     await page.goto(BASE + "/sports");
     const rows = page.locator(".catalog-family .pub-prose a:visible");
     assert.equal(await page.locator(".catalog-family .pub-prose a").count(),260);
     assert.equal(await rows.count(),20);
+    assert.equal(scenes.length,0);
     const toggles = page.locator("[data-family-toggle]");
     await toggles.first().press("Enter");
     assert.equal(await toggles.first().getAttribute("aria-expanded"), "true");
@@ -253,6 +258,9 @@ test("catalogue filters accents, recovers from no matches, and keeps sport URLs"
     await page.fill("#catalog-q","gravel");
     assert.equal(await rows.count(),1);
     assert.match(await rows.first().getAttribute("href"),/^\/onboarding\?sport=gravel/);
+    await page.locator(".pub-final").scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelector(".pub-final img").naturalWidth>0,null,{timeout:3500});
+    assert.equal(scenes.length,1);
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 });
