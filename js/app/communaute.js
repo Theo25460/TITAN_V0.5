@@ -460,16 +460,23 @@
       ${list.length ? `<div class="cm-requests"><h3 id="cm-requests-title">${list.length > 1 ? `${list.length} demandes d’amis` : "Une demande d’ami"}</h3>
         <p class="asc-small asc-muted">En acceptant, vous voyez seulement ce que chacun a choisi de partager. Refuser ne prévient personne.</p>
         <div class="asc-list">${list
-          .map((r) => `<div class="asc-row cm-request"><span class="cm-avatar"><img src="/assets/renaissance/${esc(r.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span><span class="asc-row-sub">veut t’ajouter</span></span>
+          .map((r) => `<div class="asc-row cm-request"><span class="cm-avatar"><img src="/assets/renaissance/${esc(r.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span></span>
         <span class="cm-actions"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-accept="${esc(r.id)}" aria-label="Accepter ${esc(r.name)}">Accepter</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-decline="${esc(r.id)}" aria-label="Refuser ${esc(r.name)}">Refuser</button></span></div>`)
           .join("")}</div></div>` : ""}
     </section>`;
   }
 
+  // Keep the first items in the page and the full list in the same keyboard order.
+  function excerpt(rows, count, key, label) {
+    if (rows.length <= count) return rows.join("");
+    return rows.slice(0, count).join("") +
+      `<details class="cm-rest" data-rest="${key}"><summary>${label} (${rows.length - count})</summary>${rows.slice(count).join("")}</details>`;
+  }
+
   function momentsHtml() {
     const list = data?.moments || [];
     return `<section class="asc-section cm-section" id="moments" tabindex="-1" aria-labelledby="cm-moments-title"><div class="asc-section-head"><h2 id="cm-moments-title">Moments</h2><span class="asc-small asc-muted">30 derniers jours</span></div>
-      ${list.length ? `<p class="cm-section-intro">Ce que tes amis et toi avez choisi de montrer. Rien d’autre n’apparaît ici.</p><div class="cm-moments">${list
+      ${list.length ? `<p class="cm-section-intro">Les progrès que vous avez choisi de partager.</p><div class="cm-moments">${excerpt(list
         .map((m) => `<article class="cm-moment" data-kind="${esc(m.kind)}">
           <span class="cm-avatar"><img src="/assets/renaissance/${esc(m.author?.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span>
           <div class="cm-moment-main"><p class="asc-small asc-muted"><strong>${esc(m.mine ? "Toi" : m.author?.name)}</strong> · ${esc(F().relativeDay(m.created_at))}</p>
@@ -477,8 +484,7 @@
             ${m.detail ? `<p class="cm-moment-detail asc-num">${esc(m.detail)}</p>` : ""}
           </div>
           ${m.mine ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-delete-moment="${esc(m.id)}" aria-label="Supprimer ce Moment">${icon("trash")}</button>` : `<button type="button" class="cm-cheer" data-cheer="${esc(m.id)}" aria-pressed="${!!m.cheered}" aria-label="Encourager ${esc(m.author?.name)}">${icon("heart")}<span class="asc-num">${m.cheers || ""}</span></button>`}
-        </article>`)
-        .join("")}</div>` : `<div class="sig-empty">${icon("heart")}<h3>Aucun Moment pour l’instant</h3><p>Un Moment, c’est un record, un objectif, une balise ou une grosse séance que tu choisis de montrer. Partage-le depuis l’écran de fin de séance ou tes records.</p><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/records">Voir mes records</a></div>`}
+        </article>`), 2, "moments", "Autres Moments")}</div>` : `<div class="sig-empty">${icon("heart")}<h3>Aucun Moment pour l’instant</h3><p>Un Moment, c’est un record, un objectif, une balise ou une grosse séance que tu choisis de montrer. Partage-le depuis l’écran de fin de séance ou tes records.</p><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/records">Voir mes records</a></div>`}
     </section>`;
   }
 
@@ -498,11 +504,10 @@
     const out = data?.requests_out || [];
     return `<section class="asc-section cm-section cm-amis" id="amis" tabindex="-1" aria-labelledby="cm-friends-title"><div class="asc-section-head"><h2 id="cm-friends-title">Ton cercle</h2><span class="asc-chip">${list.length} ami${list.length > 1 ? "s" : ""}</span></div>
       ${privacyHtml()}
-      ${list.length ? `<div class="asc-list cm-friends">${list
+      ${list.length ? `<div class="asc-list cm-friends">${excerpt(list
         .map((f) => `<div class="asc-row"><span class="cm-avatar"><img src="/assets/renaissance/${esc(f.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span>
           <span class="asc-row-main"><span class="asc-row-title">${esc(f.name)}</span><span class="asc-row-sub">${[f.level ? `Niveau ${f.level}` : "", f.week_days !== null && f.week_days !== undefined ? `${f.week_days} jour${f.week_days > 1 ? "s" : ""} actif${f.week_days > 1 ? "s" : ""} cette semaine` : "", f.last_active ? `actif ${F().relativeDay(f.last_active + "T12:00:00")}` : ""].filter(Boolean).join(" · ") || "Statistiques privées"}</span></span>
-          <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-friend-menu="${esc(f.id)}" aria-label="Options pour ${esc(f.name)}">${icon("more")}</button></div>`)
-        .join("")}</div>` : `<div class="sig-empty">${icon("group")}<h3>Ton cercle commence par une personne</h3><p>Envoie un lien ou échangez vos codes : la personne accepte, puis vous voyez seulement ce que chacun a choisi de partager.</p></div>`}
+          <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-friend-menu="${esc(f.id)}" aria-label="Options pour ${esc(f.name)}">${icon("more")}</button></div>`), 4, "amis", "Autres amis")}</div>` : `<div class="sig-empty">${icon("group")}<h3>Ton cercle commence par une personne</h3><p>Envoie un lien ou échangez vos codes : la personne accepte, puis vous voyez seulement ce que chacun a choisi de partager.</p></div>`}
       <div class="cm-invite" id="inviter"><h3>Inviter quelqu’un</h3>
       ${linksOn() ? `<div class="cm-code cm-invite-link"><div><p class="cm-way">Un lien personnel</p><p class="asc-small asc-muted">Un lien pour une seule personne, valable 7 jours. Ton profil reste privé : seule la personne qui l’ouvre te voit et choisit d’accepter.</p></div>
         <button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-friend-link>${icon("share")} Créer un lien</button></div>` : ""}
@@ -575,8 +580,8 @@
     const list = data?.challenges || [];
     const friends = data?.friends || [];
     return `<section class="cm-section cm-scene-plain" id="defis" tabindex="-1" aria-labelledby="cm-challenges-title"><div class="cm-scene-head"><h2 id="cm-challenges-title">Défis</h2>${list.length ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-new-challenge>${icon("plus")} Lancer un défi</button>` : ""}</div>
-      <p class="cm-section-intro">Une période, une mesure commune, aucune mise. Chaque participant voit la progression des autres dans ce défi, rien d’autre.</p>
-      ${list.length ? `<div class="cm-challenges">${list
+      ${list.length ? `<p class="cm-section-intro">Chaque participant voit la progression des autres dans ce défi. Effort limité à 90 min par jour, séances ajoutées après le départ. Ni mise ni gain de crédits.</p>
+      <div class="cm-challenges">${excerpt(list
         .slice()
         // What waits for an answer first, then what is running, then what is over (the server's order inside each).
         .sort((a, b) => order(a) - order(b))
@@ -592,10 +597,8 @@
               .map((p) => `<li><span>${esc(p.name)}${p.status === "invited" ? ' <small class="asc-faint">invité</small>' : ""}</span>${p.status === "joined" && p.id != null ? `<span class="asc-ascent thin"><span style="--p:${Math.min(100, Math.round(((Number(p.progress) || 0) / c.target) * 100))}%"></span></span><strong class="asc-num">${esc(m.fmt(Number(p.progress) || 0))}</strong>` : "<span></span><span></span>"}</li>`)
               .join("")}</ul>
             ${c.my_status === "invited" ? `<div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-challenge="${esc(c.id)}" data-act="join">Relever le défi</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-challenge="${esc(c.id)}" data-act="decline">Décliner</button></div>` : c.status !== "ended" ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-challenge="${esc(c.id)}" data-act="leave">Quitter</button>` : ""}
-            <p class="asc-small asc-faint">Effort plafonné à 90 min par jour ; séances ajoutées après le départ du défi. Aucune mise, aucune récompense en crédits.</p>
           </article>`;
-        })
-        .join("")}</div>` : `<div class="sig-empty">${icon("target")}<h3>Pas encore de défi</h3><p>${friends.length ? "Propose une semaine d’effort à un ami, ou crée un lien que n’importe qui peut rejoindre. Pas de mise : juste l’envie d’avancer ensemble." : "Un défi se lance avec un ami, ou avec un lien que n’importe qui peut rejoindre."}</p>
+        }), list.filter(c => c.status !== "ended").length, "defis", "Défis terminés")}</div>` : `<div class="sig-empty">${icon("target")}<h3>Pas encore de défi</h3><p>${friends.length ? "Propose une semaine d’effort à un ami, ou crée un lien que n’importe qui peut rejoindre. Pas de mise : juste l’envie d’avancer ensemble." : "Un défi se lance avec un ami, ou avec un lien que n’importe qui peut rejoindre."}</p>
         <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-new-challenge>${icon("plus")} Lancer un défi</button>${friends.length ? "" : '<a class="asc-btn asc-btn-ghost asc-btn-sm" href="#amis">Ajouter un ami</a>'}</div></div>`}
     </section>`;
   }
@@ -702,9 +705,11 @@
       root.setAttribute("aria-busy", "false");
       return;
     }
+    const expanded = new Set([...root.querySelectorAll("details[data-rest][open]")].map(el => el.dataset.rest));
     const mount = paint(`<div class="cm-col cm-col-main"><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav><div class="cm-todo-slot" data-cm-todo></div>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
+    root.querySelectorAll("details[data-rest]").forEach(el => { el.open = expanded.has(el.dataset.rest); });
     paintLive();
     root.setAttribute("aria-busy", "false");
     if (sending()) {

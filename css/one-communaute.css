@@ -905,3 +905,36 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
   #co-panel-coach:has([data-roster-warning]:not([hidden])) > [data-co-roster-slot] { order:1; }
   #co-panel-coach:has([data-roster-warning]:not([hidden])) > .co-layout { order:0; }
 }
+
+/* Le cercle et ses invitations partagent le même fond. */
+.cm-head {
+  --islands:min(70%,610px);
+  background:linear-gradient(90deg,var(--bg) 1%, transparent 89%) right center / var(--islands) 100% no-repeat,
+    linear-gradient(0deg,var(--bg) 2%,transparent 90%),
+    url('/assets/renaissance/archipelago-xs.webp') right 42% / var(--islands) auto no-repeat,
+    var(--bg);
+}
+.cm-head::before { opacity:.15; }
+@media(max-width:720px) {
+  .cm-head {
+    background:linear-gradient(90deg,rgba(8,12,16,.91),rgba(8,12,16,.42)),
+      linear-gradient(0deg,var(--bg),transparent 90%),
+      url('/assets/renaissance/archipelago-xs.webp') center / cover;
+  }
+}
+.cm-col .cm-door { background:transparent; padding:0; border:0; gap:var(--s3); }
+.cm-door .cm-todo-count { display:inline; min-width:0; height:auto; background:none; color:var(--space); padding:0; }
+.cm-door .cm-todo-count::before { content:"("; }
+.cm-door .cm-todo-count::after { content:")"; }
+.cm-challenge > [data-act="leave"] { justify-self:start; }
+.cm-board li > span:first-child, .cm-friends :is(.asc-row-title,.asc-row-sub) { white-space:normal; overflow-wrap:anywhere; }
+.cm-door .cm-request .cm-avatar img { border-radius:50%; }
+.cm-col { row-gap:clamp(24px,3vw,40px); }
+.cm-rest { min-width:0; border-top:var(--rule); }
+.cm-rest > summary { cursor:pointer; padding-block:14px; color:var(--space); font-weight:700; font-size:.9375rem; }
+.cm-rest .asc-row-title { white-space:normal; overflow-wrap:anywhere; }
+.cm-live .cm-challenge { gap:var(--s2); }
+.cm-live .cm-challenge .asc-chip { border:0; background:none; color:var(--tx-2); padding-inline:0; }
+.cm-live .cm-challenge[data-status=invited] .asc-chip { color:var(--space); }
+.cm-amis .cm-privacy { background:none; padding:0; }
+#communaute :is(#amis,#moments,#defis,#inviter) { scroll-margin-block-start:5rem; }

@@ -39,7 +39,7 @@ const overview = () => ({
   expedition: { id: "x1", title: "La traversée des premiers givres", story: "Chaque minute compte.", guardian: "Le Gardien du Col", status: "active", starts_at: "2026-11-01T00:00:00Z", ends_at: "2999-01-01T00:00:00Z", collective_minutes: 100, collective_goal: 1000, participants: 12, daily_cap: 90, personal_days: 8, personal_minutes: 480, reward_title: "Passe-givre", me: { joined: true, minutes: 60, days: 2 } },
 });
 
-async function social({ width = 390, cordee = true, duo = true, privacy = { showStats: true, socialPresence: false } } = {}) {
+async function social({ width = 390, data = overview(), cordee = true, duo = true, privacy = { showStats: true, socialPresence: false } } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   const page = await context.newPage();
@@ -67,7 +67,7 @@ async function social({ width = 390, cordee = true, duo = true, privacy = { show
     const flags = { enabled: (key, fallback) => key === "screens.cordee" ? cordee : key === "screens.buddy" ? duo : fallback, refresh: async () => {} };
     Object.defineProperty(window, "titanFlags", { configurable: true, get: () => flags, set: () => {} });
     window.dispatchEvent(new CustomEvent("titan:account-changed"));
-  }, { owner: OWNER, data: overview(), cordee, cordees: cordee ? [CORDEE] : [], duo, privacy });
+  }, { owner: OWNER, data, cordee, cordees: cordee ? [CORDEE] : [], duo, privacy });
   await page.waitForFunction(() => document.querySelector("#communaute")?.dataset.state === "ready" && document.querySelector("#communaute").getAttribute("aria-busy") === "false");
   return { page, context, errors };
 }
@@ -204,5 +204,38 @@ test("a guest who opens a cordée link sees the route, what it asks, what the ot
     const axe = await page.evaluate(() => window.axe.run(document.querySelector("#defi"), { runOnly: ["wcag2a", "wcag2aa"] }).then(r => r.violations.map(v => v.id)));
     assert.deepEqual(axe, []);
     assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("circle lists keep all entries, pending invitations and keyboard access through a refresh", async () => {
+  const data = overview();
+  data.moments = Array.from({length:6}, (_, i) => ({...data.moments[0], id:'m'+i, title:'Moment '+i}));
+  data.friends = Array.from({length:7}, (_, i) => ({...data.friends[0], id:'u'+i, name:'Ami '+i}));
+  const challenge = { metric:'active_days', target:5, ends_at:new Date().toISOString(), members:[] };
+  data.challenges = [
+    {...challenge, id:'past', title:'Ancien défi', status:'ended', my_status:'joined'},
+    {...challenge, id:'invite', title:'Invitation', status:'active', my_status:'invited'}
+  ];
+  const { page, context, errors } = await social({width:320, data});
+  try {
+    await page.locator('.cm-jump [href="#defis"]').click();
+    await page.locator('[data-challenge="invite"][data-act="join"]').waitFor({timeout:4000});
+    assert.equal(await page.locator('.cm-moment:visible').count(), 2);
+    assert.equal(await page.locator('[data-friend-menu]:visible').count(), 4);
+    assert.equal(await page.locator('.cm-challenge:visible').count(), 1);
+    for(const key of ['defis','moments','amis']) {
+      const summary=page.locator('details[data-rest="'+key+'"] > summary');
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      assert.ok(await summary.evaluate(el=>el.parentElement.open));
+    }
+    assert.equal(await page.locator('.cm-challenge:visible').count(), 2);
+    assert.equal(await page.locator('.cm-moment:visible').count(), 6);
+    assert.equal(await page.locator('[data-friend-menu]:visible').count(), 7);
+    await page.locator('[data-decline="u-zoe"]').click();
+    await page.locator('[data-decline="u-zoe"]').waitFor({state:'detached',timeout:5000});
+    assert.equal(await page.locator('[data-rest][open]').count(), 3);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    assert.deepEqual(errors,[]);
   } finally { await context.close(); }
 });
