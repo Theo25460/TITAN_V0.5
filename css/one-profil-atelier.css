@@ -305,55 +305,50 @@
   line-height: 1.15;
 }
 .at-group-head p { margin: 0; max-width: 60ch; }
-.at-shelf .at-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s2);
-  margin-top: 0;
+/* Regrouper selon le mode de déblocage, comparer dans l’ordre du catalogue. */
+.at-shelf { container-type:inline-size; scroll-margin-block-start:5rem; }
+.at-shelf .at-grid { grid-template-columns:minmax(0,1fr); gap:0; margin:0; }
+.at-shelf .at-item {
+  display:grid;
+  grid-template-columns:clamp(92px,29%,136px) minmax(0,1fr);
+  gap:clamp(12px,3%,24px);
+  align-items:center;
+  padding:12px 0;
+  border:0;
+  border-top:var(--rule);
+  border-radius:0;
+  background:none;
 }
-@media (min-width: 350px) {
-  .at-shelf .at-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.at-shelf .at-try {
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  min-width:0;
+  min-height:100px;
+  padding:6px 0;
+  gap:8px;
+  border:0;
+  background:none;
+  color:var(--tx-2);
+  cursor:pointer;
 }
-/* The smallest phones: one piece per line, the picture beside its text. */
-@media (max-width: 349.98px) {
-  .at-item.sig-plate { flex-direction: row; align-items: stretch; }
-  .at-item .at-try { flex: none; width: 116px; min-height: 0; border-radius: var(--r3) 0 0 var(--r3); }
-  .at-item .at-body { padding: var(--s3) var(--s3) var(--s4) 0; }
+.at-shelf .at-preview { width:100%; min-width:0; }
+.at-shelf .at-item .at-body { padding:0; }
+.at-shelf .at-name { font-size:1.0625rem; }
+.at-shelf .at-item .at-action { display:flex; flex-wrap:wrap; margin:0; padding:2px 0 0; }
+.at-shelf .at-item .at-action .asc-btn { width:auto; min-width:min(100%,104px); max-width:100%; }
+.at-shelf .at-group-head { border:0; padding:0; gap:4px; }
+.at-shelf .at-group-head h3 { font-size:1.4rem; }
+.at-shelf .at-filters .asc-btn { border-radius:0; padding-inline:6px; border:0; background:none; color:var(--tx-2); border-bottom:2px solid transparent; }
+.at-shelf .at-filters .asc-btn[aria-pressed=true] { border-color:var(--cy); color:var(--cy); }
+.at-shelf .at-filters .asc-btn:hover { color:var(--tx); }
+@container (min-width: 646px) {
+  .at-shelf .at-grid:has(> :nth-child(2)) { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:clamp(24px,4cqw,42px); }
 }
-
-/* A piece on its plate. */
-.at-item.sig-plate {
-  --cut: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
-  min-width: 0;
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
-  background:
-    linear-gradient(180deg, var(--steel-hi), transparent 1px),
-    linear-gradient(165deg, var(--steel-1), var(--steel-2) 55%, var(--steel-3));
-}
-/* Locked: the plate is bare ground, the piece keeps its true colours (one must see what one is working towards). */
-.at-item.sig-plate[data-state="locked"] {
-  background: var(--bg-1);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-}
-/* Worn: the plate is marked on its edge, in the colour of the space, and says « Porté ». */
-.at-item.sig-plate[data-state="worn"] {
-  box-shadow: inset 0 3px 0 var(--space);
-}
-.at-try {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 116px;
-  padding: var(--s5) var(--s3) var(--s6);
-  border: 0;
-  border-radius: var(--r3) var(--r3) 0 0;
-  background: transparent;
-  color: var(--tx-2);
-  cursor: pointer;
+@container (min-width: 540px) and (max-width: 645.99px) {
+  .at-shelf .at-item .at-body { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:18px; }
+  .at-shelf .at-body > :not(.at-action) { grid-column:1; }
+  .at-shelf .at-item .at-action { grid-column:2; grid-row:1 / span 4; flex-direction:column; }
 }
 .at-try:focus-visible { outline-offset: -4px; }
 .at-try .at-preview {
@@ -366,10 +361,6 @@
 .at-try:hover .at-preview,
 .at-try:focus-visible .at-preview { transform: translateY(-2px) scale(1.04); }
 .at-try-tag {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -672,10 +663,8 @@
 
 /* ---------- Atelier : wider ---------- */
 @media (min-width: 560px) {
-  .at-shelf .at-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
   .at-shelf .at-tabs { width: auto; display: inline-grid; }
   .at-item .at-portrait img { width: 76px; height: 76px; }
-  .at-try { min-height: 132px; }
 }
 @media (min-width: 760px) {
   .at-reserve {
@@ -711,9 +700,6 @@
     top: var(--s5);
   }
   .at-look-slot[data-look="frame"] .at-portrait img { width: 104px; height: 104px; }
-}
-@media (min-width: 1500px) {
-  .at-shelf .at-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* =====================================================================
@@ -1007,3 +993,20 @@
   #profil .pf-ways { flex-direction:row; gap:0 16px; }
 }
 #atelier .at-card[data-card="card-default"] small { color:#c1d1dc; opacity:1; font-size:.75rem; }
+
+
+.at-access { display:flex; flex-wrap:wrap; gap:0 var(--s5); }
+.at-access a { display:inline-flex; align-items:center; min-height:44px; font-size:.9375rem; }
+.at-access a:first-child { color:var(--cy); }
+.at-access a[href="#collection"] { display:none; }
+.at-page:has(#collection) .at-access a[href="#collection"] { display:inline-flex; }
+#atelier .at-merit { background:none; box-shadow:none; border-radius:0; padding:var(--s4) 0; }
+#atelier .at-merit-grid { column-gap:var(--s6); }
+#atelier .at-wallet { background:linear-gradient(110deg,rgba(20,66,79,.43),transparent 82%); }
+#atelier .at-item .sig-state { background:none; padding:0; box-shadow:none; }
+#atelier .at-item .sig-state.is-worn { color:var(--cy); }
+#atelier .at-item .at-card { padding:8px; }
+#atelier .at-item .at-card b { font-size:.875rem; }
+#atelier .at-card[data-card="card-chalk"] small { background:var(--c-bg); color:var(--c-tx); opacity:1; }
+.at-shelf .at-item .at-try:has(.at-portrait) { min-height:110px; }
+.at-shelf .at-item .at-preview .at-portrait img { width:68px; height:68px; }

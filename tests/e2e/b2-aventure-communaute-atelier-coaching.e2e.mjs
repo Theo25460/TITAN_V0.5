@@ -293,7 +293,11 @@ async function atelier({ width = 390, offline = false } = {}) {
 test("atelier: named in full, tried without spending, the reserve before and after, and a double press never debits twice", async () => {
   const { page: p, context, errors } = await atelier();
   try {
-    assert.match(await p.locator("[data-at-name]").innerText(), /^Atelier — Personnalisation/);
+    assert.equal(await p.locator("main h1").innerText(), "Mon Atelier");
+    const access = p.getByRole("navigation", { name: "Personnalisation" });
+    assert.equal(await access.getByText("Changer mon avatar").getAttribute("href"), "/profile#personnage");
+    await access.getByText("Voir la collection").click();
+    assert.equal(await p.evaluate(() => document.activeElement.id), "collection");
     assert.doesNotMatch(await p.locator("main").innerText(), /Boutique/);
     // Trying a piece spends nothing and says so; a piece out of reach says what is missing, and that credits are not sold.
     await p.locator('[data-preview="cos_frame_givre"]').click();

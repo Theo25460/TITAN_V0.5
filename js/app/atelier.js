@@ -275,8 +275,8 @@
   /* A collection is named after the real way its pieces are obtained (the server's `unlock`), never after a theme. */
   const GROUPS = [
     { id: "default", title: "D’origine", note: "Incluses dès le départ, toujours à toi." },
-    { id: "credits", title: "Forgées à l’effort", note: "Tes crédits les acquièrent pour toujours." },
-    { id: "rank", title: "Remises au rang", note: "Hors commerce : chacune arrive avec son rang, et reste." },
+    { id: "credits", title: "Forgées à l’effort", note: "Une fois débloquées, tu les gardes." },
+    { id: "rank", title: "Remises au rang", note: "Tu les gardes dès que tu atteins le rang indiqué." },
     { id: "parade", title: "Pièces d’apparat", note: "Les plus rares de l’Atelier. Tes crédits les acquièrent pour toujours ; TITAN+ les prête tant qu’il est actif." },
     { id: "plus", title: "Incluses avec TITAN+", note: "Pour l’instant liées à TITAN+. La mise à jour du catalogue les ouvrira aussi à tes crédits." },
   ];
@@ -339,7 +339,7 @@
   function itemHtml(item) {
     const st = stateOf(item);
     const act = action(item);
-    return `<article class="at-item sig-plate" id="at-piece-${esc(item.id)}" data-piece="${esc(item.id)}" data-state="${st}" data-owned="${item.owned}" data-unlock="${esc(item.unlock)}">
+    return `<article class="at-item" id="at-piece-${esc(item.id)}" data-piece="${esc(item.id)}" data-state="${st}" data-owned="${item.owned}" data-unlock="${esc(item.unlock)}">
       <button type="button" class="at-try" data-preview="${esc(item.id)}" aria-label="Essayer ${esc(item.name)}"><span class="at-preview">${preview(item)}</span><span class="at-try-tag" aria-hidden="true">${icon("eye")} Essayer</span></button>
       <div class="at-body"><div class="at-head"><h4 class="at-name">${esc(item.name)}</h4><p class="at-status">${stateChip(item)}</p></div>
         ${pathHtml(item)}
@@ -403,7 +403,7 @@
         const it = wornItem(s.id);
         return it ? `<button type="button" class="at-look-slot" data-slot="${s.id}" data-look="${s.id}" aria-label="${esc(s.label.slice(0, -1))} porté : ${esc(it.name)}. Voir les ${esc(s.label.toLowerCase())}">${lookSlotInner(s, it, false)}</button>` : "";
       }).join("")}</div>
-      <p class="asc-small asc-faint at-look-note" data-look-note>Touche une pièce pour ouvrir son rayon. « Essayer » la montre sur toi sans rien enregistrer.</p></section>`;
+      <p class="asc-small asc-faint at-look-note" data-look-note>Essaie une pièce sans dépenser de crédits ni changer ta tenue.</p></section>`;
   }
 
   /* Wide screens: pointing at a plate (or reaching it with the keyboard) shows the piece on the stage. Nothing is saved, nothing is
@@ -426,7 +426,7 @@
       b.innerHTML = lookSlotInner(meta, shown, trying);
     });
     const note = root.querySelector("[data-look-note]");
-    if (note) note.textContent = trial ? "Essai : rien n’est enregistré. Quitte la pièce pour revenir à ce que tu portes." : "Touche une pièce pour ouvrir son rayon. « Essayer » la montre sur toi sans rien enregistrer.";
+    if (note) note.textContent = trial ? "Essai : rien n’est enregistré. Quitte la pièce pour revenir à ce que tu portes." : "Essaie une pièce sans dépenser de crédits ni changer ta tenue.";
   }
   function onTrial(e) {
     if (!data || !stageTrial()) return;
@@ -451,7 +451,7 @@
     const empty = collection === "owned" ? ["Rien d’acquis dans ce rayon", "Aucune pièce acquise dans cette catégorie. Découvre ce que tu peux viser dans « À débloquer ».", "locked", "Voir ce qui reste à débloquer"]
       : collection === "locked" ? ["Rayon complet", "Tu as acquis toutes les pièces de cette catégorie.", "all", "Revoir toutes les pièces"]
       : ["Rayon vide", "Aucune pièce dans cette catégorie pour le moment.", "", ""];
-    return `<section class="asc-section at-shelf" id="collection"><div class="asc-section-head"><h2>Collection</h2><span class="asc-small asc-muted">${acquired} / ${catalog.length} acquises${borrowed ? ` · ${borrowed} accès TITAN+` : ""}</span></div>
+    return `<section class="asc-section at-shelf" id="collection" tabindex="-1"><div class="asc-section-head"><h2>Collection</h2><span class="asc-small asc-muted">${acquired} / ${catalog.length} acquises${borrowed ? ` · ${borrowed} accès TITAN+` : ""}</span></div>
       <div class="asc-seg at-tabs" role="tablist" aria-label="Type de pièce">${SLOTS.map((s) => `<button type="button" role="tab" id="at-tab-${s.id}" data-slot="${s.id}" aria-controls="at-panel-${s.id}" aria-selected="${s.id === slot}" tabindex="${s.id === slot ? 0 : -1}">${esc(s.label)}</button>`).join("")}</div>
       <div id="at-panel-${slot}" role="tabpanel" aria-labelledby="at-tab-${slot}" tabindex="0">
       <div class="at-filters" role="group" aria-label="Filtrer la collection">${[["all", "Tout"], ["owned", "Acquis"], ["locked", "À débloquer"]].map(([id, label]) => `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-collection="${id}" aria-pressed="${collection === id}">${label}</button>`).join("")}</div>
