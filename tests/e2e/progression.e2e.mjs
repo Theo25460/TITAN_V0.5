@@ -50,7 +50,11 @@ test("stats: every discipline on its own figure, and four weeks against the four
     const old = await summary.elementHandle();
     await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
     await page.waitForFunction(el => !el.isConnected, old);
-    assert.ok(await summary.evaluate(el => el.parentElement.open && document.activeElement === el));
+    // Resolve the live summary in the same frame as the focus check.
+    assert.ok(await page.evaluate(() => {
+      const current = document.querySelector("[data-week-trends] > summary");
+      return current?.parentElement.open && document.activeElement === current;
+    }));
     const text = (await page.locator(".wk-questions").innerText()).replace(/\s+/g, " ");
     assert.match(text, /Course à pied progresse sur 12 semaines/);
     assert.match(text, /5:57 \/km → 5:22 \/km · en progrès/);

@@ -165,14 +165,18 @@ test("week: report shortcuts move keyboard focus and survive an asynchronous upd
         const link = page.locator(`.wk-jump a[href="#${target}"]`);
         await link.focus();
         await refresh(page);
-        assert.ok(await link.evaluate(el => el === document.activeElement));
+        assert.ok(await page.evaluate(id => document.activeElement === document.querySelector(`.wk-jump a[href="#${id}"]`), target));
         await page.keyboard.press("Enter");
         await page.waitForFunction(id => document.activeElement?.id === id, target, {timeout:3000});
         await refresh(page);
         assert.equal(await page.evaluate(() => document.activeElement?.id), target);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        const box = await page.locator("#" + target).boundingBox();
-        assert.ok(box.y >= 0 && box.y < 850, "focused heading in the viewport");
+        const visible = await page.evaluate(id => {
+          const heading = document.getElementById(id);
+          const box = heading.getBoundingClientRect();
+          return heading === document.activeElement && box.height > 0 && box.y >= 0 && box.y < 850;
+        }, target);
+        assert.ok(visible, "focused heading in the viewport");
       }
       assert.deepEqual(errors, []);
     } finally { await context.close(); }

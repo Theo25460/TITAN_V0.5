@@ -8,6 +8,7 @@ import {buildConnectedData,connectedScript} from "../../tools/visual/fixture-con
 const script=connectedScript(buildConnectedData());
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".webp":"image/webp",".woff2":"font/woff2",".svg":"image/svg+xml",".json":"application/json"};
 const targets={
+  social:'.cm-jump a', boutique:'[data-preview]',sports:'#catalog-q','titan-plus':'.tp-head-actions a',
   index:'.pub-hero a[href="#essayer"]',login:'input[type=email]',aujourdhui:'.qg-hero-actions .asc-btn',
   journal:'.jr-row', 'training?sport=running':'[data-k=distance]', stats:'#wk-previous',adventure:'.av-world',profile:'.pf-ways a'
 };
