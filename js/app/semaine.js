@@ -470,11 +470,14 @@
       : null;
     // E4.1 (V173-05): the lists the athlete opened (sources of a review, extras of a week) stay open when the page redraws on the
     // arrival of the goals, the quests or a refreshed journal.
-    const hadAnalysis = !!root.querySelector("[data-week-analysis]");
+    const previousAnalysis = root.querySelector("[data-week-analysis]");
     const openKeys = new Set([...root.querySelectorAll("details[open]")].map(openKeyOf).filter(Boolean));
     const r = recapFor(offset);
     const any = P().activeLogs(logs()).length > 0;
-    const analysis = any ? window.TitanDisciplineAnalysisView?.html?.() || "" : "";
+    const analysis = any && window.TitanSports && window.TitanProgression &&
+      window.TitanDisciplineAnalysis && window.TitanDisciplineAnalysisView?.html;
+    // Render an expanded report before restoring its nested details and active control.
+    const analysisBody = analysis && previousAnalysis?.open ? analysis() : "";
     const periods = any && window.TitanMonthReport;
     fieldFigures();
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
@@ -489,12 +492,20 @@
       ${programHtml()}
       <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
       ${any ? `<details class="wk-trends" data-week-trends><summary id="wk-trend-title">Tendances et comparaisons</summary><div class="wk-questions"></div></details>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
-      ${analysis ? `<details class="wk-analysis" data-week-analysis id="analyse-discipline"><summary id="da-title">Analyse par discipline</summary>${analysis}</details>` : ""}
+      ${analysis ? `<details class="wk-analysis" data-week-analysis id="analyse-discipline"><summary id="da-title">Analyse par discipline</summary>${analysisBody}</details>` : ""}
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;
     root.setAttribute("aria-busy", "false");
     if (openKeys.size) root.querySelectorAll("details").forEach((d) => { if (openKeys.has(openKeyOf(d))) d.open = true; });
-    if (analysis && !hadAnalysis && ["#da-title", "#analyse-discipline"].includes(location.hash)) revealAnalysis(true);
+    const report = root.querySelector("[data-week-analysis]");
+    if (report) {
+      report.addEventListener("toggle", () => {
+        if (report.isConnected && report.open && !report.querySelector("[data-analysis]")) {
+          report.insertAdjacentHTML("beforeend", analysis());
+        }
+      });
+      if (!previousAnalysis && ["#da-title", "#analyse-discipline"].includes(location.hash)) revealAnalysis(true);
+    }
     const trends = root.querySelector("[data-week-trends]");
     if (trends) {
       showTrends(trends);

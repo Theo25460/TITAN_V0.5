@@ -29,18 +29,20 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-async function open() {
+async function open(hash = "") {
   const context = await browser.newContext({ viewport: { width: 390, height: 2200 }, timezoneId: "UTC", serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   await page.clock.setFixedTime(new Date(FIXTURE.now));
-  await page.goto(BASE + "/stats");
+  await page.goto(BASE + "/stats" + hash);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id && window.TitanDisciplineAnalysisView && window.TitanData?.blocks);
   await page.evaluate(({ h, s }) => { window.state.history = h; window.state.user.schedule = s; window.dispatchEvent(new Event("titan:history-updated")); }, { h: FIXTURE.history, s: FIXTURE.schedule });
   await page.locator("#da-title").waitFor();
-  assert.equal(await page.locator("[data-analysis]").isVisible(), false);
-  await page.locator("#wk-to-analysis").click();
+  if (!hash) {
+    assert.equal(await page.locator("[data-analysis]").count(), 0);
+    await page.locator("#wk-to-analysis").click();
+  }
   await page.locator("[data-analysis]").waitFor();
   await page.selectOption("[data-analysis-weeks]", String(FIXTURE.weeks));
   return { context, page, errors };
@@ -151,6 +153,31 @@ test("accessibility: no WCAG 2.0/2.1 A or AA violation found by axe-core in the 
       const violations = await page.evaluate(async () => (await axe.run(document.querySelector("[data-analysis]"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((v) => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0].target.join(" ")}`));
       assert.deepEqual(violations, [], d);
     }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("discipline report: legacy hash opens after history arrives and a refresh keeps the selected period", async () => {
+  const {context, page, errors} = await open("#analyse-discipline");
+  try {
+    const weeks = page.locator("[data-analysis-weeks]");
+    await weeks.selectOption("26");
+    await weeks.focus();
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("titan:history-updated"));
+      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(()=>resolve())));
+    });
+    assert.equal(await weeks.inputValue(), "26");
+    assert.ok(await page.evaluate(() => document.activeElement === document.querySelector("[data-analysis-weeks]")));
+    await page.locator("#da-title").press("Enter");
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("titan:history-updated"));
+      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(()=>resolve())));
+    });
+    assert.equal(await section(page).count(), 0);
+    await page.locator("#da-title").press("Enter");
+    await section(page).waitFor();
+    assert.equal(await weeks.inputValue(), "26");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
