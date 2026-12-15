@@ -1,5 +1,7 @@
 # Recette Web du 14 décembre 2026
 
+Les résultats ci-dessous datent du 14. Voir aussi la [passe du 15 décembre](reprise-15/README.md) pour les corrections et les mesures sur trois moteurs.
+
 **Décision à ce stade — conserver la branche pour revue.** Les mesures justifient le changement de direction. Elles ne suffisent pas à établir un niveau de 90/100 ni l’absence de toute régression sur les appareils des utilisateurs.
 
 ## Comment lire les preuves

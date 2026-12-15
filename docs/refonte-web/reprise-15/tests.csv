@@ -1,0 +1,203 @@
+intitule,dernier_resultat
+"Atelier at 1440 px: the reserve, collections by real condition, a state in words on every plate, « essayer » that saves nothing",OK
+"Atelier at 320 px: the reserve, collections by real condition, a state in words on every plate, « essayer » that saves nothing",OK
+"Atelier at 390 px: the reserve, collections by real condition, a state in words on every plate, « essayer » that saves nothing",OK
+Carrière (SIM-11): cumulated steps are presented as an estimate over the chosen period,OK
+"Profil at 1440 px: three ways out of the passport, groups one recognises, a drawn switch, the deletion alone",OK
+"Profil at 320 px: three ways out of the passport, groups one recognises, a drawn switch, the deletion alone",OK
+"Progrès (SIM-11): each figure of the week says its period and source, a dash says why, the sessions open in the journal and « Retour » finds the same week",OK
+"Progrès › Semaine: the bilan of this week and of a past week, with its own reference and a pause kept",OK
+QG (R-16 a): « Voir le détail des pas » opens the fold that holds the detail and moves the focus to it,OK
+QG (R-16 b): an outing started or a stopwatch run in another tab updates the Accueil,OK
+"QG first view (B1 6.1 and 10.1, R-13): rank, steps of the day, then the whole action of the day, without scrolling",OK
+"QG: after « Écarter ce brouillon », the focus lands on the new action, not on the page (critique C-12)",OK
+"Semaine → journal (C2-08, C2-14): the link counts the sessions the journal then shows; a saved family does not hide them and is not overwritten",OK
+TITAN Duo checks the authenticated account before reading private data,OK
+TITAN Duo shows confirmed cumulative progress and hides the partner while offline,OK
+"TITAN+ at 1440 px: the offers in order, the comparison grouped and readable without sideways scroll",OK
+"TITAN+ at 320 px: the offers in order, the comparison grouped and readable without sideways scroll",OK
+"TITAN+ at 390 px: the offers in order, the comparison grouped and readable without sideways scroll",OK
+Titan+ prices: concrete capacities and worlds are readable on mobile and desktop,OK
+"Toutes les fonctions (C2-12 Web): a pin whose flag is closed for now is kept, not erased by the next change, and comes back with the flag",OK
+"Toutes les fonctions (R-16 c): a pin button keeps one name, its state is aria-pressed; a full set says why",OK
+"Toutes les fonctions: synonyms, honest empty state, three pins at most, shown on the QG",OK
+"a dead invitation only says it is no longer valid, with nothing to accept",OK
+a function behind a closed flag is not listed in the directory,OK
+"a guest who opens a cordée link sees the route, what it asks, what the others will see, and one way in",OK
+"a move recorded before the session: tied automatically on Thursday, one gap only, nothing outside the plan",OK
+a private profile creates a personal link; a sent request can be cancelled; blocks can be lifted,OK
+a refusal from the server never changes the worn title nor the profile,OK
+a request is answered with one thumb and the page keeps its place; a face opens the friend; a block can be taken back,OK
+a server refusal completes the sheet as failed and tells the player in French,OK
+a silent SDK session rollover during the worn-title read discards the private title,OK
+accessibility: no WCAG 2.0/2.1 A or AA violation found by axe-core in the three filled views,OK
+"account creation: back to the page asked for (same site only); without it, the first screen as before",OK
+"account deletion: a Garmin link is withdrawn first, best effort, and a failure never blocks the deletion",OK
+account offer: the QG of discovery asks for an account with a return to the QG; the profile says how long sessions stay and erases them on request,OK
+activation: free offer separates immediate use from prepared additions at 1280px,OK
+activation: free offer separates immediate use from prepared additions at 360px,OK
+activation: guest recap links directly to signup and keeps the saved session at 1280px,OK
+activation: guest recap links directly to signup and keeps the saved session at 360px,OK
+activation: onboarding navigation never covers the sport selection status at 1280px,OK
+activation: onboarding navigation never covers the sport selection status at 360px,OK
+activation: onboarding navigation never covers the sport selection status at 390px,OK
+activation: onboarding offers optional adventure before a session without promising a badge at 1280px,OK
+activation: onboarding offers optional adventure before a session without promising a badge at 360px,OK
+"an earned insignia or expedition title can be worn, shown on the profile and taken off",OK
+an opened invitation names the inviter as text and joins nothing before « Accepter »,OK
+"an ultra-distance session shows its endurance souvenirs in the Collection, decorative only",OK
+"annual report: this year in progress, the year before on request, a card of the year",OK
+atelier access: a cached local flag cannot announce active access when the server read fails,OK
+atelier access: expired server profile fallback cannot announce active access,OK
+atelier access: server-confirmed access is neutral about payment and links cancellation terms,OK
+"atelier offline: the page says a purchase needs the network, and nothing opens or is sent",OK
+atelier retry: a missing RPC retains the read-only profile fallback,OK
+atelier retry: a new client and epoch can replace a pending same-owner read,OK
+atelier retry: a retry reaching an older server focuses its fallback notice,OK
+atelier retry: a stalled read times out and cannot overwrite a later successful retry,OK
+atelier retry: a successful keyboard retry focuses the resulting collection,OK
+atelier retry: account cleanup passes cancellation to an abort-aware RPC builder,OK
+atelier retry: account transition releases the old read without blocking the new one,OK
+atelier retry: another failure restores an enabled retry and useful focus,OK
+atelier retry: cached catalogue controls remain usable during a background read,OK
+atelier retry: completion keeps focus on an outside action,OK
+atelier retry: first load has a live status outside the busy placeholder,OK
+atelier retry: guest discovery sends no catalogue request,OK
+atelier retry: keyboard retry exposes progress and disables another retry,OK
+atelier retry: rapid retries and reconnect events share the current catalogue read,OK
+atelier retry: retry updates an existing live region rather than replacing it,OK
+"atelier: named in full, tried without spending, the reserve before and after, and a double press never debits twice",OK
+"aventure, account: a closed world gives the real reason of the access rule and a way to refresh",OK
+"aventure, new visitor at 1440 px: world, chapter, numbered goal, reward, what follows and « facultative » in the first view, before the path",OK
+"aventure, phone: the novice panel holds in 320 px; the path still comes after the explanation",OK
+"buddy: an invitation can be declined or accepted; when active only active days are shown, with one encouragement a day and a way out",OK
+"buddy: choose a friend, the invitation waits for the answer and can be cancelled; names are text",OK
+"buddy: nothing when the flag is off, for a guest, or on a server without the functions; no friend yet is said kindly",OK
+"catalogue filters accents, recovers from no matches, and keeps sport URLs",OK
+"change of week: an edit of the typical week on Wednesday applies next Monday, this week keeps its start",OK
+"circle lists keep all entries, pending invitations and keyboard access through a refresh",OK
+"closing the Google Play sheet is silent: no request, no error message",OK
+coaching: an active offer is the coach side even before a first athlete; a proposal names its one recipient before sending,OK
+"coaching: an offer that ended pauses the follow-ups beyond the places, says that nothing is deleted, and gives the way out",OK
+"coaching: « Mes suivis » names the athlete's side; without an offer or anyone followed, the coach side is « accès limité » with its way out",OK
+"communauté, navigation A: the Communauté tab wears the number of answers awaited, and it follows an answer",OK
+"communauté, visitor: a preview without any member, and the rules one press away",OK
+"communauté: « À traiter » first (request, Cordée, Duo and challenge invitations), then « En cours », then the rest; the rules are linked",OK
+"contrast: the profile pill takes the wash of the head, the world plates are shaded under their label",OK
+"defi landing: a signed-in player joins on an explicit tap only, and every kind of bad link gets the same plain message",OK
+defi landing: the rules and no name; signing in or up keeps the way back; loading the page joins nothing,OK
+discipline report: legacy hash opens after history arrives and a refresh keeps the selected period,OK
+"duels panel: a link is shown once with its address, can be withdrawn, and the frozen result of a finished challenge is readable",OK
+"duels panel: nothing when the flag is off, for a guest, or on a server without the functions",OK
+endurance — a history too short says its limit and shows only the values measured,OK
+"endurance — long gravel outings: side by side with the period before, a real training block and one outing",OK
+"escalade — attempts, successes and levels in Fontainebleau bloc; YDS shows only what is established",OK
+"example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at 1440px",OK
+"example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at 320px",OK
+"example: a sport and an effort show their example, its estimate from the real rule and its real call to action, with no request and nothing stored at 390px",OK
+"example: every sport and effort of the home page matches the server rule mirror, capped like everyone",OK
+export (C2-05): « tout le journal et ses archives » only over a whole history; a partial copy says what it holds and what the whole export needs,OK
+flag absent or off: the navigation does not change,OK
+flag off: the Android app shows no Google Play purchase and the existing note about the website,OK
+flag on but no Digital Goods API: nothing is offered that could not work,OK
+"flag on: Accueil, Journal, Séance, Aventure, Communauté; Profil on the avatar; a Progrès page under Journal",OK
+"flag on: a repeated tap makes one purchase, the server gets the token with the session, and the sheet is completed as success",OK
+"force — Squat (Barre) side by side, and a Squat (Front) session is not merged",OK
+funnel: GA4 denied — no event at all,OK
+"funnel: GA4 granted — names only, once per page",OK
+funnel: GA4 without answer — no event at all,OK
+garmin Dailies: an activity link can explicitly add steps without regranting activity access,OK
+"garmin connect: authorised but never linked (the player left the Garmin screen), the button stays offered and the source line says so",OK
+"garmin connect: hidden while the server flag is off, nothing is sent",OK
+"garmin connect: linked (status answers linked), the button gives way to the source line",OK
+"garmin connect: once linked, the button gives way to the source line, and leaving goes through the server first",OK
+"garmin connect: with the flag on, consent first, then the server's consent address opens; an unavailable server says so and changes nothing",OK
+"garmin disconnect: Garmin did not confirm (no answer), the profile says what is left to do",OK
+"garmin disconnect: Garmin did not confirm (refused), the profile says what is left to do",OK
+"garmin disconnect: Garmin did not confirm (unavailable), the profile says what is left to do",OK
+garmin return: each result is said once in words and the address is cleaned,OK
+"history too short: no change is suggested, the bilan offers to enrich the history or keep the plan",OK
+"journal (C2-04): a link read before the history arrived waits for it, then opens the session named by its client_event_id",OK
+journal (C2-04): « ni dans ton compte » only after the account answered; offline the page cannot tell and says so,OK
+journal (C2-14): a send started by one account never locks the button of the next one,OK
+"journal (E4.1, B3-24): a single « Tout » among the filters (the period says « Depuis le début »)",OK
+"journal (E4.1, B3-24): an empty journal offers no export of 0 sessions; a filter with no result hides the selection export",OK
+"journal (SIM-11): a malformed or reversed range is ignored, never guessed",OK
+"journal (SIM-11): « ?du=&au= » opens the sessions behind a figure, as a filter one can remove",OK
+journal: a link to a session that is not there explains it and leads back to the journal,OK
+"journal: a session sheet compares with the last comparable session, measured values only",OK
+"journal: a sheet names its actions in words, an archived session says what restoring does, the focus returns to its row",OK
+"journal: the filters in force are shown, removed one at a time, kept in the address, and the export says its scope",OK
+"journal: « Retour » after leaving from a sheet finds the same search, page of rows and place in the list",OK
+"journal: « Réessayer l’envoi » sends once, stays locked through the redraws, then says what happened",OK
+month and year reports: a refresh right after a change keeps the focus on the new title,OK
+month report: the card opens locally with the month title and nothing else leaves the device,OK
+"month report: this month is compared with the same days of the previous month, volumes stay per sport",OK
+mouse: the public links are at least 24 px high and the footer columns keep their rhythm,OK
+"narrow (E4.1, REPO-B3-27): at 320 px no visible label is cut on the QG head or the journal tools",OK
+no WCAG 2.0/2.1 A or AA violation found by axe-core on any player or public page,OK
+nothing happened: no card (a suggestion alone is not news); closed flag: no call,OK
+"passport personalization, disclosure and reflow at 1280px",OK
+"passport personalization, disclosure and reflow at 320px",OK
+"passport personalization, disclosure and reflow at 360px",OK
+"pause of the next week: the cadence pause of that week only, shown in the programme, undone from there",OK
+"phone: the journal's view switch, period and family chips are 44 px targets",OK
+phone: the profile pill and the « Pourquoi … ? » of the QG are 44 px targets,OK
+"phone: the public header, footer links and the team's address are 44 px targets",OK
+"populated account on /adventure: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /aujourdhui: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /journal: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /objectifs: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /prevoir: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /profile: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /records: no error, nothing unreadable, and drawn quickly",OK
+"populated account on /stats: no error, nothing unreadable, and drawn quickly",OK
+"profil (E4.1, REPO-B3-31): in discovery mode the XP is an estimate and says so (« ≈ »)",OK
+"profil (R-18): the redraws of the loading page keep the nodes that did not change, an open group and the focus",OK
+"profil (SIM-15): eight categories one recognises, each opens its group; data export, recourse, help and the directory are reachable",OK
+"ranking: a sport can be chosen from the player's own sports, and an empty list says so kindly",OK
+"ranking: nothing is shown until the player chooses to take part, the formula is explained, and leaving is one click",OK
+"ranking: nothing when the flag is off, for a guest, or on a server without the functions",OK
+"reduced motion: no animation keeps running on the QG, the journal or the Aventure",OK
+"refusal: the preview cancelled, then « Pas maintenant » — the schedule, the pauses and the journal stay byte for byte",OK
+remote modification: a decision made on the phone arrives with the profile and joins the one made here,OK
+"scripts that empty the content, rewrite the canonical from the host or add noindex are caught",OK
+showcase: a refusal from the server changes nothing and says so,OK
+"showcase: nothing, an older server or a failed read leaves a complete card",OK
+showcase: the public card shows the chosen distinctions under the name,OK
+"showcase: up to three earned distinctions are chosen, the fourth waits, and a removal frees a place",OK
+social lot B: a finished Duo tells the outcome for both and offers to start again; a former friend is not named,OK
+"sources: an allowed source can be stopped, and what it brought can be archived",OK
+sources: nothing for an account without a connected source,OK
+sport intent: someone who already recorded a session goes straight to that sport's form; the optional heading is not lost,OK
+"sport page: the guide carries its sport; the first screen opens on it, says « sans compte » in its first view, ignores a sport that is not in the catalogue",OK
+"stats: every discipline on its own figure, and four weeks against the four before, held sessions left out",OK
+"steps card: a new reading replaces the day, it is never added to the old one",OK
+"steps card: nothing for a guest, for an account without any number, or on a server without the function",OK
+"steps card: the monthly screen carries the thirty-day line, with honest wording about days without a number",OK
+"steps card: the optional goal is local, validated, and can be removed",OK
+"steps card: today, the last seven days, the source and the last refresh; a missing day is no data, not zero",OK
+steps card: with only older days it says there is no number today,OK
+the audit really detects a violation (the check is not vacuous),OK
+"the built public pages render with their content, title, canonical and call to action, and the journeys complete",OK
+the complete sport catalogue works without JavaScript,OK
+the planner can pause and resume this week's cadence without changing the journal,OK
+"the policy no longer allows any HTTPS image, and names no host nothing uses",OK
+"the production CSP blocks nothing on any page, and its allowed hosts are only those that are used",OK
+"the scenario of the brief: a run planned Tuesday, a ride on Thursday; the athlete ties it, it counts once and keeps its measures",OK
+"the spine: the circle on the field, who knocks, one scene featured and the others one tap away, then what happened and the circle",OK
+the world links remain usable without JavaScript and the four illustrations load on approach,OK
+"time zone: read from New York, a run at 23:40 in Paris on Tuesday stays on Tuesday",OK
+"two consecutive weeks: the bilan proposes, the athlete tests Wednesday next week, the programme shows it, the next bilan reads it",OK
+"two eligible sessions: TITAN asks, the athlete chooses, the other run stays outside the plan",OK
+"under the production policy the shell's delegated actions still work (menu, profile link, avatar fallback)",OK
+"undo from the programme: the next week is back as planned, and the bilan says the choice was undone",OK
+week focus: Shift Tab reaches usable navigation and both bounds remain reachable,OK
+week focus: a command disabled by a history refresh falls back to the recap heading,OK
+week focus: a refresh does not move focus from the page skip link,OK
+week focus: history and adventure refreshes retain focus on the recap heading,OK
+week focus: keyboard navigation puts focus on the updated recap heading at both widths,OK
+week focus: refreshes retain either enabled week command,OK
+week: report shortcuts move keyboard focus and survive an asynchronous update,OK
+"weekly detail: disciplines keep their own units, the comparison is honest, and it follows the week chosen",OK
+"what happened since the last visit, as text, each line leading where it happened; the visit is then remembered",OK

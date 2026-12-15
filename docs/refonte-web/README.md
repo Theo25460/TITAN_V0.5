@@ -2,11 +2,15 @@
 
 Base main cf2710b1db9914c08e38b008db5ebfe2f0a9c420. Référence [audit et annexes](https://github.com/Theo25460/TITAN_V0.5/tree/audit/ux-ui-excellence/docs/ux-ui-excellence). Branche isolée, sans livraison en production.
 
+## Reprise du 15 décembre
+
+[Résultats et captures du 15](reprise-15/README.md) · [216 comparaisons](reprise-15/largeurs.csv) · [31 parcours sur trois moteurs](reprise-15/moteurs.csv). Les mesures du 14 restent accessibles pour comparer la branche avec main.
+
 ## État de la branche
 
 Les six lots ont des modifications dans le produit ou des preuves de recette. **La validation finale reste partielle.** 82/100 pour le site et 79/100 pour le Web connecté en autoévaluation provisoire. Les critères non démontrés restent ouverts.
 
-- [Registre des 22 fiches de l’audit et des 9 corrections supplémentaires](REGISTRE.md)
+- [Registre des 22 fiches de l’audit et des 17 corrections supplémentaires](REGISTRE.md)
 - [Recette, notation par axe, limites et reproduction des tests](VALIDATION.md)
 - [Toutes les captures](captures/) · [712 comparaisons de largeur](largeurs.csv) · [573 intitulés de tests navigateur](parcours.csv) · [Temps et images transférées](performance.csv)
 - [SEO avant](seo-avant.md) · [SEO après](seo-apres.md) · [Destinations et données structurées](seo.csv)
@@ -41,13 +45,13 @@ Les paysages donnent leur contexte aux performances et aux mondes. Le titre d’
 
 ## Avancement par lot
 
-| Lot | État au 14 décembre 2026 | Reste à vérifier |
+| Lot | État au 15 décembre 2026 | Reste à vérifier |
 |---|---|---|
-| WEB-01 | Fondations et premiers écrans intégrés | Zoom natif et commandes vocales |
-| WEB-02 | Accueil, essai et gabarits publics repris | Lisibilité des guides secondaires, contenus des autres langues et impacts SEO |
-| WEB-03 | Navigation et QG intégrés | Reprises multi-appareils et cas conditionnels |
-| WEB-04 | Parcours sportif repris, essais sur historiques synthétiques | Longueur des statistiques et comportements sur appareils réels |
-| WEB-05 | Univers, identité, communauté et Coach repris à des degrés différents | Densité du flux, continuité de la personnalisation, droits en recette |
-| WEB-06 | Mesures et corrections itératives réalisées, validation ouverte | Autres moteurs, services réels isolés et panel de l’audit |
+| WEB-01 | En-têtes corrigés sous Firefox | Zoom natif et commandes vocales |
+| WEB-02 | Accueil, essai, catalogue et offres repris | Lisibilité des guides secondaires, contenus des autres langues et impacts SEO |
+| WEB-03 | Navigation et QG intégrés, onglets testés à 320 px | Reprises multi-appareils et cas conditionnels |
+| WEB-04 | Analyses à la demande et bilans synthétiques | Longueur des statistiques et comportements sur appareils réels |
+| WEB-05 | Univers, identité, communauté et Coach repris à des degrés différents | Suite de la personnalisation et du suivi Coach, droits en recette |
+| WEB-06 | Mesures et corrections itératives réalisées, validation ouverte | Appareils physiques, services réels isolés et panel de l’audit |
 
 Les changements du code livré restent dans le Web et ses générateurs. Les tests utilisent les outils communs du dépôt en lecture seule. Pas de modification des clients natifs, des migrations, des modèles de données ou du moteur de calcul. La branche ne doit pas être fusionnée ou déployée sans autorisation.
