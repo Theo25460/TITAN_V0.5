@@ -235,16 +235,37 @@ test("catalogue filters accents, recovers from no matches, and keeps sport URLs"
   try {
     await page.goto(BASE + "/sports");
     const rows = page.locator(".catalog-family .pub-prose a:visible");
-    assert.equal(await rows.count(),260);
+    assert.equal(await page.locator(".catalog-family .pub-prose a").count(),260);
+    assert.equal(await rows.count(),20);
+    const toggles = page.locator("[data-family-toggle]");
+    await toggles.first().press("Enter");
+    assert.equal(await toggles.first().getAttribute("aria-expanded"), "true");
+    const expandedCount = await rows.count();
+    assert.ok(expandedCount > 20);
     await page.fill("#catalog-q","velo");
     assert.ok(await rows.count()>0 && await rows.count()<260);
     await page.fill("#catalog-q","zzz-not-a-sport");
     assert.equal(await rows.count(),0);
     await page.locator('a[href^="#fam-"]').first().click();
+    assert.equal(await rows.count(),expandedCount);
+    for (let i=1;i<await toggles.count();i++) await toggles.nth(i).click();
     assert.equal(await rows.count(),260);
     await page.fill("#catalog-q","gravel");
     assert.equal(await rows.count(),1);
     assert.match(await rows.first().getAttribute("href"),/^\/onboarding\?sport=gravel/);
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
+});
+
+test("the complete sport catalogue works without JavaScript", async () => {
+  const context = await browser.newContext({javaScriptEnabled:false, viewport:{width:390,height:844}, serviceWorkers:"block"});
+  try {
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, r=>r.abort());
+    const page = await context.newPage();
+    await page.goto(BASE + "/sports");
+    assert.equal(await page.locator(".catalog-family .pub-prose a:visible").count(),260);
+    assert.equal(await page.locator("[data-family-toggle]:visible,#catalog-q:visible").count(),0);
+    await page.locator('a[href="/onboarding?sport=gravel"]').click();
+    assert.equal(new URL(page.url()).searchParams.get("sport"), "gravel");
+  } finally { await context.close(); }
 });

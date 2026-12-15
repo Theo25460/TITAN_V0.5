@@ -1,11 +1,4 @@
-/* =====================================================================
-   TITAN « Programme » — the design system shared with the Android app
-   (mobile/src/theme/tokens.ts). See DESIGN.md.
-   A night ground. One flat, bright colour per space of the app, each with
-   its own ink: it fills that space's header field and is its action colour.
-   Cyan is progression (XP, level) and amber is records, everywhere.
-   One type family, Archivo, in three widths.
-   ===================================================================== */
+/* TITAN · Archivo. Cyan for progression, amber for records. See DESIGN.md. */
 
 @font-face {
   font-family: "Archivo";
@@ -108,9 +101,7 @@
   --safe-t: env(safe-area-inset-top, 0px);
 }
 
-/* ---------- Spaces ----------
-   A page takes its space from its territory (the attribute the shell already reads); a block can be set in another space with
-   data-space. Primary buttons, selected chips and tabs, links, the focus ring and the active navigation item use --space. */
+/* --space comes from the territory or a local data-space override. */
 body[data-territory="seance"],
 [data-space="seance"] {
   --space: var(--signal);
@@ -173,8 +164,7 @@ body[data-territory="coaching"],
 .asc * {
   box-sizing: border-box;
 }
-/* Netlify adds its review drawer to deploy previews; the site's Content-Security-Policy refuses its frame, which leaves a grey bar
-   fixed over the bottom navigation of every preview page. The drawer does not exist on the live site. */
+/* Hide the empty preview drawer when CSP blocks its frame. */
 [data-netlify-deploy-id] { display: none !important; }
 
 html.asc-root {
@@ -647,10 +637,7 @@ body.asc {
   }
 }
 
-/* ---------- Header field ----------
-   A page opens on a flat field of its space colour, edge to edge, with its title set large in the field's own ink. Text on the
-   field is the ink at two strengths, never grey. The QG opens on the world's painting instead (.asc-art-head); Aventure keeps its
-   title on the ground because the map under it is that painting. */
+/* Section headers. The QG uses .asc-art-head. */
 .asc-page-head {
   display: flex;
   flex-wrap: wrap;
@@ -670,9 +657,7 @@ body.asc {
 .asc-page-head :where(h1, h2, h3) {
   color: var(--space-ink);
 }
-/* A tint made with color-mix() is always written after a solid value, in its own @supports block. A fallback declaration in the
-   same rule would not do: a declaration that contains var() is never dropped at parse time, so a browser without color-mix() would
-   end with no border, no background, or the grey of the ground rules on a bright field. */
+/* Guard color-mix with @supports. var() defers validation until after the cascade. */
 .asc-page-head :where(.asc-lead, .asc-muted, .asc-faint, .asc-eyebrow, .asc-small) {
   color: var(--space-ink);
 }
@@ -792,9 +777,7 @@ body.asc {
     font-size: clamp(26px, 9.2vw, 34px);
   }
 }
-/* The top row of a phone takes the ink of what it sits on: light on the ground or on a painting, the field's ink on a field.
-   Knowing that the page opens on a field needs :has(). The default is therefore the safe one — light ink on a band of the ground,
-   whatever is under it — and the row only sits on the field, in the field's ink, in a browser that can tell (see .asc-topbar). */
+/* Default to light ink on dark until :has() identifies the header. */
 body.asc {
   --head-ink: var(--tx);
   --head-line: rgba(241, 243, 239, 0.34);
@@ -867,8 +850,7 @@ body.asc {
 .asc-subnav::-webkit-scrollbar {
   display: none;
 }
-/* E5 — on a phone the pages of a space share the width instead of sliding: a full-width strip that can scroll sideways takes any
-   swipe that is not perfectly vertical (the browser hands the whole gesture to it), so the page stopped and the bar flew away. */
+/* Fit every tab on screen to avoid trapping vertical swipes. */
 @media (max-width: 959px) {
   .asc-subnav {
     display: grid;
@@ -1011,10 +993,7 @@ body.asc {
   align-items: center;
 }
 
-/* ---------- Surfaces ----------
-   Cards are not the structure of a page. A section opens with a rule and a real heading; what it holds sits on the ground.
-   .asc-panel is the default sheet (one tone above the ground, no outline); .asc-ruled is a block on the ground under a hairline;
-   .asc-slab is the one solid block of a page, in the space colour with ink text. */
+/* Surfaces · panel, ruled section and slab. */
 .asc-hero {
   position: relative;
   overflow: hidden;
@@ -1900,10 +1879,7 @@ html[data-motion="reduced"] *::after {
 }
 .asc-grid-2 > * { min-width: 0; }
 
-/* ---------- First-run guide (V12-06) ----------
-   The guide overlay is injected by js/ui.js on every app page. Its styles used to live only in the legacy css/style.css, which no
-   Ascension page loads any more: the guide was therefore appended unstyled at the bottom of the page (raw "Bienvenue dans TITAN OS."
-   text and step titles under the content). The styles belong to the design system so the overlay is always a fixed, dismissible dialog. */
+/* First-run dialog injected by js/ui.js on every app page. */
 .titan-first-run-guide {
   position: fixed;
   inset: 0;
@@ -2014,9 +1990,7 @@ html[data-motion="reduced"] *::after {
 }
 @media (prefers-reduced-motion: reduce) { .titan-first-run-guide { transition: none; } }
 
-/* ---------- « Le programme » (js/app/program.js) ----------
-   TITAN's signature figure: the practice laid out like the schedule of a sports meeting. One line per sport, one column per day
-   or per week; a cell is inked in the colour of the sport's family at four strengths. */
+/* js/app/program.js · one sport per row, four levels of activity. */
 .prg {
   --prg-name: 47%;
   display: grid;

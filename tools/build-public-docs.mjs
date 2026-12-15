@@ -308,7 +308,7 @@ const byFamily = new Map();
 for (const r of rows) {
   const fam = SP.familyOf(r[0]);
   if (!byFamily.has(fam)) byFamily.set(fam, []);
-  byFamily.get(fam).push(r[1]);
+  byFamily.get(fam).push(r);
 }
 const FAMILY_TEXT = {
   endurance: "Distance, durée, allure ou vitesse, dénivelé et import GPX quand il existe.",
@@ -316,6 +316,14 @@ const FAMILY_TEXT = {
   technique: "Cotations, essais et réussites, figures et durées selon la discipline.",
   jeu: "Durée, matchs, sets ou rounds selon le sport, et ressenti.",
   mobilite: "Durée et ressenti, pour le yoga, les étirements et la récupération active.",
+};
+// Representative sports first. The alphabetical catalogue remains complete without scripts.
+const FAMILY_EXAMPLES = {
+  endurance: ["running", "cycling", "swimming", "trail"],
+  force: ["muscu_gym", "muscu_home", "pompes", "powerlifting"],
+  technique: ["bouldering", "sport_climbing", "dance", "gymnastics"],
+  jeu: ["football", "basketball", "tennis", "boxing"],
+  mobilite: ["yoga", "pilates", "stretching", "taichi"],
 };
 const FAMILY_GUIDES = {
   endurance: [["/journal-course-a-pied", "Voir le journal de course à pied"], ["/suivi-velo", "Voir le journal vélo, gravel et VTT"]],
@@ -326,7 +334,7 @@ writeFileSync(
   "sports.html",
   page({
     route: "/sports",
-    scripts: ["/js/catalogue.js?v=1"],
+    scripts: ["/js/catalogue.js?v=2"],
     title: `Les ${rows.length} sports suivis par TITAN, famille par famille`,
     description: `Course, musculation, escalade, natation, raquette, combat, équipe, glisse : les ${rows.length} sports que TITAN journalise, avec leurs mesures.`,
     image: "archipelago",
@@ -337,12 +345,14 @@ writeFileSync(
         .sort((a, b) => b[1].length - a[1].length)
         .map(([fam, list]) => {
           const guides = FAMILY_GUIDES[fam] || [];
-          return `<section class="pub-section catalog-family" id="fam-${fam}"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">${icon(SP.FAMILY_ICON[fam] || "bolt")} ${list.length} sports</p><h2>${esc(SP.FAMILY_LABEL[fam] || fam)}</h2><p class="pub-lead">${FAMILY_TEXT[fam] || ""}</p></div>
-            <p class="pub-prose" style="max-width:none">${list.sort((a, b) => a.localeCompare(b, "fr")).map(label => {
-              const row = rows.find(r => r[1] === label && SP.familyOf(r[0]) === fam);
-              return `<a href="/onboarding?sport=${encodeURIComponent(row[0])}">${esc(label)}</a>`;
-            }).join(" ")}</p>
-            ${guides.map(([href, label]) => `<a class="pub-link" href="${href}" style="margin-top:16px">${label} ${icon("arrow")}</a>`).join("")}</div></section>`;
+          const examples = FAMILY_EXAMPLES[fam] || [];
+          const order = id => examples.includes(id) ? examples.indexOf(id) : examples.length;
+          const name = esc(SP.FAMILY_LABEL[fam] || fam);
+          return `<section class="pub-section catalog-family" id="fam-${fam}" aria-labelledby="name-${fam}"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">${icon(SP.FAMILY_ICON[fam] || "bolt")} ${list.length} sports</p><h2 id="name-${fam}">${name}</h2><p class="pub-lead">${FAMILY_TEXT[fam] || ""}</p>
+            <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle hidden aria-controls="list-${fam}" aria-expanded="false"></button></div>
+            <div><p id="list-${fam}" class="pub-prose" style="max-width:none">${list.slice().sort((a,b) => order(a[0])-order(b[0]) || a[1].localeCompare(b[1], "fr")).map(([id,label]) =>
+              `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
+            ${guides.map(([href, label]) => `<a class="pub-link" href="${href}" style="margin-top:16px">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
         })
         .join("")}${finalCta("valley")}`,
   }),

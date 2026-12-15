@@ -1235,3 +1235,8 @@ a.pub-feature:hover { background: none; border-top-color: var(--cy); }
 @media (scripting:enabled) {
   .pub-realms:not(.is-near) a::before { background-image:none; }
 }
+.catalog-family [data-family-toggle] { color:var(--cy); min-height:44px; padding-inline:0; justify-self:start; }
+@media(min-width:860px) {
+  .catalog-family .pub-wrap { display:grid; grid-template-columns:1fr 2fr; gap:5%; }
+  .catalog-family .pub-head { margin:0; align-self:start; }
+}
