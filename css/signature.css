@@ -76,7 +76,7 @@ body.asc:has(.asc-page-head) {
   inset: 0;
   z-index: -1;
   background: var(--space);
-  mask: var(--relief) right -120px center / 650px auto no-repeat;
+  mask: var(--relief) right -120px top 50% / 650px auto no-repeat;
   opacity: .46;
   pointer-events: none;
 }

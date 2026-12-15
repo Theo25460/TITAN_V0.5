@@ -555,7 +555,7 @@ a.pub-card:hover {
   inset: 0;
   z-index: -1;
   background: var(--cy);
-  mask: url(/assets/ascension/contours.svg) right -160px center / 850px auto no-repeat;
+  mask: url(/assets/ascension/contours.svg) right -160px top 50% / 850px auto no-repeat;
   opacity: .5;
   pointer-events: none;
 }
