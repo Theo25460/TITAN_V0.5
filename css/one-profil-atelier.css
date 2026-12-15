@@ -801,84 +801,65 @@
   #profil .pf-group-icon { width: 40px; height: 40px; }
 }
 
-/* =====================================================================
-   /titan-plus — the offer page (public sheets: ascension.css + public.css;
-   signature.css is not loaded there, so the cut is declared locally).
-   Every rule below is scoped to the page's own .tp-* blocks.
-   ===================================================================== */
-.tp-head,
-.tp-offers,
-.tp-compare { --tp-cut: 18px; }
-@media (min-width: 960px) {
-  .tp-head,
-  .tp-offers,
-  .tp-compare { --tp-cut: 28px; }
+/* /titan-plus */
+.pub-page-head.tp-head {
+  background:linear-gradient(90deg,#090c10 26%,#090c10ed 36%,#090c1030 88%),
+    url(/assets/renaissance/aurora-small.webp) right 54% / 74% auto no-repeat, var(--bg);
+  padding-block:clamp(36px,6vw,104px);
 }
-.tp-head .pub-lead { max-width: 68ch; }
-.tp-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin-top: var(--s5);
+.tp-head::before { content:none; }
+.tp-offers, .tp-plans, .tp-plans .pub-card, .tp-offers ~ #comparer, .tp-offers ~ #concret, #concret [data-benefit] { scroll-margin-top:94px; }
+.tp-head .pub-lead { max-width:44ch; color:var(--tx); }
+.tp-head .pub-fine { max-width:57ch; color:var(--tx-2); }
+.tp-head-actions { display:flex; flex-wrap:wrap; gap:var(--s2); margin:var(--s2) 0; }
+.tp-head-actions .asc-btn-primary { background:var(--am); color:var(--bg); }
+.tp-head-actions .asc-btn-ghost { color:var(--tx); text-decoration:underline; text-underline-offset:4px; }
+@media (max-width:759px) {
+  .pub-page-head.tp-head {
+    background:linear-gradient(0deg,#090c10 4%,#090c10bf 65%,#090c1077),
+      url(/assets/renaissance/aurora-xs.webp) center top / 100% auto no-repeat, var(--bg);
+    padding-top:clamp(80px,25vw,164px);
+  }
+  .tp-head-actions .asc-btn { flex:1 1 11rem; }
 }
-.tp-head-actions .asc-btn-ghost { color: var(--cy); text-decoration: underline; text-underline-offset: 4px; }
-
-/* The plans: two plates side by side, the same height, the cut on the corner. */
-.tp-offers .pub-head { margin-bottom: var(--s6); }
-.tp-offers .tp-sub { margin-top: clamp(48px, 7vw, 80px); }
-.tp-plans,
-.tp-avail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s3);
+.tp-offers .pub-head { margin-bottom:var(--s4); }
+.tp-offers .tp-sub { margin-top:clamp(40px,6vw,74px); }
+.tp-plans, .tp-avail, .tp-limits {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--s4);
 }
-.tp-plans .pub-card {
-  position: relative;
-  padding: var(--s6) var(--s5) var(--s7);
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
-  background:
-    linear-gradient(180deg, rgba(226, 234, 236, 0.14), transparent 1px),
-    linear-gradient(165deg, #1b232c, #131920 55%, #0d1116);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tp-cut)), calc(100% - var(--tp-cut)) 100%, 0 100%);
+:is(.tp-offers,#concret) .pub-card {
+  padding:var(--s4) 0;
+  background:none;
+  border-radius:0;
+  border-top:var(--rule);
+  gap:var(--s2);
 }
-.tp-plans .pub-card h3 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.12; }
-.tp-plans .pub-card .pub-price { margin: 0; }
-.tp-plans .pub-card ul { gap: 10px; margin-top: var(--s2); }
-.tp-plans .pub-card > .asc-btn { margin-top: auto; justify-self: start; }
-/* TITAN+ is marked on its edge in amber, the colour it carries everywhere in TITAN. */
-.tp-plans .pub-card.is-plus {
-  box-shadow: inset 0 3px 0 var(--am);
-  background:
-    linear-gradient(180deg, rgba(244, 187, 84, 0.1), transparent 160px),
-    linear-gradient(165deg, #1b232c, #131920 55%, #0d1116);
-}
-.tp-plans .pub-card.is-plus li .t-icon { color: var(--am); }
-.tp-plans.is-coach .pub-card { box-shadow: inset 0 3px 0 var(--line-3); }
-.tp-never {
-  display: flex;
-  gap: var(--s4);
-  align-items: flex-start;
-  margin-top: var(--s3);
-  padding: var(--s5);
-  border-left: 3px solid var(--tx);
-  background: var(--bg-1);
-}
-.tp-never > .t-icon {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  color: var(--tx);
-}
-.tp-never > div { display: grid; gap: var(--s2); min-width: 0; }
-.tp-never p { margin: 0; }
-.tp-never p:last-child { font-size: 17px; color: var(--tx); max-width: 70ch; }
-.tp-seat { margin: var(--s4) 0 0; max-width: 90ch; }
-.tp-avail .pub-card { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
-.tp-avail .pub-card[data-availability="now"] { box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--cy); }
-@media (min-width: 760px) {
-  .tp-plans,
-  .tp-avail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
-  .tp-plans .pub-card { padding: var(--s7) var(--s7) var(--s8); }
+.tp-plans .pub-card .pub-eyebrow { font-weight:700; color:var(--cy); }
+.tp-plans .pub-card h3 { font-size:clamp(24px,2.4vw,32px); }
+.tp-plans .pub-card .pub-price { margin:0 0 var(--s2); font:inherit; }
+.tp-plans .pub-card > .asc-btn { justify-self:start; }
+.tp-plans .pub-card.is-plus { border-color:var(--am); }
+.tp-plans summary { font-size:1rem; }
+.tp-plans details ul { margin-top:var(--s2); }
+.tp-never { display:flex; gap:var(--s3); padding-block:var(--s4); }
+.tp-never > .t-icon { flex:none; width:24px; height:24px; color:var(--am); }
+.tp-never p { margin:0; max-width:70ch; }
+.tp-never .pub-eyebrow { color:var(--am); margin-bottom:var(--s1); }
+.tp-seat { margin:var(--s4) 0 0; max-width:90ch; }
+#concret .pub-card a.asc-btn { justify-self:start; padding-inline:0; color:var(--cy); background:none; border:none; text-decoration:underline; text-underline-offset:4px; }
+#concret .pub-card .pub-price { color:var(--am); }
+#concret .pub-card > .t-icon { display:none; }
+@media (min-width:760px) {
+  .tp-plans, .tp-avail, .tp-limits { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s4) 6%; }
+  .tp-limits [data-benefit=worlds] { grid-column:1/-1; }
+  .tp-limits .pub-benefit-worlds { grid-template-columns:repeat(4,1fr); }
+  #concret .pub-wrap > .pub-card { grid-template-columns:32% 1fr; column-gap:6%; padding-block:var(--s5); }
+  #concret .pub-wrap > .pub-card > :is(p:not(.pub-price),a) { grid-column:2; }
+  #concret .pub-wrap > .pub-card > h3 { grid-area:1/1; }
+  #concret .pub-wrap > .pub-card > .pub-price { grid-area:2/1/4; }
+  #concret .pub-wrap > .pub-card > p:not(.pub-price,.pub-fine) { grid-row:1; }
 }
 
 /* The comparison: what a subscription adds first, what stays the same after. */

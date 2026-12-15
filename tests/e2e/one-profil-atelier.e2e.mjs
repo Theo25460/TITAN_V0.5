@@ -194,6 +194,17 @@ for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await open("/titan-plus", { width, connected: false });
     try {
       await page.locator("#comparer").waitFor();
+      for (const [i, expected] of [[0,/260 sports/], [1,/20 routines/]]) {
+        const details = page.locator(".tp-plans details").nth(i);
+        await details.locator("summary").press("Enter");
+        assert.match(await details.locator("ul").innerText(),expected);
+        assert.equal(await details.locator("ul").isVisible(),true);
+        await details.locator("summary").press("Space");
+        assert.equal(await details.locator("ul").isVisible(),false);
+      }
+      await page.locator('.tp-head-actions a[href="#comparer"]').click();
+      await page.waitForFunction(()=>location.hash==="#comparer" && document.querySelector("#comparer h2").getBoundingClientRect().top < innerHeight);
+      assert.ok(await page.locator("#comparer h2").evaluate(el=>el.getBoundingClientRect().top >= document.querySelector("header").getBoundingClientRect().bottom-1));
       // The order of the page: for me (Classique, TITAN+), what never changes, for coaches, then what is open today.
       const tops = await page.evaluate(() => [".tp-plans:not(.is-coach)", ".tp-never", ".tp-plans.is-coach", ".tp-avail", "#concret", "#comparer"].map(s => document.querySelector(s).getBoundingClientRect().top));
       assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
