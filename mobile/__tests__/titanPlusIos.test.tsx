@@ -1,6 +1,6 @@
 /* E3 — the offers page of an iPhone build that sells through the App Store (EXPO_PUBLIC_TITAN_IOS_BILLING=1). */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Linking, Platform } from "react-native";
+import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react-native";
+import { Alert, Linking, Platform } from "react-native";
 import { setLocaleForTests } from "../src/i18n";
 
 process.env.EXPO_PUBLIC_TITAN_IOS_BILLING = "1";
@@ -141,4 +141,34 @@ test("E3 review: a discovery account sees why it cannot subscribe yet and where 
   } finally {
     mockDiscovery = false;
   }
+});
+
+test("empty catalog can be reloaded and a partial catalog offers a retry without inventing a price", async () => {
+  const fetchProducts = jest.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "titan01", displayPrice: "5 €" }]);
+  fake({ fetchProducts });
+  show();
+  fireEvent.press(await screen.findByTestId("retry-store"));
+  expect(await screen.findByTestId("subscribe-titan_plus")).toBeTruthy();
+  expect(screen.getByTestId("retry-titan03")).toBeTruthy();
+  expect(fetchProducts).toHaveBeenCalledTimes(2);
+});
+
+test.each(["titan_plus", "coach", "coach_pro"])("%s shows a failed checkout in the tapped card and lets the user retry", async (plan) => {
+  const store = fake({ fetchProducts: async () => ["titan01", "titan02", "titan03"].map((id) => ({ id, displayPrice: "5 €" })) });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  const check = jest.fn().mockResolvedValueOnce({ status: 503 }).mockResolvedValueOnce({ status: 204 });
+  global.fetch = check;
+  show();
+  const id = "subscribe-" + plan;
+  fireEvent.press(await screen.findByTestId(id));
+  const card = within(screen.getByTestId("plan-" + plan));
+  expect((await card.findByTestId("plus-note")).props.children).toMatch(/indisponible/);
+  expect(alert).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/indisponible/));
+  alert.mockRestore();
+  expect(store.requests).toHaveLength(0);
+  await waitFor(() => expect(screen.getByTestId(id).props.accessibilityState.disabled).toBe(false));
+  fireEvent.press(screen.getByTestId(id));
+  await waitFor(() => expect(store.requests).toHaveLength(1));
+  await act(async () => { store.updated.at(-1)!({ productId: ({ titan_plus: "titan01", coach: "titan02", coach_pro: "titan03" } as Record<string, string>)[plan]!, purchaseState: "pending" }); });
+  expect((await card.findByTestId("plus-note")).props.children).toMatch(/attente/);
 });
