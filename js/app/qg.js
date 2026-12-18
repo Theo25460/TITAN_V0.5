@@ -55,17 +55,19 @@
 
   function heroHtml(a) {
     const tone = TONE[a.tone] || TONE.cy;
-    // The slab says what to do; a label above its title is kept only when it carries something the title does not (a draft, a record, an alert).
+    // Keep contextual actions verbatim. Generic recording needs only the action.
+    const simple = a.id === "record" && a.cta.href === "/training";
+    const first = a.id === "first";
     const label = a.eyebrow || (a.tone === "err" || a.tone === "am" ? tone.eyebrow : "");
-    return `<section class="asc-hero qg-hero ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
+    return `<section class="qg-hero ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
       ${label ? `<p class="asc-eyebrow qg-hero-label">${esc(label)}</p>` : ""}
-      <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${esc(a.title)}</h2>
+      <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${simple ? "Nouvelle activité" : esc(a.title)}</h2>
       ${a.value ? `<p class="qg-hero-figure asc-num" aria-label="${esc(a.value)}">${esc(a.value)}</p>` : ""}
-      <p class="asc-lead">${esc(a.text)}</p>
+      ${first ? '<p class="asc-lead" id="qg-lead">Choisis un sport, puis indique la durée et ton ressenti.</p>' : simple ? "" : `<p class="asc-lead">${esc(a.text)}</p>`}
       <div class="asc-actions qg-hero-actions">
         <a id="qg-hero-cta" class="asc-btn asc-btn-primary" href="${esc(a.cta.href)}">${esc(a.cta.label)} ${icon("arrow")}</a>
         ${a.secondary?.action === "discard-draft" ? `<button type="button" class="asc-btn asc-btn-ghost qg-hero-second" data-action="discard-draft">${esc(a.secondary.label)}</button>` : ""}
-        ${a.why ? `<details class="qg-why"><summary>Pourquoi ce repère ?</summary><p>${esc(a.why)}</p></details>` : ""}
+        ${a.why && !simple && !first ? `<details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(a.why)}</p></details>` : ""}
       </div>
     </section>`;
   }
@@ -80,6 +82,27 @@
   function weekHtml(cad, recapNow, hasSessions) {
     const f = F();
     const w = recapNow.week;
+    const delta = recapNow.deltaMinutes;
+    // A new account reads its week target only: three zeros and « pas encore d’historique » said nothing (V13-40, ANTI-IA-06).
+    // Three figures say the week; what changed against the usual week is a sentence under them, not a fourth figure.
+    const same = delta !== null && Math.round(delta) === 0;
+    const change = delta === null ? "" : `<p class="qg-week-change" title="Comparé à la moyenne de tes 4 dernières semaines, au même jour de la semaine">${same ? "Comme d’habitude à ce stade de la semaine." : `<strong class="asc-num${delta > 0 ? " is-up" : ""}">${statDur(delta)}</strong> de ${delta > 0 ? "plus" : "moins"} que d’habitude à ce stade de la semaine.`}</p>`;
+    const stats = hasSessions ? `<div class="asc-stats">
+          <div class="asc-stat"><span class="asc-stat-value">${w.sessions}</span><span class="asc-stat-label">séance${w.sessions > 1 ? "s" : ""}</span></div>
+          <div class="asc-stat"><span class="asc-stat-value">${statDur(w.minutes)}</span><span class="asc-stat-label">de pratique${w.estimatedMinutes ? " (en partie estimée)" : ""}</span></div>
+          ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">parcourus</span></div>` : ""}
+        </div>${change}` : "";
+    return `<section class="asc-section asc-appear" aria-labelledby="qg-week">
+      <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
+      <div class="qg-week${hasSessions ? "" : " is-new"}">
+        ${stats}
+        ${hasSessions ? pulseHtml(cad, recapNow) : '<p class="asc-small asc-muted">Choisis le nombre de jours où tu souhaites pratiquer.</p>'}
+      </div>
+    </section>`;
+  }
+
+  function routineHtml(cad, hasSessions) {
+    const f = F();
     const notches = cad.weeks
       .map((wk, i) => {
         const last = i === cad.weeks.length - 1;
@@ -93,35 +116,18 @@
         return `<span class="asc-notch" data-state="${wk.state}" style="--fill:${wk.fill}%" role="img" aria-label="${esc(label)}" title="${esc(label)}"></span>`;
       })
       .join("");
-    const delta = recapNow.deltaMinutes;
-    // A new account reads its week target only: three zeros and « pas encore d’historique » said nothing (V13-40, ANTI-IA-06).
-    // Three figures say the week; what changed against the usual week is a sentence under them, not a fourth figure.
-    const same = delta !== null && Math.round(delta) === 0;
-    const change = delta === null ? "" : `<p class="qg-week-change" title="Comparé à la moyenne de tes 4 dernières semaines, au même jour de la semaine">${same ? "Comme d’habitude à ce stade de la semaine." : `<strong class="asc-num${delta > 0 ? " is-up" : ""}">${statDur(delta)}</strong> de ${delta > 0 ? "plus" : "moins"} que d’habitude à ce stade de la semaine.`}</p>`;
-    const stats = hasSessions ? `<div class="asc-stats">
-          <div class="asc-stat"><span class="asc-stat-value">${w.sessions}</span><span class="asc-stat-label">séance${w.sessions > 1 ? "s" : ""}</span></div>
-          <div class="asc-stat"><span class="asc-stat-value">${statDur(w.minutes)}</span><span class="asc-stat-label">de pratique${w.estimatedMinutes ? " (en partie estimée)" : ""}</span></div>
-          ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">parcourus</span></div>` : ""}
-        </div>${change}` : "";
     const held = hasSessions ? `<span class="asc-faint">${cad.held} semaine${cad.held > 1 ? "s" : ""} tenue${cad.held > 1 ? "s" : ""} sur les ${cad.window} dernières · ${f.number(cad.lifetimeHeld)} au total</span>`
       : `<span class="asc-faint">Une semaine est tenue quand tu atteins ta semaine type. Le repos ne coûte rien.</span>`;
-    return `<section class="asc-section asc-appear" aria-labelledby="qg-week">
-      <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Semaine type : ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
-      <div class="qg-week${hasSessions ? "" : " is-new"}">
-        ${stats}
-        ${programHtml(hasSessions)}
-        <div class="qg-cadence">
-          <div class="asc-notches" aria-label="Cadence des 8 dernières semaines">${notches}</div>
-          <p class="asc-small qg-cadence-line">${held}</p>
-        </div>
+    return `<section class="asc-section" aria-labelledby="qg-routine">
+      <div class="asc-section-head"><h2 id="qg-routine">Rythme d’entraînement</h2></div>
+      ${programHtml(hasSessions)}
+      <div class="qg-cadence">
+        <div class="asc-notches" aria-label="Cadence des 8 dernières semaines">${notches}</div>
+        <p class="asc-small qg-cadence-line">${held}</p>
       </div>
     </section>`;
   }
 
-  /* The week in one glance, right under the greeting: seven days in the grammar of the programme and the count of active days
-     against the usual week. It answers « where do I stand » before the action of the day asks for anything. */
-  // A new account has no week to read yet (« 0/3 » would be an empty figure): the band then holds the rank alone, and the first
-  // session is the next thing on the screen.
   function pulseHtml(cad, recapNow) {
     const V = window.TitanProgramView;
     const now = new Date();
@@ -136,7 +142,7 @@
     const said = cad.currentPaused ? "cadence en pause" : `${days} jour${days > 1 ? "s" : ""} actif${days > 1 ? "s" : ""} sur ${target}${cad.remaining === 0 ? ", semaine tenue" : ""}`;
     return `<a class="qg-pulse asc-appear" href="/stats" aria-label="Cette semaine : ${esc(said)}${minutes ? `, ${esc(F().duration ? F().duration(Math.round(minutes)) : Math.round(minutes) + " min")} de pratique` : ""}. Voir ma semaine dans Progrès.">
       ${grid ? V.days(grid) : ""}
-      <span class="qg-pulse-text" aria-hidden="true"><strong class="asc-num">${days}<small>/${target}</small></strong><span class="qg-pulse-label">${state}<small>cette semaine</small>${minutes ? `<span class="qg-time">${esc(F().duration(Math.round(minutes)))}</span>` : ""}</span></span>
+      <span class="qg-pulse-text" aria-hidden="true"><strong class="asc-num">${days}<small>/${target}</small></strong><span class="qg-pulse-label">${state}</span></span>
     </a>`;
   }
 
@@ -155,7 +161,7 @@
       ${previous && previous.totals.sessions ? `<p class="asc-small asc-muted qg-program-label">La semaine dernière</p>${V.html(previous, { label: "Programme de la semaine dernière" })}` : ""}</div>`;
   }
 
-  /* The rank, the level and the XP towards the next one, in one strip at the top of the QG (same order as the Android header).
+  /* The rank, level and XP stay together.
      The bar is drawn only from a server-confirmed progression, or from the local estimate of the discovery mode, named as such. */
   function ascentHtml(p) {
     const f = F();
@@ -177,12 +183,12 @@
     </section>`;
   }
 
-  /* B2 (R-13): « Pourquoi mon niveau monte ? » and the Profil link follow the action of the day, so the rank strip above it stays
+  /* B2 (R-13): « Calcul de l’XP » and the Profil link follow the action of the day, so the rank strip above it stays
      one compact row and the first view holds rank, steps and the action (B1 6.1 and 10.1). Nothing is removed. */
   function ascentFootHtml(p) {
     const nextRank = p.nextRank ? `Prochain rang : <strong>${esc(p.nextRank.name)}</strong> au niveau ${p.nextRank.level}.` : "Tu as atteint le dernier rang. La progression continue.";
     return `<div class="qg-ascent-foot asc-appear">
-        <details class="qg-why"><summary>Pourquoi mon niveau monte ?</summary><p>${nextRank} Ton niveau monte avec l’effort réel (durée × ressenti), pas avec le nombre de séances. ${D().rulesV300() ? "1 minute d’effort modéré ≈ 10 XP, quel que soit ton sport." : "L’XP est calculée par le serveur à chaque séance."} Les mêmes plafonds par jour et par semaine s’appliquent à tout le monde, et un jour de repos ne te retire rien.${p.guest ? " En mode découverte, le calcul est fait sur cet appareil et reste indicatif." : ""}</p></details>
+        <details class="qg-why"><summary>Calcul de l’XP</summary><p>${nextRank} Ton niveau monte avec l’effort réel (durée × ressenti), pas avec le nombre de séances. ${D().rulesV300() ? "1 minute d’effort modéré ≈ 10 XP, quel que soit ton sport." : "L’XP est calculée par le serveur à chaque séance."} Les mêmes plafonds par jour et par semaine s’appliquent à tout le monde, et un jour de repos ne te retire rien.${p.guest ? " En mode découverte, le calcul est fait sur cet appareil et reste indicatif." : ""}</p></details>
         <a class="asc-link asc-small" href="/profile">Profil ${icon("chevron")}</a>
       </div>`;
   }
@@ -301,21 +307,17 @@
   }
 
   function guestHtml() {
-    return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · tes séances restent sur cet appareil. <a class="asc-link" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a> pour les sauvegarder et les reprendre partout.</div></div>`;
+    return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · séances sur cet appareil. <a class="asc-link" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a> pour les sauvegarder.</div></div>`;
   }
 
-  /* The navigation already reaches Séance, Aventure and Progrès from every page. The QG shows the two places it does not: the
-     circle and the planned week. Two ruled doors, not tiles. */
+  // The main navigation already lists Social and Plan. Keep personal pins.
   function doorsHtml() {
     const door = (href, name, label, sub) => `<a class="qg-door" href="${href}">${icon(name)}<span class="qg-door-text"><strong>${label}</strong><small>${esc(sub)}</small></span>${icon("chevron")}</a>`;
-    return `<nav class="qg-doors" aria-label="Raccourcis du QG">
-      ${door("/social", "group", "Ma communauté", "Amis, défis, clubs")}
-      ${door("/prevoir", "calendar", "Prévoir ma semaine", "Tes jours de sport, à l’avance")}
-      ${b1Doors(door)}
-    </nav>`;
+    const links = b1Doors(door);
+    return links ? `<nav class="qg-doors" aria-label="Raccourcis du QG">${links}</nav>` : "";
   }
   /* Navigation A (screens.nav_b1): the functions the player pinned in « Toutes les fonctions » (three at most, only those still
-     listed for this account), then the directory itself. Off, the QG keeps its two doors. */
+     listed for this account), then the directory itself. Off, the rail and the mobile panel still list the destinations. */
   function b1Doors(door) {
     if (!window.titanShellNav?.b1?.() || !window.TitanDirectory) return "";
     const enabled = (k) => window.titanFlags?.enabled?.(k, false) === true;
@@ -323,7 +325,7 @@
     let ids = [];
     try { ids = JSON.parse(localStorage.getItem("titan_pins_v1:" + (window.state?.user?.id || "anon")) || "[]"); } catch {}
     const pins = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean).slice(0, 3);
-    return pins.map((e) => door(esc(e.web), "pin", esc(e.label), e.hint)).join("") + door("/fonctions", "search", "Toutes les fonctions", "Tout TITAN, cherchable avec tes mots");
+    return pins.map((e) => door(esc(e.web), "pin", esc(e.label), e.hint)).join("") + door("/fonctions", "search", "Toutes les fonctions", "Rechercher ou épingler une fonction");
   }
 
   /* The painting at the top of the page is the world in progress (the valley until one is chosen). */
@@ -345,9 +347,9 @@
     return `<section class="asc-section qg-how asc-appear" aria-labelledby="qg-how">
       <div class="asc-section-head"><h2 id="qg-how">Comment ça marche</h2></div>
       <ol class="qg-how-list">
-        <li><span class="qg-how-n" aria-hidden="true">1</span><p><strong>Tu fais du sport.</strong> Tu notes ta séance : le sport, la durée, ton ressenti. Une minute suffit.</p></li>
-        <li><span class="qg-how-n" aria-hidden="true">2</span><p><strong>Ton effort compte.</strong> Chaque minute d’effort devient de l’XP et fait monter ton niveau, quel que soit ton sport.</p></li>
-        <li><span class="qg-how-n" aria-hidden="true">3</span><p><strong>Ton aventure avance.</strong> Tes jours actifs allument les balises du monde que tu as choisi.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">1</span><p><strong>Tu fais du sport.</strong> Ta séance rejoint ton journal.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">2</span><p><strong>Ton effort compte.</strong> La durée et le ressenti déterminent ton XP.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">3</span><p><strong>Ton aventure avance.</strong> Les jours actifs allument les balises de ton monde.</p></li>
       </ol>
     </section>`;
   }
@@ -420,7 +422,7 @@
       const brief = module.brief?.() || "";
       return `<details class="asc-fold" id="qg-more-${key}" data-more="${key}"${open.has(key) ? " open" : ""}><summary><span class="asc-row-icon">${icon(glyph)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(title)}</span>${brief ? `<span class="asc-row-sub">${esc(brief)}</span>` : ""}</span></summary><div class="asc-fold-body">${html}</div></details>`;
     }).join("");
-    return rows ? `<section class="asc-section asc-appear qg-more" aria-labelledby="qg-more-title"><div class="asc-section-head"><h2 id="qg-more-title">Autour de ta pratique</h2><span class="asc-small asc-faint">Facultatif</span></div><div class="asc-fold-list">${rows}</div></section>` : "";
+    return rows ? `<section class="asc-section asc-appear qg-more" aria-labelledby="qg-more-title"><div class="asc-section-head"><h2 id="qg-more-title">Mon suivi</h2></div><div class="asc-fold-list">${rows}</div></section>` : "";
   }
   document.addEventListener("toggle", (event) => {
     const row = event.target;
@@ -475,33 +477,32 @@
     const recapNow = P().recap(D().logs(), { now, current: true });
     const name = (window.state.user.name || "").trim();
     document.getElementById("qg-date").textContent = f.longDate(now);
-    document.getElementById("qg-title").textContent = guest || !name || /^agent$/i.test(name) ? "Ton QG" : `Bonjour, ${name.split(/\s+/)[0]}.`;
+    document.getElementById("qg-title").textContent = guest || !name || /^agent$/i.test(name) ? "Bonjour" : `Bonjour, ${name.split(/\s+/)[0]}`;
     paintBanner();
     const more = moreHtml();
-    // A new account reads one line about TITAN first. It is drawn with the rest of the QG (not kept hidden in the page head), so
-    // nothing already on screen moves when it appears.
-    // Two columns on a wide screen: what I do (the action, my week) on the left; where I stand and where to go on the right.
+    const progression = D().progression();
     paint(el, `
-      ${list.length ? "" : `<p class="asc-lead" id="qg-lead">Ton journal de sport : chaque séance fait monter ton niveau et avancer ton aventure.</p>`}
       <div class="qg-cols">
         <div class="qg-col qg-col-main">
-          ${ascentHtml(D().progression())}
-          ${window.TitanStepsCard?.glance?.() || ""}
           ${heroHtml(action)}
-          ${ascentFootHtml(D().progression())}
           ${!online ? `<div class="asc-note qg-offline">${icon("offline")}<span><strong>Hors ligne.</strong> Tes séances saisies ici restent sur cet appareil.</span></div>` : ""}
-          ${guest ? guestHtml() : ""}
           ${!D().isGuest() && guestToImport ? `<div class="asc-note qg-guest">${icon("upload")}<div><strong>${guestToImport} séance${guestToImport > 1 ? "s" : ""} de découverte</strong> sur cet appareil. <button type="button" class="asc-link" data-action="import-guest" ${importJob ? 'disabled aria-busy="true"' : ''} style="background:none;border:0;padding:0">${importJob ? "Import en cours…" : "Les ajouter à mon compte"}</button>${D().rulesV300() ? `<p class="asc-small asc-faint">Celles de plus de 30 jours entrent dans ton historique, sans XP.</p>` : ""}</div></div>` : ""}
-          ${list.length ? "" : howHtml()}
           ${weekHtml(cad, recapNow, list.length > 0)}
+          ${guest ? guestHtml() : ""}
+        </div>
+        <div class="qg-col qg-col-side">
+          ${ascentHtml(progression)}
+          ${ascentFootHtml(progression)}
+          ${lastHtml(list, guest)}
+          ${window.TitanStepsCard?.glance?.() || ""}
+        </div>
+        <div class="qg-col">
+          ${list.length ? "" : howHtml()}
+          ${routineHtml(cad, list.length > 0)}
           ${monthPromptHtml(now)}
           ${shortcutsHtml(list)}
         </div>
-        <div class="qg-col qg-col-side">
-          <div class="qg-status">
-            ${list.length ? pulseHtml(cad, recapNow) : ""}
-          </div>
-          ${lastHtml(list, guest)}
+        <div class="qg-col">
           <section class="asc-section asc-appear" aria-labelledby="qg-paths"><div class="asc-section-head"><h2 id="qg-paths">En cours</h2></div>
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>

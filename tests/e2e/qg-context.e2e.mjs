@@ -66,13 +66,12 @@ test('QG recovers an owner-scoped draft as its only primary action', async () =>
   await page.getByRole('link',{name:'Reprendre le brouillon'}).waitFor();
   assert.equal(await hero.count(),1);
   assert.equal(await hero.getAttribute('href'),'/training?sport=yoga');
-  const nav=page.getByRole('navigation',{name:'Raccourcis du QG'});
-  // « Programme » (16/11/2026): the navigation already reaches Séance, Aventure and Progrès from every page; the QG shows the two
-  // places it does not, as two doors.
-  assert.equal(await nav.getByRole('link').count(),2);
-  for(const [name,href] of [['Ma communauté','/social'],['Prévoir ma semaine','/prevoir']]) {
-   assert.equal(await nav.getByRole('link',{name}).getAttribute('href'),href);
-  }
+  // The two fixed QG links have moved into the persistent mobile shell.
+  assert.equal(await page.locator('.asc-tabbar a[href="/social"]').isVisible(),true);
+  await page.locator('[data-shell-more]').click();
+  assert.equal(await page.getByRole('dialog').getByRole('link',{name:'Planifier'}).getAttribute('href'),'/prevoir');
+  await page.keyboard.press('Escape');
+  assert.equal(await hero.isVisible(),true);
   await page.evaluate(()=>window.qgSwitch());
   await visibleGoal(page,'B');
   assert.equal(await hero.getAttribute('href'),'/training');
@@ -241,7 +240,7 @@ test('background QG refresh retains hero nodes, expanded details and focus',asyn
  }finally{await context.close();}
 });
 
-test('the rank strip keeps character, level and crest on one row at 320 and 360 px, above the action of the day',async()=>{
+test('the rank strip keeps character, level and crest on one row at 320 and 360 px, after the action of the day',async()=>{
  for(const width of [320,360]){
   const {page,context}=await fixture({width});try{
    const box=sel=>page.locator(sel).first().boundingBox();
@@ -251,7 +250,7 @@ test('the rank strip keeps character, level and crest on one row at 320 and 360 
    assert(portrait.x+portrait.width<=name.x+1&&name.x+name.width<=crest.x+1,'nothing overlaps on the row');
    assert(crest.x+crest.width<=width,'the crest stays inside the screen');
    assert(Math.abs((portrait.y+portrait.height/2)-(crest.y+crest.height/2))<24,'character and crest share the row');
-   assert(name.y+name.height<=hero.y,'the strip sits above the action of the day');
+   assert(hero.y+hero.height<=name.y,'the strip sits after the action of the day');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }finally{await context.close();}
  }

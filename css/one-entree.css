@@ -1,61 +1,13 @@
 /* TITAN « Signature » — the entry of the app: QG, onboarding, sign-in. Loaded after signature.css by those three pages.
    The first seconds say what TITAN is: a world you light with real effort, a rank you wear, one action. */
 
-/* ---------- QG : the rank is a plate one wears ---------- */
-.qg-ascent {
-  position: relative;
-  isolation: isolate;
-  margin: var(--s3) 0 var(--s2);
-  padding: var(--s4) var(--s4) var(--s3);
-  border-top: 0;
-  background:
-    linear-gradient(180deg, var(--steel-hi), transparent 1px),
-    linear-gradient(165deg, var(--steel-1), var(--steel-2) 55%, var(--steel-3));
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
-}
-.qg-ascent::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--cy);
-  -webkit-mask: var(--relief) right -150px top -110px / 560px auto no-repeat;
-  mask: var(--relief) right -150px top -110px / 560px auto no-repeat;
-  opacity: 0.5;
-  pointer-events: none;
-}
-.qg-ascent:first-child { margin-top: var(--s3); }
-.qg-rank { align-items: center; gap: var(--s3); }
-.qg-rank-name { font-size: clamp(20px, 5.4vw, 26px); margin-bottom: var(--s2); }
-.qg-ascent .asc-ascent { height: 8px; }
+/* The avatar, rank and crest share one line down to 320px. */
+.qg-rank-name { font-size: 1.125rem; font-weight: 650; }
 .qg-rank-reward { align-self: center; }
-/* The crest is the object of the plate: larger than a mark, standing on its own shadow. */
-.qg-crest { position: relative; }
-.qg-crest .crest,
-.qg-crest img.crest { width: 72px; height: auto; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)); }
-.qg-crest::after {
-  content: "";
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  bottom: -4px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
-  z-index: -1;
-}
-.qg-ascent-foot { margin-top: var(--s2); padding-right: var(--cut); }
+.qg-crest .crest, .qg-crest img.crest { width: 52px; height: auto; }
 @media (max-width: 359px) {
-  .qg-ascent { padding: var(--s3); }
   .qg-rank { gap: var(--s2); }
-  .qg-rank-name { font-size: 18px; }
-  .qg-crest .crest, .qg-crest img.crest { width: 52px; }
   .qg-portrait { width: 36px; height: 36px; padding: 2px; }
-}
-@media (min-width: 1100px) {
-  .qg-ascent { padding: var(--s5) var(--s5) var(--s4); margin-top: 0; }
-  .qg-crest .crest, .qg-crest img.crest { width: 88px; }
 }
 
 /* The chapter in progress is a place: its world, not a compass. */
@@ -69,16 +21,6 @@
   background: var(--bg-3);
 }
 .qg-world-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-/* The greeting sits on the painting, the title large. B2 (R-13, B1 6.1 « peinture courte » and 10.1): the painting gives up height
-   so that the first view holds the rank, the steps of the day and the whole action of the day, phone and desktop alike. */
-@media (max-width: 959px) {
-  .qg-head.asc-art-head { min-height: 156px; padding-top: calc(var(--topbar) + var(--safe-t) + var(--s5)); }
-}
-@media (min-width: 960px) {
-  .qg-head.asc-art-head { min-height: 320px; }
-}
-.qg-col-main > .qg-ascent-foot { margin-top: var(--s3); }
 
 /* ---------- Onboarding : the first screen opens on the valley ---------- */
 .ob-page { background: var(--bg); }
@@ -214,51 +156,38 @@ a.auth-store svg { fill: var(--cy); }
 .auth-page .auth-msg:empty { display: none; }
 .auth-page .auth-msg[data-kind="err"] { color: #ffaba2; }
 
-/* QG · daily decision and weekly context share the first view. */
-.qg-main { --content:1200px; }
+/* QG · a short landscape, with contrast behind the actual text. */
+.qg-main { --content: 1160px; }
 .qg-head.asc-art-head {
-  min-height:clamp(162px,18vw,248px);
-  padding-bottom:var(--s5);
+  min-height: clamp(136px, 14vw, 192px);
+  padding-block: calc(var(--topbar) + var(--safe-t) + var(--s3)) var(--s4);
+  margin-bottom: var(--s3);
 }
 .qg-head.asc-art-head::after {
-  background:linear-gradient(0deg,var(--bg),transparent 66%),linear-gradient(90deg,#090c1099,transparent);
+  background: linear-gradient(0deg, var(--bg), transparent 78%), linear-gradient(90deg, #090c10c4, #090c1040);
 }
-.qg-head h1 { font-size:clamp(2rem,4vw,3.8rem); }
-#qg-sync:not(:empty)::before { content:" · "; }
-#qg-sync { font-size:.875rem; color:var(--tx-2); }
-.qg-col-main > .qg-ascent {
-  margin:0 0 var(--s3);
-  padding:0;
-  background:none;
-  clip-path:none;
-  max-width:32rem;
+.qg-head .asc-art-line { font-size: .875rem; font-weight: 500; }
+#qg-sync:not(:empty)::before { content: " · "; }
+#qg-sync { color: var(--tx-2); }
+.qg-main .qg-hero.is-record :is(.qg-hero-figure,.qg-hero-label) { color: var(--am); }
+.qg-main .qg-hero-actions { gap: var(--s2) var(--s4); }
+.qg-main .qg-glance { grid-column: auto; padding-block: var(--s2); margin: 0; }
+.qg-main .qg-pulse { grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding-bottom: 0; }
+.qg-main .prg-days { grid-template-columns: repeat(7,minmax(0,48px)); gap: 4px; }
+.qg-main .qg-pulse-text { flex-wrap: wrap; align-items: center; }
+.qg-main .qg-pulse .prg-cell { max-height: 28px; }
+.qg-main .qg-week { gap: var(--s4); }
+.qg-main .qg-week .asc-stats { grid-template-columns: repeat(auto-fit,minmax(min(29%, 112px),1fr)); gap: var(--s2); }
+.qg-main .qg-cols { gap: var(--s5) clamp(28px,4vw,60px); align-items: start; }
+.qg-main .qg-col > .asc-section { margin-top: var(--s5); }
+.qg-main .qg-col > .asc-section:first-child { margin-top: 0; }
+.qg-main .qg-guest { background: none; padding: 0; color: var(--tx-2); }
+.qg-main .qg-ascent { padding: 0; }
+.qg-ascent-foot { margin-block: 4px; }
+.qg-main .qg-cadence { margin-top: var(--s4); }
+@media (min-width: 760px) {
+  .qg-main .qg-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
-.qg-col-main .qg-ascent::before,.qg-main .qg-hero::before { content:none; }
-.qg-main .qg-hero {
-  --slab-ink:var(--tx);
-  --slab:var(--bg);
-  border-radius:0;
-  clip-path:none;
-  background:transparent;
-  padding:0;
-  gap:var(--s3);
+@media (min-width: 960px) and (max-width: 1059px) {
+  .qg-main .qg-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }
-.qg-main .qg-hero-title { font-size:clamp(1.75rem,3vw,2.875rem); max-width:24ch; line-height:1.04; text-wrap:balance; }
-.qg-main .qg-hero.is-record :is(.qg-hero-figure,.qg-hero-label) { color:var(--am); }
-.qg-main .qg-hero .asc-lead { color:var(--tx-2); }
-.qg-main .qg-hero:not(.is-error) .asc-btn-primary { background:var(--signal); color:var(--signal-ink); }
-.qg-main .qg-hero:not(.is-error) .asc-btn-primary:hover { background:#ebff96; }
-.qg-main .qg-hero .qg-why { color:var(--tx-2); }
-.qg-main .qg-status { grid-template-columns:minmax(0,1fr); margin:0; border:none; }
-.qg-main .qg-glance { grid-column:auto; padding-block:var(--s2); margin:0 0 var(--s5); border-bottom:var(--rule); }
-.qg-main .qg-pulse { grid-template-columns:minmax(0,1fr) auto; gap:12px; }
-.qg-main .prg-days { grid-template-columns:repeat(7,minmax(0,40px)); gap:4px; }
-.qg-main .qg-pulse-text { flex-wrap:wrap; }
-.qg-main .qg-col > .asc-section { margin-top:var(--section-gap); }
-@media(min-width:1024px) {
-  .qg-main .qg-cols { grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:clamp(24px,4vw,64px); align-items:start; }
-}
-@media(max-width:1023px) {
-  .qg-col-side { margin-top:var(--s6); }
-}
-.qg-pulse .qg-time { display:block; margin-top:4px; color:var(--cy-2); font-variant-numeric:tabular-nums; }

@@ -92,7 +92,7 @@
     const pending = window.TitanQueue?.list?.().length || 0;
     if (explicitSync?.state === "error") return explicitSync;
     if (pending) return { state: "pending", label: `${pending} séance${pending > 1 ? "s" : ""} en attente de synchronisation` };
-    if (user().guest) return { state: "local", label: "Découverte : données sur cet appareil" };
+    if (user().guest) return { state: "local", label: "Sur cet appareil" };
     return { state: "cloud", label: "Synchronisé" };
   }
 

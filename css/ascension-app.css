@@ -24,36 +24,13 @@
 /* A heading that receives focus after a step change is a landmark for the keyboard, not a control. */
 .asc h1[tabindex="-1"]:focus, .asc h2[tabindex="-1"]:focus { outline: none; }
 
-/* ---------- QG ----------
-   The page opens on the painting of the world in progress (.asc-art-head). Under it: the rank and the XP as one line, the action
-   of the day as the only slab of colour, the week as a programme. On a wide screen a second column holds the chapter, the two
-   doors and the last sessions. */
-.qg-main {
-  --content: 1240px;
-}
-.qg-head h1 {
-  font-size: clamp(38px, 10.5vw, 72px);
-}
-/* A shorter painting on a phone: the greeting, the week and the action of the day share the first screen. */
-@media (max-width: 599px) {
-  .qg-head {
-    min-height: 236px;
-  }
-}
+/* QG · daily action and training week, then progression and history. */
 .qg-guest,
 .qg-offline {
   margin-top: var(--s4);
 }
 .qg-guest strong {
   color: var(--tx);
-}
-/* The status band under the greeting: where the week stands (the pulse), then the rank. Both are single lines on the ground;
-   the action of the day under them stays the only slab. On a wide screen they share one row, aligned with the two columns. */
-.qg-status {
-  display: grid;
-  gap: 0;
-  margin: 0 0 var(--s5);
-  border-bottom: 1px solid var(--line-2);
 }
 /* The week on one line: seven days in the grammar of the programme (an inked day, a dashed day still to come, a dot for a rest
    day, today under the mark of the space), then the count of active days against the usual week, set as a figure. */
@@ -119,7 +96,7 @@
   font-family: var(--font-display);
   font-stretch: var(--w-figure);
   font-weight: 300;
-  font-size: clamp(44px, 12vw, 56px);
+  font-size: clamp(30px, 7vw, 36px);
   line-height: 0.82;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -245,136 +222,33 @@
 .qg-glance-value strong { font-family: var(--font-display); font-stretch: var(--w-figure); font-size: 20px; }
 .qg-glance-sub { font-size: 12.5px; color: var(--tx-2); line-height: 1.35; overflow-wrap: anywhere; }
 .qg-glance:hover .qg-glance-value, .qg-glance:focus-visible .qg-glance-value { text-decoration: underline; }
-@media (min-width: 1100px) {
-  .qg-glance { border-top: 0; padding-bottom: var(--s5); }
-  .qg-status {
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    column-gap: var(--s9);
-    align-items: end;
-  }
-  .qg-pulse {
-    padding-bottom: var(--s5);
-    align-items: end;
-  }
-  .prg-days {
-    grid-template-columns: repeat(7, 44px);
-    gap: 6px;
-  }
-  .qg-ascent {
-    border-top: 0;
-    padding-top: 0;
-  }
-}
-/* The action of the day: the one slab of the page. It takes the cyan of the QG, the amber of a record, and stays on the ground
-   for an alert (an error is never a celebration of colour). */
-.qg-hero {
-  --slab: var(--space);
-  --slab-ink: var(--space-ink);
-  display: grid;
-  gap: var(--s3);
-  align-content: start;
-  background: var(--slab);
-  color: var(--slab-ink);
-}
-.qg-hero.is-record {
-  --slab: var(--am);
-  --slab-ink: var(--am-ink);
-  background: var(--slab);
-}
-.qg-hero.is-error {
-  --slab: var(--bg-2);
-  --slab-ink: var(--tx);
-}
-.qg-hero-label {
-  color: var(--slab-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .qg-hero-label {
-    color: color-mix(in srgb, var(--slab-ink) 82%, transparent);
-  }
-}
-.qg-hero.is-error .qg-hero-label {
-  color: #ff8d87;
-}
-.qg-hero-title {
-  font-size: clamp(30px, 7.4vw, 46px);
-  max-width: 20ch;
-  line-height: 1;
-  color: var(--slab-ink);
-}
-.qg-hero .asc-lead {
-  max-width: 46ch;
-  color: var(--slab-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .qg-hero .asc-lead {
-    color: color-mix(in srgb, var(--slab-ink) 86%, transparent);
-  }
-}
+.qg-hero { min-width: 0; overflow-wrap: anywhere; display: grid; align-content: start; gap: var(--s2); }
+.qg-hero-label { color: var(--tx-2); }
+.qg-hero.is-error .qg-hero-label { color: #ff8d87; }
+.qg-hero-title { font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.15; max-width: 34ch; text-wrap: balance; }
+.qg-hero .asc-lead { color: var(--tx-2); font-size: 1rem; max-width: 46ch; }
 .qg-hero-figure {
-  font-size: clamp(64px, 17vw, 104px);
+  font-size: clamp(36px, 8vw, 56px);
   line-height: 0.88;
   font-weight: 300;
-  color: var(--slab-ink);
+  color: var(--tx);
 }
 .qg-hero-actions {
   margin-top: var(--s2);
   align-items: center;
 }
-/* « Écarter ce brouillon »: the quiet second action of the slab, in the slab's ink, underlined, never a second filled button. */
+/* Let a long translated action wrap without clipping its focus ring. */
+.qg-hero .asc-btn { white-space: normal; max-width: 100%; line-height: 1.25; }
 .qg-hero .qg-hero-second {
-  color: var(--slab-ink);
+  color: var(--tx);
   background: transparent;
   border-color: transparent;
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
 }
-.qg-hero:not(.is-error) .asc-btn-primary {
-  background: var(--slab-ink);
-  color: var(--slab);
-}
-.qg-hero:not(.is-error) .asc-btn-primary:hover {
-  background: var(--slab-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .qg-hero:not(.is-error) .asc-btn-primary:hover {
-    background: color-mix(in srgb, var(--slab-ink) 86%, var(--slab));
-  }
-}
-.qg-hero:not(.is-error) :focus-visible {
-  outline-color: var(--slab-ink);
-}
-.qg-hero:not(.is-error) ::selection {
-  background: var(--slab-ink);
-  color: var(--slab);
-}
-.qg-hero:not(.is-error) .qg-why,
-.qg-hero:not(.is-error) .qg-why summary,
-.qg-hero:not(.is-error) .qg-why p {
-  color: var(--slab-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .qg-hero:not(.is-error) .qg-why,
-  .qg-hero:not(.is-error) .qg-why summary,
-  .qg-hero:not(.is-error) .qg-why p {
-    color: color-mix(in srgb, var(--slab-ink) 86%, transparent);
-  }
-}
-@media (min-width: 860px) {
-  .qg-hero.has-figure {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--s7);
-  }
-  .qg-hero.has-figure > * {
-    grid-column: 1;
-  }
-  .qg-hero.has-figure .qg-hero-figure {
-    grid-column: 2;
-    grid-row: 1 / span 4;
-    align-self: center;
-  }
-}
+.qg-hero:not(.is-error) .asc-btn-primary { background: var(--signal); color: var(--signal-ink); }
+.qg-hero:not(.is-error) .asc-btn-primary:hover { background: #ebff96; }
 .asc-stat-value.is-up {
   color: var(--space);
 }
@@ -385,9 +259,9 @@
 .qg-how-list strong { color: var(--tx); }
 .qg-how-n {
   font-family: var(--font-display); font-stretch: var(--w-figure); font-weight: 300; font-variant-numeric: tabular-nums;
-  font-size: 40px; line-height: 0.9; color: var(--space);
+  font-size: 24px; line-height: 1; color: var(--space);
 }
-#qg-lead { margin: var(--s4) 0; max-width: 52ch; }
+#qg-lead { margin: 0; }
 .qg-gain { color: var(--cy); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .qg-gain.is-estimate { color: var(--tx-2); font-weight: 600; }
 .qg-why {
@@ -423,15 +297,7 @@
   max-width: 60ch;
   color: var(--tx-2);
 }
-.qg-hero .qg-why {
-  flex-basis: 100%;
-}
-@media (min-width: 720px) {
-  .qg-hero .qg-why {
-    flex-basis: auto;
-  }
-}
-/* The week: its figures set large, then its programme, then the eight notches of the cadence. */
+/* Weekly summary, with eight-week history in the detailed programme. */
 .qg-week {
   display: grid;
   gap: var(--s5);
@@ -442,8 +308,8 @@
   gap: var(--s4) var(--s5);
 }
 .qg-week .asc-stat-value {
-  font-weight: 300;
-  font-size: clamp(48px, 13vw, 64px);
+  font-weight: 600;
+  font-size: clamp(30px, 8vw, 40px);
   line-height: 0.92;
   white-space: nowrap;
 }
@@ -612,9 +478,7 @@
   .qg-col-side > .asc-section:first-child {
     margin-top: 0;
   }
-  .qg-hero {
-    padding: var(--s8);
-  }
+
   .asc-fold-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--s9);
