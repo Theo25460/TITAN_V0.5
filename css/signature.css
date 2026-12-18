@@ -1,20 +1,5 @@
-/* =====================================================================
-   TITAN « Signature » — the layer that makes the « Programme » system
-   recognisable without its logo. Loaded after ascension-app.css by every
-   application page. See DESIGN.md § 11.
-
-   Four ideas, used everywhere and nowhere else:
-   1. La coupe — one corner cut at 45°, the angle of the double chevron.
-      It marks what is primary: the header field, the slab, the record
-      action, a precious object's plate.
-   2. Le relief — contour lines of a summit, inked in the colour of what
-      they sit on. A field is a piece of terrain, not a rectangle.
-   3. L'objet — rewards, ranks and relics are objects that stand on the
-      ground with their own light, never an icon in a ring.
-   4. Le passage — going from one page to the next is one movement: the
-      navigation stays, the field changes colour, the content follows.
-   ===================================================================== */
-
+/* Application only. Colour marks interaction and progression.
+   Artwork belongs to landscapes, sporting scenes and earned objects. */
 :root {
   --cut: 18px;
   --cut-sm: 10px;
@@ -47,16 +32,15 @@
 ::view-transition-new(titan-rail),
 ::view-transition-new(titan-tabbar) { animation: none; }
 ::view-transition-old(root) { animation: sig-leave 110ms ease-in both; }
-::view-transition-new(root) { animation: sig-enter 260ms var(--ease-out) both; }
+::view-transition-new(root) { animation: sig-enter 140ms var(--ease-out) both; }
 @keyframes sig-leave { to { opacity: 0; } }
-@keyframes sig-enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sig-enter { from { opacity: 0; } }
 /* TITAN's own « Animations réduites » (set on the document by shell-nav.js before the first frame). */
 html[data-motion="reduced"]::view-transition-group(*),
 html[data-motion="reduced"]::view-transition-old(*),
 html[data-motion="reduced"]::view-transition-new(*) { animation: none !important; }
 
-/* ---------- 2. Le relief et la coupe : the header field ---------- */
-/* Keep the territory colour in the contour lines and the controls. */
+/* Page headings and controls */
 body.asc:has(.asc-page-head) {
   --head-ink: var(--tx);
   --head-line: var(--line-3);
@@ -66,20 +50,31 @@ body.asc:has(.asc-page-head) {
   position: relative;
   isolation: isolate;
   --space-ink: var(--tx);
-  background: linear-gradient(105deg, var(--bg) 15%, var(--space-field));
+  background: var(--bg);
   color: var(--tx);
   gap: var(--s3);
 }
-.asc-page-head::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--space);
-  mask: var(--relief) right -120px top 50% / 650px auto no-repeat;
-  opacity: .46;
-  pointer-events: none;
+.asc-page-head h1, .asc-main > .asc-art-head h1 {
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
+  font-weight: 720;
+  line-height: 1.15;
+  letter-spacing: -.025em;
 }
+.asc-page-head { padding-bottom: var(--s4); }
+.asc-subnav { min-height: 44px; margin-bottom: var(--s4); }
+.asc-subnav a { min-height: 44px; border-bottom-width: 2px; }
+.asc-main .asc-btn:where(:not(.asc-btn-sm, .asc-btn-icon, .rt-tap)) {
+  min-height: 44px;
+  padding-inline: var(--s4);
+  font-size: .9375rem;
+}
+.asc-sheet { box-shadow: none; }
+.asc-sheet .asc-sheet-head h2 { font-size: 1.25rem; line-height: 1.18; }
+.asc-sheet .asc-sheet-body { padding-top: var(--s4); }
+.asc-sheet .asc-sheet-head { margin-bottom: var(--s3); align-items: center; }
+.asc-sheet .asc-more-list .asc-row { min-height: 46px; padding-block: var(--s2); }
+.asc-sheet .asc-more-list .asc-row-icon { background: none; color: var(--tx-2); }
+.asc-sheet .asc-more-list [aria-current] { color: var(--space); }
 .asc-page-head .asc-btn-primary { background: var(--space); color: var(--bg); }
 .asc-page-head .asc-btn-primary:hover { background: var(--space-hi); }
 .asc-page-head :is(.asc-btn-ghost,.asc-btn-secondary) { border-color: var(--line-3); }
@@ -93,62 +88,21 @@ body.asc:has(.asc-page-head) {
 /* A field that holds a control whose list opens below it (the sport search) keeps its straight edge: nothing may be clipped. */
 .asc-page-head.is-open-edge { clip-path: none; }
 
-/* The solid block of a page takes the same cut and the same terrain. */
-.asc-slab,
-.qg-hero {
-  position: relative;
-  isolation: isolate;
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+/* Mobile navigation. The account label stays available on the link
+   even when space is tight. The tab bar never obscures text with blur. */
+body[data-nav] { --topbar: 50px; --tabbar: 62px; }
+.asc-topbar .asc-me { padding: 2px; border: 0; background: none; gap: 6px; }
+.asc-topbar .asc-me-level { font-size: .8125rem; font-weight: 600; font-stretch: 95%; }
+.asc-topbar .asc-topbar-title { font-weight: 550; font-size: .9375rem; }
+.asc-topbar .asc-sync { width: 9px; height: 9px; border-width: 1px; }
+.asc-tabbar { background: var(--bg-1); border-top-color: var(--line-2); }
+.asc-tab { gap: 4px; -webkit-tap-highlight-color: transparent; }
+.asc-tab[aria-current="page"] { border-top-color: currentColor; }
+.asc-tab-record .asc-tab-plus { width: 40px; height: 28px; }
+.asc-tab-record .asc-tab-plus .t-icon { width: 21px; height: 21px; }
+@media (max-width: 359px) {
+  .asc-topbar .asc-me-level { display: none; }
 }
-.asc-slab::before,
-.qg-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: currentColor;
-  -webkit-mask: var(--relief) right -230px bottom -190px / 640px auto no-repeat;
-  mask: var(--relief) right -230px bottom -190px / 640px auto no-repeat;
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-/* ---------- 3. Navigation ---------- */
-/* Phone: the bar floats over the content it covers; where I am is a filled pill, the record action is the cut lime key. */
-.asc-tabbar {
-  background: rgba(9, 12, 16, 0.86);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  border-top-color: var(--line-2);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .asc-tabbar { background: var(--bg); }
-}
-.asc-tab {
-  border-top: 0;
-  margin-top: 0;
-  gap: 2px;
-  -webkit-tap-highlight-color: transparent;
-}
-.asc-tab > .t-icon {
-  box-sizing: content-box;
-  padding: 4px 16px;
-  border-radius: 999px;
-  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
-}
-.asc-tab[aria-current="page"] > .t-icon {
-  background: var(--space-soft);
-}
-.asc-tab:active > .t-icon { transform: scale(0.92); }
-.asc-tab-record .asc-tab-plus {
-  width: 56px;
-  height: 40px;
-  border-radius: var(--r2) var(--r2) 0 var(--r2);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, 0 100%);
-  transform: translateY(-3px);
-}
-.asc-tab-record:active .asc-tab-plus { transform: translateY(-3px) scale(0.95); }
 
 /* The rank worn in the navigation. */
 .asc-nav-crest {
@@ -160,55 +114,38 @@ body.asc:has(.asc-page-head) {
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
 }
 @media (min-width: 960px) {
-  .asc-rail {
-    background:
-      linear-gradient(180deg, rgba(226, 234, 236, 0.025), transparent 180px),
-      var(--bg);
+  /* Keep the fallback links if the first-frame script did not mount. */
+  .asc-rail ~ .asc-main > [data-subnav] { display: none; }
+  .asc-rail { background: var(--bg-1); padding: 20px 12px 12px; }
+  .asc-rail .asc-brand { margin-bottom: 24px; }
+  .asc-rail .asc-rail-link {
+    position: relative; gap: 10px; padding: 5px 10px;
+    min-height: 40px; font-size: .9375rem; font-weight: 550;
+    line-height: 1.25; border-radius: var(--r1);
   }
-  .asc-rail-link { position: relative; }
-  .asc-rail-link .t-icon { transition: transform var(--t-fast) var(--ease); }
-  .asc-rail-link:hover .t-icon { transform: translateX(1px); }
-  .asc-rail-record,
-  .asc-rail-record[aria-current="page"] {
-    border-radius: var(--r2) var(--r2) 0 var(--r2);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, 0 100%);
-    min-height: 48px;
-  }
+  .asc-rail-link .t-icon { width: 18px; height: 18px; }
+  .asc-rail .asc-rail-record { color: var(--signal); background: none; margin: 0; justify-content: start; }
+  .asc-rail .asc-rail-record:hover, .asc-rail .asc-rail-record[aria-current] { background: var(--bg-3); }
+  .asc-rail-group { margin-block: 10px; padding-block: 10px; border-block: 1px solid var(--line); }
+  .asc-rail .asc-rail-sub { padding-top: 10px; margin-block: 10px 16px; border-color: var(--line); }
+  .asc-rail .asc-rail-sub a { font-size: .875rem; }
   .asc-rail-foot { gap: var(--s2); padding-left: var(--s2); padding-right: var(--s2); }
   .asc-rail-foot > span:not(.asc-avatar) { min-width: 0; flex: 1; }
   .asc-rail-foot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .asc-rail-foot small { white-space: nowrap; }
 }
 
-/* ---------- 4. Section : the chalk rule starts in the colour of the space ---------- */
-.asc-section-head {
-  border-image: linear-gradient(90deg, var(--space) 0 44px, var(--tx) 44px) 1;
+@media (min-width: 960px) and (max-height: 790px) {
+  .asc-rail .asc-rail-link { min-height: 35px; }
+  .asc-rail .asc-brand { margin-bottom: 12px; }
+  .asc-rail-group { margin-block: 6px; padding-block: 6px; }
 }
 
-/* ---------- 5. L'objet : plates and objects ---------- */
-/* A plate is brushed steel one tone above the ground, lit from above, with the cut. It carries one precious thing. */
-.sig-plate {
-  position: relative;
-  isolation: isolate;
-  background:
-    linear-gradient(180deg, var(--steel-hi), transparent 1px),
-    linear-gradient(165deg, var(--steel-1), var(--steel-2) 55%, var(--steel-3));
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
-}
-.sig-plate.is-relief::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--plate-ink, var(--space));
-  -webkit-mask: var(--relief) right -140px top -80px / 620px auto no-repeat;
-  mask: var(--relief) right -140px top -80px / 620px auto no-repeat;
-  opacity: 0.55;
-  pointer-events: none;
-}
-.sig-plate.is-amber { --plate-ink: var(--am); }
-.sig-plate.is-cyan { --plate-ink: var(--cy); }
+/* Open sections. A panel groups controls, never a stack of sections. */
+.asc-section-head { border-top: 1px solid var(--line-2); padding-top: var(--s3); }
+.asc-section-head h2 { font-size: 1.125rem; font-weight: 700; }
+.sig-plate, .asc-slab { position: relative; isolation: isolate; border-radius: var(--r2); }
+.sig-plate { background: var(--bg-2); }
 
 /* An object stands on the ground: its own shadow under it, never a ring around it. */
 .sig-object {
@@ -278,16 +215,6 @@ body.asc:has(.asc-page-head) {
   background: var(--bg-2);
   overflow: hidden;
 }
-.sig-empty::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--space);
-  -webkit-mask: var(--relief) right -180px top -120px / 620px auto no-repeat;
-  mask: var(--relief) right -180px top -120px / 620px auto no-repeat;
-  opacity: 0.5;
-}
 .sig-empty h3 { margin: 0; font-size: 19px; }
 .sig-empty p { margin: 0; color: var(--tx-2); max-width: 46ch; }
 .sig-empty > .t-icon { width: 28px; height: 28px; color: var(--space); }
@@ -305,18 +232,6 @@ button.asc-row { transition: background var(--t-fast) var(--ease); }
 a.asc-row:active,
 button.asc-row:active { background: var(--bg-2); }
 
-/* The first frame of a page: the field is there, the content rises once under it. Containers only: what a script
-   redraws inside them never replays an entrance. */
-@media (prefers-reduced-motion: no-preference) {
-  .asc-main > :not(.asc-page-head, .asc-art-head, .asc-subnav, script, [hidden]) {
-    animation: sig-rise 420ms var(--ease-out) both;
-  }
-  .asc-main > :nth-child(n + 4):not(.asc-page-head, .asc-art-head, .asc-subnav, script, [hidden]) { animation-delay: 60ms; }
-  /* A bar of progression fills once when it appears. */
-  .asc-ascent > span { animation: sig-fill 700ms var(--ease-out) both; transform-origin: left center; }
-}
-@keyframes sig-rise { from { opacity: 0; transform: translateY(8px); } }
-@keyframes sig-fill { from { transform: scaleX(0); } }
 .asc-page-head .seance-search { --space-ink: var(--signal-ink); }
 .seance-field .seance-search .asc-input { background: var(--bg-2); border-color: var(--line-4); }
 .seance-field .seance-search .asc-input:focus { border-color: var(--signal); }
@@ -326,12 +241,4 @@ button.asc-row:active { background: var(--bg-2); }
 .asc-tabbar .asc-tab { font-stretch: 87%; overflow-wrap: anywhere; }
 @media (max-width: 379px) {
   .asc-tabbar .asc-tab { font-stretch: 77%; font-size: .6875rem; }
-}
-@media (min-width:960px) {
-  .asc-rail .asc-rail-link { gap:10px; padding-inline:10px; font-size:.9375rem; min-height:44px; }
-  .asc-rail .asc-rail-record { color:var(--signal); background:none; clip-path:none; margin:0; justify-content:start; }
-  .asc-rail .asc-rail-record:is(:hover,[aria-current=page]) { background:var(--space-soft); color:var(--signal); }
-  .asc-rail .asc-rail-sub { padding-top:16px; }
-  .asc-rail .asc-rail-sub a { font-size:.875rem; }
-  .asc-rail .asc-rail-nav { gap:4px; }
 }

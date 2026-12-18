@@ -228,7 +228,7 @@ test("dialog return: a stable non-navigation opener keeps native focus restorati
 test("dialog return: the desktop navigation opener is restored after a sheet API close", async () => {
   const { page, context, errors } = await shellPage(1280);
   try {
-    const link = page.locator('[data-subnav] a[href="/records"]');
+    const link = page.locator('.asc-rail a[href="/records"]');
     await link.focus();
     await page.evaluate(() => window.titanShell.sheet({ title: "Retour desktop" }));
     const dialog = page.getByRole("dialog", { name: "Retour desktop", exact: true });

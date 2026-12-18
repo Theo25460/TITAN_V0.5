@@ -11,7 +11,19 @@
 
   // The destinations stay in place while account flags load. B1 retains the
   // directory, pending count and its own secondary labels.
-  const PROGRESS = { id: "progres", label: "Progrès", href: "/stats", icon: "chart" };
+  // Shared by the rail, the mobile shortcuts and the in-page links.
+  const PROGRESS = [
+    { id: "progres", label: "Semaine", href: "/stats", icon: "chart" },
+    { id: "records", label: "Records", href: "/records", icon: "trophy" },
+    { id: "carriere", label: "Carrière", href: "/carriere", icon: "medal" },
+    { id: "objectifs", label: "Objectifs", href: "/objectifs", icon: "target" },
+  ];
+  const PLAN = { id: "prevoir", label: "Planifier", href: "/prevoir", icon: "calendar" };
+  const GPS = { id: "sortie", label: "Sortie GPS", href: "/sortie", icon: "route", flag: "screens.gps" };
+  const SETTINGS = { id: "reglages", label: "Réglages", href: "/profile#reglages", icon: "settings" };
+  const path = () => (window.location?.pathname || "").replace(/\.html$/, "").replace(/\/$/, "");
+  const available = t => !t.flag || path() === t.href || window.titanFlags?.enabled?.(t.flag, false) === true;
+  const planning = () => [PLAN, GPS].filter(available);
   const SECONDARY = [
     { id: "coaching", label: "Coaching", href: "/coaching", icon: "shield" },
     { id: "atelier", label: "Mon Atelier", href: "/boutique", icon: "sparkle" },
@@ -129,7 +141,7 @@
   const badgeLabel = (t, count) => (count > 0 ? ` aria-label="${esc(badgeName(t, count))}"` : "");
 
   function navLink(t, cls, pending) {
-    const page = territory() === "journal" && !/^\/journal(?:\.html)?\/?$/.test(window.location?.pathname || "/journal") ? "progres" : territory();
+    const page = [...PROGRESS, PLAN, GPS].find(item => item.href === path())?.id || territory();
     const current = page === t.id ? ' aria-current="page"' : "";
     const count = badgeOf(t, pending);
     return `<a class="${cls}${t.record && cls === "asc-rail-link" ? " asc-rail-record" : ""}" href="${t.href}"${current}${badgeLabel(t, count)}>${icon(t.icon)}<span>${t.record && cls === "asc-rail-link" ? "Nouvelle séance" : t.label}</span>${badgeHtml(count, "asc-nav-badge")}</a>`;
@@ -206,12 +218,14 @@
     const railHtml = (n) => `
       <a class="asc-brand" href="/aujourdhui" aria-label="TITAN, Accueil">${window.titanMark ? window.titanMark() : ""}TITAN</a>
       <div class="asc-rail-nav">
-        ${primary.filter((t) => !t.record).slice(0, 2).map((t) => navLink(t, "asc-rail-link", n)).join("")}
-        ${navLink(PROGRESS, "asc-rail-link", n)}
-        ${navLink(primary.find((t) => t.record), "asc-rail-link", n)}
-        ${primary.filter((t) => !t.record).slice(2).map((t) => navLink(t, "asc-rail-link", n)).join("")}
+        ${primary.slice(0, 3).map(t => navLink(t, "asc-rail-link", n)).join("")}
+        ${planning().map(t => navLink(t, "asc-rail-link", n)).join("")}
+        <div class="asc-rail-group" role="group" aria-label="Progression">
+          ${PROGRESS.map(t => navLink(t, "asc-rail-link", n)).join("")}
+        </div>
+        ${primary.slice(3).map(t => navLink(t, "asc-rail-link", n)).join("")}
       </div>
-      <div class="asc-rail-sub">${secondary.map((t) => navLink(t, "asc-rail-link", n)).join("")}</div>
+      <div class="asc-rail-sub">${[...secondary, SETTINGS].map(t => navLink(t, "asc-rail-link", n)).join("")}</div>
       <a class="asc-rail-foot" href="/profile"${u ? ` aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}"${territory() === "profil" ? ' aria-current="page"' : ""}` : ""}>${avatarImg(u)}<span><strong>${esc(u.name)}</strong><small><span class="asc-sync" data-state="${sync.state}" title="${esc(sync.label)}"></span>${u.guest ? "Sur cet appareil" : `Niveau ${u.level}`}</small></span>${crestImg(u, 34)}</a>`;
     place(rail, railHtml(pending), railHtml(0), community, pending, "asc-nav-badge");
 
@@ -226,7 +240,7 @@
       ${isHome ? `<a class="asc-brand" href="/aujourdhui" aria-label="TITAN">${window.titanMark ? window.titanMark() : ""}TITAN</a><span class="asc-topbar-title"></span>` : `<span class="asc-topbar-title">${esc(title)}</span>`}
       ${isHome ? '<span style="flex:1"></span>' : ""}
       ${isB1 ? `<a class="asc-btn asc-btn-ghost asc-btn-icon asc-find" href="/fonctions" aria-label="Toutes les fonctions"${territory() === "fonctions" ? ' aria-current="page"' : ""}>${icon("search")}</a>` : ""}
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon asc-more" data-shell-more aria-label="Plus : ${secondary.map((t) => t.label).join(", ")}"${secondary.some((t) => t.id === territory()) ? ' aria-current="page"' : ""}>${icon("menu")}</button>
+      <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon asc-more" data-shell-more aria-label="Plus de destinations" aria-haspopup="dialog"${secondary.some((t) => t.id === territory()) ? ' aria-current="page"' : ""}>${icon("menu")}</button>
       <a class="asc-me" href="/profile" aria-label="Profil : ${esc(u.name)}${u.guest ? "" : `, niveau ${u.level}`}. ${esc(sync.label)}"${territory() === "profil" ? ' aria-current="page"' : ""}>
         <span class="asc-sync" data-state="${sync.state}"></span>
         <span class="asc-me-level">${u.guest ? "Découverte" : `NIV ${u.level}`}</span>
@@ -253,7 +267,7 @@
   // TITAN's own « Animations réduites » applies from the first frame, page transition included (shell.js keeps it up to date).
   try { if (localStorage.getItem("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced"); } catch {}
 
-  window.titanShellNav = { TERRITORIES, SECONDARY, TERRITORIES_B1, SECONDARY_B1, NAV_FLAG, b1, model, territory, AVATARS, mount, remember, forget, remembered, put, pendingCount, communityPending };
+  window.titanShellNav = { PROGRESS, planning, SETTINGS, TERRITORIES, SECONDARY, TERRITORIES_B1, SECONDARY_B1, NAV_FLAG, b1, model, territory, AVATARS, mount, remember, forget, remembered, put, pendingCount, communityPending };
   window.addEventListener("titan:account-changing", forget);
   // The badge follows what the page learns: identical markup touches nothing (put), so a redraw without a change costs nothing.
   /* A redraw for the badge keeps the keyboard where it was, like every redraw of the shell (shell.js, retainNavigationFocus): if the

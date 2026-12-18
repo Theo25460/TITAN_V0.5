@@ -77,7 +77,9 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
   for (const width of [360, 1280]) {
     const { page, context, errors } = await shellPage(width);
     try {
-      const link = page.locator('[data-subnav] a[href="/records"]');
+      const link = page.locator(width >= 960 ? '.asc-rail a[href="/records"]' : '[data-subnav] a[href="/records"]');
+      assert.equal(await page.locator('nav:visible a[href="/records"]:visible').count(), 1);
+      assert.equal(await page.locator('nav:visible a[href="/journal"]:visible').count(), 1);
       for (const event of EVENTS) {
         await link.focus(); await refresh(page, event); await active(link);
         assert.equal(await link.getAttribute("href"), "/records");

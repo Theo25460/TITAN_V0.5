@@ -27,19 +27,8 @@
   const SECONDARY = NAV.SECONDARY;
   /* Pages of a territory; a page opts in with <nav class="asc-subnav" data-subnav></nav>. */
   const SUBNAV = {
-    progres: [
-      { label: "Semaine", href: "/stats" },
-      { label: "Journal", href: "/journal" },
-      { label: "Records", href: "/records" },
-      { label: "Carrière", href: "/carriere" },
-      { label: "Objectifs", href: "/objectifs" },
-    ],
-    seance: [
-      { label: "Enregistrer", href: "/training" },
-      { label: "Prévoir", href: "/prevoir" },
-      // V1.7.7: listed when the flag screens.gps is on for this account, and always on the page itself (it says « bientôt » honestly).
-      { label: "Sortie GPS", href: "/sortie", flag: "screens.gps" },
-    ],
+    progres: () => NAV.PROGRESS,
+    seance: () => [{ label: "Enregistrer", href: "/training" }, ...NAV.planning()],
   };
   const AVATARS = NAV.AVATARS;
 
@@ -154,13 +143,14 @@
     }
 
     const sub = document.querySelector("[data-subnav]");
-    // Navigation A: the Journal tab opens on the journal, Progrès (« Semaine ») is its second page.
-    const pages = territory() === "progres" ? [SUBNAV.progres[1], SUBNAV.progres[0], ...SUBNAV.progres.slice(2)] : SUBNAV[territory()];
+    // The persistent tab already opens Journal. Static HTML retains all
+    // destinations when JavaScript is unavailable.
+    const pages = SUBNAV[territory()]?.();
     if (sub && pages) {
       const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
       sub.setAttribute("aria-label", "Pages de " + (NAV.model().primary.find((t) => t.id === NAV.territory())?.label || TERRITORIES.find((t) => t.id === territory())?.label || "la section"));
-      const shown = pages.filter((p) => !p.flag || here === p.href || window.titanFlags?.enabled?.(p.flag, false) === true);
-      put(sub, shown.map((p) => `<a href="${p.href}"${here === p.href ? ' aria-current="page"' : ""}>${esc(p.label)}</a>`).join(""));
+
+      put(sub, pages.map((p) => `<a href="${p.href}"${here === p.href ? ' aria-current="page"' : ""}>${esc(p.label)}</a>`).join(""));
       // B3 MAQ-19: on a phone the row scrolls sideways; the current page is brought into the row (never the page itself), so
       // « Objectifs » no longer reads « Obje… » at the right edge.
       const cur = sub.querySelector('[aria-current="page"]');
@@ -316,18 +306,15 @@
 
   /* Secondary destinations on mobile: one tap from the top bar, out of the main tab bar. */
   function openMore() {
-    const body = `<nav class="asc-list" aria-label="Plus">${NAV.model().secondary.map((t) => `<a class="asc-row" href="${t.href}"${territory() === t.id ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span><span class="asc-row-sub">${esc(MORE_HINTS[t.id] || "")}</span></span>${icon("chevron")}</a>`).join("")}</nav>
+    const links = [...NAV.planning(), ...NAV.PROGRESS, ...NAV.model().secondary, NAV.SETTINGS];
+    const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+    const body = `<nav class="asc-list asc-more-list" aria-label="Plus">${links.map(t =>
+      `<a class="asc-row" href="${t.href}"${here === t.href ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span></span>${icon("chevron")}</a>`
+    ).join("")}</nav>
       <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil"}</span></span></button>
       <p class="asc-small asc-faint asc-more-legal"><a href="/legal_cgu">Conditions</a> · <a href="/legal_privacy">Confidentialité</a> · <a href="/changelog">Nouveautés</a></p>`;
     sheet({ title: "Plus", body });
   }
-  const MORE_HINTS = {
-    communaute: "Expéditions, amis, défis, guilde",
-    coaching: "Partager tes séances avec un coach, sous ton contrôle",
-    atelier: "Personnalisation et TITAN+",
-    aide: "Questions, contact, signaler un problème",
-    fonctions: "Tout TITAN, cherchable avec tes mots",
-  };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-shell-more]")) openMore();
   });
