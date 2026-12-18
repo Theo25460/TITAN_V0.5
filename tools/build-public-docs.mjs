@@ -235,7 +235,7 @@ writeFileSync(
     route: "/service",
     // « l’application de sport » stays inside the first 60 characters: it is what tells this TITAN apart from its namesakes when the
     // title is cut in a result page (/service: 37 impressions, 0 clic du 09 au 15/11/2026, requêtes visibles toutes « titan »).
-    title: "Assistance TITAN : connexion, séances et abonnement",
+    title: "Assistance et contact pour l’application sportive TITAN",
     description: "Assistance de TITAN, l’application de suivi sportif : connexion, séance en attente, XP, TITAN+, données, signalement. Trouve ta réponse ou écris à l’équipe.",
     image: "valley",
     schema: [help.schema],
