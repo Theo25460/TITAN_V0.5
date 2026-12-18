@@ -124,7 +124,7 @@ test("journal calendar: family, search and period combine and survive view switc
   try {
     await calendar(page);
     await search(page, "fractionne");
-    await page.locator('.jr-fams [data-family="endurance"]').click();
+    await page.locator("#jr-family").selectOption("endurance");
     assert.match(await head(page), /1 jour actif.*1 séance/);
     await page.locator('[data-view="list"]').click();
     assert.equal(await page.locator('.jr-rows [data-open]').count(), 2);

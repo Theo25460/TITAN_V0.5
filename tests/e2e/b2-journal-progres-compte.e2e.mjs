@@ -67,7 +67,7 @@ test("journal: the filters in force are shown, removed one at a time, kept in th
 
     await page.locator("#jr-q").fill("fractionne");
     await page.locator('[data-clear-filter="q"]').waitFor();
-    await page.locator('.jr-fams [data-family="endurance"]').click();
+    await page.locator("#jr-family").selectOption("endurance");
     await page.locator("#jr-period").selectOption("30");
     assert.deepEqual(await chips(page), ["q", "period", "family"]);
     assert.match(await page.locator(".jr-active").innerText(), /Recherche : « fractionne »[\s\S]*Période : 30 jours[\s\S]*Famille : Endurance/);
@@ -322,12 +322,12 @@ test("Semaine → journal (C2-08, C2-14): the link counts the sessions the journ
     await page.waitForFunction(() => document.querySelectorAll("#jr-results [data-open]").length === 5);
     assert.equal(Number(announced.match(/les (\d+) séances/)[1]), await rows(page), "the link's number is the journal's");
     assert.deepEqual(await chips(page), ["range"], "the saved family and period do not apply to a range");
-    assert.equal(await page.locator('.jr-fams [data-family="all"]').getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#jr-family").inputValue(), "all");
     // Removing the range does not save the values the link imposed.
     await page.locator('[data-clear-filter="range"]').click();
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_journal_prefs_v3"))), { family: "endurance", period: "30", view: "list" });
     // A family chosen by the person is a preference again.
-    await page.locator('.jr-fams [data-family="force"]').click();
+    await page.locator("#jr-family").selectOption("force");
     assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_journal_prefs_v3"))).family, "force");
     assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("titan_journal_prefs_v3"))).period, "30", "the period imposed by the link is still not saved");
     assert.deepEqual(errors, []);
@@ -684,12 +684,13 @@ test("journal (E4.1, B3-24): an empty journal offers no export of 0 sessions; a 
   } finally { await context.close(); }
 });
 
-test("journal (E4.1, B3-24): a single « Tout » among the filters (the period says « Depuis le début »)", async () => {
+test("journal (E4.1, B3-24): period and sport filters have unambiguous default labels", async () => {
   const { context, page, errors } = await guestPage();
   try {
     await fill(page);
     const tout = await page.evaluate(() => [...document.querySelectorAll("#journal button, #journal option, #journal a")].filter((e) => e.textContent.trim() === "Tout").length);
-    assert.equal(tout, 1);
+    assert.equal(tout, 0);
+    assert.equal(await page.locator('#jr-family option[value="all"]').textContent(), "Tous les sports");
     assert.equal(await page.locator('#jr-period option[value="all"]').textContent(), "Depuis le début");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

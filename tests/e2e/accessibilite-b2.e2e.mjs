@@ -50,7 +50,7 @@ test("phone: the profile pill and the « Pourquoi … ? » of the QG are 44 px t
   } finally { await context.close(); }
 });
 
-test("phone: the journal's view switch, period and family chips are 44 px targets", async () => {
+test("phone: the journal's view switch, period and family selects are 44 px targets", async () => {
   const { page, context, errors } = await open("/journal", 390);
   try {
     await page.locator(".jr-view button").first().waitFor();
@@ -62,8 +62,8 @@ test("phone: the journal's view switch, period and family chips are 44 px target
       window.dispatchEvent(new Event("titan:history-updated"));
     });
     await page.locator(".jr-summary").waitFor();
-    const all = [...await boxes(page, ".jr-view button"), ...await boxes(page, "select.jr-select"), ...await boxes(page, ".jr-fams .seance-chip")];
-    assert.ok(all.length >= 4, JSON.stringify(all));
+    const all = [...await boxes(page, ".jr-view button"), ...await boxes(page, "select.jr-select")];
+    assert.equal(all.length, 4, JSON.stringify(all));
     assert.deepEqual(small(all, 44), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

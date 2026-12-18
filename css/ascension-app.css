@@ -1206,30 +1206,6 @@
 .jr-search {
   margin: 0;
 }
-.jr-filters {
-  display: flex;
-  gap: var(--s2);
-  align-items: center;
-  flex-wrap: wrap;
-}
-.asc select.jr-select {
-  width: auto;
-  min-height: 44px;
-}
-.jr-fams {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 calc(-1 * var(--s4));
-  padding: 0 var(--s4);
-}
-.jr-fams::-webkit-scrollbar {
-  display: none;
-}
-.jr-fams .seance-chip {
-  flex: none;
-  min-height: 38px;
-}
 .seance-chip[aria-pressed="true"] {
   background: var(--tx);
   color: var(--bg);
@@ -1238,24 +1214,15 @@
 .seance-chip[aria-pressed="true"] .t-icon {
   color: var(--bg);
 }
-@media (min-width: 960px) {
-  .jr-fams {
-    margin: 0;
-    padding: 0;
-    flex-wrap: wrap;
-  }
-}
-/* What the filters select, in figures set large on the ground. */
+/* Filtered totals remain subordinate to individual activities. */
 .jr-summary {
-  /* A column is never narrower than a figure such as « 124 h 52 » at the size it is set in: figures wrap to a second row
-     instead of running into each other. */
-  --jr-fig: clamp(48px, 12vw, 68px);
+  --jr-fig: clamp(24px, 3vw, 32px);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--jr-fig) * 2.75)), 1fr));
-  gap: var(--s4) var(--s5);
-  margin: 0 0 var(--s6);
-  padding: var(--s4) 0 0;
-  border-top: 2px solid var(--tx);
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--s3);
+  padding-block: var(--s4);
+  margin: 0 0 var(--s2);
+  border-block: 1px solid var(--line-2);
 }
 .jr-summary > div {
   display: flex;
@@ -1272,36 +1239,16 @@
 .jr-summary dd {
   margin: 0;
   font-family: var(--font-display);
-  font-stretch: var(--w-figure); font-variant-numeric: tabular-nums;
-  font-weight: 300;
+  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 625;
   font-size: var(--jr-fig);
-  line-height: 0.92;
-  white-space: nowrap;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
-/* Between a phone and a wide screen the four figures keep one row by being set one size smaller. */
-@media (min-width: 640px) and (max-width: 1279px) {
-  .jr-summary {
-    --jr-fig: 48px;
-  }
-}
-/* On a phone the journal is its list: the four totals share one line of row figures, so the first sessions are on the first
-   screen instead of under two rows of display figures. */
 @media (max-width: 639px) {
-  .jr-summary {
-    --jr-fig: clamp(23px, 7.2vw, 30px);
-    grid-template-columns: repeat(4, auto);
-    justify-content: space-between;
-    gap: var(--s2) var(--s3);
-    margin-bottom: var(--s5);
-    padding-top: var(--s3);
-  }
-  .jr-summary dd {
-    font-weight: 700;
-    line-height: 1;
-  }
-  .jr-summary dt {
-    font-size: 12.5px;
-  }
+  .jr-summary { --jr-fig: clamp(18px, 5.4vw, 24px); grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px; padding-block: var(--s3); }
+  .jr-summary dt { font-size: .78125rem; }
 }
 .jr-month + .jr-month {
   margin-top: var(--s6);
@@ -1324,7 +1271,7 @@
 }
 .jr-rows {
   display: grid;
-  border-top: 2px solid var(--tx);
+  border-top: 1px solid var(--line-2);
 }
 .jr-row {
   display: grid;
@@ -1633,11 +1580,9 @@
   color: var(--am);
   font-weight: 700;
 }
+.jr-detail > :empty { display: none; }
+.jr-detail-block + .jr-detail-block { border-top: 1px solid var(--line); padding-top: var(--s3); }
 .jr-reward {
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r2);
-  background: var(--bg-3);
-  border: 0;
   color: var(--tx-2);
   font-size: 14px;
 }
@@ -5513,7 +5458,6 @@
   .asc-btn-sm,
   .asc-seg button,
   .seance-chip,
-  .jr-fams .seance-chip,
   .pf-jump a,
   .asc-hint .asc-btn { min-height: 44px; }
   .asc-brand { min-height: 44px; }
@@ -6998,7 +6942,6 @@ button.seance-intent:focus-visible,
   .qg-why summary { min-height: 44px; }
   .asc .jr-view button { min-height: 44px; }
   body.asc .jr-refine select.jr-select { min-height: 44px; }
-  .asc .jr-refine .jr-fams .seance-chip { min-height: 44px; }
 }
 /* 3. The world plates of the Aventure: their label sits at the top of the painting, where the shade of the plate was the
       lightest. A second shade of the ground ink (rgba(9, 12, 16), the --bg of the charter) darkens the top of every plate,

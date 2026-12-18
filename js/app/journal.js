@@ -13,7 +13,7 @@
     ["30", "30 jours"],
     ["90", "3 mois"],
     ["365", "12 mois"],
-    ["all", "Depuis le début"], // E4.1 (B3-24): never a second « Tout » beside the family chip
+    ["all", "Depuis le début"],
   ];
   const PREFS = "titan_journal_prefs_v3";
 
@@ -210,8 +210,9 @@
   }
 
   /* ---------- Rendering ---------- */
-  function rowHtml(l, recs) {
+  function rowHtml(l, recs, previous) {
     const d = new Date(l.date);
+    const sameDay = previous && new Date(previous.date).toDateString() === d.toDateString();
     const fam = SP().familyOf(l.sport);
     const rec = recs.get(X().idOf(l));
     // On a wide screen the journal reads as a table: time, distance and effort each in their own aligned column of figures,
@@ -227,7 +228,7 @@
     // otherwise); the line under the sport keeps the rest. A session that set a record carries it in amber.
     const lead = dist ? ["Distance", dist] : mins ? ["Durée", F().duration(mins)] : null;
     const narrow = mets.filter(([k]) => k !== "Ressenti" && k !== lead?.[0]).slice(0, 3).map(([k, v]) => (LABELLED[k] ? LABELLED[k](v) : v)).join(" · ");
-    return `<button type="button" class="jr-row" data-open="${esc(X().idOf(l))}" data-family="${esc(fam)}"${rec ? ' data-record="true"' : ""}>
+    return `<button type="button" class="jr-row"${sameDay ? " data-same-day" : ""} data-open="${esc(X().idOf(l))}" data-family="${esc(fam)}"${rec ? ' data-record="true"' : ""}>
       <span class="jr-date"><span class="asc-num">${d.getDate()}</span><small>${d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "")}</small></span>
       <span class="jr-icon">${icon(SP().iconOf(l.sport))}</span>
       <span class="jr-text"><span class="jr-title">${esc(SP().label(l.sport))}</span><span class="jr-sub jr-sub-narrow">${esc(narrow)}</span><span class="jr-sub jr-sub-wide">${esc(rest)}</span></span>
@@ -267,7 +268,7 @@
       out += `<section class="jr-month" aria-label="${esc(new Date(y, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }))}">
         <header class="jr-month-head"><h2>${esc(new Date(y, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: y === new Date().getFullYear() ? undefined : "numeric" }))}</h2><span class="asc-small asc-muted">${n} séance${n > 1 ? "s" : ""}${mins ? ` · ${esc(F().duration(mins))}` : ""}</span></header>
         <div class="jr-cols" aria-hidden="true"><span></span><span></span><span>Séance</span><span>Durée</span><span>Distance</span><span>Ressenti</span><span></span></div>
-        <div class="jr-rows">${logs.map((l) => rowHtml(l, recs)).join("")}</div></section>`;
+        <div class="jr-rows">${logs.map((l, i) => rowHtml(l, recs, logs[i - 1])).join("")}</div></section>`;
     }
     const rest = list.length - visible.length;
     if (rest > 0) out += `<div class="jr-more"><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-more>${icon("chevronDown")} Afficher ${F().number(Math.min(PAGE, rest))} séance${Math.min(PAGE, rest) > 1 ? "s" : ""} de plus</button><span class="asc-small asc-faint">${F().number(visible.length)} sur ${F().number(list.length)}</span></div>`;
@@ -462,14 +463,15 @@
         <div class="jr-bar">
           <div class="seance-search jr-search"><label class="sr-only" for="jr-q">Rechercher dans le journal</label><span class="seance-search-icon">${icon("search")}</span>
             <input id="jr-q" class="asc-input" type="search" autocomplete="off" placeholder="Sport, exercice, note…" value="${esc(ui.q)}"></div>
-          <div class="asc-seg jr-view" role="group" aria-label="Vue">${[["list", "Liste"], ["calendar", "Calendrier"]].map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${ui.view === k}">${icon(k === "list" ? "menu" : "calendar")}<span>${l}</span></button>`).join("")}</div>
+          <div class="asc-seg jr-view" role="group" aria-label="Vue">${[["list", "Liste"], ["calendar", "Calendrier"]].map(([k, l]) => `<button type="button" id="jr-view-${k}" data-view="${k}" aria-pressed="${ui.view === k}">${icon(k === "list" ? "menu" : "calendar")}<span>${l}</span></button>`).join("")}</div>
         </div>
         <div class="jr-refine">
           <label class="sr-only" for="jr-period">Période</label><select id="jr-period" class="jr-select">${PERIODS.map(([k, l]) => `<option value="${k}" ${ui.period === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-          <div class="seance-chips jr-fams" role="group" aria-label="Famille">
-            <button type="button" class="seance-chip" data-family="all" aria-pressed="${ui.family === "all"}">Tout</button>
-            ${fams.map((f) => `<button type="button" class="seance-chip" data-family="${f}" aria-pressed="${ui.family === f}">${icon(SP().FAMILY_ICON[f])}${esc(SP().FAMILY_LABEL[f])}</button>`).join("")}
-          </div>
+          <label class="sr-only" for="jr-family">Famille de sports</label>
+          <select id="jr-family" class="jr-select">
+            <option value="all">Tous les sports</option>
+            ${fams.map(f => `<option value="${esc(f)}"${ui.family === f ? " selected" : ""}>${esc(SP().FAMILY_LABEL[f])}</option>`).join("")}
+          </select>
         </div>
       </div>
       ${ui.archived ? `<p class="asc-note">${icon("archive")}<span>Archives : ces séances sont hors statistiques. Ouvre une séance pour la restaurer.</span></p>` : ""}
@@ -689,16 +691,17 @@
       <dl class="moment-metrics">${metrics.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="asc-num">${esc(v)}</dd></div>`).join("")}</dl>
       ${recs.length ? `<p class="jr-record">${icon("star")}<span>${recs.length > 1 ? "Records actuels" : "Record actuel"} : ${esc(recs.map((r) => r.label).join(", "))}</span></p>` : ""}
       <p class="jr-reward ${rw.cls}">${esc(rw.text)}</p>
-      ${syncHtml(l)}
+      ${unsent(l) ? syncHtml(l) : ""}
       <div data-match-slot></div>
       <div data-changes-slot></div>
-      ${comparisonHtml(l)}
+      ${l.details?.note ? `<section class="jr-detail-block"><p class="asc-eyebrow">Note</p><p class="jr-note">${esc(l.details.note)}</p></section>` : ""}
       ${exercisesHtml(l)}
       ${extrasHtml(l)}
-      ${l.details?.note ? `<section class="jr-detail-block"><p class="asc-eyebrow">Note</p><p class="jr-note">${esc(l.details.note)}</p></section>` : ""}
       ${gpsBilanHtml(l)}
       <div data-route-slot></div>
+      ${comparisonHtml(l)}
       ${l.archived_at ? "" : compareHtml(l)}
+      ${unsent(l) ? "" : syncHtml(l)}
       ${l.archived_at ? `<p class="asc-note jr-archived-note" data-archived-note>${icon("archive")}<span>Séance archivée : elle est hors de tes statistiques, records et objectifs. « Restaurer » la remet dans ton journal ; ses récompenses ne changent pas.</span></p>` : ""}
       <div class="jr-actions">
         ${l.archived_at || l.syncStatus === "error" || !window.TitanStory ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-story>${icon("share")} Partager</button>`}
@@ -1139,13 +1142,6 @@
       savePrefs();
       return render();
     }
-    if (t.dataset.family) {
-      ui.family = t.dataset.family;
-      imposed.delete("family"); // chosen by the person: a preference again
-      ui.shown = PAGE;
-      savePrefs();
-      return render();
-    }
     if (t.dataset.month) {
       ui.month = t.dataset.month;
       ui.day = null;
@@ -1250,9 +1246,10 @@
     }
   }
   function onChange(e) {
-    if (e.target.id === "jr-period") {
-      ui.period = e.target.value;
-      imposed.delete("period"); // chosen by the person: a preference again
+    if (e.target.id === "jr-period" || e.target.id === "jr-family") {
+      const field = e.target.id === "jr-period" ? "period" : "family";
+      ui[field] = e.target.value;
+      imposed.delete(field); // an explicit choice supersedes the deep link
       ui.shown = PAGE;
       savePrefs();
       render();

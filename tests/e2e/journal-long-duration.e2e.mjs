@@ -89,10 +89,10 @@ test("a long journal: paged list, old elevation corrected, refresh by manifest, 
     assert.equal(await page.locator("#journal .jr-row[data-open]").count(), 200);
     assert.equal(await page.locator("#journal [data-coverage]").count(), 0, "online and complete: nothing to say");
     // A family filter starts again from the first page and keeps only that family.
-    await page.locator('#journal .seance-chip[data-family="force"]').click();
+    await page.locator("#jr-family").selectOption("force");
     assert.ok(await page.locator("#journal .jr-row[data-open]").count() <= 100);
     assert.deepEqual([...new Set(await page.locator("#journal .jr-row[data-open]").evaluateAll((rows) => rows.map((r) => r.dataset.family)))], ["force"]);
-    await page.locator('#journal .seance-chip[data-family="all"]').click();
+    await page.locator("#jr-family").selectOption("all");
 
     // 2. The old ride is found by its note and its elevation corrected: only the elevation leaves, the sheet names the change.
     await page.locator("#jr-q").fill("galibier");

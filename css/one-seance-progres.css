@@ -356,77 +356,60 @@
 .sig-empty h2 { margin: 0; font-size: 19px; color: var(--tx); }
 
 /* ---------- 3. Journal : the list first ---------- */
-/* One bar (search and the two views), one line to refine (period and families, sliding sideways on a phone). Adding and
-   importing are entries, not filters: on a phone they leave the top of the list and sit with the archive and the export. */
+/* Two native filters, always reachable without horizontal scrolling. */
 #journal { display: flex; flex-direction: column; }
 #journal > * { min-width: 0; }
-.jr-tools { gap: var(--s2); margin: var(--s2) 0 var(--s4); }
+.jr-tools { grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin: 0 0 var(--s3); }
 .jr-bar { display: flex; gap: var(--s2); align-items: stretch; min-width: 0; }
 .jr-bar .jr-search { flex: 1 1 auto; min-width: 0; }
-.jr-bar .jr-search .asc-input { min-height: 48px; font-size: 16px; }
-.jr-view { flex: none; }
-.jr-view button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 42px; }
+.jr-bar .jr-search .asc-input { min-height: 44px; font-size: 16px; }
+.jr-view { flex: none; padding: 0; background: var(--bg-1); }
+.jr-view button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; }
+.jr-view button[aria-pressed="true"] { background: var(--space-soft); color: var(--space); }
 .jr-view button .t-icon { width: 18px; height: 18px; }
+.jr-refine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.asc .jr-refine select.jr-select {
+  width: 100%; min-width: 0; min-height: 44px;
+  padding: 0 28px 0 10px; font-size: .875rem; font-weight: 550;
+  background-color: var(--bg-1);
+}
+.jr-add { margin: 0 0 var(--s2); gap: var(--s3); }
+#journal > .jr-foot { order: 6; margin-top: var(--s3); }
+.jr-add .asc-btn { min-height: 44px; border: 0; padding-inline: 0; color: var(--space); }
 @media (max-width: 719px) {
-  /* Two icon keys: their names stay for assistive technology. */
   .jr-view button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .jr-view button { padding: 0 var(--s2); }
 }
-/* E5: filters wrap instead of sliding: a full-width sideways strip took the diagonal swipes meant for the page. */
-.jr-refine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-  min-width: 0;
+@media (min-width: 720px) {
+  .jr-main { container-type: inline-size; position: relative; }
+  .jr-tools { grid-template-columns: minmax(0,1fr) 21rem; }
+  .jr-add .asc-btn { border: 0; padding-inline: var(--s2); color: var(--space); }
+  .jr-main:has(.jr-detail[open]) .jr-tools { grid-template-columns: minmax(0, 1fr); }
 }
-.jr-refine::-webkit-scrollbar { display: none; }
-.asc .jr-refine select.jr-select { flex: none; min-height: 40px; padding-top: 0; padding-bottom: 0; font-size: 14.5px; font-weight: 650; }
-/* The families are a row of chips that slides inside the page margins (not edge to edge), keeps its end to itself and fades on the
-   right to say there is more: the sessions stay on the first screen of a phone. */
-.jr-refine .jr-fams {
-  flex: 1 1 100%;
-  flex-wrap: nowrap;
-  min-width: 0;
-  margin: 0;
-  padding: 0 var(--s6) 0 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--s6)), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - var(--s6)), transparent);
+@container (max-width: 760px) {
+  .jr-tools { grid-template-columns: minmax(0, 1fr); }
 }
-.jr-refine .jr-fams .seance-chip { min-height: 40px; padding: 0 var(--s3); }
-.jr-refine .jr-fams .seance-chip:not([data-family="all"]) .t-icon { color: var(--fam); }
-.jr-refine .jr-fams .seance-chip[aria-pressed="true"] .t-icon,
-.jr-refine .jr-fams .seance-chip:hover .t-icon { color: currentColor; }
-.jr-add { order: 5; margin: var(--s6) 0 0; }
-#journal > .jr-foot { order: 6; margin-top: var(--s3); }
-.jr-add .asc-btn { min-height: 44px; }
-@media (min-width: 960px) {
-  .jr-refine { margin: 0; padding: 0; overflow: visible; flex-wrap: wrap; }
-  .jr-refine .jr-fams { flex: 0 1 auto; flex-wrap: wrap; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }
+@container (min-width: 940px) {
+  .jr-main > .asc-page-head:first-child ~ #journal:not(:has(.jr-welcome)) > .jr-add {
+    position: absolute; right: var(--pad); top: var(--s6);
+  }
 }
-@media (min-width: 1100px) {
-  /* A wide screen has the room: the entries sit at the right of the bar, the filters under it on one line. */
-  #journal { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s5); align-items: start; }
-  #journal > * { grid-column: 1 / -1; }
-  #journal > .jr-tools { grid-row: 1; }
-  #journal > .jr-add { grid-column: 2; grid-row: 1; justify-self: end; z-index: 1; margin: var(--s2) 0 0; flex-wrap: nowrap; }
-  #journal > .jr-add .asc-btn { min-height: 48px; }
-  .jr-bar { max-width: 760px; }
-  #journal:has(> .jr-add) .jr-bar { max-width: min(760px, calc(100% - 360px)); }
-}
+.jr-row[data-same-day] .jr-date { opacity: 0; }
+.jr-row[data-same-day]:is(:focus-visible,:hover) .jr-date { opacity: 1; }
+.jr-row:has(+ [data-same-day]) { border-bottom-color: var(--line); }
+.jr-row .jr-fig { font-size: 1.125rem; font-stretch: 85%; font-weight: 600; }
+.jr-row .jr-title { font-weight: 650; }
+
 
 /* A session row. The date, the sport in its family colour, then one figure that leads. */
 .jr-row { cursor: pointer; }
 .jr-lead {
   justify-self: end;
   font-family: var(--font-display);
-  font-stretch: var(--w-figure);
+  font-stretch: 85%;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 22px;
+  font-weight: 650;
+  font-size: 1.125rem;
   line-height: 1;
   white-space: nowrap;
 }
@@ -447,8 +430,7 @@
 @media (min-width: 1100px) {
   .jr-lead { display: none; }
 }
-.jr-month-head h2 { font-size: 24px; }
-.jr-summary { margin-bottom: var(--s5); }
+.jr-month-head h2 { font-size: 1.25rem; font-weight: 700; }
 
 /* ---------- 4. Séance : one of 260 sports, without effort ---------- */
 /* While something is typed, the results take the place of the lists; the live entry stays under them, as the other way in. */
@@ -836,7 +818,7 @@
 #journal:has(.jr-welcome) { display:flex; flex-direction:column; align-items:stretch; }
 #journal:has(.jr-welcome) #jr-results { order:-2; }
 #journal:has(.jr-welcome) > .jr-add { order:-1; flex-wrap:wrap; margin:0 0 16px; }
-#journal:has(.jr-welcome) [data-journal-manual] { background:var(--signal); color:var(--signal-ink); }
+#journal:has(.jr-welcome) [data-journal-manual] { padding-inline:var(--s3); background:var(--signal); color:var(--signal-ink); }
 #journal:has(.jr-welcome) .jr-bar { max-width:none; }
 #journal:has(.jr-welcome) .jr-refine { display:none; }
 #journal .jr-bar { min-width:0; }
@@ -860,7 +842,7 @@
     margin:0;
     max-height:calc(100dvh - 32px);
     border-radius:0;
-    border-left:2px solid var(--space);
+    border-left:1px solid var(--line-2);
     background:var(--bg-1);
     box-shadow:none;
     animation:none;
