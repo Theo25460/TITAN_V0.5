@@ -44,9 +44,11 @@ export function appleConfig() {
     let privateKey = null;
     try {
         // Netlify stores a multi-line secret as is, with literal "\n", or (pasted in a single-line field) with spaces instead of line
-        // breaks (E5): the key is rebuilt from its base64 body, so all three forms read the same.
+        // breaks (E5). Decode the PKCS#8 body directly without constructing a second PEM string.
         const body = env('APPLE_IAP_PRIVATE_KEY').replace(/\\n/g, '\n').replace(/-----(BEGIN|END) [A-Z ]*PRIVATE KEY-----/g, '').replace(/\s+/g, '');
-        if (body) privateKey = crypto.createPrivateKey(`-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`);
+        if (body && /^[A-Za-z0-9+/]+={0,2}$/.test(body)) {
+            privateKey = crypto.createPrivateKey({ key: Buffer.from(body, 'base64'), format: 'der', type: 'pkcs8' });
+        }
     } catch (_) { /* Fail closed below. */ }
     let validUrl = false;
     try { const parsed = new URL(url); validUrl = parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.pathname === '/' && !parsed.search && !parsed.hash; } catch (_) { /* Fail closed. */ }
