@@ -78,6 +78,24 @@ test("accepting sets sanitized stream defaults for every event and the choice ca
   } finally { await context.close(); }
 });
 
+test("public search attribution needs consent and never sends the referring query or a private page referral", async () => {
+  for (const [path, referer, expected] of [
+    ["/journal-entrainement", "https://www.google.fr/search?q=private-search", "https://www.google.com/"],
+    ["/journal-entrainement", "https://google.fr.example.org/search?q=private-search", ""],
+    ["/carnet-musculation?gclid=private-ad", "https://www.google.de/", ""],
+    ["/journal", "https://www.google.com/search?q=private-search", ""],
+  ]) {
+    const { page, context, google } = await visit(path, { referer });
+    try {
+      assert.deepEqual(asksGoogle(google), []);
+      await page.locator(".titan-ga4-banner").getByRole("button", { name: "Accepter" }).click();
+      const events = await page.evaluate(() => window.dataLayer.map(a => Array.from(a)));
+      assert.equal(events.find(([command]) => command === "config")?.[2].page_referrer, expected);
+      assert.doesNotMatch(JSON.stringify(events), /private-search|private-ad|example\.org/);
+    } finally { await context.close(); }
+  }
+});
+
 test("a returning refusal stays quiet, and the pages excluded from the tag never load it even after a yes", async () => {
   const quiet = await visit("/", { choice: "denied" });
   try {

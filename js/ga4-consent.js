@@ -27,6 +27,20 @@
     }
   }
 
+  // Called only after opt-in. Never forward a referring URL, query, account or campaign identifier.
+  function publicSearchOrigin() {
+    if (!document.body?.classList.contains("pub") || !document.referrer) return "";
+    try {
+      const source = new URL(document.referrer);
+      if (source.protocol !== "https:" || source.port || source.username || source.password) return "";
+      if (!/^\/(?:search|webhp)?$/.test(source.pathname)) return "";
+      if (!/^(?:www\.)?google\.(?:com|fr|de|ch|be|ca|co\.uk)$/.test(source.hostname)) return "";
+      // A paid landing must not be reclassified as an unpaid search.
+      if (/[?&](?:gclid|dclid|gbraid|wbraid|utm_[^=&]+)=/i.test(location.search)) return "";
+      return "https://www.google.com/";
+    } catch { return ""; }
+  }
+
   function initTag() {
     if (started || EXCLUDED.test(location.pathname) || savedChoice() !== "granted") return;
     started = true;
@@ -47,7 +61,7 @@
       allow_ad_personalization_signals: false,
       page_location: location.origin + location.pathname,
       page_title: "TITAN",
-      page_referrer: ""
+      page_referrer: publicSearchOrigin()
     });
     window.gtag("event", "page_view");
     const loader = document.createElement("script");
@@ -145,7 +159,7 @@
     const heading = document.createElement("strong");
     heading.textContent = "Statistiques de fréquentation";
     const description = document.createElement("p");
-    description.textContent = "Autorises-tu Google Analytics à mesurer les visites sur TITAN ? Aucun suivi Google sans ton accord. Tu peux changer d'avis à tout moment.";
+    description.textContent = "Autorises-tu Google Analytics à mesurer les visites et les arrivées depuis Google ? Aucun suivi Google sans ton accord. Tu peux changer d'avis à tout moment.";
     const privacy = document.createElement("a");
     privacy.href = "/legal_privacy";
     privacy.textContent = "Confidentialité";
