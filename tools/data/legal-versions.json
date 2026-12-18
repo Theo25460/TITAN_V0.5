@@ -5,6 +5,11 @@
       "ref": "Version 10",
       "updated": "18 novembre 2026",
       "sha256": "119dc16064a7e130d600858b2e07e00104ff972595c3a2e54f51528cc3171df9"
+    },
+    {
+      "ref": "Version 11",
+      "updated": "18 décembre 2026",
+      "sha256": "d8d66ceb33907e315dac05443a682d97250aafea8e93aa57a8ab9c13440b13d5"
     }
   ],
   "legal_mentions": [
@@ -29,6 +34,11 @@
       "ref": "Version 16",
       "updated": "9 décembre 2026",
       "sha256": "773aebd64abb848028a211489598d21f48d70cbef23a165847ec9c983a7a0b69"
+    },
+    {
+      "ref": "Version 17",
+      "updated": "18 décembre 2026",
+      "sha256": "4111b4d531e6c98596cee25b52046c40b8e685fd285dae4991ee2ffb99624b97"
     }
   ],
   "regles-communaute": [

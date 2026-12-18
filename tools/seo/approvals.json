@@ -1,4 +1,35 @@
 {
   "$comment": "Approved intentional changes of public pages (tools/seo-guard.mjs, docs/seo/SEO_GUARD.md). One entry = one URL, one rule, the exact new value, a reason, a reference and who approved it. Never a pattern, never a global switch.",
-  "approvals": []
+  "approvals": [
+    {
+      "id": "2026-12-18-journal-entrainement",
+      "path": "/journal-entrainement",
+      "rule": "title-changed",
+      "to": "Journal d’entraînement gratuit pour 260 sports | TITAN",
+      "reason": "Indiquer la gratuité et les 260 sports pour les recherches de journal multisport.",
+      "ref": "PR #171",
+      "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "2026-12-18-carnet-musculation",
+      "path": "/carnet-musculation",
+      "rule": "title-changed",
+      "to": "Carnet de musculation gratuit : séries et charges | TITAN",
+      "reason": "Répondre aux recherches de carnet de musculation gratuit avec les mesures suivies.",
+      "ref": "PR #171",
+      "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "2026-12-18-titan-plus",
+      "path": "/titan-plus",
+      "rule": "title-changed",
+      "to": "TITAN+ : abonnement, avantages et comparatif des offres",
+      "reason": "Retirer l’annonce de lancement à venir, la formule est disponible sur Android.",
+      "ref": "PR #171",
+      "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
+      "expires": "2027-01-31"
+    }
+  ]
 }

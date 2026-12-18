@@ -209,7 +209,7 @@ for (const width of [320, 390, 1440]) {
       const tops = await page.evaluate(() => [".tp-plans:not(.is-coach)", ".tp-never", ".tp-plans.is-coach", ".tp-avail", "#concret", "#comparer"].map(s => document.querySelector(s).getBoundingClientRect().top));
       assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
       assert.deepEqual(await page.locator(".tp-plans .pub-card .pub-eyebrow").allInnerTexts().then(list => list.map(t => t.trim().toUpperCase())), ["CLASSIQUE", "TITAN+", "COACH", "COACH ULTRA"]);
-      assert.match(await page.locator('.tp-avail [data-availability="planned"]').innerText(), /bientôt disponible/);
+      assert.match(await page.locator('.tp-avail [data-availability="android"]').innerText(), /compte TITAN utilisé sur Android/);
       assert.match(await page.locator(".tp-never").innerText(), /Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé/);
       // The table: what a subscription adds first, then what stays identical; three offers per line.
       const groups = await page.locator("#comparer tbody").evaluateAll(els => els.map(el => ({ title: el.querySelector(".tp-group").textContent.trim(), rows: el.querySelectorAll("tr:not(.tp-group)").length })));

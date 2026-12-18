@@ -7,14 +7,14 @@ Changement du 18/11/2026 (Opération SEO V1.3.1, `docs/seo/OPERATION_SEO_V131.md
 ```text
 TITAN — Application de suivi sportif multisport et gratuite
 https://titan-app.fr/
-Application gratuite de suivi sportif en français : un journal pour 260 sports, tes statistiques, tes records et une progression façon RPG. Privé par défaut.
+Suis tes séances de course, vélo, musculation ou escalade avec TITAN Ascent. Journal gratuit, statistiques et records pour 260 sports. Essaie sans compte.
 ```
 
 Aperçu demandé pour le partage social :
 
 ```text
 TITAN — Application de suivi sportif multisport et gratuite
-Application gratuite de suivi sportif en français : un journal pour 260 sports, tes statistiques, tes records et une progression façon RPG. Privé par défaut.
+Suis tes séances de course, vélo, musculation ou escalade avec TITAN Ascent. Journal gratuit, statistiques et records pour 260 sports. Essaie sans compte.
 Image: https://titan-app.fr/image/og-titan.jpg
 Favicon Google: https://titan-app.fr/favicon.ico
 ```

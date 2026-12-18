@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { playStoreUrl } from "../tools/lib/public-template.mjs";
 
 const LISTING = "https://play.google.com/store/apps/details?id=fr.titanapp.app";
@@ -19,10 +19,18 @@ test("only the public listing of this application is accepted", () => {
 });
 
 test("with no URL configured, no generated page mentions Google Play links, tags or scripts (GP13)", () => {
-  assert.equal(JSON.parse(readFileSync(new URL("tools/data/play-store.json", root), "utf8")).url, "", "the repository ships with the link off");
-  for (const file of readdirSync(root).filter((f) => f.endsWith(".html"))) {
+  const html = execFileSync(process.execPath, ["--input-type=module", "-e",
+    `import { page } from "./tools/lib/public-template.mjs"; process.stdout.write(page({ route: "/", title: "Test", description: "Test", body: "<p>x</p>" }));`],
+    { cwd: root.pathname, env: { ...process.env, TITAN_PLAY_STORE_URL: "" } }).toString();
+  assert.doesNotMatch(html, /data-play-store|titan-play-store|play-store\.js|MobileApplication/);
+});
+
+test("the public site points to the published Android package", () => {
+  assert.equal(JSON.parse(readFileSync(new URL("tools/data/play-store.json", root), "utf8")).url, LISTING);
+  for (const file of ["index.html", "titan-plus.html"]) {
     const html = readFileSync(new URL(file, root), "utf8");
-    assert.ok(!html.includes("data-play-store") && !html.includes("titan-play-store") && !html.includes("play-store.js"), `${file} has Play store markup while no URL is set`);
+    assert.ok(html.includes('name="titan-play-store" content="' + LISTING + '"'));
+    assert.ok(html.includes('href="' + LISTING + '"'));
   }
 });
 

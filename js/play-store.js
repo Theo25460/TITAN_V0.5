@@ -34,6 +34,9 @@
     a.removeAttribute("hidden");
   });
 
+  // The offer already has a visible link in its header.
+  if (document.querySelector(".tp-head [data-play-store]")) return;
+
   const dismissed = () => {
     try {
       const at = Number(localStorage.getItem(DISMISS_KEY));

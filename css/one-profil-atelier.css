@@ -810,6 +810,8 @@
   padding-block:clamp(36px,6vw,104px);
 }
 .tp-head::before { content:none; }
+.pub-page-head.tp-head h1 { font-size:clamp(2rem,4vw,3rem); line-height:1.05; }
+.tp-head-actions [hidden] { display:none; }
 .tp-offers, .tp-plans, .tp-plans .pub-card, .tp-offers ~ #comparer, .tp-offers ~ #concret, #concret [data-benefit] { scroll-margin-top:94px; }
 .tp-head .pub-lead { max-width:44ch; color:var(--tx); }
 .tp-head .pub-fine { max-width:57ch; color:var(--tx-2); }
@@ -820,9 +822,9 @@
   .pub-page-head.tp-head {
     background:linear-gradient(0deg,#090c10 4%,#090c10bf 65%,#090c1077),
       url(/assets/renaissance/aurora-xs.webp) center top / 100% auto no-repeat, var(--bg);
-    padding-top:clamp(80px,25vw,164px);
+    padding-top:clamp(40px,12vw,76px);
   }
-  .tp-head-actions .asc-btn { flex:1 1 11rem; }
+  .tp-head-actions .asc-btn { flex:1 1 auto; min-height:44px; padding-inline:12px; font-size:.9375rem; }
 }
 .tp-offers .pub-head { margin-bottom:var(--s4); }
 .tp-offers .tp-sub { margin-top:clamp(40px,6vw,74px); }

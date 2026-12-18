@@ -81,8 +81,8 @@ test("generated report offer explains aggregated CSV, provisional periods and fr
   assert.ok(html.includes(`<p>${answer}</p>`));
   assert.match(html, /href="\/stats#bilans"/);
   assert.match(generated("index.html"), /Bilans mensuels et annuels avec CSV agrégé/);
-  assert.equal(graph.find(x => x["@type"] === "Product").offers.availability, "https://schema.org/ComingSoon");
-  assert.ok(!("price" in graph.find(x => x["@type"] === "Product").offers), "no price for an offer that cannot be bought");
+  assert.equal(graph.find(x => x["@type"] === "Product").offers.availability, "https://schema.org/InStock");
+  assert.ok(!("price" in graph.find(x => x["@type"] === "Product").offers), "the current local price is supplied by Google Play");
 });
 
 test("saved views offer describes private parameters, retention, free favorites and unchanged price", () => {
@@ -92,7 +92,7 @@ test("saved views offer describes private parameters, retention, free favorites 
   assert.ok(answer,'saved views FAQ');assert.match(answer,/10 vues/);assert.match(answer,/paramètres/);assert.match(answer,/conservées.*supprimées/);
   assert.match(answer,/favoris.*gratuits/);assert.doesNotMatch(answer,/mise à jour/i);assert.ok(html.includes(`<p>${answer}</p>`));
   assert.match(html,/href="\/stats#vues"/);assert.match(generated('index.html'),/10 vues d’analyse privées pour retrouver tes filtres/);
-  assert.equal(graph.find(x=>x['@type']==='Product').offers.availability,'https://schema.org/ComingSoon');
+  assert.equal(graph.find(x=>x['@type']==='Product').offers.availability,'https://schema.org/InStock');
   assert.ok(!('price' in graph.find(x=>x['@type']==='Product').offers));
 });
 

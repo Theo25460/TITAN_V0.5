@@ -31,7 +31,7 @@ async function open({ ua = DESKTOP, html = HTML, path = "/titan-plus", twa = fal
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(BASE + "/titan-plus", (route) => route.fulfill({ contentType: "text/html", body: html }));
+  if (html !== null) await page.route(BASE + "/titan-plus", (route) => route.fulfill({ contentType: "text/html", body: html }));
   await page.goto(BASE + path);
   await page.waitForLoadState("load");
   await page.waitForTimeout(150);
@@ -78,15 +78,19 @@ test("inside the Android app, or an installed PWA, nothing about Google Play is 
   await r.context.close();
 });
 
-test("an invalid listing in the page shows nothing; the shipped pages carry no Play markup while the link is off", async () => {
+test("an invalid listing shows nothing and the real offer has only one installation prompt", async () => {
   const bad = HTML.replace(LISTING, "https://play.google.com/store/apps/details?id=com.autre.app");
   const r = await open({ ua: ANDROID, html: bad });
   assert.equal(await r.page.locator(".play-bar").count(), 0);
   assert.equal(await r.page.locator("a[data-play-store]").isVisible(), false, "the link stays hidden");
   await r.context.close();
-  const shipped = await open({ ua: ANDROID, html: undefined, path: "/fonctionnalites" }).catch(() => null);
-  if (shipped) {
-    assert.equal(await shipped.page.locator("a[data-play-store], .play-bar").count(), 0);
-    await shipped.context.close();
-  }
+  const shipped = await open({ ua: ANDROID, html: null });
+  const primary = shipped.page.locator(".tp-head a[data-play-store]");
+  assert.ok(await primary.isVisible());
+  assert.ok((await primary.getAttribute("href")).startsWith(LISTING + "&referrer="));
+  assert.equal(await shipped.page.locator(".play-bar").count(), 0);
+  await shipped.context.close();
+  const guide = await open({ ua: ANDROID, path: "/fonctionnalites" });
+  assert.equal(await guide.page.locator("a[data-play-store], .play-bar").count(), 0);
+  await guide.context.close();
 });

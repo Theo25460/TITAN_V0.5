@@ -72,13 +72,13 @@ const PLAY = playStoreUrl();
 // Hidden until js/play-store.js has confirmed that the visitor is not already inside the Android app and has added the tracking
 // parameter; without scripts the link stays hidden rather than appearing where it should not.
 const playFooter = (url) => (url ? `<p class="pub-fine"><a data-play-store hidden href="${esc(url)}" rel="noopener">Télécharger sur Google Play</a></p>` : "");
-const footer = `<footer class="pub-footer"><div class="pub-wrap"><div class="pub-footer-cols">
+const makeFooter = (listing) => `<footer class="pub-footer"><div class="pub-wrap"><div class="pub-footer-cols">
   <div><a class="pub-brand" href="/">${mark()}TITAN</a><p class="pub-fine" style="margin-top:12px;max-width:34ch">Ton sport réel, une progression longue, visible et honnête. Fait en France.</p></div>
-  <div><h2 class="pub-foot-title">Produit</h2><nav aria-label="Produit"><a href="/fonctionnalites">Fonctionnalités</a><a href="/titan-plus">TITAN+ · bientôt</a><a href="/sports">Les sports</a><a href="/journal-entrainement">Journal d’entraînement</a><a href="/pour-les-coachs">Pour les coachs</a><a href="/partenariats">Partenariats</a><a href="/changelog">Nouveautés</a></nav></div>
+  <div><h2 class="pub-foot-title">Produit</h2><nav aria-label="Produit"><a href="/fonctionnalites">Fonctionnalités</a><a href="/titan-plus">TITAN+</a><a href="/sports">Les sports</a><a href="/journal-entrainement">Journal d’entraînement</a><a href="/pour-les-coachs">Pour les coachs</a><a href="/partenariats">Partenariats</a><a href="/changelog">Nouveautés</a></nav></div>
   <div><h2 class="pub-foot-title">Comprendre</h2><nav aria-label="Comprendre"><a href="/debuter-titan">Bien démarrer</a><a href="/niveaux-et-xp">Niveaux et XP</a><a href="/aventures-sportives">L’aventure</a><a href="/defis-sportifs">Défis et quêtes</a><a href="/progression-sportive">Progression</a><a href="/motivation-sport">Motivation</a><a href="/comprendre-mes-donnees">Mes données</a></nav></div>
   <div><h2 class="pub-foot-title">Par sport</h2><nav aria-label="Par sport"><a href="/journal-course-a-pied">Course à pied</a><a href="/carnet-musculation">Musculation</a><a href="/suivi-escalade">Escalade</a><a href="/suivi-velo">Vélo et gravel</a><a href="/suivi-sportif">Multisport</a></nav></div>
   <div><h2 class="pub-foot-title">Confiance</h2><nav aria-label="Confiance"><a href="/legal_privacy">Confidentialité</a><a href="/legal_cgu">Conditions</a><a href="/legal_mentions">Mentions légales</a><a href="/regles-communaute">Règles de la communauté</a><a href="/service">Assistance</a></nav></div>
-</div>${playFooter(PLAY)}<small>© 2026 TITAN · Site sans publicité</small></div></footer>`;
+</div>${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small></div></footer>`;
 
 // Each scrollable table is a focusable region with its own name (WCAG: keyboard access, unique landmarks).
 const numberTables = (html) => {
@@ -123,7 +123,11 @@ export function breadcrumbTrail(route, label, parent) {
 
 // lang/source: a translated page names its language and the French page it translates (TRANSLATIONS); headerHtml/footerHtml/ogImageAlt
 // replace the French layout on those pages. A French page passes none of them and is written exactly as before, plus its hreflang.
+const footer = makeFooter("");
+
 function page({ route, title, description, image = "valley", body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, headerHtml, footerHtml, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
+  // Only install and subscription entry points need the store script.
+  const showStore = PLAY && (route === "/" || route === "/titan-plus");
   const url = `${SITE}${route}`;
   const alternates = indexable ? alternatesOf(source) : null;
   if (lang !== "fr" && alternates?.[lang] !== route) throw new Error(`public-template: ${route} is not the ${lang} translation of ${source} (TRANSLATIONS)`);
@@ -152,11 +156,11 @@ function page({ route, title, description, image = "valley", body, schema = [], 
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/image/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/ascension.css?v=300.12"><link rel="stylesheet" href="/css/public.css?v=${breadcrumb ? "300.10" : "300.9"}">${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
-<script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${PLAY ? `<meta name="titan-play-store" content="${esc(PLAY)}"><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
+<script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${showStore ? `<meta name="titan-play-store" content="${esc(PLAY)}"><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>
 <script src="/js/passage.js?v=1"></script>
 </head>
-<body class="asc pub">${headerHtml ?? header(route)}<main id="contenu">${alternates ? languageSwitcher(alternates, lang) : ""}${numberTables(body)}</main>${footerHtml ?? footer}</body>
+<body class="asc pub">${headerHtml ?? header(route)}<main id="contenu">${alternates ? languageSwitcher(alternates, lang) : ""}${numberTables(body)}</main>${footerHtml ?? (showStore ? makeFooter(PLAY) : footer)}</body>
 </html>
 `;
 }

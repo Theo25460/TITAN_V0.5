@@ -67,7 +67,7 @@ test('a legal document never changes its wording under the same version and date
 test('terms distinguish verification, test access, refunds and retained ownership', () => {
   const terms = read('legal_cgu.html');
   for (const text of [
-    'TITAN+ n’est pas encore en vente', 'test, offerts', 'essai gratuit',
+    'TITAN+ et les offres Coach s’achètent uniquement dans l’application Android native', 'test, offerts', 'essai gratuit',
     'ne résilie pas l’abonnement', 'pièces acquises avec tes crédits restent à toi',
     'fournisseur de paiement historique',
   ]) assert.ok(terms.includes(text), text);

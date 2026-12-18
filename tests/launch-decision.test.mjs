@@ -1,4 +1,4 @@
-// Founder decision of 21/10/2026: Paddle disabled, no purchase on the web, TITAN+ "Bientôt disponible" until Google Play Billing is validated.
+// TITAN+ is available on Android. No purchase takes place on the website.
 // Nothing public may name Paddle as seller, state a price for a paid plan, or lead to a web checkout.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -32,16 +32,20 @@ test("the web checkout is switched off in the configuration and refused by the c
 
 test("the legal texts describe Google Play, not a web seller", () => {
   const cgu = readFileSync(new URL("legal_cgu.html", root), "utf8");
-  assert.match(cgu, /TITAN\+ n’est pas encore en vente/);
+  assert.match(cgu, /TITAN\+ et les offres Coach s’achètent uniquement dans l’application Android native, avec Google Play Billing/);
   assert.match(cgu, /Aucun paiement n’est accepté sur le site/);
   assert.match(cgu, /quatre campagnes/);
   assert.ok(!/deux campagnes/.test(cgu), "all four campaigns are free");
 });
 
-test("TITAN+ has one canonical « Bientôt disponible » page and every old pricing route leads to it", () => {
+test("TITAN+ has one canonical Android subscription page and every old pricing route leads to it", () => {
   const page = readFileSync(new URL("titan-plus.html", root), "utf8");
-  assert.match(page, /<title>TITAN\+ — Bientôt disponible/);
-  assert.match(page, /<h1>TITAN\+ — Bientôt disponible/);
+  assert.match(page, /<title>TITAN\+ : abonnement, avantages et comparatif des offres/);
+  assert.match(page, /<h1>TITAN\+<\/h1>/);
+  assert.match(page, /Abonne-toi dans l’application Android/);
+  for (const file of ["index", "titan-plus", "service", "legal_cgu", "pour-les-coachs", "boutique", "en/support", "de/hilfe"]) {
+    assert.doesNotMatch(readFileSync(new URL(file + ".html", root), "utf8"), /TITAN\+ · bientôt|bientôt disponible|pas encore en vente|ComingSoon|not on sale yet|bald verfügbar|noch nicht im Verkauf/i, file);
+  }
   assert.match(page, /rel="canonical" href="https:\/\/titan-app\.fr\/titan-plus"/);
   assert.ok(!/<(button|a)[^>]*(checkout|paddle|data-play-checkout)/i.test(page), "no purchase control on the page");
   const toml = readFileSync(new URL("netlify.toml", root), "utf8");

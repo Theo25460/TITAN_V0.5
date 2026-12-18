@@ -33,7 +33,7 @@ test("inside the Android app the Atelier shows no checkout button and says TITAN
   assert.deepEqual(await atelier("/boutique?source=twa"), { checkout: 0, note: 1 });
 });
 
-test("founder decision 21/10/2026: on the web the Atelier shows no checkout button, only that TITAN+ is coming soon", async () => {
+test("on the web the Atelier explains Android availability without a checkout button", async () => {
   assert.deepEqual(await atelier("/boutique"), { checkout: 0, note: 1 });
 });
 
