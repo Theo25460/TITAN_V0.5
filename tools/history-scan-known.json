@@ -39,6 +39,31 @@
       "blob": "6c784ec0a9",
       "kind": "keystore password assigned a literal",
       "reason": "Claude Code, 28/10/2026: the first wording of the four reviews above quoted the name of an environment variable next to the word password. It is explanatory text in this very file, not a credential; the wording was changed in the next commit."
+    },
+    {
+      "blob": "21993a5db5",
+      "kind": "database URL with password",
+      "reason": "Reviewed by Codex on 18/12/2026 at 6c8cfc43. shield-backup.yml configures the disposable PostgreSQL service on the CI runner and connects to it on loopback. No remote credential."
+    },
+    {
+      "blob": "6cd668292b",
+      "kind": "database URL with password",
+      "reason": "Reviewed by Codex on 18/12/2026 at 6c8cfc43. shield-restore-drill.yml connects to the disposable PostgreSQL container defined in the same CI job on loopback. No remote credential."
+    },
+    {
+      "blob": "02a76e11f7",
+      "kind": "database URL with password",
+      "reason": "Reviewed by Codex on 18/12/2026 at 6c8cfc43. backup.sh uses the local PostgreSQL default on 127.0.0.1 only as a fallback for the verification database. No remote credential."
+    },
+    {
+      "blob": "7fd0d62f20",
+      "kind": "database URL with password",
+      "reason": "Reviewed by Codex on 18/12/2026 at 6c8cfc43. drill.sh falls back to the local PostgreSQL default on 127.0.0.1 for the restore drill. No remote credential."
+    },
+    {
+      "blob": "85d3e5975c",
+      "kind": "private key block",
+      "reason": "Reviewed by Codex on 18/12/2026 at 69293f78. The template in functions/apple-api.mjs wraps runtime input in PEM delimiters. It contains no key material."
     }
   ]
 }
