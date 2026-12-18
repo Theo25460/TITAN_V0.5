@@ -949,7 +949,7 @@
   padding: var(--s2) var(--s2) var(--s2) var(--s4);
   border-radius: var(--r3);
   background: var(--bg-4);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  border-top: 1px solid var(--line-2);
 }
 @media (min-width: 960px) {
   .seance-bar {
@@ -1838,8 +1838,6 @@
   flex: 0 0 auto;
 }
 .wk-hero .wk-stats dd {
-  font-weight: 300;
-  font-size: clamp(44px, 13vw, 76px);
   line-height: 0.92;
 }
 .wk-stats dd small {
@@ -4253,10 +4251,8 @@
   grid-template-columns: 1fr auto;
   gap: var(--s3);
   align-items: center;
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r3);
-  border: 0;
-  background: var(--bg-2);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
 .pf-toggle span {
@@ -5798,8 +5794,9 @@ button.asc-link {
 .gps-resume {
   display: grid;
   gap: var(--s4);
-  max-width: 640px;
-  margin-top: var(--s5);
+  max-width: 58ch;
+  margin-top: var(--s2);
+  justify-items: start;
 }
 .gps-resume-actions .asc-btn {
   flex: 1 1 auto;

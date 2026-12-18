@@ -20,7 +20,7 @@
   ];
   const PLAN = { id: "prevoir", label: "Planifier", href: "/prevoir", icon: "calendar" };
   const GPS = { id: "sortie", label: "Sortie GPS", href: "/sortie", icon: "route", flag: "screens.gps" };
-  const SETTINGS = { id: "reglages", label: "Réglages", href: "/profile#reglages", icon: "settings" };
+  const SETTINGS = { id: "reglages", label: "Réglages", href: "/profile#preferences", icon: "settings" };
   const path = () => (window.location?.pathname || "").replace(/\.html$/, "").replace(/\/$/, "");
   const available = t => !t.flag || path() === t.href || window.titanFlags?.enabled?.(t.flag, false) === true;
   const planning = () => [PLAN, GPS].filter(available);

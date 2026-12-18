@@ -64,8 +64,8 @@
   margin: 0;
 }
 .at-reserve .at-balance {
-  font-size: clamp(48px, 15vw, 76px);
-  font-weight: 300;
+  font-size: clamp(36px, 10vw, 52px);
+  font-weight: 600;
   line-height: 0.95;
 }
 .at-unit {
@@ -505,11 +505,13 @@
 /* ---------- Atelier : TITAN+ ---------- */
 .at-plus.sig-plate {
   gap: var(--s3);
-  padding: var(--s5) var(--s4) var(--s6);
-  border-top: 0;
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
+  padding: var(--s5) 0;
+  border-top: var(--rule);
+  border-radius: 0;
+  background: none;
 }
-.at-plus .at-never { background: rgba(9, 12, 16, 0.5); }
+.at-plus .at-never { padding: var(--s3) 0; border-block: var(--rule); border-radius: 0; background: none; }
+.at-plus .asc-h2, .at-guest .cm-exp-title { font-size: 1.375rem; }
 .at-foot { max-width: 78ch; }
 
 /* ---------- Atelier : « essayer » ---------- */
@@ -674,12 +676,12 @@
     align-items: start;
     padding: var(--s6) var(--s7) var(--s7) var(--s5);
   }
-  .at-chest { --obj: 168px; align-self: center; }
+  .at-chest { --obj: 116px; align-self: center; }
   .at-guest { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "chest main"; }
   .at-guest .at-chest { --obj: 144px; }
   .at-merit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .at-merit { grid-template-columns: minmax(0, 1fr); }
-  .at-plus.sig-plate { padding: var(--s6) var(--s7) var(--s7); }
+  .at-plus.sig-plate .at-includes { grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--s5); }
 }
 @media (min-width: 1100px) {
   .at-top {
@@ -957,15 +959,17 @@
 #profil .pf-ways .asc-btn { justify-content:flex-start; background:none; color:var(--tx); border:0; border-radius:0; box-shadow:none; border-top:var(--rule); padding:8px 0; min-height:44px; }
 #profil .pf-ways .asc-btn:hover { color:var(--cy); }
 #profil .pf-ways [data-profile-atelier] { color:var(--cy); }
-#profil .pf-categories { gap:0 var(--s4); }
 #profil .pf-categories a { background:none; padding-inline:0; border:0; border-radius:0; box-shadow:none; }
 #profil .pf-categories a:hover { color:var(--cy); }
 #profil .pf-group-icon { background:none; }
-#atelier .at-wallet { border-radius:0; clip-path:none; background:linear-gradient(100deg,#173344,transparent); box-shadow:none; }
+#profil .pf-categories { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:0 16px; }
+#profil .pf-categories a { border-bottom:var(--rule); }
+#profil :is(#reglages,#preferences,#sources) { scroll-margin-block-start:var(--s5); }
+#atelier .at-wallet { background:none; padding:0 0 var(--s4); border-bottom:var(--rule); }
 #atelier .at-look-slot { background:none; border-radius:0; border-bottom:var(--rule); }
 @media(min-width:1100px) {
   #profil .pf-hero { margin:0; padding:24px; }
-  #profil .pf-name { font-size:clamp(2rem,3.4vw,3rem); }
+  #profil .pf-name { font-size:clamp(1.75rem,2.6vw,2.25rem); }
   #profil .pf-avatar img { width:108px; height:108px; }
   #profil .pf-crest .crest { width:88px; }
 }
@@ -983,7 +987,7 @@
 .at-page:has(#collection) .at-access a[href="#collection"] { display:inline-flex; }
 #atelier .at-merit { background:none; box-shadow:none; border-radius:0; padding:var(--s4) 0; }
 #atelier .at-merit-grid { column-gap:var(--s6); }
-#atelier .at-wallet { background:linear-gradient(110deg,rgba(20,66,79,.43),transparent 82%); }
+
 #atelier .at-item .sig-state { background:none; padding:0; box-shadow:none; }
 #atelier .at-item .sig-state.is-worn { color:var(--cy); }
 #atelier .at-item .at-card { padding:8px; }

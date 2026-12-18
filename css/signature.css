@@ -63,7 +63,7 @@ body.asc:has(.asc-page-head) {
 .asc-page-head { padding-bottom: var(--s4); }
 .asc-subnav { min-height: 44px; margin-bottom: var(--s4); }
 .asc-subnav a { min-height: 44px; border-bottom-width: 2px; }
-.asc-main .asc-btn:where(:not(.asc-btn-sm, .asc-btn-icon, .rt-tap)) {
+.asc-main:where(:not(.gps-main, .live-main)) .asc-btn:where(:not(.asc-btn-sm, .asc-btn-icon, .rt-tap)) {
   min-height: 44px;
   padding-inline: var(--s4);
   font-size: .9375rem;
@@ -236,8 +236,8 @@ button.asc-row:active { background: var(--bg-2); }
 .asc-page-head .seance-search { --space-ink: var(--signal-ink); }
 .seance-field .seance-search .asc-input { background: var(--bg-2); border-color: var(--line-4); }
 .seance-field .seance-search .asc-input:focus { border-color: var(--signal); }
-.asc-page-head .seance-modes { border-color: var(--line-3); }
-.asc-page-head .seance-modes button[aria-pressed=true] { color: var(--signal-ink); background: var(--signal); }
+.asc-page-head .seance-modes { border: 0; padding: 0; background: var(--bg-1); }
+.asc-page-head .seance-modes button[aria-pressed=true] { color: var(--signal); background: var(--space-soft); }
 /* One set of five destinations, including on the first frame before the flag cache. */
 .asc-tabbar .asc-tab { font-stretch: 87%; overflow-wrap: anywhere; }
 @media (max-width: 379px) {

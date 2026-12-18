@@ -199,11 +199,8 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
   display: flex;
   align-items: center;
   gap: var(--s2);
-  min-height: 56px;
-  padding: var(--s2) var(--s4) var(--s2) var(--s3);
-  border-radius: var(--r2) var(--r2) 0 var(--r2);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, 0 100%);
-  background: var(--bg-2);
+  min-height: 48px;
+  padding: var(--s2);
   color: var(--tx);
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform 90ms var(--ease);
   -webkit-tap-highlight-color: transparent;
@@ -700,9 +697,10 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .asc-toast .cm-undo { flex: none; align-self: center; margin-left: auto; min-height: 44px; }
 
 /* ---------- 7. Not signed in ---------- */
-.cm-guest { display: grid; gap: var(--s4); padding: var(--s5); }
+.cm-guest, .co-intro { display: grid; gap: var(--s4); padding: 0; background: none; max-width: 66ch; }
+:is(.cm-guest, .co-intro) .cm-exp-title { font-size: 1.375rem; }
 .cm-guest .asc-eyebrow { color: var(--space-hi); }
-@media (min-width: 720px) { .cm-guest { padding: var(--s7); } }
+
 .cm-guest .cm-preview { border-color: var(--line-2); }
 
 /* ---------- 8. A challenge or a cordée opened from a link (defi.html) ----------
@@ -787,7 +785,7 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 #coaching .co-card .asc-between { gap: var(--s3); align-items: flex-start; }
 #coaching .co-card h3 {
   margin: 0;
-  font-size: clamp(24px, 6vw, 32px);
+  font-size: clamp(20px, 5vw, 24px);
   line-height: 1.05;
   overflow-wrap: anywhere;
 }
@@ -837,13 +835,10 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 #coaching .co-card .asc-btn { min-height: 44px; }
 #co-seen { scroll-margin-top: calc(var(--topbar) + var(--safe-t) + var(--s4)); }
 #co-seen:focus { outline: 0; }
-.co-intro { display: grid; gap: var(--s4); padding: var(--s5); }
+.co-mode button[aria-selected="true"] { color: var(--space); background: var(--space-soft); }
 .co-intro .asc-eyebrow { color: var(--space-hi); }
 #coaching .sig-empty h2 { margin: 0; font-size: 21px; }
-@media (min-width: 720px) {
-  #coaching .co-card,
-  .co-intro { padding: var(--s7); }
-}
+
 @media (min-width: 900px) {
   /* Wide: the three things shared stand side by side, each a column under its own rule. */
   .co-scope { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s6); border-top: 0; }
@@ -895,7 +890,7 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .cm-jump a { min-height:44px; display:inline-flex; gap:6px; align-items:center; font-weight:700; color:var(--tx); }
 .cm-jump a:hover { color:var(--space); }
 .cm-jump .t-icon { width:16px; height:16px; color:var(--space); }
-.cm-col .cm-door { border-radius:0; border-left:3px solid var(--space); clip-path:none; }
+
 .cm-live-nav .cm-live-tab { border-radius:0; border-bottom:2px solid transparent; background:none; }
 .cm-live-nav .cm-live-tab[aria-current=true] { border-color:var(--space); color:var(--space); }
 .cm-live-nav .cm-live-tab[aria-current=true] :is(.t-icon,.cm-live-tab-status) { color:var(--space); }
@@ -914,7 +909,7 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
     url('/assets/renaissance/archipelago-xs.webp') right 42% / var(--islands) auto no-repeat,
     var(--bg);
 }
-.cm-head::before { opacity:.15; }
+
 @media(max-width:720px) {
   .cm-head {
     background:linear-gradient(90deg,rgba(8,12,16,.91),rgba(8,12,16,.42)),
@@ -929,7 +924,7 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .cm-challenge > [data-act="leave"] { justify-self:start; }
 .cm-board li > span:first-child, .cm-friends :is(.asc-row-title,.asc-row-sub) { white-space:normal; overflow-wrap:anywhere; }
 .cm-door .cm-request .cm-avatar img { border-radius:50%; }
-.cm-col { row-gap:clamp(24px,3vw,40px); }
+.cm-col { row-gap:clamp(16px,2vw,28px); }
 .cm-rest { min-width:0; border-top:var(--rule); }
 .cm-rest > summary { cursor:pointer; padding-block:14px; color:var(--space); font-weight:700; font-size:.9375rem; }
 .cm-rest .asc-row-title { white-space:normal; overflow-wrap:anywhere; }

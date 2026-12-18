@@ -362,10 +362,10 @@
     const recent = (window.state?.history || []).some((l) => !l.archived_at && Number(l.xp) > 0);
     return `<section class="at-reserve at-wallet sig-plate is-relief is-cyan" aria-labelledby="at-reserve-title">
       ${chest("(min-width: 760px) 176px, 112px")}
-      <div class="at-wallet-main"><h2 class="asc-eyebrow cy" id="at-reserve-title">Ta réserve</h2>
-        <p class="at-figure"><span class="at-balance asc-num">${F().number(credits())}</span> <span class="at-unit">crédits gagnés à l’effort</span></p>
+      <div class="at-wallet-main"><h2 class="asc-eyebrow cy" id="at-reserve-title">Solde</h2>
+        <p class="at-figure"><span class="at-balance asc-num">${F().number(credits())}</span> <span class="at-unit">crédits</span></p>
         ${worth ? `<p class="at-worth">${worth}</p>` : ""}</div>
-      <p class="asc-small asc-muted at-copy">Une seule monnaie, gagnée en t’entraînant : 10 % de l’XP de chaque séance. Elle ne s’achète pas.</p>
+      <p class="asc-small asc-muted at-copy">À chaque séance, 10 % de l’XP gagnée alimentent ta réserve. Elle ne s’achète pas.</p>
       <div class="at-week"><div class="asc-between"><span class="asc-small">Gagnés cette semaine</span><span class="asc-small asc-num">${F().number(week)} / ${F().number(cap)}</span></div>
         <span class="asc-ascent thin" role="progressbar" aria-label="Crédits gagnés cette semaine" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${Math.min(week, cap)}"><span style="--p:${Math.round(Math.min(1, week / cap) * 100)}%"></span></span>
         <p class="asc-small asc-faint">${week >= cap ? "Plafond de la semaine atteint. " : ""}Le même plafond pour tout le monde, abonné ou non.</p>
@@ -512,7 +512,7 @@
         <ul class="at-includes"><li>${icon("layers")} 20 routines nommées</li><li>${icon("group")} Espace coach : 20 sportifs suivis avec TITAN+ seul ; 5 ou 15 avec une offre Coach</li><li>${icon("sparkle")} Accès temporaire à 4 pièces, aussi gagnables avec tes crédits</li></ul>
         <a class="asc-btn asc-btn-secondary" href="/titan-plus#concret">Voir les bénéfices en détail ${icon("arrow")}</a>
         <p class="asc-small asc-faint">Un accès actif peut être offert, de test ou inclus par un coach : il ne prouve pas un paiement. Pour un abonnement, utilise le prestataire indiqué sur ton reçu ; les <a href="/legal_cgu">conditions d’utilisation</a> expliquent la résiliation et les remboursements. Pour une aide : écris à <a href="mailto:${esc(support)}">${esc(support)}</a>. Ton journal, tes insignes et tes crédits restent à toi.</p></section>`;
-    return `<section class="at-plus sig-plate is-relief is-amber" id="plus"><p class="asc-eyebrow am">${icon("crown")} TITAN+</p><h2 class="asc-h2">Plus de confort pour ta pratique.</h2>
+    return `<section class="at-plus sig-plate is-relief is-amber" id="plus"><p class="asc-eyebrow am">${icon("crown")} TITAN+</p><h2 class="asc-h2">Ce qui change avec TITAN+</h2>
       <ul class="at-includes"><li>${icon("layers")} <span><strong>20 routines</strong> nommées au lieu de 5</span></li><li>${icon("group")} <span><strong>20 sportifs</strong> suivis avec TITAN+ seul ; 5 ou 15 avec une offre Coach</span></li><li>${icon("sparkle")} <span><strong>Accès temporaire à 4 pièces</strong> : Aegis, Givre, Aurores, Obsidienne, aussi gagnables avec tes crédits</span></li></ul>
       ${never}
       <a class="asc-btn asc-btn-secondary" href="/titan-plus#concret">Voir les bénéfices en détail ${icon("arrow")}</a>
@@ -527,7 +527,7 @@
     const focusedSlot = root.contains(document.activeElement) ? document.activeElement.closest('[role="tab"][data-slot]')?.dataset.slot : null;
     trial = null;
     if (guest()) {
-      root.innerHTML = `<section class="at-reserve at-wallet at-guest sig-plate is-relief is-cyan">${chest("(min-width: 760px) 176px, 112px")}<div class="at-wallet-main"><p class="asc-eyebrow cy">Atelier</p><h2 class="cm-exp-title">Ton style se gagne à l’effort.</h2>
+      root.innerHTML = `<section class="at-reserve at-wallet at-guest sig-plate is-relief is-cyan">${chest("(min-width: 760px) 176px, 112px")}<div class="at-wallet-main"><h2 class="cm-exp-title">Personnaliser mon profil</h2>
           <p class="asc-lead">Chaque séance rapporte des crédits. Ils débloquent des cadres, des ambiances de carte et des styles de cartes partageables. Rien ici ne change ta progression.</p>
           <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/login">Créer un compte</a><a class="asc-btn asc-btn-ghost" href="/titan-plus">TITAN+</a></div></div></section>
         ${plusHtml()}`;

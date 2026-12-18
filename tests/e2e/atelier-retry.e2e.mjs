@@ -150,7 +150,7 @@ test("atelier retry: a missing RPC retains the read-only profile fallback",async
 test("atelier retry: guest discovery sends no catalogue request",async()=>{
   const f=await fixture({guest:true}),{page}=f;
   try{
-    await page.getByRole("heading",{name:"Ton style se gagne à l’effort.",exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.at.calls.length),0);assert.equal(await root(page).getAttribute("aria-busy"),"false");assert.deepEqual(f.errors,[]);
+    await page.getByRole("heading",{name:"Personnaliser mon profil",exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.at.calls.length),0);assert.equal(await root(page).getAttribute("aria-busy"),"false");assert.deepEqual(f.errors,[]);
   }finally{await f.close();}
 });
 

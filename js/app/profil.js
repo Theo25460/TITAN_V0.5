@@ -548,7 +548,7 @@
     const analytics = window.TitanAnalytics?.consent() === "granted";
     return `<section class="asc-section" id="reglages"><div class="asc-section-head"><h2>Confidentialité</h2></div>
       <div class="pf-settings">
-        <fieldset class="pf-privacy"><legend class="seance-label">Confidentialité</legend>${guest() ? `<p class="asc-small asc-muted">En mode découverte, rien ne quitte cet appareil.</p>` : PRIVACY.map(([k, label, help]) => `<label class="pf-toggle"><input type="checkbox" role="switch" data-privacy="${k}" ${privacy[k] === true ? "checked" : ""}><span><strong>${esc(label)}</strong><small>${esc(help)}</small></span></label>`).join("")}
+        <fieldset class="pf-privacy"><legend class="sr-only">Confidentialité</legend>${guest() ? `<p class="asc-small asc-muted">En mode découverte, rien ne quitte cet appareil.</p>` : PRIVACY.map(([k, label, help]) => `<label class="pf-toggle"><input type="checkbox" role="switch" data-privacy="${k}" ${privacy[k] === true ? "checked" : ""}><span><strong>${esc(label)}</strong><small>${esc(help)}</small></span></label>`).join("")}
           <label class="pf-toggle"><input type="checkbox" role="switch" data-analytics ${analytics ? "checked" : ""}><span><strong>Statistiques d’usage</strong><small>Aide à améliorer TITAN. Jamais de santé, de poids, de GPS ni de notes.</small></span></label>
           <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" style="white-space:normal" data-ga4-open>Mesure de fréquentation (Google Analytics)</button></fieldset>
       </div></section>`;

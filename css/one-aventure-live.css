@@ -12,13 +12,14 @@
    ===================================================================== */
 
 /* ---------- Aventure : the head and the four destinations ---------- */
+.av-main .av-head h1 { font-size: clamp(1.625rem,3vw,2.125rem); line-height: 1.15; }
 .av-main .av-head {
   padding: var(--s1) 0 var(--s3);
 }
 @media (max-width: 599px) {
   /* On a phone the sentence under the title would push the mission off the first screen; the scene says it. */
   .av-main .av-head .asc-art-line { display: none; }
-  .av-main .av-head h1 { font-size: 30px; line-height: 1; }
+
 }
 .av-main .av-worlds {
   grid-auto-columns: minmax(148px, 44%);
@@ -31,8 +32,7 @@
   align-content: space-between;
   padding: var(--s3);
   border: 0;
-  border-radius: var(--r2) var(--r2) 0 var(--r2);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, 0 100%);
+  border-radius: var(--r1);
   background: var(--steel-2);
   cursor: pointer;
 }
@@ -829,15 +829,17 @@
   line-height: 1.5;
   max-width: 62ch;
 }
+.live-unavailable { max-width: 52ch; justify-items: start; }
+.live-unavailable h1 { font-size: 1.625rem; }
 .live-block {
   display: grid;
   gap: var(--s3);
   padding-top: var(--s4);
-  border-top: 2px solid var(--tx);
-  border-image: linear-gradient(90deg, var(--space) 0 44px, var(--tx) 44px) 1;
+  border-top: 1px solid var(--line-2);
   min-width: 0;
 }
-.live-block > h2 { margin: 0; }
+.live-block > h2 { margin: 0; font-size: 1.125rem; }
+.live-prep .live-block .asc-seg [aria-pressed=true] { color: var(--space); background: var(--space-soft); }
 .live-block > p { margin: 0; }
 .live-block .asc-seg { justify-self: start; max-width: 100%; }
 
@@ -1223,13 +1225,13 @@
 }
 
 /* La carte garde la couleur du monde. Le prochain geste se lit à sa lisière. */
-.av-main .av-world { border-radius:3px; }
+
 .av-main .av-world img { opacity:.78; filter:saturate(.88); }
 .av-main .av-world::after { background:linear-gradient(15deg,#060d17 4%,rgba(6,13,23,.74) 54%,transparent); }
 .av-main .av-world[aria-selected=true]::after { background:linear-gradient(15deg,#07141c 2%,rgba(7,20,28,.68) 54%,transparent); }
 .av-main .av-world::before { border:0; }
 .av-main .av-world[aria-selected=true]::before { border-bottom:4px solid var(--space); }
-.av-main .av-mission { --space-ink:#f4fbfc; border-radius:0; clip-path:none; box-shadow:none; background:linear-gradient(150deg,#1d3539,#0d161c 80%); border-top:3px solid var(--space); }
+.av-main .av-mission { --space-ink:#f4fbfc; border-radius:0; clip-path:none; box-shadow:none; background:var(--bg-1); border-top:1px solid var(--space); }
 .av-main .av-mission .asc-eyebrow, .av-main .av-mission .av-todo-label { color:var(--space); }
 .av-main .av-mission .asc-ascent > span { background:var(--space); }
 .av-main .av-mission .asc-btn-primary { background:var(--space); color:#071617; }
@@ -1246,5 +1248,5 @@
   .av-main .av-mission { padding:clamp(20px,2vw,36px); }
 }
 .av-main .av-pq { background:none; border-radius:0; border-top:var(--rule); padding:var(--s4) 0; box-shadow:none; clip-path:none; }
-.av-main .av-pq[data-state=ready] { border-color:var(--space); background:linear-gradient(180deg,#13312d,transparent); padding-inline:var(--s4); }
+.av-main .av-pq[data-state=ready] { border-color:var(--space); background:var(--bg-1); padding-inline:var(--s4); }
 .av-main .av-pq .av-pq-title { font-size:clamp(1.375rem,2.4vw,2rem); }

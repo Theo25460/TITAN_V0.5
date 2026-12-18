@@ -137,7 +137,7 @@
       ${h.title ? `<p class="asc-lead">${esc(h.text)}</p>` : ""}
       ${h.measured ? `<p class="asc-small asc-muted" data-week-comparison>${esc(h.measured)}</p>` : ""}
       ${h.world ? `<p class="asc-small" data-week-story>Chapitre ${h.story.chapter} validé · ${esc(h.world.name)}.</p>` : ""}
-      <a class="asc-btn asc-btn-ghost asc-btn-sm" href="${esc(h.next.href)}">${esc(h.next.label)}</a>
+      ${h.next.href === "/journal" && w.sessions ? "" : `<a class="asc-btn asc-btn-ghost asc-btn-sm" href="${esc(h.next.href)}">${esc(h.next.label)}</a>`}
       <dl class="wk-stats">
         <div><dt>Jours actifs</dt><dd class="asc-num">${w.activeDays}${h.paused ? "" : `<small>/${settings.target}</small>`}</dd></div>
         <div><dt>Temps</dt><dd class="asc-num">${w.minutes ? esc(F().duration(w.minutes)) : `—<small class="wk-why" data-stat-missing>${w.sessions ? "durée non renseignée" : "aucune séance"}</small>`}</dd></div>
@@ -155,19 +155,21 @@
     </section>`;
   }
 
-  /* The last thirty days in three figures, on the azure field of the space (the same three as the Android header). */
+  // The rolling window is independent of the selected calendar week.
   function fieldFigures() {
-    const host = document.getElementById("wk-field");
-    if (!host) return;
     const since = Date.now() - 30 * 86400000;
     const recent = P().activeLogs(logs()).filter((l) => new Date(l.date).getTime() >= since);
-    if (!recent.length) { host.innerHTML = ""; host.hidden = true; return; }
+    if (!recent.length) return "";
     const minutes = recent.reduce((sum, l) => sum + (P().minutesOf(l).minutes || 0), 0);
     const days = new Set(recent.map((l) => F().dateKey(l.date))).size;
-    host.hidden = false;
-    host.innerHTML = `<div><dd>${recent.length}</dd><dt>séance${recent.length > 1 ? "s" : ""} en 30 jours</dt></div>
-      <div><dd>${esc(F().hours ? F().hours(minutes) : F().duration(minutes))}</dd><dt>de pratique en 30 jours</dt></div>
-      <div><dd>${days}</dd><dt>jour${days > 1 ? "s" : ""} actif${days > 1 ? "s" : ""} en 30 jours</dt></div>`; // E4.1 (B3-23): each figure says its period
+    return `<section class="wk-rolling" aria-labelledby="wk-rolling-title">
+      <h2 id="wk-rolling-title">30 derniers jours</h2>
+      <dl id="wk-field" class="wk-stats" aria-labelledby="wk-rolling-title">
+        <div><dt>Séances</dt><dd>${recent.length}</dd></div>
+        <div><dt>Temps</dt><dd>${esc(F().hours ? F().hours(minutes) : F().duration(minutes))}</dd></div>
+        <div><dt>Jours actifs</dt><dd>${days}</dd></div>
+      </dl>
+    </section>`;
   }
 
   /* The practice over a period, as a programme: sports × weeks. Twelve weeks on a phone, twenty-six where the screen has the width. */
@@ -479,13 +481,13 @@
     // Render an expanded report before restoring its nested details and active control.
     const analysisBody = analysis && previousAnalysis?.open ? analysis() : "";
     const periods = any && window.TitanMonthReport;
-    fieldFigures();
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
     root.innerHTML = `${coverageNote()}${heroHtml(r)}
       ${analysis || periods ? `<nav class="wk-jump" aria-label="Analyses et bilans">
         ${analysis ? '<a id="wk-to-analysis" href="#da-title">Par discipline</a>' : ""}
         ${periods ? '<a id="wk-to-month" href="#wk-month-title">Bilan du mois</a><a id="wk-to-year" href="#wk-year-title">Bilan annuel</a>' : ""}
       </nav>` : ""}
+      ${fieldFigures()}
       ${planHtml(r)}
       ${reviewHtml()}
       ${blockHtml()}

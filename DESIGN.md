@@ -1,5 +1,7 @@
 # TITAN — « Programme », the visual system
 
+For current web app conventions see [§11](#11-web-app-conventions--18-december-2026).
+
 One TITAN on Android and on the web. This file describes the system as it is built on 16 November 2026: the Android app
 (`mobile/src/theme/tokens.ts`, commit `425047f`) and the website (`css/ascension.css`, `css/ascension-app.css`). When the two
 differ, the difference is named here. Product intent lives in `PRODUCT.md`.
@@ -232,31 +234,26 @@ Nothing here adds a token. These are compositions built from the system above; t
 Motion added: one count-up and one bar on the moment, one beacon settling on the trail. Each has its final state at once under
 `prefers-reduced-motion` and TITAN's own setting.
 
-## 11. « Signature » (17 November 2026, web) — what makes TITAN recognisable without its logo
+## 11. Web app conventions · 18 December 2026
 
-« Programme » gave TITAN a system; the owner asked for a signature: premium, immersive, with the RPG's character, never
-overloaded. Four ideas, in `css/signature.css` (loaded after `ascension-app.css` by every application page), used everywhere
-and for nothing else. Each space of the app adds its own sheet (`css/one-*.css`) built with them.
+These conventions replace earlier web guidance on large header fields, metallic surfaces and decorative motion.
+They apply from the QG onwards. Keep public layouts, including the index, independent.
 
-| Idea | What it is | Where | Rule |
-|---|---|---|---|
-| **La coupe** | One corner cut at 45°, the angle of the double chevron (`--cut` 18 px, 28 px wide; `--cut-sm`) | The header field, the slab, the record action of the navigation, a plate | Only on what is primary. Never on a row, an input or a chip. It replaces nothing of the 4 / 8 / 12 radii elsewhere |
-| **Le relief** | Contour lines of a summit (`assets/ascension/contours.svg` as a mask) inked in the colour of what they sit on | Fields, slabs, plates, the empty state | Ink of the surface at low strength, never under a figure that must be read at a glance, never a second colour |
-| **L'objet** | Ranks, relics, chests and seals are objects that stand on the ground with their own shadow (`.sig-object`), on a steel plate (`.sig-plate`) when they are the subject | QG rank plate, Records, Atelier, Aventure, Carrière | Never an icon in a ring. Locked is desaturated and said in words (`.sig-state`); nothing shown as owned before the server says so |
-| **Le passage** | Page to page is one movement: the navigation is on the first frame (`js/app/shell-nav.js`) and stays, the content cross-fades (cross-document view transitions) | Every page of the site | 110 ms out, 260 ms in. The system setting and TITAN's « Animations réduites » cut it. No entrance replayed on a data refresh |
-
-What changes in the rules above:
-
-- § 3: a slab and a header field end with la coupe at their lower right corner; a panel that carries a precious thing is a
-  steel plate (three tones, a highlight on its upper edge) instead of a flat tone.
-- § 4: a field carries le relief. Onboarding and sign-in open on the valley like the QG opens on the world in progress.
-- § 7: `@view-transition { navigation: auto }` is in both base sheets (`ascension.css`, `design-system.css`) so that no page
-  disagrees with the next; the rail and the tab bar are named and do not move.
-- § 9: « no uppercase tracked kicker » now holds on the public pages too (`.pub-eyebrow` is a plain small label).
-- Navigation: the rail, the top row and the tab bar are drawn by `shell-nav.js`, the first script of the page, from what the
-  device remembers of the account (`titan_shell_nav_v1`, read strictly, forgotten on sign-out). They used to arrive about
-  80 ms after the first frame and blink at every navigation. The sub-navigation of Progrès and Séance is written in the page.
-  The rank worn in the navigation is the approved sculpted crest, when the rank has one.
+- **Hierarchy.** Give the page one short title and one primary action. Put the sport, date and result first.
+  Use Archivo, tabular figures, a quiet #090C10 background and thin rules between groups. Reserve 4/8/12 px radii
+  for controls, bounded surfaces and dialogs. No decorative corner cuts, contours or entry animations.
+- **Colour and art.** Lime marks recording, cyan progression, amber records. Let landscapes frame identity and
+  carry the story in Aventure. Keep avatars, crests and earned objects. Avoid illustrations behind small figures.
+- **Navigation.** Keep first paint and live account updates in `js/app/shell-nav.js`. At 960 px the rail takes over
+  planning and progress links. Hide local fallbacks only when it has mounted. Below that, keep the same five
+  primary tabs, one secondary panel and contextual shortcuts. Preserve focus return, flag checks and pending counts.
+- **QG.** Respect the existing action priority, especially resuming an activity. Show the current week, progression
+  and recent sessions before the longer programme. Adapt empty states to the athlete's actual history.
+- **Journal.** Keep search, filters and calendar together above the chronological list. Group adjacent dates while
+  retaining each row's accessible date. Separate the selected week from rolling totals and pending from confirmed data.
+- **Checks.** Review populated and empty screens at 390, 820 and 1440 px, check narrow widths and keyboard focus.
+  Preserve larger touch targets during GPS and LIVE sessions. Put common app rules in `css/signature.css` and
+  change feature rules in their owning sheet. Check the index independently after shared changes.
 
 The sheets of the spaces, each linked after `signature.css` on its own pages only: `one-entree.css` (QG, onboarding, sign-in),
 `one-seance-progres.css` (Séance, Prévoir, Journal, Progrès, Records, Carrière, Objectifs), `one-aventure-live.css` (Aventure,

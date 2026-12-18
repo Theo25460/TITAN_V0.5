@@ -682,8 +682,8 @@
       return;
     }
     if (status === "guest") {
-      paint(`<section class="cm-guest sig-plate is-relief"><h2 class="cm-exp-title">Des amis, des défis, une cordée. Sans bruit.</h2>
-        <p class="cm-scene-story">Des amis qui ont accepté, des défis sans mise, une cordée où chaque sport compte pareil. Rien n’est public par défaut.</p>
+      paint(`<section class="cm-guest sig-plate is-relief"><h2 class="cm-exp-title">Retrouver ses amis</h2>
+        <p class="cm-scene-story">Une fois l’invitation acceptée, vous pouvez vous lancer des défis sans mise ou rejoindre une cordée. Tous les sports comptent autant. Rien n’est public par défaut.</p>
         ${INVITE.invitation ? `<p class="asc-note">${icon("userPlus")}<span>On t’a envoyé une invitation personnelle sur TITAN. Crée ton compte ou connecte-toi : tu verras qui t’invite, puis tu choisiras d’accepter.</span></p>`
           : INVITE.ami || INVITE.guilde ? `<p class="asc-note">${icon("userPlus")}<span>On t’a invité ${INVITE.guilde ? "dans une guilde" : "à devenir ami"} sur TITAN. Crée ton compte ou connecte-toi : le code ${esc(INVITE.ami || INVITE.guilde)} sera prêt.</span></p>` : ""}
         <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/login?mode=signup${inviteNext() ? `&${inviteNext()}` : ""}">Créer un compte</a><a class="asc-btn asc-btn-ghost" href="/login${inviteNext() ? `?${inviteNext()}` : ""}">Se connecter</a></div>

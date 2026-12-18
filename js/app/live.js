@@ -201,7 +201,7 @@
   function render() {
     if (!root) return;
     if (!flagOn()) {
-      root.innerHTML = `<section class="asc-panel asc-stack"><p class="asc-eyebrow cy">TITAN LIVE</p><h1 class="asc-h1">Bientôt disponible</h1><p class="asc-muted">La séance immersive n’est pas encore ouverte sur ton compte. Ta séance s’enregistre comme d’habitude.</p><a class="asc-btn asc-btn-primary" href="/training">Enregistrer une séance</a></section>`;
+      root.innerHTML = `<section class="asc-stack live-unavailable"><p class="asc-eyebrow cy">TITAN LIVE</p><h1 class="asc-h1">Bientôt disponible</h1><p class="asc-muted">La séance immersive n’est pas encore ouverte sur ton compte. Ta séance s’enregistre comme d’habitude.</p><a class="asc-btn asc-btn-primary" href="/training">Enregistrer une séance</a></section>`;
       return;
     }
     const tabs = seg("tab", [["seance", "Séance live"], ["camp", "Camp de base"]], tab);
