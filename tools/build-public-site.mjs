@@ -211,7 +211,7 @@ guide({
 guide({
   route: "/comprendre-mes-donnees",
   file: "comprendre-mes-donnees.html",
-  title: "Comprendre ses données sportives : mesures, records et limites | TITAN",
+  title: "Données sportives : mesures, records et estimations | TITAN",
   h1: "Ce que disent<br>vraiment tes chiffres",
   eyebrow: "Données",
   description: "Distance, durée, allure, volume de musculation, cotations, records et estimations : les définitions utilisées par TITAN, leurs sources et leurs limites.",
@@ -307,7 +307,7 @@ writeFileSync(
     image: "aurora",
     schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines, capacité coach et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
     styles: ["/css/one-profil-atelier.css?v=1"],
-    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, consulte tes bilans et garde 20 routines. Le journal et les records restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="asc-btn asc-btn-ghost" href="#comparer">Comparer les offres</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
+    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, consulte tes bilans et garde 20 routines. Le journal et les records restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="asc-btn asc-btn-ghost" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
         <div class="pub-head"><p class="pub-eyebrow">Pour toi</p><h2>Classique ou TITAN+</h2></div>
         <div class="tp-plans">${planFree(true)}${planPlus(true)}</div>

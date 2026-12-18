@@ -30,6 +30,36 @@
       "ref": "PR #171",
       "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
       "expires": "2027-01-31"
+    },
+    {
+      "id": "2026-12-18-service",
+      "path": "/service",
+      "rule": "title-changed",
+      "to": "Assistance TITAN : connexion, séances et abonnement",
+      "reason": "Raccourcir le titre signalé par le contrôle SEO et préciser le sujet de la page.",
+      "ref": "PR #171",
+      "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "2026-12-18-progression-sportive",
+      "path": "/progression-sportive",
+      "rule": "title-changed",
+      "to": "Comment mesurer sa progression sportive ? | TITAN",
+      "reason": "Raccourcir le titre signalé par le contrôle SEO et préciser le sujet de la page.",
+      "ref": "PR #171",
+      "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
+      "expires": "2027-01-31"
+    },
+    {
+      "id": "2026-12-18-comprendre-mes-donnees",
+      "path": "/comprendre-mes-donnees",
+      "rule": "title-changed",
+      "to": "Données sportives : mesures, records et estimations | TITAN",
+      "reason": "Raccourcir le titre signalé par le contrôle SEO et préciser le sujet de la page.",
+      "ref": "PR #171",
+      "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
+      "expires": "2027-01-31"
     }
   ]
 }

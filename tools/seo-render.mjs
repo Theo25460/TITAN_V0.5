@@ -107,7 +107,10 @@ export async function renderCheck(o) {
           if (dom.robots.some((r) => /noindex/.test(r)) && !rawPage?.robotsMeta?.some((r) => /noindex/.test(r))) add("P0", "render-noindex-added", label, "aucun script n'ajoute noindex à une page publique", "indexable", dom.robots.join(" | "), "Un script a ajouté une balise robots.");
           if (dom.busy) add("P1", "render-loading", label, "rien ne reste en chargement", "chargé", "aria-busy/data-loading toujours présent", "Écran de chargement permanent.");
           if (dom.overflow > 1) add("P1", "render-overflow", label, "pas de défilement horizontal", "≤ 1 px", `${dom.overflow} px`, "Un élément trop large casse la mise en page sur téléphone.");
-          for (const href of dom.playLinks) if (href !== PLAY_LISTING) add("P1", "render-play-link", label, "un lien Google Play visible mène à la fiche publique", PLAY_LISTING, href, "tools/lib/public-template.mjs playStoreUrl().");
+          // Only the two public entry points may add the exact first-party Play attribution.
+          const campaign = { "/": "accueil", "/titan-plus": "titan-plus" }[finalPath];
+          const tracked = campaign && PLAY_LISTING + "&referrer=" + encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=" + campaign);
+          for (const href of dom.playLinks) if (href !== PLAY_LISTING && href !== tracked) add("P1", "render-play-link", label, "un lien Google Play visible mène à la fiche publique", PLAY_LISTING, href, "tools/lib/public-template.mjs playStoreUrl().");
           for (const cta of route.ctas || []) {
             // M1: the same destination with a query (`/onboarding?sport=cycling` on a sport guide) is the same call to action.
             const link = page.locator(`main a[href="${cta}"], main a[href^="${cta}?"]`).first();

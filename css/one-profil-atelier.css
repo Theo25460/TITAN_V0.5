@@ -812,6 +812,7 @@
 .tp-head::before { content:none; }
 .pub-page-head.tp-head h1 { font-size:clamp(2rem,4vw,3rem); line-height:1.05; }
 .tp-head-actions [hidden] { display:none; }
+.tp-free .pub-link { display:inline-flex; min-height:44px; align-items:center; gap:6px; color:var(--tx); }
 .tp-offers, .tp-plans, .tp-plans .pub-card, .tp-offers ~ #comparer, .tp-offers ~ #concret, #concret [data-benefit] { scroll-margin-top:94px; }
 .tp-head .pub-lead { max-width:44ch; color:var(--tx); }
 .tp-head .pub-fine { max-width:57ch; color:var(--tx-2); }
