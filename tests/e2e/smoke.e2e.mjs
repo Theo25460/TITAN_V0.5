@@ -6626,7 +6626,9 @@ test("installed PWA: navigation and cosmetic resources bypass the previous cache
   assert.equal(await page.getByRole("navigation", { name: "Choisir une catégorie" }).locator("a").count(), 6);
   assert.equal(await page.getByText("Ancienne aide en cache", { exact: true }).count(), 0);
   await page.goto(BASE + "/dynamic-page?slug=fixture-unavailable", { waitUntil: "load" });
-  await page.getByRole("heading", { name: "Page introuvable" }).waitFor();
+  const missing = page.locator("#dynamic-page .dynamic-missing");
+  await missing.getByRole("heading", { name: "Ce chemin ne mène nulle part.", exact: true }).waitFor();
+  assert.equal(await missing.locator("strong").textContent(), "404");
   assert.equal(await page.evaluate(() => window.TitanAnalytics.EVENTS.has("dynamic_page_opened")), true, "first public visit loads the shared collector");
   assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.content)), false, "first public visit loads the guarded legacy entry point");
   assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.dynamic)), false, "first public visit loads the updated metadata producer");
