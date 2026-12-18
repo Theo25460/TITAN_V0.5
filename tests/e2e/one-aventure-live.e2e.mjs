@@ -39,12 +39,20 @@ test("aventure: destinations, the world as a scene above the mission, one view a
     // Four destinations, each with its trail of nine marks; the scene is seen first, the mission stays first for the keyboard.
     assert.equal(await page.locator('.av-worlds [role="tab"]').count(), 4);
     assert.equal(await page.locator(".av-world-pips i").count(), 36);
-    const [scene, start] = await Promise.all([page.locator(".av-map").boundingBox(), page.locator(".av-grid > .av-panel").boundingBox()]);
-    assert.ok(scene.y < start.y, "the scene is drawn above the first block");
+    // Quest updates can replace the grid between locator reads. Measure one rendered frame.
+    const { scene, start, beacons } = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect().toJSON();
+      return {
+        scene: box(document.querySelector(".av-map")),
+        start: box(document.querySelector(".av-grid > .av-panel")),
+        beacons: Array.from(document.querySelectorAll(".av-node"), box),
+      };
+    });
+    assert.ok(scene.height > 0 && start.height > 0 && scene.y < start.y, "the scene is drawn above the first block");
     assert.equal(Math.round(scene.width), 390, "the scene runs edge to edge on a phone");
-    assert.equal(await page.locator(".av-node").count(), 9);
+    assert.equal(beacons.length, 9);
     assert.match(await page.locator(".av-node.is-boss img").getAttribute("src"), /guardian-aube-s\.webp$/, "the guardian holds the ninth beacon");
-    for (const box of await page.locator(".av-node").evaluateAll((nodes) => nodes.map((n) => { const r = n.getBoundingClientRect(); return [r.width, r.height]; }))) assert.ok(box[0] >= 44 && box[1] >= 44, "a beacon is a 44 px target");
+    for (const { width, height } of beacons) assert.ok(width >= 44 && height >= 44, "a beacon is a 44 px target");
 
     // One view at a time: the chapter by default, the others one press away, the address following.
     const pressed = () => page.locator('.av-views [aria-pressed="true"]').getAttribute("data-av-view-btn");
