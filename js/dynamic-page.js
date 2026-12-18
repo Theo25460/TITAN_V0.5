@@ -118,7 +118,7 @@
                 <div class="dynamic-recovery"><a class="dynamic-back" href="/">Retour à l’accueil</a><a class="dynamic-back" href="/service">Assistance</a></div>
             </div>
         `;
-        updateState(target, false, '');
+        updateState(target, false, 'Page indisponible.');
     }
 
     function updateState(target, busy, message) {

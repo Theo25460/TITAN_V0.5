@@ -448,14 +448,20 @@
     const fams = Object.keys(SP().FAMILY_LABEL);
     const archivedCount = (window.state?.archivedHistory || []).length;
     const focus = document.activeElement?.id;
+    // Keep focus on the shortcuts while the history refreshes. Only a flag change needs a new row.
+    const actions = document.querySelector(".jr-main .jr-add");
+    const hub = window.titanFlags?.enabled?.("screens.activityhub", false) === true;
+    const routes = window.titanFlags?.enabled?.("screens.routes", false) === true;
+    const key = `${hub}:${routes}`;
+    if (actions && actions.dataset.available !== key) {
+      actions.dataset.available = key;
+      actions.hidden = !hub && !routes;
+      actions.innerHTML = (hub ? `
+        <a class="asc-btn asc-btn-sm" href="/training?mode=manual" data-journal-manual>${icon("plus")} Ajouter</a>
+        <a class="asc-btn asc-btn-sm" href="/training?mode=import" data-journal-import>${icon("upload")} Importer</a>` : "") +
+        (routes ? `<button type="button" class="asc-btn asc-btn-sm" data-routes-open aria-label="Mes parcours">${icon("route")} Parcours</button>` : "");
+    }
     root.innerHTML = `
-      ${(() => {
-        // One quiet row of entries, whatever the server has opened: adding by hand, importing a file, saved routes. They used to be
-        // two stacked rows of three large buttons that pushed the journal itself under the first screen of a phone.
-        const hub = window.titanFlags?.enabled?.("screens.activityhub", false) === true, routes = window.titanFlags?.enabled?.("screens.routes", false) === true;
-        if (!hub && !routes) return "";
-        return `<div class="jr-add">${hub ? `<a class="asc-btn asc-btn-secondary asc-btn-sm" href="/training?mode=manual" data-journal-manual>${icon("plus")} Ajouter</a><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/training?mode=import" data-journal-import>${icon("upload")} Importer</a>` : ""}${routes ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-routes-open aria-label="Mes parcours">${icon("route")} Parcours</button>` : ""}</div>`;
-      })()}
       ${missingHtml()}
       ${pendingHtml()}
       ${coverageHtml()}
@@ -1129,7 +1135,6 @@
   function onClick(e) {
     const t = e.target.closest("button");
     if (!t || !root.contains(t)) return;
-    if (t.closest?.("[data-routes-open]")) return window.TitanRoutes?.openLibrary?.();
     if (t.dataset.open) return openDetail(t.dataset.open);
     if (t.hasAttribute("data-more")) {
       ui.shown += PAGE;
@@ -1263,6 +1268,9 @@
     if (!booted) {
       booted = true;
       SP().ensure();
+      document.querySelector(".jr-main .jr-add")?.addEventListener("click", (e) => {
+        if (e.target.closest("[data-routes-open]")) window.TitanRoutes?.openLibrary?.();
+      });
       root.addEventListener("click", onClick);
       root.addEventListener("input", onInput);
       root.addEventListener("change", onChange);

@@ -3677,23 +3677,24 @@ test("assistance labels: sidebar and Plus expose Assistance and keep navigation 
     assert.equal(await assistance.getAttribute('href'), '/service');
     assert.equal(await rail.locator('a[aria-current="page"]').getAttribute('href'), '/aujourdhui');
     assert.deepEqual(await rail.locator('.asc-rail-sub a').evaluateAll(links => links.map(link => [link.textContent.trim(), link.getAttribute('href')])), [
-      ['Communauté', '/social'], ['Coaching', '/coaching'], ['Atelier', '/boutique'], ['Assistance', '/service'],
+      ['Coaching', '/coaching'], ['Mon Atelier', '/boutique'], ['Assistance', '/service'], ['Réglages', '/profile#preferences'],
     ]);
     if (width === 1280) {
       assert.equal(await assistance.isVisible(), true);
       await assistance.focus(); await page.keyboard.press('Enter');
     } else {
-      const more = page.getByRole('button', { name: 'Plus : Communauté, Coaching, Atelier, Assistance', exact: true });
+      const more = page.getByRole('button', { name: 'Plus de destinations', exact: true });
       await more.focus(); await page.keyboard.press('Enter');
       const dialog = page.getByRole('dialog', { name: 'Plus', exact: true });
       const menu = dialog.getByRole('navigation', { name: 'Plus', exact: true });
-      assert.deepEqual(await menu.locator('.asc-row-sub').allTextContents(), [
-        'Expéditions, amis, défis, guilde', 'Partager tes séances avec un coach, sous ton contrôle', 'Personnalisation et TITAN+', 'Questions, contact, signaler un problème',
+      assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute("href"))), [
+        "/prevoir", "/stats", "/records", "/carriere", "/objectifs", "/coaching", "/boutique", "/service", "/profile#preferences",
       ]);
+      assert.equal(await page.locator('.asc-tabbar a[href="/social"]').isVisible(), true);
       await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
       assert.equal(await more.evaluate(el => el === document.activeElement), true);
       await page.keyboard.press('Enter');
-      const link = page.getByRole('dialog', { name: 'Plus', exact: true }).getByRole('link', { name: 'Assistance Questions, contact, signaler un problème', exact: true });
+      const link = page.getByRole('dialog', { name: 'Plus', exact: true }).getByRole('link', { name: 'Assistance', exact: true });
       assert.equal(await link.getAttribute('href'), '/service');
       await link.focus(); await page.keyboard.press('Enter');
     }
@@ -3926,9 +3927,9 @@ test("assistance: installed PWA can reach help offline before its first visit", 
   assert.equal(new URL(page.url()).pathname, '/service');
   assert.equal(await page.getByRole('navigation', { name: 'Choisir une catégorie' }).locator('a').count(), 6);
   assert.equal(await page.locator('.help-topics').evaluate(el => getComputedStyle(el).display), 'grid');
-  // The public stylesheet is applied offline: a panel is one tone above the ground (it has no outline any more, see DESIGN.md).
-  assert.notEqual(await page.locator('.pub-card').first().evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-  assert.equal(await page.locator('.pub-card').first().evaluate(el => getComputedStyle(el).borderTopStyle), 'none');
+  // Offline help uses an open list. Check the actual theme and typography, not an old card fill.
+  assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(9, 12, 16)');
+  assert.match(await page.locator('.pub-card').first().evaluate(el => getComputedStyle(el).fontFamily), /Archivo/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.locator('a[href="#help-bug"]').click();
   await page.locator('section[aria-labelledby="help-bug"] summary').first().click();
@@ -5844,10 +5845,11 @@ async function profileExportPage(t, { hold = true, holdSession = false, rollover
     };
     dispatchEvent(new CustomEvent("titan:history-updated"));
   }, { holdSession, rollover, guest });
-  // Finish initial profile reads before arming export-specific session delays/rollovers.
-  await page.evaluate(async () => {
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    window.exportFixtureReady = true;
+  // Only the export click arms the simulated auth rollover. Background reads can arrive after paint.
+  await page.evaluate(() => {
+    document.addEventListener("click", e => {
+      if (e.target.closest("[data-export-json]")) window.exportFixtureReady = true;
+    }, true);
   });
   f.release = async (index = 0) => { releases[index](); await page.waitForFunction(n => window.exportSettled >= n, index + 1); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); };
   f.request = async (count = 1) => page.waitForFunction(n => window.exportHeaders.length >= n, count, { timeout: 3000 });
@@ -6232,7 +6234,7 @@ async function publicContentPage({consent="granted",content="published",blocked=
     await route.fulfill({contentType:"text/html",body:html});
   });
   await page.goto(BASE+"/dynamic-page?slug=fixture-public&utm_source=private-fixture",{waitUntil:"load",referer:BASE+"/private?notes=private-fixture"});
-  await page.locator("#dynamic-page h1").filter({hasText:content==="published"?"Contenu public de test":"Page introuvable"}).waitFor();
+  await page.locator("#dynamic-page h1").filter({hasText:content==="published"?"Contenu public de test":"Ce chemin ne mène nulle part."}).waitFor();
   return fixture;
 }
 
@@ -6351,7 +6353,7 @@ test("CMS fallback: pending content is busy, announced and uses the current bran
 test("CMS fallback: a rejected client initialization clears loading and provides recovery", async () => {
   for (const width of [360, 1280]) {
     const { page, context, errors } = await cmsLoadingPage(width, true);
-    assert.equal(await page.locator("#dynamic-page h1").textContent(), "Page introuvable");
+    assert.equal(await page.locator("#dynamic-page h1").textContent(), "Ce chemin ne mène nulle part.");
     assert.equal(await page.locator("#dynamic-page").getAttribute("aria-busy"), "false");
     assert.equal(await page.locator("#dynamic-status").textContent(), "Page indisponible.");
     assert.equal(await page.locator("#dynamic-page").getByRole("link", { name: "Retour à l’accueil" }).getAttribute("href"), "/");

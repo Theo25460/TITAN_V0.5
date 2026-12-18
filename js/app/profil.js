@@ -778,8 +778,8 @@
   function accountHtml() {
     const s = A()?.snapshot;
     const plus = s && !s.local && s.owner === window.state?.user?.id && typeof s.plus === "boolean" ? s.plus : null;
-    const subscription = plus === true ? "Accès TITAN+ actif · origine à consulter"
-      : plus === false ? "Consulter les offres et la gestion de l’abonnement"
+    const subscription = plus === true ? "Accès TITAN+ actif · voir les détails"
+      : plus === false ? "Voir les offres et les conditions sur Android"
       : "Accès non vérifié · consulter les offres";
     return `<section class="asc-section" id="compte"><div class="asc-section-head"><h2>${guest() ? "Garder tes séances" : "Compte et données"}</h2></div>
       ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login?next=%2Faujourdhui">J’ai déjà un compte</a></div>

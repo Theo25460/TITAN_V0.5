@@ -706,7 +706,7 @@
       return;
     }
     const expanded = new Set([...root.querySelectorAll("details[data-rest][open]")].map(el => el.dataset.rest));
-    const mount = paint(`<div class="cm-col cm-col-main"><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav><div class="cm-todo-slot" data-cm-todo></div>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
+    const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
     root.querySelectorAll("details[data-rest]").forEach(el => { el.open = expanded.has(el.dataset.rest); });

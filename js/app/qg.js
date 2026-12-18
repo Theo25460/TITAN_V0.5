@@ -59,7 +59,7 @@
     const simple = a.id === "record" && a.cta.href === "/training";
     const first = a.id === "first";
     const label = a.eyebrow || (a.tone === "err" || a.tone === "am" ? tone.eyebrow : "");
-    return `<section class="qg-hero ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
+    return `<section class="qg-hero ${/^\/(training|sortie|seance-live)(?:[?#]|$)/.test(a.cta.href) ? "is-training" : ""} ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
       ${label ? `<p class="asc-eyebrow qg-hero-label">${esc(label)}</p>` : ""}
       <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${simple ? "Nouvelle activité" : esc(a.title)}</h2>
       ${a.value ? `<p class="qg-hero-figure asc-num" aria-label="${esc(a.value)}">${esc(a.value)}</p>` : ""}
@@ -86,17 +86,17 @@
     // A new account reads its week target only: three zeros and « pas encore d’historique » said nothing (V13-40, ANTI-IA-06).
     // Three figures say the week; what changed against the usual week is a sentence under them, not a fourth figure.
     const same = delta !== null && Math.round(delta) === 0;
-    const change = delta === null ? "" : `<p class="qg-week-change" title="Comparé à la moyenne de tes 4 dernières semaines, au même jour de la semaine">${same ? "Comme d’habitude à ce stade de la semaine." : `<strong class="asc-num${delta > 0 ? " is-up" : ""}">${statDur(delta)}</strong> de ${delta > 0 ? "plus" : "moins"} que d’habitude à ce stade de la semaine.`}</p>`;
+    const change = delta === null ? "" : `<p class="qg-week-change" title="Comparé à la moyenne de tes 4 dernières semaines, au même jour de la semaine">${same ? "Même durée que ta moyenne à ce jour." : `<strong class="asc-num${delta > 0 ? " is-up" : ""}">${statDur(delta)}</strong> de ${delta > 0 ? "plus" : "moins"} que ta moyenne à ce jour sur 4 semaines.`}</p>`;
     const stats = hasSessions ? `<div class="asc-stats">
           <div class="asc-stat"><span class="asc-stat-value">${w.sessions}</span><span class="asc-stat-label">séance${w.sessions > 1 ? "s" : ""}</span></div>
-          <div class="asc-stat"><span class="asc-stat-value">${statDur(w.minutes)}</span><span class="asc-stat-label">de pratique${w.estimatedMinutes ? " (en partie estimée)" : ""}</span></div>
-          ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">parcourus</span></div>` : ""}
+          <div class="asc-stat"><span class="asc-stat-value">${statDur(w.minutes)}</span><span class="asc-stat-label">durée${w.estimatedMinutes ? " (en partie estimée)" : ""}</span></div>
+          ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">distance</span></div>` : ""}
         </div>${change}` : "";
     return `<section class="asc-section asc-appear" aria-labelledby="qg-week">
       <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
       <div class="qg-week${hasSessions ? "" : " is-new"}">
         ${stats}
-        ${hasSessions ? pulseHtml(cad, recapNow) : '<p class="asc-small asc-muted">Choisis le nombre de jours où tu souhaites pratiquer.</p>'}
+        ${hasSessions ? pulseHtml(cad, recapNow) : '<p class="asc-small asc-muted">Ta première séance apparaîtra ici.</p>'}
       </div>
     </section>`;
   }

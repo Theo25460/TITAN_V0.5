@@ -309,7 +309,7 @@
     const links = [...NAV.planning(), ...NAV.PROGRESS, ...NAV.model().secondary, NAV.SETTINGS];
     const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
     const body = `<nav class="asc-list asc-more-list" aria-label="Plus">${links.map(t =>
-      `<a class="asc-row" href="${t.href}"${here === t.href ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span></span>${icon("chevron")}</a>`
+      `<a class="asc-row" href="${t.href}"${here === t.href || NAV.territory() === t.id ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span></span>${icon("chevron")}</a>`
     ).join("")}</nav>
       <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil"}</span></span></button>
       <p class="asc-small asc-faint asc-more-legal"><a href="/legal_cgu">Conditions</a> · <a href="/legal_privacy">Confidentialité</a> · <a href="/changelog">Nouveautés</a></p>`;

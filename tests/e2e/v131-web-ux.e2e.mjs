@@ -188,7 +188,7 @@ test("adventure: the mission card comes before the map, starting a campaign by k
       await page.goto(BASE + "/adventure");
       await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
       await page.locator("[data-start]").waitFor();
-      assert.equal(await page.locator("main h1").innerText(), "Ton aventure");
+      assert.equal(await page.locator("main h1").innerText(), "Mondes");
       assert.equal(await page.evaluate(() => { const grid = document.querySelector(".av-grid"); return grid.firstElementChild.matches(".av-panel") && grid.lastElementChild.matches(".av-map"); }), true, "mission first, map second, in the page order too");
       await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
       const violations = () => page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }).then(r => r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(" ")).join(" | ")}`)));
