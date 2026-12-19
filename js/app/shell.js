@@ -489,7 +489,7 @@
         ancestor.dataset.sectionPath = "";
         if (ancestor === main) break;
       }
-      back.innerHTML = icon("chevron") + esc(row.dataset.sectionBack);
+      back.innerHTML = icon("chevron") + esc(current.label || row.dataset.sectionBack);
       if (!back.isConnected) main.prepend(back);
       if (focus) {
         back.focus({preventScroll:true});
@@ -498,7 +498,7 @@
       redraw.observe(main, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden", "open"]});
     }
     function visit(row) {
-      const titanSection = {id:row.dataset.sectionKey, y:window.scrollY};
+      const titanSection = {id:row.dataset.sectionKey, y:window.scrollY, label:row.dataset.sectionBack};
       const url = new URL(location.href);
       url.hash = titanSection.id;
       history.pushState({...history.state, titanSection}, "", url);

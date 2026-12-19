@@ -617,9 +617,12 @@
 .av-carnet-head .sig-state { margin-top: var(--s1); }
 .av-main .av-carnet {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s2) var(--s1);
   margin-top: var(--s3);
+}
+@media (min-width:1200px) {
+  .av-main .av-carnet { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 .av-main .av-carnet-row {
   display: grid;

@@ -282,3 +282,4 @@ button.asc-row:active { background: var(--bg-2); }
 .asc-main [data-section-current] .asc-fold-body .asc-section-head > h2 {
   position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal;
 }
+.asc-main [data-section-current] .asc-fold-body .asc-section-head { justify-content:space-between; margin-bottom:var(--s3); }

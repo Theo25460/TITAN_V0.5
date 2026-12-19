@@ -977,3 +977,12 @@
 .wk-periods .wk-stats dd { font-variant-numeric:tabular-nums; color:var(--space); }
 .wk-periods .asc-section-head { flex-wrap:wrap; }
 .wk-periods .asc-section-head button:first-child .t-icon { transform:rotate(180deg); }
+
+/* Un seul repère pour les analyses de l’abonnement. */
+.wk-plus-title { display:none; }
+.wk-main:has(.compare-panel) .wk-plus-title { display:block; margin-block:28px 8px; }
+.wk-main .compare-panel > summary .asc-pill {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+.wk-main .compare-panel { border:0; border-top:var(--rule); border-radius:0; background:none; margin:0; }
+.wk-main .compare-panel > summary { min-height:50px; padding-inline:0; }

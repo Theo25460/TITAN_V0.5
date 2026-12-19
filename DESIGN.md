@@ -277,3 +277,10 @@ Each of the 260 sports has its own glyph (254 drawings of their own, three share
 interface icons, a 1.1 stroke for texture, at most one mass tinted at 22 %, the athlete placed from joint angles with fixed proportions,
 context in the lower band. A glyph takes `currentColor`: the family colour in a list, the ink on a selected chip. The five families have
 their own marks (`family-*`). Rules, naming, fallback, how to add a sport and the weakest glyphs: `docs/design/SPORT_ICONS.md`.
+
+## 13. Navigation dans les espaces Web
+
+- Une question courte peut se déplier sur place. Un contenu long avec son propre formulaire ou son historique ouvre une vue dédiée. Préserver le retour, le focus et la position de départ.
+- Communauté regroupe les actions dans Fil, Amis, Défis et Groupes. Garder les formulaires montés lorsque la vue change. Afficher les demandes avant les activités.
+- Dans Aventure, montrer la mission et la rencontre jouable avant le parcours complet. Le carnet rassemble les souvenirs. Les réglages ouvrent un seul sujet à la fois depuis le répertoire.
+- Tester en compte connecté et en découverte à 360, 390, 820 et 1440 px, avec retour arrière et rechargement. Ne jamais appliquer ces règles aux pages publiques.

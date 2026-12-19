@@ -555,21 +555,48 @@
   }
 
   const GROUP_ICONS = { identity: "user", sport: "run", account: "link", preferences: "settings" };
-  /* B2 SIM-15: the categories of the profile named as one looks for them, each a link that opens the group that holds it (onClick and
-     hashchange call revealSection). Nothing moves: the four groups stay, this is their table of contents. A visitor sees the
-     categories that exist for a visitor. */
-  function categoriesHtml() {
-    const list = [
-      ["public", "Profil public", "share", !guest()], ["compte", guest() ? "Garder mes séances" : "Compte et données", "download", true],
-      ["reglages", "Confidentialité", "shield", true], ["sources", "Appareils et applis", "link", true], ["notifications", "Rappels", "bell", true],
-      ["personnage", "Personnalisation", "sparkle", true], ["abonnement", "Abonnement", "star", !guest()], ["aide", "Aide", "help", true],
-    ].filter((c) => c[3]);
-    return `<nav class="pf-categories" aria-label="Rubriques du profil">${list.map(([id, label, glyph]) => `<a href="#${id}" data-profile-category="${id}">${icon(glyph)}<span>${label}</span></a>`).join("")}</nav>`;
+  // Every row goes straight to its destination. The native summary remains a
+  // keyboard-accessible fallback for the remaining controls in each group.
+  function profileGroup(id, title, links, label, body, opened) {
+    const rows = links.filter(Boolean).map(([key, text, glyph, url]) =>
+      `<a class="pf-setting" href="${url || "#" + key}" data-profile-category="${key}">${icon(glyph)}<span>${text}</span>${icon("chevron")}</a>`).join("");
+    return `<section class="pf-settings-topic">
+      <h3>${title}</h3>
+      ${rows}
+      <details class="pf-passport-group" data-profile-group="${id}"${opened.has(id) ? " open" : ""}>
+        <summary><i class="pf-group-icon" aria-hidden="true">${icon(GROUP_ICONS[id] || "dot")}</i><span><strong>${label}</strong>${id === "account" ? '<strong class="pf-erase-label">' + (guest() ? "Effacer la découverte" : "Suppression du compte") + '</strong>' : ""}</span>${icon("chevron")}</summary>
+        <div class="pf-group-body">${body}</div>
+      </details>
+    </section>`;
   }
-  function profileGroup(id, title, subtitle, body, opened) {
-    return `<details class="pf-passport-group" data-profile-group="${id}"${opened.has(id) ? " open" : ""}>
-      <summary><i class="pf-group-icon" aria-hidden="true">${icon(GROUP_ICONS[id] || "dot")}</i><span><strong>${title}</strong><small>${subtitle}</small></span>${icon("chevron")}</summary>
-      <div class="pf-group-body">${body}</div></details>`;
+
+  function settingsDirectory(opened) {
+    const snap = A()?.snapshot;
+    const active = snap && !snap.local && snap.owner === window.state?.user?.id && snap.plus === true;
+    return `<div id="preferences" class="pf-categories" aria-labelledby="pf-settings-title" tabindex="-1">
+      <h2 class="asc-h2" id="pf-settings-title" tabindex="-1">Réglages</h2>
+      <div class="pf-groups">
+      ${profileGroup("identity", "Identité", [
+        !guest() && ["public", "Profil public", "share"],
+        ["personnage", "Avatar et personnalisation", "sparkle"],
+        ["collection", "Collection", "star"],
+      ], "Passeport et indicateurs", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
+      ${profileGroup("sport", "Entraînement", [
+        ["notifications", "Planning et rappels", "bell", "/prevoir"],
+        ["cadence", "Jours actifs par semaine", "calendar"],
+      ], "Mes sports et ma progression", `<nav class="pf-sport-links" aria-label="Mon sport"><a class="asc-btn asc-btn-secondary" href="/objectifs">Mes objectifs</a><a class="asc-btn asc-btn-secondary" href="/journal">Mon historique</a></nav>${cadenceHtml()}${masteryHtml()}${dnaHtml()}`, opened)}
+      ${profileGroup("account", "Compte", [
+        ["compte", guest() ? "Garder mes séances" : "Compte et données", "download"],
+        ["reglages", "Confidentialité", "shield"],
+        ["sources", "Appareils et applis", "link"],
+        !guest() && ["abonnement", active ? "Gérer TITAN+" : "Abonnement", "star", active ? "/boutique#plus" : "/titan-plus"],
+      ], "Gestion du compte", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Appareils et applis</h2></div><p class="asc-small asc-muted">Les capteurs du téléphone se règlent dans l’application Android.</p>${garminConnectHtml()}${sourcesBlockHtml()}</section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
+      ${profileGroup("preferences", "Application", [
+        ["aide", "Assistance", "help", "/service"],
+        ["annuaire", "Toutes les fonctions", "search", "/fonctions"],
+      ], "Affichage, cache et mentions légales", preferencesHtml(), opened)}
+      </div>
+    </div>`;
   }
 
   function publicHtml() {
@@ -787,8 +814,6 @@
         <a class="asc-row" id="abonnement" href="${plus ? "/boutique#plus" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/recours"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Séances contrôlées et recours</span><span class="asc-row-sub">Voir une séance mise de côté et contester la décision.</span></span>${icon("chevron")}</a>
       </div>`}
-      ${garminConnectHtml()}
-      ${sourcesBlockHtml()}
       <div class="asc-list pf-data">
         <button type="button" class="asc-row" id="pf-export-json" data-export-json${exportTask ? " disabled" : ""}><span class="asc-row-icon">${icon("download")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter toutes mes données</span><span class="asc-row-sub">Fichier JSON : profil, séances, objectifs${guest() ? " (données de cet appareil)" : ""}</span></span></button>
         <button type="button" class="asc-row" data-export-csv><span class="asc-row-icon">${icon("journal")}</span><span class="asc-row-main"><span class="asc-row-title">Exporter mon journal</span><span class="asc-row-sub" data-export-csv-scope="${csvScope().complete ? "complete" : "partial"}">${esc(csvScopeText())}</span></span></button>
@@ -808,18 +833,41 @@
   }
 
   function preferencesHtml() {
-    return `<section class="asc-section" id="preferences"><div class="asc-list">
+    return `<section class="asc-section" id="affichage"><div class="asc-list">
         <a class="asc-row" id="notifications" href="/prevoir"><span class="asc-row-icon">${icon("bell")}</span><span class="asc-row-main"><span class="asc-row-title">Planning et rappels</span><span class="asc-row-sub">Prévoir mes prochaines séances. Les notifications du téléphone se règlent dans l’application Android.</span></span>${icon("chevron")}</a>
-        <button type="button" class="asc-row" data-motion-toggle aria-pressed="${(() => { try { return localStorage.getItem("titan_motion_v1") === "reduced"; } catch { return false; } })()}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">Limite les mouvements dans TITAN (en plus du réglage de ton appareil)</span></span></button>
+        <button type="button" class="asc-row" data-motion-toggle aria-pressed="${(() => { try { return localStorage.getItem("titan_motion_v1") === "reduced"; } catch { return false; } })()}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">Limite les mouvements dans TITAN</span></span></button>
         <a class="asc-row" id="aide" href="/service"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Assistance</span><span class="asc-row-sub">Aide, problème technique, compte, données</span></span>${icon("chevron")}</a>
-        <a class="asc-row" href="/fonctions" data-profile-directory><span class="asc-row-icon">${icon("search")}</span><span class="asc-row-main"><span class="asc-row-title">Toutes les fonctions</span><span class="asc-row-sub">Retrouver une fonction avec tes mots : « export », « amis », « records »…</span></span>${icon("chevron")}</a>
+        <a class="asc-row" href="/fonctions" id="annuaire" data-profile-directory><span class="asc-row-icon">${icon("search")}</span><span class="asc-row-main"><span class="asc-row-title">Toutes les fonctions</span><span class="asc-row-sub">Recherche par nom ou par sport</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/legal_hub"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Informations légales</span></span>${icon("chevron")}</a>
         <button type="button" class="asc-row" data-clear-cache><span class="asc-row-icon">${icon("restore")}</span><span class="asc-row-main"><span class="asc-row-title">Vider le cache de cet appareil</span><span class="asc-row-sub">Les séances en attente sont conservées</span></span></button>
       </div></section>`;
   }
 
   function revealSection(hash, scroll = false) {
-    if (!hash?.startsWith("#") || !root) return;
+    if (!root) return;
+    const main = root.closest(".pf-main");
+    const detail = hash?.startsWith("#preferences/") && document.getElementById(hash.slice(13));
+    const section = detail && root.contains(detail) && detail.closest(".pf-group-body > section");
+    main.classList.toggle("pf-settings-mode", hash === "#preferences" || !!section);
+    main.classList.toggle("pf-detail-mode", !!section);
+    root.querySelector(".pf-selected")?.classList.remove("pf-selected");
+    if (section) {
+      section.closest("details").open = true;
+      section.classList.add("pf-selected");
+      if (scroll) {
+        main.querySelector(".pf-settings-back").focus({preventScroll:true});
+        window.scrollTo({top:0, behavior:"instant"});
+      }
+      return;
+    }
+    if (hash === "#preferences") {
+      if (scroll) {
+        root.querySelector("#pf-settings-title")?.focus({preventScroll:true});
+        window.scrollTo({top:0, behavior:"instant"});
+      }
+      return;
+    }
+    if (!hash?.startsWith("#")) return;
     const target = document.getElementById(hash.slice(1));
     if (!target || !root.contains(target)) return;
     for (let group = target.closest("details"); group; group = group.parentElement.closest("details")) group.open = true;
@@ -827,7 +875,8 @@
       // The target may be a section inside a previously closed group.
       if (!target.matches("a, button, input, [tabindex]")) target.tabIndex = -1;
       target.focus({preventScroll:true});
-      target.scrollIntoView({block:"start"});
+      if (hash === "#profil") window.scrollTo({top:0, behavior:"instant"});
+      else target.scrollIntoView({block:"start"});
     }
   }
 
@@ -891,13 +940,7 @@
       <div class="pf-body">${passportStatsHtml()}
       ${sportsHtml()}
       ${earnedHtml()}
-      ${categoriesHtml()}
-      <div class="pf-groups">
-      ${profileGroup("identity", "Mon identité", "Personnage, titres, collection, jalons et profil public", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
-      ${profileGroup("sport", "Mon sport", "Favoris, objectifs et historique", `<nav class="pf-sport-links" aria-label="Mon sport"><a class="asc-btn asc-btn-secondary" href="/objectifs">Mes objectifs</a><a class="asc-btn asc-btn-secondary" href="/journal">Mon historique</a></nav>${cadenceHtml()}${masteryHtml()}${dnaHtml()}`, opened)}
-      ${profileGroup("account", "Connexions &amp; compte", "Appareils, données, abonnement et confidentialité", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
-      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage et assistance", preferencesHtml(), opened)}
-      </div>
+      ${settingsDirectory(opened)}
       ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`));
     window.TitanJourneyPanel?.mount(root.querySelector("[data-profile-career]"), "career");
     if (attribute && document.activeElement === document.body) {
@@ -915,7 +958,7 @@
     if (location.hash && !root.dataset.scrolled) {
       root.dataset.scrolled = "1";
       revealSection(location.hash, true);
-    }
+    } else if (location.hash.startsWith("#preferences/")) revealSection(location.hash);
   }
 
   const exportContextCurrent = job => job && job === exportTask && job.owner === window.state?.user?.id
@@ -1204,7 +1247,22 @@
 
   function onClick(e) {
     const anchor = e.target.closest('a[href^="#"]');
+    const group = e.target.closest("[data-profile-group] > summary");
+    if (location.hash === "#preferences" && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      const destinations = { identity:"identite", sport:"maitrise", account:guest() ? "pf-guest-erase-title" : "pf-danger-title", preferences:"affichage" };
+      const key = anchor?.dataset.profileCategory || destinations[group?.parentElement.dataset.profileGroup];
+      if (key) {
+        e.preventDefault();
+        location.hash = "preferences/" + key;
+        return;
+      }
+    }
     if (anchor) revealSection(anchor.getAttribute("href"));
+    if (group && !group.parentElement.open) {
+      requestAnimationFrame(() => {
+        if (group.isConnected && group.parentElement.open) group.scrollIntoView({block:"start"});
+      });
+    }
     if (masteryNavigation.handle(e)) return renderMastery();
     const b = e.target.closest("button");
     if (!b) return;

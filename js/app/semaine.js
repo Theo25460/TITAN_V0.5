@@ -483,16 +483,16 @@
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
     root.innerHTML = `${coverageNote()}${analysis || periods ? `<nav class="wk-jump" aria-label="Analyses et bilans">
         ${analysis ? '<a id="wk-to-analysis" href="#da-title">Par discipline</a>' : ""}
-        ${periods ? '<a id="wk-to-month" href="#wk-month-title">Bilan du mois</a><a id="wk-to-year" href="#wk-year-title">Bilan annuel</a>' : ""}
+        ${periods ? '<a id="wk-to-month" href="#wk-month-title">Mois</a><a id="wk-to-year" href="#wk-year-title">Année</a>' : ""}
       </nav>` : ""}
       ${heroHtml(r)}
+      <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
       ${fieldFigures()}
       ${planHtml(r)}
       ${reviewHtml()}
       ${blockHtml()}
       ${programHtml()}
-      <div class="wk-cols">${weekHtml()}${highlightsHtml(r)}</div>
-      ${any ? `<details class="wk-trends" data-week-trends><summary id="wk-trend-title">Tendances et comparaisons</summary><div class="wk-questions"></div></details>` : `<div class="asc-empty sig-empty"><h2>Tes statistiques répondront à de vraies questions</h2><p>Est-ce que je progresse ? Où va mon temps ? Ma semaine est-elle chargée ? Les réponses arrivent avec tes séances.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
+      ${any ? `<details class="wk-trends" data-week-trends><summary id="wk-trend-title">Tendances et comparaisons</summary><div class="wk-questions"></div></details>` : `<div class="asc-empty sig-empty"><h2>Pas encore de statistiques</h2><p>Ton premier bilan sera disponible après une séance.</p><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
       ${analysis ? `<details class="wk-analysis" data-week-analysis id="analyse-discipline"><summary id="da-title">Analyse par discipline</summary>${analysisBody}</details>` : ""}
       <div class="wk-cols wk-periods">${periodHtml("month")}${periodHtml("year")}</div>
       ${window.TitanStepsCard?.monthHtml?.() || ""}`;

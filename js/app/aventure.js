@@ -548,7 +548,12 @@
         if (b.hasAttribute("data-open-prep")) {
           // One source of truth for chapter quests, also reachable from Quêtes.
           showView("chapitre");
-          root.querySelector("[data-rpg-quests] > summary")?.click();
+          const missions = root.querySelector("[data-rpg-quests]");
+          if (missions) {
+            missions.dataset.sectionBack = "Quêtes";
+            missions.querySelector("summary").click();
+            missions.dataset.sectionBack = "Chapitre";
+          }
           return;
         }
         if (b.dataset.avViewBtn) return showView(b.dataset.avViewBtn, { remember:true, scroll:true, focus:b.hasAttribute("data-av-goto") });
