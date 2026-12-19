@@ -358,9 +358,9 @@
       ${A().status === "cached" ? `<p class="asc-note">${icon("cloud")}<span>Dernière progression connue ; elle se met à jour dès que le serveur répond.</span></p>` : ""}
       ${worldsHtml(s, world, focusedWorld)}
       <div id="av-region-panel" role="tabpanel" aria-labelledby="av-tab-${world.id}" tabindex="0">
+        ${viewsHtml(p, questsHtml)}
         <div class="av-grid">${missionHtml(world, p, s)}${mapHtml(world, p)}</div>
         ${isGuest() ? `<p class="asc-note">${icon("offline")}<span>Mode découverte : l’aventure se joue sur cet appareil. Avec un compte, elle est confirmée par le serveur.</span></p>` : ""}
-        ${viewsHtml(p, questsHtml)}
         <div class="av-view av-view-chapitre" data-av-view="chapitre"${hide("chapitre")}>
           <div data-consequence-host></div>
           ${guardianHtml(world, p, s)}
@@ -537,7 +537,7 @@
           root.querySelector(`#av-tab-${selected}`)?.focus();
           return;
         }
-        if (b.dataset.avViewBtn) return showView(b.dataset.avViewBtn, b.hasAttribute("data-av-goto") ? { scroll: true, focus: true } : {});
+        if (b.dataset.avViewBtn) return showView(b.dataset.avViewBtn, { scroll:true, focus:b.hasAttribute("data-av-goto") });
         if (b.hasAttribute("data-retry")) return A().refresh({ force: true });
         if (b.hasAttribute("data-start")) return mutate("start", { world: selected, route: root.querySelector("[name=route]:checked")?.value || "rhythm" });
         if (b.dataset.claim) return mutate("claim", { world: selected, chapter: Number(b.dataset.claim) });

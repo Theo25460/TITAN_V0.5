@@ -561,7 +561,7 @@
   function categoriesHtml() {
     const list = [
       ["public", "Profil public", "share", !guest()], ["compte", guest() ? "Garder mes séances" : "Compte et données", "download", true],
-      ["reglages", "Confidentialité", "shield", true], ["sources", "Sources", "link", true], ["notifications", "Rappels", "bell", true],
+      ["reglages", "Confidentialité", "shield", true], ["sources", "Appareils et applis", "link", true], ["notifications", "Rappels", "bell", true],
       ["personnage", "Personnalisation", "sparkle", true], ["abonnement", "Abonnement", "star", !guest()], ["aide", "Aide", "help", true],
     ].filter((c) => c[3]);
     return `<nav class="pf-categories" aria-label="Rubriques du profil">${list.map(([id, label, glyph]) => `<a href="#${id}" data-profile-category="${id}">${icon(glyph)}<span>${label}</span></a>`).join("")}</nav>`;
@@ -778,13 +778,13 @@
   function accountHtml() {
     const s = A()?.snapshot;
     const plus = s && !s.local && s.owner === window.state?.user?.id && typeof s.plus === "boolean" ? s.plus : null;
-    const subscription = plus === true ? "Accès TITAN+ actif · voir les détails"
-      : plus === false ? "Voir les offres et les conditions sur Android"
+    const subscription = plus === true ? "Accès TITAN+ actif · détails et gestion"
+      : plus === false ? "Comparer les offres et les conditions sur Android"
       : "Accès non vérifié · consulter les offres";
     return `<section class="asc-section" id="compte"><div class="asc-section-head"><h2>${guest() ? "Garder tes séances" : "Compte et données"}</h2></div>
       ${guest() ? `<div class="asc-note">${icon("cloudUp")}<span>Crée un compte pour sauvegarder ta progression et la retrouver partout. Tes séances de découverte pourront le rejoindre en un geste.</span></div><div class="asc-row-flex pf-actions"><a class="asc-btn asc-btn-primary" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a><a class="asc-btn asc-btn-secondary" href="/login?next=%2Faujourdhui">J’ai déjà un compte</a></div>
         <div class="asc-small asc-muted" data-guest-retention>Elles restent sur cet appareil jusqu’à ce que tu les ajoutes à un compte, que tu les effaces ci-dessous ou que ton navigateur efface ses données. Rien n’est envoyé tant que tu n’as pas de compte.</div>` : `<div class="asc-list">
-        <a class="asc-row" id="abonnement" href="${plus ? "/boutique" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
+        <a class="asc-row" id="abonnement" href="${plus ? "/boutique#plus" : "/titan-plus"}"><span class="asc-row-icon">${icon("sparkle")}</span><span class="asc-row-main"><span class="asc-row-title">TITAN+</span><span class="asc-row-sub">${subscription}</span></span>${icon("chevron")}</a>
         <a class="asc-row" href="/recours"><span class="asc-row-icon">${icon("info")}</span><span class="asc-row-main"><span class="asc-row-title">Séances contrôlées et recours</span><span class="asc-row-sub">Voir une séance mise de côté et contester la décision.</span></span>${icon("chevron")}</a>
       </div>`}
       ${garminConnectHtml()}
@@ -823,7 +823,12 @@
     const target = document.getElementById(hash.slice(1));
     if (!target || !root.contains(target)) return;
     for (let group = target.closest("details"); group; group = group.parentElement.closest("details")) group.open = true;
-    if (scroll) target.scrollIntoView();
+    if (scroll && !document.querySelector("dialog[open]")) {
+      // The target may be a section inside a previously closed group.
+      if (!target.matches("a, button, input, [tabindex]")) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start"});
+    }
   }
 
   /* Where a focused control without an id sits in the profile: its tag and stable attributes, its rank among the controls that share
@@ -890,8 +895,8 @@
       <div class="pf-groups">
       ${profileGroup("identity", "Mon identité", "Personnage, titres, collection, jalons et profil public", `${identityHtml()}${avatarHtml()}<div data-profile-career></div>${collectionHtml()}${publicHtml()}`, opened)}
       ${profileGroup("sport", "Mon sport", "Favoris, objectifs et historique", `<nav class="pf-sport-links" aria-label="Mon sport"><a class="asc-btn asc-btn-secondary" href="/objectifs">Mes objectifs</a><a class="asc-btn asc-btn-secondary" href="/journal">Mon historique</a></nav>${cadenceHtml()}${masteryHtml()}${dnaHtml()}`, opened)}
-      ${profileGroup("account", "Connexions &amp; compte", "Sources, données et export, recours, abonnement, confidentialité", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
-      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage, assistance et toutes les fonctions", preferencesHtml(), opened)}
+      ${profileGroup("account", "Connexions &amp; compte", "Appareils, données, abonnement et confidentialité", `<section class="asc-section" id="sources"><div class="asc-section-head"><h2>Sources et capteurs</h2></div><p class="asc-small asc-muted">Tes autorisations et sources disponibles apparaissent ici. Les capteurs du téléphone se règlent dans l’application Android.</p></section>${accountHtml()}${settingsHtml()}${dangerHtml()}`, opened)}
+      ${profileGroup("preferences", "Aide &amp; préférences", "Rappels, affichage et assistance", preferencesHtml(), opened)}
       </div>
       ${guest() ? "" : `<button type="button" class="asc-btn asc-btn-ghost pf-signout" data-signout>${icon("logout")} Se déconnecter</button>`}</div>`));
     window.TitanJourneyPanel?.mount(root.querySelector("[data-profile-career]"), "career");

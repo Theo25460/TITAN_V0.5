@@ -694,10 +694,10 @@
   }
   .at-chest { --obj: 152px; }
   .at-floor {
-    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
     align-items: start;
   }
-  .at-dressing {
+  .at-reach {
     position: sticky;
     top: var(--s5);
   }
@@ -968,7 +968,20 @@
 #profil .pf-categories { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:0 16px; }
 #profil .pf-categories a { border-bottom:var(--rule); }
 #profil :is(#reglages,#preferences,#sources) { scroll-margin-block-start:var(--s5); }
-#atelier .at-wallet { background:none; padding:0 0 var(--s4); border-bottom:var(--rule); }
+#atelier .at-wallet { background:none; padding:0 0 var(--s3); border-bottom:var(--rule); }
+#atelier .at-top, #atelier .at-floor { gap:20px 32px; }
+#atelier .at-top .at-dressing, #atelier .at-floor .at-shelf { margin-top:0; }
+#atelier :is(#plus,#collection,#tenue) { scroll-margin-block-start:72px; }
+#atelier .at-plus.is-active .asc-h3 { margin-top:16px; }
+#profil [id] { scroll-margin-block-start:76px; }
+#profil .pf-passport-group > summary strong { font-size:1.125rem; font-weight:650; }
+#profil .pf-passport-group > summary { padding-block:14px; }
+#profil .pf-groups { border-top:var(--rule); }
+@media (max-width:719px) {
+  #atelier .at-dressing .at-look { gap:6px; }
+  #atelier .at-top .at-look-slot { padding-block:8px; }
+  #atelier .at-top .at-look-slot .at-look-prev img { max-height:72px; object-fit:contain; }
+}
 #atelier .at-look-slot { background:none; border-radius:0; border-bottom:var(--rule); }
 @media(min-width:1100px) {
   #profil .pf-hero { margin:0; padding:24px; }

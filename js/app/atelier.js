@@ -511,7 +511,10 @@
         <p class="asc-small asc-muted">${p.ends_at ? `Accès jusqu’au ${esc(date(p.ends_at))}.` : p.renews_at ? `Prochain renouvellement le ${esc(date(p.renews_at))}.` : "Ton accès TITAN+ est actif."}</p>
         <ul class="at-includes"><li>${icon("layers")} 20 routines nommées</li><li>${icon("group")} Espace coach : 20 sportifs suivis avec TITAN+ seul ; 5 ou 15 avec une offre Coach</li><li>${icon("sparkle")} Accès temporaire à 4 pièces, aussi gagnables avec tes crédits</li></ul>
         <a class="asc-btn asc-btn-secondary" href="/titan-plus#concret">Voir les avantages ${icon("arrow")}</a>
-        <p class="asc-small asc-faint">Un accès actif peut être offert, de test ou inclus par un coach : il ne prouve pas un paiement. Pour un abonnement, utilise le prestataire indiqué sur ton reçu ; les <a href="/legal_cgu">conditions d’utilisation</a> expliquent la résiliation et les remboursements. Pour une aide : écris à <a href="mailto:${esc(support)}">${esc(support)}</a>. Ton journal, tes insignes et tes crédits restent à toi.</p></section>`;
+        <p class="asc-small asc-faint">Un accès actif peut être offert, de test ou inclus par un coach. Dans ce cas, tu n’as rien à résilier.</p>
+        <h3 class="asc-h3">Gérer un abonnement</h3>
+        <p class="asc-small asc-muted">Pour un achat sur Android, ouvre Google Play, puis ton profil, « Paiements et abonnements » et « Abonnements ». Sélectionne TITAN. Pour tout autre achat, utilise le prestataire indiqué sur ton reçu.</p>
+        <p class="asc-small asc-faint">Consulte les <a href="/legal_cgu">conditions de résiliation et de remboursement</a> ou écris à <a href="mailto:${esc(support)}">${esc(support)}</a>. Ton journal, tes insignes et tes crédits restent à toi.</p></section>`;
     return `<section class="at-plus sig-plate is-relief is-amber" id="plus"><p class="asc-eyebrow am">${icon("crown")} TITAN+</p><h2 class="asc-h2">Ce qui change avec TITAN+</h2>
       <ul class="at-includes"><li>${icon("layers")} <span><strong>20 routines</strong> nommées au lieu de 5</span></li><li>${icon("group")} <span><strong>20 sportifs</strong> suivis avec TITAN+ seul ; 5 ou 15 avec une offre Coach</span></li><li>${icon("sparkle")} <span><strong>Accès temporaire à 4 pièces</strong> : Aegis, Givre, Aurores, Obsidienne, aussi gagnables avec tes crédits</span></li></ul>
       ${never}
@@ -543,8 +546,8 @@
     // One piece to dress with, one reserve to spend: what I own first, then what I wear next to the shelves, then what no credit reaches.
     root.innerHTML = `${error ? `<p class="asc-note err">${icon("alert")}<span>${esc(error)}</span></p>` : ""}
       ${navigator.onLine ? "" : `<p class="asc-note" data-at-offline role="status">${icon("offline")}<span>Hors ligne. ${OFFLINE_BUY}</span></p>`}
-      <div class="at-top">${walletHtml()}${upcomingHtml()}</div>
-      <div class="at-floor">${lookHtml()}${shelfHtml()}</div>
+      <div class="at-top">${walletHtml()}${lookHtml()}</div>
+      <div class="at-floor">${shelfHtml()}${upcomingHtml()}</div>
       ${meritHtml()}${plusHtml()}
       <p class="asc-small asc-faint at-foot">Tous les styles du catalogue se gagnent gratuitement par les crédits ou le rang. Une pièce acquise avec tes crédits reste à toi après la fin de TITAN+. L’accès inclus par l’abonnement est temporaire : seules les pièces encore non acquises reviennent au style d’origine.</p>
       ${(data.items || []).some((i) => i.unlock === "plus") ? `<p class="asc-note">${icon("info")}<span>Mise à jour du catalogue en attente : les pièces encore marquées TITAN+ deviendront aussi accessibles avec tes crédits d’activité.</span></p>` : ""}`;

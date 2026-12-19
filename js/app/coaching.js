@@ -1083,7 +1083,7 @@
     const l = current();
     root.innerHTML = `
       <div class="asc-seg co-mode" role="tablist" aria-label="Mon espace">${[["athlete", "user", "Mes suivis"], ["coach", "group", "J’accompagne"]].map(([id, symbol, label]) => `<button type="button" role="tab" id="co-tab-${id}" data-mode="${id}" aria-controls="co-panel-${id}" aria-selected="${mode === id}" tabindex="${(focusedMode || mode) === id ? 0 : -1}">${icon(symbol)} ${label}</button>`).join("")}</div>
-      <p class="asc-note">${icon("shield")}<span>Un partage choisi, limité et révocable. Le coach ne modifie jamais ton journal ; les séances partagées ne sont gardées qu’en mémoire.</span></p>
+      <p class="asc-note">${icon("shield")}<span>Tu peux retirer un partage à tout moment. Le coach ne peut pas modifier ton journal. Les séances partagées restent uniquement en mémoire.</span></p>
       <div id="co-panel-${mode}" role="tabpanel" aria-labelledby="co-tab-${mode}" tabindex="0" style="display:grid;gap:var(--s5)">
       ${error ? `<p class="asc-note err">${icon("alert")}<span>${esc(error)}</span></p>` : ""}
       ${snapshot && mode === "coach" ? coachAccessHtml() : ""}

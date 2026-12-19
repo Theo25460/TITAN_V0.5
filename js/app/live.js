@@ -219,8 +219,8 @@
   function pickHtml() {
     const fav = (window.state?.user?.favoriteSports || []).filter((s) => window.SPORTS_CONFIG?.[s]);
     const ids = [...new Set([...fav, ...window.TitanSports.POPULAR])].slice(0, 12);
-    return `<section class="live-flow live-pick">${stage(stillScene({ sport: "titan", family: "endurance" }, 0), `<p class="asc-eyebrow cy">TITAN LIVE</p><h1 class="asc-h1">Quelle séance vas-tu vivre ?</h1>
-      <p>Chaque sport a sa Voie : ses missions, son rythme, son accompagnement.</p>`)}
+    return `<section class="live-flow live-pick">${stage(stillScene({ sport: "titan", family: "endurance" }, 0), `<p class="asc-eyebrow cy">TITAN LIVE</p><h1 class="asc-h1">Choisis ton sport</h1>
+      <p>Tu pourras régler le chrono avant de démarrer.</p>`)}
       <div class="live-grid">${ids.map((id) => `<button type="button" class="asc-btn asc-btn-secondary" data-act="pick" data-v="${esc(id)}">${esc(window.TitanSports.label(id))}</button>`).join("")}</div>
       <label class="asc-field"><span>Autre sport</span><input class="asc-input" data-k="search" placeholder="Badminton, escalade, yoga…" autocomplete="off"></label>
       <div class="live-grid" id="live-results"></div></section>`;

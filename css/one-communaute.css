@@ -924,6 +924,17 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .cm-challenge > [data-act="leave"] { justify-self:start; }
 .cm-board li > span:first-child, .cm-friends :is(.asc-row-title,.asc-row-sub) { white-space:normal; overflow-wrap:anywhere; }
 .cm-door .cm-request .cm-avatar img { border-radius:50%; }
+.cm-door .cm-requests .cm-request { padding-block:10px; align-items:center; }
+.cm-door .cm-requests .cm-actions .asc-btn { min-height:44px; min-width:0; padding-inline:12px; }
+.cm-door .cm-requests .cm-actions [data-decline] { flex:0 0 auto; color:var(--tx-2); }
+.cm-door .cm-requests .cm-actions [data-accept] { flex:0 1 auto; }
+.cm-door .cm-requests .cm-actions { justify-content:flex-start; gap:12px; }
+.cm-amis #inviter, .cm-col [id] { scroll-margin-block-start:76px; }
+@media (max-width:719px) {
+  .cm-door .cm-requests .cm-request { row-gap:4px; }
+  .cm-door .cm-requests .cm-actions { padding-left:52px; }
+  .cm-door .cm-requests .cm-actions .asc-btn { min-width:88px; }
+}
 .cm-col { row-gap:clamp(16px,2vw,28px); }
 .cm-rest { min-width:0; border-top:var(--rule); }
 .cm-rest > summary { cursor:pointer; padding-block:14px; color:var(--space); font-weight:700; font-size:.9375rem; }

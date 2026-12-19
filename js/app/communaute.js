@@ -458,7 +458,7 @@
     return `<section class="cm-door" id="a-traiter" aria-labelledby="cm-todo-title"><div class="cm-todo-head"><h2 id="cm-todo-title">À traiter</h2>${count ? `<span class="cm-todo-count" aria-label="${count} en attente de ta réponse">${count}</span>` : ""}</div>${card}
       ${scenes.length ? `<div class="asc-list cm-todo-scenes">${scenes.map((r) => `<a class="asc-row" href="#${r.id}" data-live="${r.id}" data-todo="${r.id}"><span class="asc-row-icon">${icon(r.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(r.title)}</span><span class="asc-row-sub">${esc(r.sub)}</span></span>${icon("chevron")}</a>`).join("")}</div>` : ""}
       ${list.length ? `<div class="cm-requests"><h3 id="cm-requests-title">${list.length > 1 ? `${list.length} demandes d’amis` : "Une demande d’ami"}</h3>
-        <p class="asc-small asc-muted">En acceptant, vous voyez seulement ce que chacun a choisi de partager. Refuser ne prévient personne.</p>
+        <p class="asc-small asc-muted">Chacun choisit ce qu’il partage. Un refus reste privé.</p>
         <div class="asc-list">${list
           .map((r) => `<div class="asc-row cm-request"><span class="cm-avatar"><img src="/assets/renaissance/${esc(r.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span></span>
         <span class="cm-actions"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-accept="${esc(r.id)}" aria-label="Accepter ${esc(r.name)}">Accepter</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-decline="${esc(r.id)}" aria-label="Refuser ${esc(r.name)}">Refuser</button></span></div>`)
@@ -644,9 +644,10 @@
     if (!ready) { delete el.dataset.count; el.innerHTML = `<p class="cm-circle-line">${CIRCLE_DEFAULT}</p>`; return; }
     el.dataset.count = sig;
     const first = (name) => String(name || "").trim().split(/\s+/)[0] || "Ami";
+    const invite = `<li><a class="cm-face cm-face-add" href="#inviter"><span class="cm-face-img">${icon("userPlus")}</span><span class="cm-face-name">Inviter</span></a></li>`;
     el.innerHTML = `<p class="cm-circle-line">${list.length ? `<strong>${list.length} ami${list.length > 1 ? "s" : ""}</strong>${active ? ` · ${active} actif${active > 1 ? "s" : ""} aujourd’hui` : ""}` : CIRCLE_DEFAULT}</p>
-      <ul class="cm-rope" aria-label="Ton cercle">${list.map((f) => `<li><button type="button" class="cm-face" data-face="${esc(f.id)}" aria-label="${esc(f.name)}${f.last_active === key ? ", actif aujourd’hui" : ""} : ce que vous pouvez faire ensemble"><span class="cm-face-img"><img src="/assets/renaissance/${esc(f.avatar || "scout")}-s.webp" alt="" width="52" height="52" decoding="async">${f.last_active === key ? '<span class="cm-face-on" aria-hidden="true"></span>' : ""}</span><span class="cm-face-name">${esc(first(f.name))}</span></button></li>`).join("")}
-        <li><a class="cm-face cm-face-add" href="#inviter"><span class="cm-face-img">${icon("userPlus")}</span><span class="cm-face-name">Inviter</span></a></li></ul>`;
+      <ul class="cm-rope" aria-label="Ton cercle">${list.length > 4 ? invite : ""}${list.map((f) => `<li><button type="button" class="cm-face" data-face="${esc(f.id)}" aria-label="${esc(f.name)}${f.last_active === key ? ", actif aujourd’hui" : ""} : ce que vous pouvez faire ensemble"><span class="cm-face-img"><img src="/assets/renaissance/${esc(f.avatar || "scout")}-s.webp" alt="" width="52" height="52" decoding="async">${f.last_active === key ? '<span class="cm-face-on" aria-hidden="true"></span>' : ""}</span><span class="cm-face-name">${esc(first(f.name))}</span></button></li>`).join("")}
+        ${list.length > 4 ? "" : invite}</ul>`;
   }
 
   /* Blocks drawn by their own modules (since the last visit, the Cordée, the optional panels) keep their node: it waits in
