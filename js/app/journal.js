@@ -374,8 +374,8 @@
     const cov = coverage();
     const partial = cov && !W().covers(cov, sinceOf());
     return `${partial ? `<p class="asc-small asc-faint jr-partial" data-coverage-partial>Totaux partiels : cet appareil n’a pas encore les séances d’avant le ${esc(new Date(cov.oldest || Date.now()).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}.</p>` : ""}<dl class="jr-summary"${partial ? ' data-partial="true"' : ""}>
-      <div><dt>Séances</dt><dd class="asc-num">${F().number(list.length)}</dd></div>
-      <div><dt>Jours actifs</dt><dd class="asc-num">${F().number(days)}</dd></div>
+      <div><dt>${list.length === 1 ? "Séance" : "Séances"}</dt><dd class="asc-num">${F().number(list.length)}</dd></div>
+      <div><dt>${days === 1 ? "Jour actif" : "Jours actifs"}</dt><dd class="asc-num">${F().number(days)}</dd></div>
       ${mins ? `<div><dt>Temps</dt><dd class="asc-num">${esc(F().duration(mins))}</dd></div>` : ""}
       ${km ? `<div><dt>Distance</dt><dd class="asc-num">${esc(F().distance(km))}</dd></div>` : ""}
     </dl>`;
@@ -406,12 +406,16 @@
   function exportLabels() {
     const n = filtered().length, { all, complete } = wholeExport();
     const selection = root?.querySelector("[data-export] span");
-    if (selection) selection.textContent = ui.archived ? `Exporter les ${F().number(n)} séances archivées affichées (CSV)` : activeFilters().length ? `Exporter la sélection · ${F().number(n)} séance${n > 1 ? "s" : ""} (CSV)` : `Exporter les ${F().number(n)} séances du journal (CSV)`;
+    if (selection) {
+      if (ui.archived) selection.textContent = n === 1 ? "Exporter la séance archivée affichée (CSV)" : `Exporter les ${F().number(n)} séances archivées affichées (CSV)`;
+      else if (activeFilters().length) selection.textContent = `Exporter la sélection · ${F().number(n)} séance${n > 1 ? "s" : ""} (CSV)`;
+      else selection.textContent = n === 1 ? "Exporter la séance du journal (CSV)" : `Exporter les ${F().number(n)} séances du journal (CSV)`;
+    }
     const button = root?.querySelector("[data-export-all]");
     const whole = button?.querySelector("span");
     if (whole) whole.textContent = complete
       ? `Exporter tout le journal et ses archives · ${F().number(all)} séance${all > 1 ? "s" : ""} (CSV)`
-      : `Exporter les ${F().number(all)} séance${all > 1 ? "s" : ""} de cet appareil · historique incomplet (CSV)`;
+      : `Exporter ${all === 1 ? "la séance" : `les ${F().number(all)} séances`} de cet appareil · historique incomplet (CSV)`;
     // E4.1 (B3-24): nothing to export, no export offered — the selection with 0 sessions, the whole journal with 0 sessions.
     const sel = root?.querySelector("[data-export]");
     if (sel) sel.hidden = n === 0;

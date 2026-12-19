@@ -95,7 +95,7 @@ test("journal: the filters in force are shown, removed one at a time, kept in th
     // The archives view is a filter too, removable from the bar.
     await page.locator("[data-archived]").click();
     assert.deepEqual(await chips(page), ["archived"]);
-    assert.match(await page.locator("[data-export]").innerText(), /Exporter les 1 séances archivées affichées|Exporter les 1 séance/);
+    assert.match(await page.locator("[data-export]").innerText(), /Exporter la séance archivée affichée \(CSV\)/);
     assert.equal(new URL(page.url()).searchParams.get("archives"), "1");
     await page.locator('[data-clear-filter="archived"]').click();
     assert.equal(await rows(page), 5);

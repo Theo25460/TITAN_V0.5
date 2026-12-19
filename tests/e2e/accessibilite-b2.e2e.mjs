@@ -63,6 +63,8 @@ test("phone: the journal's view switch, period and family selects are 44 px targ
       window.dispatchEvent(new Event("titan:history-updated"));
     });
     await page.locator(".jr-summary").waitFor();
+    assert.deepEqual(await page.locator(".jr-summary dt").allTextContents().then(labels => labels.slice(0, 2)), ["Séance", "Jour actif"]);
+    assert.equal(await page.locator("[data-export] span").textContent(), "Exporter la séance du journal (CSV)");
     const all = [...await boxes(page, ".jr-view button"), ...await boxes(page, "select.jr-select")];
     assert.equal(all.length, 4, JSON.stringify(all));
     assert.deepEqual(small(all, 44), []);
