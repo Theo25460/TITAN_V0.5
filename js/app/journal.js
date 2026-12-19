@@ -444,7 +444,7 @@
     if (!root) return;
     loadMatches();
     const list = filtered();
-    if (panel && (ui.view !== "list" || !list.some(row => X().idOf(row) === panel.dataset.log))) panel.close();
+    if (panel?.classList.contains("jr-detail") && (ui.view !== "list" || !list.some(row => X().idOf(row) === panel.dataset.log))) panel.close();
     const fams = Object.keys(SP().FAMILY_LABEL);
     const archivedCount = (window.state?.archivedHistory || []).length;
     const focus = document.activeElement?.id;
@@ -468,8 +468,8 @@
       <div class="jr-tools">
         <div class="jr-bar">
           <div class="seance-search jr-search"><label class="sr-only" for="jr-q">Rechercher dans le journal</label><span class="seance-search-icon">${icon("search")}</span>
-            <input id="jr-q" class="asc-input" type="search" autocomplete="off" placeholder="Sport, exercice, note…" value="${esc(ui.q)}"></div>
-          <div class="asc-seg jr-view" role="group" aria-label="Vue">${[["list", "Liste"], ["calendar", "Calendrier"]].map(([k, l]) => `<button type="button" id="jr-view-${k}" data-view="${k}" aria-pressed="${ui.view === k}">${icon(k === "list" ? "menu" : "calendar")}<span>${l}</span></button>`).join("")}</div>
+            <input id="jr-q" class="asc-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Sport, exercice, note…" value="${esc(ui.q)}"></div>
+          <div class="asc-seg jr-view" role="group" aria-label="Vue">${[["list", "Liste"], ["calendar", "Calendrier"]].map(([k, l]) => `<button type="button" id="jr-view-${k}" data-view="${k}" title="${l}" aria-pressed="${ui.view === k}">${icon(k === "list" ? "menu" : "calendar")}<span>${l}</span></button>`).join("")}</div>
         </div>
         <div class="jr-refine">
           <label class="sr-only" for="jr-period">Période</label><select id="jr-period" class="jr-select">${PERIODS.map(([k, l]) => `<option value="${k}" ${ui.period === k ? "selected" : ""}>${l}</option>`).join("")}</select>
@@ -496,7 +496,8 @@
     if (focus) {
       const el = document.getElementById(focus);
       if (el) {
-        el.focus();
+        if (el.matches("[data-view]") && !el.getClientRects().length) root.querySelector("[data-view][aria-pressed=false]")?.focus({ preventScroll:true });
+        else el.focus({ preventScroll:true });
         if (el.setSelectionRange && el.type === "search") el.setSelectionRange(el.value.length, el.value.length);
       }
     }
@@ -693,11 +694,16 @@
     const metrics = window.TitanMoment?.metrics(l) || [];
     const rw = rewardLine(l);
     const recs = recordIds().get(X().idOf(l)) || [];
-    return `<div class="jr-detail">
+    return `<div class="jr-detail jr-actions">
       <dl class="moment-metrics">${metrics.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="asc-num">${esc(v)}</dd></div>`).join("")}</dl>
       ${recs.length ? `<p class="jr-record">${icon("star")}<span>${recs.length > 1 ? "Records actuels" : "Record actuel"} : ${esc(recs.map((r) => r.label).join(", "))}</span></p>` : ""}
       <p class="jr-reward ${rw.cls}">${esc(rw.text)}</p>
       ${unsent(l) ? syncHtml(l) : ""}
+      <div class="jr-quick">
+        ${l.archived_at || l.syncStatus === "error" || !window.TitanStory ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-story>${icon("share")} Partager</button>`}
+        ${l.archived_at || unsent(l) ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-edit>${icon("edit")} Corriger</button>`}
+        ${l.archived_at ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-duplicate>${icon("copy")} Refaire</button>`}
+      </div>
       <div data-match-slot></div>
       <div data-changes-slot></div>
       ${l.details?.note ? `<section class="jr-detail-block"><p class="asc-eyebrow">Note</p><p class="jr-note">${esc(l.details.note)}</p></section>` : ""}
@@ -709,10 +715,7 @@
       ${l.archived_at ? "" : compareHtml(l)}
       ${unsent(l) ? "" : syncHtml(l)}
       ${l.archived_at ? `<p class="asc-note jr-archived-note" data-archived-note>${icon("archive")}<span>Séance archivée : elle est hors de tes statistiques, records et objectifs. « Restaurer » la remet dans ton journal ; ses récompenses ne changent pas.</span></p>` : ""}
-      <div class="jr-actions">
-        ${l.archived_at || l.syncStatus === "error" || !window.TitanStory ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-story>${icon("share")} Partager</button>`}
-        ${l.archived_at || unsent(l) ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-edit>${icon("edit")} Corriger</button>`}
-        ${l.archived_at ? "" : `<button type="button" class="asc-btn asc-btn-secondary" data-duplicate>${icon("copy")} Refaire</button>`}
+      <div class="jr-secondary">
         ${l.syncStatus === "error" ? "" : `<button type="button" class="asc-btn asc-btn-ghost" data-export-session>${icon("download")} Exporter cette séance (CSV)</button>`}
         ${unsent(l) ? "" : `<button type="button" class="asc-btn asc-btn-ghost" data-toggle-archive>${icon(l.archived_at ? "restore" : "archive")} ${l.archived_at ? "Restaurer dans le journal" : "Archiver"}</button>`}
       </div>
@@ -730,8 +733,11 @@
     const url = new URL(location.href);
     const replace = fromLink || url.searchParams.has("log");
     url.searchParams.set("log", id);
-    history[replace ? "replaceState" : "pushState"](history.state, "", url);
+    const pushed = !replace || history.state?.jrDetail === true;
+    history[replace ? "replaceState" : "pushState"]({ ...history.state, jrDetail:pushed }, "", url);
+    const docked = dialog.classList.contains("jr-detail");
     const onResize = () => {
+      if (!docked) return;
       if (!wide.matches || root.clientWidth < 560) dialog.close();
     };
     window.addEventListener("resize", onResize);
@@ -739,7 +745,9 @@
       window.removeEventListener("resize", onResize);
       if (panel !== dialog) return;
       panel = null;
-      syncAddress();
+      // Only consume our own entry. An external deep link has no list behind it.
+      if (!docked && pushed && history.state?.jrDetail && new URLSearchParams(location.search).get("log") === id) history.back();
+      else syncAddress();
     }, { once:true });
   }
   window.addEventListener("popstate", () => {
@@ -826,7 +834,8 @@
     const dock = wide.matches && root.clientWidth >= (panel?.open ? 560 : 944) && ui.view === "list" ? root.parentElement : null;
     panel?.close();
     const d = window.titanShell.sheet({ dock, title: SP().label(l.sport), eyebrow: `${new Date(l.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${F().time(l.date)}`, body });
-    if (dock) showPanel(d, X().idOf(l), fromLink);
+    // Back dismisses the activity before leaving the filtered list on phones too.
+    showPanel(d, X().idOf(l), fromLink);
     guardDialog(d, context);
     // B2 SIM-10: back on the list where it was left. If the row was redrawn while the sheet was open, the focus returns to the same row.
     d.addEventListener("close", () => setTimeout(() => {
@@ -1135,13 +1144,25 @@
   function onClick(e) {
     const t = e.target.closest("button");
     if (!t || !root.contains(t)) return;
-    if (t.dataset.open) return openDetail(t.dataset.open);
+    if (t.dataset.open) {
+      // Finish the pending search before the user opens a row, not over the sheet.
+      if (inputTimer) {
+        clearTimeout(inputTimer);
+        inputTimer = null;
+        renderResults();
+        if (![...root.querySelectorAll("[data-open]")].some(row => row.dataset.open === t.dataset.open)) return;
+      }
+      return openDetail(t.dataset.open);
+    }
     if (t.hasAttribute("data-more")) {
+      const firstNew = root.querySelectorAll(".jr-row").length;
       ui.shown += PAGE;
       renderResults();
+      root.querySelectorAll(".jr-row")[firstNew]?.focus({ preventScroll:true });
       return;
     }
     if (t.dataset.view) {
+      if (ui.view === t.dataset.view) return;
       ui.view = t.dataset.view;
       ui.day = null;
       savePrefs();
@@ -1247,7 +1268,7 @@
       ui.q = e.target.value;
       ui.shown = PAGE;
       clearTimeout(inputTimer);
-      inputTimer = setTimeout(renderResults, 120);
+      inputTimer = setTimeout(() => { inputTimer = null; renderResults(); }, 120);
     }
   }
   function onChange(e) {

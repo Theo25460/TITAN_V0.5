@@ -361,7 +361,7 @@
 /* Two native filters, always reachable without horizontal scrolling. */
 #journal { display: flex; flex-direction: column; }
 #journal > * { min-width: 0; }
-.jr-tools { grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin: 0 0 var(--s3); }
+.jr-tools { grid-template-columns: minmax(0, 1fr); gap: 2px; margin:0; }
 .jr-bar { display: flex; gap: var(--s2); align-items: stretch; min-width: 0; }
 .jr-bar .jr-search { flex: 1 1 auto; min-width: 0; }
 .jr-bar .jr-search .asc-input { min-height: 44px; font-size: 16px; }
@@ -372,8 +372,8 @@
 .jr-refine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
 .asc .jr-refine select.jr-select {
   width: 100%; min-width: 0; min-height: 44px;
-  padding: 0 28px 0 10px; font-size: .875rem; font-weight: 550;
-  background-color: var(--bg-1);
+  padding: 0 28px 0 4px; font-size: .9375rem; font-weight: 550;
+  border-color:transparent; background-color: transparent; color:var(--tx-2);
 }
 .jr-main > .asc-page-head { align-items:center; gap:0 12px; padding-bottom:var(--s2); }
 .jr-main .jr-add:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 12px; margin:0; }
@@ -386,7 +386,10 @@
 }
 #journal > .jr-foot { order: 6; margin-top: var(--s3); }
 @media (max-width: 719px) {
-  .jr-view button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .jr-view button[aria-pressed=true] { display:none; }
+  .jr-view button[aria-pressed=false] { color:var(--space); font-size:.875rem; }
+  .jr-view button .t-icon { width:16px; }
+  .jr-main .jr-month-head h2 { font-size:1.25rem; }
   .jr-view button { padding: 0 var(--s2); }
 }
 @media (min-width: 720px) {
@@ -405,7 +408,14 @@
 
 
 /* A session row. The date, the sport in its family colour, then one figure that leads. */
-.jr-row { cursor: pointer; }
+.jr-row { cursor:pointer; scroll-margin-block:110px; }
+.jr-detail .jr-quick { display:flex; flex-wrap:wrap; gap:0 16px; }
+.jr-detail .jr-quick .asc-btn { flex:0 0 auto; padding:0; min-height:44px; font-size:.90625rem; background:none; border:none; color:var(--space); }
+.jr-detail .jr-quick .asc-btn:hover { text-decoration:underline; text-underline-offset:4px; }
+.jr-detail .jr-quick .t-icon { width:16px; }
+.jr-detail .moment-metrics { row-gap:10px; }
+.jr-main .jr-refine select:is(:hover,:focus-visible) { color:var(--tx); background-color:var(--bg-2); }
+@media (min-width:720px) { .jr-tools { gap:12px; margin-bottom:8px; } }
 .jr-lead {
   justify-self: end;
   font-family: var(--font-display);
