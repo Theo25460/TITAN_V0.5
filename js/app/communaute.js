@@ -746,7 +746,7 @@
     if (chat) chat.scrollTop = chat.scrollHeight;
     if (!inviteApplied && (INVITE.ami || INVITE.guilde)) {
       inviteApplied = true;
-      if (INVITE.guilde && !INVITE.ami) { chosen = "guilde"; paintLive(); }
+      if (INVITE.guilde && !INVITE.ami) { showRoom("groupes"); chosen = "guilde"; paintLive(); }
       const field = INVITE.ami ? root.querySelector("#cm-code") : root.querySelector("#cm-guild-code");
       if (field) {
         field.value = INVITE.ami || INVITE.guilde;

@@ -1210,6 +1210,7 @@ async function releaseCommunity(page, index, response) {
 
 test("community pending actions: repeated guild message submissions send once and an error keeps the draft retryable", async () => {
   const { page, context, errors } = await communityPage({ guild: true, hold: ["titan_send_guild_message"] });
+  await page.locator('.cm-jump [href="#groupes"]').click();
   await page.locator('[data-guild-message] [name="content"]').fill("Bravo l’équipe");
   await page.evaluate(() => {
     const form = document.querySelector("[data-guild-message]");
@@ -1264,6 +1265,7 @@ test("community: without a ticked friend a challenge is open to anyone and its l
       return query;
     };
   });
+  await page.locator('.cm-jump [href="#defis"]').click();
   await page.locator("[data-new-challenge]").click();
   await page.locator("dialog[open] form").evaluate((form) => form.requestSubmit());
   await page.waitForFunction(() => typeof window.copied === "string");
@@ -1275,6 +1277,7 @@ test("community: without a ticked friend a challenge is open to anyone and its l
 
 test("community pending actions: a challenge form handler cannot create the same draft repeatedly", async () => {
   const { page, context, errors } = await communityPage({ hold: ["titan_challenge_create"] });
+  await page.locator('.cm-jump [href="#defis"]').click();
   await page.locator("[data-new-challenge]").click();
   await page.locator('dialog [name="invite"]').check();
   await page.evaluate(() => {
@@ -1294,6 +1297,7 @@ test("community pending actions: a challenge form handler cannot create the same
 test("community pending actions: closing a challenge while it is being sent cannot imply cancellation", async () => {
   for (const close of ["button", "header", "escape", "backdrop"]) {
     const { page, context, errors } = await communityPage({ hold: ["titan_challenge_create"] });
+    await page.locator('.cm-jump [href="#defis"]').click();
     await page.locator("[data-new-challenge]").click();
     await page.locator('dialog [name="invite"]').check();
     await page.locator('dialog [type="submit"]').click();
@@ -1315,6 +1319,7 @@ test("community pending actions: closing a challenge while it is being sent cann
 
 test("community pending actions: same-session refresh cannot erase a guild draft still being sent", async () => {
   const { page, context, errors } = await communityPage({ guild: true, hold: ["titan_send_guild_message"] });
+  await page.locator('.cm-jump [href="#groupes"]').click();
   await page.locator('[data-guild-message] [name="content"]').fill("On continue demain");
   await page.locator('[data-guild-message] button').click();
   await page.waitForFunction(() => window.communityCalls.some(c => c.name === "titan_send_guild_message"));
@@ -1334,6 +1339,7 @@ test("community pending actions: same-session refresh cannot erase a guild draft
 
 test("community pending actions: reconnecting while a message is unresolved keeps the wait explicit and blocks a second send", async () => {
   const { page, context, errors } = await communityPage({ guild: true, hold: ["titan_send_guild_message"] });
+  await page.locator('.cm-jump [href="#groupes"]').click();
   await page.locator('[data-guild-message] [name="content"]').fill("Message avant déconnexion");
   await page.locator('[data-guild-message] button').click();
   await page.waitForFunction(() => window.communityCalls.some(c => c.name === "titan_send_guild_message"));
@@ -1355,6 +1361,7 @@ test("community pending actions: reconnecting while a message is unresolved keep
 
 test("community pending actions: completion from an old account cannot unlock the new account's message", async () => {
   const { page, context, errors } = await communityPage({ guild: true, hold: ["titan_send_guild_message"] });
+  await page.locator('.cm-jump [href="#groupes"]').click();
   await page.locator('[data-guild-message] [name="content"]').fill("Message Alice");
   await page.locator('[data-guild-message] button').click();
   await page.waitForFunction(() => window.communityCalls.some(c => c.name === "titan_send_guild_message"));
@@ -1380,6 +1387,7 @@ test("community pending actions: completion from an old account cannot unlock th
 
 test("community pending actions: challenge failure restores the draft and the next attempt clears its old error", async () => {
   const { page, context, errors } = await communityPage({ hold: ["titan_challenge_create"] });
+  await page.locator('.cm-jump [href="#defis"]').click();
   await page.locator("[data-new-challenge]").click();
   await page.locator('dialog [name="title"]').fill("Une semaine ensemble");
   await page.locator('dialog [name="target"]').fill("600");
@@ -1418,12 +1426,13 @@ test("community hierarchy: the request is first, the scene's tabs say what waits
     assert.deepEqual(await nav.locator("a").evaluateAll(links => links.map(a => a.getAttribute("href"))), ["#defis", "#guilde"]);
     assert.equal(await page.locator("[data-live-panel]:not([hidden])").count(), 1);
     for (const id of ["guilde", "defis", "guilde"]) {
+      await page.locator('.cm-jump [href="#moments"]').click();
       const link = nav.locator(`a[href="#${id}"]`);
       assert.equal(await link.evaluate(el => el.getBoundingClientRect().height >= 44), true);
       await link.focus();
       await page.keyboard.press("Enter");
       await page.waitForFunction(id => location.hash === "#" + id && document.activeElement.id === id, id);
-      assert.equal(await nav.locator('a[aria-current="true"]').getAttribute("href"), "#" + id);
+      assert.equal(await page.locator('.cm-live-nav a[aria-current="true"]').getAttribute("href"), "#" + id);
       const target = page.locator("#" + id);
       assert.equal(await target.isVisible(), true);
       assert.equal(await target.evaluate(el => el.getBoundingClientRect().top >= document.querySelector(".asc-topbar").getBoundingClientRect().bottom), true);
@@ -1438,6 +1447,7 @@ test("community hierarchy: the request is first, the scene's tabs say what waits
       assert.equal(await target.evaluate(el => el.getBoundingClientRect().top >= document.querySelector(".asc-topbar").getBoundingClientRect().bottom), true);
     }
     assert.match(await page.locator("#amis").textContent(), /Ce que tes amis voient de toi/);
+    await page.locator('.cm-jump [href="#groupes"]').click();
     await page.getByRole("textbox", { name: "Nom de la guilde", exact: true }).fill("Les grimpeurs");
     await page.getByRole("textbox", { name: "Code de guilde", exact: true }).fill("G-AB12");
     assert.equal(await page.locator("[data-new-challenge]").count(), 1);
@@ -1480,6 +1490,7 @@ test("community hierarchy: an incoming deep link lands on the asynchronously loa
 
 test("community: changing account clears private content and open dialogs immediately", async () => {
   const { page, context, errors } = await communityPage();
+  await page.locator('.cm-jump [href="#amis"]').click();
   await page.locator("[data-friend-menu]").click();
   await page.getByRole("dialog", { name: "Ami privé alice" }).waitFor();
   await page.evaluate(() => window.communitySwitch("bob", false));
@@ -1571,6 +1582,7 @@ test("community: a late cheer failure cannot post feedback to the next account",
 
 test("community: a previous challenge draft cannot submit its private invitees after transition", async () => {
   const { page, context, errors } = await communityPage();
+  await page.locator('.cm-jump [href="#defis"]').click();
   await page.locator("[data-new-challenge]").click();
   await page.locator('dialog [name="invite"]').check();
   await page.evaluate(() => {
@@ -1578,6 +1590,7 @@ test("community: a previous challenge draft cannot submit its private invitees a
     window.communitySwitch("bob");
     window.previousCommunityDraft.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   });
+  await page.locator('.cm-jump [href="#moments"]').click();
   await page.getByText("Moment privé bob", { exact: true }).waitFor();
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.equal(await page.evaluate(() => window.communityCalls.some(c => c.name === "titan_challenge_create")), false);
@@ -1633,9 +1646,11 @@ test("community: normal friend, challenge and guild actions still work in their 
   await page.waitForFunction(() => window.communityCalls.some(c => c.name === "titan_challenge_create"));
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
   await page.getByText("Moment privé alice", { exact: true }).waitFor();
+  await page.locator('.cm-jump [href="#groupes"]').click();
   await page.locator("[data-guild-message] [name=content]").fill("Bravo l’équipe");
   await page.locator("[data-guild-message] button").click();
   await page.waitForFunction(() => window.communityCalls.some(c => c.name === "titan_send_guild_message"));
+  await page.locator('.cm-jump [href="#moments"]').click();
   await page.getByText("Moment privé alice", { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => window.communityCalls.every(c => c.owner === "alice")), true);
   assert.deepEqual(await page.evaluate(() => window.communityCalls.find(c => c.name === "titan_challenge_create").params.p_invitees), ["friend-alice"]);
@@ -1687,6 +1702,7 @@ test("community: an invitation link pre-fills the friend code once, and a malfor
 test("community: a guild invitation link pre-fills the join field for someone without a guild (AUD-11)", async () => {
   const { page, context, errors } = await communityPage({ query: "?guilde=G-K7P2Q" });
   await page.waitForFunction(() => document.querySelector("#cm-guild-code")?.value === "G-K7P2Q");
+  assert.equal(await page.locator("#cm-guild-code").isVisible(), true);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -1694,6 +1710,7 @@ test("community: a guild invitation link pre-fills the join field for someone wi
 test("community: copying the friend code copies an invitation link that carries it (AUD-11)", async () => {
   const { page, context, errors } = await communityPage();
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } }, configurable: true }));
+  await page.locator('.cm-jump [href="#amis"]').click();
   await page.locator("[data-copy-code]").click();
   await page.waitForFunction(() => typeof window.copied === "string");
   const copied = await page.evaluate(() => window.copied);
@@ -1706,6 +1723,7 @@ test("community: copying the friend code copies an invitation link that carries 
 test("community: previous private notifications disappear as soon as the account changes", async () => {
   const { page, context, errors } = await communityPage();
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} }, configurable: true }));
+  await page.locator('.cm-jump [href="#amis"]').click();
   await page.locator("[data-copy-code]").click();
   await page.locator(".asc-toasts").getByText("TN-alice", { exact: true }).waitFor();
   await page.evaluate(() => window.communitySwitch("bob", false));
@@ -1777,10 +1795,12 @@ test("community: missing, mismatched or failed auth prevents RPCs and a valid se
 
 test("community: challenge success cannot notify or reload after a transition between continuations", async () => {
   const { page, context, errors } = await communityPage();
+  await page.locator('.cm-jump [href="#defis"]').click();
   await page.locator("[data-new-challenge]").click();
   await page.locator('dialog [name="invite"]').check();
   await page.evaluate(() => { window.communityMicrotaskAfter = "titan_challenge_create"; });
   await page.locator('dialog button[type="submit"]').click();
+  await page.locator('.cm-jump [href="#moments"]').click();
   await page.getByText("Moment privé bob", { exact: true }).waitFor();
   assert.equal(await page.locator(".asc-toasts").textContent(), "");
   assert.equal(await page.evaluate(() => window.communityCalls.filter(c => c.name === "titan_social_overview" && c.owner === "bob").length), 1);
@@ -1791,8 +1811,10 @@ test("community: challenge success cannot notify or reload after a transition be
 test("community: friend request feedback checks its session again when its continuation resumes", async () => {
   const { page, context, errors } = await communityPage();
   await page.evaluate(() => { window.communityMicrotaskAfter = "titan_social_request"; });
+  await page.locator('.cm-jump [href="#amis"]').click();
   await page.locator("[data-add-friend] [name=code]").fill("TN-AB12");
   await page.locator("[data-add-friend] button").click();
+  await page.locator('.cm-jump [href="#moments"]').click();
   await page.getByText("Moment privé bob", { exact: true }).waitFor();
   assert.equal(await page.locator(".asc-toasts").textContent(), "");
   assert.deepEqual(errors, []);
@@ -1820,9 +1842,11 @@ test("community: challenge analytics cannot be attributed to the account adopted
     window.TitanAnalytics = { track: name => window.communityEvents.push({ name, owner: window.state.user.id }) };
     window.dispatchEvent(new Event("online"));
   });
+  await page.locator('.cm-jump [href="#defis"]').click();
   await page.locator('[data-challenge][data-act="join"]').waitFor();
   await page.evaluate(() => { window.communityMicrotaskAfter = "titan_challenge_respond"; });
   await page.locator('[data-challenge][data-act="join"]').click();
+  await page.locator('.cm-jump [href="#moments"]').click();
   await page.getByText("Moment privé bob", { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.communityEvents), []);
   assert.equal(await page.locator(".asc-toasts").textContent(), "");
