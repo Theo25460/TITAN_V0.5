@@ -380,7 +380,9 @@
   const gateHtml = () => `<section class="gps-gate" data-gps-state="gate">
       <p class="asc-lead">Sortie GPS : bientôt disponible sur le Web. L’application Android enregistre déjà tes sorties.</p>
       <p class="asc-small asc-muted">En attendant, enregistre ta séance à la main ou importe la trace GPX de ta montre.</p>
-      <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>
+      <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a>
+        ${window.titanFlags?.enabled?.("screens.activityhub", false) === true ? '<a class="asc-btn asc-btn-secondary" href="/training?mode=import">Importer un GPX</a>' : ""}
+      </div>
     </section>`;
   const otherTabHtml = () => `<section class="gps-gate" data-gps-state="othertab">
       <h2 class="asc-h2">Une sortie s’enregistre dans un autre onglet</h2>

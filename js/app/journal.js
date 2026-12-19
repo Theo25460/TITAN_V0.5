@@ -496,8 +496,7 @@
     if (focus) {
       const el = document.getElementById(focus);
       if (el) {
-        if (el.matches("[data-view]") && !el.getClientRects().length) root.querySelector("[data-view][aria-pressed=false]")?.focus({ preventScroll:true });
-        else el.focus({ preventScroll:true });
+        el.focus({ preventScroll:true });
         if (el.setSelectionRange && el.type === "search") el.setSelectionRange(el.value.length, el.value.length);
       }
     }

@@ -160,6 +160,11 @@
   function status(message, kind = "info") {
     const el = document.getElementById("seance-status");
     if (!el) return;
+    for (const field of root.querySelectorAll('[aria-invalid=true][aria-describedby~="seance-status"]')) {
+      field.removeAttribute("aria-invalid");
+      if (field.dataset.hint) field.setAttribute("aria-describedby", field.dataset.hint);
+      else field.removeAttribute("aria-describedby");
+    }
     // Field validation and saving share one live region. Never leave a network error next to an old field.
     if (!el.closest(".seance-bar")) root.querySelector(".seance-bar")?.prepend(el);
     el.textContent = message;
@@ -453,7 +458,7 @@
   /* A late answer of the flags adds the switch where a full render would have put it, without redrawing a search or a form. */
   function placeModes() {
     const title = root.querySelector("[data-pick-title], [data-hub-title]");
-    if (title) title.insertAdjacentHTML("afterend", modeHtml());
+    if (title) (title.closest(".seance-heading") || title).insertAdjacentHTML("afterend", modeHtml());
     else root.querySelector(".seance-form")?.insertAdjacentHTML("beforeend", modeHtml(true));
   }
 
@@ -462,9 +467,8 @@
     hubSport = sports.some(s => s.id === hubSport) ? hubSport : sports.some(s => s.id === S.sport) ? S.sport : "running";
     const garmin = !window.state?.user?.guest && window.titanFlags?.enabled?.("screens.garmin", false) === true;
     return `<div data-activity-hub>
-      <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-hub-title>Importer une sortie</h1>${modeHtml()}<p class="asc-lead">Un fichier GPX ou ton compte Garmin. La saisie à la main reste gratuite, sans montre.</p></div></header>
+      <header class="asc-page-head seance-field"><div><div class="seance-heading"><h1 tabindex="-1" data-hub-title>Importer une sortie</h1><nav class="asc-subnav" data-subnav></nav></div>${modeHtml()}<p class="asc-lead">Un fichier GPX ou ton compte Garmin. La saisie à la main reste gratuite, sans montre.</p></div></header>
       ${outingHtml()}
-      <nav class="asc-subnav" data-subnav></nav>
       ${S.step === "form" ? `<section class="asc-note"><span>Brouillon conservé : ${esc(S_().label(S.sport))}.</span><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="resume">Reprendre le brouillon</button></section>` : ""}
       <section class="seance-block" aria-labelledby="hub-import-title"><p class="asc-eyebrow cy">Depuis un fichier</p><h2 id="hub-import-title">Importer un GPX</h2>
         <p class="asc-small asc-muted">Distance, temps et altitude selon le fichier. Une route prévue reste un itinéraire, sans séance ni XP automatique.</p>
@@ -584,14 +588,13 @@
     startersShown = new Set(starters);
     // The lime field asks one question and holds the one action: the search. On a wide screen « mine » and « every sport » sit side by side.
     return `
-      <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-pick-title>Nouvelle séance</h1>${modeHtml()}</div>
+      <header class="asc-page-head seance-field"><div><div class="seance-heading"><h1 tabindex="-1" data-pick-title>Nouvelle séance</h1><nav class="asc-subnav" data-subnav></nav></div>${modeHtml()}</div>
       <div class="seance-search">
         <label class="sr-only" for="sport-q">Rechercher un sport</label>
         <span class="seance-search-icon">${icon("search")}</span>
         <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Rechercher un sport…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
       </div></header>
       ${outingHtml()}
-      <nav class="asc-subnav" data-subnav></nav>
       <div id="sport-results" class="seance-results"></div>
       ${liveEntryHtml()}
       ${queueHtml()}
@@ -1207,7 +1210,7 @@
     }
     if (twin && duplicateAccepted === X_id(twin)) b.data.match = { distinct_from: [...new Set([X_id(twin), twin.id].filter(Boolean).map(String))], decided_at: new Date().toISOString() };
     if (b.errors.length) {
-      // The message sits next to the save button; the faulty field is marked and focused.
+      // Move the live message beside the field when the error has a target.
       status(b.errors[0], "err");
       const field = b.fields[0] && root.querySelector(`[data-k="${b.fields[0]}"]`);
       // B2 (SIM-06): a faulty field in a folded section opens it, so the focus and the message land on a field one can see.
@@ -1454,12 +1457,7 @@
     }
     const k = el.dataset.k;
     if (!k || !S) return;
-    if (el.getAttribute("aria-invalid") === "true") {
-      el.removeAttribute("aria-invalid");
-      if (el.dataset.hint) el.setAttribute("aria-describedby", el.dataset.hint);
-      else el.removeAttribute("aria-describedby");
-      status("");
-    }
+    if (el.getAttribute("aria-invalid") === "true") status("");
     setPath(S, k, el.type === "checkbox" ? el.checked : el.value);
     if (["durH", "durM", "durS"].includes(k)) S.gpxDurationEdited = true;
     const dependsOn = k.startsWith("extras.") && (window.SPORTS_CONFIG?.[S.sport]?.extraFields || []).some((f) => f?.visibleWhen?.field === k.slice(7));

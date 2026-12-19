@@ -251,6 +251,11 @@ They apply from the QG onwards. Keep public layouts, including the index, indepe
   and recent sessions before the longer programme. Adapt empty states to the athlete's actual history.
 - **Journal.** Keep search, filters and calendar together above the chronological list. Group adjacent dates while
   retaining each row's accessible date. Separate the selected week from rolling totals and pending from confirmed data.
+  Keep both view buttons touchable (44 px). Back closes an activity at its original row, preserving filters.
+- **Session entry.** Put the sport search before discovery and recent choices before the full catalogue. Highlight
+  the selected recording method. Place the first validation error beside its field and keep sync errors at Save.
+- **Context links.** Take athletes directly to the setting, mission or entitlement. Use a single visible action
+  per intention. Active access alone never proves a paid subscription.
 - **Checks.** Review populated and empty screens at 390, 820 and 1440 px, check narrow widths and keyboard focus.
   Preserve larger touch targets during GPS and LIVE sessions. Put common app rules in `css/signature.css` and
   change feature rules in their owning sheet. Check the index independently after shared changes.
