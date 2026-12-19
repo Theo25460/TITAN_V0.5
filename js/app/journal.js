@@ -288,13 +288,13 @@
       if (!guest && window.titanHistoryLoading && !readFailed) return '<p class="jr-loading" role="status">Recherche de tes séances…</p>';
       const archives = window.state?.archivedHistory?.length;
       const title = !guest && (readFailed || !navigator.onLine) ? "Historique indisponible sur cet appareil"
-        : archives ? "Tes séances sont dans les archives" : "Ton journal commence à ta première séance";
+        : archives ? "Tes séances sont dans les archives" : "Ta première séance apparaîtra ici";
       return `<div class="jr-welcome"><h2>${title}</h2><div class="asc-row-flex">
         ${archives ? `<button class="asc-btn asc-btn-secondary" data-archived>Voir les archives</button>` : ""}
         ${window.titanFlags?.enabled?.("screens.activityhub", false) ? "" : `<a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a>`}
       </div></div>`;
     }
-    return `<div class="asc-empty sig-empty">${icon("search")}<h2>Aucune séance ne correspond</h2><p>Change la période, la famille ou la recherche.</p><button type="button" class="asc-btn asc-btn-secondary" data-reset>${icon("restore")} Tout afficher</button></div>`;
+    return `<div class="asc-empty sig-empty">${icon("search")}<h2>Aucune séance ne correspond</h2><p>Modifie la période, le sport ou la recherche.</p><button type="button" class="asc-btn asc-btn-secondary" data-reset>${icon("restore")} Tout afficher</button></div>`;
   }
 
   function calendarHtml(list) {

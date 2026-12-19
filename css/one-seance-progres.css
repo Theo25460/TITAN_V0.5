@@ -829,7 +829,9 @@
 
 /* Web · entry points before search when no history exists. */
 .jr-welcome { padding:var(--s4) 0; display:grid; gap:var(--s3); }
-.jr-welcome h2 { font-size:clamp(1.5rem,3vw,2.25rem); max-width:30ch; }
+.jr-welcome h2 { font-size:clamp(1.25rem,2vw,1.625rem); max-width:30ch; }
+.jr-main:not(:has(.jr-row)) > [data-hint=journal] { display:none; }
+.jr-main:has(.jr-welcome) [data-journal-manual] { text-decoration:underline; text-underline-offset:4px; }
 #journal:has(.jr-welcome) { display:flex; flex-direction:column; align-items:stretch; }
 #journal:has(.jr-welcome) #jr-results { order:-2; }
 #journal:has(.jr-welcome) .jr-bar { max-width:none; }
