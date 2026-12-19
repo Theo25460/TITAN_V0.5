@@ -95,7 +95,7 @@ test("journal: the filters in force are shown, removed one at a time, kept in th
     // The archives view is a filter too, removable from the bar.
     await page.locator("[data-archived]").click();
     assert.deepEqual(await chips(page), ["archived"]);
-    assert.match(await page.locator("[data-export]").innerText(), /Exporter les 1 séances archivées affichées|Exporter les 1 séance/);
+    assert.match(await page.locator("[data-export]").innerText(), /Exporter la séance archivée affichée \(CSV\)/);
     assert.equal(new URL(page.url()).searchParams.get("archives"), "1");
     await page.locator('[data-clear-filter="archived"]').click();
     assert.equal(await rows(page), 5);
@@ -384,12 +384,12 @@ test("profil (R-18): the redraws of the loading page keep the nodes that did not
   } finally { await context.close(); }
 });
 
-test("profil (SIM-15): eight categories one recognises, each opens its group; data export, recourse, help and the directory are reachable", async () => {
+test("profil (SIM-15): settings by intention with direct destinations; data export, recourse, help and the directory are reachable", async () => {
   const { page, context, errors } = await connected("/profile", 390);
   try {
     await page.locator(".pf-categories").waitFor();
     assert.deepEqual(await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.textContent.trim())),
-      ["Profil public", "Compte et données", "Confidentialité", "Sources", "Rappels", "Personnalisation", "Abonnement", "Aide"]);
+      ["Profil public", "Avatar et personnalisation", "Collection", "Planning et rappels", "Jours actifs par semaine", "Compte et données", "Confidentialité", "Appareils et applis", "Abonnement", "Assistance", "Toutes les fonctions"]);
     assert.equal(await page.locator("[data-profile-category]").evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
     // Every category leads to a real place of the page.
     for (const id of await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.dataset.profileCategory))) assert.equal(await page.locator(`#profil #${id}`).count(), 1, `#${id}`);
@@ -402,9 +402,13 @@ test("profil (SIM-15): eight categories one recognises, each opens its group; da
     assert.equal(await page.locator('#compte a[href="/recours"]').count(), 1);
     assert.equal(await page.locator('#compte [data-profile-help="export"] a[href="/service"]').count(), 1);
     assert.equal(await page.locator('.pf-danger-zone a[href="/service"]').count(), 1);
+    await page.locator('[data-profile-category="sources"]').click();
+    await page.waitForFunction(() => document.activeElement?.id === "sources" && location.hash === "#sources");
+    assert.equal(await page.locator("#profil #sources").isVisible(), true);
     // The directory has an entry even with the navigation of B1 closed (it is closed in these production flags).
     assert.equal(await page.evaluate(() => window.titanFlags.enabled("screens.nav_b1", false)), false);
-    await page.locator('[data-profile-category="aide"]').click();
+    assert.equal(await page.locator('[data-profile-category="aide"]').getAttribute("href"), "/service");
+    await page.locator('[data-profile-group="preferences"] > summary').click();
     assert.equal(await page.locator('[data-profile-group="preferences"]').getAttribute("open"), "");
     assert.equal(await page.locator('#profil [data-profile-directory]').getAttribute("href"), "/fonctions");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);

@@ -58,16 +58,20 @@
     // Keep contextual actions verbatim. Generic recording needs only the action.
     const simple = a.id === "record" && a.cta.href === "/training";
     const first = a.id === "first";
+    const training = /^\/(training|sortie|seance-live)(?:[?#]|$)/.test(a.cta.href);
     const label = a.eyebrow || (a.tone === "err" || a.tone === "am" ? tone.eyebrow : "");
-    return `<section class="qg-hero ${/^\/(training|sortie|seance-live)(?:[?#]|$)/.test(a.cta.href) ? "is-training" : ""} ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
+    return `<section class="qg-hero ${training ? "is-training" : ""} ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
       ${label ? `<p class="asc-eyebrow qg-hero-label">${esc(label)}</p>` : ""}
       <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${simple ? "Nouvelle activité" : esc(a.title)}</h2>
       ${a.value ? `<p class="qg-hero-figure asc-num" aria-label="${esc(a.value)}">${esc(a.value)}</p>` : ""}
-      ${first ? '<p class="asc-lead" id="qg-lead">Choisis un sport, puis indique la durée et ton ressenti.</p>' : simple ? "" : `<p class="asc-lead">${esc(a.text)}</p>`}
+      <div class="qg-context">
+        ${first ? '<p class="asc-lead" id="qg-lead">Choisis un sport, puis indique la durée et ton ressenti.</p>' : simple ? "" : `<p class="asc-lead">${esc(a.text)}</p>`}
+        ${a.why && !simple && !first ? `<details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(a.why)}</p></details>` : ""}
+      </div>
       <div class="asc-actions qg-hero-actions">
         <a id="qg-hero-cta" class="asc-btn asc-btn-primary" href="${esc(a.cta.href)}">${esc(a.cta.label)} ${icon("arrow")}</a>
         ${a.secondary?.action === "discard-draft" ? `<button type="button" class="asc-btn asc-btn-ghost qg-hero-second" data-action="discard-draft">${esc(a.secondary.label)}</button>` : ""}
-        ${a.why && !simple && !first ? `<details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(a.why)}</p></details>` : ""}
+        ${!training && a.tone !== "err" && !a.secondary ? `<a class="asc-link qg-record" aria-label="Enregistrer une séance" href="/training">${icon("plus")} Enregistrer</a>` : ""}
       </div>
     </section>`;
   }
@@ -93,7 +97,7 @@
           ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">distance</span></div>` : ""}
         </div>${change}` : "";
     return `<section class="asc-section asc-appear" aria-labelledby="qg-week">
-      <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
+      <div class="asc-section-head"><h2 id="qg-week">${hasSessions ? `<a href="/stats" aria-label="Cette semaine, voir le bilan">Cette semaine ${icon("chevron")}</a>` : "Cette semaine"}</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
       <div class="qg-week${hasSessions ? "" : " is-new"}">
         ${stats}
         ${hasSessions ? pulseHtml(cad, recapNow) : '<p class="asc-small asc-muted">Ta première séance apparaîtra ici.</p>'}
@@ -236,14 +240,14 @@
 
   function insightsHtml(items) {
     if (!items.length) return "";
-    return `<section class="asc-section asc-appear" aria-labelledby="qg-insights">
+    return `<section class="asc-section qg-observations" aria-labelledby="qg-insights">
       <div class="asc-section-head"><h2 id="qg-insights">Repères</h2></div>
       <ul class="asc-list qg-insights">${items
         .map(
           (i) => `<li class="qg-insight" data-tone="${i.tone}">
           <span class="asc-row-icon">${icon(i.tone === "am" ? "trophy" : i.tone === "err" ? "alert" : i.id.startsWith("goal") ? "target" : i.id.startsWith("mastery") ? "ascent" : "sparkle")}</span>
           <div class="asc-row-main"><a class="asc-row-title" href="${esc(i.cta?.href || "#")}">${esc(i.title)}</a><span class="asc-row-sub">${esc(i.text)}</span>
-          <details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(i.why)}</p></details></div>
+          <span class="qg-reason asc-small asc-muted">${esc(i.why)}</span></div>
         </li>`,
         )
         .join("")}</ul>
@@ -347,9 +351,9 @@
     return `<section class="asc-section qg-how asc-appear" aria-labelledby="qg-how">
       <div class="asc-section-head"><h2 id="qg-how">Comment ça marche</h2></div>
       <ol class="qg-how-list">
-        <li><span class="qg-how-n" aria-hidden="true">1</span><p><strong>Tu fais du sport.</strong> Ta séance rejoint ton journal.</p></li>
-        <li><span class="qg-how-n" aria-hidden="true">2</span><p><strong>Ton effort compte.</strong> La durée et le ressenti déterminent ton XP.</p></li>
-        <li><span class="qg-how-n" aria-hidden="true">3</span><p><strong>Ton aventure avance.</strong> Les jours actifs allument les balises de ton monde.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">1</span><p><strong>Journal.</strong> Retrouve tes séances et corrige une saisie.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">2</span><p><strong>Expérience.</strong> La durée et le ressenti déterminent ton XP.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">3</span><p><strong>Aventure.</strong> Les jours actifs allument les balises de ton monde.</p></li>
       </ol>
     </section>`;
   }
@@ -366,6 +370,8 @@
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     for (const attr of [...node.attributes]) {
       if (node.tagName === "DETAILS" && attr.name === "open") continue;
+      // These belong to the active section in the shell, not to the refreshed content.
+      if (attr.name === "data-section-path" || attr.name === "data-section-current") continue;
       if (!next.hasAttribute(attr.name)) node.removeAttribute(attr.name);
     }
     for (const attr of next.attributes) {
@@ -402,7 +408,7 @@
      past the same « facultatif, aucun XP » note. They are one list of folded rows, each saying where it stands in a line; a row
      opens in place and the device remembers which ones its owner keeps open. */
   const MORE = [
-    ["pas", "TitanStepsCard", "gauge", "Pas aujourd’hui"],
+    ["pas", "TitanStepsCard", "gauge", "Nombre de pas"],
     ["rv", "TitanIntents", "target", "Rendez-vous du jour"],
     ["cq", "TitanCommonQuest", "group", "Quête commune de la semaine"],
     ["wg", "TitanWorldGoal", "globe", "Objectif collectif"],
@@ -416,13 +422,24 @@
   }
   function moreHtml() {
     const open = moreOpen();
-    const rows = MORE.map(([key, name, glyph, title]) => {
-      const module = window[name], html = module?.html?.() || "";
-      if (!html) return "";
-      const brief = module.brief?.() || "";
-      return `<details class="asc-fold" id="qg-more-${key}" data-more="${key}"${open.has(key) ? " open" : ""}><summary><span class="asc-row-icon">${icon(glyph)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(title)}</span>${brief ? `<span class="asc-row-sub">${esc(brief)}</span>` : ""}</span></summary><div class="asc-fold-body">${html}</div></details>`;
+    const groups = [
+      ["Aujourd’hui", ["pas", "rv"]],
+      ["Avec mes amis", ["bd", "rk"]],
+      ["Dans l’aventure", ["cq", "wg", "ss"]],
+    ];
+    const content = groups.map(([title, keys]) => {
+      const rows = keys.map(key => {
+        const [, name, , label] = MORE.find(item => item[0] === key);
+        const module = window[name], html = module?.html?.();
+        if (!html) return "";
+        const brief = module.brief?.() || "";
+        return `<details class="asc-fold" id="qg-more-${key}" data-more="${key}" data-section-key="qg-more-${key}" data-section-back="Accueil"${open.has(key) ? " open" : ""}>
+          <summary><span class="asc-row-main"><span class="asc-row-title">${esc(label)}</span>${brief ? `<span class="asc-row-sub">${esc(brief)}</span>` : ""}</span></summary>
+          <div class="asc-fold-body">${html}</div></details>`;
+      }).join("");
+      return rows ? `<div class="qg-topic"><h3>${title}</h3>${rows}</div>` : "";
     }).join("");
-    return rows ? `<section class="asc-section asc-appear qg-more" aria-labelledby="qg-more-title"><div class="asc-section-head"><h2 id="qg-more-title">Mon suivi</h2></div><div class="asc-fold-list">${rows}</div></section>` : "";
+    return content ? `<section class="asc-section qg-more" aria-labelledby="qg-more-title"><h2 class="sr-only" id="qg-more-title">Mon suivi</h2><div class="qg-topics">${content}</div></section>` : "";
   }
   document.addEventListener("toggle", (event) => {
     const row = event.target;
@@ -507,10 +524,11 @@
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>
           ${doorsHtml()}
-          ${insightsHtml(others)}
+
         </div>
       </div>
-      ${more}`);
+      ${more}
+      ${insightsHtml(others)}`);
     el.setAttribute("aria-busy", "false");
   }
 

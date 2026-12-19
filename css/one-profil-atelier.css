@@ -694,10 +694,10 @@
   }
   .at-chest { --obj: 152px; }
   .at-floor {
-    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
     align-items: start;
   }
-  .at-dressing {
+  .at-reach {
     position: sticky;
     top: var(--s5);
   }
@@ -940,12 +940,6 @@
 
 /* ---------- B2 Journal / Progrès / Compte ---------- */
 /* SIM-15: the table of contents of the profile, one chip per category; each opens the group that holds it. 44 px targets. */
-#profil .pf-categories { display: flex; flex-wrap: wrap; gap: var(--s2); margin-block: var(--s3); }
-#profil .pf-categories a {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s3);
-  border: 1px solid var(--line-2); border-radius: var(--r2, 10px); color: var(--tx); font-size: 14px; font-weight: 600; text-decoration: none;
-}
-#profil .pf-categories a:hover { border-color: var(--line-3); }
 #profil .pf-categories .t-icon { width: 16px; height: 16px; flex: none; }
 
 /* Le portrait et le blason se détachent sur le ciel des Aurores. */
@@ -962,13 +956,50 @@
 #profil .pf-ways .asc-btn { justify-content:flex-start; background:none; color:var(--tx); border:0; border-radius:0; box-shadow:none; border-top:var(--rule); padding:8px 0; min-height:44px; }
 #profil .pf-ways .asc-btn:hover { color:var(--cy); }
 #profil .pf-ways [data-profile-atelier] { color:var(--cy); }
-#profil .pf-categories a { background:none; padding-inline:0; border:0; border-radius:0; box-shadow:none; }
-#profil .pf-categories a:hover { color:var(--cy); }
-#profil .pf-group-icon { background:none; }
-#profil .pf-categories { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:0 16px; }
-#profil .pf-categories a { border-bottom:var(--rule); }
+#profil .pf-categories { min-width:0; }
+#profil .pf-categories .asc-h2 { margin:0 0 16px; }
+#profil .pf-settings-topic { min-width:0; }
+#profil .pf-settings-topic + .pf-settings-topic { margin-top:24px; }
+#profil .pf-settings-topic > h3 { font:inherit; font-weight:650; color:var(--tx-2); font-size:.9375rem; margin:0 0 4px; }
+#profil .pf-setting, #profil .pf-passport-group > summary {
+  display:flex; align-items:center; gap:12px; min-height:49px; padding:10px 0;
+  border:0; border-bottom:var(--rule); color:var(--tx); font-size:1rem;
+}
+#profil .pf-setting span { flex:1; min-width:0; overflow-wrap:anywhere; }
+#profil .pf-setting:hover { color:var(--cy); }
+#profil .pf-settings-topic .pf-group-icon { width:16px; height:16px; display:inline-flex; background:none; color:var(--tx-2); }
+#profil .pf-passport-group > summary strong { font:inherit; color:inherit; }
+#profil .pf-passport-group { border:0; }
+#profil .pf-passport-group > summary > svg, #profil .pf-setting svg:last-child { transform:none; width:16px; flex-basis:16px; color:var(--tx-2); }
+#profil .pf-passport-group[open] > summary { color:var(--cy); }
+#profil .pf-passport-group[open] > summary > svg { transform:rotate(-90deg); }
+#profil .pf-groups { border:0; }
+#profil .pf-setting > svg:first-child { color:var(--tx-2); }
+#profil .pf-passport-group > summary { scroll-margin-block-start:70px; }
+.pf-main .pf-settings-jump { margin-left:auto; display:inline-flex; align-items:center; min-height:44px; font-size:.9375rem; }
+.pf-main.pf-settings-mode #profil .pf-body > :not(.pf-categories,.pf-signout) { display:none; }
+.pf-main.pf-settings-mode #profil .pf-hero { display:none; }
+.pf-main.pf-settings-mode #profil, .pf-main.pf-settings-mode { display:block; }
+.pf-main.pf-settings-mode .pf-head { margin:0; padding:0; }
+.pf-main.pf-settings-mode #profil .pf-body { max-width:740px; margin-inline:auto; }
+.pf-main.pf-settings-mode .pf-settings-jump { display:none; }
+@media (max-width:540px) {
+  .pf-main .pf-head { gap:8px; flex-wrap:wrap; }
+  .pf-main .pf-head .asc-btn { padding-inline:6px; font-size:.875rem; }
+}
 #profil :is(#reglages,#preferences,#sources) { scroll-margin-block-start:var(--s5); }
-#atelier .at-wallet { background:none; padding:0 0 var(--s4); border-bottom:var(--rule); }
+#atelier .at-wallet { background:none; padding:0 0 var(--s3); border-bottom:var(--rule); }
+#atelier .at-top, #atelier .at-floor { gap:20px 32px; }
+#atelier .at-top .at-dressing, #atelier .at-floor .at-shelf { margin-top:0; }
+#atelier :is(#plus,#collection,#tenue) { scroll-margin-block-start:72px; }
+#atelier .at-plus.is-active .asc-h3 { margin-top:16px; }
+#profil [id] { scroll-margin-block-start:76px; }
+
+@media (max-width:719px) {
+  #atelier .at-dressing .at-look { gap:6px; }
+  #atelier .at-top .at-look-slot { padding-block:8px; }
+  #atelier .at-top .at-look-slot .at-look-prev img { max-height:72px; object-fit:contain; }
+}
 #atelier .at-look-slot { background:none; border-radius:0; border-bottom:var(--rule); }
 @media(min-width:1100px) {
   #profil .pf-hero { margin:0; padding:24px; }
@@ -998,3 +1029,22 @@
 #atelier .at-card[data-card="card-chalk"] small { background:var(--c-bg); color:var(--c-tx); opacity:1; }
 .at-shelf .at-item .at-try:has(.at-portrait) { min-height:110px; }
 .at-shelf .at-item .at-preview .at-portrait img { width:68px; height:68px; }
+
+.pf-main:not(.pf-settings-mode) .pf-home-link, .pf-settings-mode .pf-head > a { display:none; }
+.pf-settings-mode .pf-head h1 { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+.pf-settings-mode .pf-home-link { display:inline-flex; align-items:center; min-height:44px; }
+.pf-main.pf-settings-mode .pf-head { max-width:740px; margin-inline:auto; }
+.pf-main:not(.pf-detail-mode) .pf-settings-back,
+.pf-main.pf-detail-mode .pf-home-link,
+.pf-main:not(.pf-settings-mode) #profil .pf-erase-label,
+.pf-settings-mode #profil [data-profile-group="account"] strong:first-child,
+.pf-settings-mode:not(.pf-detail-mode) #profil .pf-group-body,
+.pf-detail-mode #profil :is(.pf-setting,.pf-signout,#pf-settings-title,.pf-settings-topic > h3,.pf-passport-group > summary),
+.pf-detail-mode #profil .pf-settings-topic:not(:has(.pf-selected)),
+.pf-detail-mode #profil .pf-group-body > :not(.pf-selected),
+.pf-detail-mode #affichage :is(#notifications,#aide,#annuaire) { display:none; }
+.pf-detail-mode .pf-settings-back { display:inline-flex; min-height:44px; align-items:center; }
+.pf-settings-mode #profil .pf-passport-group[open] > summary { color:var(--tx); border-bottom:0; }
+.pf-settings-mode #profil .pf-passport-group[open] > summary > svg { transform:none; }
+.pf-detail-mode #profil .pf-settings-topic { margin:0; }
+.pf-settings-mode #pf-settings-title:focus { outline:none; }

@@ -85,9 +85,9 @@
     root.innerHTML = `
       ${today?.sport && !today.done.length ? `<section class="asc-slab pv-today"><p class="asc-eyebrow">Prévu aujourd’hui</p><h2 class="pv-today-title">${esc(SP().label(today.sport))}</h2><p class="asc-lead">${today.minutes ? `${esc(F().duration(today.minutes))}` : "Durée libre"}${today.note ? ` · ${esc(today.note)}` : ""}</p><div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training?sport=${encodeURIComponent(today.sport)}">${icon("plus")} Enregistrer cette séance</a></div></section>` : ""}
       <section class="asc-section"><div class="asc-section-head"><h2>Cette semaine</h2><span class="asc-small asc-muted">${doneDays} jour${doneDays > 1 ? "s" : ""} actif${doneDays > 1 ? "s" : ""} · ${planned} prévu${planned > 1 ? "s" : ""}</span></div>
-        ${planned ? "" : `<div class="sig-empty pv-none">${icon("calendar")}<h3>Aucune séance prévue</h3><p>Place une séance type sur un jour : le QG te la rappellera ce jour-là. Rien n’est obligatoire, et un jour sauté ne coûte rien.</p><button type="button" class="asc-btn asc-btn-primary" data-day="${today?.key || week[0].key}" data-plan-first>${icon("plus")} Prévoir ${today ? "aujourd’hui" : "un jour"}</button></div>`}
+        ${planned ? "" : `<div class="sig-empty pv-none">${icon("calendar")}<h3>Aucune séance prévue</h3><p>Choisis un jour et un sport. Le rappel apparaîtra à l’accueil le jour prévu.</p><button type="button" class="asc-btn asc-btn-primary" data-day="${today?.key || week[0].key}" data-plan-first>${icon("plus")} Prévoir ${today ? "aujourd’hui" : "un jour"}</button></div>`}
         <div class="pv-week">${week.map(dayCard).join("")}</div>
-        ${view && window.TitanWeekPlanView ? window.TitanWeekPlanView.html(view, { title: "Prévu et réalisé cette semaine" }) : ""}
+        ${view && window.TitanWeekPlanView ? window.TitanWeekPlanView.html(view, { title: "Prévu et réalisé" }) : ""}
         ${window.TitanWeekReviewView ? window.TitanWeekReviewView.adjustmentsHtml(F().dateKey(F().weekStart()), { title: "Ajustement de cette semaine" }) : ""}
         ${!paused && planned && planned < target ? `<p class="asc-note">${icon("info")}<span>Ta cadence vise ${target} jours actifs par semaine et ta semaine type en prévoit ${planned}. Les jours libres comptent aussi dès que tu bouges.</span></p>` : ""}
       </section>

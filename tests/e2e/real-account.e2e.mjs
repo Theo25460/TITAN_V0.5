@@ -61,7 +61,7 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test("QG of a signed-in account: the practice first, the seven optional blocks folded into one list that remembers what is open", async () => {
+test("QG of a signed-in account: the practice first, seven secondary sections by topic, reload and return", async () => {
   const { page, context, errors } = await open("/aujourdhui");
   try {
     const rows = page.locator("#qg .qg-more details.asc-fold");
@@ -81,16 +81,28 @@ test("QG of a signed-in account: the practice first, the seven optional blocks f
     await page.waitForFunction(() => localStorage.getItem("titan_qg_open_v1") === '["ss"]', null, { timeout: 5000 });
     await page.reload({ waitUntil: "load" });
     await page.locator("#qg-more-ss[open] [data-ss-current]").waitFor();
+    await page.locator(".asc-section-back").click();
+    await page.locator("#qg-more-ss:not([open]) > summary").waitFor();
+    assert.equal(await page.locator("#qg-title").isVisible(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.closest("details")?.id), "qg-more-ss");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("Communauté of a signed-in account: the optional panels are folded rows under « Plus loin », and a link opens its row", async () => {
+test("Communauté of a signed-in account: group and community links open the relevant destination", async () => {
   const { page, context, errors } = await open("/social");
   try {
     const more = page.locator("#communaute-extras");
     await more.waitFor();
-    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Défis par lien", "Clubs", "Factions", "Panthéon"]);
+    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Panthéon"]);
+    await page.locator('.cm-jump [href="#defis"]').click();
+    await more.locator('[data-extra=duels] > summary').waitFor();
+    await page.locator('.cm-jump [href="#groupes"]').click();
+    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Clubs", "Factions", "Votes et idées", "Panthéon"]);
+    await more.locator('[data-extra=clubs] > summary').click();
+    await page.locator(".asc-section-back").waitFor();
+    await page.goBack();
+    await page.locator('.cm-jump [href="#groupes"][aria-current]').waitFor();
     assert.equal(await more.locator("details.asc-fold[open]").count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 7000, "the page no longer lays every panel out in full");
     await page.evaluate(() => { location.hash = "#clubs"; });
@@ -126,6 +138,47 @@ test("Coaching of a signed-in account: messages are a thread, mine on the other 
     const label = await page.locator("[data-ct-send] .asc-sr").boundingBox();
     assert.ok(!label || (label.width <= 1 && label.height <= 1), "the screen-reader label is not printed");
     assert.equal(await page.locator(".co-checkins").evaluate(e => getComputedStyle(e).listStyleType), "none");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Settings on a phone: one subject at a time, reload, browser Back, keyboard", async () => {
+  const { page, context, errors } = await open("/profile#preferences", { width:360 });
+  try {
+    page.setDefaultTimeout(4500);
+    const sources = page.locator('[data-profile-category="sources"]');
+    await sources.focus();
+    await page.keyboard.press("Enter");
+    await page.locator("#sources").waitFor();
+    assert.equal(await page.locator("#compte").isVisible(), false);
+    await page.reload();
+    await page.locator("#sources").waitFor();
+    await page.goBack();
+    await sources.waitFor();
+    assert.equal(await page.locator("#sources").isVisible(), false);
+    await page.locator('[data-profile-group="preferences"] > summary').click();
+    await page.locator("[data-motion-toggle]").waitFor();
+    assert.equal(await page.locator("#public").isVisible(), false);
+    await page.locator(".pf-settings-back").click();
+    await sources.waitFor();
+    assert.ok(await sideways(page) <= 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Aventure: open chapter missions from quests and return to the same tab", async () => {
+  const { page, context, errors } = await open("/adventure", { width:390 });
+  try {
+    page.setDefaultTimeout(4500);
+    await page.locator('.av-views [data-av-view-btn="quetes"]').click();
+    await page.locator("[data-open-prep]").click();
+    const back = page.locator(".asc-section-back");
+    assert.equal(await back.innerText(), "Quêtes");
+    await page.locator("[data-rpg-quests] [data-quest]").first().waitFor();
+    await back.click();
+    await page.locator('.av-views [data-av-view-btn="quetes"][aria-pressed=true]').waitFor();
+    await page.locator("[data-open-prep]").waitFor();
+    assert.equal(await page.locator(".av-map").isVisible(), false);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

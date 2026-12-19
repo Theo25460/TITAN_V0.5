@@ -72,7 +72,24 @@ body.asc:has(.asc-page-head) {
 .asc-sheet .asc-sheet-head h2 { font-size: 1.25rem; line-height: 1.18; }
 .asc-sheet .asc-sheet-body { padding-top: var(--s4); }
 .asc-sheet .asc-sheet-head { margin-bottom: var(--s3); align-items: center; }
-.asc-sheet .asc-more-list .asc-row { min-height: 46px; padding-block: var(--s2); }
+/* Short enough to reach the last destination without scrolling past a full directory. */
+.asc-sheet .asc-more-list .asc-row { min-height:48px; padding-block:var(--s2); }
+.asc-sheet .asc-more-list .asc-row:focus-visible { outline-offset:-2px; }
+@media (min-width:350px) {
+  .asc-sheet .asc-more-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; }
+  .asc-sheet .asc-more-list .asc-row { display:flex; gap:8px; padding-inline:0; border:0; border-bottom:1px solid var(--line); }
+  .asc-sheet .asc-more-list .asc-row-icon { width:20px; flex:none; }
+  .asc-sheet .asc-more-list .asc-row > .t-icon { display:none; }
+  .asc-sheet .asc-more-list .asc-row-title { font-size:.9375rem; white-space:normal; overflow-wrap:anywhere; }
+}
+.asc-sheet .asc-more-motion { padding-block:12px; }
+.asc-sheet .asc-more-motion[aria-pressed=true] .asc-row-title { color:var(--space); }
+.asc-sheet .asc-more-legal a { display:inline-flex; align-items:center; min-height:36px; }
+.asc-sheet .asc-sheet-body { overscroll-behavior:contain; }
+.asc-sheet :is(input,textarea,select) { scroll-margin-block:72px; }
+@media (pointer:coarse) {
+  .asc-sheet :is(input:not([type=checkbox],[type=radio]),textarea,select) { font-size:max(16px,1rem); }
+}
 .asc-sheet .asc-more-list .asc-row-icon { background: none; color: var(--tx-2); }
 .asc-sheet .asc-more-list [aria-current] { color: var(--space); }
 .asc-page-head .asc-btn-primary { background: var(--space); color: var(--bg); }
@@ -101,7 +118,7 @@ body[data-nav] { --topbar: 50px; --tabbar: 62px; }
 .asc-tab[aria-current="page"] { border-top-color: currentColor; }
 .asc-tab-record .asc-tab-plus { width: 40px; height: 28px; }
 .asc-tab-record .asc-tab-plus .t-icon { width: 21px; height: 21px; }
-@media (max-width: 359px) {
+@media (max-width: 379px) {
   .asc-topbar .asc-me-level { display: none; }
 }
 
@@ -243,3 +260,26 @@ button.asc-row:active { background: var(--bg-2); }
 @media (max-width: 379px) {
   .asc-tabbar .asc-tab { font-stretch: 77%; font-size: .6875rem; }
 }
+
+/* Destinations à part entière. Les liens et formulaires restent dans le module
+   qui les gère, y compris pendant une actualisation des données. */
+.asc-main [data-section-key] > summary { cursor:pointer; min-height:48px; }
+.asc-main [data-section-key]:not([open]) > summary::after { transform:rotate(-45deg); }
+.asc-main[data-section-path] [data-section-path] { display:contents !important; }
+.asc-main :is([data-section-path]) > :not([data-section-path],[data-section-current],script,dialog,[role=status]),
+.asc-main[data-section-path] > :not([data-section-path],[data-section-current],.asc-section-back,script,dialog,[role=status]) { display:none !important; }
+.asc-main[data-section-path] .asc-section-back {
+  display:flex; align-items:center; gap:6px; min-height:48px; padding:0; margin-bottom:8px;
+  color:var(--tx-2); font:inherit; font-weight:650; background:none; border:0; cursor:pointer;
+}
+.asc-section-back .t-icon { transform:rotate(180deg); width:18px; height:18px; }
+.asc-main .asc-section-back:is(:hover,:focus-visible) { color:var(--tx); }
+.asc-main[data-section-path] details[data-section-current] {
+  margin:0; padding:0; background:none; border:0; max-width:860px; width:100%; min-width:0;
+}
+.asc-main[data-section-path] [data-section-current] > summary { display:none !important; }
+.asc-main[data-section-path] [data-section-current] > .asc-fold-body { padding:0; margin:0; }
+.asc-main [data-section-current] .asc-fold-body .asc-section-head > h2 {
+  position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal;
+}
+.asc-main [data-section-current] .asc-fold-body .asc-section-head { justify-content:space-between; margin-bottom:var(--s3); }
