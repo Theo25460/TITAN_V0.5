@@ -1871,10 +1871,11 @@
   min-height: 0;
   background: var(--space);
 }
-/* The same seven columns under the programme: the minutes of each day line up with its cells. */
-.wk-hero-figure .wk-days {
-  margin-left: calc(47% + var(--s3));
-}
+.wk-daily { min-width:0; }
+.wk-daily .wk-days { grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(4px,1vw,12px); }
+.wk-daily .wk-day { min-width:0; grid-template-rows:1fr auto auto; align-items:end; }
+.wk-daily .wk-minutes { font-size:.8125rem; font-variant-numeric:tabular-nums; font-weight:600; }
+.wk-daily .wk-bar { height:clamp(72px,9vw,112px); max-width:42px; }
 .wk-cols {
   display: grid;
   min-width: 0;
@@ -1885,12 +1886,7 @@
 .wk-program-wide {
   display: none;
 }
-@media (min-width: 720px) {
-  .wk-hero-figure .wk-days {
-    margin-left: calc(230px + var(--s4));
-  }
-}
-@media (min-width: 1100px) {
+@media (min-width: 780px) {
   .wk-hero {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     column-gap: var(--s9);

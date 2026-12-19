@@ -104,17 +104,16 @@
   }
 
   function dayStrip(r) {
-    const from = r.from.getTime();
     const per = perDay(r);
     const max = Math.max(60, ...per.map((d) => d.minutes));
     const today = offset === 0 ? (new Date().getDay() + 6) % 7 : -1;
-    return `<div class="wk-days" role="list" aria-label="Minutes par jour">${per
+    return `<div class="wk-daily"><p class="asc-small asc-muted">Durée par jour <span>(min)</span></p><div class="wk-days" role="list" aria-label="Minutes par jour">${per
       .map((d, i) => {
         const date = F().addDays(r.from, i);
         const label = `${date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })} : ${d.sessions ? `${d.sessions} séance${d.sessions > 1 ? "s" : ""}, ${F().duration(d.minutes)}` : "repos"}`;
-        return `<div class="wk-day${i === today ? " is-today" : ""}${i > today && today >= 0 ? " is-future" : ""}" role="listitem" aria-label="${esc(label)}"><span class="wk-bar"><span style="--h:${Math.round((d.minutes / max) * 100)}%"${d.sessions ? ' data-on="true"' : ""}></span></span><span class="wk-day-l">${DAYS[i]}</span></div>`;
+        return `<div class="wk-day${i === today ? " is-today" : ""}${i > today && today >= 0 ? " is-future" : ""}" role="listitem" aria-label="${esc(label)}" title="${esc(label)}"><span class="wk-minutes" aria-hidden="true">${d.minutes ? esc(F().number(d.minutes, 1)) : ""}</span><span class="wk-bar"><span style="--h:${Math.round((d.minutes / max) * 100)}%"${d.sessions ? ' data-on="true"' : ""}></span></span><span class="wk-day-l">${DAYS[i]}</span></div>`;
       })
-      .join("")}</div>`;
+      .join("")}</div></div>`;
   }
 
   function heroHtml(r) {
@@ -147,8 +146,8 @@
       ${sourcesLink(r.from, r.to, w.sessions, "de cette semaine")}
       </div>
       <div class="wk-hero-figure">
-      ${grid ? V.html(grid, { label: offset === 0 ? "Programme de la semaine" : `Programme de la semaine du ${r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` }) : ""}
       ${dayStrip(r)}
+      ${grid ? V.html(grid, { label: offset === 0 ? "Programme de la semaine" : `Programme de la semaine du ${r.from.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` }) : ""}
       ${w.estimatedMinutes ? `<p class="asc-small asc-faint">Dont ${esc(F().duration(w.estimatedMinutes))} estimées pour des séances sans durée.</p>` : ""}
       ${w.sessions && window.TitanCard ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm wk-card" data-week-card>${icon("share")} Image de ma semaine</button>` : ""}
       </div>
@@ -482,11 +481,11 @@
     const analysisBody = analysis && previousAnalysis?.open ? analysis() : "";
     const periods = any && window.TitanMonthReport;
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
-    root.innerHTML = `${coverageNote()}${heroHtml(r)}
-      ${analysis || periods ? `<nav class="wk-jump" aria-label="Analyses et bilans">
+    root.innerHTML = `${coverageNote()}${analysis || periods ? `<nav class="wk-jump" aria-label="Analyses et bilans">
         ${analysis ? '<a id="wk-to-analysis" href="#da-title">Par discipline</a>' : ""}
         ${periods ? '<a id="wk-to-month" href="#wk-month-title">Bilan du mois</a><a id="wk-to-year" href="#wk-year-title">Bilan annuel</a>' : ""}
       </nav>` : ""}
+      ${heroHtml(r)}
       ${fieldFigures()}
       ${planHtml(r)}
       ${reviewHtml()}

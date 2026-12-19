@@ -43,10 +43,10 @@
     }
     function controls() {
       return `<div class="sn-controls" role="group" aria-label="Navigation des sports">
-        <label class="sn-search" for="${id}-query"><span class="asc-small asc-muted">Rechercher un sport</span><input type="search" class="asc-input" id="${id}-query" data-nav="query" placeholder="Nom ou alias du sport" value="${esc(settings.query)}" autocomplete="off"></label>
+        <label class="sn-search" for="${id}-query"><span class="asc-small asc-muted">Rechercher un sport</span><input type="search" class="asc-input" id="${id}-query" data-nav="query" enterkeyhint="search" placeholder="Rechercher un sport…" value="${esc(settings.query)}" autocomplete="off"></label>
         <div class="sn-selects">
           <label><span class="asc-small asc-muted">Sports</span><select id="${id}-scope" data-nav="scope">${[["all", "Tous les sports"], ["favorites", "Favoris"], ["recent", "Pratiqués depuis 30 jours"]].map(([v, l]) => option(v, l, settings.scope)).join("")}</select></label>
-          <label><span class="asc-small asc-muted">Catégorie</span><select id="${id}-family" data-nav="family">${option("all", "Toutes les catégories", settings.family)}${Object.entries(SP().FAMILY_LABEL).map(([v, l]) => option(v, l, settings.family)).join("")}</select></label>
+          <label><span class="asc-small asc-muted">Catégorie</span><select id="${id}-family" data-nav="family">${option("all", id === "records" ? "Toutes" : "Toutes les catégories", settings.family)}${Object.entries(SP().FAMILY_LABEL).map(([v, l]) => option(v, l, settings.family)).join("")}</select></label>
           <label><span class="asc-small asc-muted">Trier par</span><select id="${id}-sort" data-nav="sort">${sorts.map(([v, l]) => option(v, l, settings.sort)).join("")}</select></label>
         </div>
         <label class="sn-hide asc-small"><input type="checkbox" id="${id}-hide" data-nav="hideEmpty"${settings.hideEmpty ? " checked" : ""}> Masquer les sports sans données</label>

@@ -160,6 +160,8 @@
   function status(message, kind = "info") {
     const el = document.getElementById("seance-status");
     if (!el) return;
+    // Field validation and saving share one live region. Never leave a network error next to an old field.
+    if (!el.closest(".seance-bar")) root.querySelector(".seance-bar")?.prepend(el);
     el.textContent = message;
     el.dataset.kind = kind;
   }
@@ -586,7 +588,7 @@
       <div class="seance-search">
         <label class="sr-only" for="sport-q">Rechercher un sport</label>
         <span class="seance-search-icon">${icon("search")}</span>
-        <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Chercher parmi ${all} sports…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
+        <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Rechercher un sport…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
       </div></header>
       ${outingHtml()}
       <nav class="asc-subnav" data-subnav></nav>
@@ -596,7 +598,7 @@
       <div class="seance-pick${mine.length || starters.length || last3.length || routines.length ? " has-mine" : ""}"><div class="seance-pick-mine">
       ${starters.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Les plus pratiqués sur TITAN</h2></div><div class="sp-mine">${starters.map(tile).join("")}</div></section>` : ""}
       ${mine.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Tes sports</h2></div><div class="sp-mine">${mine.map(tile).join("")}</div></section>` : ""}
-      ${last3.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Refaire</h2><span class="asc-small asc-faint">Reprend les mesures, à la date d’aujourd’hui</span></div><div class="asc-list">${last3.map((l) => {
+      ${last3.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Refaire</h2><span class="asc-small asc-faint">Mêmes mesures, date du jour</span></div><div class="asc-list">${last3.map((l) => {
         const m = P().minutesOf(l);
         return `<button type="button" class="asc-row" data-repeat="${esc(l.client_event_id || l.id)}"><span class="asc-row-icon">${icon("copy")}</span><span class="asc-row-main"><span class="asc-row-title">${esc(S_().label(l.sport))}</span><span class="asc-row-sub">${esc(F().relativeDay(l.date))} · ${esc(logMain(l))}${m.minutes && l.unit === "km" ? " · " + esc(F().duration(m.minutes)) : ""}</span></span>${icon("chevron")}</button>`;
       }).join("")}</div></section>` : ""}
@@ -901,7 +903,7 @@
     const l = !resumed && pristine() ? lastOfSport() : null;
     if (!l) return "";
     const m = P().minutesOf(l);
-    return `<div class="seance-last" data-last><p><span>Ta dernière fois</span><strong>${esc(F().relativeDay(l.date))} · ${esc(logMain(l))}${m.minutes && l.unit === "km" ? " · " + esc(F().duration(m.minutes)) : ""}</strong></p><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="repeat-last">${icon("copy")} Reprendre</button></div>`;
+    return `<div class="seance-last" data-last><p><span>Dernière séance</span><strong>${esc(F().relativeDay(l.date))} · ${esc(logMain(l))}${m.minutes && l.unit === "km" ? " · " + esc(F().duration(m.minutes)) : ""}</strong></p><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="repeat-last">${icon("copy")} Reprendre</button></div>`;
   }
   /* B2 (SIM-07): « Refaire » takes the measures of a past session as a starting point, dated now. The past session stays shown as a
      reference of its own, apart from the fields; its id, its GPS trace, its XP, its note and its time are never carried over. */
@@ -1033,7 +1035,7 @@
         p.innerHTML = window.TitanData?.rulesV300?.()
           ? `<strong>≈ ${F().number(e.xp)} XP</strong><span>${F().duration(e.minutes)}${e.estimated ? " estimées" : ""}${S.rpe ? ` · RPE ${S.rpe}` : ""}</span>`
           : `<strong>${F().duration(e.minutes)}${e.estimated ? " estimées" : ""}</strong><span>XP calculée par le serveur${S.rpe ? ` · RPE ${S.rpe}` : ""}</span>`;
-      } else p.innerHTML = `<strong>Prêt</strong><span>quand tu l’es</span>`;
+      } else p.innerHTML = `<strong>${esc(S_().label(S.sport))}</strong>`;
     }
   }
 
@@ -1212,6 +1214,9 @@
       const fold = field?.closest("details:not([open])");
       if (fold) fold.open = true;
       if (field) {
+        const group = field.closest(".seance-duration, .seance-unit, .asc-field, .seance-ex") || field;
+        const feedback = document.getElementById("seance-status");
+        if (feedback) group.after(feedback);
         field.setAttribute("aria-invalid", "true");
         field.setAttribute("aria-describedby", ["seance-status", field.dataset.hint].filter(Boolean).join(" ")); // the message, then the range (C2-17)
         field.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -1451,7 +1456,8 @@
     if (!k || !S) return;
     if (el.getAttribute("aria-invalid") === "true") {
       el.removeAttribute("aria-invalid");
-      if (el.dataset.hint) el.setAttribute("aria-describedby", el.dataset.hint); // back to its range alone (C2-17)
+      if (el.dataset.hint) el.setAttribute("aria-describedby", el.dataset.hint);
+      else el.removeAttribute("aria-describedby");
       status("");
     }
     setPath(S, k, el.type === "checkbox" ? el.checked : el.value);
