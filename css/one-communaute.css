@@ -22,7 +22,8 @@
   margin: var(--s1) 0 0;
   min-width: 0;
 }
-body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
+body:has(#communaute[data-state="guest"]) .cm-circle { display:none; }
+#communaute[data-state="guest"] .cm-guest { margin-top:var(--s5); }
 .cm-circle-line {
   margin: 0;
   font-size: 15px;

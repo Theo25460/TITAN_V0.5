@@ -118,7 +118,7 @@ body[data-nav] { --topbar: 50px; --tabbar: 62px; }
 .asc-tab[aria-current="page"] { border-top-color: currentColor; }
 .asc-tab-record .asc-tab-plus { width: 40px; height: 28px; }
 .asc-tab-record .asc-tab-plus .t-icon { width: 21px; height: 21px; }
-@media (max-width: 359px) {
+@media (max-width: 379px) {
   .asc-topbar .asc-me-level { display: none; }
 }
 
