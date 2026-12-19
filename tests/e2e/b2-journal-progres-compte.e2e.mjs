@@ -389,7 +389,7 @@ test("profil (SIM-15): eight categories one recognises, each opens its group; da
   try {
     await page.locator(".pf-categories").waitFor();
     assert.deepEqual(await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.textContent.trim())),
-      ["Profil public", "Compte et données", "Confidentialité", "Sources", "Rappels", "Personnalisation", "Abonnement", "Aide"]);
+      ["Profil public", "Compte et données", "Confidentialité", "Appareils et applis", "Rappels", "Personnalisation", "Abonnement", "Aide"]);
     assert.equal(await page.locator("[data-profile-category]").evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
     // Every category leads to a real place of the page.
     for (const id of await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.dataset.profileCategory))) assert.equal(await page.locator(`#profil #${id}`).count(), 1, `#${id}`);
@@ -402,6 +402,9 @@ test("profil (SIM-15): eight categories one recognises, each opens its group; da
     assert.equal(await page.locator('#compte a[href="/recours"]').count(), 1);
     assert.equal(await page.locator('#compte [data-profile-help="export"] a[href="/service"]').count(), 1);
     assert.equal(await page.locator('.pf-danger-zone a[href="/service"]').count(), 1);
+    await page.locator('[data-profile-category="sources"]').click();
+    await page.waitForFunction(() => document.activeElement?.id === "sources" && location.hash === "#sources");
+    assert.equal(await page.locator("#profil #sources").isVisible(), true);
     // The directory has an entry even with the navigation of B1 closed (it is closed in these production flags).
     assert.equal(await page.evaluate(() => window.titanFlags.enabled("screens.nav_b1", false)), false);
     await page.locator('[data-profile-category="aide"]').click();
