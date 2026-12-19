@@ -514,7 +514,7 @@
         <p class="asc-small asc-faint">Un accès actif peut être offert, de test ou inclus par un coach. Dans ce cas, tu n’as rien à résilier.</p>
         <h3 class="asc-h3">Gérer un abonnement</h3>
         <p class="asc-small asc-muted">Pour un achat sur Android, ouvre Google Play, puis ton profil, « Paiements et abonnements » et « Abonnements ». Sélectionne TITAN. Pour tout autre achat, utilise le prestataire indiqué sur ton reçu.</p>
-        <p class="asc-small asc-faint">Consulte les <a href="/legal_cgu">conditions de résiliation et de remboursement</a> ou écris à <a href="mailto:${esc(support)}">${esc(support)}</a>. Ton journal, tes insignes et tes crédits restent à toi.</p></section>`;
+        <p class="asc-small asc-faint">Pour une résiliation ou un remboursement, consulte les <a href="/legal_cgu">conditions d’utilisation</a> ou écris à <a href="mailto:${esc(support)}">${esc(support)}</a>. Ton journal, tes insignes et tes crédits restent à toi.</p></section>`;
     return `<section class="at-plus sig-plate is-relief is-amber" id="plus"><p class="asc-eyebrow am">${icon("crown")} TITAN+</p><h2 class="asc-h2">Ce qui change avec TITAN+</h2>
       <ul class="at-includes"><li>${icon("layers")} <span><strong>20 routines</strong> nommées au lieu de 5</span></li><li>${icon("group")} <span><strong>20 sportifs</strong> suivis avec TITAN+ seul ; 5 ou 15 avec une offre Coach</span></li><li>${icon("sparkle")} <span><strong>Accès temporaire à 4 pièces</strong> : Aegis, Givre, Aurores, Obsidienne, aussi gagnables avec tes crédits</span></li></ul>
       ${never}
