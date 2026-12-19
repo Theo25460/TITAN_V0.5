@@ -205,7 +205,8 @@ test("adventure: the mission card comes before the map, starting a campaign by k
       assert.match(await mission.locator("[data-rpg-remaining]").innerText(), /jour/);
       assert.equal(await mission.locator(".asc-btn-primary").count(), 1, "one primary action in the mission");
       assert.equal(await mission.locator(".asc-btn-primary").getAttribute("href"), "/training");
-      assert.match(await mission.innerText(), /Ce que ça apporte/);
+      assert.match(await mission.locator(".av-more-prize").innerText(), /Insigne · .+/);
+      assert.equal(await mission.locator("[data-chapter]").count(), 1);
       const todo = await mission.locator(".av-todo").boundingBox(), cta = await mission.locator(".asc-btn-primary").boundingBox(), story = await mission.locator(".av-story").boundingBox();
       assert.ok(todo.y < cta.y && cta.y < story.y, "what to do, then the action, then the story");
       await page.waitForTimeout(400);

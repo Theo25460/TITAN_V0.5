@@ -185,17 +185,18 @@
   const branch=v&&(inBranch||['confirmed','legacy','unknown'].includes(v.state))?branchHtml(world,v,first):'';
   const guardian=gv&&(inGuardian||['resolved','legacy','unknown'].includes(gv.state))?(world==='aube'?guardianHtml(gv):campaignGuardianHtml(world,gv)):'';
   return `<h2 class="asc-h2">Les rencontres de ce monde</h2><p class="asc-small asc-muted">Facultatif. L’effort habituel de tes séances confirmées prépare le passage, 90 points au plus par jour sur l’ensemble des mondes. Une séance est attribuée une seule fois. Le repos ne retire rien.</p>
+  ${branch}${guardian}${scene}
+  <p class="asc-small">${s.days} jours admissibles · ${s.effort} points confirmés · ${rewards.length}/18 souvenirs. Cible figée : ${s.target} points par jalon, d’après les 28 jours précédant le départ.</p>
+  <button class="asc-btn asc-btn-ghost" type="button" data-rpg-action="sync">Actualiser les preuves de ce monde</button>
   <div class="av-rpg-arcs" aria-label="Trois arcs de six jalons">${[1,2,3].map(arc=>`<section><h3>Arc ${arc} · ${esc(nodes[(arc-1)*6].arcName)}</h3><ol class="av-rpg-path">${nodes.filter(n=>n.arc===arc).map(n=>{
     const proof=s.milestones.find(p=>p.ordinal===n.ordinal),reward=rewards.find(r=>r.ordinal===n.ordinal);
     return `<li class="${proof?.earned?'is-earned':first?.ordinal===n.ordinal?'is-current':''}" ${first?.ordinal===n.ordinal?'aria-current="step"':''}><span class="av-rpg-dot" aria-hidden="true">${proof?.earned?'✓':n.ordinal}</span><span><strong>${esc(n.name)}</strong><small>Chapitre ${n.chapter} · ${proof?.earned?'acquis':first?.ordinal===n.ordinal?'en cours':'à découvrir'}</small>${reward?.choice!=null&&n.endings[reward.choice]?`<small>${esc(n.endings[reward.choice])}</small>`:''}</span></li>`;
    }).join('')}</ol></section>`).join('')}</div>
-  <p class="asc-small">${s.days} jours admissibles · ${s.effort} points confirmés · ${rewards.length}/18 souvenirs. Cible figée : ${s.target} points par jalon, d’après les 28 jours précédant le départ.</p>
-  <button class="asc-btn asc-btn-ghost" type="button" data-rpg-action="sync">Actualiser les preuves de ce monde</button>${branch}${guardian}${scene}
   <details class="av-rules"><summary>Bestiaire · ${bestiary.length}/${beasts} rencontres</summary>${bestiary.length?bestiary.map(n=>`<article class="asc-note"><strong>${esc(n.name)} · arc ${n.arc}</strong><p>${esc(n.story)}</p><small>Rencontre confirmée · souvenir cosmétique</small></article>`).join(''):'<p>Les rencontres confirmées apparaîtront ici.</p>'}</details>
   <details class="av-rules"><summary>Exploits par familles · ${(s.familyTitles||[]).length} titre(s)</summary><p class="asc-small">Trois jours distincts dans une famille débloquent un titre cosmétique. Aucun sport précis ni abonnement requis.</p>${(s.familyTitles||[]).map(f=>`<p>${esc(root.TitanAdventureRpg.familyTitle(f.family))}</p>`).join('')}</details>`;
  }
  function html(world,s,expanded=false){
-  return `<details data-rpg-secondary ${expanded?'open':''}><summary>Rencontres secondaires · 18 souvenirs facultatifs${s?.active?` · ${s.rewards.length}/18 acquis`:''}</summary><p class="asc-small asc-muted">Ces rencontres enrichissent les neuf chapitres du monde. Le parcours principal reste celui des neuf balises.</p>${content(world,s)}</details>`;
+  return `<details data-rpg-secondary data-section-key="rencontres" data-section-back="Chapitre" ${expanded?'open':''}><summary>Rencontres secondaires${s?.active?` · ${s.rewards.length}/18 souvenirs`:''}</summary><p class="asc-small asc-muted">Ces rencontres enrichissent les neuf chapitres du monde. Le parcours principal reste celui des neuf balises.</p>${content(world,s)}</details>`;
  }
  function paint(host,world){
   if(host.isConnected&&host.dataset.owner===currentOwner()){

@@ -260,3 +260,25 @@ button.asc-row:active { background: var(--bg-2); }
 @media (max-width: 379px) {
   .asc-tabbar .asc-tab { font-stretch: 77%; font-size: .6875rem; }
 }
+
+/* Destinations à part entière. Les liens et formulaires restent dans le module
+   qui les gère, y compris pendant une actualisation des données. */
+.asc-main [data-section-key] > summary { cursor:pointer; min-height:48px; }
+.asc-main [data-section-key]:not([open]) > summary::after { transform:rotate(-45deg); }
+.asc-main[data-section-path] [data-section-path] { display:contents !important; }
+.asc-main :is([data-section-path]) > :not([data-section-path],[data-section-current],script,dialog,[role=status]),
+.asc-main[data-section-path] > :not([data-section-path],[data-section-current],.asc-section-back,script,dialog,[role=status]) { display:none !important; }
+.asc-main[data-section-path] .asc-section-back {
+  display:flex; align-items:center; gap:6px; min-height:48px; padding:0; margin-bottom:8px;
+  color:var(--tx-2); font:inherit; font-weight:650; background:none; border:0; cursor:pointer;
+}
+.asc-section-back .t-icon { transform:rotate(180deg); width:18px; height:18px; }
+.asc-main .asc-section-back:is(:hover,:focus-visible) { color:var(--tx); }
+.asc-main[data-section-path] details[data-section-current] {
+  margin:0; padding:0; background:none; border:0; max-width:860px; width:100%; min-width:0;
+}
+.asc-main[data-section-path] [data-section-current] > summary { display:none !important; }
+.asc-main[data-section-path] [data-section-current] > .asc-fold-body { padding:0; margin:0; }
+.asc-main [data-section-current] .asc-fold-body .asc-section-head > h2 {
+  position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal;
+}

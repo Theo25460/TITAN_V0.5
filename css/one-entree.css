@@ -208,3 +208,16 @@ a.auth-store svg { fill: var(--cy); }
 @media (min-width: 960px) and (max-width: 1059px) {
   .qg-main .qg-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }
+
+.qg-topics { display:grid; gap:20px 36px; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+.qg-topic h3 { margin:0 0 4px; font-size:1.0625rem; font-weight:650; }
+.qg-topic .asc-fold > summary { padding:9px 0; min-height:54px; }
+.qg-topic .asc-row-title { font-size:.9375rem; font-weight:600; }
+.qg-topic .asc-fold > summary .asc-row-sub { white-space:normal; line-height:1.4; }
+.qg-observations .qg-insight { padding:10px 0; }
+.qg-observations .asc-row-main { display:grid; gap:4px; }
+.qg-observations .qg-reason { font-size:.875rem; line-height:1.45; }
+@media (min-width:720px) {
+  .qg-observations .qg-insights { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:24px; }
+  .qg-observations .qg-insight { align-items:start; border:none; }
+}

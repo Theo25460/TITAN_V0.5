@@ -240,14 +240,14 @@
 
   function insightsHtml(items) {
     if (!items.length) return "";
-    return `<section class="asc-section asc-appear" aria-labelledby="qg-insights">
+    return `<section class="asc-section qg-observations" aria-labelledby="qg-insights">
       <div class="asc-section-head"><h2 id="qg-insights">Repères</h2></div>
       <ul class="asc-list qg-insights">${items
         .map(
           (i) => `<li class="qg-insight" data-tone="${i.tone}">
           <span class="asc-row-icon">${icon(i.tone === "am" ? "trophy" : i.tone === "err" ? "alert" : i.id.startsWith("goal") ? "target" : i.id.startsWith("mastery") ? "ascent" : "sparkle")}</span>
           <div class="asc-row-main"><a class="asc-row-title" href="${esc(i.cta?.href || "#")}">${esc(i.title)}</a><span class="asc-row-sub">${esc(i.text)}</span>
-          <details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(i.why)}</p></details></div>
+          <span class="qg-reason asc-small asc-muted">${esc(i.why)}</span></div>
         </li>`,
         )
         .join("")}</ul>
@@ -370,6 +370,8 @@
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     for (const attr of [...node.attributes]) {
       if (node.tagName === "DETAILS" && attr.name === "open") continue;
+      // These belong to the active section in the shell, not to the refreshed content.
+      if (attr.name === "data-section-path" || attr.name === "data-section-current") continue;
       if (!next.hasAttribute(attr.name)) node.removeAttribute(attr.name);
     }
     for (const attr of next.attributes) {
@@ -406,7 +408,7 @@
      past the same « facultatif, aucun XP » note. They are one list of folded rows, each saying where it stands in a line; a row
      opens in place and the device remembers which ones its owner keeps open. */
   const MORE = [
-    ["pas", "TitanStepsCard", "gauge", "Pas aujourd’hui"],
+    ["pas", "TitanStepsCard", "gauge", "Nombre de pas"],
     ["rv", "TitanIntents", "target", "Rendez-vous du jour"],
     ["cq", "TitanCommonQuest", "group", "Quête commune de la semaine"],
     ["wg", "TitanWorldGoal", "globe", "Objectif collectif"],
@@ -420,13 +422,24 @@
   }
   function moreHtml() {
     const open = moreOpen();
-    const rows = MORE.map(([key, name, glyph, title]) => {
-      const module = window[name], html = module?.html?.() || "";
-      if (!html) return "";
-      const brief = module.brief?.() || "";
-      return `<details class="asc-fold" id="qg-more-${key}" data-more="${key}"${open.has(key) ? " open" : ""}><summary><span class="asc-row-icon">${icon(glyph)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(title)}</span>${brief ? `<span class="asc-row-sub">${esc(brief)}</span>` : ""}</span></summary><div class="asc-fold-body">${html}</div></details>`;
+    const groups = [
+      ["Aujourd’hui", ["pas", "rv"]],
+      ["Avec mes amis", ["bd", "rk"]],
+      ["Dans l’aventure", ["cq", "wg", "ss"]],
+    ];
+    const content = groups.map(([title, keys]) => {
+      const rows = keys.map(key => {
+        const [, name, , label] = MORE.find(item => item[0] === key);
+        const module = window[name], html = module?.html?.();
+        if (!html) return "";
+        const brief = module.brief?.() || "";
+        return `<details class="asc-fold" id="qg-more-${key}" data-more="${key}" data-section-key="qg-more-${key}" data-section-back="Accueil"${open.has(key) ? " open" : ""}>
+          <summary><span class="asc-row-main"><span class="asc-row-title">${esc(label)}</span>${brief ? `<span class="asc-row-sub">${esc(brief)}</span>` : ""}</span></summary>
+          <div class="asc-fold-body">${html}</div></details>`;
+      }).join("");
+      return rows ? `<div class="qg-topic"><h3>${title}</h3>${rows}</div>` : "";
     }).join("");
-    return rows ? `<section class="asc-section asc-appear qg-more" aria-labelledby="qg-more-title"><div class="asc-section-head"><h2 id="qg-more-title">Mon suivi</h2></div><div class="asc-fold-list">${rows}</div></section>` : "";
+    return content ? `<section class="asc-section qg-more" aria-labelledby="qg-more-title"><h2 class="sr-only" id="qg-more-title">Mon suivi</h2><div class="qg-topics">${content}</div></section>` : "";
   }
   document.addEventListener("toggle", (event) => {
     const row = event.target;
@@ -511,10 +524,11 @@
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>
           ${doorsHtml()}
-          ${insightsHtml(others)}
+
         </div>
       </div>
-      ${more}`);
+      ${more}
+      ${insightsHtml(others)}`);
     el.setAttribute("aria-busy", "false");
   }
 
