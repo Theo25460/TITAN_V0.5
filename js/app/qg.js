@@ -58,16 +58,20 @@
     // Keep contextual actions verbatim. Generic recording needs only the action.
     const simple = a.id === "record" && a.cta.href === "/training";
     const first = a.id === "first";
+    const training = /^\/(training|sortie|seance-live)(?:[?#]|$)/.test(a.cta.href);
     const label = a.eyebrow || (a.tone === "err" || a.tone === "am" ? tone.eyebrow : "");
-    return `<section class="qg-hero ${/^\/(training|sortie|seance-live)(?:[?#]|$)/.test(a.cta.href) ? "is-training" : ""} ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
+    return `<section class="qg-hero ${training ? "is-training" : ""} ${tone.cls} ${a.value ? "has-figure" : ""} asc-appear" aria-labelledby="qg-hero-title">
       ${label ? `<p class="asc-eyebrow qg-hero-label">${esc(label)}</p>` : ""}
       <h2 id="qg-hero-title" class="qg-hero-title" tabindex="-1">${simple ? "Nouvelle activité" : esc(a.title)}</h2>
       ${a.value ? `<p class="qg-hero-figure asc-num" aria-label="${esc(a.value)}">${esc(a.value)}</p>` : ""}
-      ${first ? '<p class="asc-lead" id="qg-lead">Choisis un sport, puis indique la durée et ton ressenti.</p>' : simple ? "" : `<p class="asc-lead">${esc(a.text)}</p>`}
+      <div class="qg-context">
+        ${first ? '<p class="asc-lead" id="qg-lead">Choisis un sport, puis indique la durée et ton ressenti.</p>' : simple ? "" : `<p class="asc-lead">${esc(a.text)}</p>`}
+        ${a.why && !simple && !first ? `<details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(a.why)}</p></details>` : ""}
+      </div>
       <div class="asc-actions qg-hero-actions">
         <a id="qg-hero-cta" class="asc-btn asc-btn-primary" href="${esc(a.cta.href)}">${esc(a.cta.label)} ${icon("arrow")}</a>
         ${a.secondary?.action === "discard-draft" ? `<button type="button" class="asc-btn asc-btn-ghost qg-hero-second" data-action="discard-draft">${esc(a.secondary.label)}</button>` : ""}
-        ${a.why && !simple && !first ? `<details class="qg-why"><summary>Pourquoi ?</summary><p>${esc(a.why)}</p></details>` : ""}
+        ${!training && a.tone !== "err" && !a.secondary ? `<a class="asc-link qg-record" aria-label="Enregistrer une séance" href="/training">${icon("plus")} Enregistrer</a>` : ""}
       </div>
     </section>`;
   }
@@ -93,7 +97,7 @@
           ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">distance</span></div>` : ""}
         </div>${change}` : "";
     return `<section class="asc-section asc-appear" aria-labelledby="qg-week">
-      <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
+      <div class="asc-section-head"><h2 id="qg-week">${hasSessions ? `<a href="/stats" aria-label="Cette semaine, voir le bilan">Cette semaine ${icon("chevron")}</a>` : "Cette semaine"}</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
       <div class="qg-week${hasSessions ? "" : " is-new"}">
         ${stats}
         ${hasSessions ? pulseHtml(cad, recapNow) : '<p class="asc-small asc-muted">Ta première séance apparaîtra ici.</p>'}
@@ -347,9 +351,9 @@
     return `<section class="asc-section qg-how asc-appear" aria-labelledby="qg-how">
       <div class="asc-section-head"><h2 id="qg-how">Comment ça marche</h2></div>
       <ol class="qg-how-list">
-        <li><span class="qg-how-n" aria-hidden="true">1</span><p><strong>Tu fais du sport.</strong> Ta séance rejoint ton journal.</p></li>
-        <li><span class="qg-how-n" aria-hidden="true">2</span><p><strong>Ton effort compte.</strong> La durée et le ressenti déterminent ton XP.</p></li>
-        <li><span class="qg-how-n" aria-hidden="true">3</span><p><strong>Ton aventure avance.</strong> Les jours actifs allument les balises de ton monde.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">1</span><p><strong>Journal.</strong> Retrouve tes séances et corrige une saisie.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">2</span><p><strong>Expérience.</strong> La durée et le ressenti déterminent ton XP.</p></li>
+        <li><span class="qg-how-n" aria-hidden="true">3</span><p><strong>Aventure.</strong> Les jours actifs allument les balises de ton monde.</p></li>
       </ol>
     </section>`;
   }

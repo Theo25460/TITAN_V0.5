@@ -301,7 +301,7 @@
     applyMotion();
     button.setAttribute("aria-pressed", String(motionReduced()));
     const sub = button.querySelector(".asc-row-sub");
-    if (sub) sub.textContent = motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil";
+    if (sub) sub.textContent = motionReduced() ? "Activées" : "Selon les réglages de ton appareil";
   });
 
   /* Secondary destinations on mobile: one tap from the top bar, out of the main tab bar. */
@@ -311,9 +311,13 @@
     const body = `<nav class="asc-list asc-more-list" aria-label="Plus">${links.map(t =>
       `<a class="asc-row" href="${t.href}"${here === t.href || NAV.territory() === t.id ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span></span>${icon("chevron")}</a>`
     ).join("")}</nav>
-      <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil"}</span></span></button>
+      <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées" : "Selon les réglages de ton appareil"}</span></span></button>
       <p class="asc-small asc-faint asc-more-legal"><a href="/legal_cgu">Conditions</a> · <a href="/legal_privacy">Confidentialité</a> · <a href="/changelog">Nouveautés</a></p>`;
-    sheet({ title: "Plus", body });
+    const dialog = sheet({ title: "Plus", body });
+    // Hash links inside the current page (e.g. Profile → Preferences) keep the document alive.
+    dialog.querySelector(".asc-more-list").addEventListener("click", event => {
+      if (event.target.closest("a") && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) dialog.close();
+    });
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-shell-more]")) openMore();

@@ -159,7 +159,7 @@ a.auth-store svg { fill: var(--cy); }
 /* QG · a short landscape, with contrast behind the actual text. */
 .qg-main { --content: 1160px; }
 .qg-head.asc-art-head {
-  min-height: clamp(136px, 14vw, 192px);
+  min-height: clamp(124px, 11vw, 164px);
   padding-block: calc(var(--topbar) + var(--safe-t) + var(--s3)) var(--s4);
   margin-bottom: var(--s3);
 }
@@ -170,7 +170,23 @@ a.auth-store svg { fill: var(--cy); }
 #qg-sync:not(:empty)::before { content: " · "; }
 #qg-sync { color: var(--tx-2); }
 .qg-main .qg-hero.is-record :is(.qg-hero-figure,.qg-hero-label) { color: var(--am); }
-.qg-main .qg-hero-actions { gap: var(--s2) var(--s4); }
+.qg-main .qg-hero-actions { gap:2px var(--s4); align-items:center; }
+.qg-main .qg-record { min-height:44px; font-size:.9375rem; color:var(--signal); }
+.qg-context { display:flex; align-items:center; flex-wrap:wrap; gap:0 12px; }
+.qg-context:not(:has(> *)) { display:none; }
+.qg-context .qg-why:not([open]) { margin-inline-start:auto; }
+.qg-context .qg-why[open] { flex-basis:100%; }
+.qg-main .qg-col-main > [aria-labelledby=qg-week] { margin-top:8px; }
+.qg-main :is([aria-labelledby=qg-week],[aria-labelledby=qg-last]) .asc-section-head { margin:0 0 8px; padding:0; border:0; }
+#qg-week a { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:inherit; }
+#qg-week a .t-icon { width:16px; height:16px; color:var(--tx-2); }
+#qg-week a:hover { color:var(--space); }
+.qg-main .qg-hero { gap:6px; padding-block:0 12px; }
+.qg-main .qg-hero .asc-lead { margin:0; }
+.qg-main .qg-hero .asc-actions { margin-top:4px; }
+.qg-main .qg-gain:not(.is-estimate) { color:var(--tx-2); font-weight:500; }
+.qg-main .qg-col-side > [aria-labelledby="qg-last"] { margin-top:8px; }
+.qg-main .qg-week .asc-stat-value small { margin-inline-start:3px; }
 .qg-main .qg-glance { grid-column: auto; padding-block: var(--s2); margin: 0; }
 .qg-main .qg-pulse { grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding-bottom: 0; }
 .qg-main .prg-days { grid-template-columns: repeat(7,minmax(0,48px)); gap: 4px; }
