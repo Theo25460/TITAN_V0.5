@@ -384,10 +384,24 @@
     return true;
   }
 
+  // The feed is the front page. The other addresses narrow the same document,
+  // keeping unsent messages and forms intact when moving between activities.
+  function showRoom(id) {
+    if (!root || status !== "ready") return;
+    const room = id === "inviter" || id === "amis" ? "amis" :
+      ["duo","defis","duels","cordee","expedition"].includes(id) ? "defis" :
+      ["guilde","clubs","factions","groupes"].includes(id) ? "groupes" : "moments";
+    root.dataset.room = room;
+    root.querySelectorAll(".cm-jump a").forEach(a => {
+      if (a.hash === "#" + room) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    });
+  }
+
   function liveHtml() {
     const x = data?.expedition;
     return `<section class="cm-live" id="ensemble" aria-labelledby="cm-live-title">
-      <div class="asc-section-head"><h2 id="cm-live-title">En cours</h2><span class="asc-small asc-muted">Ce que vous faites ensemble</span></div>
+      <div class="asc-section-head"><h2 id="cm-live-title">En cours</h2></div>
       <nav class="cm-live-nav" aria-label="Dans la communauté"></nav>
       <div class="cm-live-panel" data-live-panel="cordee" hidden><div data-cm-mount="cordee"></div></div>
       ${x ? `<div class="cm-live-panel" data-live-panel="expedition" hidden>${expeditionHtml()}</div>` : ""}
@@ -458,7 +472,7 @@
     return `<section class="cm-door" id="a-traiter" aria-labelledby="cm-todo-title"><div class="cm-todo-head"><h2 id="cm-todo-title">À traiter</h2>${count ? `<span class="cm-todo-count" aria-label="${count} en attente de ta réponse">${count}</span>` : ""}</div>${card}
       ${scenes.length ? `<div class="asc-list cm-todo-scenes">${scenes.map((r) => `<a class="asc-row" href="#${r.id}" data-live="${r.id}" data-todo="${r.id}"><span class="asc-row-icon">${icon(r.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(r.title)}</span><span class="asc-row-sub">${esc(r.sub)}</span></span>${icon("chevron")}</a>`).join("")}</div>` : ""}
       ${list.length ? `<div class="cm-requests"><h3 id="cm-requests-title">${list.length > 1 ? `${list.length} demandes d’amis` : "Une demande d’ami"}</h3>
-        <p class="asc-small asc-muted">Chacun choisit ce qu’il partage. Un refus reste privé.</p>
+        <p class="asc-small asc-muted">Un refus reste privé.</p>
         <div class="asc-list">${list
           .map((r) => `<div class="asc-row cm-request"><span class="cm-avatar"><img src="/assets/renaissance/${esc(r.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span></span>
         <span class="cm-actions"><button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-accept="${esc(r.id)}" aria-label="Accepter ${esc(r.name)}">Accepter</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-decline="${esc(r.id)}" aria-label="Refuser ${esc(r.name)}">Refuser</button></span></div>`)
@@ -476,7 +490,7 @@
   function momentsHtml() {
     const list = data?.moments || [];
     return `<section class="asc-section cm-section" id="moments" tabindex="-1" aria-labelledby="cm-moments-title"><div class="asc-section-head"><h2 id="cm-moments-title">Moments</h2><span class="asc-small asc-muted">30 derniers jours</span></div>
-      ${list.length ? `<p class="cm-section-intro">Les progrès que vous avez choisi de partager.</p><div class="cm-moments">${excerpt(list
+      ${list.length ? `<div class="cm-moments">${excerpt(list
         .map((m) => `<article class="cm-moment" data-kind="${esc(m.kind)}">
           <span class="cm-avatar"><img src="/assets/renaissance/${esc(m.author?.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span>
           <div class="cm-moment-main"><p class="asc-small asc-muted"><strong>${esc(m.mine ? "Toi" : m.author?.name)}</strong> · ${esc(F().relativeDay(m.created_at))}</p>
@@ -502,8 +516,7 @@
     const me = data?.me || {};
     const list = data?.friends || [];
     const out = data?.requests_out || [];
-    return `<section class="asc-section cm-section cm-amis" id="amis" tabindex="-1" aria-labelledby="cm-friends-title"><div class="asc-section-head"><h2 id="cm-friends-title">Ton cercle</h2><span class="asc-chip">${list.length} ami${list.length > 1 ? "s" : ""}</span></div>
-      ${privacyHtml()}
+    return `<section class="asc-section cm-section cm-amis" id="amis" tabindex="-1" aria-labelledby="cm-friends-title"><div class="asc-section-head"><h2 id="cm-friends-title">Mes amis</h2><span class="asc-chip">${list.length} ami${list.length > 1 ? "s" : ""}</span></div>
       ${list.length ? `<div class="asc-list cm-friends">${excerpt(list
         .map((f) => `<div class="asc-row"><span class="cm-avatar"><img src="/assets/renaissance/${esc(f.avatar || "scout")}-s.webp" alt="" width="40" height="40" loading="lazy"></span>
           <span class="asc-row-main"><span class="asc-row-title">${esc(f.name)}</span><span class="asc-row-sub">${[f.level ? `Niveau ${f.level}` : "", f.week_days !== null && f.week_days !== undefined ? `${f.week_days} jour${f.week_days > 1 ? "s" : ""} actif${f.week_days > 1 ? "s" : ""} cette semaine` : "", f.last_active ? `actif ${F().relativeDay(f.last_active + "T12:00:00")}` : ""].filter(Boolean).join(" · ") || "Statistiques privées"}</span></span>
@@ -518,6 +531,7 @@
       ${out.length ? `<div class="cm-sent"><h3 id="cm-sent-title">Demandes envoyées</h3><div class="asc-list cm-requests-out" role="group" aria-labelledby="cm-sent-title">${out.map((r) => `<div class="asc-row"><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span><span class="asc-row-sub">En attente de sa réponse${r.expires_at ? ` · expire ${esc(F().relativeDay(r.expires_at))}` : ""}</span></span>
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cancel-request="${esc(r.id)}" aria-label="Annuler la demande à ${esc(r.name)}">Annuler</button></div>`).join("")}</div></div>` : ""}
       </div>
+      ${privacyHtml()}
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm cm-blocks" data-blocks>${icon("lock")} Comptes bloqués</button>
       ${RULES_LINK}
     </section>`;
@@ -684,11 +698,11 @@
     }
     if (status === "guest") {
       paint(`<section class="cm-guest sig-plate is-relief"><h2 class="cm-exp-title">Retrouver ses amis</h2>
-        <p class="cm-scene-story">Une fois l’invitation acceptée, vous pouvez vous lancer des défis sans mise ou rejoindre une cordée. Tous les sports comptent autant. Rien n’est public par défaut.</p>
+        <p class="cm-scene-story">Ajoute tes amis pour partager des séances ou lancer un défi. Rien n’est public par défaut.</p>
         ${INVITE.invitation ? `<p class="asc-note">${icon("userPlus")}<span>On t’a envoyé une invitation personnelle sur TITAN. Crée ton compte ou connecte-toi : tu verras qui t’invite, puis tu choisiras d’accepter.</span></p>`
           : INVITE.ami || INVITE.guilde ? `<p class="asc-note">${icon("userPlus")}<span>On t’a invité ${INVITE.guilde ? "dans une guilde" : "à devenir ami"} sur TITAN. Crée ton compte ou connecte-toi : le code ${esc(INVITE.ami || INVITE.guilde)} sera prêt.</span></p>` : ""}
         <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/login?mode=signup${inviteNext() ? `&${inviteNext()}` : ""}">Créer un compte</a><a class="asc-btn asc-btn-ghost" href="/login${inviteNext() ? `?${inviteNext()}` : ""}">Se connecter</a></div>
-        <p class="asc-small asc-muted">En mode découverte, rien ne quitte ton appareil.</p>${RULES_LINK}
+        <p class="asc-small asc-muted">En mode découverte, tes séances restent sur cet appareil.</p>${RULES_LINK}
         <ul class="cm-preview">${SECTIONS.map(s => `<li>${icon(s.icon)}<div><strong>${esc(s.title)}</strong><p>${esc(s.description)}</p></div></li>`).join("")}</ul></section>`, false);
       return;
     }
@@ -707,10 +721,19 @@
       return;
     }
     const expanded = new Set([...root.querySelectorAll("details[data-rest][open]")].map(el => el.dataset.rest));
-    const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
+    const mount = paint(`<nav class="cm-jump" aria-label="Raccourcis de la communauté">
+        <a href="#moments">Fil</a><a href="#amis">Amis</a><a href="#defis">Défis</a><a href="#groupes">Groupes</a>
+      </nav>
+      <div class="cm-col cm-col-main">
+        <div class="cm-todo-slot" data-cm-todo></div>
+        <div data-cm-mount="retour"></div>${momentsHtml()}${liveHtml()}
+      </div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
+    showRoom(location.hash.slice(1) || (INVITE.ami && !inviteApplied ? "inviter" : ""));
     root.querySelectorAll("details[data-rest]").forEach(el => { el.open = expanded.has(el.dataset.rest); });
+    if (root.dataset.room === "groupes") chosen = "guilde";
+    if (root.dataset.room === "defis") chosen = LIVE.find(l => "#" + l.id === location.hash)?.id || "defis";
     paintLive();
     root.setAttribute("aria-busy", "false");
     if (sending()) {
@@ -889,18 +912,26 @@
 
   function onClick(e) {
     if (foreign(e.target)) return;
+    const room = e.target.closest(".cm-jump a");
+    if (room && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      if (location.hash !== room.hash) history.pushState(null, "", room.hash);
+      navigateRoom(room.hash.slice(1));
+      return;
+    }
     const tab = e.target.closest("a[data-live]");
     if (tab && status === "ready") {
-      // Another scene: it opens in place, the address remembers it, the focus goes to it. No jump, no history entry.
+      // Keep a way back to the feed after opening an activity.
       e.preventDefault();
       chosen = tab.dataset.live;
+      showRoom(chosen);
       try {
         if (owner() && current(viewContext)) sessionStorage.setItem("titan:community:scene:" + owner(), chosen);
       } catch { /* Private browsing may disable storage. */ }
-      try { history.replaceState(history.state, "", "#" + chosen); } catch { /* the scene still opens */ }
+      try { if (location.hash !== "#" + chosen) history.pushState(null, "", "#" + chosen); } catch { /* the scene still opens */ }
       paintLive();
       const target = document.getElementById(chosen);
-      if (target && !target.closest("[hidden]")) { if (!target.hasAttribute("tabindex")) target.tabIndex = -1; target.focus({ preventScroll: true }); }
+      if (target && !target.closest("[hidden]")) { root.querySelector(".cm-jump").scrollIntoView({block:"start"}); if (!target.hasAttribute("tabindex")) target.tabIndex = -1; target.focus({ preventScroll: true }); }
       return;
     }
     const b = e.target.closest("button");
@@ -976,6 +1007,26 @@
     }
   }
 
+  function navigateRoom(id, fromBar = true) {
+    if (status !== "ready") return;
+    showRoom(id);
+    if (id === "inviter") {
+      const field = root.querySelector("#inviter");
+      field?.scrollIntoView({block:"start"});
+      if (field) { field.tabIndex = -1; field.focus({preventScroll:true}); }
+    } else if (id === "groupes") {
+      chosen = "guilde";
+      paintLive();
+    } else if (ANCHORS.includes(id) && !openAnchor(id, {scroll:!fromBar})) {
+      wanted = LIVE.some(l => l.id === id) ? id : null;
+    }
+    if (fromBar) {
+      const current = root.querySelector(".cm-jump [aria-current]");
+      current?.focus({preventScroll:true});
+      current?.parentElement.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  }
+
   let booted = false;
   function start() {
     root = document.getElementById("communaute");
@@ -989,7 +1040,7 @@
         const face = e.target.closest("[data-face]");
         if (face && status === "ready") friendMenu(face.dataset.face);
       });
-      window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (ANCHORS.includes(id) && !openAnchor(id)) wanted = LIVE.some((l) => l.id === id) ? id : null; });
+      window.addEventListener("hashchange", () => navigateRoom(location.hash.slice(1), false));
       ["titan:buddy-updated", "titan:cordee-updated"].forEach(name => window.addEventListener(name, () => { if (status === "ready") paintLive(); }));
       window.addEventListener("online", load);
       window.addEventListener("offline", () => clear("offline"));

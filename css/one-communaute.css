@@ -883,19 +883,70 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
   #coaching [data-co-roster] :is(.co-roster-grid,.asc-form-grid) { grid-template-columns:minmax(0,1fr); }
 }
 #coaching [data-roster-warning]:not([hidden]) { margin:0; border-top:var(--rule); padding:var(--s5); font-size:1rem; }
-.cm-head .cm-circle { --space-ink:var(--tx); }
+.cm-head .cm-circle { --space-ink:var(--tx); min-height:110px; }
 .cm-head .cm-face-img { background:var(--bg-2); box-shadow:none; }
 .cm-head .cm-face-add .cm-face-img { border-color:var(--space); color:var(--space); }
-.cm-jump { display:flex; flex-wrap:wrap; gap:0 var(--s4); border-bottom:var(--rule); }
-.cm-jump a { min-height:44px; display:inline-flex; gap:6px; align-items:center; font-weight:700; color:var(--tx); }
+#communaute[data-state="ready"] { row-gap:20px; }
+.cm-jump { grid-column:1/-1; display:flex; gap:clamp(12px,4vw,36px); border-bottom:var(--rule); scroll-margin-top:6px; }
+.cm-jump a { min-height:46px; display:flex; align-items:center; font-weight:650; color:var(--tx-2); border-bottom:2px solid transparent; }
+.cm-jump a[aria-current] { border-color:var(--space); color:var(--tx); }
 .cm-jump a:hover { color:var(--space); }
-.cm-jump .t-icon { width:16px; height:16px; color:var(--space); }
-
+@media (max-width:599px) {
+  .cm-jump { justify-content:space-between; flex-wrap:wrap; gap:0 12px; }
+  .cm-jump a { font-size:.9375rem; }
+}
+.cm-related:not(:has(details:not([hidden]))) { display:none; }
+.cm-related + .cm-related { margin-top:20px; }
+.cm-related h3 { font-size:1.0625rem; margin:0 0 4px; }
+.cm-related summary .asc-row-title { flex:1; font-weight:550; }
+.cm-related .asc-fold > summary { min-height:48px; padding:6px 0; }
+/* The feed offers shortcuts to ongoing activities. Their forms stay mounted
+   in the dedicated views, so changing rooms preserves drafts. */
+#communaute[data-room=moments]:has(.cm-moment) .cm-live-panel,
+#communaute[data-room=moments]:has(.cm-moment) .cm-related:first-of-type,
+#communaute[data-room=amis] .cm-live,
+#communaute:is([data-room=defis],[data-room=groupes]) :is(.cm-todo-slot,.cm-live > .asc-section-head),
+#communaute:not([data-room=moments]) :is(#moments,#retour),
+#communaute:is([data-room=defis],[data-room=groupes]) #amis,
+#communaute[data-room=defis] .cm-live-nav [data-live=guilde],
+#communaute[data-room=groupes] .cm-live-nav,
+#communaute[data-room=amis] #communaute-extras,
+#communaute[data-room=defis] .cm-related > :not([data-extra=duels]),
+#communaute[data-room=groupes] [data-extra=duels] { display:none; }
+#communaute[data-room=defis] .cm-related:not(:has([data-extra=duels]:not([hidden]))) { display:none; }
+#communaute[data-room=defis] .cm-live-nav:not(:has([data-live=duo],[data-live=expedition],[data-live=cordee])) { display:none; }
+#communaute[data-room=amis] .cm-amis { border-top:0; padding-top:0; }
+.cm-todo-slot:empty, .cm-col:not(:has(> :not([hidden],:empty))) { display:none; }
+#communaute[data-room=amis]:not(:has(.cm-door)) { grid-template-columns:minmax(0,760px); }
+#communaute[data-room=amis]:not(:has(.cm-door)) .cm-col-main { display:none; }
+#communaute:not([data-room=moments]) .cm-col .asc-section { margin-top:0; }
+@media (max-width:1099px) {
+  #communaute[data-room=moments]:has(.cm-moment) #amis { display:none; }
+  #communaute[data-room=groupes] .cm-col-side { grid-row:2; }
+  #communaute[data-room=groupes] .cm-related:first-of-type { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+  #communaute[data-room=groupes] .cm-related:first-of-type h3 { grid-column:1/-1; }
+  #communaute[data-room=groupes] .cm-related:first-of-type:has([open]) { display:block; }
+  #communaute[data-room=groupes] .cm-related:first-of-type:not(:has(details:not([hidden]))) { display:none; }
+}
+#communaute[data-room=moments]:has(.cm-moment) .cm-live-nav { flex-wrap:wrap; gap:0; }
+#communaute[data-room=moments]:has(.cm-moment) .cm-live-tab { flex:1 0 46%; min-height:54px; border-bottom:var(--rule); padding:6px 0; }
+#communaute[data-room=moments]:has(.cm-moment) .cm-live-tab-text strong { color:var(--tx); }
+.cm-col .cm-moment { background:none; border-radius:0; padding:14px 0; border-top:var(--rule); }
+.cm-col .cm-moment-title .t-icon { display:none; }
+.cm-col .cm-moment-title { font-size:1.05rem; }
+.cm-col .cm-rest > summary { min-height:44px; font-size:.9375rem; color:var(--space); }
+.cm-col .cm-rest > summary::after { display:none; }
+.cm-col .cm-privacy { background:none; padding:12px 0; border-top:var(--rule); font-size:.875rem; }
+.cm-col .cm-live { gap:8px; }
+.cm-col .cm-live-tab { padding:6px 8px; }
+.cm-col .cm-live-tab .t-icon { display:none; }
+.cm-col .cm-live-tab-text strong { font-size:1rem; }
+.cm-col .cm-live-nav { gap:4px 8px; }
 .cm-live-nav .cm-live-tab { border-radius:0; border-bottom:2px solid transparent; background:none; }
 .cm-live-nav .cm-live-tab[aria-current=true] { border-color:var(--space); color:var(--space); }
 .cm-live-nav .cm-live-tab[aria-current=true] :is(.t-icon,.cm-live-tab-status) { color:var(--space); }
 .cm-live-nav .cm-live-tab:focus-visible { outline-color:var(--tx); }
-@media(max-width:359px) { .cm-jump .t-icon { display:none; } }
+
 @media(max-width:1259px) {
   #co-panel-coach:has([data-roster-warning]:not([hidden])) > [data-co-roster-slot] { order:1; }
   #co-panel-coach:has([data-roster-warning]:not([hidden])) > .co-layout { order:0; }
@@ -912,6 +963,7 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 
 @media(max-width:720px) {
   .cm-head {
+    padding-bottom:0; margin-bottom:0;
     background:linear-gradient(90deg,rgba(8,12,16,.91),rgba(8,12,16,.42)),
       linear-gradient(0deg,var(--bg),transparent 90%),
       url('/assets/renaissance/archipelago-xs.webp') center / cover;
@@ -931,9 +983,10 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .cm-door .cm-requests .cm-actions { justify-content:flex-start; gap:12px; }
 .cm-amis #inviter, .cm-col [id] { scroll-margin-block-start:76px; }
 @media (max-width:719px) {
-  .cm-door .cm-requests .cm-request { row-gap:4px; }
-  .cm-door .cm-requests .cm-actions { padding-left:52px; }
-  .cm-door .cm-requests .cm-actions .asc-btn { min-width:88px; }
+  .cm-door .cm-requests .cm-request { display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:8px; }
+  .cm-door .cm-requests .cm-actions { padding:0; grid-column:auto; width:auto; gap:4px; }
+  .cm-door .cm-requests .cm-actions .asc-btn { min-width:44px; padding-inline:6px; font-size:.875rem; }
+  .cm-door .cm-requests .cm-request .cm-avatar img { width:32px; height:32px; }
 }
 .cm-col { row-gap:clamp(16px,2vw,28px); }
 .cm-rest { min-width:0; border-top:var(--rule); }
@@ -944,3 +997,13 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .cm-live .cm-challenge[data-status=invited] .asc-chip { color:var(--space); }
 .cm-amis .cm-privacy { background:none; padding:0; }
 #communaute :is(#amis,#moments,#defis,#inviter) { scroll-margin-block-start:5rem; }
+
+.co-shortcuts { display:flex; flex-wrap:wrap; gap:0 20px; border-block:var(--rule); }
+.co-shortcuts a { display:inline-flex; align-items:center; min-height:44px; color:var(--space); font-size:.9375rem; }
+.co-shortcuts a:hover { text-decoration:underline; }
+.co-detail:not(:has(#co-messages)) a[href="#co-messages"],
+.co-detail:not(:has(#co-week)) a[href="#co-week"] { display:none; }
+.co-detail :is(#co-week,#co-plans,#co-messages) { scroll-margin-block-start:calc(var(--topbar) + var(--safe-t) + var(--s4)); }
+@media (max-width:580px) {
+  .co-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px; }
+}
