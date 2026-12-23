@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Static instances of the Archivo variable font (OFL) for the Android app, which cannot use variable axes reliably.
-One family, three widths: text (width 100), display (width 75, already shipped as TitanDisplay) and figures (width 62).
+"""Static instances of the Archivo variable font (OFL) for the Android and iOS apps, which cannot use variable axes reliably.
+One family, three widths: text (100), titles (84) and figures (62). The list comes from design/jetons.json (« polices »).
 Usage: python3 tools/fonts/build-archivo-instances.py   (needs fonttools and brotli)"""
+import json
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -9,12 +10,9 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "css/fonts/archivo-latin-variable.woff2"
 OUT = ROOT / "mobile/assets/fonts"
-INSTANCES = [
-    ("TitanText", "Regular", 400, 100), ("TitanText", "SemiBold", 600, 100), ("TitanText", "Bold", 700, 100), ("TitanText", "ExtraBold", 800, 100),
-    ("TitanFigure", "Light", 300, 62), ("TitanFigure", "Bold", 700, 62),
-]
+INSTANCES = [(*p["fichier"].split("-"), p["graisse"], p["largeur"]) for p in json.loads((ROOT / "design/jetons.json").read_text("utf-8"))["polices"].values()]
 for family, style, weight, width in INSTANCES:
-    font = instantiateVariableFont(TTFont(SOURCE), {"wght": weight, "wdth": width})
+    font = instantiateVariableFont(TTFont(SOURCE, recalcTimestamp=False), {"wght": weight, "wdth": width})
     font.flavor = None
     full = f"{family} {style}"
     for record in font["name"].names:

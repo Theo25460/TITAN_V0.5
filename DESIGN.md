@@ -67,7 +67,7 @@ static instances on Android (`tools/fonts/build-archivo-instances.py`). Three wi
 | Voice | Width | Weight | Use | Web | Android |
 |---|---|---|---|---|---|
 | Text | 100 | 400, 600, 700, 800 | everything that is read | `--font`, `--w-text` | `TitanText-*` |
-| Title | 75 | 800 | headings, the name of a block | `--font-display`, `--w-title` | `TitanDisplay-Heavy` |
+| Title | 84 | 800, 750 | headings, the name of a block | `--font-display`, `--w-title` | `TitanDisplay-Heavy` |
 | Figure | 62 | 300 when large (48 px and more), 700 when small | times, distances, levels, counts | `--w-figure`, `.asc-num`, `.asc-figure` | `TitanFigure-Light` / `-Bold` |
 
 Figures always use tabular numerals. Scale on the web: page title `clamp(36px, 9.5vw, 64px)`; section heading 21 px; block

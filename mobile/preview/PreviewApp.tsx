@@ -83,6 +83,7 @@ export default function PreviewApp() {
     [fonts.display]: require("../assets/fonts/TitanDisplay-Heavy.ttf"),
     [fonts.displayBold]: require("../assets/fonts/TitanDisplay-Bold.ttf"),
     [fonts.text]: require("../assets/fonts/TitanText-Regular.ttf"),
+    [fonts.textMedium]: require("../assets/fonts/TitanText-Medium.ttf"),
     [fonts.textSemi]: require("../assets/fonts/TitanText-SemiBold.ttf"),
     [fonts.textBold]: require("../assets/fonts/TitanText-Bold.ttf"),
     [fonts.textHeavy]: require("../assets/fonts/TitanText-ExtraBold.ttf"),
