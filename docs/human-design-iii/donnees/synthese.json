@@ -1,0 +1,109 @@
+{
+ "plateformes": {
+  "web_mobile": 50,
+  "web_ordinateur": 53,
+  "natif": 60,
+  "public_mobile": 50,
+  "public_ordinateur": 53
+ },
+ "familles": [
+  {
+   "famille": "Accueil",
+   "web_mobile": 50,
+   "web_ordinateur": 54,
+   "natif": 54
+  },
+  {
+   "famille": "Navigation",
+   "web_mobile": 46,
+   "web_ordinateur": 44,
+   "natif": 43
+  },
+  {
+   "famille": "Séance",
+   "web_mobile": 51,
+   "web_ordinateur": 52,
+   "natif": 60
+  },
+  {
+   "famille": "Progrès",
+   "web_mobile": 50,
+   "web_ordinateur": 58,
+   "natif": 57
+  },
+  {
+   "famille": "Prévoir",
+   "web_mobile": 52,
+   "web_ordinateur": 59,
+   "natif": 56
+  },
+  {
+   "famille": "Aventure",
+   "web_mobile": 50,
+   "web_ordinateur": 53,
+   "natif": 57
+  },
+  {
+   "famille": "Communauté",
+   "web_mobile": 37,
+   "web_ordinateur": 46,
+   "natif": 54
+  },
+  {
+   "famille": "Profil",
+   "web_mobile": 42,
+   "web_ordinateur": 49,
+   "natif": 65
+  },
+  {
+   "famille": "Coaching",
+   "web_mobile": 37,
+   "web_ordinateur": 45,
+   "natif": null
+  },
+  {
+   "famille": "Abonnement",
+   "web_mobile": 40,
+   "web_ordinateur": 44,
+   "natif": 56
+  },
+  {
+   "famille": "Aide",
+   "web_mobile": 47,
+   "web_ordinateur": 47,
+   "natif": 60
+  },
+  {
+   "famille": "États",
+   "web_mobile": 68,
+   "web_ordinateur": null,
+   "natif": 73
+  },
+  {
+   "famille": "Entrée",
+   "web_mobile": 58,
+   "web_ordinateur": 60,
+   "natif": 64
+  },
+  {
+   "famille": "Site public",
+   "web_mobile": 50,
+   "web_ordinateur": 53,
+   "natif": null
+  }
+ ],
+ "classement": {
+  "À reconstruire": 31,
+  "À simplifier": 34,
+  "À conserver": 26,
+  "À réorganiser": 10,
+  "À supprimer": 6
+ },
+ "problemes": {
+  "P0": 11,
+  "P1": 80,
+  "P2": 117,
+  "P3": 30
+ },
+ "total": 238
+}
