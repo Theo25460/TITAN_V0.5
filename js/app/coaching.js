@@ -1083,7 +1083,7 @@
     const l = current();
     root.innerHTML = `
       <div class="asc-seg co-mode" role="tablist" aria-label="Mon espace">${[["athlete", "user", "Mes suivis"], ["coach", "group", "J’accompagne"]].map(([id, symbol, label]) => `<button type="button" role="tab" id="co-tab-${id}" data-mode="${id}" aria-controls="co-panel-${id}" aria-selected="${mode === id}" tabindex="${(focusedMode || mode) === id ? 0 : -1}">${icon(symbol)} ${label}</button>`).join("")}</div>
-      <p class="asc-note">${icon("shield")}<span>Un partage choisi, limité et révocable. Le coach ne modifie jamais ton journal ; les séances partagées ne sont gardées qu’en mémoire.</span></p>
+      <p class="asc-note">${icon("shield")}<span>Tu peux retirer un partage à tout moment. Le coach ne peut pas modifier ton journal. Les séances partagées restent uniquement en mémoire.</span></p>
       <div id="co-panel-${mode}" role="tabpanel" aria-labelledby="co-tab-${mode}" tabindex="0" style="display:grid;gap:var(--s5)">
       ${error ? `<p class="asc-note err">${icon("alert")}<span>${esc(error)}</span></p>` : ""}
       ${snapshot && mode === "coach" ? coachAccessHtml() : ""}
@@ -1101,6 +1101,9 @@
         ${list.length === 1 ? "" : `<nav class="co-people" data-co-legacy-nav aria-label="Suivis"${mode === "coach" && feature("screens.coachworkspace")?" hidden":""}>`}${list.length === 1 ? "" : list.map((x) => `<button type="button" class="co-person" data-link="${esc(x.id)}" aria-pressed="${x.id === selected}">${icon(mode === "coach" ? "user" : "group")}<span><strong>${esc((mode === "coach" ? x.athlete_name : x.coach_name) || "Compte TITAN")}</strong><small>Depuis le ${esc(date(x.accepted_at))}</small></span></button>`).join("") + "</nav>"}
         <p class="asc-note warn" role="status" data-roster-warning hidden>Hors filtre · Sélectionne un sportif de la liste ou efface le filtre pour retrouver le suivi.</p>
         ${l ? `<div class="co-detail">
+          <nav class="co-shortcuts" aria-label="Accès au suivi">
+            <a href="#co-messages">Messages</a><a href="#co-week">Check-in</a><a href="#co-plans">Propositions</a><a href="#co-seen">Séances partagées</a>
+          </nav>
           <section class="co-card sig-plate is-relief" data-co-card><p class="asc-eyebrow">${mode === "coach" ? "Sportif accompagné" : "Mon coach"}</p>
             <div class="asc-between"><h3 class="asc-h3">${esc((mode === "coach" ? l.athlete_name : l.coach_name) || "Mon suivi")}</h3><span class="sig-state ${l.paused ? "is-locked" : "is-worn"}">${l.paused ? "En pause" : "Partage actif"}</span></div>${l.paused ? `<p class="asc-small">${esc(MESSAGES.COACH_CAPACITY_PAUSED)}</p>` : ""}
             ${list.length === 1 ? `<p class="asc-small asc-muted">Suivi depuis le ${esc(date(l.accepted_at))}</p>` : ""}
@@ -1115,7 +1118,7 @@
           <div data-co-tools-slot></div>
           <div data-co-program-slot></div>
           <div data-co-cycle-slot></div>
-          <section class="asc-section"><div class="asc-section-head"><h2>Séances proposées</h2><span class="asc-small asc-muted">${assignments ? `${assignments.total} au total` : "…"}</span></div>
+          <section class="asc-section" id="co-plans" tabindex="-1"><div class="asc-section-head"><h2>Séances proposées</h2><span class="asc-small asc-muted">${assignments ? `${assignments.total} au total` : "…"}</span></div>
             ${assignments ? (assignments.rows.length ? `<div class="co-tasks">${taskCards()}</div>${assignments.rows.length < assignments.total ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-more-tasks>Voir les précédentes</button>` : ""}` : `<p class="asc-small asc-muted">${mode === "coach" ? "Prépare une séance : l’athlète choisit de l’accepter." : "Aucune proposition pour le moment."}</p>`) : '<div class="asc-skeleton" style="height:80px"></div>'}</section>
           <section class="asc-section" id="co-seen" tabindex="-1"><div class="asc-section-head"><h2>${mode === "coach" ? "Séances partagées" : "Ce que mon coach peut voir"}</h2></div>
             ${mode === "athlete" ? `<p class="asc-small asc-muted">La liste exacte que ton coach lit, séance par séance, sur la période que tu choisis ici.</p>` : ""}

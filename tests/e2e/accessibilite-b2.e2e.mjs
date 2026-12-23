@@ -55,6 +55,7 @@ test("phone: the journal's view switch, period and family selects are 44 px targ
   try {
     await page.locator(".jr-view button").first().waitFor();
     await page.locator(".jr-welcome").waitFor();
+    assert.equal(await page.locator("[data-hint=journal]").isVisible(), false, "no row action hint on an empty journal");
     assert.equal(await page.locator(".jr-refine").isVisible(), false);
     await page.evaluate(() => {
       window.state.history = [{ id:"recent", user_id:window.state.user.id, sport:"running", unit:"km", val:4,
@@ -62,6 +63,8 @@ test("phone: the journal's view switch, period and family selects are 44 px targ
       window.dispatchEvent(new Event("titan:history-updated"));
     });
     await page.locator(".jr-summary").waitFor();
+    assert.deepEqual(await page.locator(".jr-summary dt").allTextContents().then(labels => labels.slice(0, 2)), ["Séance", "Jour actif"]);
+    assert.equal(await page.locator("[data-export] span").textContent(), "Exporter la séance du journal (CSV)");
     const all = [...await boxes(page, ".jr-view button"), ...await boxes(page, "select.jr-select")];
     assert.equal(all.length, 4, JSON.stringify(all));
     assert.deepEqual(small(all, 44), []);

@@ -279,3 +279,26 @@ test("A local 5 km links to the queue before confirmation and shows XP only afte
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Journal mobile keeps the search, reading position and focus after Back and explicit close", async () => {
+  const { page, context, errors } = await open("/journal", { width:360 });
+  try {
+    await page.locator("#jr-q").fill("course");
+    await page.locator('[data-clear-filter="q"]').waitFor({timeout:3000});
+    const row = page.locator(".jr-row").nth(8);
+    await row.evaluate(el => el.scrollIntoView({block:"center"}));
+    const y = await page.evaluate(() => scrollY);
+    assert.ok(y > 0);
+    for (const back of [true, false]) {
+      await row.click();
+      await page.locator("dialog[open] [data-duplicate]").waitFor({timeout:3000});
+      if (back) await page.goBack();
+      else await page.locator("dialog[open] [data-close]").click();
+      await page.waitForFunction(() => !document.querySelector("dialog[open]") && !location.search.includes("log="), null, {timeout:3000});
+      assert.equal(await page.locator("#jr-q").inputValue(), "course");
+      assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) < 3);
+      assert.ok(await row.evaluate(el => el === document.activeElement));
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

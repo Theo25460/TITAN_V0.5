@@ -170,14 +170,12 @@
       ${effortTarget ? `<div class="av-track"><div class="asc-between"><span>Effort pour le gardien</span><strong class="asc-num">${F().number(effort)} / ${effortTarget} min</strong></div><span class="asc-ascent"><span style="--p:${Math.round((effort / effortTarget) * 100)}%"></span></span><p class="asc-small asc-faint">Minutes d’effort depuis le début du chapitre, 90 au plus par jour : l’épreuve récompense la constance, pas une séance démesurée.</p></div>` : ""}
       ${ch.boss && !effortRule() ? `<p class="asc-small asc-faint">${SOON}</p>` : ""}
       ${ready ? `<button type="button" class="asc-btn asc-btn-primary" data-claim="${ch.index}">${icon("star")} ${ch.boss ? "Affronter le gardien" : "Allumer la balise"}</button>` : `<a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a>`}
-      <p class="av-next" data-av-next>Ensuite : ${ch.boss ? "le carnet de la région se scelle" : `chapitre ${ch.index + 1} · ${esc(world.chapters[ch.index]?.name || "")}`}</p>
+      <p class="av-next" data-av-next>Ensuite, ${ch.boss ? "le carnet de la région se scelle" : `chapitre ${ch.index + 1} · ${esc(world.chapters[ch.index]?.name || "")}`}</p>
       <p class="av-story">${esc(ch.story)}</p>
-      <div class="av-mission-foot"><details class="av-more"><summary>Ce que ça apporte<span class="av-more-prize">${icon("star")} ${esc(ch.title)}</span></summary>
-        <p class="asc-small">L’insigne <strong>${esc(ch.title)}</strong>, cosmétique, sans XP ni crédits. Tes XP viennent de l’effort de chaque séance.</p>
-        ${personalTargetHtml(p)}
-        <div class="av-practice"><p class="asc-eyebrow">Le repère à emporter</p><p>${esc(ch.practice)}</p></div>
-      </details>
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm av-mission-details" data-chapter="${ch.index}">Détails du chapitre</button></div>
+      <div class="av-mission-foot">
+        <span class="av-more-prize">${icon("star")} Insigne · ${esc(ch.title)}</span>
+        <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm av-mission-details" data-chapter="${ch.index}">Détails du chapitre</button>
+      </div>
     </section>`;
   }
 
@@ -191,9 +189,9 @@
     return `<section class="asc-section av-panel" data-valley-encounter>
       <p class="asc-eyebrow">${esc(world.name)} · rencontre du chapitre ${p.chapter}</p>
       <h2 class="asc-h2">${esc(model.encounter.name)}</h2><p>${esc(model.encounter.text)}</p>
-      <details class="av-rules" data-rpg-quests="${esc(world.id)}:${p.chapter}"><summary>Missions facultatives · ${model.completed}/3 préparatifs réunis</summary>
-        <p class="asc-small asc-muted">Ces missions personnelles accompagnent ton chapitre : elles ne sont pas nécessaires pour allumer la balise et ne donnent ni XP ni crédits supplémentaires. Elles se renouvellent au chapitre suivant, sans pénalité.</p>
-        <p class="asc-small asc-muted">${model.authority === "server" ? `Cibles figées par le serveur au départ du chapitre : ${F().number(model.profile.daysTarget)} jour(s) et ${F().number(model.profile.effortTarget)} min d’effort, d’après les jours admissibles des 28 jours précédents (90 min au plus par jour).${model.profile.legacy ? " Chapitre déjà commencé : cibles douces conservées." : ""} Les souvenirs des missions remplies sont confirmés quand tu allumes la balise ; une mission incomplète ne bloque pas la suite.` : `${model.profile.days ? `Cibles indicatives sur les ${model.profile.days} jours actifs des 28 jours avant ce chapitre : ${model.profile.daysTarget} jour(s) et ${model.profile.effortTarget} min d’effort, 90 min au plus par jour.` : "Historique admissible insuffisant avant ce chapitre : départ doux, 1 jour et 15 min d’effort."} ${isGuest() ? "En découverte, ces repères sont calculés sur cet appareil, sans nouveaux souvenirs." : "Ces préparatifs sont indicatifs sur cette version du serveur, sans nouveaux souvenirs."}`}</p>
+      <details class="av-rules" data-section-key="preparatifs" data-section-back="Chapitre" data-rpg-quests="${esc(world.id)}:${p.chapter}"><summary>Missions facultatives · ${model.completed}/3 préparatifs réunis</summary>
+        <h2 class="asc-h2">Missions du chapitre ${p.chapter}</h2>
+        <p class="asc-small asc-muted">Ces missions facultatives changent à chaque chapitre. Elles ne donnent ni XP ni crédits. Aucune pénalité si tu les passes.</p>
         <div class="asc-stack">${model.quests.map(q => `<article class="asc-note" data-quest="${q.id}" data-complete="${q.complete}">
           ${icon(q.complete ? "check" : q.id === "note" ? "journal" : "route")}<div class="asc-stack-sm"><strong>${esc(q.name)}</strong>
           <span class="asc-small">${q.available ? `${F().number(q.value)}/${F().number(q.target)} ${esc(q.unit)}${q.complete ? " · préparatif réuni" : ""}` : "Mesure d’effort indisponible sur cette version du serveur."}</span>
@@ -201,6 +199,7 @@
           ${q.id === "note" ? '<span class="asc-small asc-muted">Une note d’au moins 10 caractères sur une séance citée dans les preuves du chapitre.</span>' : ""}
           ${!q.complete && q.available ? `<a class="asc-link asc-small" href="${q.id === "note" && source ? `/journal?session=${encodeURIComponent(source)}` : "/training"}">${q.id === "note" && source ? "Retrouver la séance dans le journal" : "Enregistrer une séance à ton rythme"}</a>` : ""}
           </div></article>`).join("")}</div>
+        <p class="asc-small asc-muted">${model.authority === "server" ? `Cibles fixées au début du chapitre : ${F().number(model.profile.daysTarget)} jour${model.profile.daysTarget > 1 ? "s" : ""} et ${F().number(model.profile.effortTarget)} min d’effort, d’après les jours admissibles des 28 jours précédents (90 min au plus par jour).${model.profile.legacy ? " Chapitre déjà commencé : cibles douces conservées." : ""} Les souvenirs des missions remplies sont confirmés quand tu allumes la balise ; une mission incomplète ne bloque pas la suite.` : `${model.profile.days ? `Cibles indicatives sur les ${model.profile.days} jours actifs des 28 jours avant ce chapitre : ${model.profile.daysTarget} jour(s) et ${model.profile.effortTarget} min d’effort, 90 min au plus par jour.` : "Historique admissible insuffisant avant ce chapitre : départ doux, 1 jour et 15 min d’effort."} ${isGuest() ? "En découverte, ces repères sont calculés sur cet appareil, sans nouveaux souvenirs." : "Ces préparatifs sont indicatifs sur cette version du serveur, sans nouveaux souvenirs."}`}</p>
       </details></section>`;
   }
 
@@ -316,14 +315,15 @@
     };
     return `<div class="av-views" role="group" aria-label="Explorer ce monde">${VIEWS.map(([id, label]) => `<button type="button" class="av-view-btn" data-av-view-btn="${id}" aria-pressed="${view === id}"><strong>${label}</strong><small data-av-view-status="${id}">${esc(status[id])}</small></button>`).join("")}</div>`;
   }
-  function showView(next, { scroll = false, focus = false } = {}) {
+  function showView(next, { scroll = false, focus = false, remember = false } = {}) {
     if (!VIEWS.some(([id]) => id === next)) return;
     view = next;
+    root.querySelector(".av-grid").hidden = view !== "chapitre";
     root.querySelectorAll("[data-av-view]").forEach((el) => { el.hidden = el.dataset.avView !== view; });
     root.querySelectorAll(".av-views [data-av-view-btn]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.avViewBtn === view)));
     const url = new URL(location.href);
     url.hash = view === "chapitre" ? "" : view;
-    history.replaceState(history.state, "", url);
+    if (remember && url.href !== location.href) history.pushState(history.state, "", url);
     const target = root.querySelector(".av-views");
     if (scroll && target) target.scrollIntoView({ block: "start" });
     if (focus) root.querySelector(`.av-views [data-av-view-btn="${view}"]`)?.focus({ preventScroll: true });
@@ -352,23 +352,29 @@
     const p = campaign(world);
     root.setAttribute("aria-busy", "false");
     const focusedView = root.contains(active) ? active.closest?.(".av-views [data-av-view-btn]")?.dataset.avViewBtn : null;
+    const encounterHtml = valleyHtml(world, p, s);
     const questsHtml = `${window.TitanPeriodicQuests?.html() || ""}${weeklyPathsHtml(s)}${questLogHtml(s)}`;
     const hide = (id) => (view === id ? "" : " hidden");
     root.innerHTML = `
       ${A().status === "cached" ? `<p class="asc-note">${icon("cloud")}<span>Dernière progression connue ; elle se met à jour dès que le serveur répond.</span></p>` : ""}
       ${worldsHtml(s, world, focusedWorld)}
       <div id="av-region-panel" role="tabpanel" aria-labelledby="av-tab-${world.id}" tabindex="0">
-        <div class="av-grid">${missionHtml(world, p, s)}${mapHtml(world, p)}</div>
-        ${isGuest() ? `<p class="asc-note">${icon("offline")}<span>Mode découverte : l’aventure se joue sur cet appareil. Avec un compte, elle est confirmée par le serveur.</span></p>` : ""}
         ${viewsHtml(p, questsHtml)}
+        <div class="av-grid"${hide("chapitre")}>${missionHtml(world, p, s)}${mapHtml(world, p)}</div>
+        ${isGuest() ? `<p class="asc-note">${icon("offline")}<span>Mode découverte : l’aventure se joue sur cet appareil. Avec un compte, elle est confirmée par le serveur.</span></p>` : ""}
         <div class="av-view av-view-chapitre" data-av-view="chapitre"${hide("chapitre")}>
           <div data-consequence-host></div>
-          ${guardianHtml(world, p, s)}
-          ${valleyHtml(world, p, s)}
-          ${window.titanAccountTransition?.active ? "" : window.TitanJourneyPanel?.worldStoryHtml?.(s, world, window.state?.user?.id) || ""}
-          <section class="av-panel" data-rpg-host aria-label="Journal des rencontres"></section>
+          <div class="av-chapter-path">
+            ${guardianHtml(world, p, s)}
+          </div>
+          <div class="av-chapter-stories">
+            ${encounterHtml}
+            <section class="av-panel" data-rpg-host aria-label="Journal des rencontres"></section>
+            ${window.titanAccountTransition?.active ? "" : window.TitanJourneyPanel?.worldStoryHtml?.(s, world, window.state?.user?.id) || ""}
+          </div>
         </div>
         <div class="av-view av-view-quetes" data-av-view="quetes"${hide("quetes")}>
+          ${encounterHtml ? `<button class="av-quest-link" type="button" data-open-prep><span>Missions du chapitre ${p.chapter}<small>${esc(world.name)}</small></span>${icon("chevron")}</button>` : ""}
           ${questsHtml.trim() ? questsHtml : `<div class="sig-empty">${icon("compass")}<h3>Les quêtes suivent ta pratique</h3><p>${isGuest() ? "Les quêtes de la semaine et du mois se calculent avec un compte, d’après tes séances confirmées." : "Elles apparaissent dès que tes premières séances sont enregistrées. Rien à rattraper : elles sont facultatives."}</p><a class="asc-btn asc-btn-secondary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
         </div>
         <div class="av-view av-view-sentiers" id="sentiers" data-av-view="sentiers"${hide("sentiers")}>
@@ -379,7 +385,7 @@
           <section class="av-panel av-indices" id="indices" data-quest-host aria-label="Carnet d’indices"></section>
           ${carnetHtml(world, p)}
           ${questSouvenirsHtml(world, s)}
-          <details class="asc-note av-rules"><summary>Les règles de l’aventure</summary>
+          <details class="asc-note av-rules" data-section-key="regles-aventure" data-section-back="Carnet"><summary>Les règles de l’aventure</summary><h2 class="asc-h2">Règles de l’aventure</h2>
             <p>Une étape commence quand tu démarres la campagne ou allumes la balise précédente. Une séance compte si elle a été enregistrée après ce départ, une seule fois par jour, quel que soit son volume. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>
             <p>${personalServer() ? "Les nouveaux chapitres adaptent leurs cibles à tes 28 derniers jours admissibles, puis les gardent figées jusqu’à validation. Le gardien demande au moins deux jours distincts et l’effort indiqué, 90 minutes au plus par jour. Les conditions des chapitres déjà commencés sont conservées." : effortRule() ? "Le gardien demande en plus 150 minutes d’effort, 90 au plus par jour. Ces conditions fixes restent celles du mode découverte et de cet ancien contrat." : SOON} Les insignes restent dans ta collection après une correction ou un archivage. Ils ne donnent ni XP ni crédits. Une pause n’enlève rien.</p></details>
         </div>
@@ -480,7 +486,9 @@
     body.className = "asc-stack";
     body.innerHTML = `<div class="av-mission-head av-chapter-head" style="--world:${world.color}">${badgeObject(world, ch, earned, 72)}<div><p class="asc-small asc-muted">Insigne · ${esc(ch.title)}</p>${earned ? state("is-owned", "check", "Balise allumée") : current ? state("", "route", "Étape en cours") : state("is-locked", "lock", "À découvrir")}</div></div>
       <p>${esc(ch.story)}</p>
-      <div class="av-practice"><p class="asc-eyebrow">Le repère à emporter</p><p>${esc(ch.practice)}</p></div>
+      <p class="asc-small">Cet insigne est cosmétique. Il ne rapporte ni XP ni crédits.</p>
+      ${current ? personalTargetHtml(p) : ""}
+      <div class="av-practice"><p class="asc-eyebrow">Conseil</p><p>${esc(ch.practice)}</p></div>
       <p class="asc-small">${current ? `Mission : ${p.target} jour${p.target > 1 ? "s" : ""} actif${p.target > 1 ? "s" : ""}${p.route === "journal" ? " avec une note de séance" : ""}${p.effort_target ? ` et ${p.effort_target} minutes d’effort (90 max par jour)` : ""}.` : earned ? "Chapitre validé ; ses conditions ne sont pas recalculées." : personalServer() ? "La cible personnelle sera fixée au départ de ce chapitre." : `Mission : ${ch.target} jour${ch.target > 1 ? "s" : ""} actif${ch.target > 1 ? "s" : ""}${p.route === "journal" ? " avec une note de séance" : ""}${ch.boss && effortRule() ? " et 150 minutes d’effort (90 max par jour)" : ""}.`} Insigne : <strong>${esc(ch.title)}</strong>.</p>
       ${ids.length ? `<div class="asc-stack-sm"><p class="asc-eyebrow">Séances qui ont compté</p><div class="asc-list">${ids
         .map((id) => {
@@ -544,7 +552,18 @@
           root.querySelector(`#av-tab-${selected}`)?.focus();
           return;
         }
-        if (b.dataset.avViewBtn) return showView(b.dataset.avViewBtn, b.hasAttribute("data-av-goto") ? { scroll: true, focus: true } : {});
+        if (b.hasAttribute("data-open-prep")) {
+          // One source of truth for chapter quests, also reachable from Quêtes.
+          showView("chapitre");
+          const missions = root.querySelector("[data-rpg-quests]");
+          if (missions) {
+            missions.dataset.sectionBack = "Quêtes";
+            missions.querySelector("summary").click();
+            missions.dataset.sectionBack = "Chapitre";
+          }
+          return;
+        }
+        if (b.dataset.avViewBtn) return showView(b.dataset.avViewBtn, { remember:true, scroll:true, focus:b.hasAttribute("data-av-goto") });
         if (b.hasAttribute("data-retry")) return A().refresh({ force: true });
         if (b.hasAttribute("data-start")) return mutate("start", { world: selected, route: root.querySelector("[name=route]:checked")?.value || "rhythm" });
         if (b.dataset.claim) return mutate("claim", { world: selected, chapter: Number(b.dataset.claim) });
@@ -565,7 +584,7 @@
   };
   ["titan:adventure-updated", "titan:history-updated"].forEach((ev) => window.addEventListener(ev, queue));
   window.addEventListener("titan:periodic-quests-updated", () => { if (root && window.TitanAdventure?.snapshot) render(); });
-  window.addEventListener("hashchange", () => { const next = viewOf(location.hash); if (next && next !== view && root?.querySelector(".av-views")) showView(next, { scroll: true }); });
+  window.addEventListener("hashchange", () => { const next = location.hash ? viewOf(location.hash) : "chapitre"; if (next && next !== view && root?.querySelector(".av-views")) showView(next, { scroll: true }); });
   window.addEventListener("titan:account-changing", () => root?.querySelectorAll("[data-valley-encounter], [data-campaign-encounter], [data-quest-souvenirs], [data-world-story]").forEach(el => el.remove()));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);

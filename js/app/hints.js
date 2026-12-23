@@ -5,10 +5,10 @@
   const MAX_VISITS = 3;
   const HINTS = {
     "/records": ["records", "Un record compte seulement s’il bat ta marque précédente, pour le même sport et la même mesure. Chaque record garde la séance qui l’a établi."],
-    "/objectifs": ["goals", "Choisis ce que tu veux mesurer (séances, jours actifs, minutes ou kilomètres), une période et une cible : TITAN te montre où tu en es et si ton rythme y mène."],
-    "/prevoir": ["planner", "Place tes séances types sur ta semaine ; le QG te rappelle celles du jour. Rien n’est obligatoire : sauter une séance ne coûte rien."],
-    "/stats": ["week", "Le récap compare ta semaine à tes semaines habituelles. Chaque réponse de « Tes questions » dit sur quelles séances elle repose."],
-    "/journal": ["journal", "Touche une séance pour la voir en détail, la corriger ou l’archiver. Une séance archivée sort de tes statistiques."],
+    "/objectifs": ["goals", "Choisis une mesure, une période et une cible. Tu pourras ensuite comparer ton rythme à celui de ton objectif."],
+    "/prevoir": ["planner", "Les séances de ta semaine type apparaissent à l’accueil le jour prévu. Tu peux sauter un jour sans pénalité."],
+    "/stats": ["week", "Compare cette semaine aux précédentes. La rubrique « Tes questions » précise les séances retenues pour chaque calcul."],
+    "/journal": ["journal", "Tu peux corriger ou archiver une séance depuis son détail. Les archives restent consultables et ne comptent plus dans tes statistiques."],
   };
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* the hint may show again: harmless */ } };

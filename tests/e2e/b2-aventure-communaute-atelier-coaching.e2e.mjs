@@ -70,7 +70,7 @@ test("aventure, new visitor at 1440 px: world, chapter, numbered goal, reward, w
     await p.locator("[data-start]").click();
     await p.locator(".av-mission").waitFor();
     assert.equal(await p.locator('#av-tab-aube [data-world-state="current"]').innerText(), "Découverte · en cours · 0/9");
-    assert.equal(await p.locator(".av-mission [data-av-next]").innerText(), "Ensuite : chapitre 2 · Le pont des possibles");
+    assert.equal(await p.locator(".av-mission [data-av-next]").innerText(), "Ensuite, chapitre 2 · Le pont des possibles");
     // A world walked to its end says so.
     await p.evaluate(() => { window.TitanAdventure.snapshot.campaigns.find((c) => c.id === "marees").chapter = 10; dispatchEvent(new Event("titan:adventure-updated")); });
     await p.locator('#av-tab-marees [data-world-state="done"]').waitFor();
@@ -178,8 +178,8 @@ test("communauté: « À traiter » first (request, Cordée, Duo and challenge i
       assert.equal(await todo.locator(".cm-todo-count").innerText(), "4");
       assert.deepEqual(await todo.locator("[data-todo]").evaluateAll((rows) => rows.map((r) => r.dataset.todo)), ["cordee", "duo", "defis"]);
       assert.match(await todo.innerText(), /Une demande d’ami[\s\S]*Zoé/);
-      // The order of the page: what waits for me, what is in progress, then Moments and the circle.
-      const order = await p.evaluate(() => ["#a-traiter", ".cm-live", "#moments", "#amis"].map((s) => document.querySelector(s)).every((el, i, all) => i === 0 || !!(all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)));
+      // The order of the page: what waits for me, Moments, what is in progress and the circle.
+      const order = await p.evaluate(() => ["#a-traiter", "#moments", ".cm-live", "#amis"].map((s) => document.querySelector(s)).every((el, i, all) => i === 0 || !!(all[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)));
       assert.equal(order, true);
       assert.equal(await p.locator("#cm-live-title").innerText(), "En cours");
       // A scene invitation opens its scene in place, where it is answered.

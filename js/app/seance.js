@@ -160,6 +160,13 @@
   function status(message, kind = "info") {
     const el = document.getElementById("seance-status");
     if (!el) return;
+    for (const field of root.querySelectorAll('[aria-invalid=true][aria-describedby~="seance-status"]')) {
+      field.removeAttribute("aria-invalid");
+      if (field.dataset.hint) field.setAttribute("aria-describedby", field.dataset.hint);
+      else field.removeAttribute("aria-describedby");
+    }
+    // Field validation and saving share one live region. Never leave a network error next to an old field.
+    if (!el.closest(".seance-bar")) root.querySelector(".seance-bar")?.prepend(el);
     el.textContent = message;
     el.dataset.kind = kind;
   }
@@ -451,7 +458,7 @@
   /* A late answer of the flags adds the switch where a full render would have put it, without redrawing a search or a form. */
   function placeModes() {
     const title = root.querySelector("[data-pick-title], [data-hub-title]");
-    if (title) title.insertAdjacentHTML("afterend", modeHtml());
+    if (title) (title.closest(".seance-heading") || title).insertAdjacentHTML("afterend", modeHtml());
     else root.querySelector(".seance-form")?.insertAdjacentHTML("beforeend", modeHtml(true));
   }
 
@@ -460,9 +467,8 @@
     hubSport = sports.some(s => s.id === hubSport) ? hubSport : sports.some(s => s.id === S.sport) ? S.sport : "running";
     const garmin = !window.state?.user?.guest && window.titanFlags?.enabled?.("screens.garmin", false) === true;
     return `<div data-activity-hub>
-      <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-hub-title>Importer une sortie</h1>${modeHtml()}<p class="asc-lead">Un fichier GPX ou ton compte Garmin. La saisie à la main reste gratuite, sans montre.</p></div></header>
+      <header class="asc-page-head seance-field"><div><div class="seance-heading"><h1 tabindex="-1" data-hub-title>Importer une sortie</h1><nav class="asc-subnav" data-subnav></nav></div>${modeHtml()}<p class="asc-lead">Un fichier GPX ou ton compte Garmin. La saisie à la main reste gratuite, sans montre.</p></div></header>
       ${outingHtml()}
-      <nav class="asc-subnav" data-subnav></nav>
       ${S.step === "form" ? `<section class="asc-note"><span>Brouillon conservé : ${esc(S_().label(S.sport))}.</span><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="resume">Reprendre le brouillon</button></section>` : ""}
       <section class="seance-block" aria-labelledby="hub-import-title"><p class="asc-eyebrow cy">Depuis un fichier</p><h2 id="hub-import-title">Importer un GPX</h2>
         <p class="asc-small asc-muted">Distance, temps et altitude selon le fichier. Une route prévue reste un itinéraire, sans séance ni XP automatique.</p>
@@ -582,21 +588,20 @@
     startersShown = new Set(starters);
     // The lime field asks one question and holds the one action: the search. On a wide screen « mine » and « every sport » sit side by side.
     return `
-      <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-pick-title>Nouvelle séance</h1>${modeHtml()}</div>
+      <header class="asc-page-head seance-field"><div><div class="seance-heading"><h1 tabindex="-1" data-pick-title>Nouvelle séance</h1><nav class="asc-subnav" data-subnav></nav></div>${modeHtml()}</div>
       <div class="seance-search">
         <label class="sr-only" for="sport-q">Rechercher un sport</label>
         <span class="seance-search-icon">${icon("search")}</span>
-        <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Chercher parmi ${all} sports…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
+        <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Rechercher un sport…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
       </div></header>
       ${outingHtml()}
-      <nav class="asc-subnav" data-subnav></nav>
       <div id="sport-results" class="seance-results"></div>
       ${liveEntryHtml()}
       ${queueHtml()}
       <div class="seance-pick${mine.length || starters.length || last3.length || routines.length ? " has-mine" : ""}"><div class="seance-pick-mine">
       ${starters.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Les plus pratiqués sur TITAN</h2></div><div class="sp-mine">${starters.map(tile).join("")}</div></section>` : ""}
       ${mine.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Tes sports</h2></div><div class="sp-mine">${mine.map(tile).join("")}</div></section>` : ""}
-      ${last3.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Refaire</h2><span class="asc-small asc-faint">Reprend les mesures, à la date d’aujourd’hui</span></div><div class="asc-list">${last3.map((l) => {
+      ${last3.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Refaire</h2><span class="asc-small asc-faint">Mêmes mesures, date du jour</span></div><div class="asc-list">${last3.map((l) => {
         const m = P().minutesOf(l);
         return `<button type="button" class="asc-row" data-repeat="${esc(l.client_event_id || l.id)}"><span class="asc-row-icon">${icon("copy")}</span><span class="asc-row-main"><span class="asc-row-title">${esc(S_().label(l.sport))}</span><span class="asc-row-sub">${esc(F().relativeDay(l.date))} · ${esc(logMain(l))}${m.minutes && l.unit === "km" ? " · " + esc(F().duration(m.minutes)) : ""}</span></span>${icon("chevron")}</button>`;
       }).join("")}</div></section>` : ""}
@@ -901,7 +906,7 @@
     const l = !resumed && pristine() ? lastOfSport() : null;
     if (!l) return "";
     const m = P().minutesOf(l);
-    return `<div class="seance-last" data-last><p><span>Ta dernière fois</span><strong>${esc(F().relativeDay(l.date))} · ${esc(logMain(l))}${m.minutes && l.unit === "km" ? " · " + esc(F().duration(m.minutes)) : ""}</strong></p><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="repeat-last">${icon("copy")} Reprendre</button></div>`;
+    return `<div class="seance-last" data-last><p><span>Dernière séance</span><strong>${esc(F().relativeDay(l.date))} · ${esc(logMain(l))}${m.minutes && l.unit === "km" ? " · " + esc(F().duration(m.minutes)) : ""}</strong></p><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="repeat-last">${icon("copy")} Reprendre</button></div>`;
   }
   /* B2 (SIM-07): « Refaire » takes the measures of a past session as a starting point, dated now. The past session stays shown as a
      reference of its own, apart from the fields; its id, its GPS trace, its XP, its note and its time are never carried over. */
@@ -1033,7 +1038,7 @@
         p.innerHTML = window.TitanData?.rulesV300?.()
           ? `<strong>≈ ${F().number(e.xp)} XP</strong><span>${F().duration(e.minutes)}${e.estimated ? " estimées" : ""}${S.rpe ? ` · RPE ${S.rpe}` : ""}</span>`
           : `<strong>${F().duration(e.minutes)}${e.estimated ? " estimées" : ""}</strong><span>XP calculée par le serveur${S.rpe ? ` · RPE ${S.rpe}` : ""}</span>`;
-      } else p.innerHTML = `<strong>Prêt</strong><span>quand tu l’es</span>`;
+      } else p.innerHTML = `<strong>${esc(S_().label(S.sport))}</strong>`;
     }
   }
 
@@ -1205,13 +1210,16 @@
     }
     if (twin && duplicateAccepted === X_id(twin)) b.data.match = { distinct_from: [...new Set([X_id(twin), twin.id].filter(Boolean).map(String))], decided_at: new Date().toISOString() };
     if (b.errors.length) {
-      // The message sits next to the save button; the faulty field is marked and focused.
+      // Move the live message beside the field when the error has a target.
       status(b.errors[0], "err");
       const field = b.fields[0] && root.querySelector(`[data-k="${b.fields[0]}"]`);
       // B2 (SIM-06): a faulty field in a folded section opens it, so the focus and the message land on a field one can see.
       const fold = field?.closest("details:not([open])");
       if (fold) fold.open = true;
       if (field) {
+        const group = field.closest(".seance-duration, .seance-unit, .asc-field, .seance-ex") || field;
+        const feedback = document.getElementById("seance-status");
+        if (feedback) group.after(feedback);
         field.setAttribute("aria-invalid", "true");
         field.setAttribute("aria-describedby", ["seance-status", field.dataset.hint].filter(Boolean).join(" ")); // the message, then the range (C2-17)
         field.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -1449,11 +1457,7 @@
     }
     const k = el.dataset.k;
     if (!k || !S) return;
-    if (el.getAttribute("aria-invalid") === "true") {
-      el.removeAttribute("aria-invalid");
-      if (el.dataset.hint) el.setAttribute("aria-describedby", el.dataset.hint); // back to its range alone (C2-17)
-      status("");
-    }
+    if (el.getAttribute("aria-invalid") === "true") status("");
     setPath(S, k, el.type === "checkbox" ? el.checked : el.value);
     if (["durH", "durM", "durS"].includes(k)) S.gpxDurationEdited = true;
     const dependsOn = k.startsWith("extras.") && (window.SPORTS_CONFIG?.[S.sport]?.extraFields || []).some((f) => f?.visibleWhen?.field === k.slice(7));

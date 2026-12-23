@@ -82,8 +82,8 @@ test("the spine: the circle on the field, who knocks, one scene featured and the
       assert.match(await page.locator("#cm-circle .cm-circle-line").innerText(), /2 amis · 1 actif aujourd’hui/);
       assert.match(await rope.locator("[data-face=u-lea]").getAttribute("aria-label"), /actif aujourd’hui/);
       assert.equal(await page.evaluate(() => window.pwned), undefined, "a friend's name is text");
-      // 2. the order of the page, in the document: who knocks, the scene, Moments, the circle to manage
-      const order = await page.evaluate(() => [".cm-door", ".cm-live", "#moments", "#amis"].map(s => { const el = document.querySelector(s); return el ? [...document.querySelectorAll(".cm-door, .cm-live, #moments, #amis")].indexOf(el) : -1; }));
+      // 2. the order of the page, in the document: who knocks, Moments, the scene, the circle to manage
+      const order = await page.evaluate(() => [".cm-door", "#moments", ".cm-live", "#amis"].map(s => { const el = document.querySelector(s); return el ? [...document.querySelectorAll(".cm-door, #moments, .cm-live, #amis")].indexOf(el) : -1; }));
       assert.deepEqual(order, [0, 1, 2, 3]);
       // 3. one scene is featured — the liveliest: the running cordée — and each other collective thing is one tap away
       const nav = page.getByRole("navigation", { name: "Dans la communauté" });
@@ -111,6 +111,10 @@ test("the spine: the circle on the field, who knocks, one scene featured and the
       assert.match(privacy, /Ce que tes amis voient de toi : ton pseudo, ton avatar, les Moments que tu partages, ton niveau et tes jours actifs de la semaine\./);
       assert.match(privacy, /Restent privés : tes jours d’activité\./);
       assert.match(privacy, /Jamais ta santé, ton poids, tes traces GPS ni tes notes/);
+      // A focused challenge hides the unrelated address book. Back restores the feed.
+      assert.equal(await page.locator("#amis").isVisible(), false);
+      await page.goBack();
+      await page.locator("#moments").waitFor();
       // wide screens: the circle stands beside the scene; phones: one column
       const beside = await page.evaluate(() => document.querySelector("#amis").getBoundingClientRect().left > document.querySelector(".cm-live").getBoundingClientRect().right);
       assert.equal(beside, width >= 1100);
@@ -220,18 +224,25 @@ test("circle lists keep all entries, pending invitations and keyboard access thr
   try {
     await page.locator('.cm-jump [href="#defis"]').click();
     await page.locator('[data-challenge="invite"][data-act="join"]').waitFor({timeout:4000});
+    assert.equal(await page.locator('#moments').isVisible(), false, "Défis only shows activities");
+    await page.locator('.cm-jump [href="#moments"]').click();
     assert.equal(await page.locator('.cm-moment:visible').count(), 2);
-    assert.equal(await page.locator('[data-friend-menu]:visible').count(), 4);
-    assert.equal(await page.locator('.cm-challenge:visible').count(), 1);
+    assert.equal(await page.locator('.cm-challenge:visible').count(), 0);
+    assert.equal(await page.locator('[data-friend-menu]:visible').count(), 0);
     for(const key of ['defis','moments','amis']) {
+      await page.locator('.cm-jump [href="#'+key+'"]').click();
+      if(key==="amis") assert.equal(await page.locator('[data-friend-menu]:visible').count(),4);
+      if(key==="defis") assert.equal(await page.locator('.cm-challenge:visible').count(),1);
       const summary=page.locator('details[data-rest="'+key+'"] > summary');
       await summary.focus();
       await page.keyboard.press('Enter');
       assert.ok(await summary.evaluate(el=>el.parentElement.open));
     }
-    assert.equal(await page.locator('.cm-challenge:visible').count(), 2);
-    assert.equal(await page.locator('.cm-moment:visible').count(), 6);
     assert.equal(await page.locator('[data-friend-menu]:visible').count(), 7);
+    await page.locator('.cm-jump [href="#defis"]').click();
+    assert.equal(await page.locator('.cm-challenge:visible').count(), 2);
+    await page.locator('.cm-jump [href="#moments"]').click();
+    assert.equal(await page.locator('.cm-moment:visible').count(), 6);
     await page.locator('[data-decline="u-zoe"]').click();
     await page.locator('[data-decline="u-zoe"]').waitFor({state:'detached',timeout:5000});
     assert.equal(await page.locator('[data-rest][open]').count(), 3);

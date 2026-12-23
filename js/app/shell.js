@@ -301,7 +301,7 @@
     applyMotion();
     button.setAttribute("aria-pressed", String(motionReduced()));
     const sub = button.querySelector(".asc-row-sub");
-    if (sub) sub.textContent = motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil";
+    if (sub) sub.textContent = motionReduced() ? "Activées" : "Selon les réglages de ton appareil";
   });
 
   /* Secondary destinations on mobile: one tap from the top bar, out of the main tab bar. */
@@ -311,9 +311,13 @@
     const body = `<nav class="asc-list asc-more-list" aria-label="Plus">${links.map(t =>
       `<a class="asc-row" href="${t.href}"${here === t.href || NAV.territory() === t.id ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span></span>${icon("chevron")}</a>`
     ).join("")}</nav>
-      <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil"}</span></span></button>
+      <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées" : "Selon les réglages de ton appareil"}</span></span></button>
       <p class="asc-small asc-faint asc-more-legal"><a href="/legal_cgu">Conditions</a> · <a href="/legal_privacy">Confidentialité</a> · <a href="/changelog">Nouveautés</a></p>`;
-    sheet({ title: "Plus", body });
+    const dialog = sheet({ title: "Plus", body });
+    // Hash links inside the current page (e.g. Profile → Preferences) keep the document alive.
+    dialog.querySelector(".asc-more-list").addEventListener("click", event => {
+      if (event.target.closest("a") && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) dialog.close();
+    });
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-shell-more]")) openMore();
@@ -441,6 +445,100 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
 
   /* ---------- Legacy compatibility ---------- */
+  // Long destinations use their existing DOM and event handlers. A short explanation
+  // still toggles inline. Only the large, explicitly marked sections get a back path.
+  function setupSections(main) {
+    if (!main) return;
+    let active = null;
+    const find = id => main.querySelector('[data-section-key="' + CSS.escape(id) + '"]');
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "asc-section-back";
+    const redraw = new MutationObserver(() => {
+      if (!active || (active.node.isConnected && !active.node.closest("[hidden]") && active.node.open)) return;
+      const next = find(active.id);
+      if (next && next.open && !next.closest("[hidden]")) show(next, false);
+      else clear(false);
+    });
+    function clear(restore) {
+      if (!active) return;
+      const { id, y } = active;
+      active = null;
+      redraw.disconnect();
+      back.remove();
+      main.querySelectorAll("[data-section-path],[data-section-current]").forEach(el => {
+        delete el.dataset.sectionPath;
+        delete el.dataset.sectionCurrent;
+      });
+      delete main.dataset.sectionPath;
+      const row = find(id);
+      if (restore && row) {
+        row.open = false;
+        row.querySelector("summary")?.focus({preventScroll:true});
+        window.scrollTo({top:y, behavior:"instant"});
+      }
+    }
+    function show(row, focus) {
+      const current = history.state?.titanSection;
+      if (!current) return;
+      redraw.disconnect();
+      active = { ...current, node:row };
+      row.open = true;
+      row.dataset.sectionCurrent = "";
+      for (let ancestor = row.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        ancestor.dataset.sectionPath = "";
+        if (ancestor === main) break;
+      }
+      back.innerHTML = icon("chevron") + esc(current.label || row.dataset.sectionBack);
+      if (!back.isConnected) main.prepend(back);
+      if (focus) {
+        back.focus({preventScroll:true});
+        window.scrollTo({top:0, behavior:"instant"});
+      }
+      redraw.observe(main, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden", "open"]});
+    }
+    function visit(row) {
+      const titanSection = {id:row.dataset.sectionKey, y:window.scrollY, label:row.dataset.sectionBack};
+      const url = new URL(location.href);
+      url.hash = titanSection.id;
+      history.pushState({...history.state, titanSection}, "", url);
+      show(row, true);
+    }
+    main.addEventListener("click", event => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const summary = event.target.closest("details[data-section-key] > summary");
+      const link = event.target.closest("[data-section-link]");
+      const row = summary?.parentElement || (link && find(link.dataset.sectionLink));
+      if (!row || active || row.hidden || row.closest("[hidden]") || (summary && row.open)) return;
+      event.preventDefault();
+      visit(row);
+    });
+    back.addEventListener("click", () => history.back());
+    function restore() {
+      const id = history.state?.titanSection?.id;
+      if (active && active.id !== id) clear(true);
+      const row = id && find(id);
+      if (row && !active && !row.hidden && !row.closest("[hidden]")) show(row, true);
+    }
+    window.addEventListener("popstate", restore);
+    window.addEventListener("titan:account-changing", () => {
+      if (!active) return;
+      clear(false);
+      const { titanSection, ...previous } = history.state || {};
+      history.replaceState(previous, "", location.pathname + location.search);
+    });
+    window.addEventListener("pageshow", restore);
+    if (history.state?.titanSection) {
+      // Asynchronous panels can arrive after pageshow on reload.
+      const ready = new MutationObserver(() => {
+        if (!history.state?.titanSection || active) return ready.disconnect();
+        restore();
+      });
+      ready.observe(main, {childList:true, subtree:true, attributes:true, attributeFilter:["hidden"]});
+    }
+  }
+
+  setupSections(document.querySelector("#qg, #communaute, #aventure, #semaine")?.closest("main"));
   window.titanShell = { refresh, toast, sheet, confirm, user, look, territories: TERRITORIES, esc };
   window.injectSidebar = refresh;
   window.injectMobileHeader = refresh;
