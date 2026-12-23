@@ -97,7 +97,7 @@ Mesuré à 390 px : 3,4 écrans de haut, 303 mots, 50 commandes, 11 titres, 14 v
 | 8 | 6 | 7 | 5 | 4 | 6 | 8 | 6 |
 | 8 (ord.) | 7 (ord.) | 8 (ord.) | 6 (ord.) | 5 (ord.) | 6 (ord.) | 8 (ord.) | 6 (ord.) |
 
-Registre : HD3-ACC-01, HD3-ACC-02, HD3-ACC-03, HD3-ACC-04, HD3-ACC-05, HD3-ACC-06, HD3-ACC-07, HD3-ACC-08, HD3-ACC-11, HD3-ACC-12, HD3-ACC-14, HD3-ACC-15, HD3-ACC-21, HD3-DES-06, HD3-NAV-04, HD3-NAV-13, HD3-NAV-24, HD3-PLT-05, HD3-PLT-07, HD3-TXT-04
+Registre : HD3-ACC-01, HD3-ACC-02, HD3-ACC-03, HD3-ACC-04, HD3-ACC-05, HD3-ACC-06, HD3-ACC-07, HD3-ACC-08, HD3-ACC-11, HD3-ACC-12, HD3-ACC-14, HD3-ACC-15, HD3-ACC-21, HD3-DES-06, HD3-NAV-04, HD3-NAV-13, HD3-NAV-24, HD3-PLT-07, HD3-TXT-04
 
 #### Native · QG · 68/100 · À simplifier
 

@@ -16,9 +16,15 @@
 
 ## Essayer
 
-- **[Prototype cliquable](maquettes/prototype.html)** : ouvrir le fichier dans un navigateur. En haut, on change d’écran, de système (iPhone, Android, Web) et de thème. Il ne contient que des données inventées et n’appelle aucun serveur.
-- **[Toutes les maquettes](maquettes/ecrans/)** : téléphone, ordinateur, clair et nuit.
+- **[Prototype cliquable](maquettes/prototype.html)** : ouvrir le fichier dans un navigateur. En haut, on change d’écran et de système (iPhone, Android, Web). Il ne contient que des données inventées et n’appelle aucun serveur.
+- **[Toutes les maquettes](maquettes/ecrans/)** : téléphone et ordinateur.
 - Feuille de style des maquettes : [titan.css](maquettes/titan.css). Dessin des écrans, de la crête et des graphiques : [ecrans.js](maquettes/ecrans.js).
+
+## La charte TITAN, tenue partout
+
+Le noir, les couleurs, la police, le logo et les tableaux des mondes ne changent pas. Règles d’emploi : [05](05-design-system-cible.md).
+
+<img src="maquettes/planches/av-charte.webp" width="900" alt="Une couleur par espace, la même structure">
 
 ## Avant et après
 
@@ -72,7 +78,7 @@
 
 ## Une même application, trois habitudes
 
-<img src="maquettes/planches/av-plateformes.webp" width="900" alt="iPhone, Android, mode nuit et ordinateur">
+<img src="maquettes/planches/av-plateformes.webp" width="900" alt="iPhone, Android et ordinateur">
 
 ## Six simplifications concrètes
 
@@ -89,14 +95,14 @@ Une décision par ligne. Ce qui n’est pas écrit ici n’est pas à l’écran
 
 ### Accueil (/aujourdhui, tab-qg)
 
-<img src="maquettes/ecrans/accueil.webp" width="190" alt=""> <img src="maquettes/ecrans/accueil-nuit.webp" width="190" alt=""> <img src="maquettes/ecrans/vide.webp" width="190" alt=""> <img src="maquettes/ecrans/sport1.webp" width="190" alt="">
+<img src="maquettes/ecrans/accueil.webp" width="190" alt=""> <img src="maquettes/ecrans/accueil-android.webp" width="190" alt=""> <img src="maquettes/ecrans/vide.webp" width="190" alt=""> <img src="maquettes/ecrans/sport1.webp" width="190" alt="">
 
 <img src="maquettes/ecrans/b-accueil.webp" width="640" alt="">
 
 De haut en bas :
 
 1. **En-tête** : le jour (« Jeudi »), cloche, portrait. Ni salutation, ni image, ni niveau.
-2. **Semaine** : très grand chiffre « 2 jours sur 4 », à droite le temps actif. Dessous, la crête des 12 dernières semaines, la semaine en cours en jaune. Dessous, les sept jours. Toucher la crête ouvre les Statistiques, toucher les jours ouvre le Planning.
+2. **Semaine** : très grand chiffre « 2 jours sur 4 », à droite le temps actif. Dessous, la crête des 12 dernières semaines, la semaine en cours en cyan. Le tableau du monde en cours ouvre l’écran sur 196 px, assombri, et se fond dans la nuit. Dessous, les sept jours. Toucher la crête ouvre les Statistiques, toucher les jours ouvre le Planning.
 3. **Aujourd’hui** : un seul bloc teinté. Séance prévue : nom, durée, « Démarrer » et « Déjà fait ». Rien de prévu : « Refaire » la séance la plus probable (même jour de semaine, sinon la plus fréquente). Séance déjà faite aujourd’hui : le bloc disparaît.
 4. **Un objectif** : nom, barre, ce qu’il reste (« 72 km, encore 28 en 8 jours »). Celui dont l’échéance est la plus proche. Sans objectif : rien.
 5. **Aventure** : vignette de 56 px, nom de la mission, « Encore 1 jour de sport pour la balise 4 ».
@@ -145,7 +151,7 @@ Erreur : sous le champ, au moment d’enregistrer, le champ fautif prend le focu
 
 <img src="maquettes/ecrans/direct.webp" width="190" alt="">
 
-Plein écran sombre, aucune barre. En haut : sport, état du GPS s’il est utilisé. Au centre : temps en 64 px. Dessous : quatre mesures au plus (distance, allure, dénivelé, fréquence ; ou exercice, série, repos). En bas : Pause, Tour, Arrêter (appui de 600 ms, avec un bouton de confirmation équivalent pour l’accessibilité). Le chrono part au toucher de « Démarrer », sans compte à rebours obligatoire. Sous une minute : « Garder cette séance ? ».
+Plein écran sombre, aucune barre. En haut : sport, état du GPS s’il est utilisé. Au centre : la mesure qui compte, en 104 px (distance pour une sortie, temps sinon). Dessous : quatre mesures au plus (distance, allure, dénivelé, fréquence ; ou exercice, série, repos). En bas : Pause, Tour, Arrêter (appui de 600 ms, avec un bouton de confirmation équivalent pour l’accessibilité). Le chrono part au toucher de « Démarrer », sans compte à rebours obligatoire. Sous une minute : « Garder cette séance ? ».
 
 **Terminer** (feuille, après l’arrêt) : le temps en grand ; les mesures que l’appareil n’a pas prises (la distance d’une course suivie sur le Web, par exemple), préremplies avec la dernière fois ; le ressenti ; « Enregistrer ». Dessous, « Reprendre » et « Abandonner », avec une confirmation qui nomme la séance. C’est la suite actuelle de `js/app/live.js` (rapport, « Vérifier et enregistrer », « Abandonner »), en un écran. Puis le résultat.
 
@@ -199,13 +205,13 @@ Le retour rend la liste à la même position. Aucune mention du serveur, d’un 
 
 ### Statistiques (/stats, /carriere, Progress)
 
-<img src="maquettes/ecrans/stats-long.webp" width="190" alt=""> <img src="maquettes/ecrans/statsvide.webp" width="190" alt=""> <img src="maquettes/ecrans/stats-android-nuit.webp" width="190" alt="">
+<img src="maquettes/ecrans/stats-long.webp" width="190" alt=""> <img src="maquettes/ecrans/statsvide.webp" width="190" alt=""> <img src="maquettes/ecrans/stats-android.webp" width="190" alt="">
 
 <img src="maquettes/ecrans/b-stats.webp" width="640" alt="">
 
 1. Deux étiquettes : **sport** (Tous, puis les siens) et **période** (4 semaines, 3 mois, 6 mois, 1 an, Depuis le début). Elles restent actives dans Records et Séances. **Regarder** une période est gratuit, quelle que soit sa longueur : ce sont déjà les données du carnet. **Comparer** deux périodes (4, 12 ou 26 semaines) et ouvrir un bilan détaillé restent dans TITAN+, comme aujourd’hui : un bouton « Comparer » et un bouton « Bilan », avec un petit repère TITAN+ ; l’offre s’ouvre au toucher. Droits et limites viennent du serveur et de `TitanAnalysisViews`, inchangés.
 2. **Trois réponses**, chacune : phrase, courbe, « Voir plus ».
-   - Tous les sports : régularité (crête), temps par sport (barres), semaines réussies.
+   - Tous les sports : régularité (crête), temps par sport (barres), le programme (une ligne par sport, une colonne par semaine). Le programme ferme aussi la vue d’un sport : « Et la muscu suit : 11 semaines sur 12 ».
    - Endurance : volume, allure à distance comparable, plus longue sortie.
    - Force : charge maximale déclarée par exercice, volume, nombre de séries par exercice.
    - Technique : meilleure cotation par mois, volume.
@@ -250,7 +256,7 @@ Le lundi, une ligne : « Semaine dernière : 3 sur 4, 3 h 10 ». Elle disparaît
 
 <img src="maquettes/ecrans/b-aventure.webp" width="640" alt="">
 
-1. **Carte du monde plein écran**, déplaçable. Balises allumées, balise en cours en jaune et plus grande, suivantes en clair. En haut : nom du monde, « 3 balises sur 9 », changer de monde, carnet.
+1. **Carte du monde plein écran**, déplaçable. Balises allumées, balises allumées et chemin parcouru en mousse, balise en cours plus grande et en blanc, suivantes en noir cerclé de blanc. En haut : nom du monde, « 3 balises sur 9 », changer de monde, carnet.
 2. **Une feuille posée en bas** : nom de la mission, une phrase de consigne (« Bouge 2 jours et note comment tu t’es senti »), segments d’avancement, un bouton « Faire une séance », un lien « 2 autres quêtes cette semaine ».
 
 Règles d’affichage : un compteur, en **jours de sport** ou en minutes restantes. Le serveur compte des jours, pas des séances : deux séances le même jour n’en font qu’un, et l’écran ne doit jamais dire « encore 2 séances ». Il est calculé par `TitanAdventureCampaigns` et `TitanAdventureEffort`. Si plusieurs conditions existent, on n’affiche que la plus en retard. Gardien : même feuille, son portrait à gauche.
@@ -313,7 +319,7 @@ Portrait de 88 px avec cadre, nom, « Niveau 14, Gardien ». **Mon année** : cr
 
 <img src="maquettes/ecrans/reglages.webp" width="190" alt="">
 
-Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Sources (état lisible). *Application* : Notifications, Apparence, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne. « Langue » : trois langues dans l’application native ; absente du Web connecté, qui reste en français. Il n’existe pas de réglage d’unités : n’en ajoute pas.
+Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Sources (état lisible). *Application* : Notifications, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne. « Langue » : trois langues dans l’application native ; absente du Web connecté, qui reste en français. Il n’existe pas de réglage d’unités : n’en ajoute pas.
 
 ### Personnaliser (/boutique, Atelier)
 
@@ -355,7 +361,7 @@ Le mode sans compte reste. Le compte se propose sur le premier résultat.
 
 <img src="maquettes/ecrans/b-site.webp" width="560" alt="">
 
-Accueil : titre « Tous tes sports. Un seul carnet. », une phrase, « Noter ma première séance » et « Google Play », deux téléphones avec de vrais écrans, la crête en bas du premier écran. Puis trois sections illustrées (noter, comprendre, partir à l’aventure), les questions existantes, le pied de page. Titres de référencement, descriptions, canoniques, données structurées, versions anglaise et allemande : conservés. Un titre visible différent du titre actuel passe par `tools/seo/approvals.json`.
+Accueil : titre « Tous tes sports. Un seul carnet. », une phrase, « Noter ma première séance » et « Google Play », deux téléphones avec de vrais écrans devant le tableau de la vallée, assombri. Puis trois sections illustrées (noter, comprendre, partir à l’aventure), les questions existantes, le pied de page. Titres de référencement, descriptions, canoniques, données structurées, versions anglaise et allemande : conservés. Un titre visible différent du titre actuel passe par `tools/seo/approvals.json`.
 Guides : nouveau gabarit de lecture, mêmes textes et mêmes adresses. Pages légales : habillage seulement.
 
 ### États communs

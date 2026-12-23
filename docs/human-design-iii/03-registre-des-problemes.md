@@ -1,6 +1,6 @@
 # 03. Registre des problèmes
 
-**238 problèmes** relevés en regardant et en utilisant TITAN : **11 P0, 80 P1, 117 P2, 30 P3**.
+**238 problèmes** relevés en regardant et en utilisant TITAN : **11 P0, 78 P1, 118 P2, 31 P3**.
 
 P0 : empêche une expérience correcte. P1 : dégrade fortement la qualité. P2 : amélioration importante. P3 : finition.
 
@@ -23,11 +23,11 @@ Les défauts dus au compte de démonstration (objectif de novembre affiché en d
 | [Aide et états](#aid) | 0 | 0 | 2 | 2 | 4 |
 | [Entrée dans l’application](#ent) | 0 | 1 | 5 | 1 | 7 |
 | [Site public](#pub) | 0 | 2 | 5 | 3 | 10 |
-| [Identité visuelle et design system](#des) | 0 | 5 | 7 | 2 | 14 |
+| [Identité visuelle et design system](#des) | 0 | 3 | 9 | 2 | 14 |
 | [Accessibilité](#acs) | 0 | 0 | 4 | 0 | 4 |
-| [Conventions de plateforme](#plt) | 0 | 2 | 5 | 0 | 7 |
+| [Conventions de plateforme](#plt) | 0 | 2 | 4 | 1 | 7 |
 | [Textes](#txt) | 0 | 1 | 2 | 1 | 4 |
-| **Total** | **11** | **80** | **117** | **30** | **238** |
+| **Total** | **11** | **78** | **118** | **31** | **238** |
 
 | Plateforme concernée | Problèmes |
 |---|--:|
@@ -486,7 +486,7 @@ Les records récents sont cités sans leur valeur.
 
 - Effet : La salutation passe avant le contenu.
 - Cause probable : Un décor illustré remplace le contenu.
-- Correction : Un titre court : le jour. Aucune image de décor.
+- Correction : Un titre court : le jour. L’image devient un bandeau assombri qui porte déjà le chiffre de la semaine.
 - Validé quand : Le premier chiffre utile est visible à moins de 150 px du haut.
 - Complexité faible, lot L4, après L0. Fichiers : `aujourdhui.html`, `js/app/qg.js`
 
@@ -506,7 +506,7 @@ Le grand bloc turquoise de la suggestion est plus fort que le chiffre de la sema
 
 - Effet : Un aplat de couleur criard domine l’écran.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
-- Correction : Un bouton jaune dans un bloc clair ; la semaine en tête.
+- Correction : Un seul bouton citron dans un bloc sombre ; la semaine en tête.
 - Validé quand : Même hiérarchie que la maquette « Accueil Android ».
 - Complexité moyenne, lot L4, après L0. Fichiers : `mobile/src/screens/home/HomeScreen.tsx`
 
@@ -1086,8 +1086,8 @@ Des grilles de petits carrés de couleur remplacent les courbes à cinq endroits
 
 - Effet : Joli de loin, impossible à lire de près.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
-- Correction : Barres pour les quantités, lignes pour les allures, crête pour l’assiduité. Rien d’autre.
-- Validé quand : Trois formes de graphiques dans tout le produit.
+- Correction : Barres pour les quantités, lignes pour les allures, crête pour l’assiduité. Le programme reste une seule fois, dans les Statistiques, avec un titre qui répond.
+- Validé quand : Quatre formes de graphiques dans tout le produit ; un seul programme.
 - Complexité élevée, lot L3, après L0. Fichiers : `js/core/program-grid.js`, `js/app/program.js`, `mobile/src/components/ProgramGrid.tsx`
 
 **HD3-PRO-15 · P2 · Web · Statistiques** · [capture](captures/web-mobile/entier/semaine.webp)
@@ -2141,8 +2141,8 @@ Quatre appels à l’action : Commencer, Essayer un exemple, Commencer gratuitem
 
 - Effet : Aucun ne gagne.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
-- Correction : Un bouton jaune « Noter ma première séance », Google Play en second.
-- Validé quand : Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas.
+- Correction : Un bouton citron « Noter ma première séance », Google Play en second.
+- Validé quand : Un seul bouton plein dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas.
 - Complexité faible, lot L9, après L0. Fichiers : `tools/build-public-site.mjs`
 
 **HD3-PUB-03 · P2 · Site public · Accueil public** · [capture](captures/web-mobile/accueil-visitor.webp)
@@ -2230,34 +2230,14 @@ Les images de la boutique montrent une ancienne interface.
 
 ## Identité visuelle et design system
 
-**HD3-DES-01 · P1 · Toutes · Couleurs** · [capture](maquettes/planches/av-accueil.webp)
-
-Une couleur vive par rubrique : cyan, citron, bleu, vert, corail, craie, plus l’ambre des records.
-
-- Effet : Arc-en-ciel sur fond noir. La couleur ne dit rien.
-- Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
-- Correction : Un seul accent, le jaune, qui signifie « maintenant ». Les couleurs de famille de sport servent aux graphiques et aux icônes.
-- Validé quand : En L0, sur la page de démonstration ; en L10, sur chaque écran : un seul accent hors graphiques.
-- Complexité élevée, lot L0. Fichiers : `css/ascension.css`, `css/design-system.css`, `mobile/src/theme/tokens.ts`, `mobile/src/theme/space.tsx`
-
-**HD3-DES-02 · P1 · Toutes · Fond** · [capture](maquettes/planches/av-accueil.webp)
-
-Interface noire obligatoire sur tous les supports.
-
-- Effet : Illisible en plein soleil, là où l’on fait du sport.
-- Cause probable : Le thème sombre est écrit en dur (userInterfaceStyle: dark, theme-color #090c10).
-- Correction : Deux thèmes de même qualité, clair par défaut, selon le réglage du téléphone.
-- Validé quand : En L0, la page de démonstration dans les deux thèmes ; ensuite, chaque écran de son lot dans les deux thèmes.
-- Complexité élevée, lot L0. Fichiers : `mobile/app.config.ts:68`, `aujourdhui.html`, `css/design-system.css`, `mobile/src/theme/tokens.ts`
-
 **HD3-DES-03 · P1 · Toutes · Illustrations** · [capture](maquettes/planches/av-seance.webp)
 
 Des paysages fantastiques servent de fond à l’accueil, au profil, au formulaire et au résultat.
 
 - Effet : Un décor de jeu vidéo derrière un temps de course. C’est la première cause de l’effet IA.
 - Cause probable : Un décor illustré remplace le contenu.
-- Correction : Les illustrations restent dans l’Aventure. Partout ailleurs : chiffres, tracés, crête.
-- Validé quand : Aucune illustration hors Aventure, sauf une vignette de 56 px sur l’Accueil.
+- Correction : Le tableau du monde garde trois places : l’Aventure, le haut de l’Accueil et l’entrée. Partout ailleurs : chiffres, tracés, crête.
+- Validé quand : Aucun paysage derrière un formulaire, une mesure de séance, une statistique ou un record.
 - Complexité moyenne, lot L0. Fichiers : `css/ascension-app.css`, `css/one-seance-progres.css`, `mobile/src/components/`
 
 **HD3-DES-04 · P1 · Toutes · Typographie** · [capture](captures/web-mobile/entier/semaine.webp)
@@ -2266,7 +2246,7 @@ De 17 à 19 tailles de texte différentes sur un même écran.
 
 - Effet : Rien n’est vraiment gros, rien n’est vraiment petit.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
-- Correction : Une échelle de huit tailles (12, 14, 16, 20, 24, 28, 40, 64), sept au plus par écran.
+- Correction : Une échelle de huit tailles (12, 14, 16, 20, 28, 44, 72, 104), sept au plus par écran.
 - Validé quand : Le test existe en L0 et passe sur la page de démonstration ; en L10, au plus sept tailles calculées sur chaque écran.
 - Complexité élevée, lot L0. Fichiers : `css/*.css`, `mobile/src/components/Text.tsx`
 
@@ -2279,6 +2259,26 @@ Toutes les rubriques ont le même titre, la même ligne, la même marge.
 - Correction : Trois niveaux : un chiffre ou une action dominante, des sections, des lignes.
 - Validé quand : Test des trois secondes : le testeur nomme l’élément principal.
 - Complexité élevée, lot L0. Fichiers : `css/ascension-app.css`, `mobile/src/components/`
+
+**HD3-DES-01 · P2 · Toutes · Couleurs** · [capture](maquettes/planches/av-accueil.webp)
+
+La charte donne une couleur à chaque espace, mais un même écran en mélange plusieurs : cyan, vert, ambre et citron se côtoient sur l’accueil.
+
+- Effet : La couleur ne dit plus où l’on est.
+- Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
+- Correction : Tenir la charte : une seule couleur d’accent par écran, celle de l’espace. Citron pour enregistrer, cyan pour la progression, ambre pour un record. Les couleurs de famille restent aux sports et aux graphiques.
+- Validé quand : En L0, sur la page de démonstration ; en L10, sur chaque écran : la couleur de l’espace, plus citron, cyan et ambre dans leur seul sens.
+- Complexité élevée, lot L0. Fichiers : `css/ascension.css`, `css/design-system.css`, `mobile/src/theme/tokens.ts`, `mobile/src/theme/space.tsx`
+
+**HD3-DES-02 · P2 · Toutes · Textes gris** · [capture](maquettes/planches/av-accueil.webp)
+
+Beaucoup de phrases sont petites et en gris faible sur fond nuit, avec deux gris différents : #96A4AD sur le Web, #838E97 dans les applications.
+
+- Effet : Difficile à lire dehors, en plein soleil.
+- Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
+- Correction : Garder le fond nuit. Tout texte secondaire en #AEB7BD, 14 px au moins ; le gris faible ne sert plus aux phrases. En séance, des chiffres de 44 px au moins.
+- Validé quand : Aucune phrase en gris faible (`--tx-3`, `tx3`) ; contraste d’au moins 6,5 pour tout texte secondaire.
+- Complexité moyenne, lot L0. Fichiers : `css/ascension.css`, `mobile/src/theme/tokens.ts`, `mobile/src/components/Text.tsx`
 
 **HD3-DES-05 · P2 · Web · Feuilles de style**
 
@@ -2307,7 +2307,7 @@ Des boutons pleine largeur pour toutes les actions, y compris les plus rares.
 - Effet : Tout crie.
 - Cause probable : Toutes les rubriques utilisent le même gabarit, donc la même importance.
 - Correction : Un bouton plein par écran, les autres discrets ou en icône.
-- Validé quand : Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas.
+- Validé quand : Un seul bouton plein dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas.
 - Complexité moyenne, lot L0. Fichiers : `css/design-system.css`, `mobile/src/components/Button.tsx`
 
 **HD3-DES-09 · P2 · Toutes · Étiquettes** · [capture](captures/web-mobile/aventure-regular.webp)
@@ -2436,7 +2436,7 @@ Même barre d’onglets dessinée pour les deux systèmes ; aucun comportement i
 
 - Effet : Application perçue comme portée d’Android.
 - Cause probable : Comportement propre à la plateforme non traité.
-- Correction : Pile native, feuilles natives à demi-hauteur, retours haptiques iOS, thème clair et sombre du système.
+- Correction : Pile native, feuilles natives à demi-hauteur, retours haptiques iOS.
 - Validé quand : Recette sur iPhone réel : glissé retour, feuille, clavier, zones sûres.
 - Complexité élevée, lot L1, après L0. Fichiers : `mobile/src/navigation/RootNavigator.tsx`, `mobile/src/navigation/Tabs.tsx`
 
@@ -2460,16 +2460,6 @@ L’application n’est pas prévue pour iPad (supportsTablet: false).
 - Validé quand : Décision consignée.
 - Complexité faible, lot L10, après L0. Fichiers : `mobile/app.config.ts:82`
 
-**HD3-PLT-05 · P2 · Web · Application installée** · [capture](captures/web-mobile/qg-regular.webp)
-
-La couleur de barre système est fixée en noir dans chaque page.
-
-- Effet : Barre noire au-dessus d’un écran clair.
-- Cause probable : Comportement propre à la plateforme non traité.
-- Correction : Deux balises de couleur, claire et sombre, et le manifeste mis à jour.
-- Validé quand : Barre accordée au thème.
-- Complexité faible, lot L0. Fichiers : `aujourdhui.html:10 et autres pages`, `manifest.json`
-
 **HD3-PLT-06 · P2 · Toutes · Unités et langue** · [capture](captures/android/settings.webp)
 
 L’anglais et l’allemand sont annoncés « en cours de relecture » dans les réglages.
@@ -2489,6 +2479,16 @@ L’application Web connectée n’existe qu’en français, le site public et l
 - Correction : Préparer les nouveaux textes dans un seul fichier par langue ; publier le français d’abord.
 - Validé quand : Aucun texte écrit en dur dans les nouveaux écrans.
 - Complexité élevée, lot L0. Fichiers : `js/app/`
+
+**HD3-PLT-05 · P3 · Web · Application installée**
+
+Trois noirs différents pour la barre système : #090C10 dans l’application, #05070A dans le manifeste et les pages publiques, #0F172A dans trois pages.
+
+- Effet : Une bande d’un autre noir au-dessus de l’écran et au lancement.
+- Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
+- Correction : Un seul #090C10 partout, y compris `background_color` et `theme_color` du manifeste.
+- Validé quand : Un test lit toutes les pages et le manifeste, et trouve une seule valeur.
+- Complexité faible, lot L0. Fichiers : `manifest.json`, ``theme-color` de toutes les pages HTML et des gabarits publics`
 
 
 <a id="txt"></a>

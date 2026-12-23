@@ -12,7 +12,7 @@ Branche de travail : `claude/funny-curie-gc5xtu`. Aucune interface de production
 | 4. Étude des applications de référence | Fait (sources écrites seulement) | [annexe](annexe-benchmark.md) |
 | 5. Direction artistique, architecture, maquettes | Fait | [04](04-architecture-cible.md), [05](05-design-system-cible.md), [07](07-vision-produit-et-maquettes.md), [maquettes](maquettes/) |
 | 6. Synthèse, plan, ordre de mission | Fait | [01](01-synthese-executive.md), [08](08-plan-de-reconstruction.md), [09](09-master-prompt-implementation.md) |
-| 7. Validation de la direction par le propriétaire | **En attente** | Décisions D1 et D2 du [plan](08-plan-de-reconstruction.md) |
+| 7. Validation de la direction par le propriétaire | **En attente** | D1 réglée : la charte TITAN est gardée, les maquettes l’appliquent. Reste D2 du [plan](08-plan-de-reconstruction.md) |
 | 8. Reconstruction | Non commencée, volontairement | [09](09-master-prompt-implementation.md) |
 
 ## Consigne de reprise

@@ -162,7 +162,7 @@ Les valeurs cibles sont mesurées sur les maquettes, avec des données comparabl
 - **On hésite** : Mondes, chapitre, balise, chemin, règles : tout arrive d’un bloc.
 - **Ça casse** : Les séances déjà faites ne comptent pas. Rien ne se passe en appuyant.
 - **Entre plateformes** : Le moment « Balise allumée » n’existe que dans l’application.
-- **Cible** : L’aventure a déjà commencé. Aventure : une carte, une balise jaune, « Encore 1 jour de sport ».
+- **Cible** : L’aventure a déjà commencé. Aventure : une carte, une balise à atteindre, « Encore 1 jour de sport ».
 
 ### 13. Ajouter un ami
 

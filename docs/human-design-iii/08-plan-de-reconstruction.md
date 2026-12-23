@@ -14,11 +14,11 @@
 
 ## Décisions à prendre par le propriétaire
 
-Le chantier ne démarre pas sans une réponse à D1 et D2. Pour les autres, la dernière colonne dit quoi construire si la réponse n’est pas arrivée quand le lot commence : on l’applique, on le consigne, on ne bloque pas.
+D1 est réglée. Le chantier ne démarre pas sans une réponse à D2. Pour les autres, la dernière colonne dit quoi construire si la réponse n’est pas arrivée quand le lot commence : on l’applique, on le consigne, on ne bloque pas.
 
 | N° | Question | Recommandation | Avant | Sans réponse |
 |---|---|---|---|---|
-| D1 | Adopter l’identité « Balise » : clair par défaut, jaune unique, crête | Oui | L0 | Le chantier attend |
+| D1 | Garder ou changer la charte graphique | **Réglée le 23/12/2026 : on garde la charte TITAN.** Elle est appliquée avec plus de rigueur ([05](05-design-system-cible.md)) | L0 | Sans objet |
 | D2 | Adopter les cinq entrées Accueil, Progrès, Séance, Aventure, Communauté sur les trois plateformes | Oui | L1 | Le chantier attend |
 | D3 | Faire démarrer l’aventure toute seule, avec la première séance ou la première visite de l’onglet | Oui | L5 | Pas de départ automatique : un bouton « Commencer » sur la carte, sans autre texte |
 | D4 | Retirer de l’écran : intention du jour, énergie et créneau, « Toutes les fonctions », « TITAN sur le site », visite et guide ; rendre discrètes les factions et l’intention du LIVE | Oui, les données restent sur le serveur | L4 à L7 | Appliquer la recommandation : rien n’est effacé, tout peut revenir |
@@ -29,7 +29,7 @@ Le chantier ne démarre pas sans une réponse à D1 et D2. Pour les autres, la d
 
 ## Une seule bascule
 
-Une application à moitié claire et à moitié noire serait pire que l’actuelle. Donc :
+Une application à moitié ancienne et à moitié nouvelle, avec deux navigations, serait pire que l’actuelle. Donc :
 
 1. Tout se construit sur une **branche d’intégration** `design/hd3`, tirée de `main`. Une branche courte et une PR par lot, vers `design/hd3`.
    Aujourd’hui `.github/workflows/ci.yml` ne contrôle que les PR vers `main` : le premier geste de L0 est d’y ajouter `design/hd3` (branche et cible de PR). En plus, une **PR brouillon permanente** de `design/hd3` vers `main`, titrée « Ne pas fusionner », fait tourner le contrôle complet et le bouclier SEO, qui n’existe que pour `main`.
@@ -45,7 +45,7 @@ Un drapeau « ancienne / nouvelle interface » a été écarté : il ferait vivr
 
 | Étape | Lots | Peut commencer quand |
 |---|---|---|
-| 1 | L0 Fondations | D1 et D2 ont une réponse |
+| 1 | L0 Fondations | D2 a une réponse |
 | 2 | L1 Navigation et réglages | L0 est validé |
 | 3 | L2 Séance ; L6 Communauté et L7 Profil peuvent avancer à côté | L1 est validé |
 | 4 | L3 Progrès ; L5 Aventure ; L9 première partie (connexion, inscription, premier écran, gabarits publics) | L2 est validé |
@@ -60,7 +60,7 @@ L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs 
 
 | Lot | Problèmes | P0 | P1 | P2 | P3 |
 |---|---|---|---|---|---|
-| L0 Fondations | 17 | 0 | 6 | 9 | 2 |
+| L0 Fondations | 17 | 0 | 4 | 10 | 3 |
 | L1 Navigation et réglages | 21 | 3 | 7 | 10 | 1 |
 | L2 Séance | 33 | 2 | 15 | 14 | 2 |
 | L3 Progrès | 40 | 3 | 13 | 21 | 3 |
@@ -71,15 +71,15 @@ L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs 
 | L8 Coaching | 7 | 0 | 2 | 4 | 1 |
 | L9 Entrée et site public | 21 | 0 | 4 | 12 | 5 |
 | L10 Finitions et publication | 16 | 0 | 4 | 7 | 5 |
-| **Total** | **238** | **11** | **80** | **117** | **30** |
+| **Total** | **238** | **11** | **78** | **118** | **31** |
 
 ### L0. Fondations
 
-Jetons, composants, deux thèmes, crête et graphiques, boîtes de dialogue et retour, règles d’écriture, contrôles automatiques.
+Jetons de la charte, composants, crête et graphiques, boîtes de dialogue et retour, règles d’écriture, contrôles automatiques.
 
 - **Dépend de** : —
 - **Fichiers principaux** : `design/jetons.json`, `css/titan/`, `js/ui/`, `mobile/src/theme/tokens.ts`, `mobile/src/components/`
-- **Réussi quand** : Une page de démonstration montre chaque composant en clair et en nuit, sur Web, Android et iOS. Le contrôle automatique tourne sur les PR vers `design/hd3`. Les critères des problèmes DES se vérifient ici sur cette page, puis en L10 sur chaque écran.
+- **Réussi quand** : Une page de démonstration montre chaque composant dans les six couleurs d’espace, sur Web, Android et iOS. Le contrôle automatique tourne sur les PR vers `design/hd3`. Les critères des problèmes DES se vérifient ici sur cette page, puis en L10 sur chaque écran.
 - **Problèmes fermés** : DES-01, DES-02, DES-03, DES-04, DES-06, PLT-01, DES-05, DES-07, DES-08, DES-09, DES-10, DES-11, DES-12, PLT-05, PLT-07, DES-14, TXT-04
 
 ### L1. Navigation et réglages
@@ -177,7 +177,7 @@ Suppressions, textes en trois langues, petits et grands écrans, parcours GPS, p
 Un lot est terminé quand **tout** est vrai :
 
 1. Chaque problème du lot est fermé par son critère « Validé quand » du [registre](03-registre-des-problemes.md), avec une capture.
-2. Les écrans touchés ont été **regardés**, pas seulement capturés : 360, 390 et 412 px, 834 et 1440 px, clair et nuit, texte normal et texte agrandi, et comparés à la maquette.
+2. Les écrans touchés ont été **regardés**, pas seulement capturés : 360, 390 et 412 px, 834 et 1440 px, texte normal et texte agrandi, et comparés à la maquette.
 3. Quatre profils : nouveau, occasionnel, régulier, abonné ; et coach pour L8.
 4. Quatre états par écran : chargement, vide, erreur, hors ligne.
 5. Mots, hauteur et commandes sous les plafonds du document 09.
@@ -193,7 +193,7 @@ Un lot est terminé quand **tout** est vrai :
 | Styles | `tests/css-tokens.test.mjs` ne lit que `css/*.css` : l’étendre à `css/titan/`. Nouveau contrôle : aucune couleur, taille ou rayon hors des jetons ; plus de `<details>` ni de `<select>` de sport dans l’application |
 | Textes | Nouveau contrôle : liste exacte des expressions interdites, avec ses exceptions, dans le document 04, « Vocabulaire » ; douze mots par phrase |
 | Parcours Web | Réécrits lot par lot avec des repères stables (`role`, nom accessible, `data-test`), plus jamais une classe CSS. Un parcours n’est supprimé que si sa fonction l’est, et c’est écrit dans la PR |
-| Images de référence | Une planche par écran, profil et thème, rejouée par `tools/visual/capture.mjs` étendu |
+| Images de référence | Une planche par écran et profil, rejouée par `tools/visual/capture.mjs` étendu |
 | Natif | Tests jest existants, parcours Maestro existants mis à jour, captures sur émulateur Android et simulateur iOS par la CI (`android-native.yml`, `ios-native.yml`) |
 | Vrais appareils | Un Android d’entrée de gamme, un Android récent, un petit iPhone, un iPhone récent, avant la publication |
 | Personnes | Cinq sportifs qui ne connaissent pas TITAN, cinq tâches, sans aide. Seuil : quatre sur cinq réussissent chaque tâche |
@@ -208,7 +208,7 @@ Les cinq tâches : noter une course d’hier ; retrouver ta plus longue sortie ;
 | Référencement | Adresses et contenus publics inchangés ; bouclier SEO à chaque PR ; L9 isolé |
 | Habitués désorientés | Un écran unique au premier lancement : « TITAN change. Tes séances sont dans Progrès. », jamais répété ; anciennes adresses et liens `titan://` conservés |
 | Cache du site installé | Nouveau `CACHE_NAME` dans `sw.js`, test d’installation neuve et de mise à jour depuis la version actuelle |
-| Contraste au soleil et la nuit | Les deux thèmes sont testés à chaque lot |
+| Lecture en plein soleil sur fond nuit | Grands chiffres, aucun gris faible pour une phrase, contrôle de contraste à chaque lot, essai dehors sur un vrai téléphone avant L10 |
 | Dérive vers l’ancien style | Contrôle automatique des jetons, et relecture visuelle par une seule personne ou un seul agent responsable de la direction |
 | Requêtes supplémentaires | Aucun écran n’ajoute d’appel sans mesure |
 

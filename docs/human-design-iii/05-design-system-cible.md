@@ -1,80 +1,114 @@
-# 05. Design system cible : « Balise »
+# 05. Design system cible : la charte TITAN, tenue partout
 
-Les valeurs ci-dessous sont celles des maquettes. La feuille [maquettes/titan.css](maquettes/titan.css) les contient déjà et sert de référence en cas de doute.
+Le propriétaire garde la charte graphique de TITAN. Ce document ne la change pas : il dit comment l’appliquer de la même façon sur chaque écran, et ce qu’on enlève autour. La charte de départ est [DESIGN.md](../../DESIGN.md) ; ses valeurs vivent dans `css/ascension.css` et `mobile/src/theme/tokens.ts`. La feuille [maquettes/titan.css](maquettes/titan.css) contient les valeurs ci-dessous et sert de référence en cas de doute.
+
+<img src="maquettes/planches/av-charte.webp" width="900" alt="Une couleur par espace, la même structure sur chaque écran">
 
 ## L’idée
 
-TITAN note des efforts dehors et dedans, toute l’année. Son logo est une crête. L’identité part de là :
+- **Un fond nuit, une couleur par espace, une seule famille de caractères.** C’est l’identité actuelle. Elle est bonne ; elle est noyée.
+- **La couleur dit où l’on est ou ce que l’on gagne.** Jamais une décoration.
+- **La crête.** Une montagne par semaine d’entraînement, sa hauteur est le temps passé. La semaine en cours prend la couleur de l’espace. La première séance donne le premier sommet. Elle prolonge les chevrons du logo.
+- **De grands chiffres fins et étroits**, comme sur un panneau de résultats.
+- **Le calme autour.** Pas de cartes à bordure, pas de lueurs, pas de blocs colorés qui ne sont pas des actions.
+- **Les tableaux des mondes** ouvrent l’Accueil et vivent dans l’Aventure. Jamais derrière une mesure sportive.
 
-- **Un fond clair, une encre ardoise, un seul jaune.** Le jaune est une balise de sentier : il indique toujours *maintenant* ou *la suite*. Jamais une décoration.
-- **La crête.** Une montagne par semaine d’entraînement, sa hauteur est le temps passé. La semaine en cours est jaune. La première séance donne le premier sommet. C’est la signature de TITAN, impossible à confondre avec un autre carnet de sport.
-- **Des chiffres larges et condensés**, comme sur un panneau de départ.
-- **Le calme autour.** Pas de cartes, pas de cadres, pas de dégradés, pas de lueurs.
-- **L’Aventure garde ses illustrations**, chez elle seulement.
+### Ce qu’on garde, ce qu’on enlève
 
-### Ce qui reste de l’identité actuelle, ce qui part
-
-| On garde | On abandonne |
+| On garde, à l’identique | On enlève |
 |---|---|
-| Le logo et ses chevrons | Le noir obligatoire |
-| La police Archivo, déjà hébergée dans `css/fonts/` | Une couleur vive par rubrique (cyan, citron, azur, mousse, corail, craie) |
-| Les icônes de sport dessinées pour TITAN | Les paysages derrière les écrans de sport |
-| Les cartes illustrées des quatre mondes et les portraits | Les petites étiquettes au-dessus des titres |
-| Les écussons de grade, dans le Carnet et le Profil | Les bordures fines autour de chaque bloc |
-| Le moment « Balise allumée » de l’application | Les anneaux, voiles noirs et compteurs animés |
+| Le fond nuit #090C10 et ses quatre tons | Les cadres et bordures autour de chaque bloc |
+| Cyan, citron, azur, mousse, corail, craie, ambre et leurs encres | Plusieurs couleurs d’accent sur un même écran |
+| Archivo en trois largeurs | 17 à 19 tailles de texte par écran, ramenées à huit |
+| Le logo, ses chevrons, le mot TITAN | Les petites étiquettes au-dessus des titres |
+| Les icônes de sport dessinées pour TITAN | Les icônes décoratives devant chaque phrase |
+| Les tableaux des quatre mondes et les portraits | Les paysages derrière un formulaire, un résultat ou une statistique |
+| Les écussons de grade, dans le Carnet et le Profil | Les écussons et pastilles de niveau dans la barre du haut |
+| Le programme, la grille des sports par semaine | Ses cinq copies ; il reste dans les Statistiques |
+| Le moment « Balise allumée » | Les anneaux, voiles et compteurs qui retardent le résultat |
+| Les petits rayons 4, 8 et 12 px | Les 67 arrondis différents |
 
 ## Couleurs
 
-| Jeton | Clair | Nuit | Usage |
-|---|---|---|---|
-| `fond` | #FFFFFF | #16202B | Fond des écrans et des feuilles |
-| `creux` | #F1F3F4 | #1F2B37 | Ce qui se touche ou se remplit |
-| `creux-2` | #E6EAEC | #2B3947 | État pressé, piste d’une barre |
-| `encre` | #17222D | #F3F6F8 | Texte principal, montagnes, éléments sélectionnés |
-| `encre-2` | #556370 | #A9B6C2 | Texte secondaire |
-| `trait` | #DCE2E6 | #2F3D4A | Ligne entre deux rangées |
-| `trait-ctl` | #7B8894 | #7C8B99 | Contour d’un champ ou d’une case |
-| `balise` | #FFC629 | #FFC629 | Action principale, semaine en cours, prochaine étape |
-| `sur-balise` | #17222D | #17222D | Texte posé sur le jaune |
-| `balise-doux` | #FFF0BF | #4A3F1C | Fond d’un élément lié à « maintenant » |
-| `lien` | #0B63B8 | #8CC4FF | Lien et bouton texte |
-| `ok` | #0B7A52 | #6FD6A8 | Confirmation |
-| `erreur` | #C4321F | #FF9A8A | Erreur, suppression |
-| `endurance` | #1F6FD6 | #5B9BF0 | Famille de sport : icône et graphique |
-| `force` | #D6452B | #E5694C | idem |
-| `technique` | #7A4FD0 | #A583EE | idem |
-| `jeu` | #A87400 | #C29022 | idem |
-| `mobilite` | #0E8F6B | #2FAE88 | idem |
+### Fonds et textes
 
-**Contrastes calculés** : encre sur blanc 16,1 ; encre-2 sur blanc 6,2 et sur creux 5,5 ; encre sur jaune 10,3 ; lien 6,0 ; erreur 5,5 ; ok 5,4. En nuit : 15,2 ; 8,0 ; lien 9,0 ; erreur 8,0 ; ok 9,3. Contours de champs : 3,6 et 4,0.
+| Jeton | Valeur | Dans le code actuel | Usage |
+|---|---|---|---|
+| `fond` | #090C10 | `--bg` / `bg` | Fond des écrans |
+| `fond-feuille` | #0D1116 | `--bg-1` / `bg1` | Fond d’une feuille ouverte |
+| `creux` | #131920 | `--bg-2` / `bg2` | Ce qui se touche ou se remplit |
+| `creux-2` | #232D39 | `--bg-4` / `bg4` | État pressé, piste d’une barre, segment actif |
+| `encre` | #F1F3EF | `--tx` / `tx` | Texte principal |
+| `encre-2` | #AEB7BD | `--tx-2` / `tx2` | Tout texte secondaire |
+| `massif` | #5F6E7B | nouveau | Montagnes des semaines passées |
+| `trait` | craie à 17 % | `--line-2` | Ligne entre deux rangées |
+| `trait-ctl` | craie à 42 % | `--line-4` | Contour d’un champ ou d’une case |
+
+Le gris plus faible (`--tx-3`) n’écrit plus de phrase : il vaut #96A4AD sur le Web et #838E97 dans les applications, et se lit mal dehors. `--tx-4` reste réservé aux marques et aux états inactifs.
+
+### Une couleur par espace
+
+| Espace | Couleur | Encre posée dessus | Contraste | Écrans |
+|---|---|---|---|---|
+| Accueil | cyan #3DD9E8 | #02181B | 10,7 | Accueil, Notifications, entrée et connexion |
+| Séance | citron #D7F25A | #161C00 | 13,9 | Choix, saisie, direct, résultat |
+| Progrès | azur #9CC3FF | #06142E | 10,2 | Séances, statistiques, records, détail, planning, objectifs |
+| Aventure | mousse #7FE0B0 | #032012 | 10,8 | Carte, balises, carnet, quêtes |
+| Communauté | corail #FF9B7A | #2A0B02 | 8,9 | Fil, défis, clubs, amis, coach |
+| Profil | craie #E9EDE8 | #0E1216 | 15,9 | Profil, réglages, personnaliser, TITAN+, aide |
+
+La couleur de l’espace veut dire « actif » ou « à faire », et rien d’autre : l’entrée active de la navigation, le bouton principal ou texte, l’onglet ou le filtre actif, la semaine et le jour en cours, l’avancement d’une mission ou d’un défi, le contour de focus. Elle ne colore ni un titre, ni un fond, ni une icône décorative.
+
+### Trois couleurs qui veulent dire la même chose partout
+
+- **Citron : j’enregistre.** Le « + » de la barre, « Nouvelle séance » et tout bouton qui note ou démarre une séance sont citron, quel que soit l’espace. C’est la seule couleur qui a le droit de s’inviter ailleurs.
+- **Cyan : je progresse.** Barre de niveau, XP, objectif.
+- **Ambre #F4BB54 (encre #1D1302, contraste 10,5) : un record** ou un moment rare, comme une balise qui s’allume.
+
+### Familles de sport et états
+
+| Jeton | Valeur | Usage |
+|---|---|---|
+| `endurance` | #3DD9E8 | Icône du sport, graphique, jour fait |
+| `force` | #7C93FF | idem |
+| `technique` | #B693FF | idem |
+| `jeu` | #57D39B | idem |
+| `mobilite` | #8EA2B3 | idem |
+| `ok` | #57D39B | Confirmation |
+| `attention` | #F0A24A | Envoi en attente, droit manquant |
+| `erreur` | #F2665F | Erreur, suppression |
+
+**Contrastes calculés** : encre sur fond 17,5 ; encre-2 sur fond 9,6, sur creux 8,7, sur creux-2 6,8 ; cyan sur fond 11,5 ; erreur 6,4 ; massif 3,7 (forme, pas texte).
 
 **Règles**
 
-- Le jaune ne sert jamais de texte sur blanc (contraste 1,6) ni de seule limite d’un élément.
-- Un seul bouton jaune dans le contenu d’un écran, plus son rappel dans la crête, la semaine ou l’étape en cours. Le « + » de la barre d’onglets et « Nouvelle séance » de la colonne ne comptent pas : ils font partie de la navigation.
-- Les cinq familles, dans l’ordre endurance, force, technique, jeu, mobilité, restent distinctes pour une personne daltonienne quand elles sont voisines. Le violet et le bleu sont proches : la couleur va donc toujours avec l’icône ou le nom. Trois familles au plus dans un même graphique.
+- **Un seul bouton plein par écran.** Il est citron s’il mène à une séance, sinon de la couleur de l’espace. Le « + » et « Nouvelle séance » ne comptent pas : ils font partie de la navigation.
+- Un grand aplat de couleur n’existe que pour deux choses : le dernier record (ambre) et un bouton. Un titre n’a jamais d’aplat.
+- Force et technique sont proches : la couleur va toujours avec l’icône ou le nom du sport.
 - Vert et rouge ne qualifient jamais une performance.
-- **Séance en direct** : toujours sombre (#101921), quel que soit le thème, pour la batterie et la lisibilité des grands chiffres.
+- Sur un tableau de monde, le texte repose sur un voile du fond nuit, au moins 42 % en haut et plein en bas : contraste mesuré d’au moins 6 pour l’heure, 10 pour le titre.
 
-**Thèmes.** Automatique selon l’appareil, avec un choix « Clair, Sombre, Automatique » dans Réglages, Apparence. Sur le Web : `color-scheme: light dark`, deux balises `theme-color`, aucun éclair blanc au chargement. Le natif passe de `userInterfaceStyle: "dark"` à `"automatic"`.
+**Un seul thème, la nuit.** `color-scheme: dark`, un `theme-color` unique #090C10 dans les pages et dans `manifest.json` (il y en a trois aujourd’hui : #090C10, #05070A, #0F172A). Le natif garde `userInterfaceStyle: "dark"`. Un thème clair n’est pas prévu ; en plein soleil, la parade est la taille des chiffres et la suppression des gris faibles.
 
 ## Typographie
 
-Archivo variable, une seule famille. La largeur et la graisse font la différence, pas une seconde police.
+Archivo variable, une seule famille, dans les trois largeurs de la charte : texte 100 %, titres 84 %, chiffres 62 %.
 
 | Style | Taille / ligne | Graisse, largeur | Usage |
 |---|---|---|---|
-| Titre d’écran | 28 / 31 | 750, 104 % | Un par écran |
-| Section | 20 / 24 | 700, 100 % | Titre de section, réponse d’un graphique |
-| Ligne | 16 / 22 | 650 | Nom d’une rangée, libellé de bouton (700) |
-| Texte | 16 / 23 | 400 | Phrase |
-| Secondaire | 14 / 20 | 400 | Détail sous une ligne |
-| Légende | 12 / 16 | 500 | Axe, onglet, jour |
-| Chiffre moyen | 24 / 24 | 800, 82 % | Chiffre dans une grille |
-| Grand chiffre | 40 / 40 | 800, 82 % | Mesure principale |
-| Très grand chiffre | 64 / 64 | 800, 82 % | Accueil, direct, résultat |
+| Titre d’écran | 28 / 31 | 800, 84 % | Un par écran |
+| Titre d’ouverture | 44 / 45 | 800, 84 % | Bienvenue, balise allumée |
+| Section | 20 / 24 | 750, 84 % | Titre de section, réponse d’un graphique |
+| Ligne | 16 / 22 | 650, 100 % | Nom d’une rangée, libellé de bouton (700) |
+| Texte | 16 / 23 | 400, 100 % | Phrase |
+| Secondaire | 14 / 20 | 400, 100 % | Détail sous une ligne |
+| Légende | 12 / 16 | 500, 100 % | Axe, onglet, jour |
+| Chiffre de rangée | 28 / 28 | 700, 62 % | Distance d’une séance, record |
+| Chiffre | 44 / 44 | 300, 62 % | Mesure secondaire |
+| Grand chiffre | 72 / 72 | 300, 62 % | Accueil, résultat, dernier record |
+| Très grand chiffre | 104 / 104 | 300, 62 % | Séance en direct, objectif |
 
-Huit tailles en tout (12, 14, 16, 20, 24, 28, 40, 64), sept au plus sur un même écran. Seule exception : les libellés d’onglets iOS, à 11 pt comme le système. Pas de majuscules forcées, pas de mot isolé en couleur dans un titre. Les unités sont à 50 % de la taille du chiffre. Chiffres tabulaires dans les tableaux.
+Huit tailles en tout (12, 14, 16, 20, 28, 44, 72, 104), sept au plus sur un même écran. Deux exceptions : les libellés d’onglets iOS, à 11 pt comme le système, et le titre du site public, à 84 px. Pas de majuscules forcées, pas de mot isolé en couleur dans un titre. L’unité accompagne le chiffre à la moitié de sa taille, 20 px à côté d’un 72. Chiffres tabulaires partout.
 
 Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les très grands chiffres grandissent au plus de 30 %. Les rangées passent sur deux lignes au lieu de couper.
 
@@ -82,17 +116,17 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 
 - Marge d’écran 20 px (24 px à partir de 700 px). Grille de 4.
 - 32 px entre deux sections, 12 px entre un titre et son contenu, rangées de 68 px (56 px dans un tableau).
-- Rayons : 8 (petit contrôle), 12 (bouton, champ, onglet), 20 (bloc tactile), 24 (haut de feuille). Portraits et icônes de sport ronds.
-- Aucune ombre, sauf la feuille au-dessus du voile et le segment actif.
+- Rayons : 4 (segment, cellule), 8 (bouton, champ, jour, icône de sport), 12 (bloc, haut de feuille). Seuls les portraits, les balises et les compteurs sont ronds.
+- Aucune ombre. Une feuille se détache par le voile et une ligne en haut. L’onglet actif est souligné de la couleur de l’espace.
 - **Aucune carte dans une carte.** Une section est un titre et des rangées, posés sur le fond. Un bloc teinté signifie « ceci se touche » ou « ceci est la priorité ». Un écran n’a pas plus de deux blocs teintés.
 
 ## Composants
 
 | Composant | Règle | Web | Natif |
 |---|---|---|---|
-| **Bouton principal** | 52 px, jaune, un par écran, verbe et objet (« Enregistrer la séance ») | `.bt.j` | `Button kind="primary"` |
+| **Bouton principal** | 52 px, un par écran, citron pour une séance, sinon couleur de l’espace, verbe et objet (« Enregistrer la séance ») | `.bt.j` | `Button kind="primary"` |
 | **Bouton second** | 52 px, creux, à côté ou sous le principal | `.bt.c` | `kind="secondary"` |
-| **Bouton texte** | 44 px, bleu | `.bt.t` | `kind="text"` |
+| **Bouton texte** | 44 px, couleur de l’espace | `.bt.t` | `kind="text"` |
 | **Bouton icône** | 44 px (48 dp Android), nom accessible obligatoire | `.ib` | `IconButton` |
 | **Rangée** | Icône ou portrait, nom, détail, valeur ou chevron. Toute la rangée est tactile | `.lig` | `ListRow` |
 | **Segments** | Deux ou trois vues d’un même sujet, jamais plus | `.seg` | `Segmented` |
@@ -100,10 +134,10 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 | **Champ mesure** | Grand chiffre souligné, unité à droite, clavier numérique | `.champ` | `Field variant="measure"` |
 | **Curseur de ressenti** | 1 à 10, valeur nommée : 1-2 très facile, 3-4 facile, 5-6 soutenu, 7-8 dur, 9-10 maximal | `.curseur` | `RpeSelector` refait |
 | **Ligne de série** | Dernière fois, charge, répétitions, coche 44 px | `.serie` | `ExerciseEditor` refait |
-| **Feuille** | Coins 24, poignée, titre à gauche, croix à droite ; hauteur du contenu, 92 % au plus | `<dialog>` | `Sheet` |
-| **Semaine** | Sept ronds de 40 px, zone de toucher de 44 px (48 dp Android) : fait plein, prévu cerclé, aujourd’hui cerclé de jaune | `.jours` | `WeekStrip` |
+| **Feuille** | Coins 12, poignée, titre à gauche, croix à droite ; hauteur du contenu, 92 % au plus | `<dialog>` | `Sheet` |
+| **Semaine** | Sept carrés de 40 px, zone de toucher de 44 px (48 dp Android) : fait plein dans la couleur de la famille, prévu en pointillé, aujourd’hui cerclé de la couleur de l’espace | `.jours` | `WeekStrip` |
 | **Crête** | Voir plus bas | `crete()` | `Ridge` (react-native-svg) |
-| **Barre d’avancement** | 8 px, encre ; jaune seulement pour l’étape en cours d’une mission | `.bar` | `Progress` |
+| **Barre d’avancement** | 8 px. Cyan pour le niveau et l’objectif ; couleur de l’espace pour une mission ou un défi ; gris pour les autres personnes | `.bar` | `Progress` |
 | **Message court** | Une phrase, une action, 5 s, au-dessus de la barre | `.toast` | `Toast` |
 | **Bandeau d’état** | Hors ligne ou erreur d’envoi, une ligne sous l’en-tête | `.bandeau` | `OfflineBanner` |
 | **État vide** | Une image du futur (courbe grisée, sommet à venir), une phrase, un bouton | | `States` |
@@ -120,21 +154,22 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 
 ## Graphiques
 
-Trois formes, pas une de plus :
+Quatre formes, pas une de plus :
 
 | Question | Forme |
 |---|---|
 | Est-ce que je m’entraîne régulièrement ? | **Crête** : une montagne par semaine, hauteur = minutes, 12, 26 ou 52 semaines |
 | Combien ? | **Barres** par semaine ou par mois, depuis zéro, repère pointillé de la moyenne |
 | Est-ce que je vais plus vite, plus lourd ? | **Ligne** avec points, échelle affichée, dernier point étiqueté |
+| Quels sports, quelles semaines ? | **Programme** : une ligne par sport, une colonne par semaine, quatre forces de couleur. Une seule fois, dans les Statistiques |
 
-Chaque graphique a : une **phrase de réponse** en titre (« Tu cours plus : 18 km par semaine, contre 13 cet été »), la courbe, trois repères d’axe au plus, la valeur au toucher ou au survol, un tableau de valeurs accessible, un seul axe vertical. Hauteur 160 px sur téléphone, 220 px sur ordinateur. Couleur de la famille de sport ; encre quand tous les sports sont mêlés.
+Chaque graphique a : une **phrase de réponse** en titre (« Tu cours plus : 18 km par semaine, contre 13 cet été »), la courbe, trois repères d’axe au plus, la valeur au toucher ou au survol, un tableau de valeurs accessible, un seul axe vertical. Hauteur 160 px sur téléphone, 220 px sur ordinateur. Couleur de la famille de sport, à 50 % pour les périodes passées et pleine pour la période en cours ; craie quand tous les sports sont mêlés.
 
-**Construction de la crête.** Une semaine = un triangle dont la base couvre 1,75 fois l’intervalle entre deux semaines : les montagnes se chevauchent. Un contour de 2 px couleur du fond les sépare. Hauteur = minutes ÷ (maximum affiché × 1,04). Une semaine de repos laisse un creux. La semaine en cours est dessinée en dernier, au premier plan. Elle est jaune. Aucun dégradé. Implémentation de référence : fonction `crete` de [maquettes/ecrans.js](maquettes/ecrans.js).
+**Construction de la crête.** Une semaine = un triangle dont la base couvre 1,75 fois l’intervalle entre deux semaines : les montagnes se chevauchent. Un contour de 2 px couleur du fond les sépare. Hauteur = minutes ÷ (maximum affiché × 1,04). Une semaine de repos laisse un creux. La semaine en cours est dessinée en dernier, au premier plan. Elle prend la couleur de l’espace, les autres sont en `massif`. Aucun dégradé. Implémentation de référence : fonction `crete` de [maquettes/ecrans.js](maquettes/ecrans.js).
 
 ## Icônes
 
-Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px, couleur de la famille. Une icône d’interface seulement si elle remplace un mot connu : plus, retour, fermer, partager, cloche, roue, calendrier, carte. Pas d’icône décorative devant un titre ou une phrase.
+Icônes de sport existantes, trait de 1,65 à 24 px, couleur de la famille : seules dans une liste, dans un carré creux de 44 px quand on choisit un sport. Une icône d’interface seulement si elle remplace un mot connu : plus, retour, fermer, partager, cloche, roue, calendrier, carte. Pas d’icône décorative devant un titre ou une phrase.
 
 ## Mouvement
 
@@ -171,7 +206,7 @@ Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px,
 ## Accessibilité
 
 - WCAG 2.2 AA. Cibles : 44 px sur Web et iOS, 48 dp sur Android, sans exception pour les tableaux de saisie.
-- Focus visible de 3 px, encre, décalé de 2 px.
+- Focus visible de 3 px, couleur de l’espace, décalé de 2 px.
 - Rien n’est dit par la seule couleur.
 - Titres hiérarchisés, un seul titre d’écran. Chaque graphique a un nom et un tableau.
 - Glisser, tirer, appuyer longuement : toujours une solution par simple toucher.
@@ -193,4 +228,4 @@ Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px,
 
 ## Jetons partagés
 
-Une seule source : `design/jetons.json` (à créer), dont un script produit `css/titan/jetons.css` et `mobile/src/theme/tokens.ts`. Un test vérifie que les deux fichiers générés sont à jour et qu’aucune couleur, taille ou rayon n’est écrit en dur ailleurs.
+Les valeurs de la charte ne changent pas, mais elles sont écrites à deux endroits qui ont divergé. Une seule source : `design/jetons.json` (à créer), dont un script produit `css/titan/jetons.css` et `mobile/src/theme/tokens.ts`. Un test vérifie que les deux fichiers générés sont à jour et qu’aucune couleur, taille ou rayon n’est écrit en dur ailleurs.

@@ -18,15 +18,16 @@ Tu es responsable de la reconstruction complète de l’interface de TITAN Ascen
 4. Ouvrir une page locale dans un navigateur sans couper le réseau externe : la production est la seule base. Utilise `context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"))` et les réponses simulées de `tools/visual/fixture-connected.mjs`. Un essai réel se fait avec un compte de recette, en nombre borné, et se consigne.
 5. Changer une adresse publique, un titre, une description, une canonique ou une donnée structurée sans passer par le bouclier SEO (`docs/seo/SEO_GUARD.md`).
 6. Mettre un secret, un e-mail ou une donnée réelle dans le dépôt, une capture ou un rapport.
-7. Contourner un test. Un parcours automatique qui vise un ancien écran se **réécrit** ; il ne se désactive pas.
+7. Changer la charte graphique : le fond nuit, les couleurs des espaces, Archivo, le logo, les tableaux des mondes. Une couleur, une police ou un thème nouveau demande l’accord du propriétaire.
+8. Contourner un test. Un parcours automatique qui vise un ancien écran se **réécrit** ; il ne se désactive pas.
 
 ### Décisions déjà prises, et décisions à confirmer
 
-Avant d’écrire la première ligne, vérifie que le propriétaire a répondu à D1 et D2. Sans réponse, demande-la une fois, avec la recommandation. Ne commence pas une refonte partielle. Pour D3 à D8, si la réponse manque quand le lot commence, construis ce que dit la dernière colonne et consigne-le.
+Avant d’écrire la première ligne, vérifie que le propriétaire a répondu à D2. Sans réponse, demande-la une fois, avec la recommandation. D1 est réglée : **la charte graphique de TITAN reste**. Tu ne changes ni ses couleurs, ni sa police, ni son logo. Ne commence pas une refonte partielle. Pour D3 à D8, si la réponse manque quand le lot commence, construis ce que dit la dernière colonne et consigne-le.
 
 | N° | Question | Recommandation | Avant | Sans réponse |
 |---|---|---|---|---|
-| D1 | Adopter l’identité « Balise » : clair par défaut, jaune unique, crête | Oui | L0 | Le chantier attend |
+| D1 | Garder ou changer la charte graphique | **Réglée le 23/12/2026 : on garde la charte TITAN.** Elle est appliquée avec plus de rigueur ([05](05-design-system-cible.md)) | L0 | Sans objet |
 | D2 | Adopter les cinq entrées Accueil, Progrès, Séance, Aventure, Communauté sur les trois plateformes | Oui | L1 | Le chantier attend |
 | D3 | Faire démarrer l’aventure toute seule, avec la première séance ou la première visite de l’onglet | Oui | L5 | Pas de départ automatique : un bouton « Commencer » sur la carte, sans autre texte |
 | D4 | Retirer de l’écran : intention du jour, énergie et créneau, « Toutes les fonctions », « TITAN sur le site », visite et guide ; rendre discrètes les factions et l’intention du LIVE | Oui, les données restent sur le serveur | L4 à L7 | Appliquer la recommandation : rien n’est effacé, tout peut revenir |
@@ -37,7 +38,7 @@ Avant d’écrire la première ligne, vérifie que le propriétaire a répondu �
 
 ## 1. D’où l’on part
 
-L’audit a noté 107 écrans et relevé 238 problèmes (11 P0, 80 P1, 117 P2, 30 P3).
+L’audit a noté 107 écrans et relevé 238 problèmes (11 P0, 78 P1, 118 P2, 31 P3).
 
 | | Note sur 100 |
 |---|---|
@@ -55,7 +56,7 @@ L’audit a noté 107 écrans et relevé 238 problèmes (11 P0, 80 P1, 117 P2, 3
 - La communauté tient sur une page de 101 commandes.
 - Le LIVE demande une intention, une immersion et un parcours avant de lancer un chronomètre. La barre d’onglets reste active pendant l’effort.
 - Le geste retour, depuis une séance ouverte dans le Journal, ramène à l’accueil et perd la position.
-- L’ensemble est noir, avec un cyan pour tout, six autres couleurs, des bordures, des dégradés et des paysages d’illustration derrière des écrans de sport.
+- La charte est bonne mais mal tenue : plusieurs couleurs d’accent par écran, des bordures, des aplats qui ne sont pas des boutons, 17 à 19 tailles de texte, des paysages derrière des mesures sportives.
 - Les phrases parlent du système : « Tout est à jour », « Séance synchronisée », « Le pourcentage suit l’objectif le moins avancé ».
 
 **Ce qui est déjà bon et que tu gardes** : la rapidité de la saisie de musculation, la recherche et le calendrier du Journal, la liste des 260 sports et ses icônes, le hors-ligne, l’absence d’erreurs d’accessibilité automatiques, les cartes illustrées des mondes, le moment « Balise allumée » de l’application native, le ton sans culpabilité des Rappels, la confidentialité par défaut.
@@ -63,7 +64,7 @@ L’audit a noté 107 écrans et relevé 238 problèmes (11 P0, 80 P1, 117 P2, 3
 ## 2. Les règles de conception
 
 1. **On range par intention, pas par fonction.** Faire, comprendre, prévoir, jouer, partager.
-2. **Un écran, une question, une action jaune.**
+2. **Un écran, une question, un seul bouton plein.**
 3. **On montre, on n’explique pas.** Si un écran a besoin d’un paragraphe, l’écran est à refaire.
 4. **Le sport d’abord, le jeu ensuite.** Une ligne d’aventure ailleurs que dans l’Aventure.
 5. **Repartir de la dernière fois.** Jamais de champ vide quand on connaît la valeur probable.
@@ -93,81 +94,113 @@ L’audit a noté 107 écrans et relevé 238 problèmes (11 P0, 80 P1, 117 P2, 3
 
 Mesure avec `docs/human-design-iii/outils/relever.mjs`, profil `regular`, largeur 390 : contenu principal de la page, sans la barre d’onglets. C’est l’outil qui a produit les chiffres de l’audit ; il coupe déjà le réseau externe. Adapte sa liste de pages à la nouvelle architecture. Cette table fait foi si un autre chiffre traîne ailleurs. L’étiquette qu’on a ouverte soi-même (un filtre, un exercice de plus) ne compte pas.
 
-## 3. Identité et design system « Balise »
+## 3. Charte graphique et design system
 
 ### L’idée
 
-TITAN note des efforts dehors et dedans, toute l’année. Son logo est une crête. L’identité part de là :
+- **Un fond nuit, une couleur par espace, une seule famille de caractères.** C’est l’identité actuelle. Elle est bonne ; elle est noyée.
+- **La couleur dit où l’on est ou ce que l’on gagne.** Jamais une décoration.
+- **La crête.** Une montagne par semaine d’entraînement, sa hauteur est le temps passé. La semaine en cours prend la couleur de l’espace. La première séance donne le premier sommet. Elle prolonge les chevrons du logo.
+- **De grands chiffres fins et étroits**, comme sur un panneau de résultats.
+- **Le calme autour.** Pas de cartes à bordure, pas de lueurs, pas de blocs colorés qui ne sont pas des actions.
+- **Les tableaux des mondes** ouvrent l’Accueil et vivent dans l’Aventure. Jamais derrière une mesure sportive.
 
-- **Un fond clair, une encre ardoise, un seul jaune.** Le jaune est une balise de sentier : il indique toujours *maintenant* ou *la suite*. Jamais une décoration.
-- **La crête.** Une montagne par semaine d’entraînement, sa hauteur est le temps passé. La semaine en cours est jaune. La première séance donne le premier sommet. C’est la signature de TITAN, impossible à confondre avec un autre carnet de sport.
-- **Des chiffres larges et condensés**, comme sur un panneau de départ.
-- **Le calme autour.** Pas de cartes, pas de cadres, pas de dégradés, pas de lueurs.
-- **L’Aventure garde ses illustrations**, chez elle seulement.
+#### Ce qu’on garde, ce qu’on enlève
 
-#### Ce qui reste de l’identité actuelle, ce qui part
-
-| On garde | On abandonne |
+| On garde, à l’identique | On enlève |
 |---|---|
-| Le logo et ses chevrons | Le noir obligatoire |
-| La police Archivo, déjà hébergée dans `css/fonts/` | Une couleur vive par rubrique (cyan, citron, azur, mousse, corail, craie) |
-| Les icônes de sport dessinées pour TITAN | Les paysages derrière les écrans de sport |
-| Les cartes illustrées des quatre mondes et les portraits | Les petites étiquettes au-dessus des titres |
-| Les écussons de grade, dans le Carnet et le Profil | Les bordures fines autour de chaque bloc |
-| Le moment « Balise allumée » de l’application | Les anneaux, voiles noirs et compteurs animés |
+| Le fond nuit #090C10 et ses quatre tons | Les cadres et bordures autour de chaque bloc |
+| Cyan, citron, azur, mousse, corail, craie, ambre et leurs encres | Plusieurs couleurs d’accent sur un même écran |
+| Archivo en trois largeurs | 17 à 19 tailles de texte par écran, ramenées à huit |
+| Le logo, ses chevrons, le mot TITAN | Les petites étiquettes au-dessus des titres |
+| Les icônes de sport dessinées pour TITAN | Les icônes décoratives devant chaque phrase |
+| Les tableaux des quatre mondes et les portraits | Les paysages derrière un formulaire, un résultat ou une statistique |
+| Les écussons de grade, dans le Carnet et le Profil | Les écussons et pastilles de niveau dans la barre du haut |
+| Le programme, la grille des sports par semaine | Ses cinq copies ; il reste dans les Statistiques |
+| Le moment « Balise allumée » | Les anneaux, voiles et compteurs qui retardent le résultat |
+| Les petits rayons 4, 8 et 12 px | Les 67 arrondis différents |
 
 ### Couleurs
 
-| Jeton | Clair | Nuit | Usage |
-|---|---|---|---|
-| `fond` | #FFFFFF | #16202B | Fond des écrans et des feuilles |
-| `creux` | #F1F3F4 | #1F2B37 | Ce qui se touche ou se remplit |
-| `creux-2` | #E6EAEC | #2B3947 | État pressé, piste d’une barre |
-| `encre` | #17222D | #F3F6F8 | Texte principal, montagnes, éléments sélectionnés |
-| `encre-2` | #556370 | #A9B6C2 | Texte secondaire |
-| `trait` | #DCE2E6 | #2F3D4A | Ligne entre deux rangées |
-| `trait-ctl` | #7B8894 | #7C8B99 | Contour d’un champ ou d’une case |
-| `balise` | #FFC629 | #FFC629 | Action principale, semaine en cours, prochaine étape |
-| `sur-balise` | #17222D | #17222D | Texte posé sur le jaune |
-| `balise-doux` | #FFF0BF | #4A3F1C | Fond d’un élément lié à « maintenant » |
-| `lien` | #0B63B8 | #8CC4FF | Lien et bouton texte |
-| `ok` | #0B7A52 | #6FD6A8 | Confirmation |
-| `erreur` | #C4321F | #FF9A8A | Erreur, suppression |
-| `endurance` | #1F6FD6 | #5B9BF0 | Famille de sport : icône et graphique |
-| `force` | #D6452B | #E5694C | idem |
-| `technique` | #7A4FD0 | #A583EE | idem |
-| `jeu` | #A87400 | #C29022 | idem |
-| `mobilite` | #0E8F6B | #2FAE88 | idem |
+#### Fonds et textes
 
-**Contrastes calculés** : encre sur blanc 16,1 ; encre-2 sur blanc 6,2 et sur creux 5,5 ; encre sur jaune 10,3 ; lien 6,0 ; erreur 5,5 ; ok 5,4. En nuit : 15,2 ; 8,0 ; lien 9,0 ; erreur 8,0 ; ok 9,3. Contours de champs : 3,6 et 4,0.
+| Jeton | Valeur | Dans le code actuel | Usage |
+|---|---|---|---|
+| `fond` | #090C10 | `--bg` / `bg` | Fond des écrans |
+| `fond-feuille` | #0D1116 | `--bg-1` / `bg1` | Fond d’une feuille ouverte |
+| `creux` | #131920 | `--bg-2` / `bg2` | Ce qui se touche ou se remplit |
+| `creux-2` | #232D39 | `--bg-4` / `bg4` | État pressé, piste d’une barre, segment actif |
+| `encre` | #F1F3EF | `--tx` / `tx` | Texte principal |
+| `encre-2` | #AEB7BD | `--tx-2` / `tx2` | Tout texte secondaire |
+| `massif` | #5F6E7B | nouveau | Montagnes des semaines passées |
+| `trait` | craie à 17 % | `--line-2` | Ligne entre deux rangées |
+| `trait-ctl` | craie à 42 % | `--line-4` | Contour d’un champ ou d’une case |
+
+Le gris plus faible (`--tx-3`) n’écrit plus de phrase : il vaut #96A4AD sur le Web et #838E97 dans les applications, et se lit mal dehors. `--tx-4` reste réservé aux marques et aux états inactifs.
+
+#### Une couleur par espace
+
+| Espace | Couleur | Encre posée dessus | Contraste | Écrans |
+|---|---|---|---|---|
+| Accueil | cyan #3DD9E8 | #02181B | 10,7 | Accueil, Notifications, entrée et connexion |
+| Séance | citron #D7F25A | #161C00 | 13,9 | Choix, saisie, direct, résultat |
+| Progrès | azur #9CC3FF | #06142E | 10,2 | Séances, statistiques, records, détail, planning, objectifs |
+| Aventure | mousse #7FE0B0 | #032012 | 10,8 | Carte, balises, carnet, quêtes |
+| Communauté | corail #FF9B7A | #2A0B02 | 8,9 | Fil, défis, clubs, amis, coach |
+| Profil | craie #E9EDE8 | #0E1216 | 15,9 | Profil, réglages, personnaliser, TITAN+, aide |
+
+La couleur de l’espace veut dire « actif » ou « à faire », et rien d’autre : l’entrée active de la navigation, le bouton principal ou texte, l’onglet ou le filtre actif, la semaine et le jour en cours, l’avancement d’une mission ou d’un défi, le contour de focus. Elle ne colore ni un titre, ni un fond, ni une icône décorative.
+
+#### Trois couleurs qui veulent dire la même chose partout
+
+- **Citron : j’enregistre.** Le « + » de la barre, « Nouvelle séance » et tout bouton qui note ou démarre une séance sont citron, quel que soit l’espace. C’est la seule couleur qui a le droit de s’inviter ailleurs.
+- **Cyan : je progresse.** Barre de niveau, XP, objectif.
+- **Ambre #F4BB54 (encre #1D1302, contraste 10,5) : un record** ou un moment rare, comme une balise qui s’allume.
+
+#### Familles de sport et états
+
+| Jeton | Valeur | Usage |
+|---|---|---|
+| `endurance` | #3DD9E8 | Icône du sport, graphique, jour fait |
+| `force` | #7C93FF | idem |
+| `technique` | #B693FF | idem |
+| `jeu` | #57D39B | idem |
+| `mobilite` | #8EA2B3 | idem |
+| `ok` | #57D39B | Confirmation |
+| `attention` | #F0A24A | Envoi en attente, droit manquant |
+| `erreur` | #F2665F | Erreur, suppression |
+
+**Contrastes calculés** : encre sur fond 17,5 ; encre-2 sur fond 9,6, sur creux 8,7, sur creux-2 6,8 ; cyan sur fond 11,5 ; erreur 6,4 ; massif 3,7 (forme, pas texte).
 
 **Règles**
 
-- Le jaune ne sert jamais de texte sur blanc (contraste 1,6) ni de seule limite d’un élément.
-- Un seul bouton jaune dans le contenu d’un écran, plus son rappel dans la crête, la semaine ou l’étape en cours. Le « + » de la barre d’onglets et « Nouvelle séance » de la colonne ne comptent pas : ils font partie de la navigation.
-- Les cinq familles, dans l’ordre endurance, force, technique, jeu, mobilité, restent distinctes pour une personne daltonienne quand elles sont voisines. Le violet et le bleu sont proches : la couleur va donc toujours avec l’icône ou le nom. Trois familles au plus dans un même graphique.
+- **Un seul bouton plein par écran.** Il est citron s’il mène à une séance, sinon de la couleur de l’espace. Le « + » et « Nouvelle séance » ne comptent pas : ils font partie de la navigation.
+- Un grand aplat de couleur n’existe que pour deux choses : le dernier record (ambre) et un bouton. Un titre n’a jamais d’aplat.
+- Force et technique sont proches : la couleur va toujours avec l’icône ou le nom du sport.
 - Vert et rouge ne qualifient jamais une performance.
-- **Séance en direct** : toujours sombre (#101921), quel que soit le thème, pour la batterie et la lisibilité des grands chiffres.
+- Sur un tableau de monde, le texte repose sur un voile du fond nuit, au moins 42 % en haut et plein en bas : contraste mesuré d’au moins 6 pour l’heure, 10 pour le titre.
 
-**Thèmes.** Automatique selon l’appareil, avec un choix « Clair, Sombre, Automatique » dans Réglages, Apparence. Sur le Web : `color-scheme: light dark`, deux balises `theme-color`, aucun éclair blanc au chargement. Le natif passe de `userInterfaceStyle: "dark"` à `"automatic"`.
+**Un seul thème, la nuit.** `color-scheme: dark`, un `theme-color` unique #090C10 dans les pages et dans `manifest.json` (il y en a trois aujourd’hui : #090C10, #05070A, #0F172A). Le natif garde `userInterfaceStyle: "dark"`. Un thème clair n’est pas prévu ; en plein soleil, la parade est la taille des chiffres et la suppression des gris faibles.
 
 ### Typographie
 
-Archivo variable, une seule famille. La largeur et la graisse font la différence, pas une seconde police.
+Archivo variable, une seule famille, dans les trois largeurs de la charte : texte 100 %, titres 84 %, chiffres 62 %.
 
 | Style | Taille / ligne | Graisse, largeur | Usage |
 |---|---|---|---|
-| Titre d’écran | 28 / 31 | 750, 104 % | Un par écran |
-| Section | 20 / 24 | 700, 100 % | Titre de section, réponse d’un graphique |
-| Ligne | 16 / 22 | 650 | Nom d’une rangée, libellé de bouton (700) |
-| Texte | 16 / 23 | 400 | Phrase |
-| Secondaire | 14 / 20 | 400 | Détail sous une ligne |
-| Légende | 12 / 16 | 500 | Axe, onglet, jour |
-| Chiffre moyen | 24 / 24 | 800, 82 % | Chiffre dans une grille |
-| Grand chiffre | 40 / 40 | 800, 82 % | Mesure principale |
-| Très grand chiffre | 64 / 64 | 800, 82 % | Accueil, direct, résultat |
+| Titre d’écran | 28 / 31 | 800, 84 % | Un par écran |
+| Titre d’ouverture | 44 / 45 | 800, 84 % | Bienvenue, balise allumée |
+| Section | 20 / 24 | 750, 84 % | Titre de section, réponse d’un graphique |
+| Ligne | 16 / 22 | 650, 100 % | Nom d’une rangée, libellé de bouton (700) |
+| Texte | 16 / 23 | 400, 100 % | Phrase |
+| Secondaire | 14 / 20 | 400, 100 % | Détail sous une ligne |
+| Légende | 12 / 16 | 500, 100 % | Axe, onglet, jour |
+| Chiffre de rangée | 28 / 28 | 700, 62 % | Distance d’une séance, record |
+| Chiffre | 44 / 44 | 300, 62 % | Mesure secondaire |
+| Grand chiffre | 72 / 72 | 300, 62 % | Accueil, résultat, dernier record |
+| Très grand chiffre | 104 / 104 | 300, 62 % | Séance en direct, objectif |
 
-Huit tailles en tout (12, 14, 16, 20, 24, 28, 40, 64), sept au plus sur un même écran. Seule exception : les libellés d’onglets iOS, à 11 pt comme le système. Pas de majuscules forcées, pas de mot isolé en couleur dans un titre. Les unités sont à 50 % de la taille du chiffre. Chiffres tabulaires dans les tableaux.
+Huit tailles en tout (12, 14, 16, 20, 28, 44, 72, 104), sept au plus sur un même écran. Deux exceptions : les libellés d’onglets iOS, à 11 pt comme le système, et le titre du site public, à 84 px. Pas de majuscules forcées, pas de mot isolé en couleur dans un titre. L’unité accompagne le chiffre à la moitié de sa taille, 20 px à côté d’un 72. Chiffres tabulaires partout.
 
 Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les très grands chiffres grandissent au plus de 30 %. Les rangées passent sur deux lignes au lieu de couper.
 
@@ -175,17 +208,17 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 
 - Marge d’écran 20 px (24 px à partir de 700 px). Grille de 4.
 - 32 px entre deux sections, 12 px entre un titre et son contenu, rangées de 68 px (56 px dans un tableau).
-- Rayons : 8 (petit contrôle), 12 (bouton, champ, onglet), 20 (bloc tactile), 24 (haut de feuille). Portraits et icônes de sport ronds.
-- Aucune ombre, sauf la feuille au-dessus du voile et le segment actif.
+- Rayons : 4 (segment, cellule), 8 (bouton, champ, jour, icône de sport), 12 (bloc, haut de feuille). Seuls les portraits, les balises et les compteurs sont ronds.
+- Aucune ombre. Une feuille se détache par le voile et une ligne en haut. L’onglet actif est souligné de la couleur de l’espace.
 - **Aucune carte dans une carte.** Une section est un titre et des rangées, posés sur le fond. Un bloc teinté signifie « ceci se touche » ou « ceci est la priorité ». Un écran n’a pas plus de deux blocs teintés.
 
 ### Composants
 
 | Composant | Règle | Web | Natif |
 |---|---|---|---|
-| **Bouton principal** | 52 px, jaune, un par écran, verbe et objet (« Enregistrer la séance ») | `.bt.j` | `Button kind="primary"` |
+| **Bouton principal** | 52 px, un par écran, citron pour une séance, sinon couleur de l’espace, verbe et objet (« Enregistrer la séance ») | `.bt.j` | `Button kind="primary"` |
 | **Bouton second** | 52 px, creux, à côté ou sous le principal | `.bt.c` | `kind="secondary"` |
-| **Bouton texte** | 44 px, bleu | `.bt.t` | `kind="text"` |
+| **Bouton texte** | 44 px, couleur de l’espace | `.bt.t` | `kind="text"` |
 | **Bouton icône** | 44 px (48 dp Android), nom accessible obligatoire | `.ib` | `IconButton` |
 | **Rangée** | Icône ou portrait, nom, détail, valeur ou chevron. Toute la rangée est tactile | `.lig` | `ListRow` |
 | **Segments** | Deux ou trois vues d’un même sujet, jamais plus | `.seg` | `Segmented` |
@@ -193,10 +226,10 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 | **Champ mesure** | Grand chiffre souligné, unité à droite, clavier numérique | `.champ` | `Field variant="measure"` |
 | **Curseur de ressenti** | 1 à 10, valeur nommée : 1-2 très facile, 3-4 facile, 5-6 soutenu, 7-8 dur, 9-10 maximal | `.curseur` | `RpeSelector` refait |
 | **Ligne de série** | Dernière fois, charge, répétitions, coche 44 px | `.serie` | `ExerciseEditor` refait |
-| **Feuille** | Coins 24, poignée, titre à gauche, croix à droite ; hauteur du contenu, 92 % au plus | `<dialog>` | `Sheet` |
-| **Semaine** | Sept ronds de 40 px, zone de toucher de 44 px (48 dp Android) : fait plein, prévu cerclé, aujourd’hui cerclé de jaune | `.jours` | `WeekStrip` |
+| **Feuille** | Coins 12, poignée, titre à gauche, croix à droite ; hauteur du contenu, 92 % au plus | `<dialog>` | `Sheet` |
+| **Semaine** | Sept carrés de 40 px, zone de toucher de 44 px (48 dp Android) : fait plein dans la couleur de la famille, prévu en pointillé, aujourd’hui cerclé de la couleur de l’espace | `.jours` | `WeekStrip` |
 | **Crête** | Voir plus bas | `crete()` | `Ridge` (react-native-svg) |
-| **Barre d’avancement** | 8 px, encre ; jaune seulement pour l’étape en cours d’une mission | `.bar` | `Progress` |
+| **Barre d’avancement** | 8 px. Cyan pour le niveau et l’objectif ; couleur de l’espace pour une mission ou un défi ; gris pour les autres personnes | `.bar` | `Progress` |
 | **Message court** | Une phrase, une action, 5 s, au-dessus de la barre | `.toast` | `Toast` |
 | **Bandeau d’état** | Hors ligne ou erreur d’envoi, une ligne sous l’en-tête | `.bandeau` | `OfflineBanner` |
 | **État vide** | Une image du futur (courbe grisée, sommet à venir), une phrase, un bouton | | `States` |
@@ -213,21 +246,22 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 
 ### Graphiques
 
-Trois formes, pas une de plus :
+Quatre formes, pas une de plus :
 
 | Question | Forme |
 |---|---|
 | Est-ce que je m’entraîne régulièrement ? | **Crête** : une montagne par semaine, hauteur = minutes, 12, 26 ou 52 semaines |
 | Combien ? | **Barres** par semaine ou par mois, depuis zéro, repère pointillé de la moyenne |
 | Est-ce que je vais plus vite, plus lourd ? | **Ligne** avec points, échelle affichée, dernier point étiqueté |
+| Quels sports, quelles semaines ? | **Programme** : une ligne par sport, une colonne par semaine, quatre forces de couleur. Une seule fois, dans les Statistiques |
 
-Chaque graphique a : une **phrase de réponse** en titre (« Tu cours plus : 18 km par semaine, contre 13 cet été »), la courbe, trois repères d’axe au plus, la valeur au toucher ou au survol, un tableau de valeurs accessible, un seul axe vertical. Hauteur 160 px sur téléphone, 220 px sur ordinateur. Couleur de la famille de sport ; encre quand tous les sports sont mêlés.
+Chaque graphique a : une **phrase de réponse** en titre (« Tu cours plus : 18 km par semaine, contre 13 cet été »), la courbe, trois repères d’axe au plus, la valeur au toucher ou au survol, un tableau de valeurs accessible, un seul axe vertical. Hauteur 160 px sur téléphone, 220 px sur ordinateur. Couleur de la famille de sport, à 50 % pour les périodes passées et pleine pour la période en cours ; craie quand tous les sports sont mêlés.
 
-**Construction de la crête.** Une semaine = un triangle dont la base couvre 1,75 fois l’intervalle entre deux semaines : les montagnes se chevauchent. Un contour de 2 px couleur du fond les sépare. Hauteur = minutes ÷ (maximum affiché × 1,04). Une semaine de repos laisse un creux. La semaine en cours est dessinée en dernier, au premier plan. Elle est jaune. Aucun dégradé. Implémentation de référence : fonction `crete` de maquettes/ecrans.js (`docs/human-design-iii/maquettes/ecrans.js`).
+**Construction de la crête.** Une semaine = un triangle dont la base couvre 1,75 fois l’intervalle entre deux semaines : les montagnes se chevauchent. Un contour de 2 px couleur du fond les sépare. Hauteur = minutes ÷ (maximum affiché × 1,04). Une semaine de repos laisse un creux. La semaine en cours est dessinée en dernier, au premier plan. Elle prend la couleur de l’espace, les autres sont en `massif`. Aucun dégradé. Implémentation de référence : fonction `crete` de maquettes/ecrans.js (`docs/human-design-iii/maquettes/ecrans.js`).
 
 ### Icônes
 
-Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px, couleur de la famille. Une icône d’interface seulement si elle remplace un mot connu : plus, retour, fermer, partager, cloche, roue, calendrier, carte. Pas d’icône décorative devant un titre ou une phrase.
+Icônes de sport existantes, trait de 1,65 à 24 px, couleur de la famille : seules dans une liste, dans un carré creux de 44 px quand on choisit un sport. Une icône d’interface seulement si elle remplace un mot connu : plus, retour, fermer, partager, cloche, roue, calendrier, carte. Pas d’icône décorative devant un titre ou une phrase.
 
 ### Mouvement
 
@@ -264,7 +298,7 @@ Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px,
 ### Accessibilité
 
 - WCAG 2.2 AA. Cibles : 44 px sur Web et iOS, 48 dp sur Android, sans exception pour les tableaux de saisie.
-- Focus visible de 3 px, encre, décalé de 2 px.
+- Focus visible de 3 px, couleur de l’espace, décalé de 2 px.
 - Rien n’est dit par la seule couleur.
 - Titres hiérarchisés, un seul titre d’écran. Chaque graphique a un nom et un tableau.
 - Glisser, tirer, appuyer longuement : toujours une solution par simple toucher.
@@ -286,7 +320,7 @@ Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px,
 
 ### Jetons partagés
 
-Une seule source : `design/jetons.json` (à créer), dont un script produit `css/titan/jetons.css` et `mobile/src/theme/tokens.ts`. Un test vérifie que les deux fichiers générés sont à jour et qu’aucune couleur, taille ou rayon n’est écrit en dur ailleurs.
+Les valeurs de la charte ne changent pas, mais elles sont écrites à deux endroits qui ont divergé. Une seule source : `design/jetons.json` (à créer), dont un script produit `css/titan/jetons.css` et `mobile/src/theme/tokens.ts`. Un test vérifie que les deux fichiers générés sont à jour et qu’aucune couleur, taille ou rayon n’est écrit en dur ailleurs.
 
 
 ## 4. Architecture
@@ -308,7 +342,7 @@ Accueil
                                  ├─ TITAN+
                                  ├─ Carte publique
                                  └─ Réglages (roue)
-                                    ├─ Mes sports · Notifications · Apparence · Langue
+                                    ├─ Mes sports · Notifications · Animations · Langue
                                     ├─ Sources (Garmin, Santé Connect) · Importer · Exporter
                                     ├─ Confidentialité · Compte · Se déconnecter
                                     └─ Aide · Nous écrire · Informations légales
@@ -431,7 +465,7 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Toutes les fonctions, TITAN sur le site, visite, guide | Partout | Supprimés | X |
 | Garmin, Santé Connect | Profil, Sources | Réglages, Sources | C |
 | Rappels | Profil | Réglages, Notifications | C |
-| Animations réduites | Menu, Réglages | Suit le téléphone ; Réglages, Apparence | S |
+| Animations réduites | Menu, Réglages | Suit le téléphone ; Réglages, Animations | S |
 | Publicité : bannière | Natif, bas du QG | Selon D8. Recommandé : fin de Séances et de Statistiques | D |
 | Publicité : plein écran après une séance | Natif, au toucher de « Terminer » du résultat | Selon D8. Recommandé : retirée de ce moment | D |
 | Publicité récompensée (iPhone) | Atelier | Personnaliser, même place et même drapeau | C |
@@ -541,18 +575,18 @@ Un personnage ou un lieu peut garder son nom propre dans une histoire (« la Gar
 
 ### Notifications
 
-La cloche rassemble ce qui attend une réponse ou mérite un merci : demande d’ami, invitation à un défi ou un club, bravo reçu, message du coach, séance proposée, balise allumée. Une ligne, une action. Les données viennent des lectures existantes : pas de nouvel appel permanent, le point jaune se calcule avec ce que la page a déjà chargé. `/notifications` redirige aujourd’hui vers l’accueil ; elle ouvrira cette liste.
+La cloche rassemble ce qui attend une réponse ou mérite un merci : demande d’ami, invitation à un défi ou un club, bravo reçu, message du coach, séance proposée, balise allumée. Une ligne, une action. Les données viennent des lectures existantes : pas de nouvel appel permanent, la pastille se calcule avec ce que la page a déjà chargé. `/notifications` redirige aujourd’hui vers l’accueil ; elle ouvrira cette liste.
 
 ## 5. Spécification écran par écran
 
-Images de référence : `docs/human-design-iii/maquettes/ecrans/*.webp`. Prototype : `docs/human-design-iii/maquettes/prototype.html` (écrans par `#identifiant`, options `?os=ios|android|web`, `&theme=nuit`, `&nu`). En cas d’écart entre une image et ce texte, ce texte gagne.
+Images de référence : `docs/human-design-iii/maquettes/ecrans/*.webp`. Prototype : `docs/human-design-iii/maquettes/prototype.html` (écrans par `#identifiant`, options `?os=ios|android|web`, `&nu`). En cas d’écart entre une image et ce texte, ce texte gagne.
 
 ### Accueil (/aujourdhui, tab-qg)
 
 De haut en bas :
 
 1. **En-tête** : le jour (« Jeudi »), cloche, portrait. Ni salutation, ni image, ni niveau.
-2. **Semaine** : très grand chiffre « 2 jours sur 4 », à droite le temps actif. Dessous, la crête des 12 dernières semaines, la semaine en cours en jaune. Dessous, les sept jours. Toucher la crête ouvre les Statistiques, toucher les jours ouvre le Planning.
+2. **Semaine** : très grand chiffre « 2 jours sur 4 », à droite le temps actif. Dessous, la crête des 12 dernières semaines, la semaine en cours en cyan. Le tableau du monde en cours ouvre l’écran sur 196 px, assombri, et se fond dans la nuit. Dessous, les sept jours. Toucher la crête ouvre les Statistiques, toucher les jours ouvre le Planning.
 3. **Aujourd’hui** : un seul bloc teinté. Séance prévue : nom, durée, « Démarrer » et « Déjà fait ». Rien de prévu : « Refaire » la séance la plus probable (même jour de semaine, sinon la plus fréquente). Séance déjà faite aujourd’hui : le bloc disparaît.
 4. **Un objectif** : nom, barre, ce qu’il reste (« 72 km, encore 28 en 8 jours »). Celui dont l’échéance est la plus proche. Sans objectif : rien.
 5. **Aventure** : vignette de 56 px, nom de la mission, « Encore 1 jour de sport pour la balise 4 ».
@@ -595,7 +629,7 @@ Erreur : sous le champ, au moment d’enregistrer, le champ fautif prend le focu
 
 ### En direct (LiveSession, GpsRecord, /seance-live)
 
-Plein écran sombre, aucune barre. En haut : sport, état du GPS s’il est utilisé. Au centre : temps en 64 px. Dessous : quatre mesures au plus (distance, allure, dénivelé, fréquence ; ou exercice, série, repos). En bas : Pause, Tour, Arrêter (appui de 600 ms, avec un bouton de confirmation équivalent pour l’accessibilité). Le chrono part au toucher de « Démarrer », sans compte à rebours obligatoire. Sous une minute : « Garder cette séance ? ».
+Plein écran sombre, aucune barre. En haut : sport, état du GPS s’il est utilisé. Au centre : la mesure qui compte, en 104 px (distance pour une sortie, temps sinon). Dessous : quatre mesures au plus (distance, allure, dénivelé, fréquence ; ou exercice, série, repos). En bas : Pause, Tour, Arrêter (appui de 600 ms, avec un bouton de confirmation équivalent pour l’accessibilité). Le chrono part au toucher de « Démarrer », sans compte à rebours obligatoire. Sous une minute : « Garder cette séance ? ».
 
 **Terminer** (feuille, après l’arrêt) : le temps en grand ; les mesures que l’appareil n’a pas prises (la distance d’une course suivie sur le Web, par exemple), préremplies avec la dernière fois ; le ressenti ; « Enregistrer ». Dessous, « Reprendre » et « Abandonner », avec une confirmation qui nomme la séance. C’est la suite actuelle de `js/app/live.js` (rapport, « Vérifier et enregistrer », « Abandonner »), en un écran. Puis le résultat.
 
@@ -645,7 +679,7 @@ Le retour rend la liste à la même position. Aucune mention du serveur, d’un 
 
 1. Deux étiquettes : **sport** (Tous, puis les siens) et **période** (4 semaines, 3 mois, 6 mois, 1 an, Depuis le début). Elles restent actives dans Records et Séances. **Regarder** une période est gratuit, quelle que soit sa longueur : ce sont déjà les données du carnet. **Comparer** deux périodes (4, 12 ou 26 semaines) et ouvrir un bilan détaillé restent dans TITAN+, comme aujourd’hui : un bouton « Comparer » et un bouton « Bilan », avec un petit repère TITAN+ ; l’offre s’ouvre au toucher. Droits et limites viennent du serveur et de `TitanAnalysisViews`, inchangés.
 2. **Trois réponses**, chacune : phrase, courbe, « Voir plus ».
-   - Tous les sports : régularité (crête), temps par sport (barres), semaines réussies.
+   - Tous les sports : régularité (crête), temps par sport (barres), le programme (une ligne par sport, une colonne par semaine). Le programme ferme aussi la vue d’un sport : « Et la muscu suit : 11 semaines sur 12 ».
    - Endurance : volume, allure à distance comparable, plus longue sortie.
    - Force : charge maximale déclarée par exercice, volume, nombre de séries par exercice.
    - Technique : meilleure cotation par mois, volume.
@@ -680,7 +714,7 @@ Le lundi, une ligne : « Semaine dernière : 3 sur 4, 3 h 10 ». Elle disparaît
 
 ### Aventure (/adventure)
 
-1. **Carte du monde plein écran**, déplaçable. Balises allumées, balise en cours en jaune et plus grande, suivantes en clair. En haut : nom du monde, « 3 balises sur 9 », changer de monde, carnet.
+1. **Carte du monde plein écran**, déplaçable. Balises allumées, balises allumées et chemin parcouru en mousse, balise en cours plus grande et en blanc, suivantes en noir cerclé de blanc. En haut : nom du monde, « 3 balises sur 9 », changer de monde, carnet.
 2. **Une feuille posée en bas** : nom de la mission, une phrase de consigne (« Bouge 2 jours et note comment tu t’es senti »), segments d’avancement, un bouton « Faire une séance », un lien « 2 autres quêtes cette semaine ».
 
 Règles d’affichage : un compteur, en **jours de sport** ou en minutes restantes. Le serveur compte des jours, pas des séances : deux séances le même jour n’en font qu’un, et l’écran ne doit jamais dire « encore 2 séances ». Il est calculé par `TitanAdventureCampaigns` et `TitanAdventureEffort`. Si plusieurs conditions existent, on n’affiche que la plus en retard. Gardien : même feuille, son portrait à gauche.
@@ -735,7 +769,7 @@ Portrait de 88 px avec cadre, nom, « Niveau 14, Gardien ». **Mon année** : cr
 
 ### Réglages (/reglages)
 
-Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Sources (état lisible). *Application* : Notifications, Apparence, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne. « Langue » : trois langues dans l’application native ; absente du Web connecté, qui reste en français. Il n’existe pas de réglage d’unités : n’en ajoute pas.
+Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Sources (état lisible). *Application* : Notifications, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne. « Langue » : trois langues dans l’application native ; absente du Web connecté, qui reste en français. Il n’existe pas de réglage d’unités : n’en ajoute pas.
 
 ### Personnaliser (/boutique, Atelier)
 
@@ -767,7 +801,7 @@ Le mode sans compte reste. Le compte se propose sur le premier résultat.
 
 ### Site public
 
-Accueil : titre « Tous tes sports. Un seul carnet. », une phrase, « Noter ma première séance » et « Google Play », deux téléphones avec de vrais écrans, la crête en bas du premier écran. Puis trois sections illustrées (noter, comprendre, partir à l’aventure), les questions existantes, le pied de page. Titres de référencement, descriptions, canoniques, données structurées, versions anglaise et allemande : conservés. Un titre visible différent du titre actuel passe par `tools/seo/approvals.json`.
+Accueil : titre « Tous tes sports. Un seul carnet. », une phrase, « Noter ma première séance » et « Google Play », deux téléphones avec de vrais écrans devant le tableau de la vallée, assombri. Puis trois sections illustrées (noter, comprendre, partir à l’aventure), les questions existantes, le pied de page. Titres de référencement, descriptions, canoniques, données structurées, versions anglaise et allemande : conservés. Un titre visible différent du titre actuel passe par `tools/seo/approvals.json`.
 Guides : nouveau gabarit de lecture, mêmes textes et mêmes adresses. Pages légales : habillage seulement.
 
 ### États communs
@@ -912,7 +946,7 @@ Le site est du HTML statique, du CSS et du JavaScript sans cadre ni empaqueteur.
 - Boîtes de dialogue : `<dialog>` et `showModal()`, croix toujours visible. `closedby="any"` en complément là où il existe.
 - Écrans complets : `history.pushState` à l’ouverture, `popstate` à la fermeture, position de défilement gardée par entrée.
 - `tests/css-tokens.test.mjs` refuse une variable CSS non définie ; `tests/csp-inline*` refuse un script dans la page. Fais évoluer ces contrôles, ne les retire pas.
-- `sw.js` : nouveau `CACHE_NAME`, liste de fichiers à jour. `manifest.json` et deux `theme-color`.
+- `sw.js` : nouveau `CACHE_NAME`, liste de fichiers à jour. `manifest.json` et un seul `theme-color`, #090C10, dans toutes les pages.
 - Pages publiques : modifie `tools/build-public-site.mjs`, `tools/build-public-i18n.mjs`, `tools/build-public-docs.mjs`, puis régénère. Ne modifie pas les pages produites à la main.
 
 ### Android et iOS
@@ -920,7 +954,7 @@ Le site est du HTML statique, du CSS et du JavaScript sans cadre ni empaqueteur.
 React Native et Expo, dossier `mobile/`. Navigation : React Navigation.
 
 - `mobile/src/navigation/Tabs.tsx` contient déjà une variante à cinq entrées derrière `screens.nav_b1`. Pars d’elle, remets Progrès en deuxième position (elle y met Journal), change les libellés, retire l’ancienne.
-- `mobile/app.config.ts` : `userInterfaceStyle: "automatic"`, icônes et écran de démarrage dans les deux thèmes.
+- `mobile/app.config.ts` : garder `userInterfaceStyle: "dark"`, l’icône et l’écran de démarrage actuels.
 - La crête et les graphiques en `react-native-svg`. Les feuilles et transitions par la pile native. Les animations restent sur le fil de l’interface.
 - Garde `mobile/src/navigation/linking.ts` et tous les liens `titan://`.
 - iOS : Dynamic Type, zones sûres, retour par le bord, feuilles à deux hauteurs. Android : retour prédictif, 48 dp, bord à bord, sélecteurs Material.
@@ -933,7 +967,7 @@ React Native et Expo, dossier `mobile/`. Navigation : React Navigation.
 
 ## 8. Ordre des travaux
 
-Une application à moitié claire et à moitié noire serait pire que l’actuelle. Donc :
+Une application à moitié ancienne et à moitié nouvelle, avec deux navigations, serait pire que l’actuelle. Donc :
 
 1. Tout se construit sur une **branche d’intégration** `design/hd3`, tirée de `main`. Une branche courte et une PR par lot, vers `design/hd3`.
    Aujourd’hui `.github/workflows/ci.yml` ne contrôle que les PR vers `main` : le premier geste de L0 est d’y ajouter `design/hd3` (branche et cible de PR). En plus, une **PR brouillon permanente** de `design/hd3` vers `main`, titrée « Ne pas fusionner », fait tourner le contrôle complet et le bouclier SEO, qui n’existe que pour `main`.
@@ -947,7 +981,7 @@ Un drapeau « ancienne / nouvelle interface » a été écarté : il ferait vivr
 
 | Étape | Lots | Peut commencer quand |
 |---|---|---|
-| 1 | L0 Fondations | D1 et D2 ont une réponse |
+| 1 | L0 Fondations | D2 a une réponse |
 | 2 | L1 Navigation et réglages | L0 est validé |
 | 3 | L2 Séance ; L6 Communauté et L7 Profil peuvent avancer à côté | L1 est validé |
 | 4 | L3 Progrès ; L5 Aventure ; L9 première partie (connexion, inscription, premier écran, gabarits publics) | L2 est validé |
@@ -958,7 +992,7 @@ Un drapeau « ancienne / nouvelle interface » a été écarté : il ferait vivr
 
 L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs résultats.
 
-- **L0 Fondations.** Jetons, composants, deux thèmes, crête et graphiques, boîtes de dialogue et retour, règles d’écriture, contrôles automatiques. Dépend de : —. Réussi quand : Une page de démonstration montre chaque composant en clair et en nuit, sur Web, Android et iOS. Le contrôle automatique tourne sur les PR vers `design/hd3`. Les critères des problèmes DES se vérifient ici sur cette page, puis en L10 sur chaque écran.
+- **L0 Fondations.** Jetons de la charte, composants, crête et graphiques, boîtes de dialogue et retour, règles d’écriture, contrôles automatiques. Dépend de : —. Réussi quand : Une page de démonstration montre chaque composant dans les six couleurs d’espace, sur Web, Android et iOS. Le contrôle automatique tourne sur les PR vers `design/hd3`. Les critères des problèmes DES se vérifient ici sur cette page, puis en L10 sur chaque écran.
 - **L1 Navigation et réglages.** Cinq entrées partout, en-tête, colonne d’ordinateur, notifications, vrai écran Réglages, redirections des anciennes adresses. Dépend de : L0. Réussi quand : Depuis n’importe quel écran, le retour va là d’où l’on vient. Chaque ancienne adresse arrive au bon endroit.
 - **L2 Séance.** Nouvelle séance, saisie de toutes les familles, en direct, résultat, balise allumée. Dépend de : L0, L1. Réussi quand : Refaire une séance : trois touchers. Première séance : cinq. Aucune saisie perdue.
 - **L3 Progrès.** Séances, détail, statistiques, records, mesures, carrière fusionnée. Dépend de : L0, L1, L2. Réussi quand : La position de la liste est rendue au retour. Une phrase répond à « est-ce que je progresse ? ».
@@ -978,22 +1012,22 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| DES-01 | 1 | Couleurs, Toutes | Un seul accent, le jaune, qui signifie « maintenant ». Les couleurs de famille de sport servent aux graphiques et aux icônes. | En L0, sur la page de démonstration ; en L10, sur chaque écran : un seul accent hors graphiques. | css/ascension.css, css/design-system.css, mobile/src/theme/tokens.ts, mobile/src/theme/space.tsx |
-| DES-02 | 1 | Fond, Toutes | Deux thèmes de même qualité, clair par défaut, selon le réglage du téléphone. | En L0, la page de démonstration dans les deux thèmes ; ensuite, chaque écran de son lot dans les deux thèmes. | mobile/app.config.ts:68, aujourdhui.html, css/design-system.css, mobile/src/theme/tokens.ts |
-| DES-03 | 1 | Illustrations, Toutes | Les illustrations restent dans l’Aventure. Partout ailleurs : chiffres, tracés, crête. | Aucune illustration hors Aventure, sauf une vignette de 56 px sur l’Accueil. | css/ascension-app.css, css/one-seance-progres.css, mobile/src/components/ |
-| DES-04 | 1 | Typographie, Toutes | Une échelle de huit tailles (12, 14, 16, 20, 24, 28, 40, 64), sept au plus par écran. | Le test existe en L0 et passe sur la page de démonstration ; en L10, au plus sept tailles calculées sur chaque écran. | css/*.css, mobile/src/components/Text.tsx |
+| DES-03 | 1 | Illustrations, Toutes | Le tableau du monde garde trois places : l’Aventure, le haut de l’Accueil et l’entrée. Partout ailleurs : chiffres, tracés, crête. | Aucun paysage derrière un formulaire, une mesure de séance, une statistique ou un record. | css/ascension-app.css, css/one-seance-progres.css, mobile/src/components/ |
+| DES-04 | 1 | Typographie, Toutes | Une échelle de huit tailles (12, 14, 16, 20, 28, 44, 72, 104), sept au plus par écran. | Le test existe en L0 et passe sur la page de démonstration ; en L10, au plus sept tailles calculées sur chaque écran. | css/*.css, mobile/src/components/Text.tsx |
 | DES-06 | 1 | Mise en page, Toutes | Trois niveaux : un chiffre ou une action dominante, des sections, des lignes. | Test des trois secondes : le testeur nomme l’élément principal. | css/ascension-app.css, mobile/src/components/ |
 | PLT-01 | 1 | Feuilles et retour, Web | Boîte de dialogue native ouverte en mode modal, bouton de fermeture visible, entrée d’historique pour les écrans complets. | Le retour ferme d’abord la feuille, sur Chrome Android et Safari iOS. | js/app/shell.js, js/app/journal.js, js/app/planifier.js, js/app/communaute.js |
+| DES-01 | 2 | Couleurs, Toutes | Tenir la charte : une seule couleur d’accent par écran, celle de l’espace. Citron pour enregistrer, cyan pour la progression, ambre pour un record. Les couleurs de famille restent aux sports et aux graphiques. | En L0, sur la page de démonstration ; en L10, sur chaque écran : la couleur de l’espace, plus citron, cyan et ambre dans leur seul sens. | css/ascension.css, css/design-system.css, mobile/src/theme/tokens.ts, mobile/src/theme/space.tsx |
+| DES-02 | 2 | Textes gris, Toutes | Garder le fond nuit. Tout texte secondaire en #AEB7BD, 14 px au moins ; le gris faible ne sert plus aux phrases. En séance, des chiffres de 44 px au moins. | Aucune phrase en gris faible (`--tx-3`, `tx3`) ; contraste d’au moins 6,5 pour tout texte secondaire. | css/ascension.css, mobile/src/theme/tokens.ts, mobile/src/components/Text.tsx |
 | DES-05 | 2 | Feuilles de style, Web | Une feuille de jetons, une feuille de composants, une feuille par famille d’écrans. Retirer les anciennes à la bascule. | En L0, aucune couleur hors des jetons dans les nouvelles feuilles ; en L10, moins de 160 Ko au total et anciennes feuilles retirées. | css/ |
 | DES-07 | 2 | Cartes, Toutes | L’espace sépare. Seul ce qui se touche a un fond. | En L0, sur la page de démonstration ; en L10, sur chaque écran : aucune carte dans une carte. | css/design-system.css, mobile/src/components/Card.tsx |
-| DES-08 | 2 | Boutons, Toutes | Un bouton plein par écran, les autres discrets ou en icône. | Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas. | css/design-system.css, mobile/src/components/Button.tsx |
+| DES-08 | 2 | Boutons, Toutes | Un bouton plein par écran, les autres discrets ou en icône. | Un seul bouton plein dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas. | css/design-system.css, mobile/src/components/Button.tsx |
 | DES-09 | 2 | Étiquettes, Toutes | Supprimer. Le titre suffit. | Aucune étiquette au-dessus d’un titre. | css/ascension-app.css, js/app/*.js |
 | DES-10 | 2 | Séparateurs, Toutes | Deux informations au plus par ligne, séparées par une virgule ou par l’alignement. | Deux informations au plus par ligne secondaire. | js/core/format.js, mobile/src/components/ |
 | DES-11 | 2 | Icônes, Toutes | Icône seulement si elle remplace un mot ou identifie un sport. | Chaque icône seule a un nom accessible. | css/icons.css, js/app/icons.js |
 | DES-12 | 2 | Animations, Toutes | Une animation marquante, la balise. Les autres durent moins de 200 ms et répondent à un geste. | Aucune animation ne bloque une action ; réduction des animations respectée. | css/signature.css, js/app/moment.js, mobile/src/components/ |
-| PLT-05 | 2 | Application installée, Web | Deux balises de couleur, claire et sombre, et le manifeste mis à jour. | Barre accordée au thème. | aujourdhui.html:10 et autres pages, manifest.json |
 | PLT-07 | 2 | Langue, Web | Préparer les nouveaux textes dans un seul fichier par langue ; publier le français d’abord. | Aucun texte écrit en dur dans les nouveaux écrans. | js/app/ |
 | DES-14 | 3 | Sélection, Toutes | Un seul composant de choix. | Un seul style de sélection. | css/design-system.css, mobile/src/components/Segmented.tsx |
+| PLT-05 | 3 | Application installée, Web | Un seul #090C10 partout, y compris `background_color` et `theme_color` du manifeste. | Un test lit toutes les pages et le manifeste, et trouve une seule valeur. | manifest.json, `theme-color` de toutes les pages HTML et des gabarits publics |
 | TXT-04 | 3 | Nombres, Toutes | Une seule règle : 2 h 24, 27,1 km, 5:11 /km. | Test de format commun aux deux applications. | js/core/format.js, mobile/src/core/ |
 
 ### L1 Navigation et réglages
@@ -1009,7 +1043,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | NAV-07 | 1 | Navigation, Web | Nommer la vue « Statistiques ». | Un testeur à qui l’on demande « tes statistiques de course » y arrive en deux touchers sans hésiter. | js/app/shell-nav.js, js/app/semaine.js, stats.html |
 | NAV-11 | 1 | Communauté, Android et iOS | Lui donner le cinquième onglet ; le Profil passe derrière le portrait. | Communauté atteinte en un toucher. | mobile/src/navigation/Tabs.tsx |
 | NAV-13 | 1 | Toutes les pages, Web | Une cloche et un portrait. Le niveau vit dans l’Aventure et le Profil. | Deux cibles dans la barre du haut, 44 px chacune. | js/app/shell-nav.js, js/app/crest.js |
-| PLT-02 | 1 | Navigation, iOS | Pile native, feuilles natives à demi-hauteur, retours haptiques iOS, thème clair et sombre du système. | Recette sur iPhone réel : glissé retour, feuille, clavier, zones sûres. | mobile/src/navigation/RootNavigator.tsx, mobile/src/navigation/Tabs.tsx |
+| PLT-02 | 1 | Navigation, iOS | Pile native, feuilles natives à demi-hauteur, retours haptiques iOS. | Recette sur iPhone réel : glissé retour, feuille, clavier, zones sûres. | mobile/src/navigation/RootNavigator.tsx, mobile/src/navigation/Tabs.tsx |
 | NAV-14 | 2 | Coaching, Web | Un seul mot : « Mon coach » côté sportif, « Espace coach » côté coach. | Libellé du lien et titre de page identiques. | coaching.html, js/app/shell-nav.js |
 | NAV-15 | 2 | Atelier, Web | « Personnaliser », depuis le portrait. L’adresse /boutique reste valable. | Un seul nom visible. | boutique.html, js/app/atelier.js, js/app/shell-nav.js |
 | NAV-16 | 2 | Accueil, Web | Écrire « Accueil » partout. | Aucune occurrence de « QG » dans les textes affichés. | 404.html, js/core/directory.js, mobile/src/i18n/messages/common.ts |
@@ -1086,7 +1120,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | PRO-11 | 2 | Statistiques, Web | Afficher le gain réel, ou rien s’il est nul. | Un record affiche toujours un gain strictement positif. | js/app/semaine.js, js/core/progress.js |
 | PRO-12 | 2 | Statistiques, Toutes | Le sport et la période choisis restent actifs dans tout Progrès. | Filtre conservé entre les trois segments et au retour. | js/app/semaine.js, js/app/records.js, js/app/journal.js, js/app/vues.js |
 | PRO-13 | 2 | Statistiques, Toutes | Le titre est la réponse : « Tu cours plus : 18 km par semaine, contre 13 cet été ». | Chaque courbe a une phrase de réponse de 12 mots au plus. | js/core/questions.js, mobile/src/screens/progress/Questions.tsx |
-| PRO-14 | 2 | Graphiques, Toutes | Barres pour les quantités, lignes pour les allures, crête pour l’assiduité. Rien d’autre. | Trois formes de graphiques dans tout le produit. | js/core/program-grid.js, js/app/program.js, mobile/src/components/ProgramGrid.tsx |
+| PRO-14 | 2 | Graphiques, Toutes | Barres pour les quantités, lignes pour les allures, crête pour l’assiduité. Le programme reste une seule fois, dans les Statistiques, avec un titre qui répond. | Quatre formes de graphiques dans tout le produit ; un seul programme. | js/core/program-grid.js, js/app/program.js, mobile/src/components/ProgramGrid.tsx |
 | PRO-15 | 2 | Statistiques, Web | Une icône « Partager » qui propose la semaine, le mois ou l’année. | Un seul point d’entrée pour partager une période. | js/app/rapports.js, js/core/month-report.js, mobile/src/screens/progress/RetroScreen.tsx |
 | PRO-18 | 2 | Détail d’une séance, Toutes | Ne commenter que ce qui progresse ou reste stable ; montrer le chiffre sans adjectif dans les autres cas. | Aucun adjectif négatif sur une performance. | js/app/discipline-analysis-view.js:16, js/core/discipline-analysis.js:494, js/core/progression.js:606 |
 | PRO-20 | 2 | Détail d’une séance, Web mobile | Actions en haut à droite. | Actions visibles à l’ouverture. | js/app/journal.js |
@@ -1127,9 +1161,9 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | ACC-12 | 2 | Accueil, Web | Ne plus lister les records sur l’Accueil : ils sont fêtés dans le résultat et rangés dans Progrès. | Aucun record sans valeur. | js/app/qg.js |
 | ACC-13 | 2 | Accueil, Web | N’afficher les pas que s’il y a une source active. | Ligne absente sans source de pas. | js/app/pas.js:173 |
 | ACC-14 | 2 | Accueil, Web | Déplacer dans l’Aide. | Aucune règle de calcul sur l’Accueil. | js/app/qg.js:186 |
-| ACC-15 | 2 | Accueil, Web | Un titre court : le jour. Aucune image de décor. | Le premier chiffre utile est visible à moins de 150 px du haut. | aujourdhui.html, js/app/qg.js |
+| ACC-15 | 2 | Accueil, Web | Un titre court : le jour. L’image devient un bandeau assombri qui porte déjà le chiffre de la semaine. | Le premier chiffre utile est visible à moins de 150 px du haut. | aujourdhui.html, js/app/qg.js |
 | ACC-16 | 2 | Accueil, avancé, Web | La crête porte l’historique ; la phrase de comparaison s’appuie sur douze mois quand ils existent. | Trois états de l’Accueil définis et capturés : première séance, régulier, ancien. | js/app/qg.js |
-| ACC-17 | 2 | Accueil, Android et iOS | Un bouton jaune dans un bloc clair ; la semaine en tête. | Même hiérarchie que la maquette « Accueil Android ». | mobile/src/screens/home/HomeScreen.tsx |
+| ACC-17 | 2 | Accueil, Android et iOS | Un seul bouton citron dans un bloc sombre ; la semaine en tête. | Même hiérarchie que la maquette « Accueil Android ». | mobile/src/screens/home/HomeScreen.tsx |
 | ACC-18 | 2 | Accueil, Android et iOS | Supprimer le volet. L’écho d’il y a un an devient une ligne occasionnelle de l’Accueil ; le reste part ou disparaît. | Aucun volet sur l’Accueil natif. | mobile/src/screens/home/HomeScreen.tsx, mobile/src/components/HabitCards.tsx, mobile/src/components/TodayStrip.tsx, mobile/src/components/MemoryCard.tsx |
 | ACC-19 | 2 | Accueil, Android et iOS | Les pas vont dans les Statistiques. | Aucun bloc de pas au-dessus des séances. | mobile/src/screens/home/HomeScreen.tsx |
 | NAV-17 | 2 | Vocabulaire, Toutes | « Planning » partout. | Glossaire du document 04 respecté, contrôlé par un test de vocabulaire. | js/app/prevoir.js, js/app/planifier.js, mobile/src/i18n/messages/progress.ts |
@@ -1227,7 +1261,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | ENT-01 | 1 | Connexion, Web | Google, e-mail et mot de passe, bouton. Deux liens en dessous. | Un écran, 40 mots. | js/app/auth.js, login.html, css/one-entree.css |
 | NAV-12 | 1 | Première utilisation, Android et iOS | Supprimer la visite et le guide. L’interface doit se suffire ; l’Aide répond au reste. | Aucune visite guidée. Première séance enregistrée en 7 touchers au plus après l’ouverture. | mobile/src/screens/auth/TourScreen.tsx, mobile/src/screens/settings/GuideScreen.tsx, mobile/src/lib/tour.ts |
 | PUB-01 | 1 | Accueil public, Site public | Deux vrais écrans du produit dès l’ouverture, la crête en signature. | Le produit est visible sans défiler à 390 et 1440 px. | tools/build-public-site.mjs, index.html, css/public.css |
-| PUB-02 | 1 | Accueil public, Site public | Un bouton jaune « Noter ma première séance », Google Play en second. | Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas. | tools/build-public-site.mjs |
+| PUB-02 | 1 | Accueil public, Site public | Un bouton citron « Noter ma première séance », Google Play en second. | Un seul bouton plein dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas. | tools/build-public-site.mjs |
 | ABO-05 | 2 | Publicité, Android et iOS | Vérifier sur la version du Play Store quel texte s’affiche ; ne rien promettre à l’accueil. | Aucune mention « sans publicité » hors de l’offre TITAN+. | mobile/src/screens/auth/WelcomeScreen.tsx:53, mobile/src/screens/auth/SignupScreen.tsx:91, mobile/src/i18n/messages/settings.ts:49, mobile/src/ads/iosAdIds.ts |
 | AID-02 | 2 | Assistance, Android et iOS | Questions, puis contact. | Aucune visite guidée. | mobile/src/screens/settings/HelpScreen.tsx |
 | ENT-02 | 2 | Création de compte, Web | E-mail, mot de passe, une case d’accord. Le nom se demande après la première séance. | Deux champs et une case. | js/app/auth.js, login.html |
@@ -1272,7 +1306,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 ### Regarder, à chaque lot
 
 1. Construis (`node tools/build-public.mjs`), sers (`node tools/serve-public.mjs 4173`), coupe les hôtes externes, connecte un profil simulé.
-2. Capture chaque écran touché : 360, 390, 412, 834, 1440 px ; clair et nuit ; quatre profils ; quatre états. Densité 2.
+2. Capture chaque écran touché : 360, 390, 412, 834, 1440 px ; quatre profils ; quatre états. Densité 2.
 3. **Ouvre chaque image.** Pour chacune, écris une ligne : où va l’œil, quelle est l’action, ce qu’on peut encore retirer.
 4. Mets l’image à côté de la maquette. Corrige les écarts d’alignement, de taille et de texte.
 5. Refais le parcours du lot en ne touchant que ce qui est visible, sans taper d’adresse. Compte les touchers. `docs/human-design-iii/outils/piloter.mjs` le fait geste par geste et garde la trace.
@@ -1317,7 +1351,7 @@ Ces nombres font foi. On compte depuis l’Accueil, sauf la première séance ; 
 | Styles | `tests/css-tokens.test.mjs` ne lit que `css/*.css` : l’étendre à `css/titan/`. Nouveau contrôle : aucune couleur, taille ou rayon hors des jetons ; plus de `<details>` ni de `<select>` de sport dans l’application |
 | Textes | Nouveau contrôle : liste exacte des expressions interdites, avec ses exceptions, dans le document 04, « Vocabulaire » ; douze mots par phrase |
 | Parcours Web | Réécrits lot par lot avec des repères stables (`role`, nom accessible, `data-test`), plus jamais une classe CSS. Un parcours n’est supprimé que si sa fonction l’est, et c’est écrit dans la PR |
-| Images de référence | Une planche par écran, profil et thème, rejouée par `tools/visual/capture.mjs` étendu |
+| Images de référence | Une planche par écran et profil, rejouée par `tools/visual/capture.mjs` étendu |
 | Natif | Tests jest existants, parcours Maestro existants mis à jour, captures sur émulateur Android et simulateur iOS par la CI (`android-native.yml`, `ios-native.yml`) |
 | Vrais appareils | Un Android d’entrée de gamme, un Android récent, un petit iPhone, un iPhone récent, avant la publication |
 | Personnes | Cinq sportifs qui ne connaissent pas TITAN, cinq tâches, sans aide. Seuil : quatre sur cinq réussissent chaque tâche |
@@ -1339,12 +1373,12 @@ Rien dans cette section ne se fait sans un accord écrit du propriétaire, **act
 
 ## 12. Terminé, c’est
 
-1. Les 11 problèmes P0 et les 80 P1 sont fermés, chacun avec sa preuve. Les P2 et P3 non faits sont listés avec leur raison.
+1. Les 11 problèmes P0 et les 78 P1 sont fermés, chacun avec sa preuve. Les P2 et P3 non faits sont listés avec leur raison.
 2. Les cinq entrées portent le même nom, dans le même ordre, sur Web, Android et iOS. Seule exception : « Planning » s’ajoute dans la colonne de l’ordinateur.
 3. Chaque ligne de la table « Où va chaque fonction » est cochée. Aucune fonction perdue.
 4. Les plafonds de mots, de hauteur et de commandes sont tenus.
 5. Les parcours de la section 10 tiennent leur nombre de touchers.
-6. Clair et nuit ont été regardés sur tous les écrans, aux cinq largeurs.
+6. Tous les écrans ont été regardés aux cinq largeurs, et aucun ne sort de la charte : fond, couleur de l’espace, trois largeurs d’Archivo, rayons.
 7. Zéro violation axe, texte à 200 % sans coupure, lecture VoiceOver et TalkBack des écrans racines, de la saisie et du résultat.
 8. Aucune couleur, taille ou rayon hors des jetons. Aucun volet, aucune carte imbriquée, aucune étiquette au-dessus d’un titre dans l’application.
 9. `pnpm run verify` et la suite complète des parcours sont verts, sans test désactivé.
@@ -1361,4 +1395,4 @@ Rien dans cette section ne se fait sans un accord écrit du propriétaire, **act
 - Parle au propriétaire en français simple. Dis ce que tu as vu, pas ce que tu supposes.
 - Si une contrainte technique dégrade l’expérience, cherche une autre technique avant de changer l’expérience. Si tu dois t’écarter de ce document, écris pourquoi et montre les deux versions.
 
-Commence par vérifier les réponses à D1 et D2, crée `design/hd3`, puis ouvre le lot L0.
+Commence par vérifier la réponse à D2, crée `design/hd3`, puis ouvre le lot L0.

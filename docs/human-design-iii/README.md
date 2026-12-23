@@ -10,7 +10,7 @@ Audit complet de TITAN Ascent et préparation de sa reconstruction. Aucune inter
 | 02 | [Audit visuel intégral](02-audit-visuel-integral.md) | 107 écrans regardés et notés |
 | 03 | [Registre des problèmes](03-registre-des-problemes.md) | 238 problèmes, avec correction et critère de validation |
 | 04 | [Architecture cible](04-architecture-cible.md) | Où va chaque fonction |
-| 05 | [Design system cible](05-design-system-cible.md) | Couleurs, texte, composants, écriture |
+| 05 | [Design system cible](05-design-system-cible.md) | La charte TITAN : comment la tenir partout |
 | 06 | [Parcours utilisateurs](06-parcours-utilisateurs.md) | Seize parcours, avant et après |
 | 07 | [Vision produit et maquettes](07-vision-produit-et-maquettes.md) | À quoi TITAN doit ressembler, écran par écran |
 | 08 | [Plan de reconstruction](08-plan-de-reconstruction.md) | Lots, décisions, tests, mise en ligne |

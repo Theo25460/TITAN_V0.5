@@ -30,7 +30,7 @@ Accueil
                                  ├─ TITAN+
                                  ├─ Carte publique
                                  └─ Réglages (roue)
-                                    ├─ Mes sports · Notifications · Apparence · Langue
+                                    ├─ Mes sports · Notifications · Animations · Langue
                                     ├─ Sources (Garmin, Santé Connect) · Importer · Exporter
                                     ├─ Confidentialité · Compte · Se déconnecter
                                     └─ Aide · Nous écrire · Informations légales
@@ -151,7 +151,7 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Toutes les fonctions, TITAN sur le site, visite, guide | Partout | Supprimés | X |
 | Garmin, Santé Connect | Profil, Sources | Réglages, Sources | C |
 | Rappels | Profil | Réglages, Notifications | C |
-| Animations réduites | Menu, Réglages | Suit le téléphone ; Réglages, Apparence | S |
+| Animations réduites | Menu, Réglages | Suit le téléphone ; Réglages, Animations | S |
 | Publicité : bannière | Natif, bas du QG | Selon D8. Recommandé : fin de Séances et de Statistiques | D |
 | Publicité : plein écran après une séance | Natif, au toucher de « Terminer » du résultat | Selon D8. Recommandé : retirée de ce moment | D |
 | Publicité récompensée (iPhone) | Atelier | Personnaliser, même place et même drapeau | C |
@@ -261,4 +261,4 @@ Un personnage ou un lieu peut garder son nom propre dans une histoire (« la Gar
 
 ## Notifications
 
-La cloche rassemble ce qui attend une réponse ou mérite un merci : demande d’ami, invitation à un défi ou un club, bravo reçu, message du coach, séance proposée, balise allumée. Une ligne, une action. Les données viennent des lectures existantes : pas de nouvel appel permanent, le point jaune se calcule avec ce que la page a déjà chargé. `/notifications` redirige aujourd’hui vers l’accueil ; elle ouvrira cette liste.
+La cloche rassemble ce qui attend une réponse ou mérite un merci : demande d’ami, invitation à un défi ou un club, bravo reçu, message du coach, séance proposée, balise allumée. Une ligne, une action. Les données viennent des lectures existantes : pas de nouvel appel permanent, la pastille se calcule avec ce que la page a déjà chargé. `/notifications` redirige aujourd’hui vers l’accueil ; elle ouvrira cette liste.
