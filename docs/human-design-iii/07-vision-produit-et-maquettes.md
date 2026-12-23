@@ -99,11 +99,11 @@ De haut en bas :
 2. **Semaine** : très grand chiffre « 2 jours sur 4 », à droite le temps actif. Dessous, la crête des 12 dernières semaines, la semaine en cours en jaune. Dessous, les sept jours. Toucher la crête ouvre les Statistiques, toucher les jours ouvre le Planning.
 3. **Aujourd’hui** : un seul bloc teinté. Séance prévue : nom, durée, « Démarrer » et « Déjà fait ». Rien de prévu : « Refaire » la séance la plus probable (même jour de semaine, sinon la plus fréquente). Séance déjà faite aujourd’hui : le bloc disparaît.
 4. **Un objectif** : nom, barre, ce qu’il reste (« 72 km, encore 28 en 8 jours »). Celui dont l’échéance est la plus proche. Sans objectif : rien.
-5. **Aventure** : vignette de 56 px, nom de la mission, « Encore 1 séance pour la balise 4 ».
+5. **Aventure** : vignette de 56 px, nom de la mission, « Encore 1 jour de sport pour la balise 4 ».
 6. **Dernières séances** : deux rangées, « Tout voir ».
 7. **Un ami** : une rangée avec « Bravo », seulement s’il y a une activité des 48 dernières heures.
 
-Données : `TitanData`, `TitanProgress`, `TitanWeekPlan`, `TitanProgram` (colonnes de semaines), `TitanAdventureCampaigns`, aperçu social déjà chargé. Aucun appel nouveau ; respecter `tests/d1-request-budget.test.mjs`.
+Données : `TitanData`, `TitanProgress`, `TitanWeekPlan`, `TitanProgram` (colonnes de semaines), `TitanAdventureCampaigns`, et, pour la rangée « Un ami » et le point de la cloche, **une** lecture de `titan_social_overview` gardée en mémoire et partagée avec la Communauté. Elle remplace les lectures que l’Accueil n’a plus à faire (intention du jour, saison, quête commune, objectif mondial, classement). Le total d’appels de l’Accueil ne doit pas augmenter : `tests/d1-request-budget.test.mjs`.
 
 États : *première visite* (crête vide en pointillé, « Commence par ta séance d’aujourd’hui », bouton « Noter une séance ») ; *une séance* (« Ton premier sommet », suite proposée) ; *régulier* ; *retour après absence* (« Content de te revoir. On reprend doucement ? », séance courte proposée, aucune mention de la durée d’absence) ; *hors ligne* (bandeau).
 
@@ -126,7 +126,7 @@ Toucher un sport ouvre la saisie. L’adresse directe `/training` montre la mêm
 <img src="maquettes/ecrans/saisie.webp" width="190" alt=""> <img src="maquettes/ecrans/muscu.webp" width="190" alt="">
 
 1. En-tête : retour, nom du sport, « Changer ».
-2. Segments **Déjà faite** / **En direct** (seulement si le sport s’y prête).
+2. Segments **Déjà faite** / **En direct** (seulement si le sport s’y prête). Le segment ouvert est celui de la dernière séance de ce sport ; « Déjà faite » la première fois. En direct : quatre mesures possibles en gris, « Démarrer » en bas, « Réglages de la séance » à côté.
 3. **Quand** : Maintenant, Hier, Autre jour.
 4. Les deux mesures du sport en grands champs, préremplies en gris avec la dernière fois. L’allure se calcule sous les champs.
 5. **Ressenti** : curseur 1 à 10, valeur nommée. Facultatif, sans l’écrire.
@@ -146,6 +146,8 @@ Erreur : sous le champ, au moment d’enregistrer, le champ fautif prend le focu
 <img src="maquettes/ecrans/direct.webp" width="190" alt="">
 
 Plein écran sombre, aucune barre. En haut : sport, état du GPS s’il est utilisé. Au centre : temps en 64 px. Dessous : quatre mesures au plus (distance, allure, dénivelé, fréquence ; ou exercice, série, repos). En bas : Pause, Tour, Arrêter (appui de 600 ms, avec un bouton de confirmation équivalent pour l’accessibilité). Le chrono part au toucher de « Démarrer », sans compte à rebours obligatoire. Sous une minute : « Garder cette séance ? ».
+
+**Terminer** (feuille, après l’arrêt) : le temps en grand ; les mesures que l’appareil n’a pas prises (la distance d’une course suivie sur le Web, par exemple), préremplies avec la dernière fois ; le ressenti ; « Enregistrer ». Dessous, « Reprendre » et « Abandonner », avec une confirmation qui nomme la séance. C’est la suite actuelle de `js/app/live.js` (rapport, « Vérifier et enregistrer », « Abandonner »), en un écran. Puis le résultat.
 
 Les moteurs `TitanLiveEngine`, `gps-engine`, `gps-session` et le service Android restent inchangés. L’intention n’est plus demandée : la séance part avec `atteindre`, sans objectif ni parcours, soit exactement la valeur par défaut d’aujourd’hui. Le règlement serveur (`titan_live_settle_v1`) ne change donc pas. Une icône « Réglages de la séance » à côté de « Démarrer » ouvre une feuille avec ce qui reste utile à quelques-uns : objectif de durée ou de distance, tours, annonces audio, et l’intention.
 
@@ -205,8 +207,8 @@ Le retour rend la liste à la même position. Aucune mention du serveur, d’un 
 2. **Trois réponses**, chacune : phrase, courbe, « Voir plus ».
    - Tous les sports : régularité (crête), temps par sport (barres), semaines réussies.
    - Endurance : volume, allure à distance comparable, plus longue sortie.
-   - Force : charge estimée par exercice, volume, séries par groupe musculaire.
-   - Technique : cotation maximale et cotation habituelle, volume.
+   - Force : charge maximale déclarée par exercice, volume, nombre de séries par exercice.
+   - Technique : meilleure cotation par mois, volume.
    - Jeu, mobilité : temps, régularité, ressenti.
 3. **Totaux** de la période : quatre chiffres.
 4. Autres mesures (pas, fréquence, dénivelé, charge) : liste de liens vers une page « mesure ».
@@ -249,15 +251,26 @@ Le lundi, une ligne : « Semaine dernière : 3 sur 4, 3 h 10 ». Elle disparaît
 <img src="maquettes/ecrans/b-aventure.webp" width="640" alt="">
 
 1. **Carte du monde plein écran**, déplaçable. Balises allumées, balise en cours en jaune et plus grande, suivantes en clair. En haut : nom du monde, « 3 balises sur 9 », changer de monde, carnet.
-2. **Une feuille posée en bas** : nom de la mission, une phrase de consigne (« Fais 2 séances et note comment tu t’es senti »), segments d’avancement, un bouton « Faire une séance », un lien « 2 autres quêtes cette semaine ».
+2. **Une feuille posée en bas** : nom de la mission, une phrase de consigne (« Bouge 2 jours et note comment tu t’es senti »), segments d’avancement, un bouton « Faire une séance », un lien « 2 autres quêtes cette semaine ».
 
-Règles d’affichage : un compteur, en séances ou en minutes restantes, calculé par `TitanAdventureCampaigns` et `TitanAdventureEffort`. Si plusieurs conditions existent, on n’affiche que la plus en retard. Gardien : même feuille, son portrait à gauche.
+Règles d’affichage : un compteur, en **jours de sport** ou en minutes restantes. Le serveur compte des jours, pas des séances : deux séances le même jour n’en font qu’un, et l’écran ne doit jamais dire « encore 2 séances ». Il est calculé par `TitanAdventureCampaigns` et `TitanAdventureEffort`. Si plusieurs conditions existent, on n’affiche que la plus en retard. Gardien : même feuille, son portrait à gauche.
 
-Démarrage : une séance ne compte que si elle est enregistrée **après** le départ de la campagne. L’appel `start` existant (La vallée de l’Aube, route `rhythm`) part donc tout seul, une fois, juste avant l’envoi de la première séance d’un nouveau compte ; il est fait sur l’appareil pour un visiteur. S’il échoue, la séance s’enregistre quand même et l’appel est retenté. Pour quelqu’un qui a déjà un historique et jamais ouvert l’aventure, le départ se fait à la première ouverture de l’onglet, et la mission dit « Ta prochaine séance allume la première balise ». Le départ automatique est un changement d’usage à faire valider par le propriétaire (décision D3 du plan). Monde suivant : une question, deux réponses (Régularité, Observation), pas de règles.
+**Démarrage.** Une séance ne compte que si elle est enregistrée après le départ **et** datée du jour du départ ou d’un jour suivant (`titan_adventure_evidence`, `js/renaissance-engine.js`). Un seul mécanisme, sans question : l’appel `start` existant (La vallée de l’Aube, route `rhythm`) part une fois, au premier de ces deux moments : juste avant l’envoi de la première séance, ou à la première ouverture de l’onglet Aventure.
+
+| Cas | Ce qui se passe |
+|---|---|
+| Première séance datée d’aujourd’hui | Elle compte pour la première balise |
+| Première séance datée d’hier ou d’avant | Elle s’enregistre normalement ; le résultat n’affiche rien sur l’aventure ; la mission dit « Ta prochaine séance compte pour la première balise » |
+| Visiteur sans compte | Le départ se fait sur l’appareil, avec les mêmes règles |
+| Visiteur qui crée son compte | `start` part sur le serveur **avant** la reprise de ses séances (`importGuestSessions`). La séance du jour recompte ; une balise déjà vue n’est pas rejouée |
+| Historique existant, aventure jamais ouverte | Départ à la première ouverture de l’onglet, même phrase que ci-dessus |
+| L’appel échoue | La séance s’enregistre quand même, l’appel est retenté |
+
+Ce départ automatique est la décision D3 du plan. Monde suivant : une question, deux réponses (Régularité, Observation), pas de règles.
 
 *Balise* (feuille) : numéro, nom, date, séance qui l’a allumée, texte de l’histoire.
 *Quêtes* : trois au plus, une rangée chacune, récompense à droite. Les gains se réclament tout seuls par l’appel existant.
-*Carnet* : grade et progression, insignes, personnages, histoires par monde, saison et faction en une ligne si elles existent.
+*Carnet* : grade et progression, insignes, distinctions (l’actuel Panthéon), personnages, histoires par monde, saison et faction en une ligne si elles existent. Une page **Rencontres** garde tous les gestes actuels des récits secondaires (choisir un chemin, préparer, répondre à l’énigme, récupérer) et une page **Camp de base** garde la construction : rien n’est gelé, on y vient par envie. Une rencontre prête met un point sur l’icône du Carnet.
 *Pas* : les lieux des Sentiers sont des points discrets de la carte, découverts sans action.
 
 Ordinateur : carte à gauche sur toute la hauteur, mission et quêtes à droite.
@@ -268,15 +281,25 @@ Ordinateur : carte à gauche sur toute la hauteur, mission et quêtes à droite.
 
 <img src="maquettes/ecrans/b-fil.webp" width="640" alt="">
 
-En-tête : titre, Amis (avec nombre de demandes), cloche, portrait. Segments **Fil**, **Défis**, **Clubs**.
+En-tête : titre, Amis (avec le nombre de demandes). Segments **Fil**, **Défis**, **Clubs**.
 
-*Fil* : activités partagées, tri par date. Portrait, nom, moment ; titre ; tracé ou icône ; trois chiffres ; « Bravo », « Répondre » si l’échange existe côté serveur, sinon seulement « Bravo ». Sans ami : « Le sport à plusieurs », « Inviter quelqu’un », puis un défi ouvert.
+*Fil* : les moments partagés, du plus récent au plus ancien. Portrait, nom, date, icône du sport ; titre ; une ligne de détail ; « Bravo » avec le total. C’est exactement ce que le serveur connaît d’un moment : `title` (90 caractères), `detail` (140), `sport`, bravos, auteur. Pour que le fil soit intéressant, la feuille de partage **préremplit** la ligne de détail avec les chiffres de la séance (« 62 km en 2 h 41, 1 180 m de dénivelé »), modifiable. Tracé, photo et réponse demanderaient une évolution du serveur : hors de cette version. Sans ami : « Le sport à plusieurs », « Inviter quelqu’un », puis un défi ouvert.
 
-*Défis* : en cours (nom, avancement de chacun en barres courtes, jours restants), reçus (Relever, Refuser), puis « Lancer un défi ». Trois sortes : Ensemble (duo, cordée, quête commune, objectif mondial), Face à face, Par lien. Formulaire : avec qui, quoi (temps, jours, distance), combien de jours. Deux nombres au plus par ligne.
+*Défis* : en cours (nom, avancement de chacun en barres courtes, jours restants), reçus (Relever, Refuser), puis « Lancer un défi ». Trois sortes : Ensemble (duo, cordée, quête commune, objectif mondial), Face à face, Par lien. Formulaire d’un défi entre amis : avec qui ; quoi (temps d’effort, jours, séances, distance) ; **l’objectif**, prérempli avec une valeur raisonnable ; combien de jours (1 à 31, 7 par défaut) ; et le **sport**, obligatoire pour une distance. Le serveur refuse un défi sans objectif. « Face à face » et « Ensemble » utilisent la même fonction : seul l’affichage change (l’un compare, l’autre additionne). Deux nombres au plus par ligne.
 
-*Clubs* : les siens, puis Rejoindre, Créer. Un club : la semaine commune, messages, prochain rendez-vous, membres.
+*Clubs* : deux objets différents dans la même vue, sans mélanger leurs règles.
 
-*Amis* : demandes, puis liste classée par jours actifs de la semaine. Portée Amis, Club, Tous. « Inviter » ouvre la feuille de partage. Un ami : profil partagé, Défier, Retirer, Bloquer, Signaler.
+| | Ton équipe (l’ancienne guilde) | Tes clubs |
+|---|---|---|
+| Combien | Une | Plusieurs |
+| On y voit | L’effort de la semaine, la part de chacun, la discussion | Le nom, la description, le nombre de membres, les annonces des responsables |
+| Les autres membres | Visibles : pseudo et minutes | **Jamais visibles**, même leur nom |
+| On y entre | Avec un code | Avec un code, ou par la recherche si le club l’autorise |
+| En plus, si le drapeau est ouvert | | Agenda, saison, rencontres |
+
+Sans équipe : « Créer une équipe » et « J’ai un code ». Sans club : « Rejoindre un club » et « Créer un club ». Une phrase sous chaque bouton de création : « Un objectif commun et une discussion. » ; « Des annonces, sans que les membres se voient. »
+
+*Amis* : demandes en tête, puis deux vues. **Cette semaine** : chaque ami avec ses jours actifs (`week_days`), rien si la personne ne partage pas ses statistiques. **Classement** : le classement existant, avec son accord de participation, son score (régularité et progrès sur 28 jours) et son filtre de sport ; son calcul est expliqué dans l’Aide. Aucun rang mondial n’existe : n’en invente pas. « Inviter » ouvre la feuille de partage. Un ami : profil partagé, Défier, Retirer, Bloquer, Signaler.
 
 Confidentialité : règles serveur et réglages actuels strictement inchangés.
 
@@ -290,7 +313,7 @@ Portrait de 88 px avec cadre, nom, « Niveau 14, Gardien ». **Mon année** : cr
 
 <img src="maquettes/ecrans/reglages.webp" width="190" alt="">
 
-Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Unités, Sources (état lisible). *Application* : Notifications, Apparence, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne.
+Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Sources (état lisible). *Application* : Notifications, Apparence, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne. « Langue » : trois langues dans l’application native ; absente du Web connecté, qui reste en français. Il n’existe pas de réglage d’unités : n’en ajoute pas.
 
 ### Personnaliser (/boutique, Atelier)
 
@@ -302,7 +325,7 @@ Aperçu fixe en haut (portrait, cadre, ambiance, carte). Catégories : Portrait,
 
 <img src="maquettes/ecrans/plus.webp" width="190" alt="">
 
-Titre « Prends du recul sur ton entraînement », puis la crête de l’année. Quatre avantages : comparer deux périodes jusqu’à 26 semaines, bilans détaillés du mois et de l’année à télécharger, 20 routines (5 en gratuit) et 10 vues enregistrées, aucune publicité. Prix venant de la boutique, jamais écrit en dur. Un bouton. Une phrase : « Aucun avantage dans l’aventure ni dans les défis. Tes séances, tes courbes et tes records restent gratuits. »
+Titre « Prends du recul sur ton entraînement », puis la crête de l’année. Quatre avantages : comparer deux périodes jusqu’à 26 semaines, bilans détaillés du mois et de l’année à télécharger, 20 routines (5 en gratuit) et 10 vues enregistrées, aucune publicité. En une ligne plus discrète, les deux autres droits existants : 20 sportifs suivis dans l’espace coach, quatre pièces à emprunter. Prix venant de la boutique, jamais écrit en dur. Un bouton. Une phrase : « Aucun avantage dans l’aventure ni dans les défis. »
 Web : le bouton mène à Google Play. iOS : l’offre n’apparaît que si `TitanPlusIos` peut vraiment vendre. Coach et Coach Ultra : dans l’espace coach et sur la page publique.
 
 ### Mon coach (/coaching, CoachFollows)
@@ -313,7 +336,7 @@ Sans coach : absent de la navigation ; dans le Profil, « Inviter mon coach ». 
 
 <img src="maquettes/ecrans/b-coach.webp" width="560" alt="">
 
-Onglets **Sportifs**, **Programmes**, **Messages**. Tableau des sportifs : nom, crête de 12 semaines, cette semaine, prévu, dernière séance, action suggérée (« Répondre », « Proposer une séance », rien). Tri « à voir d’abord ». Un sportif : semaine, historique partagé, messages, notes. Tout ce que `coach-*.js` calcule reste disponible dans la page du sportif ou du programme.
+Onglets **Sportifs**, **Programmes** (seulement si `screens.coach_programs` est ouvert), **Messages**. Tableau des sportifs : nom, crête de 12 semaines, cette semaine, prévu, dernière séance, action suggérée (« Répondre », « Proposer une séance », rien). Tri « à voir d’abord ». Un sportif : semaine, historique partagé, messages, notes. Tout ce que `coach-*.js` calcule reste disponible dans la page du sportif ou du programme.
 
 ### Aide (/service)
 

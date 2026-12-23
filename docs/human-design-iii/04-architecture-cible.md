@@ -30,7 +30,7 @@ Accueil
                                  ├─ TITAN+
                                  ├─ Carte publique
                                  └─ Réglages (roue)
-                                    ├─ Mes sports · Notifications · Apparence · Langue · Unités
+                                    ├─ Mes sports · Notifications · Apparence · Langue
                                     ├─ Sources (Garmin, Santé Connect) · Importer · Exporter
                                     ├─ Confidentialité · Compte · Se déconnecter
                                     └─ Aide · Nous écrire · Informations légales
@@ -42,23 +42,23 @@ Progrès
 
 Séance (+)      feuille : Refaire · Sports · Tous les sports · Importer un GPX
 ├─ Déjà faite   formulaire ── Résultat ── Balise allumée (si gagnée)
-└─ En direct    plein écran ── Résultat
+└─ En direct    plein écran ── Terminer (mesures manquantes, ressenti) ── Résultat
 
 Aventure        carte du monde + mission
 ├─ Une balise (feuille)
 ├─ Quêtes de la semaine (feuille)
 ├─ Changer de monde
-└─ Carnet : grade, balises et histoires, insignes, personnages
+└─ Carnet : grade, balises et histoires, insignes, personnages, rencontres, camp de base
 
 Communauté
 ├─ Fil ─────── Une activité
 ├─ Défis ───── Un défi · Lancer un défi (feuille)
-├─ Clubs ───── Un club : semaine, messages, agenda, membres
-└─ Amis (icône) : liste classée par semaine · Ajouter · Demandes
+├─ Clubs ───── Ton équipe : semaine, membres, discussion · Un club : annonces
+└─ Amis (icône) : cette semaine · classement · inviter · demandes
 
 Espace coach (coachs seulement)
 ├─ Sportifs ── Un sportif : semaine, historique, messages, proposer une séance
-├─ Programmes
+├─ Programmes (si le drapeau est ouvert)
 └─ Messages
 ```
 
@@ -69,8 +69,8 @@ Le menu du Web passe de quatorze entrées à cinq. L’application native passe 
 | | Téléphone (Web, Android, iOS) | Tablette et fenêtre moyenne (700 à 1 099 px) | Ordinateur (1 100 px et plus) |
 |---|---|---|---|
 | Entrées | Barre du bas : Accueil, Progrès, **+ Séance**, Aventure, Communauté | Rail d’icônes à gauche, mêmes entrées, mêmes noms | Colonne de 232 px : bouton « Nouvelle séance », Accueil, Planning, Progrès, Aventure, Communauté |
-| Profil | Portrait en haut à droite des cinq écrans racines | En bas du rail | En bas de la colonne, avec Réglages. Espace coach au-dessus si la personne est coach |
-| Notifications | Cloche à gauche du portrait | En haut à droite | En haut à droite |
+| Profil | Portrait en haut à droite de l’Accueil | En bas du rail | En bas de la colonne, avec Réglages. Espace coach au-dessus si la personne est coach |
+| Notifications | Cloche à gauche du portrait, sur l’Accueil ; nombre de demandes sur l’icône Amis de la Communauté | En haut à droite | En haut à droite |
 | Nouvelle séance | Feuille depuis le bas | Fenêtre centrée de 560 px | Fenêtre centrée de 560 px, touche N |
 | Écran de détail | Pleine page, retour en haut à gauche, geste du système | Pleine page | Panneau de droite dans Séances et Records, pleine page ailleurs |
 | Pendant une séance en direct | Aucune barre | Aucune barre | Aucune barre |
@@ -91,7 +91,9 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Refaire une séance | Séance, plus bas | En tête de la feuille Séance, Accueil, détail | D |
 | LIVE | Séance, LIVE, intention, départ | Séance (+), « En direct » | R |
 | Sortie GPS (Web, absente en production) | /sortie | « En direct » pour les sports de plein air | F |
-| Vue aventure pendant l’effort, Voies, Écho, Élan, Camp de base | LIVE | Moteur et règlement serveur conservés. Plus de choix obligatoire : l’intention est dans « Réglages de la séance ». Les gains apparaissent au résultat, la collection dans le Carnet | X |
+| Vue aventure pendant l’effort, Voies, Écho, Élan | LIVE | Moteur et règlement serveur conservés. Plus de choix obligatoire : l’intention est dans « Réglages de la séance ». Les gains apparaissent au résultat, la collection dans le Carnet | X |
+| Camp de base (construire) | LIVE, natif Camp | Carnet, page Camp de base, construction conservée | D |
+| Fin du LIVE : ressenti, mesures, vérifier, abandonner | LIVE | « Terminer », un écran entre l’arrêt et le résultat | R |
 | Import GPX | Séance, second onglet ; Journal | Séance (+), Importer ; Réglages, Importer | F |
 | Importer l’historique (TITAN, CSV, Strava) | Profil, Journal | Réglages, Importer | D |
 | Routines de musculation | Séance | Séance (+), « Refaire » et choix de routine dans la saisie | F |
@@ -119,7 +121,7 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Écho d’il y a un an, chapitres de vie, capsules | Natif | Accueil, une ligne quand il y a un souvenir. Capsules : lecture conservée dans le Carnet, plus de création mise en avant | S |
 | Campagne, chapitres, balises | Aventure, Chapitre | Aventure, carte et mission | R |
 | Gardiens, préparatifs, voies, choix | Aventure | Dans la mission, une seule consigne à la fois | S |
-| Rencontres secondaires, indices | Aventure | Carnet, lecture seule | D |
+| Rencontres secondaires, énigmes, indices | Aventure | Carnet, page Rencontres, avec tous les gestes actuels (choisir, préparer, répondre, récupérer) | D |
 | Quêtes périodiques | Aventure, Quêtes ; QG | Feuille « Quêtes de la semaine », trois au plus | S |
 | Quête commune, objectif mondial, expédition | QG, Quêtes, Communauté | Communauté, Défis, « Ensemble » | F |
 | Sentiers (pas) | Aventure, Sentiers | Lieux posés sur la carte du monde | F |
@@ -132,10 +134,11 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Défis par lien (duels) | Communauté | Défis, « Inviter par lien » | F |
 | Binôme (duo) | QG, Communauté | Défis, « Ensemble » à deux | F |
 | Grande Cordée | Communauté | Défis, « Ensemble » en petit groupe | F |
-| Classement entre amis | QG, Communauté | Amis, liste classée par semaine | F |
-| Panthéon, classement mondial | Communauté | Amis, portée « Tous » | F |
-| Guilde | Communauté | Clubs | F |
-| Clubs, saisons, rencontres, agenda | Communauté | Clubs | C |
+| Classement entre amis | QG, Communauté | Amis, vue Classement ; accord, score et filtre inchangés | F |
+| Panthéon (galerie de distinctions, ce n’est pas un classement) | Communauté | Carnet, Distinctions | D |
+| Guilde | Communauté | Clubs, « Ton équipe » : discussion, membres et objectif de la semaine conservés | S |
+| Clubs : annonces, code, recherche | Communauté | Clubs, « Tes clubs ». Les membres restent invisibles entre eux | C |
+| Agenda, saison et rencontres de club (drapeaux fermés) | Communauté | Page du club, seulement si le drapeau est ouvert | C |
 | Factions | Communauté | Carnet, ligne « Faction », pour qui en a une | X |
 | Votes et feuille de route | Communauté | Aide, « Voter pour la suite » | D |
 | Profil public, carte à partager | Profil, Atelier | Profil, Carte publique avec aperçu | S |
@@ -149,7 +152,17 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Garmin, Santé Connect | Profil, Sources | Réglages, Sources | C |
 | Rappels | Profil | Réglages, Notifications | C |
 | Animations réduites | Menu, Réglages | Suit le téléphone ; Réglages, Apparence | S |
-| Publicité (native) | Emplacements actuels | Mêmes règles. Jamais sur Accueil, saisie, direct, résultat ou aventure ; emplacement en fin de Séances et de Statistiques | C |
+| Publicité : bannière | Natif, bas du QG | Selon D8. Recommandé : fin de Séances et de Statistiques | D |
+| Publicité : plein écran après une séance | Natif, au toucher de « Terminer » du résultat | Selon D8. Recommandé : retirée de ce moment | D |
+| Publicité récompensée (iPhone) | Atelier | Personnaliser, même place et même drapeau | C |
+| « À vérifier : même séance ? » (doublons entre sources) | Journal, détail | Séances : signe sur la rangée ; détail : une question, deux réponses ; compté par la cloche | S |
+| Retrait d’un lot importé | Import | Réglages, Importer, « Imports précédents » | C |
+| Reprise des séances du mode découverte | Après l’inscription | Même mécanisme, proposé une fois sur l’Accueil : « Reprendre tes 2 séances ? » | S |
+| « Depuis ta dernière visite » | Communauté | Remplacé par la cloche : même lecture, une ligne par nouvelle | F |
+| Trois raccourcis épinglés | Toutes les fonctions, QG | Retirés : les cinq entrées suffisent. Le choix enregistré n’est pas effacé | X |
+| Mes trois indicateurs | Profil, QG | Statistiques, « Totaux » : les quatre chiffres se choisissent au même endroit | D |
+| Bandeau « confirme ton adresse » | Toutes les pages | Accueil et Réglages, Compte : une ligne, jamais pendant une saisie | S |
+| Images à partager (natif ShareStory) | Résultat, détail | Icône Partager du résultat et du détail | C |
 
 ## Adresses Web
 
@@ -169,7 +182,7 @@ Aucune adresse ne disparaît. Celles qui sont référencées ne changent pas.
 | /adventure et ses ancres | Aventure ; #quetes, #sentiers, #carnet ouvrent la feuille ou la page voulue |
 | /social, ?ami=, ?guilde=, ?invitation=, #defis, #inviter | Communauté ; chaque lien ouvre la bonne vue |
 | /defi, /athlete, /u/… | Inchangées |
-| /profile | Profil ; #preferences redirige vers /reglages, #personnage et #collection vers le Carnet, #maitrise vers le Profil |
+| /profile | Profil ; #preferences mène à /reglages, #personnage à /boutique, #collection au Carnet, #maitrise reste dans le Profil. **Ces renvois se font en JavaScript** dans la page Profil, avec un parcours automatique : la partie après # n’arrive jamais au serveur |
 | **/reglages** (nouvelle) | Réglages, non indexée comme les autres pages connectées |
 | /boutique | Personnaliser |
 | /titan-plus | Page publique, inchangée. L’offre dans l’application s’ouvre dans /profile#titan-plus |
@@ -177,13 +190,33 @@ Aucune adresse ne disparaît. Celles qui sont référencées ne changent pas.
 | /service | Aide |
 | /fonctions | Redirection vers /service |
 
-Toute redirection se déclare dans `netlify.toml` et dans `tools/seo/manifest.json`.
+Toute redirection d’adresse se déclare dans `netlify.toml` et dans `tools/seo/manifest.json`.
+
+Deux pages ne font pas partie de l’application et gardent leur présentation : `admin.html` (outil interne) et `dynamic-page.html`. Elles chargent encore `design-system.css`, `icons.css` et `tracking.css` : avant de retirer ces feuilles, copie ce qu’elles utilisent dans `css/admin.css`.
+
+Pages publiques : la production contient depuis le 23/12/2026 des pages que les captures de l’audit ne montrent pas (18 outils de calcul sous `/outils-sport`, une page « Alternative à Strava », un carnet à imprimer). Elles suivent le gabarit « guide » ou « outil », sans changement d’adresse ni de texte.
+
+## Fonctions derrière un drapeau
+
+Relevé de la production le 23/12/2026. Un drapeau fermé veut dire : l’entrée n’existe pas à l’écran, sans message ni place vide. N’ouvre aucun drapeau. Construis et teste les deux états, et fais les captures de référence avec les drapeaux **réels**.
+
+| Drapeau fermé en production | Ce qu’il cache dans la nouvelle interface |
+|---|---|
+| `screens.gps` | Web : le suivi GPS. « En direct » reste un chronomètre, la distance se saisit dans « Terminer » |
+| `screens.nav_b1` | Ancien essai de navigation. Remplacé par les cinq entrées, à retirer du code en L10 |
+| `screens.coach_programs`, `coach_groups`, `coach_cycle_report` | Onglet Programmes, groupes, bilans de cycle de l’espace coach |
+| `screens.coach_followup`, `coach_feedback`, `coach_review` | Suivi des propositions, retours et relectures dans la page d’un sportif |
+| `screens.club_agenda`, `club_season`, `club_match` | Agenda, saison et rencontres dans la page d’un club |
+| `screens.cordee_suite`, `cordee_relay` | Suites de la Grande Cordée dans un défi « Ensemble » |
+| `screens.garmin_dailies` | Pas quotidiens venus de Garmin |
+
+Tous les autres drapeaux `screens.*` lus par le code étaient ouverts. Relis leur état au début du chantier : c’est une lecture du serveur, à demander au propriétaire.
 
 ## Routes natives
 
 | Route actuelle | Devient |
 |---|---|
-| Tabs : QG, Progress, Record, Adventure, Profile | Tabs : QG (Accueil), Progress (Progrès), Record (Séance), Adventure (Aventure), Community (Communauté). La variante déjà écrite derrière `screens.nav_b1` dans `Tabs.tsx` sert de base |
+| Tabs : QG, Progress, Record, Adventure, Profile | Tabs : QG (Accueil), Progress (Progrès), Record (Séance), Adventure (Aventure), Community (Communauté). La variante écrite derrière `screens.nav_b1` dans `Tabs.tsx` aide, mais elle met Journal en deuxième onglet et cache Progrès : il faut remettre Progrès à cette place, pas seulement changer les libellés |
 | Profile | Pile, depuis le portrait |
 | Journal, Records, Career | Segments de Progress ; les routes restent pour les liens profonds |
 | Steps | Statistiques, mesure Pas |
@@ -192,6 +225,8 @@ Toute redirection se déclare dans `netlify.toml` et dans `tools/seo/manifest.js
 | Routes, RoutePlanner, Places, Route | Une carte des parcours |
 | World, Sentiers, Camp | Aventure et Carnet |
 | Community, Events | Communauté |
+| Coach | Profil, Mon coach ; Espace coach pour un coach |
+| ShareStory | Conservée, ouverte par Partager |
 | Capsules, Retro | Carnet ; Profil, « Mon année » |
 | Atelier, PublicCard, TitanPlus | Profil |
 | Settings, Account, Privacy, Notifications, Sports, Sources, Garmin, HealthConnect, HistoryImport, Pending, DeleteAccount, Legal, About, Help, Feedback, SaveAccount | Réglages et ses pages |
@@ -212,11 +247,13 @@ Un mot par notion, le même dans les trois langues et sur toutes les plateformes
 | Progrès, Séances, Statistiques, Records | Journal, Semaine, Carrière, Tendances, Maîtrise, TITAN DNA |
 | Planning, Objectif, Programme | Prévoir, Planifier, Semaine type, Cadence, Bloc, Scénario, Repère, Cap |
 | Monde, Balise, Mission, Quête | Chapitre, Voie, Écho, Élan, Borne, Souffle, Observatoire, Camp de base, Passeur, Préparatif, Piste |
-| Niveau, Grade, XP, Crédits, Insigne | Rang, Titre, Maîtrise, XP officiels |
-| Fil, Défi, Club, Ami | Moment, Duel, Duo, Cordée, Expédition, Guilde, Cercle |
+| Niveau, Grade, XP, Crédits, Insigne | Maîtrise, XP officiels |
+| Fil, Défi, Équipe, Club, Ami | Moment, Duel, Expédition, Guilde, Cercle |
 | Personnaliser | Atelier, Boutique |
 | Mon coach, Espace coach | Coaching, Suivi sportif |
 | Aide | Assistance, Support |
+
+**Contrôle automatique.** Un test refuse, dans les textes affichés de l’application, ces expressions exactes : « QG », « TITAN LIVE », « Séance live », « TITAN DNA », « guilde », « XP officiels », « balise prête », « admissible », « synchronisé », « à trancher », « hors programme », « écart », « préparatif », « Souffle », « Élan », « Écho », « Voie d’effort », « Observatoire ». Les mots courants de la colonne de droite (semaine, titre, journal, sortie, duo, cordée) ne sont **pas** interdits partout : ils ne doivent simplement plus nommer une entrée, un onglet ou un titre d’écran. Exceptions du test : les histoires (`adventure-chronicles.js`), les pages publiques, `admin.html`.
 
 Un personnage ou un lieu peut garder son nom propre dans une histoire (« la Gardienne des courants »). Il ne nomme jamais une fonction ni un compteur.
 

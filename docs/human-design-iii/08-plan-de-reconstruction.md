@@ -14,26 +14,27 @@
 
 ## Décisions à prendre par le propriétaire
 
-Le chantier ne démarre pas sans une réponse à D1 et D2. Les autres peuvent suivre, chacune avant le lot indiqué.
+Le chantier ne démarre pas sans une réponse à D1 et D2. Pour les autres, la dernière colonne dit quoi construire si la réponse n’est pas arrivée quand le lot commence : on l’applique, on le consigne, on ne bloque pas.
 
-| N° | Question | Recommandation | Avant |
-|---|---|---|---|
-| D1 | Adopter l’identité « Balise » : clair par défaut, jaune unique, crête | Oui | L0 |
-| D2 | Adopter les cinq entrées Accueil, Progrès, Séance, Aventure, Communauté sur les trois plateformes | Oui | L1 |
-| D3 | Faire démarrer l’aventure toute seule avec la première séance | Oui | L5 |
-| D4 | Retirer de l’écran : intention du jour, énergie et créneau, « Toutes les fonctions », « TITAN sur le site », visite et guide ; rendre discrètes les factions et l’intention du LIVE | Oui, les données restent sur le serveur | L4 à L7 |
-| D5 | Changer le titre visible de l’accueil public en « Tous tes sports. Un seul carnet. » | Oui, avec approbation dans le bouclier SEO | L9 |
-| D6 | TITAN+ sur iPhone : vendre par l’App Store ou ne pas afficher l’offre | Ne pas afficher tant que l’achat n’a pas été prouvé sur un appareil | L7 |
-| D7 | Que faire de la PR 172 (HUMAN DESIGN II) et des autres PR d’interface ouvertes (131, 147, 156, 157, 158, 160) | Ne pas les fusionner ; reprendre seulement ce qui sert (les glyphes de la 160 si la relecture les confirme). Les fermer relève du propriétaire | L0 |
-| D8 | Place de la publicité dans l’application gratuite | Fin de Séances et de Statistiques, jamais ailleurs | L10 |
+| N° | Question | Recommandation | Avant | Sans réponse |
+|---|---|---|---|---|
+| D1 | Adopter l’identité « Balise » : clair par défaut, jaune unique, crête | Oui | L0 | Le chantier attend |
+| D2 | Adopter les cinq entrées Accueil, Progrès, Séance, Aventure, Communauté sur les trois plateformes | Oui | L1 | Le chantier attend |
+| D3 | Faire démarrer l’aventure toute seule, avec la première séance ou la première visite de l’onglet | Oui | L5 | Pas de départ automatique : un bouton « Commencer » sur la carte, sans autre texte |
+| D4 | Retirer de l’écran : intention du jour, énergie et créneau, « Toutes les fonctions », « TITAN sur le site », visite et guide ; rendre discrètes les factions et l’intention du LIVE | Oui, les données restent sur le serveur | L4 à L7 | Appliquer la recommandation : rien n’est effacé, tout peut revenir |
+| D5 | Changer le titre visible de l’accueil public en « Tous tes sports. Un seul carnet. » | Oui, avec approbation dans le bouclier SEO | L9 | Garder le titre actuel, dans la nouvelle mise en page |
+| D6 | TITAN+ sur iPhone : vendre par l’App Store ou ne pas afficher l’offre | Ne pas afficher tant que l’achat n’a pas été prouvé sur un appareil | L7 | Ne pas afficher l’offre sur iPhone |
+| D7 | Que faire de la PR 172 (HUMAN DESIGN II) et des autres PR d’interface ouvertes (131, 147, 156, 157, 158, 160) | Ne pas les fusionner ; reprendre seulement ce qui sert (les glyphes de la 160 si la relecture les confirme). Les fermer relève du propriétaire | L0 | Ne toucher à aucune de ces PR |
+| D8 | Place de la publicité dans l’application gratuite. Trois emplacements existent : bannière en bas du QG (Android), plein écran au toucher de « Terminer » après une séance (Android), vidéo récompensée dans l’Atelier (iPhone) | Déplacer la bannière en fin de Séances et de Statistiques ; retirer le plein écran après l’effort ; garder la vidéo récompensée dans Personnaliser. C’est un choix de revenus autant que de confort | L10 | Garder les emplacements et les règles d’aujourd’hui, dans le nouveau style |
 
 ## Une seule bascule
 
 Une application à moitié claire et à moitié noire serait pire que l’actuelle. Donc :
 
 1. Tout se construit sur une **branche d’intégration** `design/hd3`, tirée de `main`. Une branche courte et une PR par lot, vers `design/hd3`.
+   Aujourd’hui `.github/workflows/ci.yml` ne contrôle que les PR vers `main` : le premier geste de L0 est d’y ajouter `design/hd3` (branche et cible de PR). En plus, une **PR brouillon permanente** de `design/hd3` vers `main`, titrée « Ne pas fusionner », fait tourner le contrôle complet et le bouclier SEO, qui n’existe que pour `main`.
 2. `main` continue de recevoir les corrections urgentes, reprises chaque semaine dans `design/hd3`.
-3. Chaque lot a une **preview Netlify** que le propriétaire ouvre sur son téléphone.
+3. Chaque lot a une **preview Netlify** que le propriétaire ouvre sur son téléphone : c’est celle de la PR brouillon. Vérifie dès L0 qu’elle se crée ; sinon, demande au propriétaire d’activer les previews de PR dans Netlify. La preview parle au vrai serveur : elle s’ouvre avec un compte de recette.
 4. **Une seule mise en ligne Web**, quand L0 à L10 sont validés.
 5. Retour arrière : republier dans Netlify le déploiement précédent. Le serveur n’ayant pas changé, rien d’autre à défaire.
 6. Applications : piste interne, puis ouverture par paliers sur Google Play (10 %, 50 %, 100 %) ; TestFlight pour iOS. Le Web part en premier.
@@ -42,16 +43,18 @@ Un drapeau « ancienne / nouvelle interface » a été écarté : il ferait vivr
 
 ## Ordre des lots
 
-```
-L0 Fondations ─┬─ L1 Navigation et réglages ─┬─ L2 Séance ─┬─ L3 Progrès ──┬─ L4 Accueil et planning ─┬─ L8 Coaching
-               │                             │             │               │                          │
-               │                             │             ├─ L5 Aventure ─┤                          ├─ L10 Finitions
-               │                             └─ L6 Communauté ─────────────┤                          │  et publication
-               │                             └─ L7 Profil, TITAN+, aide ───┘                          │
-               └─ L9 Entrée et site public ───────────────────────────────────────────────────────────┘
-```
+| Étape | Lots | Peut commencer quand |
+|---|---|---|
+| 1 | L0 Fondations | D1 et D2 ont une réponse |
+| 2 | L1 Navigation et réglages | L0 est validé |
+| 3 | L2 Séance ; L6 Communauté et L7 Profil peuvent avancer à côté | L1 est validé |
+| 4 | L3 Progrès ; L5 Aventure ; L9 première partie (connexion, inscription, premier écran, gabarits publics) | L2 est validé |
+| 5 | L4 Accueil et planning | L3 est validé |
+| 6 | L8 Coaching | L4 est validé |
+| 7 | L9 seconde partie : les vraies captures du produit sur le site public (PUB-01, PUB-05, PUB-07) | L8 est validé |
+| 8 | L10 Finitions et publication | Tous les autres sont validés |
 
-L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs résultats. L5, L6, L7 et L9 peuvent avancer en parallèle dès que L1 est stable.
+L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs résultats.
 
 ## Contenu des lots
 
@@ -76,7 +79,7 @@ Jetons, composants, deux thèmes, crête et graphiques, boîtes de dialogue et r
 
 - **Dépend de** : —
 - **Fichiers principaux** : `design/jetons.json`, `css/titan/`, `js/ui/`, `mobile/src/theme/tokens.ts`, `mobile/src/components/`
-- **Réussi quand** : Une page de démonstration montre chaque composant en clair et en nuit, sur Web, Android et iOS.
+- **Réussi quand** : Une page de démonstration montre chaque composant en clair et en nuit, sur Web, Android et iOS. Le contrôle automatique tourne sur les PR vers `design/hd3`. Les critères des problèmes DES se vérifient ici sur cette page, puis en L10 sur chaque écran.
 - **Problèmes fermés** : DES-01, DES-02, DES-03, DES-04, DES-06, PLT-01, DES-05, DES-07, DES-08, DES-09, DES-10, DES-11, DES-12, PLT-05, PLT-07, DES-14, TXT-04
 
 ### L1. Navigation et réglages
@@ -155,7 +158,7 @@ Mon coach, espace coach en tableau, programmes, messages.
 
 Accueil public, gabarits des guides, connexion, inscription, premier écran.
 
-- **Dépend de** : L0
+- **Dépend de** : L2, puis L8 pour les captures du site public
 - **Fichiers principaux** : `tools/build-public-site.mjs`, `build-public-i18n.mjs`, `build-public-docs.mjs`, `js/app/auth.js`, `onboarding.js` ; `WelcomeScreen`, `OnboardingScreen`, `SignupScreen`, `LoginScreen`
 - **Réussi quand** : Bouclier SEO vert. Le compte se propose après la première séance.
 - **Problèmes fermés** : ENT-01, NAV-12, PUB-01, PUB-02, ABO-05, AID-02, ENT-02, ENT-03, ENT-04, ENT-05, ENT-06, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, ENT-07, NAV-25, NAV-26, PUB-08, PUB-09
@@ -186,9 +189,9 @@ Un lot est terminé quand **tout** est vrai :
 
 | Niveau | Action |
 |---|---|
-| Calculs et contrats | Gardés tels quels. Un test de calcul modifié par ce chantier est une alerte |
-| Styles | Nouveau contrôle : aucune couleur, taille ou rayon hors des jetons ; plus de `<details>` ni de `<select>` de sport dans l’application |
-| Textes | Nouveau contrôle : liste des mots interdits à l’écran (balise prête, admissible, synchronisé, écarts, à trancher…), douze mots par phrase |
+| Calculs et contrats | Gardés tels quels. Un nombre, un seuil ou une règle modifié est une alerte. Une phrase française changée dans `js/core/*` est permise : on met alors à jour la phrase attendue du test (par exemple `tests/fixtures/week-plan-v172.expected.json`), jamais ses nombres, et on recopie vers le natif avec `mobile/scripts/sync-web-core.mjs` |
+| Styles | `tests/css-tokens.test.mjs` ne lit que `css/*.css` : l’étendre à `css/titan/`. Nouveau contrôle : aucune couleur, taille ou rayon hors des jetons ; plus de `<details>` ni de `<select>` de sport dans l’application |
+| Textes | Nouveau contrôle : liste exacte des expressions interdites, avec ses exceptions, dans le document 04, « Vocabulaire » ; douze mots par phrase |
 | Parcours Web | Réécrits lot par lot avec des repères stables (`role`, nom accessible, `data-test`), plus jamais une classe CSS. Un parcours n’est supprimé que si sa fonction l’est, et c’est écrit dans la PR |
 | Images de référence | Une planche par écran, profil et thème, rejouée par `tools/visual/capture.mjs` étendu |
 | Natif | Tests jest existants, parcours Maestro existants mis à jour, captures sur émulateur Android et simulateur iOS par la CI (`android-native.yml`, `ios-native.yml`) |

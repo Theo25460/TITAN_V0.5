@@ -51,7 +51,7 @@ TITAN note des efforts dehors et dedans, toute l’année. Son logo est une crê
 **Règles**
 
 - Le jaune ne sert jamais de texte sur blanc (contraste 1,6) ni de seule limite d’un élément.
-- Un seul aplat jaune par écran, plus son rappel dans la crête ou la semaine.
+- Un seul bouton jaune dans le contenu d’un écran, plus son rappel dans la crête, la semaine ou l’étape en cours. Le « + » de la barre d’onglets et « Nouvelle séance » de la colonne ne comptent pas : ils font partie de la navigation.
 - Les cinq familles, dans l’ordre endurance, force, technique, jeu, mobilité, restent distinctes pour une personne daltonienne quand elles sont voisines. Le violet et le bleu sont proches : la couleur va donc toujours avec l’icône ou le nom. Trois familles au plus dans un même graphique.
 - Vert et rouge ne qualifient jamais une performance.
 - **Séance en direct** : toujours sombre (#101921), quel que soit le thème, pour la batterie et la lisibilité des grands chiffres.
@@ -96,12 +96,12 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 | **Bouton icône** | 44 px (48 dp Android), nom accessible obligatoire | `.ib` | `IconButton` |
 | **Rangée** | Icône ou portrait, nom, détail, valeur ou chevron. Toute la rangée est tactile | `.lig` | `ListRow` |
 | **Segments** | Deux ou trois vues d’un même sujet, jamais plus | `.seg` | `Segmented` |
-| **Étiquette de filtre** | 40 px, pleine quand elle est active, ouvre une feuille de choix | `.puce` | `Chip` |
+| **Étiquette de filtre** | 40 px dessinés, zone de toucher de 44 px (48 dp Android), pleine quand elle est active, ouvre une feuille de choix | `.puce` | `Chip` |
 | **Champ mesure** | Grand chiffre souligné, unité à droite, clavier numérique | `.champ` | `Field variant="measure"` |
 | **Curseur de ressenti** | 1 à 10, valeur nommée : 1-2 très facile, 3-4 facile, 5-6 soutenu, 7-8 dur, 9-10 maximal | `.curseur` | `RpeSelector` refait |
 | **Ligne de série** | Dernière fois, charge, répétitions, coche 44 px | `.serie` | `ExerciseEditor` refait |
 | **Feuille** | Coins 24, poignée, titre à gauche, croix à droite ; hauteur du contenu, 92 % au plus | `<dialog>` | `Sheet` |
-| **Semaine** | Sept ronds de 40 px : fait plein, prévu cerclé, aujourd’hui cerclé de jaune | `.jours` | `WeekStrip` |
+| **Semaine** | Sept ronds de 40 px, zone de toucher de 44 px (48 dp Android) : fait plein, prévu cerclé, aujourd’hui cerclé de jaune | `.jours` | `WeekStrip` |
 | **Crête** | Voir plus bas | `crete()` | `Ridge` (react-native-svg) |
 | **Barre d’avancement** | 8 px, encre ; jaune seulement pour l’étape en cours d’une mission | `.bar` | `Progress` |
 | **Message court** | Une phrase, une action, 5 s, au-dessus de la barre | `.toast` | `Toast` |
@@ -163,7 +163,7 @@ Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px,
 | Historique trop court pour un constat | Encore une course pour tracer ta première courbe |
 | Comparaison élargie : un critère n’a pas pu être vérifié | *(rien)* |
 | +886 XP officiels | +886 XP |
-| Le pourcentage suit l’objectif le moins avancé | Encore 1 séance pour la balise 4 |
+| Le pourcentage suit l’objectif le moins avancé | Encore 1 jour de sport pour la balise 4 |
 | Tout est réuni : la balise de ce chapitre est prête à être allumée | *(elle s’allume à la fin de la séance)* |
 | Enregistre une séance. Une séance courte compte autant qu’une longue. | Commence par ta séance d’aujourd’hui |
 | Exporter les 1 séances (CSV) | Exporter mes séances |

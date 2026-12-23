@@ -82,7 +82,7 @@ Neuf destinations importantes (Planifier, Semaine, Records, Carrière, Objectifs
 - Effet : On ne découvre pas ces écrans, ou on les cherche au hasard.
 - Cause probable : La navigation suit la liste des fonctions livrées, pas les moments d’usage.
 - Correction : Supprimer ce menu. Chaque destination rejoint un onglet : Progrès, Planning (depuis l’Accueil) ou Profil.
-- Validé quand : Aucun bouton de menu sur téléphone. Les 14 parcours du document 06 se font avec les seuls éléments visibles.
+- Validé quand : Aucun bouton de menu sur téléphone. Les 16 parcours du document 06 se font avec les seuls éléments visibles.
 - Complexité élevée, lot L1, après L0. Fichiers : `js/app/shell-nav.js`, `js/app/shell.js`
 
 **HD3-NAV-02 · P0 · Toutes · Navigation** · [capture](maquettes/planches/av-plateformes.webp)
@@ -92,7 +92,7 @@ Le site et l’application n’ont pas les mêmes onglets : Accueil, Journal, S�
 - Effet : Un utilisateur des deux doit réapprendre. L’ensemble ressemble à deux produits.
 - Cause probable : Web et application native ont été conçus séparément.
 - Correction : Cinq onglets identiques partout : Accueil, Progrès, Séance, Aventure, Communauté.
-- Validé quand : Mêmes cinq libellés, même ordre, mêmes icônes sur les trois plateformes et dans les trois langues.
+- Validé quand : Mêmes cinq libellés, même ordre, mêmes icônes sur les trois plateformes, et dans les trois langues de l’application native. Sur ordinateur, « Planning » s’ajoute dans la colonne : c’est la seule exception.
 - Complexité moyenne, lot L1, après L0. Fichiers : `js/app/shell-nav.js`, `mobile/src/navigation/Tabs.tsx`, `mobile/src/i18n/messages/common.ts`
 
 **HD3-NAV-03 · P0 · Web · Réglages** · [capture](captures/parcours/reg-04.webp)
@@ -102,7 +102,7 @@ Le site et l’application n’ont pas les mêmes onglets : Accueil, Journal, S�
 - Effet : On croit s’être trompé. Langue, notifications et compte sont introuvables.
 - Cause probable : Un volet dépliant range ce qu’on n’a pas osé retirer.
 - Correction : Créer un vrai écran Réglages à l’adresse /reglages.
-- Validé quand : Un toucher depuis le Profil ouvre un écran titré « Réglages », sans volet. /profile#preferences y redirige.
+- Validé quand : Un toucher depuis le Profil ouvre un écran titré « Réglages », sans volet. /profile#preferences y conduit, par le code de la page Profil : un fragment n’arrive jamais au serveur.
 - Complexité moyenne, lot L1, après L0. Fichiers : `js/app/profil.js`, `js/app/shell-nav.js`, `netlify.toml`
 
 **HD3-NAV-04 · P1 · Web ordinateur · Menu latéral** · [capture](captures/web-bureau/qg-regular.webp)
@@ -112,7 +112,7 @@ Quatorze entrées à plat dans la colonne de gauche, sans groupe ni priorité.
 - Effet : Il faut lire toute la liste à chaque visite.
 - Cause probable : La navigation suit la liste des fonctions livrées, pas les moments d’usage.
 - Correction : Un bouton « Nouvelle séance », cinq entrées, et en bas l’espace coach, les réglages, le portrait.
-- Validé quand : Sept repères au maximum dans la colonne, entrée active visible sans survol.
+- Validé quand : La colonne contient le bouton, cinq entrées (Accueil, Planning, Progrès, Aventure, Communauté), Espace coach pour un coach, Réglages et le portrait, rien d’autre, entrée active visible sans survol.
 - Complexité moyenne, lot L1, après L0. Fichiers : `js/app/shell-nav.js`, `css/ascension.css`
 
 **HD3-NAV-05 · P1 · Web · Progrès** · [capture](captures/web-mobile/journal-regular.webp)
@@ -312,7 +312,7 @@ Aucun endroit ne rassemble les demandes d’amis, invitations et rappels. /notif
 - Effet : On passe à côté d’une invitation.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
 - Correction : Une cloche avec un point, qui ouvre une liste courte avec l’action à droite.
-- Validé quand : Une demande d’ami reçue se traite en deux touchers depuis n’importe quel onglet.
+- Validé quand : Une demande d’ami reçue se traite en deux touchers depuis l’Accueil ou la Communauté.
 - Complexité moyenne, lot L1, après L0. Fichiers : `js/app/shell-nav.js`, `netlify.toml`, `js/app/communaute.js`
 
 **HD3-NAV-25 · P3 · Web mobile · Toutes les pages** · [capture](captures/parcours/a-01.webp)
@@ -357,7 +357,7 @@ Le premier bouton de l’écran est « Voir l’objectif ». Enregistrer une sé
 - Effet : Rien ne ressort. On ne revient pas pour lire une page.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
 - Correction : 1,4 écran : semaine, séance du jour, un objectif, une ligne d’aventure, deux séances, une nouvelle d’ami.
-- Validé quand : Au plus 1,6 écran, 110 mots et 20 commandes à 390 × 844 avec le compte de démonstration.
+- Validé quand : Plafonds de l’Accueil tenus : 120 mots, 1,5 écran, 22 commandes à 390 × 844.
 - Complexité élevée, lot L4, après L0, L2. Fichiers : `js/app/qg.js`, `aujourdhui.html`
 
 **HD3-ACC-03 · P1 · Web · Accueil** · [capture](captures/web-mobile/entier/qg.webp)
@@ -561,8 +561,8 @@ Avant de courir : choisir LIVE, un sport, puis une page de 2 163 px sur l’inte
 
 - Effet : On part courir avec une autre application.
 - Cause probable : Une fonction avancée est placée au même niveau que l’usage quotidien.
-- Correction : Supprimer l’étape. « Démarrer » lance le chrono immédiatement ; les options sont accessibles pendant la séance.
-- Validé quand : Du bouton « Séance » au chrono qui tourne : trois touchers.
+- Correction : Supprimer l’étape. « Démarrer » lance le chrono immédiatement ; les options sont dans une feuille facultative, avant le départ.
+- Validé quand : De l’Accueil au chrono qui tourne : trois touchers (Séance, sport, Démarrer) quand la dernière séance de ce sport était en direct, quatre sinon.
 - Complexité élevée, lot L2, après L0. Fichiers : `js/app/live.js`, `seance-live.html`, `js/core/live-prepare.js`
 
 **HD3-SEA-15 · P0 · Web mobile · LIVE, en cours** · [capture](captures/parcours/live-09.webp)
@@ -571,7 +571,7 @@ Pendant l’effort, trois rangées d’onglets, l’en-tête et la barre du bas 
 
 - Effet : Un doigt mouillé change d’écran. Les chiffres sont trop petits.
 - Cause probable : Comportement propre à la plateforme non traité.
-- Correction : Plein écran sans navigation, cinq mesures au plus, trois boutons, arrêt par appui long.
+- Correction : Plein écran sans navigation, quatre mesures au plus sous le temps, trois boutons, arrêt par appui long.
 - Validé quand : Aucune barre de navigation pendant une séance. Chiffre principal lisible à deux mètres (64 px au moins).
 - Complexité élevée, lot L2, après L1. Fichiers : `js/app/live.js`, `js/app/shell-nav.js`, `css/live.css`
 
@@ -622,7 +622,7 @@ Cadence, fréquence cardiaque et fractions sont toujours ouvertes pour une cours
 - Effet : Le formulaire paraît deux fois plus long que nécessaire.
 - Cause probable : Une fonction avancée est placée au même niveau que l’usage quotidien.
 - Correction : Des boutons d’ajout « + Dénivelé », « + Fréquence cardiaque », « + Note ». Mémoriser ceux que la personne utilise.
-- Validé quand : Saisie course : 30 mots au plus et 12 commandes au départ.
+- Validé quand : Plafonds de la saisie course tenus : 35 mots, 14 commandes.
 - Complexité moyenne, lot L2, après L0. Fichiers : `js/app/seance.js`, `js/core/sport-contracts.js`, `mobile/src/screens/session/SportMetricsEditor.tsx`
 
 **HD3-SEA-06 · P1 · Toutes · Saisie** · [capture](captures/web-mobile/course-regular.webp)
@@ -917,7 +917,7 @@ La page Semaine compte 6,2 écrans, 14 titres et 13 paragraphes. Même avec une 
 - Effet : Personne ne lit cette page.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
 - Correction : Trois courbes par sport et par période, chacune avec une phrase de réponse.
-- Validé quand : Au plus 2,5 écrans et 90 mots avec le compte régulier.
+- Validé quand : Plafonds des Statistiques tenus : 80 mots, 1,5 écran, 14 commandes avec le compte régulier.
 - Complexité très élevée, lot L3, après L0, L1. Fichiers : `js/app/semaine.js`, `js/app/week-plan-view.js`, `js/app/week-review-view.js`, `js/app/discipline-analysis-view.js`, `js/app/rapports.js`
 
 **HD3-PRO-04 · P1 · Web · Statistiques** · [capture](captures/web-mobile/semaine-regular.webp)
@@ -946,7 +946,7 @@ Des analyses TITAN+ verrouillées apparaissent sous forme de volets fermés mêm
 
 - Effet : On voit surtout ce que l’on n’a pas.
 - Cause probable : Un volet dépliant range ce qu’on n’a pas osé retirer.
-- Correction : Une seule mention, au moment où l’on choisit une période longue.
+- Correction : Une seule mention, au toucher de « Comparer » ou de « Bilan ». Regarder une période reste gratuit.
 - Validé quand : Une seule proposition d’abonnement par écran, déclenchée par un geste.
 - Complexité faible, lot L3, après L7. Fichiers : `js/app/semaine.js`, `js/app/analyses.js`
 
@@ -1282,7 +1282,7 @@ La feuille du jour liste les sports en texte brut, sans bouton ni icône.
 - Effet : On ne sait pas que c’est tactile.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
 - Correction : Mêmes tuiles de sport que « Nouvelle séance ».
-- Validé quand : Prévoir une séance demain : trois touchers.
+- Validé quand : Prévoir une séance : quatre touchers depuis l’Accueil.
 - Complexité faible, lot L4, après L2. Fichiers : `js/app/planifier.js`, `css/ascension-app.css`
 
 **HD3-PLA-03 · P1 · Web · Planning** · [capture](captures/web-mobile/entier/prevoir.webp)
@@ -1397,7 +1397,7 @@ Pour comprendre où l’on en est : mondes, chapitre, balise, voie, obstacle, ga
 - Effet : L’univers ne se devine pas, il s’étudie.
 - Cause probable : Vocabulaire interne passé dans l’interface.
 - Correction : La carte, une mission, un bouton. Vocabulaire réduit à neuf mots.
-- Validé quand : Un testeur explique en une phrase quoi faire ensuite, en moins de dix secondes.
+- Validé quand : Un testeur explique en une phrase quoi faire ensuite, en moins de cinq secondes.
 - Complexité très élevée, lot L5, après L0, L1. Fichiers : `js/app/aventure.js`, `js/app/aventure-rpg.js`, `js/app/aventure-chroniques.js`, `js/app/aventure-indices.js`, `js/app/journey.js`, `adventure.html`
 
 **HD3-AVE-02 · P1 · Web · Aventure** · [capture](captures/parcours/a-26.webp)
@@ -1406,8 +1406,8 @@ Le bouton « Commencer la campagne » est à 940 px du haut, sous un mode d’em
 
 - Effet : On ne démarre pas.
 - Cause probable : Texte écrit pour être exact et se protéger, pas pour être lu.
-- Correction : L’aventure commence toute seule avec la première séance.
-- Validé quand : Aucune action nécessaire pour démarrer. Règle serveur inchangée : l’appel existant se fait à l’ouverture.
+- Correction : L’aventure commence toute seule, sans choix ni règle à lire.
+- Validé quand : Aucune action nécessaire pour démarrer. Règle serveur inchangée : seul le moment de l’appel existant change (voir la spécification de l’Aventure).
 - Complexité moyenne, lot L5, après L0. Fichiers : `js/app/aventure.js:149`, `js/core/adventure-campaigns.js`
 
 **HD3-AVE-03 · P1 · Web · Aventure** · [capture](captures/parcours/a-30.webp)
@@ -1416,8 +1416,8 @@ Le bouton « Commencer la campagne » est à 940 px du haut, sous un mode d’em
 
 - Effet : Déception immédiate.
 - Cause probable : La règle métier est affichée telle quelle au lieu d’être traduite pour le sportif.
-- Correction : Démarrer la campagne dès l’inscription, ou dès la première séance, pour que la première séance allume la première balise.
-- Validé quand : Après la toute première séance, une balise est allumée ou la moitié du chemin est faite.
+- Correction : Démarrer la campagne juste avant l’envoi de la première séance, ou à la première ouverture de l’onglet si elle vient avant.
+- Validé quand : Une première séance datée du jour allume la première balise. Datée d’hier, elle s’enregistre normalement et le résultat ne parle pas de balise.
 - Complexité moyenne, lot L5, après L2, L9. Fichiers : `js/app/onboarding.js`, `js/app/aventure.js`, `js/core/adventure-campaigns.js`
 
 **HD3-AVE-04 · P1 · Web · Aventure** · [capture](captures/web-mobile/aventure-regular.webp)
@@ -1436,7 +1436,7 @@ La carte, seul élément vraiment séduisant, occupe un tiers d’écran entre u
 
 - Effet : La barre ne veut rien dire sans elle.
 - Cause probable : La règle métier est affichée telle quelle au lieu d’être traduite pour le sportif.
-- Correction : Un compteur en séances : « Encore 1 séance ».
+- Correction : Un seul compteur, en jours de sport comme le serveur : « Encore 1 jour de sport ».
 - Validé quand : Chaque mission s’exprime en nombre de séances ou de minutes restantes.
 - Complexité moyenne, lot L5, après L0. Fichiers : `js/app/aventure.js:285`, `js/core/adventure-effort.js`
 
@@ -1547,7 +1547,7 @@ Le portrait est une petite image que l’on ne voit presque jamais en grand.
 - Effet : Les cadres et ambiances gagnés n’ont pas de scène.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
 - Correction : Portrait en grand dans le Profil et dans Personnaliser.
-- Validé quand : Portrait d’au moins 96 px dans ces deux écrans.
+- Validé quand : Portrait de 88 px dans le Profil, de 160 px au moins dans Personnaliser.
 - Complexité faible, lot L7, après L0. Fichiers : `js/app/profil.js`, `js/app/atelier.js`
 
 **HD3-AVE-17 · P3 · Web · Aventure** · [capture](captures/web-mobile/aventure-regular.webp)
@@ -1582,7 +1582,7 @@ Une page de 3 921 px : 101 commandes, 24 titres, neuf volets.
 - Effet : On ne sait pas ce que l’on peut y faire. On repart.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
 - Correction : Trois vues courtes : Fil, Défis, Clubs. Les amis ont leur page.
-- Validé quand : Au plus 1,6 écran et 30 commandes par vue.
+- Validé quand : Plafonds de la Communauté tenus par vue : 90 mots, 1,2 écran, 16 commandes.
 - Complexité très élevée, lot L6, après L0, L1. Fichiers : `js/app/communaute.js`, `js/app/communaute-extras.js`, `social.html`, `css/one-communaute.css`
 
 **HD3-COM-02 · P1 · Web · Communauté** · [capture](captures/web-mobile/communaute-regular.webp)
@@ -1602,7 +1602,7 @@ Toucher « Inviter » fait défiler la page jusqu’à 2 637 px.
 - Effet : On croit à un bug.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
 - Correction : Une feuille d’invitation : lien, code, contacts.
-- Validé quand : Inviter : deux touchers, aucune position perdue.
+- Validé quand : Inviter : trois touchers depuis l’Accueil, aucune position perdue.
 - Complexité faible, lot L6, après L0. Fichiers : `js/app/communaute.js:899`
 
 **HD3-COM-04 · P1 · Web mobile · Communauté** · [capture](captures/parcours/defi-03.webp)
@@ -1631,7 +1631,7 @@ Les séances des amis (« Moments ») arrivent en cinquième rubrique, sans trac
 
 - Effet : Ce qui fait revenir est caché.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
-- Correction : Le fil devient l’entrée : photo ou tracé, trois chiffres, bravo, répondre.
+- Correction : Le fil devient l’entrée : portrait, sport, titre, ligne de détail, bravo. Au partage, la ligne de détail est préremplie avec les chiffres de la séance. Tracé, photo et réponse demanderaient une évolution du serveur : hors de cette version.
 - Validé quand : Le premier contenu visible vient d’une personne.
 - Complexité élevée, lot L6, après L0. Fichiers : `js/app/communaute.js`, `js/app/moment.js`, `mobile/src/screens/community/CommunityScreen.tsx`
 
@@ -1661,8 +1661,8 @@ Classement entre amis, classement mondial et panthéon sont trois endroits.
 
 - Effet : On ne se situe jamais.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
-- Correction : Le classement de la semaine est la liste d’amis elle-même, avec une portée « Amis, Club, Tous ».
-- Validé quand : Un seul classement dont on change la portée.
+- Correction : La liste d’amis porte le classement existant (régularité et progrès, sur accord de chacun). Le Panthéon, qui est une galerie de distinctions et non un classement, devient une ligne du Carnet.
+- Validé quand : Un seul classement, entre amis, avec son accord et son calcul actuels. Aucun rang mondial.
 - Complexité moyenne, lot L6, après L0. Fichiers : `js/app/classement.js`, `js/app/pantheon.js`
 
 **HD3-COM-10 · P2 · Toutes · Clubs** · [capture](captures/android/community_guilde.webp)
@@ -1671,8 +1671,8 @@ Guilde et clubs coexistent avec des règles différentes.
 
 - Effet : Deux mots pour un groupe.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
-- Correction : Un seul mot affiché : « Club ». Les guildes existantes s’affichent comme des clubs, sans migration.
-- Validé quand : Aucune occurrence de « guilde » dans l’interface.
+- Correction : Deux objets, deux noms simples dans la même vue : « Ton équipe » (l’ancienne guilde : discussion, membres, effort de la semaine) et « Tes clubs » (annonces des responsables, membres invisibles entre eux).
+- Validé quand : Aucune occurrence de « guilde » dans l’interface. Un membre de club ne voit jamais un autre membre.
 - Complexité élevée, lot L6, après L0. Fichiers : `js/app/clubs.js`, `js/app/communaute.js`, `mobile/src/screens/community/CommunityScreen.tsx`
 
 **HD3-COM-11 · P2 · Toutes · Clubs** · [capture](captures/android/community_guilde.webp)
@@ -1681,7 +1681,7 @@ Guilde et clubs coexistent avec des règles différentes.
 
 - Effet : Règlement avant conversation.
 - Cause probable : Texte écrit pour être exact et se protéger, pas pour être lu.
-- Correction : Un fil de messages. La durée est dite dans les réglages du club.
+- Correction : Un fil de messages. La durée de conservation est dite dans les réglages de l’équipe.
 - Validé quand : Aucune règle au-dessus du champ de message.
 - Complexité faible, lot L6, après L0. Fichiers : `mobile/src/screens/community/CommunityScreen.tsx`, `js/app/clubs.js`
 
@@ -1756,8 +1756,8 @@ L’invitation valide n’indique pas qui invite (lu dans le code, état non aff
 
 - Effet : L’écran sert de débarras.
 - Cause probable : Un volet dépliant range ce qu’on n’a pas osé retirer.
-- Correction : Portrait, année, vitrine, puis quatre lignes : Mon coach, Personnaliser, TITAN+, Réglages.
-- Validé quand : Un écran, dix commandes au plus.
+- Correction : Portrait, année, vitrine, puis quatre lignes : Mon coach, Personnaliser, Carte publique, TITAN+. Les réglages sont derrière la roue, en haut à droite.
+- Validé quand : Un écran, 11 commandes au plus.
 - Complexité élevée, lot L7, après L0, L1. Fichiers : `js/app/profil.js`, `profile.html`, `css/one-profil-atelier.css`
 
 **HD3-PRF-02 · P1 · Web · Profil** · [capture](captures/parcours/desk-07.webp)
@@ -1882,7 +1882,7 @@ La carte publique se règle par interrupteurs, sans voir le résultat.
 - Effet : On ne trouve ni le prix ni le bouton.
 - Cause probable : Page conçue comme une page de site, puis placée dans l’application.
 - Correction : Dans l’application : un écran, quatre avantages, le prix, un bouton. La page publique garde le détail pour le référencement.
-- Validé quand : Un écran, 60 mots.
+- Validé quand : Un écran, 80 mots au plus.
 - Complexité élevée, lot L7, après L0. Fichiers : `titan-plus.html`, `js/app/atelier.js`, `mobile/src/screens/settings/TitanPlusScreen.tsx`
 
 **HD3-ABO-02 · P1 · Toutes · TITAN+** · [capture](captures/android/titanplus.webp)
@@ -2142,7 +2142,7 @@ Quatre appels à l’action : Commencer, Essayer un exemple, Commencer gratuitem
 - Effet : Aucun ne gagne.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
 - Correction : Un bouton jaune « Noter ma première séance », Google Play en second.
-- Validé quand : Un seul bouton plein par écran.
+- Validé quand : Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas.
 - Complexité faible, lot L9, après L0. Fichiers : `tools/build-public-site.mjs`
 
 **HD3-PUB-03 · P2 · Site public · Accueil public** · [capture](captures/web-mobile/accueil-visitor.webp)
@@ -2173,7 +2173,7 @@ Trente titres énumèrent les fonctions.
 - Cause probable : La navigation suit la liste des fonctions livrées, pas les moments d’usage.
 - Correction : Six usages montrés par des captures : noter, comprendre, prévoir, partir à l’aventure, partager, être coaché.
 - Validé quand : Six sections illustrées.
-- Complexité moyenne, lot L9, après L0. Fichiers : `tools/build-public-site.mjs`, `fonctionnalites.html`
+- Complexité moyenne, lot L9, après L2 à L8. Fichiers : `tools/build-public-site.mjs`, `fonctionnalites.html`
 
 **HD3-PUB-06 · P2 · Site public · Pied de page** · [capture](captures/web-mobile/accueil-visitor.webp)
 
@@ -2237,7 +2237,7 @@ Une couleur vive par rubrique : cyan, citron, bleu, vert, corail, craie, plus l�
 - Effet : Arc-en-ciel sur fond noir. La couleur ne dit rien.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
 - Correction : Un seul accent, le jaune, qui signifie « maintenant ». Les couleurs de famille de sport servent aux graphiques et aux icônes.
-- Validé quand : Un seul accent hors graphiques sur chaque écran.
+- Validé quand : En L0, sur la page de démonstration ; en L10, sur chaque écran : un seul accent hors graphiques.
 - Complexité élevée, lot L0. Fichiers : `css/ascension.css`, `css/design-system.css`, `mobile/src/theme/tokens.ts`, `mobile/src/theme/space.tsx`
 
 **HD3-DES-02 · P1 · Toutes · Fond** · [capture](maquettes/planches/av-accueil.webp)
@@ -2247,7 +2247,7 @@ Interface noire obligatoire sur tous les supports.
 - Effet : Illisible en plein soleil, là où l’on fait du sport.
 - Cause probable : Le thème sombre est écrit en dur (userInterfaceStyle: dark, theme-color #090c10).
 - Correction : Deux thèmes de même qualité, clair par défaut, selon le réglage du téléphone.
-- Validé quand : Les 13 planches de référence capturées dans les deux thèmes.
+- Validé quand : En L0, la page de démonstration dans les deux thèmes ; ensuite, chaque écran de son lot dans les deux thèmes.
 - Complexité élevée, lot L0. Fichiers : `mobile/app.config.ts:68`, `aujourdhui.html`, `css/design-system.css`, `mobile/src/theme/tokens.ts`
 
 **HD3-DES-03 · P1 · Toutes · Illustrations** · [capture](maquettes/planches/av-seance.webp)
@@ -2267,7 +2267,7 @@ De 17 à 19 tailles de texte différentes sur un même écran.
 - Effet : Rien n’est vraiment gros, rien n’est vraiment petit.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
 - Correction : Une échelle de huit tailles (12, 14, 16, 20, 24, 28, 40, 64), sept au plus par écran.
-- Validé quand : Au plus sept tailles calculées par écran, contrôlées par un test.
+- Validé quand : Le test existe en L0 et passe sur la page de démonstration ; en L10, au plus sept tailles calculées sur chaque écran.
 - Complexité élevée, lot L0. Fichiers : `css/*.css`, `mobile/src/components/Text.tsx`
 
 **HD3-DES-06 · P1 · Toutes · Mise en page** · [capture](captures/web-mobile/qg-regular.webp)
@@ -2287,7 +2287,7 @@ Toutes les rubriques ont le même titre, la même ligne, la même marge.
 - Effet : Chaque retouche crée une exception de plus.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
 - Correction : Une feuille de jetons, une feuille de composants, une feuille par famille d’écrans. Retirer les anciennes à la bascule.
-- Validé quand : Moins de 160 Ko au total, aucune couleur écrite hors des jetons.
+- Validé quand : En L0, aucune couleur hors des jetons dans les nouvelles feuilles ; en L10, moins de 160 Ko au total et anciennes feuilles retirées.
 - Complexité très élevée, lot L0. Fichiers : `css/`
 
 **HD3-DES-07 · P2 · Toutes · Cartes** · [capture](captures/android/adventure.webp)
@@ -2297,7 +2297,7 @@ Cartes dans des cartes, bordures fines, puces et étiquettes dans la même carte
 - Effet : Un empilement de boîtes.
 - Cause probable : Toutes les rubriques utilisent le même gabarit, donc la même importance.
 - Correction : L’espace sépare. Seul ce qui se touche a un fond.
-- Validé quand : Aucune carte dans une carte.
+- Validé quand : En L0, sur la page de démonstration ; en L10, sur chaque écran : aucune carte dans une carte.
 - Complexité moyenne, lot L0. Fichiers : `css/design-system.css`, `mobile/src/components/Card.tsx`
 
 **HD3-DES-08 · P2 · Toutes · Boutons** · [capture](captures/android/sessiondetail.webp)
@@ -2307,7 +2307,7 @@ Des boutons pleine largeur pour toutes les actions, y compris les plus rares.
 - Effet : Tout crie.
 - Cause probable : Toutes les rubriques utilisent le même gabarit, donc la même importance.
 - Correction : Un bouton plein par écran, les autres discrets ou en icône.
-- Validé quand : Un seul bouton plein par écran.
+- Validé quand : Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas.
 - Complexité moyenne, lot L0. Fichiers : `css/design-system.css`, `mobile/src/components/Button.tsx`
 
 **HD3-DES-09 · P2 · Toutes · Étiquettes** · [capture](captures/web-mobile/aventure-regular.webp)
@@ -2477,7 +2477,7 @@ L’anglais et l’allemand sont annoncés « en cours de relecture » dans les 
 - Effet : Aveu inutile.
 - Cause probable : Texte écrit pour être exact et se protéger, pas pour être lu.
 - Correction : Retirer la phrase ; relire les textes réduits de la nouvelle interface dans les trois langues.
-- Validé quand : Trois langues complètes, contrôle i18n vert.
+- Validé quand : Application native : trois langues complètes, contrôle i18n vert. Pages publiques : trois langues, comme aujourd’hui. Écrans Web connectés : français, comme aujourd’hui.
 - Complexité moyenne, lot L10, après L1 à L9. Fichiers : `mobile/src/i18n/messages/settings.ts`, `tools/build-public-i18n.mjs`
 
 **HD3-PLT-07 · P2 · Web · Langue** · [capture](captures/web-mobile/qg-regular.webp)

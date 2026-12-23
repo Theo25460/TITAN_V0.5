@@ -6,7 +6,7 @@ Ce document dit ce qui a été **vraiment regardé**, ce qui n’a été qu’**
 
 | Plateforme | Regardé | Comment | Limite principale |
 |---|---|---|---|
-| Web téléphone | 40 écrans connectés ou d’entrée, 11 familles de pages publiques, 6 profils | Site construit depuis `main`, servi en local, Chromium 390 × 844 tactile, données inventées | Le site en ligne n’a pas été ouvert : hôte bloqué. Vu à la place : `main` au 23/12/2026 (commit `84f7f81e`). La version en ligne peut être un peu plus ancienne |
+| Web téléphone | 40 écrans connectés ou d’entrée, 11 familles de pages publiques, 6 profils | Site construit depuis `main`, servi en local, Chromium 390 × 844 tactile, données inventées | L’audit porte sur `main` au 23/12/2026 (commit `84f7f81e`), construit et servi en local. Le site en ligne (commit `17b2a2fe`, le même jour) a été ouvert ensuite pour comparaison : 17 affichages, sur téléphone et ordinateur, gardés dans `captures/en-ligne/`. Les écrans connectés ont le même code et la même apparence ; seules des pages publiques ont été ajoutées ou changées |
 | Web ordinateur | 36 écrans | Même site, 1440 × 900, plus 820 px | Un seul navigateur : Chromium |
 | Android | 56 écrans et états | Code réel de l’application, affiché par son **aperçu Web** à 412 × 915 | Ni émulateur, ni téléphone |
 | iOS | 8 écrans en aperçu (variante iOS), 1 écran sur vrai simulateur | Aperçu Web 390 × 844 et 375 × 667 ; captures du simulateur faites par la CI pour l’écran Bienvenue, en trois langues et deux tailles | Aucun autre écran vu sur un simulateur |
@@ -130,6 +130,17 @@ Ce document dit ce qui a été **vraiment regardé**, ce qui n’a été qu’**
 
 Total : 51 écrans Web sur téléphone, 36 sur ordinateur, 56 écrans Android en aperçu, 9 écrans iOS dont un seul sur simulateur réel.
 
+## Vu sur le site en ligne
+
+| Page | Téléphone | Ordinateur |
+|---|---|---|
+| Accueil public, Connexion | [●](captures/en-ligne/accueil-public-390.webp) [●](captures/en-ligne/login-390.webp) | [●](captures/en-ligne/accueil-public-1440.webp) |
+| Accueil connecté, Nouvelle séance, Semaine | [●](captures/en-ligne/aujourdhui-390.webp) [●](captures/en-ligne/training-390.webp) [●](captures/en-ligne/stats-390.webp) | [●](captures/en-ligne/aujourdhui-1440.webp) |
+| Communauté, Aventure, Profil | [●](captures/en-ligne/social-390.webp) [●](captures/en-ligne/adventure-390.webp) [●](captures/en-ligne/profile-390.webp) | |
+| Pages publiques récentes : outils sportifs, calcul d’allure, 1RM, alternative à Strava, carnet à imprimer | [●](captures/en-ligne/outils_sport-390.webp) [●](captures/en-ligne/calcul_allure_course-390.webp) [●](captures/en-ligne/calcul_1rm_musculation-390.webp) [●](captures/en-ligne/alternative_strava-390.webp) [●](captures/en-ligne/modele_carnet_entrainement-390.webp) | [●](captures/en-ligne/outils_sport-1440.webp) [●](captures/en-ligne/calcul_allure_course-1440.webp) |
+
+Les pages récentes ne sont pas notées dans le document 02 : elles sont arrivées en ligne pendant l’audit. Avis rapide : les outils de calcul sont les meilleures pages publiques du site (l’outil est utilisable tout de suite, le résultat est grand, le texte vient après). À garder telles quelles, avec le nouvel habillage. L’outil d’accueil des 18 calculs est une liste de liens sans image : à simplifier.
+
 ## Tailles d’écran
 
 | Largeur | Ce qui a été regardé |
@@ -166,7 +177,7 @@ Découvrir le site et s’inscrire, première séance en visiteur, séance habit
 
 | Élément | Raison | Comment le lever |
 |---|---|---|
-| https://titan-app.fr en ligne | Hôte refusé par les règles réseau de cette session. Remplacé par la construction locale de `main` | Autoriser `titan-app.fr` dans l’environnement, puis comparer dix écrans |
+| Un vrai compte connecté sur https://titan-app.fr | Les écrans connectés en ligne ont été vus avec le vrai code du site et des données simulées, base de données coupée | Un compte de recette, avec l’accord du propriétaire |
 | Simulateur iOS et émulateur Android de la CI | Les archives de captures sont sur un hôte bloqué par le réseau de cette session | Télécharger les archives des exécutions 48404128714 (iOS) et 48406652709 (Android), ou autoriser l’hôte |
 | Applications concurrentes | Pas d’accès aux applications ; l’étude s’appuie sur des sources écrites | Un essai de deux semaines par une personne |
 | Page d’administration | Hors du public visé ; non auditée | Audit séparé |
@@ -181,7 +192,7 @@ Pour ne pas accuser TITAN à tort, ces observations ont été retirées : dates 
 
 ## Appels au vrai serveur
 
-Le 23/12/2026, une seule requête de lecture, sur la table des drapeaux de production, pour montrer les mêmes écrans que le public. Aucune donnée personnelle, aucune écriture, aucun compte créé. Toutes les pages ont été ouvertes avec le réseau externe coupé.
+Le 23/12/2026, une seule requête de lecture, sur la table des drapeaux de production, pour montrer les mêmes écrans que le public. Aucune donnée personnelle, aucune écriture, aucun compte créé. Le même jour, 17 affichages de pages de `titan-app.fr` (fichiers du site seulement, environ 500, plus `/build-info.json`), avec Supabase, la mesure d’audience et la publicité coupés : aucune requête n’a atteint la base. Toutes les autres pages ont été ouvertes en local avec le réseau externe coupé.
 
 ## Refaire les relevés
 

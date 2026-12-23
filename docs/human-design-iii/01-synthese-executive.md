@@ -130,7 +130,7 @@ C’est une reconstruction de la partie visible, en onze lots, avec **une seule 
 
 ## Ce qui n’a pas été vu
 
-Le site en ligne lui-même (réseau bloqué : l’audit porte sur `main`, construit à l’identique et servi en local), un vrai téléphone Android, un vrai iPhone, l’achat d’un abonnement, les publicités, les e-mails, les notifications, les lecteurs d’écran, Safari et Firefox. Les applications concurrentes ont été étudiées par leurs documents, pas en les utilisant. Aucun sportif n’a encore testé. Liste complète : [10](10-registre-de-couverture.md).
+Un vrai compte sur le site en ligne (l’audit porte sur `main`, servi en local ; 17 affichages du site en ligne ont confirmé que les écrans connectés sont les mêmes, avec des données simulées), un vrai téléphone Android, un vrai iPhone, l’achat d’un abonnement, les publicités, les e-mails, les notifications, les lecteurs d’écran, Safari et Firefox. Les applications concurrentes ont été étudiées par leurs documents, pas en les utilisant. Aucun sportif n’a encore testé. Liste complète : [10](10-registre-de-couverture.md).
 
 ## Ce que je demande maintenant
 

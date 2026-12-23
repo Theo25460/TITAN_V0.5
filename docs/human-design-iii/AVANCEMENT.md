@@ -26,8 +26,9 @@ Branche de travail : `claude/funny-curie-gc5xtu`. Aucune interface de production
 | Date | Quoi | Combien | Données personnelles |
 |---|---|---|---|
 | 23/12/2026 | Lecture de la table des drapeaux de production (`private.titan_feature_flags`) | 1 requête `SELECT` | Aucune |
+| 23/12/2026 | Affichage de 13 pages de `titan-app.fr`, base de données, mesure d’audience et publicité coupées | 17 affichages, environ 500 fichiers statiques | Aucune |
 
-Toutes les pages ont été ouvertes depuis des copies locales, tous les hôtes externes étant coupés.
+Toutes les autres pages ont été ouvertes depuis des copies locales, tous les hôtes externes étant coupés.
 
 ## Corriger un document
 

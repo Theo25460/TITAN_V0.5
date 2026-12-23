@@ -12,7 +12,7 @@ Tu es responsable de la reconstruction complète de l’interface de TITAN Ascen
 
 ### Ce que tu ne fais jamais
 
-1. Modifier un calcul sportif, l’XP, les crédits, une règle de défi, un droit d’abonnement ou une règle de confidentialité. `js/core/*`, `js/app/data.js`, `js/training-store.js`, `js/state.js` et `mobile/src/core/*` gardent leur comportement. Une correction indispensable se fait à part, avec son test et l’accord du propriétaire.
+1. Modifier un calcul sportif, l’XP, les crédits, une règle de défi, un droit d’abonnement ou une règle de confidentialité. `js/core/*`, `js/app/data.js`, `js/training-store.js`, `js/state.js` et `mobile/src/core/*` gardent leur comportement. **Une seule chose y est permise : changer une phrase affichée**, avec la phrase attendue de son test. Jamais un nombre, un seuil, un tri ou une condition. `mobile/src/core/web/*` est une copie contrôlée : modifie `js/core/`, puis lance `mobile/scripts/sync-web-core.mjs`. Toute autre correction se fait à part, avec son test et l’accord du propriétaire.
 2. Créer ou appliquer une migration Supabase, ouvrir un drapeau de production, fusionner dans `main`, publier sur Netlify ou sur une boutique **sans accord écrit du propriétaire pour cette action précise**.
 3. Supprimer une donnée ou une fonction du serveur. Une fonction peut quitter l’écran ; elle reste dans la base.
 4. Ouvrir une page locale dans un navigateur sans couper le réseau externe : la production est la seule base. Utilise `context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"))` et les réponses simulées de `tools/visual/fixture-connected.mjs`. Un essai réel se fait avec un compte de recette, en nombre borné, et se consigne.
@@ -22,18 +22,18 @@ Tu es responsable de la reconstruction complète de l’interface de TITAN Ascen
 
 ### Décisions déjà prises, et décisions à confirmer
 
-Avant d’écrire la première ligne, vérifie que le propriétaire a répondu à D1 et D2. Sans réponse, demande-la une fois, avec la recommandation. Ne commence pas une refonte partielle.
+Avant d’écrire la première ligne, vérifie que le propriétaire a répondu à D1 et D2. Sans réponse, demande-la une fois, avec la recommandation. Ne commence pas une refonte partielle. Pour D3 à D8, si la réponse manque quand le lot commence, construis ce que dit la dernière colonne et consigne-le.
 
-| N° | Question | Recommandation | Avant |
-|---|---|---|---|
-| D1 | Adopter l’identité « Balise » : clair par défaut, jaune unique, crête | Oui | L0 |
-| D2 | Adopter les cinq entrées Accueil, Progrès, Séance, Aventure, Communauté sur les trois plateformes | Oui | L1 |
-| D3 | Faire démarrer l’aventure toute seule avec la première séance | Oui | L5 |
-| D4 | Retirer de l’écran : intention du jour, énergie et créneau, « Toutes les fonctions », « TITAN sur le site », visite et guide ; rendre discrètes les factions et l’intention du LIVE | Oui, les données restent sur le serveur | L4 à L7 |
-| D5 | Changer le titre visible de l’accueil public en « Tous tes sports. Un seul carnet. » | Oui, avec approbation dans le bouclier SEO | L9 |
-| D6 | TITAN+ sur iPhone : vendre par l’App Store ou ne pas afficher l’offre | Ne pas afficher tant que l’achat n’a pas été prouvé sur un appareil | L7 |
-| D7 | Que faire de la PR 172 (HUMAN DESIGN II) et des autres PR d’interface ouvertes (131, 147, 156, 157, 158, 160) | Ne pas les fusionner ; reprendre seulement ce qui sert (les glyphes de la 160 si la relecture les confirme). Les fermer relève du propriétaire | L0 |
-| D8 | Place de la publicité dans l’application gratuite | Fin de Séances et de Statistiques, jamais ailleurs | L10 |
+| N° | Question | Recommandation | Avant | Sans réponse |
+|---|---|---|---|---|
+| D1 | Adopter l’identité « Balise » : clair par défaut, jaune unique, crête | Oui | L0 | Le chantier attend |
+| D2 | Adopter les cinq entrées Accueil, Progrès, Séance, Aventure, Communauté sur les trois plateformes | Oui | L1 | Le chantier attend |
+| D3 | Faire démarrer l’aventure toute seule, avec la première séance ou la première visite de l’onglet | Oui | L5 | Pas de départ automatique : un bouton « Commencer » sur la carte, sans autre texte |
+| D4 | Retirer de l’écran : intention du jour, énergie et créneau, « Toutes les fonctions », « TITAN sur le site », visite et guide ; rendre discrètes les factions et l’intention du LIVE | Oui, les données restent sur le serveur | L4 à L7 | Appliquer la recommandation : rien n’est effacé, tout peut revenir |
+| D5 | Changer le titre visible de l’accueil public en « Tous tes sports. Un seul carnet. » | Oui, avec approbation dans le bouclier SEO | L9 | Garder le titre actuel, dans la nouvelle mise en page |
+| D6 | TITAN+ sur iPhone : vendre par l’App Store ou ne pas afficher l’offre | Ne pas afficher tant que l’achat n’a pas été prouvé sur un appareil | L7 | Ne pas afficher l’offre sur iPhone |
+| D7 | Que faire de la PR 172 (HUMAN DESIGN II) et des autres PR d’interface ouvertes (131, 147, 156, 157, 158, 160) | Ne pas les fusionner ; reprendre seulement ce qui sert (les glyphes de la 160 si la relecture les confirme). Les fermer relève du propriétaire | L0 | Ne toucher à aucune de ces PR |
+| D8 | Place de la publicité dans l’application gratuite. Trois emplacements existent : bannière en bas du QG (Android), plein écran au toucher de « Terminer » après une séance (Android), vidéo récompensée dans l’Atelier (iPhone) | Déplacer la bannière en fin de Séances et de Statistiques ; retirer le plein écran après l’effort ; garder la vidéo récompensée dans Personnaliser. C’est un choix de revenus autant que de confort | L10 | Garder les emplacements et les règles d’aujourd’hui, dans le nouveau style |
 
 ## 1. D’où l’on part
 
@@ -89,9 +89,9 @@ L’audit a noté 107 écrans et relevé 238 problèmes (11 P0, 80 P1, 117 P2, 3
 | Communauté, par vue | 90 | 1,2 écran | 16 |
 | Profil | 55 | 1 écran | 11 |
 | Réglages | 45 | 1 écran | 15 |
-| TITAN+ | 72 | 1 écran | 5 |
+| TITAN+ | 80 | 1 écran | 5 |
 
-Mesure avec `docs/human-design-iii/outils/relever.mjs`, profil `regular`, largeur 390 : contenu principal de la page, sans la barre d’onglets. C’est l’outil qui a produit les chiffres de l’audit ; il coupe déjà le réseau externe. Adapte sa liste de pages à la nouvelle architecture.
+Mesure avec `docs/human-design-iii/outils/relever.mjs`, profil `regular`, largeur 390 : contenu principal de la page, sans la barre d’onglets. C’est l’outil qui a produit les chiffres de l’audit ; il coupe déjà le réseau externe. Adapte sa liste de pages à la nouvelle architecture. Cette table fait foi si un autre chiffre traîne ailleurs. L’étiquette qu’on a ouverte soi-même (un filtre, un exercice de plus) ne compte pas.
 
 ## 3. Identité et design system « Balise »
 
@@ -144,7 +144,7 @@ TITAN note des efforts dehors et dedans, toute l’année. Son logo est une crê
 **Règles**
 
 - Le jaune ne sert jamais de texte sur blanc (contraste 1,6) ni de seule limite d’un élément.
-- Un seul aplat jaune par écran, plus son rappel dans la crête ou la semaine.
+- Un seul bouton jaune dans le contenu d’un écran, plus son rappel dans la crête, la semaine ou l’étape en cours. Le « + » de la barre d’onglets et « Nouvelle séance » de la colonne ne comptent pas : ils font partie de la navigation.
 - Les cinq familles, dans l’ordre endurance, force, technique, jeu, mobilité, restent distinctes pour une personne daltonienne quand elles sont voisines. Le violet et le bleu sont proches : la couleur va donc toujours avec l’icône ou le nom. Trois familles au plus dans un même graphique.
 - Vert et rouge ne qualifient jamais une performance.
 - **Séance en direct** : toujours sombre (#101921), quel que soit le thème, pour la batterie et la lisibilité des grands chiffres.
@@ -189,12 +189,12 @@ Le texte suit le réglage du téléphone jusqu’à la plus grande taille. Les t
 | **Bouton icône** | 44 px (48 dp Android), nom accessible obligatoire | `.ib` | `IconButton` |
 | **Rangée** | Icône ou portrait, nom, détail, valeur ou chevron. Toute la rangée est tactile | `.lig` | `ListRow` |
 | **Segments** | Deux ou trois vues d’un même sujet, jamais plus | `.seg` | `Segmented` |
-| **Étiquette de filtre** | 40 px, pleine quand elle est active, ouvre une feuille de choix | `.puce` | `Chip` |
+| **Étiquette de filtre** | 40 px dessinés, zone de toucher de 44 px (48 dp Android), pleine quand elle est active, ouvre une feuille de choix | `.puce` | `Chip` |
 | **Champ mesure** | Grand chiffre souligné, unité à droite, clavier numérique | `.champ` | `Field variant="measure"` |
 | **Curseur de ressenti** | 1 à 10, valeur nommée : 1-2 très facile, 3-4 facile, 5-6 soutenu, 7-8 dur, 9-10 maximal | `.curseur` | `RpeSelector` refait |
 | **Ligne de série** | Dernière fois, charge, répétitions, coche 44 px | `.serie` | `ExerciseEditor` refait |
 | **Feuille** | Coins 24, poignée, titre à gauche, croix à droite ; hauteur du contenu, 92 % au plus | `<dialog>` | `Sheet` |
-| **Semaine** | Sept ronds de 40 px : fait plein, prévu cerclé, aujourd’hui cerclé de jaune | `.jours` | `WeekStrip` |
+| **Semaine** | Sept ronds de 40 px, zone de toucher de 44 px (48 dp Android) : fait plein, prévu cerclé, aujourd’hui cerclé de jaune | `.jours` | `WeekStrip` |
 | **Crête** | Voir plus bas | `crete()` | `Ridge` (react-native-svg) |
 | **Barre d’avancement** | 8 px, encre ; jaune seulement pour l’étape en cours d’une mission | `.bar` | `Progress` |
 | **Message court** | Une phrase, une action, 5 s, au-dessus de la barre | `.toast` | `Toast` |
@@ -256,7 +256,7 @@ Icônes de sport existantes, trait de 1,8 à 24 px, dans un rond creux de 44 px,
 | Historique trop court pour un constat | Encore une course pour tracer ta première courbe |
 | Comparaison élargie : un critère n’a pas pu être vérifié | *(rien)* |
 | +886 XP officiels | +886 XP |
-| Le pourcentage suit l’objectif le moins avancé | Encore 1 séance pour la balise 4 |
+| Le pourcentage suit l’objectif le moins avancé | Encore 1 jour de sport pour la balise 4 |
 | Tout est réuni : la balise de ce chapitre est prête à être allumée | *(elle s’allume à la fin de la séance)* |
 | Enregistre une séance. Une séance courte compte autant qu’une longue. | Commence par ta séance d’aujourd’hui |
 | Exporter les 1 séances (CSV) | Exporter mes séances |
@@ -308,7 +308,7 @@ Accueil
                                  ├─ TITAN+
                                  ├─ Carte publique
                                  └─ Réglages (roue)
-                                    ├─ Mes sports · Notifications · Apparence · Langue · Unités
+                                    ├─ Mes sports · Notifications · Apparence · Langue
                                     ├─ Sources (Garmin, Santé Connect) · Importer · Exporter
                                     ├─ Confidentialité · Compte · Se déconnecter
                                     └─ Aide · Nous écrire · Informations légales
@@ -320,23 +320,23 @@ Progrès
 
 Séance (+)      feuille : Refaire · Sports · Tous les sports · Importer un GPX
 ├─ Déjà faite   formulaire ── Résultat ── Balise allumée (si gagnée)
-└─ En direct    plein écran ── Résultat
+└─ En direct    plein écran ── Terminer (mesures manquantes, ressenti) ── Résultat
 
 Aventure        carte du monde + mission
 ├─ Une balise (feuille)
 ├─ Quêtes de la semaine (feuille)
 ├─ Changer de monde
-└─ Carnet : grade, balises et histoires, insignes, personnages
+└─ Carnet : grade, balises et histoires, insignes, personnages, rencontres, camp de base
 
 Communauté
 ├─ Fil ─────── Une activité
 ├─ Défis ───── Un défi · Lancer un défi (feuille)
-├─ Clubs ───── Un club : semaine, messages, agenda, membres
-└─ Amis (icône) : liste classée par semaine · Ajouter · Demandes
+├─ Clubs ───── Ton équipe : semaine, membres, discussion · Un club : annonces
+└─ Amis (icône) : cette semaine · classement · inviter · demandes
 
 Espace coach (coachs seulement)
 ├─ Sportifs ── Un sportif : semaine, historique, messages, proposer une séance
-├─ Programmes
+├─ Programmes (si le drapeau est ouvert)
 └─ Messages
 ```
 
@@ -347,8 +347,8 @@ Le menu du Web passe de quatorze entrées à cinq. L’application native passe 
 | | Téléphone (Web, Android, iOS) | Tablette et fenêtre moyenne (700 à 1 099 px) | Ordinateur (1 100 px et plus) |
 |---|---|---|---|
 | Entrées | Barre du bas : Accueil, Progrès, **+ Séance**, Aventure, Communauté | Rail d’icônes à gauche, mêmes entrées, mêmes noms | Colonne de 232 px : bouton « Nouvelle séance », Accueil, Planning, Progrès, Aventure, Communauté |
-| Profil | Portrait en haut à droite des cinq écrans racines | En bas du rail | En bas de la colonne, avec Réglages. Espace coach au-dessus si la personne est coach |
-| Notifications | Cloche à gauche du portrait | En haut à droite | En haut à droite |
+| Profil | Portrait en haut à droite de l’Accueil | En bas du rail | En bas de la colonne, avec Réglages. Espace coach au-dessus si la personne est coach |
+| Notifications | Cloche à gauche du portrait, sur l’Accueil ; nombre de demandes sur l’icône Amis de la Communauté | En haut à droite | En haut à droite |
 | Nouvelle séance | Feuille depuis le bas | Fenêtre centrée de 560 px | Fenêtre centrée de 560 px, touche N |
 | Écran de détail | Pleine page, retour en haut à gauche, geste du système | Pleine page | Panneau de droite dans Séances et Records, pleine page ailleurs |
 | Pendant une séance en direct | Aucune barre | Aucune barre | Aucune barre |
@@ -371,7 +371,9 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Refaire une séance | Séance, plus bas | En tête de la feuille Séance, Accueil, détail | D |
 | LIVE | Séance, LIVE, intention, départ | Séance (+), « En direct » | R |
 | Sortie GPS (Web, absente en production) | /sortie | « En direct » pour les sports de plein air | F |
-| Vue aventure pendant l’effort, Voies, Écho, Élan, Camp de base | LIVE | Moteur et règlement serveur conservés. Plus de choix obligatoire : l’intention est dans « Réglages de la séance ». Les gains apparaissent au résultat, la collection dans le Carnet | X |
+| Vue aventure pendant l’effort, Voies, Écho, Élan | LIVE | Moteur et règlement serveur conservés. Plus de choix obligatoire : l’intention est dans « Réglages de la séance ». Les gains apparaissent au résultat, la collection dans le Carnet | X |
+| Camp de base (construire) | LIVE, natif Camp | Carnet, page Camp de base, construction conservée | D |
+| Fin du LIVE : ressenti, mesures, vérifier, abandonner | LIVE | « Terminer », un écran entre l’arrêt et le résultat | R |
 | Import GPX | Séance, second onglet ; Journal | Séance (+), Importer ; Réglages, Importer | F |
 | Importer l’historique (TITAN, CSV, Strava) | Profil, Journal | Réglages, Importer | D |
 | Routines de musculation | Séance | Séance (+), « Refaire » et choix de routine dans la saisie | F |
@@ -399,7 +401,7 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Écho d’il y a un an, chapitres de vie, capsules | Natif | Accueil, une ligne quand il y a un souvenir. Capsules : lecture conservée dans le Carnet, plus de création mise en avant | S |
 | Campagne, chapitres, balises | Aventure, Chapitre | Aventure, carte et mission | R |
 | Gardiens, préparatifs, voies, choix | Aventure | Dans la mission, une seule consigne à la fois | S |
-| Rencontres secondaires, indices | Aventure | Carnet, lecture seule | D |
+| Rencontres secondaires, énigmes, indices | Aventure | Carnet, page Rencontres, avec tous les gestes actuels (choisir, préparer, répondre, récupérer) | D |
 | Quêtes périodiques | Aventure, Quêtes ; QG | Feuille « Quêtes de la semaine », trois au plus | S |
 | Quête commune, objectif mondial, expédition | QG, Quêtes, Communauté | Communauté, Défis, « Ensemble » | F |
 | Sentiers (pas) | Aventure, Sentiers | Lieux posés sur la carte du monde | F |
@@ -412,10 +414,11 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Défis par lien (duels) | Communauté | Défis, « Inviter par lien » | F |
 | Binôme (duo) | QG, Communauté | Défis, « Ensemble » à deux | F |
 | Grande Cordée | Communauté | Défis, « Ensemble » en petit groupe | F |
-| Classement entre amis | QG, Communauté | Amis, liste classée par semaine | F |
-| Panthéon, classement mondial | Communauté | Amis, portée « Tous » | F |
-| Guilde | Communauté | Clubs | F |
-| Clubs, saisons, rencontres, agenda | Communauté | Clubs | C |
+| Classement entre amis | QG, Communauté | Amis, vue Classement ; accord, score et filtre inchangés | F |
+| Panthéon (galerie de distinctions, ce n’est pas un classement) | Communauté | Carnet, Distinctions | D |
+| Guilde | Communauté | Clubs, « Ton équipe » : discussion, membres et objectif de la semaine conservés | S |
+| Clubs : annonces, code, recherche | Communauté | Clubs, « Tes clubs ». Les membres restent invisibles entre eux | C |
+| Agenda, saison et rencontres de club (drapeaux fermés) | Communauté | Page du club, seulement si le drapeau est ouvert | C |
 | Factions | Communauté | Carnet, ligne « Faction », pour qui en a une | X |
 | Votes et feuille de route | Communauté | Aide, « Voter pour la suite » | D |
 | Profil public, carte à partager | Profil, Atelier | Profil, Carte publique avec aperçu | S |
@@ -429,7 +432,17 @@ Lecture : *C* conservé, *S* simplifié, *F* fusionné, *D* déplacé, *R* recon
 | Garmin, Santé Connect | Profil, Sources | Réglages, Sources | C |
 | Rappels | Profil | Réglages, Notifications | C |
 | Animations réduites | Menu, Réglages | Suit le téléphone ; Réglages, Apparence | S |
-| Publicité (native) | Emplacements actuels | Mêmes règles. Jamais sur Accueil, saisie, direct, résultat ou aventure ; emplacement en fin de Séances et de Statistiques | C |
+| Publicité : bannière | Natif, bas du QG | Selon D8. Recommandé : fin de Séances et de Statistiques | D |
+| Publicité : plein écran après une séance | Natif, au toucher de « Terminer » du résultat | Selon D8. Recommandé : retirée de ce moment | D |
+| Publicité récompensée (iPhone) | Atelier | Personnaliser, même place et même drapeau | C |
+| « À vérifier : même séance ? » (doublons entre sources) | Journal, détail | Séances : signe sur la rangée ; détail : une question, deux réponses ; compté par la cloche | S |
+| Retrait d’un lot importé | Import | Réglages, Importer, « Imports précédents » | C |
+| Reprise des séances du mode découverte | Après l’inscription | Même mécanisme, proposé une fois sur l’Accueil : « Reprendre tes 2 séances ? » | S |
+| « Depuis ta dernière visite » | Communauté | Remplacé par la cloche : même lecture, une ligne par nouvelle | F |
+| Trois raccourcis épinglés | Toutes les fonctions, QG | Retirés : les cinq entrées suffisent. Le choix enregistré n’est pas effacé | X |
+| Mes trois indicateurs | Profil, QG | Statistiques, « Totaux » : les quatre chiffres se choisissent au même endroit | D |
+| Bandeau « confirme ton adresse » | Toutes les pages | Accueil et Réglages, Compte : une ligne, jamais pendant une saisie | S |
+| Images à partager (natif ShareStory) | Résultat, détail | Icône Partager du résultat et du détail | C |
 
 ### Adresses Web
 
@@ -449,7 +462,7 @@ Aucune adresse ne disparaît. Celles qui sont référencées ne changent pas.
 | /adventure et ses ancres | Aventure ; #quetes, #sentiers, #carnet ouvrent la feuille ou la page voulue |
 | /social, ?ami=, ?guilde=, ?invitation=, #defis, #inviter | Communauté ; chaque lien ouvre la bonne vue |
 | /defi, /athlete, /u/… | Inchangées |
-| /profile | Profil ; #preferences redirige vers /reglages, #personnage et #collection vers le Carnet, #maitrise vers le Profil |
+| /profile | Profil ; #preferences mène à /reglages, #personnage à /boutique, #collection au Carnet, #maitrise reste dans le Profil. **Ces renvois se font en JavaScript** dans la page Profil, avec un parcours automatique : la partie après # n’arrive jamais au serveur |
 | **/reglages** (nouvelle) | Réglages, non indexée comme les autres pages connectées |
 | /boutique | Personnaliser |
 | /titan-plus | Page publique, inchangée. L’offre dans l’application s’ouvre dans /profile#titan-plus |
@@ -457,13 +470,33 @@ Aucune adresse ne disparaît. Celles qui sont référencées ne changent pas.
 | /service | Aide |
 | /fonctions | Redirection vers /service |
 
-Toute redirection se déclare dans `netlify.toml` et dans `tools/seo/manifest.json`.
+Toute redirection d’adresse se déclare dans `netlify.toml` et dans `tools/seo/manifest.json`.
+
+Deux pages ne font pas partie de l’application et gardent leur présentation : `admin.html` (outil interne) et `dynamic-page.html`. Elles chargent encore `design-system.css`, `icons.css` et `tracking.css` : avant de retirer ces feuilles, copie ce qu’elles utilisent dans `css/admin.css`.
+
+Pages publiques : la production contient depuis le 23/12/2026 des pages que les captures de l’audit ne montrent pas (18 outils de calcul sous `/outils-sport`, une page « Alternative à Strava », un carnet à imprimer). Elles suivent le gabarit « guide » ou « outil », sans changement d’adresse ni de texte.
+
+### Fonctions derrière un drapeau
+
+Relevé de la production le 23/12/2026. Un drapeau fermé veut dire : l’entrée n’existe pas à l’écran, sans message ni place vide. N’ouvre aucun drapeau. Construis et teste les deux états, et fais les captures de référence avec les drapeaux **réels**.
+
+| Drapeau fermé en production | Ce qu’il cache dans la nouvelle interface |
+|---|---|
+| `screens.gps` | Web : le suivi GPS. « En direct » reste un chronomètre, la distance se saisit dans « Terminer » |
+| `screens.nav_b1` | Ancien essai de navigation. Remplacé par les cinq entrées, à retirer du code en L10 |
+| `screens.coach_programs`, `coach_groups`, `coach_cycle_report` | Onglet Programmes, groupes, bilans de cycle de l’espace coach |
+| `screens.coach_followup`, `coach_feedback`, `coach_review` | Suivi des propositions, retours et relectures dans la page d’un sportif |
+| `screens.club_agenda`, `club_season`, `club_match` | Agenda, saison et rencontres dans la page d’un club |
+| `screens.cordee_suite`, `cordee_relay` | Suites de la Grande Cordée dans un défi « Ensemble » |
+| `screens.garmin_dailies` | Pas quotidiens venus de Garmin |
+
+Tous les autres drapeaux `screens.*` lus par le code étaient ouverts. Relis leur état au début du chantier : c’est une lecture du serveur, à demander au propriétaire.
 
 ### Routes natives
 
 | Route actuelle | Devient |
 |---|---|
-| Tabs : QG, Progress, Record, Adventure, Profile | Tabs : QG (Accueil), Progress (Progrès), Record (Séance), Adventure (Aventure), Community (Communauté). La variante déjà écrite derrière `screens.nav_b1` dans `Tabs.tsx` sert de base |
+| Tabs : QG, Progress, Record, Adventure, Profile | Tabs : QG (Accueil), Progress (Progrès), Record (Séance), Adventure (Aventure), Community (Communauté). La variante écrite derrière `screens.nav_b1` dans `Tabs.tsx` aide, mais elle met Journal en deuxième onglet et cache Progrès : il faut remettre Progrès à cette place, pas seulement changer les libellés |
 | Profile | Pile, depuis le portrait |
 | Journal, Records, Career | Segments de Progress ; les routes restent pour les liens profonds |
 | Steps | Statistiques, mesure Pas |
@@ -472,6 +505,8 @@ Toute redirection se déclare dans `netlify.toml` et dans `tools/seo/manifest.js
 | Routes, RoutePlanner, Places, Route | Une carte des parcours |
 | World, Sentiers, Camp | Aventure et Carnet |
 | Community, Events | Communauté |
+| Coach | Profil, Mon coach ; Espace coach pour un coach |
+| ShareStory | Conservée, ouverte par Partager |
 | Capsules, Retro | Carnet ; Profil, « Mon année » |
 | Atelier, PublicCard, TitanPlus | Profil |
 | Settings, Account, Privacy, Notifications, Sports, Sources, Garmin, HealthConnect, HistoryImport, Pending, DeleteAccount, Legal, About, Help, Feedback, SaveAccount | Réglages et ses pages |
@@ -492,11 +527,13 @@ Un mot par notion, le même dans les trois langues et sur toutes les plateformes
 | Progrès, Séances, Statistiques, Records | Journal, Semaine, Carrière, Tendances, Maîtrise, TITAN DNA |
 | Planning, Objectif, Programme | Prévoir, Planifier, Semaine type, Cadence, Bloc, Scénario, Repère, Cap |
 | Monde, Balise, Mission, Quête | Chapitre, Voie, Écho, Élan, Borne, Souffle, Observatoire, Camp de base, Passeur, Préparatif, Piste |
-| Niveau, Grade, XP, Crédits, Insigne | Rang, Titre, Maîtrise, XP officiels |
-| Fil, Défi, Club, Ami | Moment, Duel, Duo, Cordée, Expédition, Guilde, Cercle |
+| Niveau, Grade, XP, Crédits, Insigne | Maîtrise, XP officiels |
+| Fil, Défi, Équipe, Club, Ami | Moment, Duel, Expédition, Guilde, Cercle |
 | Personnaliser | Atelier, Boutique |
 | Mon coach, Espace coach | Coaching, Suivi sportif |
 | Aide | Assistance, Support |
+
+**Contrôle automatique.** Un test refuse, dans les textes affichés de l’application, ces expressions exactes : « QG », « TITAN LIVE », « Séance live », « TITAN DNA », « guilde », « XP officiels », « balise prête », « admissible », « synchronisé », « à trancher », « hors programme », « écart », « préparatif », « Souffle », « Élan », « Écho », « Voie d’effort », « Observatoire ». Les mots courants de la colonne de droite (semaine, titre, journal, sortie, duo, cordée) ne sont **pas** interdits partout : ils ne doivent simplement plus nommer une entrée, un onglet ou un titre d’écran. Exceptions du test : les histoires (`adventure-chronicles.js`), les pages publiques, `admin.html`.
 
 Un personnage ou un lieu peut garder son nom propre dans une histoire (« la Gardienne des courants »). Il ne nomme jamais une fonction ni un compteur.
 
@@ -518,11 +555,11 @@ De haut en bas :
 2. **Semaine** : très grand chiffre « 2 jours sur 4 », à droite le temps actif. Dessous, la crête des 12 dernières semaines, la semaine en cours en jaune. Dessous, les sept jours. Toucher la crête ouvre les Statistiques, toucher les jours ouvre le Planning.
 3. **Aujourd’hui** : un seul bloc teinté. Séance prévue : nom, durée, « Démarrer » et « Déjà fait ». Rien de prévu : « Refaire » la séance la plus probable (même jour de semaine, sinon la plus fréquente). Séance déjà faite aujourd’hui : le bloc disparaît.
 4. **Un objectif** : nom, barre, ce qu’il reste (« 72 km, encore 28 en 8 jours »). Celui dont l’échéance est la plus proche. Sans objectif : rien.
-5. **Aventure** : vignette de 56 px, nom de la mission, « Encore 1 séance pour la balise 4 ».
+5. **Aventure** : vignette de 56 px, nom de la mission, « Encore 1 jour de sport pour la balise 4 ».
 6. **Dernières séances** : deux rangées, « Tout voir ».
 7. **Un ami** : une rangée avec « Bravo », seulement s’il y a une activité des 48 dernières heures.
 
-Données : `TitanData`, `TitanProgress`, `TitanWeekPlan`, `TitanProgram` (colonnes de semaines), `TitanAdventureCampaigns`, aperçu social déjà chargé. Aucun appel nouveau ; respecter `tests/d1-request-budget.test.mjs`.
+Données : `TitanData`, `TitanProgress`, `TitanWeekPlan`, `TitanProgram` (colonnes de semaines), `TitanAdventureCampaigns`, et, pour la rangée « Un ami » et le point de la cloche, **une** lecture de `titan_social_overview` gardée en mémoire et partagée avec la Communauté. Elle remplace les lectures que l’Accueil n’a plus à faire (intention du jour, saison, quête commune, objectif mondial, classement). Le total d’appels de l’Accueil ne doit pas augmenter : `tests/d1-request-budget.test.mjs`.
 
 États : *première visite* (crête vide en pointillé, « Commence par ta séance d’aujourd’hui », bouton « Noter une séance ») ; *une séance* (« Ton premier sommet », suite proposée) ; *régulier* ; *retour après absence* (« Content de te revoir. On reprend doucement ? », séance courte proposée, aucune mention de la durée d’absence) ; *hors ligne* (bandeau).
 
@@ -541,7 +578,7 @@ Toucher un sport ouvre la saisie. L’adresse directe `/training` montre la mêm
 ### Saisie (/training?sport=…, SessionForm)
 
 1. En-tête : retour, nom du sport, « Changer ».
-2. Segments **Déjà faite** / **En direct** (seulement si le sport s’y prête).
+2. Segments **Déjà faite** / **En direct** (seulement si le sport s’y prête). Le segment ouvert est celui de la dernière séance de ce sport ; « Déjà faite » la première fois. En direct : quatre mesures possibles en gris, « Démarrer » en bas, « Réglages de la séance » à côté.
 3. **Quand** : Maintenant, Hier, Autre jour.
 4. Les deux mesures du sport en grands champs, préremplies en gris avec la dernière fois. L’allure se calcule sous les champs.
 5. **Ressenti** : curseur 1 à 10, valeur nommée. Facultatif, sans l’écrire.
@@ -559,6 +596,8 @@ Erreur : sous le champ, au moment d’enregistrer, le champ fautif prend le focu
 ### En direct (LiveSession, GpsRecord, /seance-live)
 
 Plein écran sombre, aucune barre. En haut : sport, état du GPS s’il est utilisé. Au centre : temps en 64 px. Dessous : quatre mesures au plus (distance, allure, dénivelé, fréquence ; ou exercice, série, repos). En bas : Pause, Tour, Arrêter (appui de 600 ms, avec un bouton de confirmation équivalent pour l’accessibilité). Le chrono part au toucher de « Démarrer », sans compte à rebours obligatoire. Sous une minute : « Garder cette séance ? ».
+
+**Terminer** (feuille, après l’arrêt) : le temps en grand ; les mesures que l’appareil n’a pas prises (la distance d’une course suivie sur le Web, par exemple), préremplies avec la dernière fois ; le ressenti ; « Enregistrer ». Dessous, « Reprendre » et « Abandonner », avec une confirmation qui nomme la séance. C’est la suite actuelle de `js/app/live.js` (rapport, « Vérifier et enregistrer », « Abandonner »), en un écran. Puis le résultat.
 
 Les moteurs `TitanLiveEngine`, `gps-engine`, `gps-session` et le service Android restent inchangés. L’intention n’est plus demandée : la séance part avec `atteindre`, sans objectif ni parcours, soit exactement la valeur par défaut d’aujourd’hui. Le règlement serveur (`titan_live_settle_v1`) ne change donc pas. Une icône « Réglages de la séance » à côté de « Démarrer » ouvre une feuille avec ce qui reste utile à quelques-uns : objectif de durée ou de distance, tours, annonces audio, et l’intention.
 
@@ -608,8 +647,8 @@ Le retour rend la liste à la même position. Aucune mention du serveur, d’un 
 2. **Trois réponses**, chacune : phrase, courbe, « Voir plus ».
    - Tous les sports : régularité (crête), temps par sport (barres), semaines réussies.
    - Endurance : volume, allure à distance comparable, plus longue sortie.
-   - Force : charge estimée par exercice, volume, séries par groupe musculaire.
-   - Technique : cotation maximale et cotation habituelle, volume.
+   - Force : charge maximale déclarée par exercice, volume, nombre de séries par exercice.
+   - Technique : meilleure cotation par mois, volume.
    - Jeu, mobilité : temps, régularité, ressenti.
 3. **Totaux** de la période : quatre chiffres.
 4. Autres mesures (pas, fréquence, dénivelé, charge) : liste de liens vers une page « mesure ».
@@ -642,30 +681,51 @@ Le lundi, une ligne : « Semaine dernière : 3 sur 4, 3 h 10 ». Elle disparaît
 ### Aventure (/adventure)
 
 1. **Carte du monde plein écran**, déplaçable. Balises allumées, balise en cours en jaune et plus grande, suivantes en clair. En haut : nom du monde, « 3 balises sur 9 », changer de monde, carnet.
-2. **Une feuille posée en bas** : nom de la mission, une phrase de consigne (« Fais 2 séances et note comment tu t’es senti »), segments d’avancement, un bouton « Faire une séance », un lien « 2 autres quêtes cette semaine ».
+2. **Une feuille posée en bas** : nom de la mission, une phrase de consigne (« Bouge 2 jours et note comment tu t’es senti »), segments d’avancement, un bouton « Faire une séance », un lien « 2 autres quêtes cette semaine ».
 
-Règles d’affichage : un compteur, en séances ou en minutes restantes, calculé par `TitanAdventureCampaigns` et `TitanAdventureEffort`. Si plusieurs conditions existent, on n’affiche que la plus en retard. Gardien : même feuille, son portrait à gauche.
+Règles d’affichage : un compteur, en **jours de sport** ou en minutes restantes. Le serveur compte des jours, pas des séances : deux séances le même jour n’en font qu’un, et l’écran ne doit jamais dire « encore 2 séances ». Il est calculé par `TitanAdventureCampaigns` et `TitanAdventureEffort`. Si plusieurs conditions existent, on n’affiche que la plus en retard. Gardien : même feuille, son portrait à gauche.
 
-Démarrage : une séance ne compte que si elle est enregistrée **après** le départ de la campagne. L’appel `start` existant (La vallée de l’Aube, route `rhythm`) part donc tout seul, une fois, juste avant l’envoi de la première séance d’un nouveau compte ; il est fait sur l’appareil pour un visiteur. S’il échoue, la séance s’enregistre quand même et l’appel est retenté. Pour quelqu’un qui a déjà un historique et jamais ouvert l’aventure, le départ se fait à la première ouverture de l’onglet, et la mission dit « Ta prochaine séance allume la première balise ». Le départ automatique est un changement d’usage à faire valider par le propriétaire (décision D3 du plan). Monde suivant : une question, deux réponses (Régularité, Observation), pas de règles.
+**Démarrage.** Une séance ne compte que si elle est enregistrée après le départ **et** datée du jour du départ ou d’un jour suivant (`titan_adventure_evidence`, `js/renaissance-engine.js`). Un seul mécanisme, sans question : l’appel `start` existant (La vallée de l’Aube, route `rhythm`) part une fois, au premier de ces deux moments : juste avant l’envoi de la première séance, ou à la première ouverture de l’onglet Aventure.
+
+| Cas | Ce qui se passe |
+|---|---|
+| Première séance datée d’aujourd’hui | Elle compte pour la première balise |
+| Première séance datée d’hier ou d’avant | Elle s’enregistre normalement ; le résultat n’affiche rien sur l’aventure ; la mission dit « Ta prochaine séance compte pour la première balise » |
+| Visiteur sans compte | Le départ se fait sur l’appareil, avec les mêmes règles |
+| Visiteur qui crée son compte | `start` part sur le serveur **avant** la reprise de ses séances (`importGuestSessions`). La séance du jour recompte ; une balise déjà vue n’est pas rejouée |
+| Historique existant, aventure jamais ouverte | Départ à la première ouverture de l’onglet, même phrase que ci-dessus |
+| L’appel échoue | La séance s’enregistre quand même, l’appel est retenté |
+
+Ce départ automatique est la décision D3 du plan. Monde suivant : une question, deux réponses (Régularité, Observation), pas de règles.
 
 *Balise* (feuille) : numéro, nom, date, séance qui l’a allumée, texte de l’histoire.
 *Quêtes* : trois au plus, une rangée chacune, récompense à droite. Les gains se réclament tout seuls par l’appel existant.
-*Carnet* : grade et progression, insignes, personnages, histoires par monde, saison et faction en une ligne si elles existent.
+*Carnet* : grade et progression, insignes, distinctions (l’actuel Panthéon), personnages, histoires par monde, saison et faction en une ligne si elles existent. Une page **Rencontres** garde tous les gestes actuels des récits secondaires (choisir un chemin, préparer, répondre à l’énigme, récupérer) et une page **Camp de base** garde la construction : rien n’est gelé, on y vient par envie. Une rencontre prête met un point sur l’icône du Carnet.
 *Pas* : les lieux des Sentiers sont des points discrets de la carte, découverts sans action.
 
 Ordinateur : carte à gauche sur toute la hauteur, mission et quêtes à droite.
 
 ### Communauté (/social)
 
-En-tête : titre, Amis (avec nombre de demandes), cloche, portrait. Segments **Fil**, **Défis**, **Clubs**.
+En-tête : titre, Amis (avec le nombre de demandes). Segments **Fil**, **Défis**, **Clubs**.
 
-*Fil* : activités partagées, tri par date. Portrait, nom, moment ; titre ; tracé ou icône ; trois chiffres ; « Bravo », « Répondre » si l’échange existe côté serveur, sinon seulement « Bravo ». Sans ami : « Le sport à plusieurs », « Inviter quelqu’un », puis un défi ouvert.
+*Fil* : les moments partagés, du plus récent au plus ancien. Portrait, nom, date, icône du sport ; titre ; une ligne de détail ; « Bravo » avec le total. C’est exactement ce que le serveur connaît d’un moment : `title` (90 caractères), `detail` (140), `sport`, bravos, auteur. Pour que le fil soit intéressant, la feuille de partage **préremplit** la ligne de détail avec les chiffres de la séance (« 62 km en 2 h 41, 1 180 m de dénivelé »), modifiable. Tracé, photo et réponse demanderaient une évolution du serveur : hors de cette version. Sans ami : « Le sport à plusieurs », « Inviter quelqu’un », puis un défi ouvert.
 
-*Défis* : en cours (nom, avancement de chacun en barres courtes, jours restants), reçus (Relever, Refuser), puis « Lancer un défi ». Trois sortes : Ensemble (duo, cordée, quête commune, objectif mondial), Face à face, Par lien. Formulaire : avec qui, quoi (temps, jours, distance), combien de jours. Deux nombres au plus par ligne.
+*Défis* : en cours (nom, avancement de chacun en barres courtes, jours restants), reçus (Relever, Refuser), puis « Lancer un défi ». Trois sortes : Ensemble (duo, cordée, quête commune, objectif mondial), Face à face, Par lien. Formulaire d’un défi entre amis : avec qui ; quoi (temps d’effort, jours, séances, distance) ; **l’objectif**, prérempli avec une valeur raisonnable ; combien de jours (1 à 31, 7 par défaut) ; et le **sport**, obligatoire pour une distance. Le serveur refuse un défi sans objectif. « Face à face » et « Ensemble » utilisent la même fonction : seul l’affichage change (l’un compare, l’autre additionne). Deux nombres au plus par ligne.
 
-*Clubs* : les siens, puis Rejoindre, Créer. Un club : la semaine commune, messages, prochain rendez-vous, membres.
+*Clubs* : deux objets différents dans la même vue, sans mélanger leurs règles.
 
-*Amis* : demandes, puis liste classée par jours actifs de la semaine. Portée Amis, Club, Tous. « Inviter » ouvre la feuille de partage. Un ami : profil partagé, Défier, Retirer, Bloquer, Signaler.
+| | Ton équipe (l’ancienne guilde) | Tes clubs |
+|---|---|---|
+| Combien | Une | Plusieurs |
+| On y voit | L’effort de la semaine, la part de chacun, la discussion | Le nom, la description, le nombre de membres, les annonces des responsables |
+| Les autres membres | Visibles : pseudo et minutes | **Jamais visibles**, même leur nom |
+| On y entre | Avec un code | Avec un code, ou par la recherche si le club l’autorise |
+| En plus, si le drapeau est ouvert | | Agenda, saison, rencontres |
+
+Sans équipe : « Créer une équipe » et « J’ai un code ». Sans club : « Rejoindre un club » et « Créer un club ». Une phrase sous chaque bouton de création : « Un objectif commun et une discussion. » ; « Des annonces, sans que les membres se voient. »
+
+*Amis* : demandes en tête, puis deux vues. **Cette semaine** : chaque ami avec ses jours actifs (`week_days`), rien si la personne ne partage pas ses statistiques. **Classement** : le classement existant, avec son accord de participation, son score (régularité et progrès sur 28 jours) et son filtre de sport ; son calcul est expliqué dans l’Aide. Aucun rang mondial n’existe : n’en invente pas. « Inviter » ouvre la feuille de partage. Un ami : profil partagé, Défier, Retirer, Bloquer, Signaler.
 
 Confidentialité : règles serveur et réglages actuels strictement inchangés.
 
@@ -675,7 +735,7 @@ Portrait de 88 px avec cadre, nom, « Niveau 14, Gardien ». **Mon année** : cr
 
 ### Réglages (/reglages)
 
-Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Unités, Sources (état lisible). *Application* : Notifications, Apparence, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne.
+Quatre groupes. *Sport* : Mes sports, Jours visés par semaine, Sources (état lisible). *Application* : Notifications, Apparence, Langue, Animations. *Mes données* : Importer, Exporter, Envois en attente (si présents), Confidentialité. *Compte* : Nom et e-mail, Mot de passe, Abonnement, Aide, Informations légales, Se déconnecter, Supprimer mon compte. La valeur actuelle est écrite à droite de chaque ligne. « Langue » : trois langues dans l’application native ; absente du Web connecté, qui reste en français. Il n’existe pas de réglage d’unités : n’en ajoute pas.
 
 ### Personnaliser (/boutique, Atelier)
 
@@ -683,7 +743,7 @@ Aperçu fixe en haut (portrait, cadre, ambiance, carte). Catégories : Portrait,
 
 ### TITAN+ (/profile#titan-plus, TitanPlus)
 
-Titre « Prends du recul sur ton entraînement », puis la crête de l’année. Quatre avantages : comparer deux périodes jusqu’à 26 semaines, bilans détaillés du mois et de l’année à télécharger, 20 routines (5 en gratuit) et 10 vues enregistrées, aucune publicité. Prix venant de la boutique, jamais écrit en dur. Un bouton. Une phrase : « Aucun avantage dans l’aventure ni dans les défis. Tes séances, tes courbes et tes records restent gratuits. »
+Titre « Prends du recul sur ton entraînement », puis la crête de l’année. Quatre avantages : comparer deux périodes jusqu’à 26 semaines, bilans détaillés du mois et de l’année à télécharger, 20 routines (5 en gratuit) et 10 vues enregistrées, aucune publicité. En une ligne plus discrète, les deux autres droits existants : 20 sportifs suivis dans l’espace coach, quatre pièces à emprunter. Prix venant de la boutique, jamais écrit en dur. Un bouton. Une phrase : « Aucun avantage dans l’aventure ni dans les défis. »
 Web : le bouton mène à Google Play. iOS : l’offre n’apparaît que si `TitanPlusIos` peut vraiment vendre. Coach et Coach Ultra : dans l’espace coach et sur la page publique.
 
 ### Mon coach (/coaching, CoachFollows)
@@ -692,7 +752,7 @@ Sans coach : absent de la navigation ; dans le Profil, « Inviter mon coach ». 
 
 ### Espace coach (/coaching, coachs)
 
-Onglets **Sportifs**, **Programmes**, **Messages**. Tableau des sportifs : nom, crête de 12 semaines, cette semaine, prévu, dernière séance, action suggérée (« Répondre », « Proposer une séance », rien). Tri « à voir d’abord ». Un sportif : semaine, historique partagé, messages, notes. Tout ce que `coach-*.js` calcule reste disponible dans la page du sportif ou du programme.
+Onglets **Sportifs**, **Programmes** (seulement si `screens.coach_programs` est ouvert), **Messages**. Tableau des sportifs : nom, crête de 12 semaines, cette semaine, prévu, dernière séance, action suggérée (« Répondre », « Proposer une séance », rien). Tri « à voir d’abord ». Un sportif : semaine, historique partagé, messages, notes. Tout ce que `coach-*.js` calcule reste disponible dans la page du sportif ou du programme.
 
 ### Aide (/service)
 
@@ -847,7 +907,7 @@ Le site est du HTML statique, du CSS et du JavaScript sans cadre ni empaqueteur.
 - `css/titan/composants.css`, puis une feuille par famille : `accueil`, `seance`, `progres`, `planning`, `aventure`, `communaute`, `profil`, `coach`, `public`. Les 25 feuilles actuelles sortent des pages au fil des lots et sont supprimées en L10.
 - `js/ui/` : composants (feuille, segments, champ mesure, curseur, semaine, crête, barres, ligne, message court, squelette) sans accès aux données. Reprends les fonctions `crete`, `barres` et `ligne` de `docs/human-design-iii/maquettes/ecrans.js`.
 - `js/app/*` : chaque écran lit `TitanData` et les modules de `js/core/`, puis dessine avec `js/ui/`. Déplace le rendu, pas la logique.
-- `js/textes/fr.js`, `en.js`, `de.js` : tous les textes de l’application.
+- `js/textes/fr.js` : tous les textes des écrans Web connectés, qui restent **en français seulement**, comme aujourd’hui. Les pages publiques gardent leurs trois langues ; l’application native aussi. Traduire le Web connecté est un autre chantier : préparer un seul fichier de textes suffit.
 - Chaque page charge seulement les scripts dont elle a besoin. Aujourd’hui une page connectée en charge une soixantaine.
 - Boîtes de dialogue : `<dialog>` et `showModal()`, croix toujours visible. `closedby="any"` en complément là où il existe.
 - Écrans complets : `history.pushState` à l’ouverture, `popstate` à la fermeture, position de défilement gardée par entrée.
@@ -859,7 +919,7 @@ Le site est du HTML statique, du CSS et du JavaScript sans cadre ni empaqueteur.
 
 React Native et Expo, dossier `mobile/`. Navigation : React Navigation.
 
-- `mobile/src/navigation/Tabs.tsx` contient déjà une variante à cinq entrées derrière `screens.nav_b1`. Pars d’elle, change les libellés, retire l’ancienne.
+- `mobile/src/navigation/Tabs.tsx` contient déjà une variante à cinq entrées derrière `screens.nav_b1`. Pars d’elle, remets Progrès en deuxième position (elle y met Journal), change les libellés, retire l’ancienne.
 - `mobile/app.config.ts` : `userInterfaceStyle: "automatic"`, icônes et écran de démarrage dans les deux thèmes.
 - La crête et les graphiques en `react-native-svg`. Les feuilles et transitions par la pile native. Les animations restent sur le fil de l’interface.
 - Garde `mobile/src/navigation/linking.ts` et tous les liens `titan://`.
@@ -876,26 +936,29 @@ React Native et Expo, dossier `mobile/`. Navigation : React Navigation.
 Une application à moitié claire et à moitié noire serait pire que l’actuelle. Donc :
 
 1. Tout se construit sur une **branche d’intégration** `design/hd3`, tirée de `main`. Une branche courte et une PR par lot, vers `design/hd3`.
+   Aujourd’hui `.github/workflows/ci.yml` ne contrôle que les PR vers `main` : le premier geste de L0 est d’y ajouter `design/hd3` (branche et cible de PR). En plus, une **PR brouillon permanente** de `design/hd3` vers `main`, titrée « Ne pas fusionner », fait tourner le contrôle complet et le bouclier SEO, qui n’existe que pour `main`.
 2. `main` continue de recevoir les corrections urgentes, reprises chaque semaine dans `design/hd3`.
-3. Chaque lot a une **preview Netlify** que le propriétaire ouvre sur son téléphone.
+3. Chaque lot a une **preview Netlify** que le propriétaire ouvre sur son téléphone : c’est celle de la PR brouillon. Vérifie dès L0 qu’elle se crée ; sinon, demande au propriétaire d’activer les previews de PR dans Netlify. La preview parle au vrai serveur : elle s’ouvre avec un compte de recette.
 4. **Une seule mise en ligne Web**, quand L0 à L10 sont validés.
 5. Retour arrière : republier dans Netlify le déploiement précédent. Le serveur n’ayant pas changé, rien d’autre à défaire.
 6. Applications : piste interne, puis ouverture par paliers sur Google Play (10 %, 50 %, 100 %) ; TestFlight pour iOS. Le Web part en premier.
 
 Un drapeau « ancienne / nouvelle interface » a été écarté : il ferait vivre deux jeux de styles, d’écrans et de tests pendant des mois.
 
-```
-L0 Fondations ─┬─ L1 Navigation et réglages ─┬─ L2 Séance ─┬─ L3 Progrès ──┬─ L4 Accueil et planning ─┬─ L8 Coaching
-               │                             │             │               │                          │
-               │                             │             ├─ L5 Aventure ─┤                          ├─ L10 Finitions
-               │                             └─ L6 Communauté ─────────────┤                          │  et publication
-               │                             └─ L7 Profil, TITAN+, aide ───┘                          │
-               └─ L9 Entrée et site public ───────────────────────────────────────────────────────────┘
-```
+| Étape | Lots | Peut commencer quand |
+|---|---|---|
+| 1 | L0 Fondations | D1 et D2 ont une réponse |
+| 2 | L1 Navigation et réglages | L0 est validé |
+| 3 | L2 Séance ; L6 Communauté et L7 Profil peuvent avancer à côté | L1 est validé |
+| 4 | L3 Progrès ; L5 Aventure ; L9 première partie (connexion, inscription, premier écran, gabarits publics) | L2 est validé |
+| 5 | L4 Accueil et planning | L3 est validé |
+| 6 | L8 Coaching | L4 est validé |
+| 7 | L9 seconde partie : les vraies captures du produit sur le site public (PUB-01, PUB-05, PUB-07) | L8 est validé |
+| 8 | L10 Finitions et publication | Tous les autres sont validés |
 
-L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs résultats. L5, L6, L7 et L9 peuvent avancer en parallèle dès que L1 est stable.
+L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs résultats.
 
-- **L0 Fondations.** Jetons, composants, deux thèmes, crête et graphiques, boîtes de dialogue et retour, règles d’écriture, contrôles automatiques. Dépend de : —. Réussi quand : Une page de démonstration montre chaque composant en clair et en nuit, sur Web, Android et iOS.
+- **L0 Fondations.** Jetons, composants, deux thèmes, crête et graphiques, boîtes de dialogue et retour, règles d’écriture, contrôles automatiques. Dépend de : —. Réussi quand : Une page de démonstration montre chaque composant en clair et en nuit, sur Web, Android et iOS. Le contrôle automatique tourne sur les PR vers `design/hd3`. Les critères des problèmes DES se vérifient ici sur cette page, puis en L10 sur chaque écran.
 - **L1 Navigation et réglages.** Cinq entrées partout, en-tête, colonne d’ordinateur, notifications, vrai écran Réglages, redirections des anciennes adresses. Dépend de : L0. Réussi quand : Depuis n’importe quel écran, le retour va là d’où l’on vient. Chaque ancienne adresse arrive au bon endroit.
 - **L2 Séance.** Nouvelle séance, saisie de toutes les familles, en direct, résultat, balise allumée. Dépend de : L0, L1. Réussi quand : Refaire une séance : trois touchers. Première séance : cinq. Aucune saisie perdue.
 - **L3 Progrès.** Séances, détail, statistiques, records, mesures, carrière fusionnée. Dépend de : L0, L1, L2. Réussi quand : La position de la liste est rendue au retour. Une phrase répond à « est-ce que je progresse ? ».
@@ -904,7 +967,7 @@ L’Accueil vient **après** Séance et Progrès : il ne fait que montrer leurs 
 - **L6 Communauté.** Fil, défis, clubs, amis, défi par lien. Dépend de : L1. Réussi quand : Inviter quelqu’un : trois touchers. Aucune règle de confidentialité changée.
 - **L7 Profil, TITAN+ et aide.** Profil, personnalisation, carte publique, offre, aide et règles de calcul. Dépend de : L1. Réussi quand : L’offre tient sur un écran et le prix vient de la boutique.
 - **L8 Coaching.** Mon coach, espace coach en tableau, programmes, messages. Dépend de : L0, L4. Réussi quand : Un coach voit en un écran qui a besoin de lui.
-- **L9 Entrée et site public.** Accueil public, gabarits des guides, connexion, inscription, premier écran. Dépend de : L0. Réussi quand : Bouclier SEO vert. Le compte se propose après la première séance.
+- **L9 Entrée et site public.** Accueil public, gabarits des guides, connexion, inscription, premier écran. Dépend de : L2, puis L8 pour les captures du site public. Réussi quand : Bouclier SEO vert. Le compte se propose après la première séance.
 - **L10 Finitions et publication.** Suppressions, textes en trois langues, petits et grands écrans, parcours GPS, publicité, fiches des boutiques, mise en ligne. Dépend de : L1 à L9. Réussi quand : Contrôle final complet, accord écrit du propriétaire, mise en ligne.
 
 ## 9. Corrections à livrer, lot par lot
@@ -915,15 +978,15 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| DES-01 | 1 | Couleurs, Toutes | Un seul accent, le jaune, qui signifie « maintenant ». Les couleurs de famille de sport servent aux graphiques et aux icônes. | Un seul accent hors graphiques sur chaque écran. | css/ascension.css, css/design-system.css, mobile/src/theme/tokens.ts, mobile/src/theme/space.tsx |
-| DES-02 | 1 | Fond, Toutes | Deux thèmes de même qualité, clair par défaut, selon le réglage du téléphone. | Les 13 planches de référence capturées dans les deux thèmes. | mobile/app.config.ts:68, aujourdhui.html, css/design-system.css, mobile/src/theme/tokens.ts |
+| DES-01 | 1 | Couleurs, Toutes | Un seul accent, le jaune, qui signifie « maintenant ». Les couleurs de famille de sport servent aux graphiques et aux icônes. | En L0, sur la page de démonstration ; en L10, sur chaque écran : un seul accent hors graphiques. | css/ascension.css, css/design-system.css, mobile/src/theme/tokens.ts, mobile/src/theme/space.tsx |
+| DES-02 | 1 | Fond, Toutes | Deux thèmes de même qualité, clair par défaut, selon le réglage du téléphone. | En L0, la page de démonstration dans les deux thèmes ; ensuite, chaque écran de son lot dans les deux thèmes. | mobile/app.config.ts:68, aujourdhui.html, css/design-system.css, mobile/src/theme/tokens.ts |
 | DES-03 | 1 | Illustrations, Toutes | Les illustrations restent dans l’Aventure. Partout ailleurs : chiffres, tracés, crête. | Aucune illustration hors Aventure, sauf une vignette de 56 px sur l’Accueil. | css/ascension-app.css, css/one-seance-progres.css, mobile/src/components/ |
-| DES-04 | 1 | Typographie, Toutes | Une échelle de huit tailles (12, 14, 16, 20, 24, 28, 40, 64), sept au plus par écran. | Au plus sept tailles calculées par écran, contrôlées par un test. | css/*.css, mobile/src/components/Text.tsx |
+| DES-04 | 1 | Typographie, Toutes | Une échelle de huit tailles (12, 14, 16, 20, 24, 28, 40, 64), sept au plus par écran. | Le test existe en L0 et passe sur la page de démonstration ; en L10, au plus sept tailles calculées sur chaque écran. | css/*.css, mobile/src/components/Text.tsx |
 | DES-06 | 1 | Mise en page, Toutes | Trois niveaux : un chiffre ou une action dominante, des sections, des lignes. | Test des trois secondes : le testeur nomme l’élément principal. | css/ascension-app.css, mobile/src/components/ |
 | PLT-01 | 1 | Feuilles et retour, Web | Boîte de dialogue native ouverte en mode modal, bouton de fermeture visible, entrée d’historique pour les écrans complets. | Le retour ferme d’abord la feuille, sur Chrome Android et Safari iOS. | js/app/shell.js, js/app/journal.js, js/app/planifier.js, js/app/communaute.js |
-| DES-05 | 2 | Feuilles de style, Web | Une feuille de jetons, une feuille de composants, une feuille par famille d’écrans. Retirer les anciennes à la bascule. | Moins de 160 Ko au total, aucune couleur écrite hors des jetons. | css/ |
-| DES-07 | 2 | Cartes, Toutes | L’espace sépare. Seul ce qui se touche a un fond. | Aucune carte dans une carte. | css/design-system.css, mobile/src/components/Card.tsx |
-| DES-08 | 2 | Boutons, Toutes | Un bouton plein par écran, les autres discrets ou en icône. | Un seul bouton plein par écran. | css/design-system.css, mobile/src/components/Button.tsx |
+| DES-05 | 2 | Feuilles de style, Web | Une feuille de jetons, une feuille de composants, une feuille par famille d’écrans. Retirer les anciennes à la bascule. | En L0, aucune couleur hors des jetons dans les nouvelles feuilles ; en L10, moins de 160 Ko au total et anciennes feuilles retirées. | css/ |
+| DES-07 | 2 | Cartes, Toutes | L’espace sépare. Seul ce qui se touche a un fond. | En L0, sur la page de démonstration ; en L10, sur chaque écran : aucune carte dans une carte. | css/design-system.css, mobile/src/components/Card.tsx |
+| DES-08 | 2 | Boutons, Toutes | Un bouton plein par écran, les autres discrets ou en icône. | Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas. | css/design-system.css, mobile/src/components/Button.tsx |
 | DES-09 | 2 | Étiquettes, Toutes | Supprimer. Le titre suffit. | Aucune étiquette au-dessus d’un titre. | css/ascension-app.css, js/app/*.js |
 | DES-10 | 2 | Séparateurs, Toutes | Deux informations au plus par ligne, séparées par une virgule ou par l’alignement. | Deux informations au plus par ligne secondaire. | js/core/format.js, mobile/src/components/ |
 | DES-11 | 2 | Icônes, Toutes | Icône seulement si elle remplace un mot ou identifie un sport. | Chaque icône seule a un nom accessible. | css/icons.css, js/app/icons.js |
@@ -937,10 +1000,10 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| NAV-01 | 0 | Menu « Plus », Web mobile | Supprimer ce menu. Chaque destination rejoint un onglet : Progrès, Planning (depuis l’Accueil) ou Profil. | Aucun bouton de menu sur téléphone. Les 14 parcours du document 06 se font avec les seuls éléments visibles. | js/app/shell-nav.js, js/app/shell.js |
-| NAV-02 | 0 | Navigation, Toutes | Cinq onglets identiques partout : Accueil, Progrès, Séance, Aventure, Communauté. | Mêmes cinq libellés, même ordre, mêmes icônes sur les trois plateformes et dans les trois langues. | js/app/shell-nav.js, mobile/src/navigation/Tabs.tsx, mobile/src/i18n/messages/common.ts |
-| NAV-03 | 0 | Réglages, Web | Créer un vrai écran Réglages à l’adresse /reglages. | Un toucher depuis le Profil ouvre un écran titré « Réglages », sans volet. /profile#preferences y redirige. | js/app/profil.js, js/app/shell-nav.js, netlify.toml |
-| NAV-04 | 1 | Menu latéral, Web ordinateur | Un bouton « Nouvelle séance », cinq entrées, et en bas l’espace coach, les réglages, le portrait. | Sept repères au maximum dans la colonne, entrée active visible sans survol. | js/app/shell-nav.js, css/ascension.css |
+| NAV-01 | 0 | Menu « Plus », Web mobile | Supprimer ce menu. Chaque destination rejoint un onglet : Progrès, Planning (depuis l’Accueil) ou Profil. | Aucun bouton de menu sur téléphone. Les 16 parcours du document 06 se font avec les seuls éléments visibles. | js/app/shell-nav.js, js/app/shell.js |
+| NAV-02 | 0 | Navigation, Toutes | Cinq onglets identiques partout : Accueil, Progrès, Séance, Aventure, Communauté. | Mêmes cinq libellés, même ordre, mêmes icônes sur les trois plateformes, et dans les trois langues de l’application native. Sur ordinateur, « Planning » s’ajoute dans la colonne : c’est la seule exception. | js/app/shell-nav.js, mobile/src/navigation/Tabs.tsx, mobile/src/i18n/messages/common.ts |
+| NAV-03 | 0 | Réglages, Web | Créer un vrai écran Réglages à l’adresse /reglages. | Un toucher depuis le Profil ouvre un écran titré « Réglages », sans volet. /profile#preferences y conduit, par le code de la page Profil : un fragment n’arrive jamais au serveur. | js/app/profil.js, js/app/shell-nav.js, netlify.toml |
+| NAV-04 | 1 | Menu latéral, Web ordinateur | Un bouton « Nouvelle séance », cinq entrées, et en bas l’espace coach, les réglages, le portrait. | La colonne contient le bouton, cinq entrées (Accueil, Planning, Progrès, Aventure, Communauté), Espace coach pour un coach, Réglages et le portrait, rien d’autre, entrée active visible sans survol. | js/app/shell-nav.js, css/ascension.css |
 | NAV-05 | 1 | Progrès, Web | Une seule place : les segments Séances, Statistiques, Records de l’onglet Progrès. | Chaque écran a un seul chemin dans la navigation. | js/app/shell-nav.js, js/app/shell.js |
 | NAV-06 | 1 | Progrès, Web | Onglet, barre et titre disent « Progrès ». La vue active est nommée par le segment. | Le libellé de l’onglet et le titre de l’écran sont identiques. | js/app/shell-nav.js, journal.html |
 | NAV-07 | 1 | Navigation, Web | Nommer la vue « Statistiques ». | Un testeur à qui l’on demande « tes statistiques de course » y arrive en deux touchers sans hésiter. | js/app/shell-nav.js, js/app/semaine.js, stats.html |
@@ -953,7 +1016,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | NAV-19 | 2 | Menu « Plus », Web mobile | Déplacer vers Réglages. | Plus de réglage dans la navigation. | js/app/shell-nav.js |
 | NAV-20 | 2 | Toutes les pages, Web ordinateur | Deux gabarits seulement : lecture (720 px) et tableau de bord (1 160 px), centrés dans la zone utile. | Les titres de deux pages consécutives commencent au même pixel. | css/ascension.css, css/ascension-app.css |
 | NAV-21 | 2 | Toutes les pages, Web tablette | Rail d’icônes à gauche dès 700 px, deux colonnes à partir de 1 000 px. | Rail visible de 700 à 1 099 px, aucune ligne de texte au-delà de 75 caractères. | js/app/shell-nav.js, css/ascension.css |
-| NAV-24 | 2 | Notifications, Web | Une cloche avec un point, qui ouvre une liste courte avec l’action à droite. | Une demande d’ami reçue se traite en deux touchers depuis n’importe quel onglet. | js/app/shell-nav.js, netlify.toml, js/app/communaute.js |
+| NAV-24 | 2 | Notifications, Web | Une cloche avec un point, qui ouvre une liste courte avec l’action à droite. | Une demande d’ami reçue se traite en deux touchers depuis l’Accueil ou la Communauté. | js/app/shell-nav.js, netlify.toml, js/app/communaute.js |
 | PRF-04 | 2 | Profil, Web ordinateur | Écran Réglages en deux colonnes : rubriques à gauche, contenu à droite. | Réglages complets dans 1440 × 900. | js/app/profil.js |
 | PRF-06 | 2 | Réglages, Toutes | Un écran en quatre groupes : Mes sports, Application, Mes données, Compte. La valeur est lisible sur chaque ligne. | Tout réglage atteint en trois touchers depuis n’importe où. | mobile/src/screens/settings/SettingsScreen.tsx, js/app/profil.js |
 | PRF-07 | 2 | Notifications, Web | Afficher seulement ce qui marche sur l’appareil utilisé. | Aucune mention d’un autre appareil dans les réglages. | js/app/profil.js |
@@ -963,13 +1026,13 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| SEA-14 | 0 | LIVE, préparation, Web | Supprimer l’étape. « Démarrer » lance le chrono immédiatement ; les options sont accessibles pendant la séance. | Du bouton « Séance » au chrono qui tourne : trois touchers. | js/app/live.js, seance-live.html, js/core/live-prepare.js |
-| SEA-15 | 0 | LIVE, en cours, Web mobile | Plein écran sans navigation, cinq mesures au plus, trois boutons, arrêt par appui long. | Aucune barre de navigation pendant une séance. Chiffre principal lisible à deux mètres (64 px au moins). | js/app/live.js, js/app/shell-nav.js, css/live.css |
+| SEA-14 | 0 | LIVE, préparation, Web | Supprimer l’étape. « Démarrer » lance le chrono immédiatement ; les options sont dans une feuille facultative, avant le départ. | De l’Accueil au chrono qui tourne : trois touchers (Séance, sport, Démarrer) quand la dernière séance de ce sport était en direct, quatre sinon. | js/app/live.js, seance-live.html, js/core/live-prepare.js |
+| SEA-15 | 0 | LIVE, en cours, Web mobile | Plein écran sans navigation, quatre mesures au plus sous le temps, trois boutons, arrêt par appui long. | Aucune barre de navigation pendant une séance. Chiffre principal lisible à deux mètres (64 px au moins). | js/app/live.js, js/app/shell-nav.js, css/live.css |
 | SEA-01 | 1 | Nouvelle séance, Web | Une feuille unique : refaire, choisir un sport, importer. | Aucun onglet. Un sport habituel ouvert en deux touchers depuis n’importe où. | js/app/seance.js, js/app/shell-nav.js, training.html |
 | SEA-02 | 1 | Nouvelle séance, Web | « Refaire » en premier, avec les valeurs de la dernière fois. | Enregistrer une séance identique : trois touchers. | js/app/seance.js |
 | SEA-03 | 1 | Saisie, Web | Deux choix nets, « Déjà faite » et « En direct », avec sélection visible. | La sélection se voit en niveaux de gris. | js/app/seance.js, css/one-seance-progres.css |
 | SEA-04 | 1 | Saisie, Web mobile | Le bouton d’enregistrement suit le formulaire et se fixe en bas sans texte d’accompagnement, avec l’espace réservé. | Aucun champ masqué à 360 × 640, clavier ouvert compris. | js/app/seance.js:1036, css/one-seance-progres.css |
-| SEA-05 | 1 | Saisie, Web | Des boutons d’ajout « + Dénivelé », « + Fréquence cardiaque », « + Note ». Mémoriser ceux que la personne utilise. | Saisie course : 30 mots au plus et 12 commandes au départ. | js/app/seance.js, js/core/sport-contracts.js, mobile/src/screens/session/SportMetricsEditor.tsx |
+| SEA-05 | 1 | Saisie, Web | Des boutons d’ajout « + Dénivelé », « + Fréquence cardiaque », « + Note ». Mémoriser ceux que la personne utilise. | Plafonds de la saisie course tenus : 35 mots, 14 commandes. | js/app/seance.js, js/core/sport-contracts.js, mobile/src/screens/session/SportMetricsEditor.tsx |
 | SEA-06 | 1 | Saisie, Toutes | N’afficher la borne qu’en cas de dépassement, dans le message d’erreur. | Aucune borne visible au repos. | js/app/seance.js, mobile/src/screens/session/SportMetricsEditor.tsx |
 | SEA-07 | 1 | Saisie musculation, Toutes | Une colonne « Dernière fois » par série ; un toucher la recopie. | Chaque série montre sa valeur précédente. Noter une série identique : un toucher. | js/app/seance.js, mobile/src/screens/session/ExerciseEditor.tsx |
 | SEA-08 | 1 | Saisie musculation, Toutes | Cellules de 48 px, clavier décimal, valeur sélectionnée à l’ouverture. | Aucune cible sous 44 px (iOS et Web) ou 48 dp (Android). | css/one-seance-progres.css, mobile/src/screens/session/ExerciseEditor.tsx |
@@ -1003,10 +1066,10 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 |---|---|---|---|---|---|
 | PRO-01 | 0 | Détail d’une séance, Web mobile | Donner au détail une vraie page et une vraie entrée d’historique ; restaurer la position au retour. | Ouvrir la 40e séance puis revenir : même séance à l’écran, au pixel près. Test automatisé. | js/app/journal.js:733, js/app/journal.js:745, js/app/sessions.js |
 | PRO-02 | 0 | Statistiques, Web | Ces courbes deviennent l’écran Statistiques. | La première courbe est visible sans défiler ni ouvrir de volet. | js/app/semaine.js:496, js/app/analyses.js, js/core/questions.js |
-| PRO-03 | 0 | Statistiques, Web | Trois courbes par sport et par période, chacune avec une phrase de réponse. | Au plus 2,5 écrans et 90 mots avec le compte régulier. | js/app/semaine.js, js/app/week-plan-view.js, js/app/week-review-view.js, js/app/discipline-analysis-view.js, js/app/rapports.js |
+| PRO-03 | 0 | Statistiques, Web | Trois courbes par sport et par période, chacune avec une phrase de réponse. | Plafonds des Statistiques tenus : 80 mots, 1,5 écran, 14 commandes avec le compte régulier. | js/app/semaine.js, js/app/week-plan-view.js, js/app/week-review-view.js, js/app/discipline-analysis-view.js, js/app/rapports.js |
 | PRO-04 | 1 | Statistiques, Web | « 2 séances faites sur 4 prévues ». Le détail se voit dans le Planning. | Aucun des mots écart, à trancher, hors programme, non faite. | js/core/week-plan.js:466, js/app/week-plan-view.js, mobile/src/i18n/messages/progress.ts:426 |
 | PRO-05 | 1 | Statistiques, Web | État vide court : un exemple de courbe grisée et « Encore une séance de course pour tracer ta première courbe ». | État vide en un écran, un bouton. | js/core/week-review.js:381, js/app/week-review-view.js |
-| PRO-06 | 1 | Statistiques, Web | Une seule mention, au moment où l’on choisit une période longue. | Une seule proposition d’abonnement par écran, déclenchée par un geste. | js/app/semaine.js, js/app/analyses.js |
+| PRO-06 | 1 | Statistiques, Web | Une seule mention, au toucher de « Comparer » ou de « Bilan ». Regarder une période reste gratuit. | Une seule proposition d’abonnement par écran, déclenchée par un geste. | js/app/semaine.js, js/app/analyses.js |
 | PRO-07 | 1 | Statistiques, Android et iOS | Barres depuis zéro ; courbes avec échelle affichée. | Aucun diagramme en barres dont l’axe ne part pas de zéro. | mobile/src/screens/progress/Questions.tsx, js/core/questions.js |
 | PRO-08 | 1 | Statistiques, Android et iOS | Corriger le texte et retirer la mention de version de la règle. | Test : aucun texte rendu ne contient d’accolade. | mobile/src/i18n/messages/progress.ts:591, 1542, 2493 |
 | PRO-09 | 1 | Statistiques, Android et iOS | Trois courbes choisies selon le sport ; « Autres mesures » mène au reste. | Au plus 2,5 écrans. | mobile/src/screens/progress/ProgressScreen.tsx, mobile/src/screens/progress/Questions.tsx |
@@ -1047,7 +1110,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
 | ACC-01 | 0 | Accueil, Web | Montrer la séance prévue aujourd’hui avec « Démarrer » et « Déjà fait », sinon « Refaire » la séance habituelle. | Le premier bouton visible sans défiler lance ou enregistre une séance. | js/app/qg.js, js/core/progress.js:452 |
-| ACC-02 | 1 | Accueil, Web | 1,4 écran : semaine, séance du jour, un objectif, une ligne d’aventure, deux séances, une nouvelle d’ami. | Au plus 1,6 écran, 110 mots et 20 commandes à 390 × 844 avec le compte de démonstration. | js/app/qg.js, aujourdhui.html |
+| ACC-02 | 1 | Accueil, Web | 1,4 écran : semaine, séance du jour, un objectif, une ligne d’aventure, deux séances, une nouvelle d’ami. | Plafonds de l’Accueil tenus : 120 mots, 1,5 écran, 22 commandes à 390 × 844. | js/app/qg.js, aujourdhui.html |
 | ACC-03 | 1 | Accueil, Web | Une seule représentation : la crête et les sept jours. | Une seule occurrence de la semaine. | js/app/qg.js, js/core/program-grid.js |
 | ACC-04 | 1 | Accueil, Web | Une ligne d’objectif, avec ce qu’il reste à faire. | Un objectif affiché une fois. | js/app/qg.js |
 | ACC-05 | 1 | Accueil, Web | Retirer ces volets. Une suggestion qui demande une explication est reformulée ou supprimée. | Aucun « Pourquoi ? » dans l’application. | js/app/qg.js:70, js/app/qg.js:246 |
@@ -1057,7 +1120,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | ACC-09 | 1 | Accueil, une séance, Web | État « première séance » : premier sommet de la crête, une phrase, la suite proposée. | Avec une séance, l’Accueil tient en un écran et ne répète aucun chiffre. | js/app/qg.js, js/app/onboarding.js:202 |
 | ACC-10 | 1 | Accueil, Web | Ne jamais afficher un zéro d’assiduité. Attendre deux semaines d’historique. | Aucun compteur à zéro présenté comme un résultat. | js/app/qg.js:142 |
 | PLA-01 | 1 | Planning, Web | La semaine d’abord. Le programme et l’objectif en deux lignes. Les scénarios partent dans l’éditeur de programme. | Les sept jours tiennent sur le premier écran. | js/app/prevoir.js, js/app/planifier.js, js/app/block-scenario-view.js, js/app/training-block-view.js |
-| PLA-02 | 1 | Planning, Web | Mêmes tuiles de sport que « Nouvelle séance ». | Prévoir une séance demain : trois touchers. | js/app/planifier.js, css/ascension-app.css |
+| PLA-02 | 1 | Planning, Web | Mêmes tuiles de sport que « Nouvelle séance ». | Prévoir une séance : quatre touchers depuis l’Accueil. | js/app/planifier.js, css/ascension-app.css |
 | PLA-03 | 1 | Planning, Web | Le Planning montre le fait et le prévu sur la même ligne. | Une seule vue du prévu et du fait. | js/app/week-plan-view.js, js/app/semaine.js:434 |
 | PLA-04 | 1 | Planning vide, Web | Sept jours vides, un bouton, et trois programmes prêts à l’emploi. | État vide en un écran. | js/app/prevoir.js |
 | ACC-11 | 2 | Accueil, Web | « 2 jours sur 4 » en grand, l’objectif étant réglable. | Compris par un testeur sans explication. | js/app/moment.js:127, js/core/progress.js:504, mobile/src/i18n/messages/settings.ts:197 |
@@ -1085,11 +1148,11 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| AVE-01 | 0 | Aventure, Web | La carte, une mission, un bouton. Vocabulaire réduit à neuf mots. | Un testeur explique en une phrase quoi faire ensuite, en moins de dix secondes. | js/app/aventure.js, js/app/aventure-rpg.js, js/app/aventure-chroniques.js, js/app/aventure-indices.js, js/app/journey.js, adventure.html |
-| AVE-02 | 1 | Aventure, Web | L’aventure commence toute seule avec la première séance. | Aucune action nécessaire pour démarrer. Règle serveur inchangée : l’appel existant se fait à l’ouverture. | js/app/aventure.js:149, js/core/adventure-campaigns.js |
-| AVE-03 | 1 | Aventure, Web | Démarrer la campagne dès l’inscription, ou dès la première séance, pour que la première séance allume la première balise. | Après la toute première séance, une balise est allumée ou la moitié du chemin est faite. | js/app/onboarding.js, js/app/aventure.js, js/core/adventure-campaigns.js |
+| AVE-01 | 0 | Aventure, Web | La carte, une mission, un bouton. Vocabulaire réduit à neuf mots. | Un testeur explique en une phrase quoi faire ensuite, en moins de cinq secondes. | js/app/aventure.js, js/app/aventure-rpg.js, js/app/aventure-chroniques.js, js/app/aventure-indices.js, js/app/journey.js, adventure.html |
+| AVE-02 | 1 | Aventure, Web | L’aventure commence toute seule, sans choix ni règle à lire. | Aucune action nécessaire pour démarrer. Règle serveur inchangée : seul le moment de l’appel existant change (voir la spécification de l’Aventure). | js/app/aventure.js:149, js/core/adventure-campaigns.js |
+| AVE-03 | 1 | Aventure, Web | Démarrer la campagne juste avant l’envoi de la première séance, ou à la première ouverture de l’onglet si elle vient avant. | Une première séance datée du jour allume la première balise. Datée d’hier, elle s’enregistre normalement et le résultat ne parle pas de balise. | js/app/onboarding.js, js/app/aventure.js, js/core/adventure-campaigns.js |
 | AVE-04 | 1 | Aventure, Web | Carte plein écran, que l’on déplace du doigt. La mission est une feuille posée dessus. | La carte occupe au moins 60 % de l’écran. | js/app/aventure.js, css/one-aventure-live.css, mobile/src/screens/adventure/AdventureScreen.tsx |
-| AVE-05 | 1 | Aventure, Web | Un compteur en séances : « Encore 1 séance ». | Chaque mission s’exprime en nombre de séances ou de minutes restantes. | js/app/aventure.js:285, js/core/adventure-effort.js |
+| AVE-05 | 1 | Aventure, Web | Un seul compteur, en jours de sport comme le serveur : « Encore 1 jour de sport ». | Chaque mission s’exprime en nombre de séances ou de minutes restantes. | js/app/aventure.js:285, js/core/adventure-effort.js |
 | AVE-06 | 1 | Quêtes, Web | Trois quêtes par semaine au plus, toutes accomplies par des séances normales. | Trois quêtes visibles au maximum. Les autres restent actives sans être listées. | js/app/quetes-periodiques.js, js/app/quete-commune.js, js/core/periodic-quests.js, js/core/campaign-quests.js |
 | AVE-07 | 1 | Balise, Toutes | Le même moment plein écran partout, une fois, passé d’un toucher. | Moment joué sur les trois plateformes, respecte la réduction des animations. | js/app/aventure.js, js/app/moment.js, mobile/src/screens/adventure/WorldScreen.tsx |
 | AVE-08 | 2 | Aventure, Web | Les lieux des sentiers se posent sur la même carte. | Une seule carte. | js/app/aventure.js, js/core/journey.js, mobile/src/screens/adventure/SentiersScreen.tsx |
@@ -1108,17 +1171,17 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| COM-01 | 0 | Communauté, Web | Trois vues courtes : Fil, Défis, Clubs. Les amis ont leur page. | Au plus 1,6 écran et 30 commandes par vue. | js/app/communaute.js, js/app/communaute-extras.js, social.html, css/one-communaute.css |
+| COM-01 | 0 | Communauté, Web | Trois vues courtes : Fil, Défis, Clubs. Les amis ont leur page. | Plafonds de la Communauté tenus par vue : 90 mots, 1,2 écran, 16 commandes. | js/app/communaute.js, js/app/communaute-extras.js, social.html, css/one-communaute.css |
 | COM-02 | 1 | Communauté, Web | Fusionner en trois : Fil, Défis (ensemble, face à face, par lien), Clubs. Factions, panthéon et votes sortent du chemin principal. | Trois mots suffisent à décrire la communauté. Aucune donnée supprimée. | js/app/duels.js, js/app/binome.js, js/app/cordee.js, js/app/clubs.js, js/app/factions.js, js/app/pantheon.js, js/app/consultations.js |
-| COM-03 | 1 | Communauté, Web mobile | Une feuille d’invitation : lien, code, contacts. | Inviter : deux touchers, aucune position perdue. | js/app/communaute.js:899 |
+| COM-03 | 1 | Communauté, Web mobile | Une feuille d’invitation : lien, code, contacts. | Inviter : trois touchers depuis l’Accueil, aucune position perdue. | js/app/communaute.js:899 |
 | COM-04 | 1 | Communauté, Web mobile | Segments avec une vraie vue par segment. | Chaque segment a son adresse et son état. | js/app/communaute.js |
 | COM-05 | 1 | Communauté sans ami, Web | Un écran : inviter quelqu’un, rejoindre un défi ouvert. | État vide en un écran, deux actions. | js/app/communaute.js |
-| COM-06 | 1 | Fil, Web | Le fil devient l’entrée : photo ou tracé, trois chiffres, bravo, répondre. | Le premier contenu visible vient d’une personne. | js/app/communaute.js, js/app/moment.js, mobile/src/screens/community/CommunityScreen.tsx |
+| COM-06 | 1 | Fil, Web | Le fil devient l’entrée : portrait, sport, titre, ligne de détail, bravo. Au partage, la ligne de détail est préremplie avec les chiffres de la séance. Tracé, photo et réponse demanderaient une évolution du serveur : hors de cette version. | Le premier contenu visible vient d’une personne. | js/app/communaute.js, js/app/moment.js, mobile/src/screens/community/CommunityScreen.tsx |
 | COM-07 | 2 | Défis, Web | « Le plus de temps », « Le plus de jours », « Une distance ». Durée : 7, 14 ou 30 jours. | Lancer un défi à un ami : cinq touchers. | js/app/communaute.js, js/app/duels.js |
 | COM-08 | 2 | Amis, Web | Un lien « Ce que mes amis voient » vers la Confidentialité. | Aucun paragraphe dans la liste d’amis. | js/app/communaute.js |
-| COM-09 | 2 | Classements, Toutes | Le classement de la semaine est la liste d’amis elle-même, avec une portée « Amis, Club, Tous ». | Un seul classement dont on change la portée. | js/app/classement.js, js/app/pantheon.js |
-| COM-10 | 2 | Clubs, Toutes | Un seul mot affiché : « Club ». Les guildes existantes s’affichent comme des clubs, sans migration. | Aucune occurrence de « guilde » dans l’interface. | js/app/clubs.js, js/app/communaute.js, mobile/src/screens/community/CommunityScreen.tsx |
-| COM-11 | 2 | Clubs, Toutes | Un fil de messages. La durée est dite dans les réglages du club. | Aucune règle au-dessus du champ de message. | mobile/src/screens/community/CommunityScreen.tsx, js/app/clubs.js |
+| COM-09 | 2 | Classements, Toutes | La liste d’amis porte le classement existant (régularité et progrès, sur accord de chacun). Le Panthéon, qui est une galerie de distinctions et non un classement, devient une ligne du Carnet. | Un seul classement, entre amis, avec son accord et son calcul actuels. Aucun rang mondial. | js/app/classement.js, js/app/pantheon.js |
+| COM-10 | 2 | Clubs, Toutes | Deux objets, deux noms simples dans la même vue : « Ton équipe » (l’ancienne guilde : discussion, membres, effort de la semaine) et « Tes clubs » (annonces des responsables, membres invisibles entre eux). | Aucune occurrence de « guilde » dans l’interface. Un membre de club ne voit jamais un autre membre. | js/app/clubs.js, js/app/communaute.js, mobile/src/screens/community/CommunityScreen.tsx |
+| COM-11 | 2 | Clubs, Toutes | Un fil de messages. La durée de conservation est dite dans les réglages de l’équipe. | Aucune règle au-dessus du champ de message. | mobile/src/screens/community/CommunityScreen.tsx, js/app/clubs.js |
 | COM-12 | 2 | Défis, Android et iOS | « 31 personnes, un tiers du chemin » et un bouton. | Deux nombres au plus par défi. | mobile/src/screens/community/CommunityScreen.tsx, js/app/objectif-mondial.js |
 | COM-13 | 2 | Communauté, Web ordinateur | Fil au centre, amis et défis en colonne étroite. | Une colonne principale de 640 px. | css/one-communaute.css, js/app/communaute.js |
 | COM-14 | 2 | Communauté, visiteur, Web | Une phrase, un bouton. Rien d’autre. | Un écran, un bouton. | js/app/communaute.js |
@@ -1130,15 +1193,15 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 
 | N° | P | Où | À faire | Validé quand | Fichiers |
 |---|---|---|---|---|---|
-| ABO-01 | 1 | TITAN+, Web | Dans l’application : un écran, quatre avantages, le prix, un bouton. La page publique garde le détail pour le référencement. | Un écran, 60 mots. | titan-plus.html, js/app/atelier.js, mobile/src/screens/settings/TitanPlusScreen.tsx |
+| ABO-01 | 1 | TITAN+, Web | Dans l’application : un écran, quatre avantages, le prix, un bouton. La page publique garde le détail pour le référencement. | Un écran, 80 mots au plus. | titan-plus.html, js/app/atelier.js, mobile/src/screens/settings/TitanPlusScreen.tsx |
 | ABO-02 | 1 | TITAN+, Toutes | Montrer l’avantage principal en image : deux périodes côte à côte, jusqu’à 26 semaines, au-dessus de la crête de l’année. | Une phrase au plus sur l’équité, en bas. | mobile/src/screens/settings/TitanPlusScreen.tsx, titan-plus.html |
-| PRF-01 | 1 | Profil, Web | Portrait, année, vitrine, puis quatre lignes : Mon coach, Personnaliser, TITAN+, Réglages. | Un écran, dix commandes au plus. | js/app/profil.js, profile.html, css/one-profil-atelier.css |
+| PRF-01 | 1 | Profil, Web | Portrait, année, vitrine, puis quatre lignes : Mon coach, Personnaliser, Carte publique, TITAN+. Les réglages sont derrière la roue, en haut à droite. | Un écran, 11 commandes au plus. | js/app/profil.js, profile.html, css/one-profil-atelier.css |
 | PRF-02 | 1 | Profil, Web | Une entrée par destination. | Aucun doublon. | js/app/profil.js |
 | PRF-03 | 1 | Profil, Android et iOS | Même Profil que le Web, réglages dans leur écran. | Aucun volet dans le Profil. | mobile/src/screens/profile/ProfileScreen.tsx, mobile/src/screens/settings/SettingsScreen.tsx |
 | ABO-03 | 2 | TITAN+, Web | Le bouton dit où l’on va : « Continuer sur Google Play ». Sur iPhone, seulement ce qui est réellement disponible. | Le bouton principal mène toujours à une action possible sur l’appareil. | titan-plus.html, js/app/atelier.js |
 | ABO-04 | 2 | TITAN+, Toutes | Dans Statistiques, la comparaison avec la période d’avant est ouverte et affichée par défaut ; les bilans détaillés sont en un toucher ; aucune publicité ; la mention TITAN+ est discrète. | Capture gratuite et capture abonnée différentes sur Statistiques. | js/app/semaine.js, js/app/analyses.js, js/app/profil.js |
 | AID-01 | 2 | Assistance, Web | Recherche, dix questions, un bouton « Nous écrire ». | Un seul bouton de contact, deux écrans au plus. | service.html, js/app/assistance.js, js/app/support-report.js:14 |
-| AVE-16 | 2 | Avatars, Toutes | Portrait en grand dans le Profil et dans Personnaliser. | Portrait d’au moins 96 px dans ces deux écrans. | js/app/profil.js, js/app/atelier.js |
+| AVE-16 | 2 | Avatars, Toutes | Portrait en grand dans le Profil et dans Personnaliser. | Portrait de 88 px dans le Profil, de 160 px au moins dans Personnaliser. | js/app/profil.js, js/app/atelier.js |
 | PRF-05 | 2 | Profil, Toutes | « Mon année » : la crête sur douze mois et trois chiffres. | Crête de l’année visible à l’ouverture. | js/app/profil.js, js/core/program-grid.js |
 | PRF-08 | 2 | Personnaliser, Web | Aperçu fixe en haut, quatre catégories, grille à deux ou trois colonnes. | L’aperçu reste visible pendant le choix. | js/app/atelier.js, boutique.html |
 | PRF-09 | 2 | Personnaliser, Web | L’image, puis une seule mention : prix, niveau requis ou coche. | Une ligne de texte par objet. | js/app/atelier.js |
@@ -1164,7 +1227,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | ENT-01 | 1 | Connexion, Web | Google, e-mail et mot de passe, bouton. Deux liens en dessous. | Un écran, 40 mots. | js/app/auth.js, login.html, css/one-entree.css |
 | NAV-12 | 1 | Première utilisation, Android et iOS | Supprimer la visite et le guide. L’interface doit se suffire ; l’Aide répond au reste. | Aucune visite guidée. Première séance enregistrée en 7 touchers au plus après l’ouverture. | mobile/src/screens/auth/TourScreen.tsx, mobile/src/screens/settings/GuideScreen.tsx, mobile/src/lib/tour.ts |
 | PUB-01 | 1 | Accueil public, Site public | Deux vrais écrans du produit dès l’ouverture, la crête en signature. | Le produit est visible sans défiler à 390 et 1440 px. | tools/build-public-site.mjs, index.html, css/public.css |
-| PUB-02 | 1 | Accueil public, Site public | Un bouton jaune « Noter ma première séance », Google Play en second. | Un seul bouton plein par écran. | tools/build-public-site.mjs |
+| PUB-02 | 1 | Accueil public, Site public | Un bouton jaune « Noter ma première séance », Google Play en second. | Un seul bouton jaune dans le contenu d’un écran ; la barre d’onglets et la colonne ne comptent pas. | tools/build-public-site.mjs |
 | ABO-05 | 2 | Publicité, Android et iOS | Vérifier sur la version du Play Store quel texte s’affiche ; ne rien promettre à l’accueil. | Aucune mention « sans publicité » hors de l’offre TITAN+. | mobile/src/screens/auth/WelcomeScreen.tsx:53, mobile/src/screens/auth/SignupScreen.tsx:91, mobile/src/i18n/messages/settings.ts:49, mobile/src/ads/iosAdIds.ts |
 | AID-02 | 2 | Assistance, Android et iOS | Questions, puis contact. | Aucune visite guidée. | mobile/src/screens/settings/HelpScreen.tsx |
 | ENT-02 | 2 | Création de compte, Web | E-mail, mot de passe, une case d’accord. Le nom se demande après la première séance. | Deux champs et une case. | js/app/auth.js, login.html |
@@ -1194,7 +1257,7 @@ Chaque ligne est un problème constaté. « Validé quand » est le critère à 
 | NAV-22 | 2 | Petits téléphones, Web mobile | Autoriser deux lignes, supprimer l’information secondaire en dessous de 360 px. | Aucune troncature de chiffre à 320 px. | css/ascension-app.css |
 | PLT-03 | 2 | Navigation, Android | Activer et vérifier sur un appareil Android récent. | Aperçu de l’écran précédent pendant le geste. | mobile/app.config.ts, mobile/src/navigation/RootNavigator.tsx |
 | PLT-04 | 2 | Tablette, iOS | Hors périmètre de la première version. Vérifier seulement que l’écran agrandi reste utilisable. | Décision consignée. | mobile/app.config.ts:82 |
-| PLT-06 | 2 | Unités et langue, Toutes | Retirer la phrase ; relire les textes réduits de la nouvelle interface dans les trois langues. | Trois langues complètes, contrôle i18n vert. | mobile/src/i18n/messages/settings.ts, tools/build-public-i18n.mjs |
+| PLT-06 | 2 | Unités et langue, Toutes | Retirer la phrase ; relire les textes réduits de la nouvelle interface dans les trois langues. | Application native : trois langues complètes, contrôle i18n vert. Pages publiques : trois langues, comme aujourd’hui. Écrans Web connectés : français, comme aujourd’hui. | mobile/src/i18n/messages/settings.ts, tools/build-public-i18n.mjs |
 | SEA-30 | 2 | Créer un parcours, Android et iOS | Une carte plein écran où l’on pose les points. | Créer une boucle de trois points sans saisir de coordonnées. | mobile/src/screens/session/RoutePlannerScreen.tsx |
 | TXT-02 | 2 | Titres, Toutes | Un titre. Pas de sous-titre s’il n’ajoute rien. | Aucun sous-titre redondant sur les écrans principaux. | js/app/, mobile/src/i18n/messages/ |
 | TXT-03 | 2 | Slogans, Toutes | Aucun slogan après la connexion. | Aucun slogan dans l’application. | mobile/src/i18n/messages/, js/app/moment.js |
@@ -1223,7 +1286,7 @@ Ne déclare jamais un écran vérifié si tu ne l’as pas vu.
 |---|---|
 | Enregistrer sa première séance, depuis l’accueil public | 5 |
 | Refaire une séance habituelle | 3 |
-| Partir en direct | 3 |
+| Partir en direct | 3 si la dernière séance de ce sport était en direct, sinon 4 |
 | Retrouver une séance d’il y a six mois | 4 |
 | Savoir si l’on progresse en course | 2, puis choix du sport |
 | Voir ses records | 2 |
@@ -1235,12 +1298,14 @@ Ne déclare jamais un écran vérifié si tu ne l’as pas vu.
 | Voir l’offre TITAN+ | 2 |
 | Changer de langue | 4 |
 
+Ces nombres font foi. On compte depuis l’Accueil, sauf la première séance ; taper un chiffre ou du texte ne compte pas. Les 16 parcours détaillés sont dans `docs/human-design-iii/06-parcours-utilisateurs.md`.
+
 ### Commandes
 
 | Quand | Commande |
 |---|---|
 | À chaque PR | `pnpm run verify` (types, tests, construction, audit, contrôle de publication) |
-| Parcours du lot | `node --test tests/e2e/<parcours>.e2e.mjs`, avec `--trace off` si Playwright Test est utilisé |
+| Parcours du lot | `node tools/build-public.mjs && node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/<parcours>.e2e.mjs`. Sans l’option `--import`, le bandeau de consentement cache le bas des pages |
 | Fin de lot | `pnpm run test:e2e` (45 minutes à 1 heure ; ne reconstruis pas `dist/` pendant ce temps) |
 | Référencement | `node tools/seo-guard.mjs` et `node tools/seo-render.mjs`, options dans `docs/seo/SEO_GUARD.md` |
 | Application | dans `mobile/` : `npm run typecheck`, `npm test`, `npm run i18n:check`, `npm run ios:preflight` |
@@ -1248,9 +1313,9 @@ Ne déclare jamais un écran vérifié si tu ne l’as pas vu.
 
 | Niveau | Action |
 |---|---|
-| Calculs et contrats | Gardés tels quels. Un test de calcul modifié par ce chantier est une alerte |
-| Styles | Nouveau contrôle : aucune couleur, taille ou rayon hors des jetons ; plus de `<details>` ni de `<select>` de sport dans l’application |
-| Textes | Nouveau contrôle : liste des mots interdits à l’écran (balise prête, admissible, synchronisé, écarts, à trancher…), douze mots par phrase |
+| Calculs et contrats | Gardés tels quels. Un nombre, un seuil ou une règle modifié est une alerte. Une phrase française changée dans `js/core/*` est permise : on met alors à jour la phrase attendue du test (par exemple `tests/fixtures/week-plan-v172.expected.json`), jamais ses nombres, et on recopie vers le natif avec `mobile/scripts/sync-web-core.mjs` |
+| Styles | `tests/css-tokens.test.mjs` ne lit que `css/*.css` : l’étendre à `css/titan/`. Nouveau contrôle : aucune couleur, taille ou rayon hors des jetons ; plus de `<details>` ni de `<select>` de sport dans l’application |
+| Textes | Nouveau contrôle : liste exacte des expressions interdites, avec ses exceptions, dans le document 04, « Vocabulaire » ; douze mots par phrase |
 | Parcours Web | Réécrits lot par lot avec des repères stables (`role`, nom accessible, `data-test`), plus jamais une classe CSS. Un parcours n’est supprimé que si sa fonction l’est, et c’est écrit dans la PR |
 | Images de référence | Une planche par écran, profil et thème, rejouée par `tools/visual/capture.mjs` étendu |
 | Natif | Tests jest existants, parcours Maestro existants mis à jour, captures sur émulateur Android et simulateur iOS par la CI (`android-native.yml`, `ios-native.yml`) |
@@ -1275,7 +1340,7 @@ Rien dans cette section ne se fait sans un accord écrit du propriétaire, **act
 ## 12. Terminé, c’est
 
 1. Les 11 problèmes P0 et les 80 P1 sont fermés, chacun avec sa preuve. Les P2 et P3 non faits sont listés avec leur raison.
-2. Les cinq entrées portent le même nom, dans le même ordre, sur Web, Android et iOS.
+2. Les cinq entrées portent le même nom, dans le même ordre, sur Web, Android et iOS. Seule exception : « Planning » s’ajoute dans la colonne de l’ordinateur.
 3. Chaque ligne de la table « Où va chaque fonction » est cochée. Aucune fonction perdue.
 4. Les plafonds de mots, de hauteur et de commandes sont tenus.
 5. Les parcours de la section 10 tiennent leur nombre de touchers.
@@ -1283,7 +1348,7 @@ Rien dans cette section ne se fait sans un accord écrit du propriétaire, **act
 7. Zéro violation axe, texte à 200 % sans coupure, lecture VoiceOver et TalkBack des écrans racines, de la saisie et du résultat.
 8. Aucune couleur, taille ou rayon hors des jetons. Aucun volet, aucune carte imbriquée, aucune étiquette au-dessus d’un titre dans l’application.
 9. `pnpm run verify` et la suite complète des parcours sont verts, sans test désactivé.
-10. Tests de calcul, de base et de sécurité inchangés et verts. Aucune migration.
+10. Tests de calcul, de base et de sécurité verts, sans un nombre ni une règle modifiés ; seules des phrases affichées ont pu changer. Aucune migration.
 11. Bouclier SEO vert. Adresses, canoniques et contenus référencés conservés.
 12. Pas plus d’appels au serveur qu’avant, mesuré par les outils de budget.
 13. Quatre personnes sur cinq qui ne connaissent pas TITAN réussissent les cinq tâches : noter une course d’hier, retrouver leur plus longue sortie, dire si elles progressent, prévoir une séance jeudi, inviter quelqu’un. Si tu ne peux pas organiser ce test, dis-le ; ne le remplace pas par ton propre avis.
