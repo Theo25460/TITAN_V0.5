@@ -36,7 +36,7 @@ doc({
   h1: "Politique de confidentialité",
   eyebrow: "Confiance",
   description: "Quelles données TITAN traite, pourquoi, pendant combien de temps, qui peut les voir et comment exercer tes droits : privé par défaut, aucune publicité sur le site.",
-  ref: "Version 18",
+  ref: "Version 19",
   updated: "23 décembre 2026",
   body: `${legalNav}
 <h2>1. En bref</h2>
