@@ -1,5 +1,6 @@
 // PLT-01, sur Chrome Android (émulateur) : le VRAI bouton retour du système ferme d'abord la feuille, puis rend la page.
 // Usage : node tests/mobiles/chrome-android.mjs <dossier des captures>, un émulateur branché.
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
@@ -30,6 +31,14 @@ try {
   await attendre("la démonstration est prête", etat, (e) => e.pret);
   for (let essai = 0; essai < 3 && /No thanks|notifications make things/.test(String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))); essai++) { console.log("fenêtre de Chrome écartée"); await retour(); await pause(800); }
   await photo("1-page");
+  // Le premier appui sur « retour » après le démarrage de Chrome peut se perdre dans l'émulateur. On le mesure sur une page sans rien
+  // d'ouvert, avant d'essayer TITAN : ensuite, chaque appui compte et un seul doit suffire.
+  let appuis = 0;
+  for (; appuis < 3 && (await etat()).adresse !== DEPART; appuis++) { await retour(); await pause(3000); }
+  console.log(`sans aucune feuille, le bouton retour du téléphone a demandé ${appuis} appui(s)`);
+  assert.equal((await etat()).adresse, DEPART, "le bouton retour du téléphone fonctionne");
+  await page.goto(DEMONSTRATION);
+  await attendre("la démonstration est de nouveau prête", etat, (e) => e.pret);
   await page.evaluate(() => { window.retours = []; addEventListener("popstate", () => window.retours.push(history.state), true); });
 
   await page.getByRole("button", { name: "Une feuille" }).click();

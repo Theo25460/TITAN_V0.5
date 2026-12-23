@@ -1,0 +1,81 @@
+# Reconstruction de l'interface : où en est-on
+
+Ce fichier permet à une autre session de reprendre le travail. Il est mis à jour à chaque lot.
+L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions de l'audit ne se rouvrent pas.
+
+## État des lots
+
+| Lot | État | PR | Branche |
+|---|---|---|---|
+| Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
+| L0 Fondations | En vérification | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
+| L1 Navigation et réglages | À faire | | |
+| L2 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+
+## Décisions du propriétaire
+
+| N° | Décision | Date |
+|---|---|---|
+| D1 | On garde la charte : fond noir, couleurs, Archivo, logo, paysages | 23/12/2026 |
+| D2 | Cinq entrées : Accueil, Progrès, Séance, Aventure, Communauté, partout | 23/12/2026 |
+| D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
+| D3 à D6, D8 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+
+Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
+ouvrir un drapeau de production, changer la charte.
+
+## L0 : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| La charte, une seule source | `design/jetons.json`. `tools/build-jetons.mjs` en tire `css/titan/jetons.css` et `mobile/src/theme/tokens.ts` ; `--check` refuse un écart |
+| Composants Web | `css/titan/composants.css`, `js/ui/{base,commandes,graphiques,feuille}.js`, tout sur `window.TitanUI` |
+| Retour (PLT-01) | `js/ui/retour.js`, chargé avant `js/app/shell.js` sur les pages de l'application. Une page qui change l'historique passe par `reculer()` ou `surLaPage()` |
+| Textes | `js/textes/fr.js` (Web, français), `mobile/src/i18n/messages/ui.ts` (trois langues) |
+| Composants natifs | `mobile/src/ui/`, à côté des anciens. Chaque écran refait les adopte ; les anciens partent en L10 |
+| Démonstration | Web : `design/demonstration/`, copiée dans `/apercu/composants.html` des préversions Netlify seulement. Native : `mobile/demo/`, versions d'essai seulement |
+| Contrôles | `tests/jetons.test.mjs` (aucune couleur, taille ou rayon hors charte), `tools/ecriture.mjs` (mots interdits, douze mots, volets, listes), `tests/noir-unique.test.mjs`, `tests/formats.test.mjs` |
+| Profils simulés | `tools/visual/profils.mjs` : nouveau, occasionnel, régulier, avancé, abonné, coach, avec les niveaux calculés par la règle de l'application |
+
+## Choix faits en L0
+
+- **Nombre et unité** : une espace insécable les tient ensemble. `TitanUI.ecrire()` l'ajoute sur le Web, `Txt` dans l'application, d'après
+  la même table (`tests/fixtures/formats.json`). Un texte pour lecteur d'écran ou une valeur saisie n'est pas retouché.
+- **Couleurs de famille** : force et technique se distinguent mal pour certains yeux. La couleur va donc toujours avec l'icône ou le nom.
+- **Allure** : la courbe est inversée, plus vite monte. Les points sur la ligne suivent le texte de la mission ; la maquette ne les montre pas.
+- **Anciens fichiers** : `tests/fixtures/ecriture-plafonds.json` fixe un plafond par fichier, qui ne peut que baisser
+  (`node tools/ecriture.mjs --baisser`). Les nouveaux fichiers sont à zéro. Tout doit être à zéro en L10.
+- **Écran de démarrage natif** : il garde son fond #05070A, qui appartient à l'image du logo.
+- **Profils de l'audit** : l'ancien profil « nouveau » montrait à tort un niveau 14 et des pas. Les mesures de l'audit faites avec lui sont
+  à lire avec cette réserve.
+
+## Écarts avec les maquettes
+
+| Écart | Raison |
+|---|---|
+| Points sur les courbes | Demandés par le texte de la mission |
+| Aucun autre écart connu sur la page de démonstration | Comparée à saisie, muscu, accueil-long et stats-long |
+
+## Défauts trouvés en chemin
+
+| Défaut | Suite |
+|---|---|
+| Sur Safari, la page sautait à son ancienne position quand une feuille se fermait après un changement de la page | Corrigé dans `retour.js`, avec deux essais |
+| `coaching-forms.e2e.mjs` tentait de joindre la vraie base, six fois par passage. Dans les sessions d'agents, le réseau l'a refusé ; sur GitHub, il a pu aboutir | Chromium est maintenant lancé hors ligne pour tous les essais (`tools/lib/hors-ligne.mjs`), preuve dans `reseau-coupe.e2e.mjs`. WebKit n'a pas cette option : `retour.e2e.mjs` y passe par un proxy mort |
+
+## Reprendre le travail
+
+1. Lire ce fichier, puis la section du lot dans la mission.
+2. `pnpm install`, puis `pnpm test`. **`pnpm test` et `pnpm run build` reconstruisent `dist/`** : ne pas les lancer pendant les parcours navigateur.
+   Le plus sûr est de jouer les parcours dans une copie : `git worktree add --detach <dossier>`, lien vers `node_modules`, construction, essais.
+3. Navigateur local : `PW_CHROMIUM=/opt/pw-browsers/chromium` et `--import ./tests/e2e/_no-consent-banner.mjs`.
+4. Démonstration Web : `PORT=4173 node tools/local-static-server.mjs`, puis `/design/demonstration/index.html#<espace>/<vue>`, avec
+   `qg`, `seance`, `progres`, `aventure`, `cercle` ou `profil`, et `commandes`, `contenu` ou `graphiques`.
+5. Safari peut se vérifier sans Mac avec WebKitGTK (`apt install webkit2gtk-driver xvfb`) ; la preuve qui compte reste `web-mobiles.yml`,
+   sur le simulateur d'iPhone.
+
+## Reste à faire
+
+- Les critères DES sont prouvés sur la page de démonstration. Ils se vérifient de nouveau sur chaque écran en L10.
+- Le test des trois secondes (DES-06) et le test avec cinq personnes demandent de vraies personnes : une session ne peut pas les faire.
+- Vrais téléphones : aucun n'a été utilisé jusqu'ici, seulement des émulateurs et des simulateurs.

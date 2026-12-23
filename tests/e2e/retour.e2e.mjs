@@ -8,6 +8,7 @@ import { after, before, test } from "node:test";
 import * as playwright from "playwright";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
+const SAFARI = process.env.TITAN_NAVIGATEUR === "webkit";
 let serveur, navigateur, BASE;
 before(async () => {
   const port = await new Promise((ok) => { const s = createServer(); s.listen(0, () => { const { port } = s.address(); s.close(() => ok(port)); }); });
@@ -16,14 +17,16 @@ before(async () => {
   let pret = false;
   for (let i = 0; i < 50 && !pret; i++) { try { pret = (await fetch(`${BASE}/design/demonstration/index.html`)).ok; } catch {} if (!pret) await new Promise((r) => setTimeout(r, 100)); }
   assert.ok(pret);
-  navigateur = await playwright[process.env.TITAN_NAVIGATEUR === "webkit" ? "webkit" : "chromium"].launch();
+  // Chromium est lancé hors ligne pour tous les essais (_no-consent-banner.mjs). WebKit n'a pas cette option : un proxy mort coupe l'extérieur.
+  navigateur = SAFARI ? await playwright.webkit.launch({ proxy: { server: "http://127.0.0.1:9", bypass: "127.0.0.1" } }) : await playwright.chromium.launch();
 });
 after(async () => { await navigateur?.close(); serveur?.kill(); });
 
 /** Une page de départ, puis la démonstration : quitter la démonstration ramène à la page de départ. */
 async function ouvrir() {
   const contexte = await navigateur.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", serviceWorkers: "block" });
-  await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  // La démonstration n'appelle aucun serveur. Dans WebKit, l'interception de Playwright fige location.reload() : le proxy mort suffit.
+  if (!SAFARI) await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   const page = await contexte.newPage(), erreurs = [];
   page.on("pageerror", (e) => erreurs.push(e.message));
   page.setDefaultTimeout(8000);
@@ -276,7 +279,6 @@ test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'a
     await page.evaluate(() => history.forward());
     await calme(page);
     assert.match(page.url(), /\?log=1/);
-    // La page se recharge elle-même : page.reload() attend sans fin, dans WebKit, une page dont l'adresse vient d'être rendue par « avancer ».
     await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
     await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
     await calme(page);
