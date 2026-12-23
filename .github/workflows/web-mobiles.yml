@@ -40,6 +40,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps webkit
+      - name: Ce que fait WebKit seul
+        run: node tests/mobiles/temoins.mjs webkit
       - name: Retour et composants
         env:
           TITAN_NAVIGATEUR: webkit
@@ -48,9 +50,14 @@ jobs:
           node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/retour.e2e.mjs tests/e2e/composants.e2e.mjs
 
   chrome-android:
-    name: Chrome Android (émulateur)
+    name: Chrome Android ${{ matrix.api }} (émulateur)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Un Chrome ancien et un Chrome récent : depuis CloseWatcher, le bouton retour n'y suit pas le même chemin.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -66,13 +73,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: node tests/mobiles/chrome-android.mjs captures
+          script: |
+            node tests/mobiles/temoins.mjs android
+            node tests/mobiles/chrome-android.mjs captures
       - name: Captures dans le journal
         if: always()
         run: |
@@ -81,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: chrome-android
+          name: chrome-android-${{ matrix.api }}
           path: captures/
           retention-days: 30
 

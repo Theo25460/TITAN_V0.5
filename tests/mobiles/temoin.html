@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Témoin</title>
+<!-- Page nue, sans une ligne de TITAN : elle dit ce que fait le navigateur seul (tests/mobiles/temoins.mjs). -->
+<p><button id="h">historique</button> <button id="d">boite</button> <button id="hd">boite puis historique</button> <button id="dh">historique puis boite</button></p>
+<dialog id="b"><h2 tabindex="-1" autofocus>Boite</h2><button>rien</button></dialog>
+<script>
+  const b = document.getElementById("b"), pousser = () => history.pushState({ couche: 1 }, "", location.href);
+  window.journal = [];
+  const noter = (e) => journal.push(e.type);
+  addEventListener("popstate", (e) => { noter(e); if (b.open) b.close(); });
+  for (const t of ["cancel", "close"]) b.addEventListener(t, noter);
+  for (const t of ["blur", "focus", "resize", "pagehide"]) addEventListener(t, noter);
+  h.onclick = pousser; d.onclick = () => b.showModal(); hd.onclick = () => { b.showModal(); pousser(); }; dh.onclick = () => { pousser(); b.showModal(); };
+</script></html>

@@ -26,6 +26,7 @@ try {
   const retour = () => telephone.shell("input keyevent KEYCODE_BACK");
   const photo = (nom) => telephone.screenshot({ path: `${dossier}/${nom}.png` });
 
+  await contexte.addInitScript(() => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); });
   await page.goto(DEPART);
   await page.goto(DEMONSTRATION);
   await attendre("la démonstration est prête", etat, (e) => e.pret);
@@ -39,7 +40,6 @@ try {
   assert.equal((await etat()).adresse, DEPART, "le bouton retour du téléphone fonctionne");
   await page.goto(DEMONSTRATION);
   await attendre("la démonstration est de nouveau prête", etat, (e) => e.pret);
-  await page.evaluate(() => { window.retours = []; addEventListener("popstate", () => window.retours.push(history.state), true); });
 
   await page.getByRole("button", { name: "Une feuille" }).click();
   const ouverte = await attendre("la feuille s'ouvre", etat, (e) => e.feuilles === 1);
