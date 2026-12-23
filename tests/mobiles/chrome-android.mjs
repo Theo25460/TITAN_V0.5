@@ -31,10 +31,21 @@ try {
   const photo = (nom) => telephone.screenshot({ path: `${dossier}/${nom}.png` });
 
   await contexte.addInitScript(() => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); });
-  await page.goto(DEPART);
-  await page.goto(DEMONSTRATION);
-  await attendre("la démonstration est prête", etat, (e) => e.pret);
-  for (let essai = 0; essai < 3 && /No thanks|notifications make things/.test(String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))); essai++) { console.log("fenêtre de Chrome écartée"); await retour(); await pause(800); }
+  const demonstration = async (quoi) => { await page.goto(DEPART); await page.goto(DEMONSTRATION); await attendre(quoi, etat, (e) => e.pret); };
+  await demonstration("la démonstration est prête");
+  // Au premier lancement, Chrome montre parfois sa propre fenêtre ou sa grille d'onglets : le retour fermerait cela, et non la page.
+  const barre = "com.android.chrome:id/url_bar";
+  let vu = "";
+  for (let essai = 0; essai < 8; essai++) {
+    vu = String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"));
+    const fenetre = /No thanks|notifications make things/.test(vu);
+    if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) break;
+    // Un relevé vide ou pris trop tôt ne dit rien : on n'appuie que devant un écran de Chrome sans barre d'adresse.
+    if (fenetre || vu.includes('package="com.android.chrome"')) { console.log(fenetre ? "fenêtre de Chrome écartée" : "grille d'onglets de Chrome fermée"); await retour(); }
+    await pause(1000);
+  }
+  assert.ok(vu.includes(barre), "Chrome montre la page, avec sa barre d'adresse");
+  await demonstration("la démonstration est à l'écran");
   await photo("1-page");
   /** Appuie sur le retour du téléphone jusqu'à l'effet attendu, et dit combien d'appuis il a fallu. */
   const appuyer = async (max, fini) => { let n = 0; do { await retour(); n++; await pause(2500); } while (n < max && !fini(await etat())); return n; };
@@ -48,9 +59,7 @@ try {
   const appuis = await appuyer(3, (e) => e.feuilles === 0 || e.adresse !== NUE);
   console.log(`devant une boîte ouverte, sans TITAN, ce Chrome demande ${appuis} appui(s) ; CloseWatcher ${recent}`);
   assert.ok(recent ? appuis === 1 : appuis <= 2, "le bouton retour du téléphone fonctionne sur une page nue");
-  await page.goto(DEPART);
-  await page.goto(DEMONSTRATION);
-  await attendre("la démonstration est de nouveau prête", etat, (e) => e.pret);
+  await demonstration("la démonstration est de nouveau prête");
 
   await page.getByRole("button", { name: "Une feuille" }).click();
   const ouverte = await attendre("la feuille s'ouvre", etat, (e) => e.feuilles === 1);
@@ -79,7 +88,7 @@ try {
   await telephone?.screenshot({ path: `${dossier}/echec.png` }).catch(() => {});
   // Ce que la page et le téléphone ont reçu : un échec doit dire d'où il vient, sans rejouer dix fois l'émulateur.
   const page = telephone && contexteOuvert?.pages().at(-1);
-  const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
+  const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
   await dire("dans la page :");
   for (const commande of ["dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
   await telephone?.shell("input keyevent KEYCODE_BACK").catch(() => {});

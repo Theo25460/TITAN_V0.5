@@ -84,6 +84,8 @@ ouvrir un drapeau de production, changer la charte.
   position quand on recharge avec une feuille ouverte.
 - **Deux reculs dans la même instruction** : le moteur de Safari les fond en un seul, même sur une page nue ; une tâche plus tard, les deux
   comptent. Un essai qui simule un appui rapide laisse donc passer au moins une tâche.
+- **Chrome Android, premier lancement** : il montre parfois sa grille d'onglets à la place de la page, et le premier « retour » ferme cette grille.
+  `chrome-android.mjs` attend donc de voir la barre d'adresse avant d'appuyer.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
 
 ## Reprendre le travail
