@@ -67,6 +67,11 @@ ouvrir un drapeau de production, changer la charte.
 | Trouvé par la relecture : recharger avec une feuille ouverte remontait en haut ; après « Effacer la découverte », le retour ramenait au profil | Corrigés, avec un essai chacun |
 | `accessibilite-b2.e2e.mjs` échouait par moments : la page redessinait ses plaques entre deux temps de lecture | Essai corrigé, même exigence |
 | `coach-group.e2e.mjs` échouait par moments, avant comme après L0 : « Créer un groupe » répondait avant l'arrivée de la liste, et la feuille s'ouvrait sans aucun sportif à cocher | Corrigé : le bouton attend la liste. Essai ajouté, puis 20 passages sur 20 sous charge |
+| Trouvé par le navigateur de GitHub, dans le nouveau code du retour : un appui juste après la fermeture d'une feuille n'enlevait que l'étape de cette feuille, et il fallait appuyer deux fois (6 fois sur 24, machine chargée ; jamais avant L0) | Corrigé dans `retour.js`, trois essais ajoutés |
+| Après un rechargement, la page glissait d'une dizaine de pixels quand la police Archivo arrivait | Corrigé : la position est tenue jusqu'à l'arrivée des polices |
+| Natif, plus grand texte du téléphone : « Importer » et « Composants » coupés en plein mot | Corrigé : `ButtonRow` empile les boutons, `ScreenHead` et `Txt` laissent un mot long rétrécir juste ce qu'il faut |
+| Natif : le dernier point d'une courbe était rogné à droite | Corrigé dans `Charts.tsx`, avec un essai |
+| HD3-ENT-04, présent aussi dans `main` : à la première visite, le bandeau de mesure d'audience recouvre le premier sport de `/sports` sur téléphone. Selon les polices, `seo-render.e2e.mjs` passait ou échouait | Le bandeau se refait en **L9**. D'ici là, le contrôle juge le bouton après défilement : couvert malgré tout, il bloque (P1) ; couvert seulement au premier regard, il est noté (P2, `render-cta-first-view`) |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
@@ -86,8 +91,13 @@ ouvrir un drapeau de production, changer la charte.
 3. Navigateur local : `PW_CHROMIUM=/opt/pw-browsers/chromium` et `--import ./tests/e2e/_no-consent-banner.mjs`.
 4. Démonstration Web : `PORT=4173 node tools/local-static-server.mjs`, puis `/design/demonstration/index.html#<espace>/<vue>`, avec
    `qg`, `seance`, `progres`, `aventure`, `cercle` ou `profil`, et `commandes`, `contenu` ou `graphiques`.
+   GitHub utilise un autre Chromium, le « headless shell » 141.0.7390.37, qui trouve des défauts que Chrome 159 ne montre pas. Le prendre dans
+   `storage.googleapis.com/chrome-for-testing-public/141.0.7390.37/linux64/chrome-headless-shell-linux64.zip`, puis `PW_CHROMIUM=<ce fichier>`.
 5. Safari peut se vérifier sans Mac avec WebKitGTK (`apt install webkit2gtk-driver xvfb`) ; la preuve qui compte reste `web-mobiles.yml`,
    sur le simulateur d'iPhone.
+
+6. `coach-group.e2e.mjs` réécrit `docs/v196/*.png` : `git checkout -- docs/v196` avant de valider.
+7. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
 
 ## Reste à faire
 
