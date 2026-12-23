@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContext, previewHeaders } from './lib/build-context.mjs';
@@ -253,7 +253,15 @@ if (twaFingerprints.length) {
 const build = buildContext(process.env, { cwd: root });
 writeFileSync(join(dist, 'build-info.json'), `${JSON.stringify(build, null, 2)}\n`);
 const noindexHeaders = previewHeaders(build);
-if (noindexHeaders) writeFileSync(join(dist, '_headers'), noindexHeaders);
+if (noindexHeaders) {
+  writeFileSync(join(dist, '_headers'), noindexHeaders);
+  // HUMAN DESIGN III, lot L0: the demonstration of the shared components, so that the owner can touch it on a phone. Previews only: a
+  // production build, a local build and an unknown context never hold it (tests/apercu-composants.test.mjs).
+  mkdirSync(join(dist, 'apercu'), { recursive: true });
+  const demonstration = readFileSync(join(root, 'design/demonstration/index.html'), 'utf8').replace('src="demonstration.js"', 'src="/apercu/demonstration.js"');
+  writeFileSync(join(dist, 'apercu', 'composants.html'), versionScripts(demonstration));
+  copyFileSync(join(root, 'design/demonstration/demonstration.js'), join(dist, 'apercu', 'demonstration.js'));
+}
 
 failIfBlocked();
 

@@ -10,8 +10,8 @@ const cases = JSON.parse(readFileSync(join(__dirname, "../../tests/fixtures/form
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
 
 test("numbers read the same on the website, Android and iOS", () => {
-  for (const [v, expected] of cases.duree) expect(plain(Format.duration(v))).toBe(expected);
-  for (const [v, expected] of cases.distance) expect(plain(Format.distance(v))).toBe(expected);
+  for (const [v, expected] of cases.duree) expect(plain(Format.duration(v as number))).toBe(expected);
+  for (const [v, expected] of cases.distance) expect(plain(Format.distance(v as number))).toBe(expected);
   for (const [km, minutes, expected] of cases.allure) expect(plain(Format.pace(km, minutes))).toBe(expected);
   for (const [v, expected] of cases.poids) expect(plain(Format.weight(v))).toBe(expected);
   for (const [v, digits, expected] of cases.nombre) expect(plain(Format.number(v, digits))).toBe(expected);

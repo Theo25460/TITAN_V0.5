@@ -75,6 +75,10 @@ fi
 if [ "$status" -eq 0 ]; then
   "$maestro" test "$journeys/social.yaml" --test-output-dir "$OUT/social" || status=$?
 fi
+# HUMAN DESIGN III: the shared components in the six colours of the spaces, and the back gesture that closes a sheet first.
+if [ "$status" -eq 0 ]; then
+  "$ROOT/mobile/e2e/demonstration-android.sh" "$OUT/demonstration" || status=$?
+fi
 # On failure, print what the device was showing and the app's errors, so the cause is readable in the job log itself.
 if [ "$status" -ne 0 ]; then
   echo "::group::Diagnostic : écran de l'appareil et erreurs de l'application"

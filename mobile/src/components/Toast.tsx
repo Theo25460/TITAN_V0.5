@@ -3,14 +3,15 @@ import { AccessibilityInfo, Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
-import { colors, radius, space, TOUCH } from "../theme/tokens";
+import { colors, motion, radius, space, TOUCH } from "../theme/tokens";
+import { MessageView } from "../ui/Message";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
 
-type Toast = { id: number; kind: "ok" | "err" | "info" | "warn"; title: string; message?: string; /** A reversible action says so: one tap undoes it, no "are you sure?" beforehand. */ action?: { label: string; onPress: () => void } };
-const Ctx = createContext<(t: Omit<Toast, "id">) => void>(() => {});
-export const useToast = () => useContext(Ctx);
+type Toast = { id: number; kind: "ok" | "err" | "info" | "warn"; title: string; message?: string; /** A reversible action says so: one tap undoes it, no "are you sure?" beforehand. */ action?: { label: string; onPress: () => void }; /** The short message of src/ui/Message: one sentence, five seconds. */ short?: boolean };
+export const ToastContext = createContext<(t: Omit<Toast, "id">) => void>(() => {});
+export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
@@ -22,10 +23,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     AccessibilityInfo.announceForAccessibility([t.title, t.message].filter(Boolean).join(". "));
   }, []);
   return (
-    <Ctx.Provider value={show}>
+    <ToastContext.Provider value={show}>
       {children}
       {toast ? <ToastView key={toast.id} toast={toast} onDone={() => setToast((c) => (c?.id === toast.id ? null : c))} /> : null}
-    </Ctx.Provider>
+    </ToastContext.Provider>
   );
 }
 
@@ -36,9 +37,18 @@ function ToastView({ toast, onDone }: { toast: Toast; onDone: () => void }) {
   const o = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useEffect(() => {
     if (!reduced) Animated.parallel([Animated.timing(y, { toValue: 0, duration: 220, useNativeDriver: true }), Animated.timing(o, { toValue: 1, duration: 220, useNativeDriver: true })]).start();
-    const t = setTimeout(onDone, toast.action ? 6500 : toast.message ? 4200 : 2800);
-    return () => clearTimeout(t);
-  }, [o, y, onDone, reduced, toast.message]);
+    let alive = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    if (!toast.short) t = setTimeout(onDone, toast.action ? 6500 : toast.message ? 4200 : 2800);
+    // Android lets a person ask for more time to read and act: the phone answers with the longer delay.
+    else AccessibilityInfo.getRecommendedTimeoutMillis(motion.toast).catch(() => motion.toast).then((ms) => { if (alive) t = setTimeout(onDone, Math.max(motion.toast, ms)); });
+    return () => { alive = false; clearTimeout(t); };
+  }, [o, y, onDone, reduced, toast.message, toast.action, toast.short]);
+  if (toast.short) return (
+    <Animated.View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 92, opacity: o, transform: [{ translateY: y }] }]}>
+      <MessageView text={toast.title} action={toast.action} onDone={onDone} />
+    </Animated.View>
+  );
   const tint = { ok: colors.ok, err: colors.err, info: colors.cy, warn: colors.warn }[toast.kind];
   return (
     <Animated.View pointerEvents={toast.action ? "box-none" : "none"} style={[styles.wrap, { bottom: insets.bottom + 92, opacity: o, transform: [{ translateY: y }] }]}>

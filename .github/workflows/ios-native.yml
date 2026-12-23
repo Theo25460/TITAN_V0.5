@@ -46,6 +46,9 @@ jobs:
       fail-fast: false
       matrix:
         target: [device, simulator]
+    env:
+      # The demonstration screen of the shared components (mobile/demo) exists only in the simulator build.
+      EXPO_PUBLIC_TITAN_DEMO: ${{ matrix.target == 'simulator' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,6 +100,11 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
       - name: Aucun secret serveur dans l'application compilée (C3)
         run: node scripts/binary-secrets.mjs "$APP" | tee ../ios-out/secrets-${{ matrix.target }}.txt
+      - name: Écran de démonstration absent de l'application pour iPhone, présent dans celle du simulateur
+        run: |
+          N=$(grep -c "titan-demonstration" "$APP/main.jsbundle" || true)
+          echo "bundle ${{ matrix.target }}: $N" | tee -a ../ios-out/app-${{ matrix.target }}.txt
+          if [ "${{ matrix.target }}" = "device" ]; then [ "$N" = "0" ]; else [ "$N" != "0" ]; fi
       - name: Lancement dans le simulateur
         if: matrix.target == 'simulator'
         run: |
@@ -117,6 +125,16 @@ jobs:
           grep -iE "error|exception|fatal|javascript|ReactNative|RCTLog|keychain|34018|secitem|unhandled|splash" ../ios-out/simulator-log.txt | cut -c1-400 | tail -n 80 || true
           echo "--- end of excerpt ---"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found"; exit 1; } || echo "no crash report" | tee -a ../ios-out/simulator.txt
+      - name: Démonstration des composants, six couleurs d'espace et plus grande police (HUMAN DESIGN III, lot L0)
+        if: matrix.target == 'simulator'
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;console.log(Object.values(d).flat().find((x)=>x.state==="Booted").udid)')
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          e2e/demonstration-ios.sh "$UDID" ../ios-out/demonstration
+          for f in ../ios-out/demonstration/*.png; do
+            sips -s format jpeg -s formatOptions 45 -Z 900 "$f" --out /tmp/demo.jpg > /dev/null
+            echo "THUMB-BEGIN $(basename "$f") $(shasum -a 256 "$f" | cut -c1-12)"; base64 -i /tmp/demo.jpg | fold -w 1000; echo "THUMB-END"
+          done
       - name: Captures du build réel FR/EN/DE, petit écran et grande police (C3)
         if: matrix.target == 'simulator'
         run: |

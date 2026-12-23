@@ -1,0 +1,118 @@
+name: Web sur téléphone (retour et composants)
+
+# HUMAN DESIGN III, PLT-01 : « le retour ferme d'abord la feuille, sur Chrome Android et Safari iOS ». Chromium sur un ordinateur ne le
+# prouve pas : ce contrôle utilise Chrome dans un émulateur Android (vrai bouton retour), Safari dans un simulateur iOS, et le moteur
+# WebKit pour rejouer tous les parcours. La page est servie sur la machine de contrôle ; aucun appel à la base de production.
+on:
+  pull_request:
+    branches: [main, "design/hd3"]
+    paths:
+      - "css/titan/**"
+      - "js/ui/**"
+      - "js/textes/**"
+      - "js/app/shell.js"
+      - "design/**"
+      - "tests/mobiles/**"
+      - "tests/e2e/retour.e2e.mjs"
+      - "tests/e2e/composants.e2e.mjs"
+      - ".github/workflows/web-mobiles.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-mobiles-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    name: WebKit (moteur de Safari)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps webkit
+      - name: Retour et composants
+        env:
+          TITAN_NAVIGATEUR: webkit
+        run: |
+          node tools/build-public.mjs
+          node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/retour.e2e.mjs tests/e2e/composants.e2e.mjs
+
+  chrome-android:
+    name: Chrome Android (émulateur)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node tests/mobiles/chrome-android.mjs captures
+      - name: Captures dans le journal
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 mobile/e2e/captures-dans-le-journal.py captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chrome-android
+          path: captures/
+          retention-days: 30
+
+  safari-ios:
+    name: Safari iOS (simulateur)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Simulateur
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;const t=Object.entries(d).filter(([r])=>/iOS/.test(r)).flatMap(([,v])=>v).filter((x)=>/^iPhone/.test(x.name));console.log((t.find((x)=>/^iPhone \d+$/.test(x.name))||t[0]).udid)')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          sudo safaridriver --enable
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Retour dans Safari
+        run: node tests/mobiles/safari-ios.mjs "$UDID" captures
+      - name: Captures dans le journal
+        if: always()
+        run: |
+          for f in captures/*.png; do
+            [ -e "$f" ] || continue
+            sips -s format jpeg -s formatOptions 45 -Z 900 "$f" --out /tmp/t.jpg > /dev/null
+            echo "THUMB-BEGIN $(basename "$f")"; base64 -i /tmp/t.jpg | fold -w 1000; echo "THUMB-END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safari-ios
+          path: captures/
+          retention-days: 30

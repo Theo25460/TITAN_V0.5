@@ -8,11 +8,12 @@ import live from "./live";
 import progress from "./progress";
 import session from "./session";
 import settings from "./settings";
+import ui from "./ui";
 import type { Catalog, Plural } from "../define";
 
-export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live };
+export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui };
 
-type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr;
+type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr;
 export type MessageKey = keyof FR & string;
 /** Keys whose message has plural forms: they need a {count}. */
 export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];

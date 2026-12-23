@@ -4595,6 +4595,13 @@
           "evidence": "literal"
         },
         {
+          "source": "css/titan/composants.css",
+          "lines": [
+            9
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
             16
@@ -4980,6 +4987,7 @@
           "cotations-voies-escalade.html",
           "css/ascension.css",
           "css/fonts.css",
+          "css/titan/composants.css",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
@@ -12428,7 +12436,7 @@
           "source": "mobile/app.config.ts",
           "lines": [
             219,
-            259
+            260
           ],
           "evidence": "literal"
         }
@@ -12556,9 +12564,9 @@
     {
       "path": "mobile/assets/fonts/TitanDisplay-Bold.ttf",
       "family": "typography",
-      "bytes": 40768,
-      "sha256": "50be82986f0e6eb90277e2dc4976d48a9fff40b6ec136f090f0741b6cd15893a",
-      "version": "sha256:50be82986f0e6eb90277e2dc4976d48a9fff40b6ec136f090f0741b6cd15893a",
+      "bytes": 40620,
+      "sha256": "c12987f98b16b319f6b83edf7af7869ab8f0aaabd3d3f4a4eae8f8b8bfb906d1",
+      "version": "sha256:c12987f98b16b319f6b83edf7af7869ab8f0aaabd3d3f4a4eae8f8b8bfb906d1",
       "format": "ttf",
       "width": null,
       "height": null,
@@ -12576,7 +12584,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 40768,
+      "expectedDeliveredBytes": 40620,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12603,9 +12611,9 @@
     {
       "path": "mobile/assets/fonts/TitanDisplay-Heavy.ttf",
       "family": "typography",
-      "bytes": 40648,
-      "sha256": "083940dd98d76a73e8b4866ffd7baabffeecfb590d8193ae81e719e1a5a62c52",
-      "version": "sha256:083940dd98d76a73e8b4866ffd7baabffeecfb590d8193ae81e719e1a5a62c52",
+      "bytes": 40624,
+      "sha256": "37a86dd584e3638e22a9f956bf5ccbed7191b696b94808143374cd4357509c3d",
+      "version": "sha256:37a86dd584e3638e22a9f956bf5ccbed7191b696b94808143374cd4357509c3d",
       "format": "ttf",
       "width": null,
       "height": null,
@@ -12623,7 +12631,7 @@
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 40648,
+      "expectedDeliveredBytes": 40624,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12663,7 +12671,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            252
+            253
           ],
           "evidence": "literal"
         }
@@ -12710,7 +12718,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            251
+            252
           ],
           "evidence": "literal"
         }
@@ -12757,7 +12765,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            249
+            250
           ],
           "evidence": "literal"
         }
@@ -12804,7 +12812,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            250
+            251
           ],
           "evidence": "literal"
         }
@@ -12812,6 +12820,53 @@
       "platform": "native",
       "distribution": "native-bundle-candidate",
       "expectedDeliveredBytes": 40740,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/app.config.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/fonts/TitanText-Medium.ttf",
+      "family": "typography",
+      "bytes": 40808,
+      "sha256": "8a3f8f59738e7a0e80e4d9af9e3479375e611e7a0d4c0984ede2221d878992e5",
+      "version": "sha256:8a3f8f59738e7a0e80e4d9af9e3479375e611e7a0d4c0984ede2221d878992e5",
+      "format": "ttf",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/app.config.ts",
+          "lines": [
+            248
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 40808,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12885,9 +12940,9 @@
     {
       "path": "mobile/assets/fonts/TitanText-SemiBold.ttf",
       "family": "typography",
-      "bytes": 40720,
-      "sha256": "7aac7f164e2b33746d28444ef66fc20df3537e6b20c7be98dfabf0042981b4a2",
-      "version": "sha256:7aac7f164e2b33746d28444ef66fc20df3537e6b20c7be98dfabf0042981b4a2",
+      "bytes": 40724,
+      "sha256": "d853a606d117762b2d4ae58e7d1b623e405375a68dac33abbd8703314af27b49",
+      "version": "sha256:d853a606d117762b2d4ae58e7d1b623e405375a68dac33abbd8703314af27b49",
       "format": "ttf",
       "width": null,
       "height": null,
@@ -12898,14 +12953,14 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            248
+            249
           ],
           "evidence": "literal"
         }
       ],
       "platform": "native",
       "distribution": "native-bundle-candidate",
-      "expectedDeliveredBytes": 40720,
+      "expectedDeliveredBytes": 40724,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -14874,7 +14929,7 @@
       "source": "index.html",
       "description": "Inline SVG brand and public header",
       "bytes": 50637,
-      "version": "sha256:8c1f1d1e23d8884376fd18850a7320861053ab314a3c593dbc918214aab12bd9",
+      "version": "sha256:567cc128a39e95122a55334cb9546e41f2c1a0ce443e7d20be1b3be31a779e15",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -14987,8 +15042,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 23807,
-      "version": "sha256:e27fd91f37739d9c5ddea8a63652c87767d4b544ebb6080bcdaa53165e02946a",
+      "bytes": 23846,
+      "version": "sha256:8340877947dca466cd659afeb2f7a81b97517cbf928a1c0635bfab0d88915713",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15098,8 +15153,8 @@
       ],
       "source": "js/app/journey.js",
       "description": "Trail and discovery views",
-      "bytes": 14180,
-      "version": "sha256:0a12bdd539c43130217de1a1a8dfc1fdd1491013a8a77b79a0e832589863d4d8",
+      "bytes": 14222,
+      "version": "sha256:a29a061e9b4e6fe87cbe13184b098e603a330ee66f60cf853500681472bcd09f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

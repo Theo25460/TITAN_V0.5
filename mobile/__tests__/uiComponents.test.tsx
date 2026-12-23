@@ -1,0 +1,187 @@
+/* HUMAN DESIGN III, lot L0 — the shared components: what a person touches, what a screen reader says, in the three languages. */
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
+import * as RN from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ToastProvider } from "../src/components/Toast";
+import { setLocaleForTests } from "../src/i18n";
+import { Button, IconButton } from "../src/ui/Button";
+import { Chip, EffortSlider, effortName, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
+import { useMessage } from "../src/ui/Message";
+import { Banner, Block, Empty, ListRow, Progress } from "../src/ui/Rows";
+import { SheetBody, sheetOptions } from "../src/ui/Sheet";
+import { Skeleton } from "../src/ui/Skeleton";
+import { Txt } from "../src/ui/Txt";
+import { SpaceProvider } from "../src/theme/space";
+import { colors, spaces } from "../src/theme/tokens";
+import { readPlace } from "../demo/Demonstration";
+
+const flat = (node: { props: { style?: unknown } }) => RN.StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
+const Phone = ({ children }: { children: ReactNode }) => <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, bottom: 34, left: 0, right: 0 } }}>{children}</SafeAreaProvider>;
+const scale = (fontScale: number) => jest.spyOn(RN, "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale });
+afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
+
+describe("button", () => {
+  it("runs a slow action once, even on a double tap, then can run again", async () => {
+    let end = () => {};
+    const save = jest.fn(() => new Promise<void>((r) => { end = r; }));
+    render(<Button label="Enregistrer la séance" onPress={save} />);
+    const b = screen.getByRole("button", { name: "Enregistrer la séance" });
+    fireEvent.press(b); fireEvent.press(b);
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => end());
+    fireEvent.press(b);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  it("takes the colour of the space, and lime only for a session", () => {
+    render(<SpaceProvider space="aventure"><Button label="Voir la carte" testID="a" /><Button session label="Démarrer la séance" testID="b" /></SpaceProvider>);
+    expect(flat(screen.getByTestId("a")).backgroundColor).toBe(spaces.aventure.accent);
+    expect(flat(screen.getByTestId("b")).backgroundColor).toBe(spaces.seance.accent);
+  });
+  it("does nothing while loading or disabled, and says so", () => {
+    const press = jest.fn();
+    render(<RN.View><Button label="Un" onPress={press} loading /><Button label="Deux" onPress={press} disabled /></RN.View>);
+    for (const name of ["Un", "Deux"]) { const b = screen.getByLabelText(name); fireEvent.press(b); expect(b.props.accessibilityState.disabled).toBe(true); }
+    expect(press).not.toHaveBeenCalled();
+  });
+  it("an icon alone has a name and a full target", () => {
+    render(<IconButton icon="bell" label="Notifications" testID="i" />);
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
+    expect(flat(screen.getByTestId("i"))).toMatchObject(RN.Platform.OS === "android" ? { width: 48, height: 48 } : { width: 44, height: 44 });
+  });
+});
+
+describe("rows", () => {
+  it("the whole row is one target that says its name, its detail and its value", () => {
+    const open = jest.fn();
+    render(<ListRow title="Course à pied" detail="Mardi 22" value="11,3" unit="km" onPress={open} />);
+    fireEvent.press(screen.getByRole("button", { name: "Course à pied, Mardi 22, 11,3 km" }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+  it("a choice of a list says whether it is chosen", () => {
+    render(<><ListRow title="Course" selected onPress={() => {}} /><ListRow title="Yoga" selected={false} onPress={() => {}} /></>);
+    expect(screen.getByRole("radio", { name: "Course" }).props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByRole("radio", { name: "Yoga" }).props.accessibilityState).toMatchObject({ checked: false });
+  });
+  it("progress never leaves its track and is read as a share", () => {
+    render(<><Progress value={180} max={100} label="Trop" /><Progress value={3} max={0} label="Rien" /></>);
+    expect(screen.getByLabelText("Trop").props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100 });
+    expect(screen.getByLabelText("Rien").props.accessibilityValue.now).toBe(0);
+  });
+  it("the text of an amber block takes the dark ink, secondary text included", () => {
+    render(<Block tone="record"><Txt>Un</Txt><Txt as="secondary">Deux</Txt></Block>);
+    for (const x of ["Un", "Deux"]) expect(flat(screen.getByText(x)).color).toBe(colors.bg);
+  });
+  it("a banner and an empty state each offer one action", () => {
+    const go = jest.fn();
+    render(<><Banner text="1 séance en attente" action="Voir" onAction={go} /><Empty sentence="Encore une course pour tracer ta première courbe." action="Noter une course" onAction={go} /></>);
+    fireEvent.press(screen.getByRole("button", { name: "Voir" })); fireEvent.press(screen.getByRole("button", { name: "Noter une course" }));
+    expect(go).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("controls", () => {
+  it("segments: the chosen view is said, and choosing it again changes nothing", () => {
+    const change = jest.fn();
+    render(<Segmented label="Mode" value="a" onChange={change} options={[{ value: "a", label: "Déjà faite" }, { value: "b", label: "En direct" }]} />);
+    expect(screen.getByRole("tab", { name: "Déjà faite" }).props.accessibilityState.selected).toBe(true);
+    fireEvent.press(screen.getByRole("tab", { name: "Déjà faite" })); fireEvent.press(screen.getByRole("tab", { name: "En direct" }));
+    expect(change.mock.calls).toEqual([["b"]]);
+  });
+  it("a filter says that it is active", () => {
+    render(<Chip label="Course" selected opens />);
+    expect(screen.getByLabelText("Course").props.accessibilityState.selected).toBe(true);
+  });
+  it("a measure is read with its unit, and its error", () => {
+    render(<MeasureField label="Poids" unit="kg" value="8a" error="Écris un nombre." onChangeText={() => {}} />);
+    const f = screen.getByLabelText("Poids, kg");
+    expect(f.props).toMatchObject({ keyboardType: "decimal-pad", accessibilityHint: "Écris un nombre." });
+    expect(screen.getByText("Écris un nombre.")).toBeTruthy();
+  });
+  it("the ten efforts keep the five names of the charter", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(effortName)).toEqual(["très facile", "très facile", "facile", "facile", "soutenu", "soutenu", "dur", "dur", "maximal", "maximal"]);
+  });
+  it("the effort is set by a touch, by a drag, and by the actions of a screen reader; it never leaves 1 to 10", () => {
+    const change = jest.fn();
+    render(<EffortSlider value={null} onChange={change} />);
+    const s = screen.getByTestId("effort");
+    expect(s.props.accessibilityValue.text).toBe("À régler");
+    fireEvent(s, "layout", { nativeEvent: { layout: { width: 332 } } });
+    fireEvent(s, "responderGrant", { nativeEvent: { locationX: 16 } });
+    fireEvent(s, "responderMove", { nativeEvent: { locationX: 316 } });
+    fireEvent(s, "responderMove", { nativeEvent: { locationX: 900 } });
+    expect(change.mock.calls.flat()).toEqual([1, 10]);
+    change.mockClear();
+    screen.rerender(<EffortSlider value={10} onChange={change} />);
+    fireEvent(screen.getByTestId("effort"), "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+    fireEvent(screen.getByTestId("effort"), "accessibilityAction", { nativeEvent: { actionName: "decrement" } });
+    expect(change.mock.calls.flat()).toEqual([9]);
+    expect(screen.getByTestId("effort").props.accessibilityValue).toMatchObject({ now: 10, text: "10, maximal" });
+  });
+  it("a set: its fields and its tick are named with its number", () => {
+    const done = jest.fn(), load = jest.fn();
+    render(<SeriesRow n={2} last="80 × 7" load="82,5" reps="8" done={false} onDone={done} onLoad={load} />);
+    fireEvent.changeText(screen.getByLabelText("Charge de la série 2, en kilos"), "85");
+    fireEvent.press(screen.getByRole("checkbox", { name: "Série 2 faite" }));
+    expect(load).toHaveBeenCalledWith("85"); expect(done).toHaveBeenCalledWith(true);
+    expect(screen.getByLabelText("Répétitions de la série 2").props.value).toBe("8");
+  });
+  it("with a large text, « last time » goes above the fields instead of being cut", () => {
+    scale(2);
+    render(<SeriesRow n={1} last="80 × 8" load="" reps="" done={false} onDone={() => {}} />);
+    expect(screen.getByText("Dernière fois 80 × 8")).toBeTruthy();
+  });
+  it("the week says the day, today, and what was done or planned, without relying on colour", () => {
+    render(<WeekStrip days={[
+      { key: "1", letter: "L", name: "Lundi 21", number: 21, state: "done", family: "force", icon: "sport-weightlifting", detail: "musculation" },
+      { key: "2", letter: "M", name: "Mardi 22", number: 22, state: "planned", family: "endurance", detail: "course", today: true }, { key: "3", letter: "M", name: "Mercredi 23", number: 23 }]} />);
+    for (const said of ["Lundi 21, fait : musculation", "Mardi 22, aujourd’hui, prévu : course", "Mercredi 23, repos"]) expect(screen.getByLabelText(said)).toBeTruthy();
+  });
+});
+
+describe("sheet, message, waiting", () => {
+  it("a sheet belongs to the native stack: the back gesture closes it; the cross is always there", () => {
+    expect(sheetOptions()).toMatchObject({ presentation: "formSheet", sheetAllowedDetents: [0.5, 0.92], sheetCornerRadius: 12, sheetGrabberVisible: true });
+    expect(sheetOptions(true).sheetAllowedDetents).toBe("fitToContents");
+    const close = jest.fn();
+    render(<Phone><SheetBody title="Choisir un sport" onClose={close}><Txt>Course</Txt></SheetBody></Phone>);
+    fireEvent.press(screen.getByRole("button", { name: "Fermer" }));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  it("a message stays five seconds, or until its action is used", async () => {
+    jest.useFakeTimers();
+    const undo = jest.fn();
+    const Say = () => { const say = useMessage(); return <Button label="Dire" onPress={() => say({ text: "Séance enregistrée", action: { label: "Annuler", onPress: undo } })} />; };
+    render(<Phone><ToastProvider><Say /></ToastProvider></Phone>);
+    fireEvent.press(screen.getByText("Dire"));
+    await act(async () => { await Promise.resolve(); });
+    act(() => { jest.advanceTimersByTime(4900); });
+    expect(screen.getByText("Séance enregistrée")).toBeTruthy();
+    act(() => { jest.advanceTimersByTime(200); });
+    expect(screen.queryByText("Séance enregistrée")).toBeNull();
+    fireEvent.press(screen.getByText("Dire"));
+    fireEvent.press(screen.getByRole("button", { name: "Annuler" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Séance enregistrée")).toBeNull();
+    jest.useRealTimers();
+  });
+  it("nothing is drawn for a wait shorter than 300 ms", () => {
+    jest.useFakeTimers();
+    render(<Skeleton />);
+    expect(screen.toJSON()).toBeNull();
+    act(() => { jest.advanceTimersByTime(300); });
+    expect(screen.getByLabelText("Chargement")).toBeTruthy();
+    jest.useRealTimers();
+  });
+});
+
+it("the components speak the three languages", () => {
+  const seen = (["fr", "en", "de"] as const).map((l) => { setLocaleForTests(l); render(<EffortSlider value={7} onChange={() => {}} />); return screen.getByTestId("effort").props.accessibilityValue.text; });
+  expect(seen).toEqual(["7, dur", "7, hard", "7, hart"]);
+});
+
+it("the address of the demonstration opens the right place, and nothing else does", () => {
+  expect(readPlace("titan://demonstration/cercle/graphiques/2")).toEqual({ space: "cercle", view: "graphiques", page: 2 });
+  expect(readPlace("qg/feuille")).toEqual({ space: "qg", view: "commandes", sheet: true });
+  for (const other of [null, undefined, "", "titan://qg", "titan://demonstration/lune/contenu", "https://titan-app.fr/social?ami=x"]) expect(readPlace(other)).toBeNull();
+});

@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
-import { chromium } from "playwright";
+import * as playwright from "playwright";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const AXE = readFileSync(new URL("../../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
@@ -19,7 +19,7 @@ before(async () => {
   let pret = false;
   for (let i = 0; i < 50 && !pret; i++) { try { pret = (await fetch(BASE)).ok; } catch {} if (!pret) await new Promise((r) => setTimeout(r, 100)); }
   assert.ok(pret);
-  navigateur = await chromium.launch();
+  navigateur = await playwright[process.env.TITAN_NAVIGATEUR === "webkit" ? "webkit" : "chromium"].launch();
 });
 after(async () => { await navigateur?.close(); serveur?.kill(); });
 
