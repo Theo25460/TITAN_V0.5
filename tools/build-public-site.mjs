@@ -74,12 +74,12 @@ const home = page({
   title: "TITAN — Application de suivi sportif multisport et gratuite",
   description: "Suis tes séances de course, vélo, musculation ou escalade avec TITAN Ascent. Journal gratuit, statistiques et records pour 260 sports. Essaie sans compte.",
   schema: [
-    { "@type": "WebApplication", name: "TITAN", url: `${SITE}/`, description: "Journal d’entraînement multisport : séances, statistiques, records et progression pour 260 sports, sur le Web.", inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` }, applicationCategory: "SportsApplication", operatingSystem: "Web, Android, iOS (navigateur)", isAccessibleForFree: true, offers: [{ "@type": "Offer", name: "Classique", price: "0", priceCurrency: "EUR" }, { "@type": "Offer", name: "TITAN+", availability: "https://schema.org/InStock" }] },
+    { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "TITAN Ascent", alternateName: "TITAN", url: `${SITE}/`, description: "Journal d’entraînement multisport avec statistiques, records, niveaux et aventures RPG pour 260 sports sur le Web.", inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` }, applicationCategory: "SportsApplication", operatingSystem: "Web, Android, iOS (navigateur)", isAccessibleForFree: true, offers: [{ "@type": "Offer", name: "Classique", price: "0", priceCurrency: "EUR" }, { "@type": "Offer", name: "TITAN+", availability: "https://schema.org/InStock" }] },
     homeFaq.schema,
   ],
   body: `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
   <div class="pub-wrap"><div class="pub-hero-copy"><h1>Ton sport.<br><em>Ton ascension.</em></h1>
-    <p class="pub-lead">Enregistre tes séances, suis tes records et explore quatre mondes au rythme de tes entraînements.</p></div>${record}<div class="pub-start"><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="#essayer">Essayer un exemple</a><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div>
+    <p class="pub-lead">Avec TITAN Ascent, enregistre tes séances dans un journal multisport gratuit. Suis tes records et explore quatre mondes au rythme de tes entraînements.</p></div>${record}<div class="pub-start"><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="#essayer">Essayer un exemple</a><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div>
     <p class="pub-fine">Sans compte · Sans carte bancaire · Site sans publicité</p></div></div></section>
   <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 sports, chacun ses mesures</span><span>${icon("offline")} Fonctionne hors ligne</span><span>${icon("lock")} Privé par défaut</span><span>${icon("shield")} Aucune progression à vendre</span></div></div>
   ${previewSection()}
@@ -412,6 +412,7 @@ const INDEXABLE = [
   ["/journal-entrainement", 0.7],
   ["/journal-course-a-pied", 0.7],
   ["/carnet-musculation", 0.7],
+  ["/calcul-volume-musculation", 0.6],
   ["/suivi-escalade", 0.7],
   ["/suivi-velo", 0.7],
   ["/progression-sportive", 0.6],

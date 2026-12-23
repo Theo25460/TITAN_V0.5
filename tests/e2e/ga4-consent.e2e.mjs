@@ -102,7 +102,7 @@ test("a returning refusal stays quiet, and the pages excluded from the tag never
     assert.equal(await quiet.page.locator(".titan-ga4-banner").count(), 0);
     assert.deepEqual(asksGoogle(quiet.google), []);
   } finally { await quiet.context.close(); }
-  for (const path of ["/u/abcd123456", "/update-password", "/supprimer-mon-compte"]) {
+  for (const path of ["/u/abcd123456", "/update-password", "/supprimer-mon-compte", "/en/delete-account", "/de/konto-loeschen"]) {
     const { page, context, google } = await visit(path, { choice: "granted" });
     try { assert.deepEqual(asksGoogle(google), [], `${path} stays out of the tag`); assert.equal(await page.evaluate(() => typeof window.gtag), "undefined"); }
     finally { await context.close(); }
@@ -172,4 +172,96 @@ test("conversions: counted only with GA4 consent, only once, only after the serv
     assert.equal(await denied.page.evaluate(() => window.TitanGa4.conversion("sign_up")), false);
     assert.equal(await denied.page.evaluate(() => typeof window.gtag), "undefined");
   } finally { await denied.context.close(); }
+});
+
+test("Ascension: email signup needs a matching confirmed session and consent, never a request alone", async () => {
+  for (const choice of ["granted", "denied"]) {
+    const { page, context } = await visit("/login?mode=signup", { choice });
+    try {
+      const results = await page.evaluate(() => {
+        const user = { id: "private-fixture", identities: [{}], created_at: new Date().toISOString() };
+        const confirmed = { ...user, email_confirmed_at: user.created_at };
+        const events = () => (window.dataLayer || []).map(a => [...a]).filter(a => a[1] === "sign_up");
+        const ga = window.TitanGa4;
+        ga.signupResponse({ user: { ...user, identities: [] } });
+        ga.confirmedSignup(confirmed);
+        ga.signupResponse({ user });
+        ga.confirmedSignup(user);
+        ga.confirmedSignup({ ...confirmed, created_at: new Date(0).toISOString() });
+        const before = events();
+        ga.confirmedSignup(confirmed);
+        ga.confirmedSignup(confirmed);
+        return [before, events(), localStorage.getItem("titan_ga4_pending_signup_v1"), JSON.stringify(window.dataLayer || [])];
+      });
+      assert.deepEqual(results.slice(0, 3), [[], choice === "granted" ? [["event", "sign_up"]] : [], null]);
+      assert.doesNotMatch(results[3], /private-fixture/);
+    } finally { await context.close(); }
+  }
+});
+
+test("Ascension: variable loads, decimals, invalid input and reset stay in the browser", async () => {
+  const { page, context, errors } = await visit("/calcul-volume-musculation", { choice: "granted", width: 320 });
+  try {
+    const value = async () => (await page.locator("output").textContent()).replace(/\s/g, "");
+    assert.equal(await value(), "1350kg·27répétitions");
+    await page.locator("[data-clear]").click();
+    await page.getByLabel("Répétitions, série 1").fill("8");
+    await page.getByLabel("Charge totale en kg, série 1").fill("42,75");
+    assert.equal(await value(), "342kg·8répétitions");
+    await page.locator("[data-add]").click();
+    await page.getByLabel("Répétitions, série 2").fill("1");
+    assert.match(await value(), /Série2/);
+    await page.getByLabel("Charge totale en kg, série 2").fill("25");
+    assert.equal(await value(), "367kg·9répétitions");
+    await page.getByLabel("Retirer la série 1").click();
+    assert.equal(await value(), "25kg·1répétition");
+    await page.getByLabel("Charge totale en kg, série 1").fill("-23");
+    assert.match(await value(), /positive/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const actions = await page.evaluate(() => {
+      document.addEventListener("click", e => e.preventDefault());
+      document.querySelector('main a[href^="/onboarding"]').click();
+      document.querySelector('main a[href*="mode=signup"]').click();
+      return window.dataLayer.map(a => [...a]).filter(a => a[0] === "event" && a[1] !== "page_view");
+    });
+    assert.deepEqual(actions, [["event", "calculator_used"], ["event", "onboarding_click"], ["event", "signup_click"]]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Ascension: grade lookup works in both directions and keeps every row without JS", async () => {
+  const { page, context, google, errors } = await visit("/suivi-escalade", { choice: "denied", width: 320 });
+  try {
+    await page.selectOption("#grade-choice", "V5");
+    assert.equal(await page.locator(".quick-grade strong").textContent(), "V5 ≈ 6C · 6C+");
+    await page.selectOption("#grade-choice", "6A+");
+    assert.equal(await page.locator(".quick-grade strong").textContent(), "6A+ ≈ V3");
+    assert.deepEqual(asksGoogle(google), []);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  const offline = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const p = await offline.newPage();
+    await p.goto(BASE + "/suivi-escalade");
+    assert.equal(await p.locator("#tableau-bloc tbody tr").count(), 12);
+    await p.goto(BASE + "/calcul-volume-musculation");
+    assert.match(await p.locator("main").innerText(), /1 350 kg/);
+  } finally { await offline.close(); }
+});
+
+test("Ascension: expired confirmations and internal visits cannot trigger a signup", async () => {
+  const { page, context, google } = await visit("/login", { choice: "granted" });
+  try {
+    assert.equal(await page.evaluate(() => {
+      const expired = Date.now() - 86400001;
+      localStorage.setItem("titan_ga4_pending_signup_v1", String(expired));
+      window.TitanGa4.confirmedSignup({ id: "fixture", created_at: new Date(expired).toISOString(), email_confirmed_at: new Date().toISOString() });
+      localStorage.setItem("titan_ga4_internal", "1");
+      return !localStorage.getItem("titan_ga4_pending_signup_v1") && !window.dataLayer.some(a => a[1] === "sign_up");
+    }), true);
+    google.length = 0;
+    await page.goto(BASE + "/journal-entrainement");
+    assert.equal(await page.evaluate(() => typeof window.gtag), "undefined");
+    assert.deepEqual(asksGoogle(google), []);
+  } finally { await context.close(); }
 });

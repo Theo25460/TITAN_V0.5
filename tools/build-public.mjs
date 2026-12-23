@@ -146,7 +146,11 @@ function stampReferences(path, chain) {
         if (target.origin !== ASSET_ORIGIN || !OWN_SHEET.test(target.pathname)) return match;
         return `${prefix}${quote}${stamp(`${href}${query}`, target.pathname)}${quote}`;
       });
-    if (text !== source) writeFileSync(file, text);
+    // Drop indentation before hashing the two shared stylesheets. Keep line breaks (selector whitespace)
+    // and leave any sheet with escaped newlines alone, as indenting a continued string can be significant.
+    const compact = (path === '/css/public.css' || path === '/css/ascension.css') && !/\\\r?\n/.test(text)
+      ? text.replace(/^[ \t]+/gm, '') : text;
+    if (compact !== source) writeFileSync(file, compact);
   }
   runtimeReferences.set(path, references);
   stampedAssets.add(path);

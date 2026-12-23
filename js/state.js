@@ -1608,6 +1608,7 @@ async function titanReadCloudProfile() {
             return;
         }
 
+        window.TitanGa4?.confirmedSignup?.(session.user);
         if (!profile.friend_code) {
             if (client.rpc) {
                 const { data: assignedCode, error: assignError } = await withTitanTimeout(

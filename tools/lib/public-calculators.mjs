@@ -1,0 +1,41 @@
+// The table and the quick lookup share the same source. Keep every pair available without JS.
+export const grades = [
+  ["4", "V0"], ["5", "V1"], ["5+", "V2"], ["6A · 6A+", "V3"], ["6B · 6B+", "V4"],
+  ["6C · 6C+", "V5"], ["7A", "V6"], ["7A+", "V7"], ["7B · 7B+", "V8"],
+  ["7C", "V9"], ["7C+", "V10"], ["8A", "V11"],
+];
+
+export const gradeLookup = `<div class="pub-sample quick-grade">
+  <strong>6A ≈ V3</strong>
+  <span>En bloc, à titre indicatif. En voie, le 6a suit une autre échelle.</span>
+  <div hidden data-grade-picker>
+    <label for="grade-choice">Ta cotation de bloc</label>
+    <select class="asc-input" id="grade-choice">
+      <optgroup label="Fontainebleau">${grades.map(([font,v]) => font.split(" · ").map(g => `<option value="${g}" data-match="${v}"${g === "6A" ? " selected" : ""}>${g}</option>`).join("")).join("")}</optgroup>
+      <optgroup label="V-scale">${grades.map(([font,v]) => `<option data-match="${font}">${v}</option>`).join("")}</optgroup>
+    </select>
+  </div>
+  <a class="pub-link" href="#tableau-bloc">Voir le tableau complet ↓</a>
+</div>`;
+
+const series = [10, 9, 8].map((reps, i) => `<div class="load-row">
+  <span>${i+1}</span>
+  <input class="asc-input" inputmode="numeric" aria-label="Répétitions, série ${i+1}" maxlength="4" value="${reps}">
+  <input class="asc-input" inputmode="decimal" aria-label="Charge totale en kg, série ${i+1}" maxlength="7" value="50">
+  <button type="button" class="asc-btn asc-btn-ghost" aria-label="Retirer la série ${i+1}">×</button>
+</div>`).join("");
+
+export const volumeTool = `<div class="pub-wrap"><section class="load-tool" aria-labelledby="calc-title">
+  <h2 id="calc-title">Tes séries</h2>
+  <p>Remplace l’exemple par tes chiffres. Pour deux haltères utilisés ensemble, indique leur poids total.</p>
+  <div data-load-editor hidden>
+    <div class="load-row" aria-hidden="true"><span>N°</span><span>Répétitions</span><span>Charge (kg)</span></div>
+    <div data-series>${series}</div>
+    <div class="pub-cta"><button class="asc-btn asc-btn-secondary" type="button" data-add>+ Une série</button>
+    <button class="asc-btn asc-btn-ghost" type="button" data-clear>Effacer</button></div>
+    <output aria-live="polite" aria-atomic="true"></output>
+  </div>
+  <noscript>Active JavaScript pour modifier les séries. Le calcul détaillé reste disponible ci-dessous.</noscript>
+  <p class="pub-fine">Calcul dans ce navigateur, sans sauvegarde. Les chiffres ne sont pas transférés au carnet.</p>
+  <a class="pub-link" href="/onboarding?sport=muscu_gym">Ouvrir mon carnet de musculation gratuit →</a>
+</section></div>`;

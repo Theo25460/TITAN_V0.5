@@ -102,7 +102,7 @@ test("guide breadcrumbs match the visible navigation and only use canonical publ
   const publicUrls = new Set(entries.map(({ origin, path }) => origin + path));
   const guides = [
     "/niveaux-et-xp", "/aventures-sportives", "/comprendre-mes-donnees", "/debuter-titan", "/pour-les-coachs",
-    "/journal-course-a-pied", "/carnet-musculation", "/suivi-escalade", "/suivi-sportif", "/journal-entrainement",
+    "/journal-course-a-pied", "/carnet-musculation", "/calcul-volume-musculation", "/suivi-escalade", "/suivi-sportif", "/journal-entrainement",
     "/progression-sportive", "/motivation-sport", "/suivi-velo", "/defis-sportifs",
   ];
   for (const path of guides) {

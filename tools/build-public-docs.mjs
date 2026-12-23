@@ -4,6 +4,7 @@
 // commercial launch (identity fields of the publisher cannot be invented and are kept as published).
 import { readFileSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
+import { grades, gradeLookup, volumeTool } from "./lib/public-calculators.mjs";
 import { icon, SITE, E, typical, page, breadcrumbTrail, faq, finalCta, cards, esc } from "./lib/public-template.mjs";
 import { previewSection, EXAMPLES } from "./lib/m1-preview.mjs";
 
@@ -34,8 +35,8 @@ doc({
   h1: "Politique de confidentialité",
   eyebrow: "Confiance",
   description: "Quelles données TITAN traite, pourquoi, pendant combien de temps, qui peut les voir et comment exercer tes droits : privé par défaut, aucune publicité sur le site.",
-  ref: "Version 17",
-  updated: "18 décembre 2026",
+  ref: "Version 18",
+  updated: "23 décembre 2026",
   body: `${legalNav}
 <h2>1. En bref</h2>
 <ul><li>TITAN est <strong>privé par défaut</strong> : ton journal, tes notes et tes statistiques ne sont visibles que par toi tant que tu n’en décides pas autrement.</li><li>Nous ne vendons aucune donnée. <strong>Aucune publicité n’est chargée sur le site web</strong>, et l’application Android n’affiche aujourd’hui aucune publicité. Si une version gratuite avec publicités Google AdMob est publiée, elles n’apparaîtront qu’après ton consentement, jamais pendant une séance, et jamais avec TITAN+ ou une offre Coach.</li><li>Les statistiques d’usage ne sont liées à ton compte qu’avec ton accord ; tu peux les refuser entièrement.</li><li>Tu peux <strong>exporter</strong> ou <strong>supprimer</strong> toutes tes données depuis Profil, à tout moment.</li></ul>
@@ -54,7 +55,7 @@ doc({
 <p>Ces statistiques concernent le site et l’application Web ; l’application Android n’en envoie aucune. Trois situations, que tu choisis à l’inscription ou dans Profil &gt; Réglages :</p>
 <ul><li><strong>Accord</strong> : les événements sont liés à ton compte pour comprendre les parcours (par exemple, combien de personnes enregistrent une deuxième séance).</li><li><strong>Pas encore de réponse</strong> : comptage anonyme, sans identifiant de compte ni d’appareil, sans référent.</li><li><strong>Refus</strong> : rien n’est envoyé.</li></ul>
 <p>Événements possibles : inscription, onboarding terminé, première et deuxième séance, objectif créé, record battu, campagne démarrée ou avancée, défi rejoint, récap hebdomadaire consulté, ouverture du paiement TITAN+, activation de TITAN+, recherche ou filtre dans le catalogue des sports, comparaison ou bilan consulté, bilan exporté, vue d’analyse créée, renommée, ouverte ou supprimée, page d’information ouverte, assistance ouverte, catégorie d’assistance choisie et résultat de l’envoi. Les seules propriétés acceptées sont des catégories (famille de sport, identifiant de sport, étape, source, offre, monde, chapitre, type de vue, nombre, catégorie et résultat d’une demande d’assistance). Jamais de santé, de poids, de GPS, de note ni de texte libre. Conservation : 13 mois au plus.</p>
-<p><strong>Google Analytics 4 (GA4)</strong> : suivi facultatif de fréquentation distinct des statistiques internes TITAN, uniquement après accord explicite via le bandeau ou le bouton « Statistiques ». Identifiant public de mesure : G-WYXQPP00H2. Avant accord ou en cas de refus, aucune balise Google Analytics n’est chargée. Sur les pages publiques, si tu acceptes, une arrivée depuis Google peut être signalée par le seul domaine google.com, sans les mots recherchés ni l’adresse d’origine complète. Si tu acceptes, Google reçoit une visite et l’adresse de la page sans paramètres d’URL ni fragment ; nous n’envoyons pas ton identifiant TITAN, tes entraînements, tes données Garmin, ton état de santé ni tes notes à GA4. Tu peux retirer ton accord à tout moment avec « Statistiques » ; le navigateur efface les cookies GA identifiables et recharge la page pour arrêter la balise. Trois événements sans aucune donnée associée peuvent aussi être envoyés, une seule fois par navigateur : inscription, première séance confirmée, deuxième séance confirmée. Google peut traiter les données hors UE selon ses propres conditions. Les données rattachées à un identifiant de cookie y sont conservées pendant la durée réglée dans Google Analytics 4 par l’éditeur, puis effacées par Google ; les rapports agrégés ne contiennent pas cet identifiant.</p>
+<p><strong>Google Analytics 4 (GA4)</strong> : suivi facultatif de fréquentation distinct des statistiques internes TITAN, uniquement après accord explicite via le bandeau ou le bouton « Statistiques ». Identifiant public de mesure : G-WYXQPP00H2. Avant accord ou en cas de refus, aucune balise Google Analytics n’est chargée. Sur les pages publiques, si tu acceptes, une arrivée depuis Google peut être signalée par le seul domaine google.com, sans les mots recherchés ni l’adresse d’origine complète. Si tu acceptes, Google reçoit une visite et l’adresse de la page sans paramètres d’URL ni fragment ; nous n’envoyons pas ton identifiant TITAN, tes entraînements, tes données Garmin, ton état de santé ni tes notes à GA4. Tu peux retirer ton accord à tout moment avec « Statistiques » ; le navigateur efface les cookies GA identifiables et recharge la page pour arrêter la balise. Avec cet accord, nous mesurons aussi les clics pour démarrer ou créer un compte et les interactions avec les exemples et les calculateurs, sans transmettre les valeurs saisies. Un repère de création de compte reste dans ce navigateur pour reconnaître la confirmation pendant 24 heures au maximum. Trois événements sans aucune donnée associée peuvent aussi être envoyés, une seule fois par navigateur : inscription, première séance confirmée, deuxième séance confirmée. Google peut traiter les données hors UE selon ses propres conditions. Les données rattachées à un identifiant de cookie y sont conservées pendant la durée réglée dans Google Analytics 4 par l’éditeur, puis effacées par Google ; les rapports agrégés ne contiennent pas cet identifiant.</p>
 <h2>7. Prestataires et transferts</h2>
 <ul><li><strong>Supabase</strong> : base de données, authentification et fonctions serveur.</li><li><strong>Netlify</strong> : hébergement du site et des fonctions.</li><li><strong>Resend</strong> : envoi des e-mails de réponse de l’assistance.</li><li><strong>Google (connexion avec Google)</strong> : seulement si tu choisis ce mode de connexion ; Google transmet ton nom et ton adresse e-mail à TITAN.</li><li><strong>Google Analytics 4</strong> : mesure facultative de visites après consentement distinct ; scripts Google chargés uniquement après acceptation, gestion des cookies via le bouton « Statistiques ».</li><li><strong>Google Play</strong> : paiement de TITAN+ dans l’application Android ; TITAN ne voit jamais tes coordonnées bancaires. Un accès de test, offert ou manuel ne prouve pas un paiement.</li><li><strong>Fournisseur de paiement historique</strong> : traitement des événements et droits d’anciens abonnements ; aucun nouvel achat web n’est actuellement proposé.</li><li><strong>Calcul d’itinéraire</strong> (si la fonction est activée) : les points de départ, d’arrivée et d’étape que tu saisis, ou le départ et la longueur d’une boucle, sont transmis par nos serveurs au fournisseur de calcul d’itinéraire nommé à l’écran, sans ton identité : ni ton compte, ni ton adresse e-mail, ni l’adresse de ton appareil. TITAN ne conserve pas ces points ; tu choisis ensuite d’enregistrer ou non le parcours obtenu.</li><li><strong>Points utiles</strong> (si la fonction est activée) : la zone demandée (un lieu et un rayon, ou les abords d’un parcours) est transmise par nos serveurs au service de données OpenStreetMap nommé à l’écran, sans ton identité. Les points affichés (eau, toilettes, abris, réparation vélo…) viennent d’OpenStreetMap, avec la date de leur dernière modification ; TITAN ne conserve pas ta recherche.</li><li><strong>Google AdMob</strong> (application Android, version gratuite, seulement si une version avec publicités est publiée : l’application n’en affiche aujourd’hui aucune) : affiche alors les publicités. Après ton consentement (formulaire européen de Google), Google peut utiliser l’identifiant publicitaire de ton téléphone et des données techniques (adresse IP, modèle d’appareil). TITAN n’envoie à Google ni ton journal, ni tes séances, ni ta position. Tu peux alors changer ton choix dans Profil &gt; Confidentialité, ou réinitialiser ou supprimer l’identifiant publicitaire dans les réglages Android.</li></ul>
 <p>Certains prestataires peuvent traiter des données hors de l’Union européenne, dans le cadre de leurs engagements contractuels (clauses contractuelles types) et de leurs garanties de sécurité. Aucune donnée n’est transmise à des courtiers ou à des réseaux sociaux. Aucune régie publicitaire n’est utilisée aujourd’hui ; la seule prévue est Google AdMob, dans une version gratuite de l’application Android avec publicités, comme décrit ci-dessus.</p>
@@ -398,9 +399,13 @@ const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-
 // line in a 320 px screen (measured on 18/11/2026).
 // sport (M1): the page is about one sport of the catalogue; its buttons carry it to /onboarding (`?sport=`, read and checked there) and
 // an example of that sport sits under the header (tools/lib/m1-preview.mjs: HTML and CSS only, nothing stored, nothing sent).
-function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
+function seoGuide({ tool, route, file, title, h1, eyebrow, description, image, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
   const f = faq(faqItems, "Questions fréquentes");
   const breadcrumb = breadcrumbTrail(route, eyebrow, parent);
+  const isVolume = tool === "volume";
+  const demo = sport && !isVolume ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : "";
+  const sample = tool === "grade" ? gradeLookup : sport && !isVolume ? sportSample(sport) : "";
+  const more = sport ? ["#essayer", "Voir un exemple"] : ["/fonctionnalites", "Toutes les fonctionnalités"];
   writeFileSync(
     file,
     page({
@@ -409,9 +414,11 @@ function seoGuide({ route, file, title, h1, eyebrow, description, image, lead, s
       description,
       image,
       schema: [f.schema],
+      styles: tool ? ["/css/public-calculators.css?v=1"] : [],
+      scripts: tool ? [`/js/public-${tool}.js?v=1`] : [],
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap"${sport ? ` data-scenery="${image}"` : ""}>${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sport ? sportSample(sport) : ""}<p class="pub-lead">${lead}</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${sport ? "#essayer" : "/fonctionnalites"}">${sport ? "Voir un exemple" : "Toutes les fonctionnalités"}</a></div></div></header>
-        ${sport ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : ""}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body]) => `<section><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
+      body: `<header class="pub-page-head"><div class="pub-wrap"${sport ? ` data-scenery="${image}"` : ""}>${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sample}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div></div></header>
+        ${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
     }),
   );
 }
@@ -443,6 +450,35 @@ seoGuide({
   related: ["/suivi-velo", "/progression-sportive", "/journal-entrainement", "/motivation-sport"],
 });
 seoGuide({
+  route: "/calcul-volume-musculation",
+  file: "calcul-volume-musculation.html",
+  title: "Calculateur de volume en musculation par série | TITAN",
+  description: "Calcule ton tonnage en kg, même si les charges et les répétitions changent à chaque série. Exemple détaillé et calcul gratuit sans compte avec TITAN Ascent.",
+  h1: "Calculateur de volume<br>en musculation",
+  eyebrow: "Tonnage par exercice",
+  parent: ["/carnet-musculation", "Carnet de musculation"],
+  tool: "volume",
+  sport: "muscu_gym",
+  image: "forge",
+  lead: "Multiplie les répétitions de chaque série par la charge utilisée, puis additionne les résultats. Tu obtiens le volume de charge, aussi appelé tonnage.",
+  cta: "Ouvrir mon carnet",
+  sections: [
+    ["Trois séries à 50 kg", `<p>Tu as prévu trois séries de dix répétitions au développé couché. Tu en fais dix, puis neuf, puis huit. Si tu notes seulement le programme prévu, tu comptes 1 500 kg. Voici ce que tu as vraiment soulevé.</p>
+    ${table(["Série", "Répétitions × charge", "Volume"], [["1", "10 × 50 kg", "500 kg"], ["2", "9 × 50 kg", "450 kg"], ["3", "8 × 50 kg", "400 kg"]])}
+    <p>Au total, 500 + 450 + 400 = <strong>1 350 kg</strong>. L’écart de 150 kg correspond aux trois répétitions manquantes. La prochaine fois, une neuvième répétition sur la dernière série porterait le total à 1 400 kg.</p>`],
+    ["Et si la charge change ?", `<p>Après deux séries de dix à 40 kg, tu fais huit répétitions à 45 kg. Les deux premières séries représentent 800 kg et la dernière 360 kg. Ensemble, elles donnent 1 160 kg. Multiplier les 28 répétitions par la dernière charge surestimerait le résultat de 100 kg.</p>`],
+    ["Même tonnage, deux séances différentes", `<p>Trois séries de dix à 40 kg et quatre séries de six à 50 kg donnent toutes les deux 1 200 kg. Dans le second cas tu as déplacé une charge plus lourde à chaque répétition. Le total seul masque cette différence.</p><p>Pour comparer deux dates, garde le même exercice, le même matériel et une amplitude comparable. Note à part les séries d’échauffement si tu les exclus de ton calcul. Garde cette convention d’une séance à l’autre.</p>`],
+    ["Retrouver les séries la prochaine fois", `<p>Dans le <a href="/carnet-musculation">carnet gratuit de TITAN Ascent</a>, saisis chaque série avec sa charge et ses répétitions. Tu peux conserver jusqu’à cinq routines gratuites. L’essai sans compte reste sur cet appareil.</p><p><a href="/onboarding?sport=muscu_gym">Commencer une séance de musculation</a> ou <a href="/login?mode=signup">créer un compte gratuit</a> pour retrouver ton journal ailleurs.</p>`],
+  ],
+  faqItems: [
+    ["Faut-il compter la barre ?", "Oui, indique la charge totale déplacée. Une barre de 20 kg et deux disques de 15 kg donnent 50 kg."],
+    ["Comment compter les pompes sans lest ?", "Note les répétitions dans ton carnet. Le calculateur utilise une charge externe connue. Entrer ton poids entier donnerait une mesure trompeuse."],
+    ["Le tonnage donne-t-il plus d’XP ?", "Non. Dans TITAN, le calcul d’XP tient compte de la durée et du ressenti. Les kilos saisis ici ne rapportent aucun point."],
+  ],
+  related: ["/carnet-musculation", "/progression-sportive", "/journal-entrainement", "/niveaux-et-xp"],
+});
+
+seoGuide({
   route: "/carnet-musculation",
   sport: "muscu_gym",
   cta: "Ouvrir mon carnet",
@@ -455,7 +491,7 @@ seoGuide({
   image: "forge",
   lead: "Retrouve la charge de ta dernière séance, note tes répétitions et réutilise jusqu’à 5 routines gratuitement.",
   sections: [
-    ["Comment remplir ton carnet ?", `<p>Au développé couché, tu fais 10, 9 puis 8 répétitions à 50 kg. Note les trois séries séparément. La prochaine fois, tu sauras si tu as gagné une répétition à charge égale.</p><p>Le RIR indique combien de répétitions tu aurais encore pu faire en fin de série. Tu peux le laisser vide.</p><p>Ajoute tes exercices, puis chaque série : charge, répétitions et RIR si tu le suis. Duplique une série, réordonne les exercices, mémorise la séance en routine pour la recharger la prochaine fois (5 routines, 20 avec TITAN+).</p>`],
+    ["Comment remplir ton carnet ?", `<p>Au développé couché, tu fais 10, 9 puis 8 répétitions à 50 kg. Note les trois séries séparément. Cela représente 27 répétitions et 1 350 kg au total. <a href="/calcul-volume-musculation">Reprendre cet exemple dans le calculateur de volume</a>. La prochaine fois, tu sauras si tu as gagné une répétition à charge égale.</p><p>Le RIR indique combien de répétitions tu aurais encore pu faire en fin de série. Tu peux le laisser vide.</p><p>Ajoute tes exercices, puis chaque série : charge, répétitions et RIR si tu le suis. Duplique une série, réordonne les exercices, mémorise la séance en routine pour la recharger la prochaine fois (5 routines, 20 avec TITAN+).</p>`],
     ["Une progression lisible", `<p>Chaque exercice est suivi séparément, avec sa variante et son équipement : un squat goblet n’est pas un squat barre. Le récap répond à « ma force progresse-t-elle ? » avec ta meilleure série et son évolution.</p>`],
     ["Des records sans extrapolation", `<p>Le record de charge affiche les répétitions réellement faites. TITAN ne fabrique pas de 1RM estimé et rappelle qu’un volume plus élevé ne prouve pas, à lui seul, un gain de force.</p>`],
     ["Des routines pour ne pas tout ressaisir", `<p>Une routine garde tes exercices, tes séries, tes charges et tes répétitions. Recharge-la, ajuste ce qui a changé, enregistre. Cinq routines sont gratuites ; au-delà, celles que tu as déjà restent utilisables, et TITAN+ permet d’en garder jusqu’à vingt.</p>`],
@@ -470,6 +506,7 @@ seoGuide({
 });
 seoGuide({
   route: "/suivi-escalade",
+  tool: "grade",
   sport: "bouldering",
   cta: "Ouvrir mon carnet",
   parent: SPORTS_PARENT,
@@ -479,7 +516,7 @@ seoGuide({
   eyebrow: "Escalade · bloc et voie",
   description: "Que vaut un 6A en bloc ? Lis le tableau de correspondance entre cotations de Fontainebleau et V-scale, puis note tes essais et tes réussites dans TITAN.",
   image: "aurora",
-  lead: "En bloc, 6A+ est un cran au-dessus de 6A sur l’échelle de Fontainebleau. Les correspondances avec la V-scale restent approximatives.",
+  lead: "En bloc, 6A+ est un cran au-dessus de 6A sur l’échelle de Fontainebleau. Les correspondances avec la V-scale restent approximatives. Garde la cotation d’origine dans ton carnet.",
   sections: [
     ["Lire une cotation de bloc", `<p>En <strong>Fontainebleau</strong> (Font ou Fb), la difficulté augmente avec le chiffre, puis la lettre et le signe + : <strong>6A, 6A+, 6B, 6B+, 6C, 6C+, 7A</strong>. Cette suite illustre l’ordre, pas toute l’échelle. En <strong>V-scale</strong>, on rencontre par exemple V0, V1, V2, puis des nombres croissants.</p>
       ${table(["Système", "Exemple", "Ce qu’il faut garder"], [
@@ -491,21 +528,8 @@ seoGuide({
       <p>La notation habituelle distingue les majuscules du bloc (6A) et les minuscules de la voie (6a). Les couleurs dépendent de la salle ; demande sa légende. Les cotations restent des appréciations : le style et l’ouverture changent le ressenti.</p>
       <p class="pub-fine">Repères vérifiés le 2 novembre 2026 : <a href="https://thebmc.co.uk/en/indoor-climbing-grades-explained">British Mountaineering Council — comprendre les cotations en salle (en anglais)</a>.</p>`],
     ["L’échelle Fontainebleau et ses repères en V-scale", `<p>Du plus facile au plus difficile. En dessous de 6, la cotation Fontainebleau s’écrit le plus souvent sans lettre (4, 5, 5+) ; à partir de 6, chaque chiffre se divise en A, B et C, chacun avec ou sans +.</p>
-      ${table(["Fontainebleau", "Repère en V-scale"], [
-        ["4", "V0"],
-        ["5", "V1"],
-        ["5+", "V2"],
-        ["6A · 6A+", "V3"],
-        ["6B · 6B+", "V4"],
-        ["6C · 6C+", "V5"],
-        ["7A", "V6"],
-        ["7A+", "V7"],
-        ["7B · 7B+", "V8"],
-        ["7C", "V9"],
-        ["7C+", "V10"],
-        ["8A", "V11"],
-      ])}
-      <p>Ce sont les repères que l’on retrouve le plus souvent dans les tableaux publiés. Ils restent <strong>indicatifs</strong> : d’une source à l’autre, la correspondance bouge d’un demi-degré, surtout dans les premiers niveaux, et une même cotation ne se grimpe pas pareil d’un site ou d’une salle à l’autre. Au-delà de 8A, les deux échelles continuent de la même façon.</p>`],
+      ${table(["Fontainebleau", "Repère en V-scale"], grades)}
+      <p>Ce sont les repères que l’on retrouve le plus souvent dans les tableaux publiés. Ils restent <strong>indicatifs</strong> : d’une source à l’autre, la correspondance bouge d’un demi-degré, surtout dans les premiers niveaux, et une même cotation ne se grimpe pas pareil d’un site ou d’une salle à l’autre. Au-delà de 8A, les deux échelles continuent de la même façon.</p><p><a href="/onboarding?sport=bouldering">Noter ma séance de bloc</a> · Garde tes essais et tes réussites, même sans compte.</p>`, "tableau-bloc"],
     ["Équivalences : garder le système d’origine", `<p>Un tableau Font/V peut aider à se repérer, mais une conversion reste approximative. Une cotation de bloc ne décrit pas la même pratique qu’une cotation de voie. TITAN conserve donc <strong>la cotation dans son système d’origine</strong> et ne transforme pas un 6A en V3 ni en 6a.</p><p>Tu changes de salle ? Garde le lieu et le style dans tes notes plutôt que d’assimiler deux couleurs identiques. Tu passes dehors ? Le niveau réussi en salle ne garantit pas la réussite sur le rocher.</p><p class="pub-fine">Pour approfondir : <a href="https://www.mammut.com/fr/fr/stories-guides/bouldering-difficulty-scales-explained-climbers-guide">Mammut — échelles de bloc et limites des conversions</a> ; <a href="https://services.thebmc.co.uk/media/files/Skills/Leaflets/New%20Rock%20Climbers.pdf">BMC — débuter sur le rocher (PDF, en anglais)</a>.</p>`],
     ["Un exemple de carnet, sans fausse progression", `<p><strong>Exemple fictif de lecture du carnet</strong> : mardi, tu notes une meilleure réussite en 6A Font, 8 essais et 3 réussites. Jeudi, tu notes 6A+ Font, 12 essais et 4 réussites. Tu as réussi une cotation supérieure dans ce système, mais ces deux séances seules ne prouvent pas une progression durable.</p><p>Ajoute dans tes notes ce que les nombres oublient : même salle ou même secteur, dalle ou dévers, nouveau bloc ou passage déjà travaillé. Un essai non réussi garde son intérêt dans le carnet ; ne le saisis pas comme meilleure réussite. Le prochain repère peut être de refaire un passage avec moins d’essais, sans viser une cotation plus haute.</p>`],
     ["Ce que tu notes dans TITAN", `<p>La discipline (bloc, voie), le lieu, le mode d’assurage, le système de cotation, ta meilleure réussite, et si tu veux tes essais et réussites. La durée et le ressenti alimentent l’effort. Une cotation inconnue reste dans la séance sans recevoir de valeur inventée.</p><p>À la saisie, TITAN reconnaît en Fontainebleau un chiffre, une lettre à partir de 6 et un + éventuel (5+, 6A, 6B+, 7A) ; en V-scale, VB puis V0, V1, V2 et la suite ; en voie, la cotation française en minuscules (6a+). Une cotation écrite autrement t’est signalée avant l’enregistrement, pour que tu la corriges plutôt que de la laisser deviner.</p><p>Le récap montre l’évolution de ta meilleure cotation sur la période, par système, discipline et lieu, avec les séances sources. <a href="/comprendre-mes-donnees">Comprendre les mesures et leurs limites</a> ou <a href="/journal-entrainement">découvrir le journal, les corrections et l’export</a>.</p>`],
@@ -531,7 +555,7 @@ seoGuide({
   image: "archipelago",
   lead: "Tu cours le mardi, tu grimpes le jeudi et tu joues au padel le samedi ? Un seul journal, des mesures adaptées à chaque sport.",
   sections: [
-    ["Chaque sport ses champs", `<p>${rows.length} sports, chacun avec sa famille et ses mesures : distance et allure, séries et charges, cotations, durée et ressenti. <a href="/sports">Voir le catalogue</a>.</p>`],
+    ["Chaque sport ses champs", `<p>${rows.length} sports, chacun avec sa famille et ses mesures : distance et allure, séries et charges, cotations, durée et ressenti. <a href="/sports">Voir le catalogue</a>. Pour retrouver tes séances par date, ouvre le <a href="/journal-entrainement">journal d’entraînement</a>.</p>`],
     ["Un effort comparable", `<p>Pour additionner des sports différents sans les trahir, TITAN utilise des minutes d’effort : la durée comptée multipliée par ton ressenti. Une séance typique de 45 minutes rapporte environ ${typical.xp} XP, quel que soit le sport.</p>`],
     ["Où va ton temps", `<p>Le récap montre la part de chaque famille (endurance, force, technique, jeu, mobilité) sur douze semaines, et ton sport de la semaine.</p>`],
     ["Cinq familles, des mesures qui ont du sens", `<p><strong>Endurance</strong> : distance, durée à la seconde, allure ou vitesse, dénivelé. <strong>Force</strong> : exercices, séries, charges, répétitions. <strong>Technique</strong> : cotations, essais et réussites. <strong>Jeu et combat</strong> : durée, matchs, sets ou rounds. <strong>Mobilité</strong> : durée et ressenti. Une mesure que tu ne donnes pas reste vide : TITAN n’invente rien pour remplir un graphique.</p>`],
@@ -556,6 +580,7 @@ seoGuide({
   image: "valley",
   lead: "Course, vélo, musculation… Garde tes séances au même endroit et compare chaque sortie à la précédente dans le même sport.",
   sections: [
+    ["Une semaine dans ton carnet", `<p>Le mardi, tu cours 5 km en 30 min. Le jeudi, tu fais trois séries de huit squats à 40 kg. Le dimanche, tu refais la même boucle en 29 min 30. Ton journal réunit les trois séances. Pour mesurer ton allure, compare les deux sorties : tu passes de 6 min à 5 min 54 par kilomètre.</p><p>Note aussi ce qui change, par exemple « vent de face au retour ». Tu retrouveras le contexte à côté du chrono. <a href="/onboarding?sport=running">Commencer par une sortie</a> ou <a href="/onboarding?sport=muscu_gym">noter mes séries</a>.</p>`],
     ["Retrouver une séance", `<p>Tu cherches ta dernière sortie de 10 km ? Filtre par sport et par période, ou ouvre une date dans le calendrier. La fiche de la séance réunit tes mesures, tes notes et tes éventuels records.</p><p>Pour suivre un sport en particulier, consulte le <a href="/journal-course-a-pied">journal de course à pied</a>, le <a href="/carnet-musculation">carnet de musculation</a> ou le <a href="/suivi-escalade">carnet d’escalade</a>.</p>`],
     ["Corriger ou archiver une séance", `<p>Une erreur de saisie se corrige : les analyses et records se mettent à jour, l’XP ne bouge pas. Une séance archivée peut être restaurée.</p>`],
     ["Hors ligne et exportable", `<p>Une séance enregistrée sans réseau reste sur l’appareil et se synchronise toute seule. Tout ton journal s’exporte en CSV, toutes tes données en JSON.</p>`],
@@ -581,7 +606,7 @@ seoGuide({
   image: "forge",
   lead: "Une progression se lit sur des séances comparables, sur plusieurs semaines, avec leurs sources. C’est exactement ce que fait TITAN.",
   sections: [
-    ["Comparer ce qui est comparable", `<p>L’allure se compare sur des sorties de longueur proche, la force exercice par exercice et variante par variante, l’escalade par système de cotation.</p>`],
+    ["Comparer ce qui est comparable", `<p>L’allure se compare sur des sorties de longueur proche, la force exercice par exercice et variante par variante, l’escalade par système de cotation.</p><p>En salle, <a href="/calcul-volume-musculation">calcule le tonnage de tes séries</a> pour distinguer une hausse du volume et une hausse de la charge.</p>`],
     ["Sur la bonne durée", `<p>Le récap compare tes 4 dernières semaines aux 4 précédentes, ta semaine à tes semaines habituelles au même moment, et ta régularité à la cadence que tu as choisie.</p>`],
     ["Une progression de jeu qui respecte le sport", `<p>Le rang et la maîtrise avancent lentement, à partir de l’effort réel et avec les mêmes plafonds pour tous. <a href="/niveaux-et-xp">Les règles</a>.</p>`],
     ["Des records qui ont une source", `<p>Chaque record renvoie à la séance qui l’a établi et garde l’historique de ses améliorations. Corriger ou archiver une séance recalcule les records : rien ne reste figé sur une erreur de saisie.</p>`],
@@ -657,6 +682,7 @@ seoGuide({
   lead: "Se lancer un défi entre amis, suivre une quête de la semaine, avancer à deux pendant quatorze jours : tout est facultatif, et rien ne s’achète.",
   sections: [
     ["Les défis entre amis", `<p>Tu crées un défi et tu invites tes amis avec un lien à usage unique, qui ne contient aucune donnée personnelle. Le défi se compte en <strong>minutes d’effort</strong> ou en <strong>jours actifs</strong>, 90 minutes au plus par jour : une personne régulière peut tenir tête à quelqu’un qui s’entraîne beaucoup un seul jour. Aucun crédit n’est en jeu, et le résultat final est figé par le serveur.</p>`],
+    ["Quel défi choisir entre amis ?", `<p>Tu joues au foot le dimanche et ton ami court trois fois dans la semaine. Sur sept jours, un match de 90 minutes et trois sorties de 30 minutes donnent chacun 90 minutes. En jours actifs, le score passe à 1 contre 3.</p><p>Choisissez les minutes pour comparer le temps consacré au sport, les jours actifs pour vous retrouver plus souvent. <a href="/suivi-sportif">Voir comment suivre plusieurs sports</a>.</p>`],
     ["Les quêtes de la semaine et du mois", `<p>Chaque semaine et chaque mois, TITAN te propose une quête facultative. La terminer laisse un souvenir dans ta collection ; elle ne donne ni XP ni crédits, et la manquer ne retire rien. Une quête commune réunit aussi, chaque semaine, celles et ceux qui choisissent d’y participer : tu n’y vois que le total, la cible et ta propre part.</p>`],
     ["TITAN Duo : quatorze jours à deux", `<p>Avec un ami accepté, tu t’engages pour quatorze jours. Un seul binôme à la fois, pour que l’engagement garde son sens.</p>`],
     ["Saisons et expéditions", `<p>Une saison dure 28 jours : y participer est un choix, se reposer ne coûte rien, et aucun classement n’y est affiché. Plusieurs fois par an, une expédition rassemble toute la communauté face à un gardien de saison : chaque minute d’effort compte pareil, quel que soit le sport. <a href="/aventures-sportives">L’aventure et ses expéditions</a>.</p>`],

@@ -4,7 +4,13 @@
   "use strict";
   const ID = "G-WYXQPP00H2";
   const KEY = "titan_ga4_consent_v1";
-  const EXCLUDED = /^\/(?:auth(?:\/|$)|u\/|update-password(?:\/|$)|supprimer-mon-compte(?:\/|$))/i;
+  const EXCLUDED = /^\/(?:auth(?:\/|$)|u\/|update-password(?:\/|$)|supprimer-mon-compte(?:\/|$)|en\/delete-account(?:\/|$)|de\/konto-loeschen(?:\/|$))/i;
+  const PENDING = "titan_ga4_pending_signup_v1";
+  // Previews must never contribute to production. Staff can opt this browser out independently of consent.
+  function excludedTraffic() {
+    if (location.hostname.endsWith(".netlify.app")) return true;
+    try { return localStorage.getItem("titan_ga4_internal") === "1"; } catch { return true; }
+  }
   let started = false;
   let banner = null;
   let settingsButton = null;
@@ -42,7 +48,7 @@
   }
 
   function initTag() {
-    if (started || EXCLUDED.test(location.pathname) || savedChoice() !== "granted") return;
+    if (started || excludedTraffic() || EXCLUDED.test(location.pathname) || savedChoice() !== "granted") return;
     started = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
@@ -88,7 +94,7 @@
   /* M1 — the shop-window funnel (docs/v2/marketing/M1_MESURE.md). Same rule as the conversions: nothing unless GA4 was accepted;
      the event carries its name only (no sport, no effort, no address, no identifier); each name at most once per page load.
      These are client events (a touch on the example), never a confirmed fact: the real activation stays first_session_confirmed. */
-  const FUNNEL = { example_used: "m1_example_used", example_adventure: "m1_example_adventure", example_to_record: "m1_example_to_record", example_to_login: "m1_example_to_login" };
+  const FUNNEL = { start: "onboarding_click", signup: "signup_click", calculator: "calculator_used", example_used: "m1_example_used", example_adventure: "m1_example_adventure", example_to_record: "m1_example_to_record", example_to_login: "m1_example_to_login" };
   const sentThisPage = new Set();
   function funnel(name) {
     const eventName = FUNNEL[name];
@@ -97,13 +103,49 @@
     sentThisPage.add(name);
     return true;
   }
-  window.TitanGa4 = { conversion, funnel };
+  // Supabase may return an unconfirmed user, even a masked duplicate. A successful response alone is not a conversion.
+  // Match a pending email signup to the confirmed session in this browser without storing an email or an account ID.
+  function pendingTime() {
+    try {
+      const t = Number(localStorage.getItem(PENDING));
+      const age = Date.now() - t;
+      if (t && age >= -60000 && age < 86400000 && savedChoice() === "granted" && !excludedTraffic()) return t;
+      if (t) localStorage.removeItem(PENDING);
+    } catch { /* storage disabled */ }
+    return null;
+  }
+  function confirmedSignup(user) {
+    if (!started || !user?.email_confirmed_at || user.is_anonymous || !user.id) return;
+    const pending = pendingTime();
+    if (!pending || pending !== Date.parse(user.created_at)) return;
+    if (conversion("sign_up")) {
+      try { localStorage.removeItem(PENDING); } catch { /* once-only guard still applies */ }
+    }
+  }
+  function signupResponse(data) {
+    const user = data?.user;
+    if (!started || savedChoice() !== "granted" || !user?.id || !user.identities?.length) return;
+    const t = Date.parse(user.created_at);
+    if (!Number.isFinite(t) || Math.abs(Date.now() - t) > 300000) return;
+    try { localStorage.setItem(PENDING, String(t)); } catch { return; }
+    confirmedSignup(data.session?.user);
+  }
+  window.TitanGa4 = { conversion, funnel, signupResponse, confirmedSignup };
+  document.addEventListener("input", event => {
+    if (event.target.closest?.("[data-grade-picker], [data-load-editor]")) funnel("calculator");
+  });
   document.addEventListener("change", (event) => {
     const input = event.target;
     if (!input || !input.closest || !input.closest("[data-m1]")) return;
     funnel(input.id === "m1-rpg" && input.checked ? "example_adventure" : "example_used");
   });
   document.addEventListener("click", (event) => {
+    const action = event.target.closest?.("a[href], button[data-mode]");
+    if (action?.matches('button[data-mode="signup"]')) funnel("signup");
+    if (action?.origin === location.origin) {
+      if (action.pathname === "/onboarding" && document.body.classList.contains("pub")) funnel("start");
+      if (action.pathname === "/login" && new URLSearchParams(action.search).get("mode") === "signup") funnel("signup");
+    }
     const link = event.target && event.target.closest ? event.target.closest("a[data-m1-cta]") : null;
     if (link) funnel(link.getAttribute("data-m1-cta") === "login" ? "example_to_login" : "example_to_record");
   });
@@ -144,6 +186,7 @@
       if (typeof window.gtag === "function") {
         window.gtag("consent", "update", { analytics_storage: "denied" });
       }
+      try { localStorage.removeItem(PENDING); } catch { /* storage disabled */ }
       expireAnalyticsCookies();
       if (started) location.reload(); // Unload the script after revocation.
     }
@@ -235,12 +278,13 @@
   }
 
   function boot() {
+    pendingTime();
     addStyles();
     addSettingsButton();
     if (savedChoice() === "granted") initTag();
     if (savedChoice() === null && !EXCLUDED.test(location.pathname)) showBanner();
     window.addEventListener("storage", event => {
-      if (event.key === KEY && event.newValue !== event.oldValue) location.reload();
+      if ((event.key === KEY || event.key === "titan_ga4_internal") && event.newValue !== event.oldValue) location.reload();
     });
   }
 

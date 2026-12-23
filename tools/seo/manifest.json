@@ -166,7 +166,14 @@
       "criticality": "important"
     },
     {
+      "path": "/calcul-volume-musculation",
+      "allowScripts": ["/js/public-volume.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
       "path": "/suivi-escalade",
+      "allowScripts": ["/js/public-grade.js"],
       "group": "guide",
       "criticality": "critical"
     },

@@ -50,7 +50,7 @@ for (const width of [320, 390, 1440]) {
     try {
       await page.goto(BASE + "/");
       assert.equal(await page.locator('.pub-hero .pub-cta a[href="#essayer"]').textContent(), "Essayer un exemple");
-      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/public-worlds.js", "/js/pwa.js"], "only the local landscape loader in addition to the shared scripts");
+      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/play-store.js", "/js/public-worlds.js", "/js/pwa.js"], "only the local landscape and Play listing loaders in addition to the shared scripts");
       const requests = [];
       page.on("request", (r) => requests.push(r.url()));
       // Default: the first sport, a moderate effort, the adventure layer closed (sport value first).

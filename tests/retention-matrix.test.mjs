@@ -33,7 +33,11 @@ test('the privacy policy and the deletion page state the executed durations and 
   for (const text of ['6 mois', '13 mois', '12 mois', '24 mois', '3 mois']) assert.ok(has(privacy, text), `privacy policy states ${text}`);
   for (const text of ['13 mois', '24 mois', '12 mois']) assert.ok(has(page, text), `deletion page states ${text}`);
   const kept = new Set(rules.map((r) => french(r)));
-  for (const found of new Set([...(privacy + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
+  // This is a local GA4 confirmation window, not a server retention rule. Only exempt this exact sentence.
+  const marker = 'Un repère de création de compte reste dans ce navigateur pour reconnaître la confirmation pendant 24 heures au maximum.';
+  assert.ok(privacy.includes(marker));
+  assert.match(read('js/ga4-consent.js'), /age < 86400000/);
+  for (const found of new Set([...(privacy.replace(marker, "") + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
     // "30 jours" (unconfirmed sign-ups), "3 ans" (inactive accounts), "72 heures" (breach notification), "13 ans" (minimum age) and "un mois" (answer time) belong to older rules and to the rights procedure
     assert.ok(kept.has(found) || ['30 jours', '1 mois', '3 ans', '72 heures', '13 ans'].includes(found), `a published duration is not executed by a rule: ${found}`);
   }

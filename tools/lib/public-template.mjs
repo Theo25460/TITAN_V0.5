@@ -132,11 +132,12 @@ function page({ route, title, description, image = "valley", body, schema = [], 
   const alternates = indexable ? alternatesOf(source) : null;
   if (lang !== "fr" && alternates?.[lang] !== route) throw new Error(`public-template: ${route} is not the ${lang} translation of ${source} (TRANSLATIONS)`);
   const hreflang = alternates ? `\n${[...LANGS.map((l) => [l, alternates[l]]), ["x-default", alternates.fr]].map(([l, path]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${path}">`).join("")}` : "";
+  const home = route === "/";
   const graph = [
-    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "TITAN", url: `${SITE}/`, logo: `${SITE}/image/logo-192.png` },
-    { "@type": "WebSite", "@id": `${SITE}/#website`, name: "TITAN", url: `${SITE}/`, inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` } },
-    { "@type": "WebPage", "@id": `${url}#page`, url, name: title, description, inLanguage: LOCALE[lang].tag, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#organization` } },
-    ...(PLAY && route === "/" ? [{ "@type": "MobileApplication", name: "TITAN", operatingSystem: "ANDROID", applicationCategory: "HealthApplication", downloadUrl: PLAY, installUrl: PLAY, inLanguage: "fr-FR" }] : []),
+    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "TITAN", ...(home ? { contactPoint: { "@type": "ContactPoint", contactType: "support", url: `${SITE}/service` } } : {}), url: `${SITE}/`, logo: `${SITE}/image/logo-192.png` },
+    { "@type": "WebSite", "@id": `${SITE}/#website`, name: "TITAN", ...(home ? { alternateName: "TITAN Ascent" } : {}), url: `${SITE}/`, inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` } },
+    { "@type": "WebPage", "@id": `${url}#page`, url, name: title, description, ...(home ? { mainEntity: { "@id": `${SITE}/#app` } } : {}), inLanguage: LOCALE[lang].tag, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#organization` } },
+    ...(PLAY && route === "/" ? [{ "@type": "MobileApplication", "@id": `${SITE}/#android`, name: "TITAN Ascent", alternateName: "TITAN", publisher: { "@id": `${SITE}/#organization` }, operatingSystem: "ANDROID", applicationCategory: "SportsApplication", downloadUrl: PLAY, installUrl: PLAY, inLanguage: "fr-FR" }] : []),
     ...schema,
     ...(breadcrumb ? [breadcrumb.schema] : []),
   ];

@@ -13,6 +13,7 @@
   <url><loc>https://titan-app.fr/journal-entrainement</loc><priority>0.7</priority></url>
   <url><loc>https://titan-app.fr/journal-course-a-pied</loc><priority>0.7</priority></url>
   <url><loc>https://titan-app.fr/carnet-musculation</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-volume-musculation</loc><priority>0.6</priority></url>
   <url><loc>https://titan-app.fr/suivi-escalade</loc><priority>0.7</priority></url>
   <url><loc>https://titan-app.fr/suivi-velo</loc><priority>0.7</priority></url>
   <url><loc>https://titan-app.fr/progression-sportive</loc><priority>0.6</priority></url>

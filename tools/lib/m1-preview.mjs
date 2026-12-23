@@ -54,6 +54,7 @@ const unitWord = { km: "la distance", m: "la distance", kg: "les séries et les 
    `data-effort` for the felt effort). css/public.css hides the parts of the sports and efforts not chosen. `data-m1-alt` marks the
    parts of every sport but the first, so that a browser without :has() shows the first example alone. Six full panels weighed 29 KB of
    HTML on the home page, over the shop-window budget of the SEO guard (tools/seo/manifest.json: +30 %); shared, they weigh far less. */
+const activity = ex => ex.id === "bouldering" ? "d’escalade" : `de ${esc(ex.short)}`;
 function card(list) {
   const each = (fn) => list.map((ex, i) => fn(ex, i)).join("");
   const attrs = (ex, i) => `data-m1-for="${ex.id}"${i ? " data-m1-alt" : ""}`;
@@ -66,7 +67,7 @@ function card(list) {
       <div class="m1-card-head"><h3>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.label)}</span>`)}</h3><p>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.line)}</span>`)} · ressenti ${EFFORTS.map((e) => `<span data-effort="${e.rpe}">${e.label.toLowerCase()}</span>`).join("")}</p></div>
       <p class="m1-figure">${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.derived.replace(", calculée pour toi", ""))}</span>`)}</p>
       <details class="m1-info"><summary>Comment est-ce calculé ?</summary>
-      <p>La vitesse divise la distance par la durée. L’allure indique le temps par kilomètre ou par 100 m en natation. Une mesure absente reste absente.</p>
+      <p>${list.length === 1 && list[0].id === "bouldering" ? "Un bloc peut demander plusieurs essais. Garde la cotation de la salle et distingue les passages tentés des blocs réussis." : list.length === 1 && list[0].id === "muscu_gym" ? "Quatre séries pour chacun des quatre exercices donnent seize séries. Note la charge et les répétitions de chacune pour retrouver ta dernière séance." : "La vitesse divise la distance par la durée. L’allure indique le temps par kilomètre ou par 100 m en natation. Une mesure absente reste absente."}</p>
       <ul class="m1-gets">
         <li>${icon("journal")}<span><strong>Ton journal la garde</strong> avec ses vraies mesures : ${each((ex, i) => `<span ${attrs(ex, i)}>${esc(measures(ex))}</span>`)}.</span></li>
         <li>${icon("star")}<span><strong>Premier repère :</strong> la prochaine séance comparable dira si tu le bats. Chaque record garde sa séance source.</span></li>
@@ -79,7 +80,7 @@ function card(list) {
       </div>
     </article>
     <div class="m1-next">
-      ${each((ex, i) => `<a class="asc-btn asc-btn-primary" href="/onboarding?sport=${encodeURIComponent(ex.id)}" data-m1-cta="record" ${attrs(ex, i)}>Enregistrer une vraie séance de ${esc(ex.short)}</a>`)}
+      ${each((ex, i) => `<a class="asc-btn asc-btn-primary" href="/onboarding?sport=${encodeURIComponent(ex.id)}" data-m1-cta="record" ${attrs(ex, i)}>Enregistrer une vraie séance ${activity(ex)}</a>`)}
       <p class="pub-fine">Sans compte : ta séance reste sur cet appareil, et tu pourras la rattacher à un compte gratuit plus tard. Déjà inscrit ? ${each((ex, i) => `<a href="/login?next=${encodeURIComponent(`/training?sport=${ex.id}`)}" data-m1-cta="login" ${attrs(ex, i)}>Se connecter</a>`)}</p>
     </div>`;
 }
@@ -91,7 +92,7 @@ function card(list) {
 export function previewSection({ only = null, eyebrow = "Essayer sans compte" } = {}) {
   const list = only ? EXAMPLES.filter((e) => e.id === only) : EXAMPLES;
   if (!list.length) throw new Error(`m1-preview: unknown sport ${only}`);
-  const heading = only ? `Une séance de ${esc(list[0].short)} en exemple,<br>avant de t’inscrire.` : "Essaie avec ton sport.";
+  const heading = only ? `Une séance ${activity(list[0])} en exemple,<br>avant de t’inscrire.` : "Essaie avec ton sport.";
   const sports = list.length > 1
     ? `<fieldset class="m1-choices m1-sport"><legend>1. Ton sport</legend><div class="m1-chips">${list.map((e, i) => `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${e.id}" value="${e.id}"${i === 0 ? " checked" : ""}><label class="m1-chip" for="m1-sport-${e.id}">${icon(e.icon)}${esc(e.label)}</label>`).join("")}</div><p class="pub-fine"><a href="/sports">Les 260 sports</a> gardent chacun leurs mesures.</p></fieldset>`
     : `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${list[0].id}" value="${list[0].id}" checked hidden>`;

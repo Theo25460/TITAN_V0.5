@@ -1,0 +1,18 @@
+.quick-grade strong { font-variant-numeric:tabular-nums; }
+.quick-grade label { display:block; font-size:.9rem; margin-block:12px 5px; }
+.quick-grade select { width:min(14rem,100%); font-size:1rem; color-scheme:dark; }
+.quick-grade .pub-link { padding-block:10px; }
+#tableau-bloc, #calc-title { scroll-margin-block-start:6rem; }
+.load-tool { max-width:39rem; margin:clamp(20px,4vw,48px) auto 0; color:var(--tx-2); line-height:1.55; }
+.load-tool h2 { color:var(--tx); margin-bottom:.4rem; }
+.load-row { display:grid; grid-template-columns:1.4rem 1fr 1fr 44px; align-items:center; gap:clamp(4px,1vw,12px); margin-block:8px; font-size:.85rem; }
+.load-row input { min-width:0; width:100%; font-size:1rem; font-variant-numeric:tabular-nums; }
+.load-row input[aria-invalid=true] { border-color:#ffa98f; }
+.load-row button { min-width:44px; padding:0; font-size:1.4rem; }
+.load-tool output { display:block; margin-block:1rem .5rem; border-top:var(--rule); padding-top:1rem; font-size:clamp(1.25rem,3vw,1.8rem); font-weight:700; color:var(--cy-2); }
+.load-tool .pub-cta { margin-top:.75rem; }
+/* Keep the action beside the grade result, ahead of the longer explanation on small screens. */
+@media(max-width:959px) {
+  .pub-page-head .pub-wrap:has(.quick-grade) .pub-lead { order:1; }
+  .pub-page-head .pub-wrap:has(.quick-grade) { gap:10px; }
+}

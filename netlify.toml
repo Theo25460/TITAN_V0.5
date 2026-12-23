@@ -744,6 +744,17 @@ to = "/carnet-musculation.html"
 status = 200
 
 [[redirects]]
+from = "/calcul-volume-musculation.html"
+to = "/calcul-volume-musculation"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-volume-musculation"
+to = "/calcul-volume-musculation.html"
+status = 200
+
+[[redirects]]
 from = "/suivi-escalade.html"
 to = "/suivi-escalade"
 status = 301
