@@ -21,3 +21,6 @@
 *.jpg binary
 *.png binary
 *.webp binary
+
+# Modèle public pour tableur : fins de ligne Windows conservées, identiques au générateur.
+assets/modeles/*.csv -text
