@@ -5,6 +5,7 @@
 .st h2 {font-size:1.4rem;margin-bottom:12px}
 .st p {margin-bottom:16px;max-width:70ch}
 .st .pub-eyebrow,.st a:not(.asc-btn),.st button {color:var(--cy)}
+.st p a:not(.asc-btn) {text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .st a:not(.asc-btn):hover,.st button:hover {text-decoration:underline}
 .st-intro {font-size:1.1rem}
 .st-calc,.st-notes {display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(20px,5vw,64px);padding-block:26px;align-items:start}

@@ -76,7 +76,7 @@ const makeFooter = (listing) => `<footer class="pub-footer"><div class="pub-wrap
   <div><a class="pub-brand" href="/">${mark()}TITAN</a><p class="pub-fine" style="margin-top:12px;max-width:34ch">Ton sport réel, une progression longue, visible et honnête. Fait en France.</p></div>
   <div><h2 class="pub-foot-title">Produit</h2><nav aria-label="Produit"><a href="/fonctionnalites">Fonctionnalités</a><a href="/titan-plus">TITAN+</a><a href="/sports">Les sports</a><a href="/journal-entrainement">Journal d’entraînement</a><a href="/pour-les-coachs">Pour les coachs</a><a href="/partenariats">Partenariats</a><a href="/changelog">Nouveautés</a></nav></div>
   <div><h2 class="pub-foot-title">Comprendre</h2><nav aria-label="Comprendre"><a href="/debuter-titan">Bien démarrer</a><a href="/niveaux-et-xp">Niveaux et XP</a><a href="/aventures-sportives">L’aventure</a><a href="/defis-sportifs">Défis et quêtes</a><a href="/progression-sportive">Progression</a><a href="/motivation-sport">Motivation</a><a href="/comprendre-mes-donnees">Mes données</a></nav></div>
-  <div><h2 class="pub-foot-title">Par sport</h2><nav aria-label="Par sport"><a href="/journal-course-a-pied">Course à pied</a><a href="/carnet-musculation">Musculation</a><a href="/suivi-escalade">Escalade</a><a href="/suivi-velo">Vélo et gravel</a><a href="/suivi-sportif">Multisport</a></nav></div>
+  <div><h2 class="pub-foot-title">Par sport</h2><nav aria-label="Par sport"><a href="/journal-course-a-pied">Course à pied</a><a href="/carnet-musculation">Musculation</a><a href="/suivi-escalade">Escalade</a><a href="/suivi-velo">Vélo et gravel</a><a href="/suivi-sportif">Multisport</a><a href="/outils-sport">Outils et calculs</a><a href="/modele-carnet-entrainement">Modèles à imprimer</a></nav></div>
   <div><h2 class="pub-foot-title">Confiance</h2><nav aria-label="Confiance"><a href="/legal_privacy">Confidentialité</a><a href="/legal_cgu">Conditions</a><a href="/legal_mentions">Mentions légales</a><a href="/regles-communaute">Règles de la communauté</a><a href="/service">Assistance</a></nav></div>
 </div>${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small></div></footer>`;
 
@@ -134,8 +134,8 @@ function page({ route, title, description, image = "valley", body, schema = [], 
   const hreflang = alternates ? `\n${[...LANGS.map((l) => [l, alternates[l]]), ["x-default", alternates.fr]].map(([l, path]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${path}">`).join("")}` : "";
   const home = route === "/";
   const graph = [
-    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "TITAN", ...(home ? { contactPoint: { "@type": "ContactPoint", contactType: "support", url: `${SITE}/service` } } : {}), url: `${SITE}/`, logo: `${SITE}/image/logo-192.png` },
-    { "@type": "WebSite", "@id": `${SITE}/#website`, name: "TITAN", ...(home ? { alternateName: "TITAN Ascent" } : {}), url: `${SITE}/`, inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` } },
+    { "@type": "Organization", "@id": `${SITE}/#organization`, name: "TITAN Ascent", alternateName: "TITAN", ...(PLAY ? { sameAs: [PLAY] } : {}), ...(home ? { contactPoint: { "@type": "ContactPoint", contactType: "support", url: `${SITE}/service` } } : {}), url: `${SITE}/`, logo: `${SITE}/image/logo-192.png` },
+    { "@type": "WebSite", "@id": `${SITE}/#website`, name: "TITAN Ascent", alternateName: ["TITAN", "TITAN App"], url: `${SITE}/`, inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` } },
     { "@type": "WebPage", "@id": `${url}#page`, url, name: title, description, ...(home ? { mainEntity: { "@id": `${SITE}/#app` } } : {}), inLanguage: LOCALE[lang].tag, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#organization` } },
     ...(PLAY && route === "/" ? [{ "@type": "MobileApplication", "@id": `${SITE}/#android`, name: "TITAN Ascent", alternateName: "TITAN", publisher: { "@id": `${SITE}/#organization` }, operatingSystem: "ANDROID", applicationCategory: "SportsApplication", downloadUrl: PLAY, installUrl: PLAY, inLanguage: "fr-FR" }] : []),
     ...schema,
@@ -150,7 +150,7 @@ function page({ route, title, description, image = "valley", body, schema = [], 
 <meta name="robots" content="${indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow"}">
 <link rel="canonical" href="${url}">${hreflang}
 <meta name="theme-color" content="#05070a">
-<meta property="og:site_name" content="TITAN"><meta property="og:type" content="website"><meta property="og:locale" content="${LOCALE[lang].og}">
+<meta property="og:site_name" content="TITAN Ascent"><meta property="og:type" content="website"><meta property="og:locale" content="${LOCALE[lang].og}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}/image/og-titan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(ogImageAlt)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE}/image/og-titan.jpg">

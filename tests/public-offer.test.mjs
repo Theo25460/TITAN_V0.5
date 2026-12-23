@@ -107,8 +107,12 @@ const metaDirectives = html => headTags(html, "meta")
   .filter(tag => ["robots", "googlebot", "bingbot"].includes(tag.name?.toLowerCase()))
   .flatMap(tag => (tag.content || "").toLowerCase().split(/[,\s]+/));
 
-test("sitemap regeneration omits unverified modification dates and reproduces the committed XML", () => {
-  assert.doesNotMatch(generated("sitemap.xml"), /<lastmod\b/i, "no lastmod until reliable per-page dates are available");
+test("sitemap regeneration keeps only per-page dates on file and reproduces the committed XML", () => {
+  // Each date follows the text of its page (tools/update-page-dates.mjs; tests/seo-meta.test.mjs compares the fingerprints).
+  const dates = JSON.parse(readFileSync(join(root, "tools/data/page-dates.json"), "utf8"));
+  const listed = [...generated("sitemap.xml").matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(m => m[1]);
+  assert.deepEqual(listed.sort(), Object.values(dates).map(d => d.date).filter(Boolean).sort());
+  assert.ok(new Set(listed).size > 1, "not one frozen date for every page");
   assert.equal(generated("sitemap.xml"), readFileSync(join(root, "sitemap.xml"), "utf8"));
 });
 

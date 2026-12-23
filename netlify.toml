@@ -755,6 +755,39 @@ to = "/outils-sport.html"
 status = 200
 
 [[redirects]]
+from = "/cotations-voies-escalade.html"
+to = "/cotations-voies-escalade"
+status = 301
+force = true
+
+[[redirects]]
+from = "/cotations-voies-escalade"
+to = "/cotations-voies-escalade.html"
+status = 200
+
+[[redirects]]
+from = "/modele-carnet-entrainement.html"
+to = "/modele-carnet-entrainement"
+status = 301
+force = true
+
+[[redirects]]
+from = "/modele-carnet-entrainement"
+to = "/modele-carnet-entrainement.html"
+status = 200
+
+[[redirects]]
+from = "/alternative-strava.html"
+to = "/alternative-strava"
+status = 301
+force = true
+
+[[redirects]]
+from = "/alternative-strava"
+to = "/alternative-strava.html"
+status = 200
+
+[[redirects]]
 from = "/calcul-allure-course.html"
 to = "/calcul-allure-course"
 status = 301

@@ -90,6 +90,26 @@
       "ref": "SEO ASCENSION II",
       "approvedBy": "Codex (revue SEO déléguée du 23 décembre)",
       "expires": "2027-03-23"
+    },
+    {
+      "id": "2026-12-23-iii-aventures-sportives",
+      "path": "/aventures-sportives",
+      "rule": "title-changed",
+      "to": "Application de sport gamifiée : 4 mondes à explorer | TITAN",
+      "reason": "Nommer ce que cherche un visiteur qui ne connaît pas TITAN ; l’ancien titre ne parlait qu’aux joueurs déjà inscrits.",
+      "ref": "SEO ASCENSION III",
+      "approvedBy": "Claude (mission SEO ASCENSION III confiée par le propriétaire le 23 décembre)",
+      "expires": "2027-03-23"
+    },
+    {
+      "id": "2026-12-23-iii-suivi-sportif",
+      "path": "/suivi-sportif",
+      "rule": "title-changed",
+      "to": "Application de suivi multisport : un seul journal | TITAN",
+      "reason": "Cibler « application multisport » sans concurrencer l’accueil (« application de suivi sportif »).",
+      "ref": "SEO ASCENSION III",
+      "approvedBy": "Claude (mission SEO ASCENSION III confiée par le propriétaire le 23 décembre)",
+      "expires": "2027-03-23"
     }
   ]
 }

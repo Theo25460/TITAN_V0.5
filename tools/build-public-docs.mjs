@@ -2,10 +2,11 @@
 // catalogue, partnerships, sport-specific guides and the 404 page. Same template as build-public-site.mjs.
 // Legal texts describe the product as it works in v300; a legal review is still recommended before a
 // commercial launch (identity fields of the publisher cannot be invented and are kept as published).
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toolsFor } from "./lib/sports-pages.mjs";
 import vm from "node:vm";
-import { grades, gradeLookup, volumeTool } from "./lib/public-calculators.mjs";
+import { grades, gradeLookup, routeGrades, routeGradeLookup, volumeTool } from "./lib/public-calculators.mjs";
+import { CSV_PATH, csv, templateBlock } from "./lib/training-templates.mjs";
 import { icon, SITE, E, typical, page, breadcrumbTrail, faq, finalCta, cards, esc } from "./lib/public-template.mjs";
 import { previewSection, EXAMPLES } from "./lib/m1-preview.mjs";
 
@@ -341,7 +342,6 @@ writeFileSync(
     description: `Course, musculation, escalade, natation, raquette, combat, équipe, glisse : les ${rows.length} sports que TITAN journalise, avec leurs mesures.`,
     image: "archipelago",
     body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Catalogue</p><h1>${rows.length} sports</h1>
-      <a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance</a>
       <div hidden id="catalog-search"><label for="catalog-q">Recherche par sport</label><input id="catalog-q" class="asc-input" type="search" placeholder="Course, gravel, yoga…" autocomplete="off"><p role="status"></p></div>
       <nav class="pub-toc" aria-label="Familles">${[...byFamily.keys()].map(f => `<a href="#fam-${f}">${esc(SP.FAMILY_LABEL[f] || f)}</a>`).join("")}</nav></div></header>
       ${[...byFamily.entries()]
@@ -357,7 +357,7 @@ writeFileSync(
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
             ${guides.map(([href, label]) => `<a class="pub-link" href="${href}" style="margin-top:16px">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
         })
-        .join("")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a></div></div>${finalCta("valley")}`,
+        .join("")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><br><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta("valley")}`,
   }),
 );
 
@@ -394,6 +394,9 @@ const GUIDES = {
   "/aventures-sportives": ["compass", "L’aventure", "Quatre mondes que ton sport rallume."],
   "/niveaux-et-xp": ["crown", "Niveaux et XP", "Les règles de la progression."],
   "/comprendre-mes-donnees": ["target", "Comprendre mes données", "Mesures, records et limites."],
+  "/cotations-voies-escalade": ["mountain", "Cotations de voie", "Échelle française et YDS, du 5a au 8a."],
+  "/modele-carnet-entrainement": ["download", "Modèles à imprimer", "Trois feuilles A4 et un tableur."],
+  "/alternative-strava": ["lock", "TITAN ou Strava ?", "Ce que chacun fait, et l’import d’historique."],
 };
 const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">À lire aussi</p><h2>Guides voisins</h2></div>${cards(routes.map((r) => [...GUIDES[r], r]), 4)}</div></section>`;
 
@@ -401,13 +404,13 @@ const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-
 // line in a 320 px screen (measured on 18/11/2026).
 // sport (M1): the page is about one sport of the catalogue; its buttons carry it to /onboarding (`?sport=`, read and checked there) and
 // an example of that sport sits under the header (tools/lib/m1-preview.mjs: HTML and CSS only, nothing stored, nothing sent).
-function seoGuide({ tool, route, file, title, h1, eyebrow, description, image, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
+function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, eyebrow, description, image, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
   const f = faq(faqItems, "Questions fréquentes");
   const breadcrumb = breadcrumbTrail(route, eyebrow, parent);
   const isVolume = tool === "volume";
-  const demo = sport && !isVolume ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : "";
-  const sample = tool === "grade" ? gradeLookup : sport && !isVolume ? sportSample(sport) : "";
-  const more = sport ? ["#essayer", "Voir un exemple"] : ["/fonctionnalites", "Toutes les fonctionnalités"];
+  const demo = EXAMPLES.some((e) => e.id === sport) && !isVolume ? previewSection({ only: sport, eyebrow: "Exemple sans compte" }) : "";
+  const sample = tool === "grade" ? lookup : sport && !isVolume ? sportSample(sport) : "";
+  const more = extra?.link || (sport ? ["#essayer", "Voir un exemple"] : ["/fonctionnalites", "Toutes les fonctionnalités"]);
   writeFileSync(
     file,
     page({
@@ -416,11 +419,11 @@ function seoGuide({ tool, route, file, title, h1, eyebrow, description, image, l
       description,
       image,
       schema: [f.schema],
-      styles: tool ? ["/css/public-calculators.css?v=1"] : [],
-      scripts: tool ? [`/js/public-${tool}.js?v=1`] : [],
+      styles: tool ? ["/css/public-calculators.css?v=2"] : extra?.styles || [],
+      scripts: tool ? [`/js/public-${tool}.js?v=1`] : extra?.scripts || [],
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap"${sport ? ` data-scenery="${image}"` : ""}>${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sample}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div></div></header>
-        ${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}${toolsFor(route)}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
+      body: `<header class="pub-page-head"><div class="pub-wrap"${sport ? ` data-scenery="${image}"` : ""}>${breadcrumb.html}<p class="pub-eyebrow">${eyebrow}</p><h1>${h1}</h1>${sample}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta} ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div></div></header>
+        ${extra?.html || ""}${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}${toolsFor(route)}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta(image === "valley" ? "archipelago" : "valley", sport)}`,
     }),
   );
 }
@@ -493,7 +496,7 @@ seoGuide({
   image: "forge",
   lead: "Retrouve la charge de ta dernière séance, note tes répétitions et réutilise jusqu’à 5 routines gratuitement.",
   sections: [
-    ["Comment remplir ton carnet ?", `<p>Au développé couché, tu fais 10, 9 puis 8 répétitions à 50 kg. Note les trois séries séparément. Cela représente 27 répétitions et 1 350 kg au total. <a href="/calcul-volume-musculation">Reprendre cet exemple dans le calculateur de volume</a>. La prochaine fois, tu sauras si tu as gagné une répétition à charge égale.</p><p>Le RIR indique combien de répétitions tu aurais encore pu faire en fin de série. Tu peux le laisser vide.</p><p>Ajoute tes exercices, puis chaque série : charge, répétitions et RIR si tu le suis. Duplique une série, réordonne les exercices, mémorise la séance en routine pour la recharger la prochaine fois (5 routines, 20 avec TITAN+).</p>`],
+    ["Comment remplir ton carnet ?", `<p>Au développé couché, tu fais 10, 9 puis 8 répétitions à 50 kg. Note les trois séries séparément. Cela représente 27 répétitions et 1 350 kg au total. <a href="/calcul-volume-musculation">Reprendre cet exemple dans le calculateur de volume</a>. La prochaine fois, tu sauras si tu as gagné une répétition à charge égale.</p><p>Le RIR indique combien de répétitions tu aurais encore pu faire en fin de série. Tu peux le laisser vide.</p><p>Ajoute tes exercices, puis chaque série : charge, répétitions et RIR si tu le suis. Duplique une série, réordonne les exercices, mémorise la séance en routine pour la recharger la prochaine fois (5 routines, 20 avec TITAN+).</p><p>À la salle sans téléphone ? <a href="/modele-carnet-entrainement#fiche-musculation">Imprime la fiche de musculation</a>.</p>`],
     ["Une progression lisible", `<p>Chaque exercice est suivi séparément, avec sa variante et son équipement : un squat goblet n’est pas un squat barre. Le récap répond à « ma force progresse-t-elle ? » avec ta meilleure série et son évolution.</p>`],
     ["Des records sans extrapolation", `<p>Le record de charge affiche les répétitions réellement faites. TITAN ne fabrique pas de 1RM estimé et rappelle qu’un volume plus élevé ne prouve pas, à lui seul, un gain de force.</p>`],
     ["Des routines pour ne pas tout ressaisir", `<p>Une routine garde tes exercices, tes séries, tes charges et tes répétitions. Recharge-la, ajuste ce qui a changé, enregistre. Cinq routines sont gratuites ; au-delà, celles que tu as déjà restent utilisables, et TITAN+ permet d’en garder jusqu’à vingt.</p>`],
@@ -527,7 +530,7 @@ seoGuide({
         ["Française · voie", "6a+", "La discipline voie et le mode d’assurage"],
         ["Couleur de salle", "Bleu", "Le nom de la salle et sa propre légende"],
       ])}
-      <p>La notation habituelle distingue les majuscules du bloc (6A) et les minuscules de la voie (6a). Les couleurs dépendent de la salle ; demande sa légende. Les cotations restent des appréciations : le style et l’ouverture changent le ressenti.</p>
+      <p>La notation habituelle distingue les majuscules du bloc (6A) et les minuscules de la voie (6a). Les couleurs dépendent de la salle ; demande sa légende. Pour la voie, lis le <a href="/cotations-voies-escalade">tableau des cotations françaises et YDS</a>. Les cotations restent des appréciations : le style et l’ouverture changent le ressenti.</p>
       <p class="pub-fine">Repères vérifiés le 2 novembre 2026 : <a href="https://thebmc.co.uk/en/indoor-climbing-grades-explained">British Mountaineering Council — comprendre les cotations en salle (en anglais)</a>.</p>`],
     ["L’échelle Fontainebleau et ses repères en V-scale", `<p>Du plus facile au plus difficile. En dessous de 6, la cotation Fontainebleau s’écrit le plus souvent sans lettre (4, 5, 5+) ; à partir de 6, chaque chiffre se divise en A, B et C, chacun avec ou sans +.</p>
       ${table(["Fontainebleau", "Repère en V-scale"], grades)}
@@ -546,18 +549,117 @@ seoGuide({
   related: ["/progression-sportive", "/suivi-sportif", "/carnet-musculation", "/defis-sportifs"],
 });
 seoGuide({
+  route: "/cotations-voies-escalade",
+  tool: "grade",
+  lookup: routeGradeLookup,
+  extra: { link: ["/suivi-escalade", "Cotations de bloc"] },
+  sport: "sport_climbing",
+  cta: "Ouvrir mon carnet",
+  parent: ["/suivi-escalade", "Escalade"],
+  file: "cotations-voies-escalade.html",
+  title: "Cotations d’escalade en voie · Tableau français et YDS | TITAN",
+  h1: "Cotations d’escalade en voie :<br>du 5a au 8a, avec l’équivalent YDS",
+  eyebrow: "Cotations de voie",
+  description: "Un 5.10a américain vaut environ 6a en France. Tableau des cotations d’escalade en voie, du 5a au 8a, et ce que changent « à vue », « flash » et « après travail ».",
+  image: "aurora",
+  lead: "Un topo américain annonce 5.11d et tu grimpes en cotation française ? Compte autour de 7a. Choisis ta cotation pour lire l’équivalent, puis garde celle du topo dans ton carnet.",
+  sections: [
+    ["Tableau des cotations de voie", `${table(["Cotation française", "Repère YDS (États-Unis)"], routeGrades)}
+      <p>Ces repères sont <strong>indicatifs</strong>. Les tableaux publiés tombent d’accord sur la plupart des lignes, mais 6c+ se lit 5.11b ou 5.11c selon la source. Une voie vaut aussi par sa longueur, son style et les habitudes du site.</p>
+      <p class="pub-fine">Repères recoupés le 23 décembre 2026, notamment avec <a href="https://climbindex.co.uk/tools/grade-converter/">ClimbIndex (en anglais)</a> et <a href="https://en.wikipedia.org/wiki/Grade_(climbing)">l’article « Grade (climbing) » de Wikipédia (en anglais)</a>.</p>`, "tableau-voie"],
+    ["Comment lire 6b+", `<p>Le chiffre donne le niveau général. La lettre le découpe en trois, de a à c. Le + ajoute un demi-cran. L’ordre est donc <strong>6a, 6a+, 6b, 6b+, 6c, 6c+, 7a</strong>. La cotation porte sur la voie entière, enchaînée sans se reposer sur la corde.</p><p>Aux États-Unis, le 5 de 5.10a désigne l’escalade avec corde. Le nombre après le point porte la difficulté : 5.9 est plus facile que 5.10a, même si 5.9 ressemble à un nombre décimal plus grand. À partir de 5.10, les lettres vont de a à d.</p>`],
+    ["Et la cotation UIAA ?", `<p>L’échelle UIAA s’écrit en chiffres romains et reste courante en Allemagne et en Autriche. Nous ne la mettons pas dans le tableau, parce que les conversions publiées se contredisent : le même 6a y devient VI ou VI+. Sur place, fie-toi au tableau imprimé dans le topo du secteur.</p>`],
+    ["À vue, flash, après travail", `<ul><li><strong>À vue</strong> : tu enchaînes la voie au premier essai, sans information sur les mouvements.</li><li><strong>Flash</strong> : au premier essai aussi, mais on t’a montré ou expliqué la voie.</li><li><strong>Après travail</strong> : tu l’enchaînes après un ou plusieurs essais.</li></ul><p>Un 6b à vue et un 6b après dix essais portent la même cotation sans raconter la même séance. En tête ou en moulinette, l’engagement change aussi. Écris-le dans ta note.</p>`],
+    ["Voie ou bloc : deux échelles", `<p>Le 6a d’une voie s’écrit en minuscules, le 6A d’un bloc en majuscules. Un bloc concentre la difficulté sur quelques mouvements, si bien qu’un 6A de bloc paraît nettement plus dur que les mouvements d’une voie en 6a. Pour le bloc, utilise le <a href="/suivi-escalade#tableau-bloc">tableau Fontainebleau et V-scale</a>.</p>`],
+    ["Noter tes voies dans TITAN", `<p>Choisis la discipline « Voie », le lieu et le mode d’assurage. Entre ta meilleure réussite en cotation française, puis tes essais et tes voies réussies si tu les comptes. TITAN n’enregistre pas le YDS pour la voie et ne convertit rien à ta place : reporte l’équivalent français et garde la cotation du topo dans la note.</p><p>Le récap suit ensuite ta meilleure cotation, séparément du bloc. <a href="/onboarding?sport=sport_climbing">Noter ma séance de voie</a>, sans compte pour commencer.</p>`],
+  ],
+  faqItems: [
+    ["À quoi correspond 5.12a en cotation française ?", "À 7a+ environ. C’est un repère indicatif : le style de la voie et le site changent le ressenti."],
+    ["Un 6a en voie vaut-il un 6A en bloc ?", "Non. Les deux échelles se ressemblent à l’écrit, mais un 6A de bloc demande des mouvements plus difficiles que ceux d’une voie en 6a."],
+    ["Pourquoi 5.9 est-il plus facile que 5.10a ?", "Le nombre après le point se lit comme un entier : 9 vient avant 10. Ce n’est pas un nombre décimal."],
+  ],
+  related: ["/suivi-escalade", "/progression-sportive", "/suivi-sportif", "/modele-carnet-entrainement"],
+});
+
+mkdirSync("assets/modeles", { recursive: true });
+writeFileSync(CSV_PATH.slice(1), csv);
+seoGuide({
+  route: "/modele-carnet-entrainement",
+  cta: "Essayer le journal",
+  parent: ["/journal-entrainement", "Journal d’entraînement"],
+  file: "modele-carnet-entrainement.html",
+  title: "Carnet d’entraînement à imprimer et modèle tableur | TITAN",
+  h1: "Carnet d’entraînement<br>à imprimer, gratuit",
+  eyebrow: "Modèles",
+  description: "Trois feuilles A4 à imprimer ou à enregistrer en PDF : multisport, musculation, course à pied. Et un modèle CSV pour Excel ou LibreOffice. Sans inscription.",
+  image: "forge",
+  lead: "Une feuille pour la salle, une pour tes sorties, une pour tout le reste. Imprime-les, ou ouvre le modèle dans ton tableur. Aucun compte n’est demandé.",
+  extra: { first: true, link: ["#modeles", "Voir les trois feuilles ↓"], html: templateBlock, styles: ["/css/print-templates.css?v=1"], scripts: ["/js/public-print.js?v=1"] },
+  sections: [
+    ["Le modèle pour Excel ou LibreOffice", `<p><a href="${CSV_PATH}" download>Télécharger le modèle (CSV)</a>. Il s’ouvre dans Excel, LibreOffice et Google Sheets. Trois lignes d’exemple montrent le format ; efface-les avant de commencer.</p>${table(["Colonne", "À écrire"], [["date, heure", "02/11/2026 et 18:30"], ["sport", "Course à pied, Natation…"], ["durée", "0:44:00, en heures, minutes, secondes"], ["distance, unité", "8 et km, ou 1500 et m. Vide si le sport n’a pas de distance"], ["ressenti", "De 1, très facile, à 10, effort maximal"], ["note", "Ce que tu veux retrouver"]])}`],
+    ["Enregistrer une feuille en PDF", `<p>Appuie sur « Imprimer », puis choisis « Enregistrer au format PDF » à la place de ton imprimante. Sur téléphone, l’option se trouve dans le menu d’impression ou de partage. Les feuilles sont prévues en A4, au format portrait.</p>`],
+    ["Que noter, sans y passer dix minutes", `<p>Trois choses suffisent pour relire une séance dans deux mois : <strong>ce que tu as fait</strong>, <strong>combien</strong> et <strong>comment tu l’as senti</strong>. « 8 km, 44 min, 6/10 » en dit déjà plus que « footing ».</p><p>En musculation, note la charge et les répétitions réelles de chaque série, y compris celle que tu n’as pas finie. « 60 × 8, 60 × 8, 60 × 7 » te dit quoi tenter la prochaine fois. En course, garde le parcours : une allure se compare mieux sur la même boucle.</p>`],
+    ["Relire ton carnet une fois par mois", `<p>Prends deux séances comparables, à quatre semaines d’écart. Même exercice ou même distance, ressenti proche. Si la charge monte ou si le chrono baisse pour un effort égal, tu progresses. Pour le calcul, sers-toi du <a href="/comparer-chronos">comparateur de chronos</a> ou du <a href="/calcul-volume-musculation">calculateur de volume</a>.</p>`],
+    ["Papier, tableur ou application ?", `<p>Le papier va vite et ne tombe pas en panne de batterie. Le tableur calcule ce que tu lui demandes. Une application retrouve ta dernière séance et tes records sans formule à écrire. Si tu veux ça, le <a href="/journal-entrainement">journal TITAN</a> est gratuit et s’essaie sans compte.</p><p>Tu n’as pas à recopier ton tableur. Avec un compte gratuit, ouvre « Journal », puis « Importer un historique » et choisis ton fichier. Un aperçu s’affiche avant l’ajout. L’import prend les séances de plus de 30 jours ; les plus récentes se saisissent à la main. Les séances importées rejoignent ton historique sans donner d’XP.</p>`],
+  ],
+  faqItems: [
+    ["Les modèles sont-ils vraiment gratuits ?", "Oui, sans inscription ni adresse e-mail. Tu peux les imprimer autant de fois que tu veux, y compris pour ton club ou tes élèves."],
+    ["Puis-je modifier les colonnes du tableur ?", "Oui. Pour l’importer ensuite dans TITAN, garde au moins la date, l’heure, le sport et la durée. Tu peux indiquer à l’import à quoi correspond chaque colonne."],
+    ["Les séries de musculation sont-elles importées ?", "Non. L’import reprend la date, la durée, la distance, le ressenti et la note. Écris tes séries dans la note, ou saisis les prochaines dans le carnet de musculation."],
+  ],
+  related: ["/journal-entrainement", "/carnet-musculation", "/journal-course-a-pied", "/comprendre-mes-donnees"],
+});
+
+/* Strava's side of the comparison is limited to what Strava's own help centre lists as subscription features (help article 15402044, read
+   through search extracts on 23/12/2026). No price, no ranking, no claim about what Strava lacks: those change without notice. */
+seoGuide({
+  route: "/alternative-strava",
+  cta: "Essayer sans compte",
+  parent: FEATURES_PARENT,
+  file: "alternative-strava.html",
+  title: "Alternative à Strava · Journal sportif privé et gratuit | TITAN",
+  h1: "Une alternative à Strava,<br>ou un journal à côté ?",
+  eyebrow: "TITAN ou Strava",
+  description: "Tu cherches un journal privé qui suit aussi la musculation, l’escalade ou le padel ? Ce que TITAN fait, ce qu’il ne fait pas, et comment importer ton historique Strava.",
+  image: "archipelago",
+  lead: "TITAN ne remplace pas tout Strava. Il n’a pas de segments. C’est un journal privé par défaut, pensé pour ceux qui pratiquent plusieurs sports. Voici de quoi choisir, y compris de ne pas changer.",
+  sections: [
+    ["Choisir selon ce que tu cherches", `${table(["Tu veux surtout…", "Le bon choix"], [
+      ["Te mesurer sur des segments", "Strava. TITAN n’en a pas"],
+      ["Partager chaque sortie avec un grand réseau", "Strava"],
+      ["Garder tes séances pour toi", "TITAN : le journal est privé par défaut"],
+      ["Noter séries, charges et répétitions", "TITAN : exercices, séries, records et 5 routines gratuites"],
+      ["Suivre course, escalade et padel ensemble", `TITAN : ${rows.length} sports, chacun avec ses mesures`],
+      ["Que ton sport fasse avancer un jeu", "TITAN : niveaux, quatre mondes, défis entre amis"],
+    ])}<p>Rien n’oblige à trancher. Tu peux continuer d’enregistrer tes sorties GPS avec ta montre ou Strava, et tenir dans TITAN le journal qui réunit tout le reste.</p>`],
+    ["Ce qui est gratuit dans TITAN", `<p>Le journal complet, tous les sports, les records avec leur séance source, les objectifs et l’export CSV sont gratuits, sans limite de durée. Le site n’affiche pas de publicité. <a href="/titan-plus">TITAN+</a> est un abonnement facultatif : il ajoute notamment des comparaisons jusqu’à 26 semaines et davantage de routines.</p><p>Côté Strava, le centre d’aide range dans l’abonnement les itinéraires, les objectifs, l’effort relatif et les classements filtrés des segments. L’offre évolue : <a href="https://support.strava.com/fr/articles/15402044-les-fonctionnalites-de-l-abonnement-strava">vérifie la liste à jour chez Strava</a>.</p>`],
+    ["Importer ton historique Strava", `<ol><li>Sur le site de Strava, dans les réglages de ton compte, demande une archive de tes données. Elle arrive par e-mail, parfois après quelques heures. <a href="https://support.strava.com/fr/articles/15401919-comment-exporter-mes-donnees-strava">La marche à suivre de Strava</a>. Demander l’archive et supprimer le compte sont deux actions distinctes : arrête-toi à la première.</li><li>Ouvre l’archive et repère le fichier <strong>activities.csv</strong>.</li><li>Dans TITAN, avec un compte gratuit, ouvre « Journal », puis « Importer un historique ».</li><li>Vérifie l’aperçu. Les sports que TITAN ne reconnaît pas te sont présentés pour que tu les classes ou les ignores.</li></ol>
+      <p>L’import reprend la date, le sport, la durée et la distance. Il ne reprend ni les tracés, ni les photos, ni les kudos. Il concerne les séances de plus de 30 jours, à raison de 300 par jour au plus : un gros historique se termine en rouvrant le même fichier le lendemain. Ces séances alimentent ton historique, sans XP. Et si le résultat ne te convient pas, tu peux retirer l’import.</p>`],
+    ["Tes prochaines sorties", `<p>Saisis la distance et le temps, ou importe le fichier GPX de ta sortie : TITAN le lit sur ton appareil et en tire la distance, le temps en mouvement et le dénivelé. Dans l’application Android, tu peux aussi choisir des séances présentes dans Santé Connect. En revanche, TITAN ne récupère pas tout seul tes activités Strava.</p>`],
+    ["Qui voit tes séances", `<p>Personne, tant que tu ne changes rien. Le profil public est désactivé, les amis se font sur demande acceptée, et tu partages un moment à la fois. Le tracé d’un GPX importé n’est pas conservé. <a href="/legal_privacy">Le détail, donnée par donnée</a>.</p>`],
+  ],
+  faqItems: [
+    ["TITAN est-il lié à Strava ?", "Non. TITAN est un projet français indépendant. Strava est une marque de Strava, Inc., citée ici pour aider à choisir."],
+    ["Dois-je supprimer mon compte Strava pour importer mes séances ?", "Non. Tu demandes une copie de tes données et tu gardes ton compte si tu le souhaites."],
+    ["Puis-je repartir de TITAN avec mes données ?", "Oui. Le journal s’exporte en CSV et toutes tes données en JSON, gratuitement et à tout moment."],
+    ["Et si je fais surtout de la musculation ?", "Le carnet de musculation garde chaque série avec sa charge et ses répétitions, et suit chaque exercice séparément. Tu peux l’essayer sans compte."],
+  ],
+  related: ["/suivi-sportif", "/journal-entrainement", "/carnet-musculation", "/modele-carnet-entrainement"],
+});
+
+seoGuide({
   route: "/suivi-sportif",
   cta: "Commencer mon journal",
   parent: SPORTS_PARENT,
   file: "suivi-sportif.html",
-  title: "Suivi sportif multisport : un journal pour tous tes sports",
+  title: "Application de suivi multisport : un seul journal | TITAN",
   h1: "Tous tes sports,<br>un seul journal",
   eyebrow: "Multisport",
   description: "Course, musculation, natation, padel, yoga : un journal multisport qui adapte la saisie à chaque discipline et compare l’effort de façon juste.",
   image: "archipelago",
   lead: "Tu cours le mardi, tu grimpes le jeudi et tu joues au padel le samedi ? Un seul journal, des mesures adaptées à chaque sport.",
   sections: [
-    ["Chaque sport ses champs", `<p>${rows.length} sports, chacun avec sa famille et ses mesures : distance et allure, séries et charges, cotations, durée et ressenti. <a href="/sports">Voir le catalogue</a>. Pour retrouver tes séances par date, ouvre le <a href="/journal-entrainement">journal d’entraînement</a>.</p>`],
+    ["Chaque sport ses champs", `<p>${rows.length} sports, chacun avec sa famille et ses mesures : distance et allure, séries et charges, cotations, durée et ressenti. <a href="/sports">Voir le catalogue</a>. Pour retrouver tes séances par date, ouvre le <a href="/journal-entrainement">journal d’entraînement</a>. Tu viens d’une application centrée sur les sorties GPS ? <a href="/alternative-strava">Compare TITAN et Strava</a> avant de changer.</p>`],
     ["Un effort comparable", `<p>Pour additionner des sports différents sans les trahir, TITAN utilise des minutes d’effort : la durée comptée multipliée par ton ressenti. Une séance typique de 45 minutes rapporte environ ${typical.xp} XP, quel que soit le sport.</p>`],
     ["Où va ton temps", `<p>Le récap montre la part de chaque famille (endurance, force, technique, jeu, mobilité) sur douze semaines, et ton sport de la semaine.</p>`],
     ["Cinq familles, des mesures qui ont du sens", `<p><strong>Endurance</strong> : distance, durée à la seconde, allure ou vitesse, dénivelé. <strong>Force</strong> : exercices, séries, charges, répétitions. <strong>Technique</strong> : cotations, essais et réussites. <strong>Jeu et combat</strong> : durée, matchs, sets ou rounds. <strong>Mobilité</strong> : durée et ressenti. Une mesure que tu ne donnes pas reste vide : TITAN n’invente rien pour remplir un graphique.</p>`],
@@ -585,7 +687,7 @@ seoGuide({
     ["Une semaine dans ton carnet", `<p>Le mardi, tu cours 5 km en 30 min. Le jeudi, tu fais trois séries de huit squats à 40 kg. Le dimanche, tu refais la même boucle en 29 min 30. Ton journal réunit les trois séances. Pour mesurer ton allure, compare les deux sorties : tu passes de 6 min à 5 min 54 par kilomètre.</p><p>Note aussi ce qui change, par exemple « vent de face au retour ». Tu retrouveras le contexte à côté du chrono. <a href="/onboarding?sport=running">Commencer par une sortie</a> ou <a href="/onboarding?sport=muscu_gym">noter mes séries</a>.</p>`],
     ["Retrouver une séance", `<p>Tu cherches ta dernière sortie de 10 km ? Filtre par sport et par période, ou ouvre une date dans le calendrier. La fiche de la séance réunit tes mesures, tes notes et tes éventuels records.</p><p>Pour suivre un sport en particulier, consulte le <a href="/journal-course-a-pied">journal de course à pied</a>, le <a href="/carnet-musculation">carnet de musculation</a> ou le <a href="/suivi-escalade">carnet d’escalade</a>.</p>`],
     ["Corriger ou archiver une séance", `<p>Une erreur de saisie se corrige : les analyses et records se mettent à jour, l’XP ne bouge pas. Une séance archivée peut être restaurée.</p>`],
-    ["Hors ligne et exportable", `<p>Une séance enregistrée sans réseau reste sur l’appareil et se synchronise toute seule. Tout ton journal s’exporte en CSV, toutes tes données en JSON.</p>`],
+    ["Hors ligne et exportable", `<p>Une séance enregistrée sans réseau reste sur l’appareil et se synchronise toute seule. Tout ton journal s’exporte en CSV, toutes tes données en JSON.</p><p>Tu préfères le papier ou un tableur ? Prends un de nos <a href="/modele-carnet-entrainement">modèles à imprimer</a>. Tu pourras importer le tableur plus tard.</p>`],
     ["Ce que contient une séance", `<p>Un sport, une date, puis les mesures utiles : distance et durée pour une sortie, exercices et séries en musculation, cotations en escalade, durée et ressenti pour tout le reste. Ajoute une note si tu veux te souvenir du contexte. Une séance n’est comptée qu’une fois, qu’elle vienne d’une saisie ou d’un fichier importé.</p>`],
     ["Une séance oubliée a sa place", `<p>Tu peux ajouter une séance après coup. Saisie plus de 30 jours après sa date, elle rejoint ton historique : elle compte pour le journal, les records et la maîtrise, sans XP.</p>`],
     ["Du journal aux réponses", `<p>Le journal alimente le récap de la semaine, les records avec leur séance source, les objectifs et le bilan du mois et de l’année. <a href="/progression-sportive">Lire sa progression</a> ou <a href="/comprendre-mes-donnees">comprendre les mesures</a>.</p>`],

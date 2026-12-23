@@ -3,7 +3,7 @@ import engine from "../../js/public-sports-tools.js";
 import {tools,hub} from "./sports-catalogue.mjs";
 import {esc,page,breadcrumbTrail,SITE} from "./public-template.mjs";
 
-const styles=["/css/sports-tools.css?v=1"];
+const styles=["/css/sports-tools.css?v=2"];
 const all=[...tools,
   {id:"volume",path:"/calcul-volume-musculation",category:"Musculation",name:"Volume de musculation",metric:"Tonnage par série"},
   {id:"grade",path:"/suivi-escalade",category:"Escalade",name:"Cotations de bloc",metric:"Fontainebleau et V-scale"}];

@@ -2,7 +2,7 @@
 // Every claim here must match what the app and the server actually do (see docs/ASCENSION_300.md).
 // Usage: node tools/build-public-site.mjs   (rewrites the HTML files listed in PAGES and the sitemap)
 import { tools, hub } from "./lib/sports-catalogue.mjs";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
 import { previewSection } from "./lib/m1-preview.mjs";
 
@@ -188,13 +188,14 @@ guide({
 guide({
   route: "/aventures-sportives",
   file: "aventures-sportives.html",
-  title: "L’aventure TITAN : 4 mondes, 36 balises, 4 gardiens",
+  title: "Application de sport gamifiée : 4 mondes à explorer | TITAN",
   h1: "Ton sport rallume<br>quatre mondes",
   eyebrow: "Aventure",
-  description: "Comment fonctionnent les campagnes TITAN : jours actifs, balises, gardiens qui demandent de la constance, expéditions saisonnières et insignes cosmétiques.",
+  description: "Tes vraies séances font avancer un jeu d’aventure : 4 mondes, 36 balises et 4 gardiens. Campagnes gratuites, sans série à tenir ni avantage à acheter.",
   image: "archipelago",
   lead: "Chaque monde compte neuf balises et un gardien. Ce ne sont pas des quêtes à cocher : ce sont tes vraies journées de sport qui les allument.",
   sections: [
+    ["principe", "Un jeu qui avance quand tu bouges", `<p>Mardi, tu cours 40 minutes. Jeudi, tu vas à la salle. Tu notes les deux séances dans ton <a href="/journal-entrainement">journal</a>, et ta campagne compte deux jours actifs. Si le chapitre en demandait deux, tu allumes la balise et tu découvres la suite.</p><p>Rester sur l’application ne rapporte rien, et aucun achat ne fait avancer plus vite. Tu veux seulement un journal ? Laisse l’aventure de côté : tes statistiques et tes records n’en dépendent pas.</p>`],
     ["mondes", "Quatre mondes, quatre intentions", `<div class="pub-grid cols-2">${C.worlds.map((w) => `<div class="pub-world" id="${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "GRATUIT"}</span><h3>${w.name}</h3><p>${w.subtitle}. Gardien : ${w.guardian}.</p></div>`).join("")}</div>
       <p>Les quatre campagnes sont gratuites : la vallée de l’Aube, l’archipel des Marées, les forges d’Obsidienne et la citadelle des Aurores, avec exactement les mêmes règles.</p>`],
     ["balises", "Comment une balise s’allume", `<ol><li>Démarre une campagne, choisis ton chemin : <strong>Rythme</strong> (jours actifs) ou <strong>Journal</strong> (jours avec une note de séance d’au moins 10 caractères).</li><li>Chaque chapitre demande un, deux ou trois jours actifs, enregistrés après son départ.</li><li>Un jour compte une fois, quel que soit le volume : trois séances le même jour valent un jour.</li><li>Quand la mission est remplie, allume la balise : l’insigne rejoint ta collection et le chapitre suivant commence.</li></ol>
@@ -417,6 +418,9 @@ const INDEXABLE = [
   ["/carnet-musculation", 0.7],
   ["/calcul-volume-musculation", 0.6],
   ["/suivi-escalade", 0.7],
+  ["/cotations-voies-escalade", 0.7],
+  ["/modele-carnet-entrainement", 0.7],
+  ["/alternative-strava", 0.7],
   ["/suivi-velo", 0.7],
   ["/progression-sportive", 0.6],
   ["/motivation-sport", 0.6],
@@ -436,10 +440,12 @@ const priorityOf = new Map(INDEXABLE);
 for (const lang of LANGS.filter((l) => l !== "fr")) {
   for (const [source, alternates] of Object.entries(TRANSLATIONS)) INDEXABLE.push([alternates[lang], priorityOf.get(source)]);
 }
-// lastmod is optional. Omit it until significant changes can be dated per page;
-// neither a frozen shared date nor the build date describes those changes.
+// lastmod: the day the main text of a page last changed (tools/update-page-dates.mjs, checked by tests/seo-meta.test.mjs). Never the
+// build date, never one date for all: a page without a known change has none.
+const DATES = JSON.parse(readFileSync(new URL("./data/page-dates.json", import.meta.url), "utf8"));
+const lastmod = (r) => (DATES[r]?.date ? `<lastmod>${DATES[r].date}</lastmod>` : "");
 writeFileSync(
   "sitemap.xml",
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${INDEXABLE.map(([r, p]) => `  <url><loc>${SITE}${r}</loc><priority>${p.toFixed(1)}</priority></url>`).join("\n")}\n</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${INDEXABLE.map(([r, p]) => `  <url><loc>${SITE}${r}</loc>${lastmod(r)}<priority>${p.toFixed(1)}</priority></url>`).join("\n")}\n</urlset>\n`,
 );
 console.log("Public site v300: accueil, tarifs, fonctionnalités, 5 guides et sitemap générés.");

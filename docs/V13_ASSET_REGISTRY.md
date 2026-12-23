@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 235 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 173 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 237 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 229 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 22 | 365330 | 365330 |
+| brand | 24 | 545843 | 545843 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -74,6 +74,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | Fichier | Famille | Octets | Dimensions | Décision |
 |---|---|---:|---|---|
 | `assets/ascension/contours.svg` | world-map-decoration | 28400 | 800×600 | retain |
+| `assets/modeles/carnet-entrainement-titan.csv` | brand | 355 | sans dimension raster | retain |
 | `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | retain |
 | `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | retain |
 | `assets/objects/coffre-tactique-96.webp` | brand | 3630 | 96×96 | fix |
@@ -255,13 +256,14 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
-| `image/titan-mark.svg` | brand | 467 | 100×100 | fix |
+| `image/titan-mark.svg` | brand | 467 | 100×100 | retain |
 | `image/titan-plus-logo.svg` | subscription | 4702 | 1024×1024 | fix |
 | `mobile/assets/brand/adaptive-foreground.png` | brand | 15561 | 1024×1024 | retain |
 | `mobile/assets/brand/adaptive-monochrome.png` | brand | 16169 | 1024×1024 | retain |
 | `mobile/assets/brand/icon.png` | brand | 16531 | 1024×1024 | retain |
 | `mobile/assets/brand/mark.png` | brand | 4363 | 256×256 | retain |
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
+| `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
 | `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
 | `mobile/assets/fonts/TitanDisplay-Bold.ttf` | typography | 40768 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40648 | sans dimension raster | retain |

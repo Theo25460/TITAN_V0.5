@@ -171,6 +171,23 @@
       "criticality": "important"
     },
     {
+      "path": "/cotations-voies-escalade",
+      "allowScripts": ["/js/public-grade.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/modele-carnet-entrainement",
+      "allowScripts": ["/js/public-print.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/alternative-strava",
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
       "path": "/calcul-allure-course",
       "allowScripts": ["/js/public-sports-tools.js"],
       "group": "guide",

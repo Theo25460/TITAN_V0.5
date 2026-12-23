@@ -24,25 +24,24 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/one-profil-atelier.css",
-          "lines": [
-            843,
-            844
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/public.css",
           "lines": [
-            1143,
-            1144
+            558
           ],
           "evidence": "literal"
         },
         {
           "source": "css/signature.css",
           "lines": [
-            21
+            6
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/app/story.js",
+          "lines": [
+            162,
+            164
           ],
           "evidence": "literal"
         }
@@ -63,15 +62,63 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/one-profil-atelier.css",
           "css/public.css",
-          "css/signature.css"
+          "css/signature.css",
+          "js/app/story.js"
         ]
       },
       "rpgUsage": true,
       "decision": "retain",
       "reason": "preserve existing artwork and usage",
       "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/modeles/carnet-entrainement-titan.csv",
+      "family": "brand",
+      "bytes": 355,
+      "sha256": "e86eb6117e00966bb91340d868fdd50404b841228a7299ddd7097a26fd601999",
+      "version": "sha256:e86eb6117e00966bb91340d868fdd50404b841228a7299ddd7097a26fd601999",
+      "format": "csv",
+      "width": null,
+      "height": null,
+      "ratio": null,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            28,
+            46
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 355,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "modele-carnet-entrainement.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "non-raster or dimensions unavailable",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -91,7 +138,7 @@
         {
           "source": "js/app/atelier.js",
           "lines": [
-            348
+            350
           ],
           "evidence": "literal"
         }
@@ -138,7 +185,7 @@
         {
           "source": "js/app/atelier.js",
           "lines": [
-            348
+            350
           ],
           "evidence": "literal"
         }
@@ -353,16 +400,16 @@
         {
           "source": "js/app/atelier.js",
           "lines": [
-            482
+            484
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/aventure.js",
           "lines": [
-            104,
-            262,
-            412
+            117,
+            296,
+            455
           ],
           "evidence": "literal"
         }
@@ -816,13 +863,6 @@
       "visualOwner": "TITAN owner, badge approved for the library on 2026-11-14",
       "usage": [
         {
-          "source": "index.html",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/crest.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -858,7 +898,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "index.html",
           "js/app/crest.js",
           "mobile/src/core/images.ts",
           "onboarding.html"
@@ -1264,16 +1303,23 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/public.css",
+          "lines": [
+            1225
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
-            29
+            30
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            27
+            55
           ],
           "evidence": "literal"
         },
@@ -1286,6 +1332,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1338,10 +1389,12 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/public.css",
           "debuter-titan.html",
           "journal-course-a-pied.html",
           "journal-entrainement.html",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1378,14 +1431,27 @@
           "evidence": "literal"
         },
         {
-          "source": "index.html",
+          "source": "css/one-communaute.css",
           "lines": [
-            53
+            909,
+            917
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1141
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1439,8 +1505,10 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "index.html",
+          "css/one-communaute.css",
+          "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1471,6 +1539,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1517,6 +1590,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1546,6 +1620,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1599,6 +1678,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1629,6 +1709,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1675,6 +1760,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1703,7 +1789,26 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/one-profil-atelier.css",
+          "lines": [
+            809
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1227
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1763,7 +1868,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/one-profil-atelier.css",
+          "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1801,14 +1909,28 @@
           "evidence": "literal"
         },
         {
-          "source": "index.html",
+          "source": "css/one-profil-atelier.css",
           "lines": [
-            53
+            825,
+            957,
+            980
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1143
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1862,8 +1984,10 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "index.html",
+          "css/one-profil-atelier.css",
+          "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1894,6 +2018,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1940,6 +2069,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -1968,6 +2098,14 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/public.css",
+          "lines": [
+            1222,
+            1228
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "fonctionnalites.html",
           "lines": [
             32
@@ -1976,6 +2114,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2028,8 +2171,10 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/public.css",
           "fonctionnalites.html",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2066,14 +2211,19 @@
           "evidence": "literal"
         },
         {
-          "source": "index.html",
+          "source": "css/public.css",
           "lines": [
-            53
+            1142
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2127,8 +2277,9 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "index.html",
+          "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2158,7 +2309,19 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/public.css",
+          "lines": [
+            1210
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2204,7 +2367,9 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2236,6 +2401,13 @@
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
+          "lines": [
+            93
+          ],
+          "evidence": "literal"
         },
         {
           "source": "js/app/aventure.js",
@@ -2287,6 +2459,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2317,6 +2490,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2363,6 +2541,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2392,6 +2571,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2445,6 +2629,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2475,6 +2660,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2521,6 +2711,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2550,6 +2741,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2603,6 +2799,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2633,6 +2830,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2679,6 +2881,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2708,6 +2911,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2761,6 +2969,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2791,6 +3000,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2837,6 +3051,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2866,6 +3081,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2919,6 +3139,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -2949,6 +3170,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2995,6 +3221,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3023,14 +3250,12 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "index.html",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
+          "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/atelier.js",
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3083,8 +3308,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "index.html",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3115,6 +3340,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3161,6 +3391,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3190,6 +3421,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3243,6 +3479,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3273,6 +3510,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3319,6 +3561,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3348,6 +3591,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3401,6 +3649,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3431,6 +3680,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3484,6 +3738,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3514,6 +3769,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3567,6 +3827,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3597,6 +3858,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3643,6 +3909,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3671,6 +3938,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "alternative-strava.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "aujourdhui.html",
           "lines": [
             28
@@ -3685,9 +3959,16 @@
           "evidence": "literal"
         },
         {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            58
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "carnet-musculation.html",
           "lines": [
-            27
+            55
           ],
           "evidence": "literal"
         },
@@ -3699,9 +3980,23 @@
           "evidence": "literal"
         },
         {
+          "source": "cotations-voies-escalade.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "css/ascension-app.css",
           "lines": [
-            2576
+            2925
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1226
           ],
           "evidence": "literal"
         },
@@ -3713,14 +4008,12 @@
           "evidence": "literal"
         },
         {
-          "source": "index.html",
-          "lines": [
-            69
-          ],
-          "evidence": "literal"
+          "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
         },
         {
-          "source": "js/app/atelier.js",
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3755,6 +4048,13 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            46
+          ],
+          "evidence": "literal"
         },
         {
           "source": "motivation-sport.html",
@@ -3794,14 +4094,14 @@
         {
           "source": "sports.html",
           "lines": [
-            37
+            45
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            32
+            72
           ],
           "evidence": "literal"
         },
@@ -3815,7 +4115,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
-            27
+            55
           ],
           "evidence": "literal"
         }
@@ -3836,20 +4136,25 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "alternative-strava.html",
           "aujourdhui.html",
           "aventures-sportives.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "css/ascension-app.css",
+          "css/public.css",
           "defis-sportifs.html",
-          "index.html",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
           "mobile/src/core/web/renaissance-catalog.js",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
           "onboarding.html",
@@ -3889,21 +4194,33 @@
           "evidence": "literal"
         },
         {
-          "source": "css/one-entree.css",
+          "source": "css/ascension-app.css",
           "lines": [
-            158
+            1029
           ],
           "evidence": "literal"
         },
         {
-          "source": "index.html",
+          "source": "css/one-entree.css",
           "lines": [
-            53
+            105
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1140
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3957,9 +4274,11 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
+          "css/ascension-app.css",
           "css/one-entree.css",
-          "index.html",
+          "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -3998,12 +4317,17 @@
         {
           "source": "css/one-entree.css",
           "lines": [
-            166
+            113
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-rpg.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4059,6 +4383,7 @@
           "aujourdhui.html",
           "css/one-entree.css",
           "js/app/atelier.js",
+          "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
@@ -4102,6 +4427,20 @@
           "evidence": "literal"
         },
         {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "athlete.html",
           "lines": [
             17
@@ -4123,9 +4462,72 @@
           "evidence": "literal"
         },
         {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "boutique.html",
           "lines": [
             13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            15
           ],
           "evidence": "literal"
         },
@@ -4158,7 +4560,21 @@
           "evidence": "literal"
         },
         {
+          "source": "comparer-chronos.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "comprendre-mes-donnees.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "cotations-voies-escalade.html",
           "lines": [
             15
           ],
@@ -4167,7 +4583,7 @@
         {
           "source": "css/ascension.css",
           "lines": [
-            16
+            9
           ],
           "evidence": "literal"
         },
@@ -4181,7 +4597,7 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            15
+            16
           ],
           "evidence": "literal"
         },
@@ -4200,6 +4616,13 @@
           "evidence": "literal"
         },
         {
+          "source": "distance-tapis-course.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "fonctionnalites.html",
           "lines": [
             15
@@ -4207,9 +4630,16 @@
           "evidence": "literal"
         },
         {
+          "source": "fonctions.html",
+          "lines": [
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "index.html",
           "lines": [
-            15
+            16
           ],
           "evidence": "literal"
         },
@@ -4231,6 +4661,13 @@
           "source": "journal.html",
           "lines": [
             13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/core/share-story.js",
+          "lines": [
+            266
           ],
           "evidence": "literal"
         },
@@ -4258,7 +4695,7 @@
         {
           "source": "legal_privacy.html",
           "lines": [
-            15
+            16
           ],
           "evidence": "literal"
         },
@@ -4266,6 +4703,27 @@
           "source": "login.html",
           "lines": [
             13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "mobile/src/core/web/share-story.js",
+          "lines": [
+            266
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            15
           ],
           "evidence": "literal"
         },
@@ -4294,6 +4752,13 @@
           "source": "onboarding.html",
           "lines": [
             13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
+          "lines": [
+            15
           ],
           "evidence": "literal"
         },
@@ -4363,12 +4828,19 @@
         {
           "source": "service.html",
           "lines": [
-            15
+            16
           ],
           "evidence": "literal"
         },
         {
           "source": "social.html",
+          "lines": [
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "sortie.html",
           "lines": [
             13
           ],
@@ -4412,6 +4884,20 @@
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
+            16
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
             15
           ],
           "evidence": "literal"
@@ -4436,6 +4922,20 @@
             13
           ],
           "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
+          "lines": [
+            15
+          ],
+          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -4456,34 +4956,54 @@
         "sourceEvidence": [
           "404.html",
           "adventure.html",
+          "allure-natation-100m.html",
+          "alternative-strava.html",
           "athlete.html",
           "aujourdhui.html",
           "aventures-sportives.html",
+          "barriere-horaire-trail.html",
           "boutique.html",
+          "calcul-1rm-musculation.html",
+          "calcul-allure-course.html",
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "calcul-seance-fractionne.html",
+          "calcul-temps-triathlon.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "carriere.html",
           "changelog.html",
           "coaching.html",
+          "comparer-chronos.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "css/ascension.css",
           "css/fonts.css",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
+          "distance-tapis-course.html",
           "fonctionnalites.html",
+          "fonctions.html",
           "index.html",
           "journal-course-a-pied.html",
           "journal-entrainement.html",
           "journal.html",
+          "js/core/share-story.js",
           "legal_cgu.html",
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
           "login.html",
+          "longueurs-piscine.html",
+          "mobile/src/core/web/share-story.js",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
           "objectifs.html",
           "onboarding.html",
+          "outils-sport.html",
           "partenariats.html",
           "pour-les-coachs.html",
           "prevoir.html",
@@ -4495,15 +5015,20 @@
           "seance-live.html",
           "service.html",
           "social.html",
+          "sortie.html",
           "sports.html",
           "stats.html",
           "suivi-escalade.html",
           "suivi-sportif.html",
           "suivi-velo.html",
           "supprimer-mon-compte.html",
+          "temps-passage-course.html",
+          "temps-tour-piste.html",
           "titan-plus.html",
           "training.html",
-          "update-password.html"
+          "update-password.html",
+          "vitesse-ascensionnelle.html",
+          "vitesse-moyenne-pauses.html"
         ]
       },
       "rpgUsage": false,
@@ -4891,6 +5416,20 @@
           "evidence": "literal"
         },
         {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "athlete.html",
           "lines": [
             15
@@ -4912,9 +5451,72 @@
           "evidence": "literal"
         },
         {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "boutique.html",
           "lines": [
             11
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            14
           ],
           "evidence": "literal"
         },
@@ -4947,7 +5549,21 @@
           "evidence": "literal"
         },
         {
+          "source": "comparer-chronos.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "comprendre-mes-donnees.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "cotations-voies-escalade.html",
           "lines": [
             14
           ],
@@ -4956,7 +5572,7 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -4969,6 +5585,13 @@
         },
         {
           "source": "defis-sportifs.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "distance-tapis-course.html",
           "lines": [
             14
           ],
@@ -4989,9 +5612,16 @@
           "evidence": "literal"
         },
         {
+          "source": "fonctions.html",
+          "lines": [
+            11
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "index.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -5040,7 +5670,7 @@
         {
           "source": "legal_privacy.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -5048,6 +5678,20 @@
           "source": "login.html",
           "lines": [
             11
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            14
           ],
           "evidence": "literal"
         },
@@ -5083,6 +5727,13 @@
           "source": "onboarding.html",
           "lines": [
             11
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
+          "lines": [
+            14
           ],
           "evidence": "literal"
         },
@@ -5152,12 +5803,19 @@
         {
           "source": "service.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "social.html",
+          "lines": [
+            11
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "sortie.html",
           "lines": [
             11
           ],
@@ -5201,7 +5859,7 @@
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -5209,6 +5867,20 @@
           "source": "sys_core_override_99.html",
           "lines": [
             488
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
+            14
           ],
           "evidence": "literal"
         },
@@ -5232,6 +5904,20 @@
             11
           ],
           "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -5253,20 +5939,35 @@
           "404.html",
           "admin.html",
           "adventure.html",
+          "allure-natation-100m.html",
+          "alternative-strava.html",
           "athlete.html",
           "aujourdhui.html",
           "aventures-sportives.html",
+          "barriere-horaire-trail.html",
           "boutique.html",
+          "calcul-1rm-musculation.html",
+          "calcul-allure-course.html",
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "calcul-seance-fractionne.html",
+          "calcul-temps-triathlon.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "carriere.html",
           "changelog.html",
           "coaching.html",
+          "comparer-chronos.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
+          "distance-tapis-course.html",
           "dynamic-page.html",
           "fonctionnalites.html",
+          "fonctions.html",
           "index.html",
           "journal-course-a-pied.html",
           "journal-entrainement.html",
@@ -5276,11 +5977,14 @@
           "legal_mentions.html",
           "legal_privacy.html",
           "login.html",
+          "longueurs-piscine.html",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "network-error.html",
           "niveaux-et-xp.html",
           "objectifs.html",
           "onboarding.html",
+          "outils-sport.html",
           "partenariats.html",
           "pour-les-coachs.html",
           "prevoir.html",
@@ -5292,6 +5996,7 @@
           "seance-live.html",
           "service.html",
           "social.html",
+          "sortie.html",
           "sports.html",
           "stats.html",
           "suivi-escalade.html",
@@ -5299,9 +6004,13 @@
           "suivi-velo.html",
           "supprimer-mon-compte.html",
           "sys_core_override_99.html",
+          "temps-passage-course.html",
+          "temps-tour-piste.html",
           "titan-plus.html",
           "training.html",
-          "update-password.html"
+          "update-password.html",
+          "vitesse-ascensionnelle.html",
+          "vitesse-moyenne-pauses.html"
         ]
       },
       "rpgUsage": false,
@@ -5339,7 +6048,84 @@
           "evidence": "literal"
         },
         {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "aventures-sportives.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
           "lines": [
             14
           ],
@@ -5360,7 +6146,21 @@
           "evidence": "literal"
         },
         {
+          "source": "comparer-chronos.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "comprendre-mes-donnees.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "cotations-voies-escalade.html",
           "lines": [
             14
           ],
@@ -5369,12 +6169,19 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "distance-tapis-course.html",
           "lines": [
             14
           ],
@@ -5397,7 +6204,7 @@
         {
           "source": "index.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -5439,6 +6246,20 @@
         {
           "source": "legal_privacy.html",
           "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
             14
           ],
           "evidence": "literal"
@@ -5452,6 +6273,13 @@
         },
         {
           "source": "niveaux-et-xp.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
           "lines": [
             14
           ],
@@ -5488,7 +6316,7 @@
         {
           "source": "service.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -5523,12 +6351,40 @@
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
             14
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
           "lines": [
             14
           ],
@@ -5553,12 +6409,26 @@
         "sourceEvidence": [
           "404.html",
           "admin.html",
+          "allure-natation-100m.html",
+          "alternative-strava.html",
           "aventures-sportives.html",
+          "barriere-horaire-trail.html",
+          "calcul-1rm-musculation.html",
+          "calcul-allure-course.html",
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "calcul-seance-fractionne.html",
+          "calcul-temps-triathlon.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "changelog.html",
+          "comparer-chronos.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "debuter-titan.html",
           "defis-sportifs.html",
+          "distance-tapis-course.html",
           "dynamic-page.html",
           "fonctionnalites.html",
           "index.html",
@@ -5568,8 +6438,11 @@
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
+          "longueurs-piscine.html",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
+          "outils-sport.html",
           "partenariats.html",
           "pour-les-coachs.html",
           "progression-sportive.html",
@@ -5580,7 +6453,11 @@
           "suivi-sportif.html",
           "suivi-velo.html",
           "supprimer-mon-compte.html",
-          "titan-plus.html"
+          "temps-passage-course.html",
+          "temps-tour-piste.html",
+          "titan-plus.html",
+          "vitesse-ascensionnelle.html",
+          "vitesse-moyenne-pauses.html"
         ]
       },
       "rpgUsage": false,
@@ -8280,7 +9157,8 @@
         {
           "source": "index.html",
           "lines": [
-            26
+            28,
+            83
           ],
           "evidence": "literal"
         }
@@ -8327,7 +9205,8 @@
         {
           "source": "index.html",
           "lines": [
-            26
+            28,
+            83
           ],
           "evidence": "literal"
         }
@@ -8387,9 +9266,86 @@
           "evidence": "literal"
         },
         {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            18
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "aventures-sportives.html",
           "lines": [
             18
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            19
           ],
           "evidence": "literal"
         },
@@ -8408,6 +9364,13 @@
           "evidence": "literal"
         },
         {
+          "source": "comparer-chronos.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "comprendre-mes-donnees.html",
           "lines": [
             18
@@ -8415,9 +9378,16 @@
           "evidence": "literal"
         },
         {
+          "source": "cotations-voies-escalade.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
-            18
+            19
           ],
           "evidence": "literal"
         },
@@ -8425,6 +9395,13 @@
           "source": "defis-sportifs.html",
           "lines": [
             18
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "distance-tapis-course.html",
+          "lines": [
+            19
           ],
           "evidence": "literal"
         },
@@ -8446,7 +9423,7 @@
         {
           "source": "index.html",
           "lines": [
-            18
+            20
           ],
           "evidence": "literal"
         },
@@ -8488,7 +9465,14 @@
         {
           "source": "legal_privacy.html",
           "lines": [
-            18
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            19
           ],
           "evidence": "literal"
         },
@@ -8503,6 +9487,13 @@
           "evidence": "literal"
         },
         {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "motivation-sport.html",
           "lines": [
             18
@@ -8511,6 +9502,13 @@
         },
         {
           "source": "niveaux-et-xp.html",
+          "lines": [
+            18
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
           "lines": [
             18
           ],
@@ -8547,21 +9545,21 @@
         {
           "source": "service.html",
           "lines": [
-            20
+            21
           ],
           "evidence": "literal"
         },
         {
           "source": "sports.html",
           "lines": [
-            18
+            19
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            18
+            19
           ],
           "evidence": "literal"
         },
@@ -8582,7 +9580,7 @@
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
-            18
+            19
           ],
           "evidence": "literal"
         },
@@ -8596,9 +9594,37 @@
           "evidence": "literal"
         },
         {
+          "source": "temps-passage-course.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "titan-plus.html",
           "lines": [
             18
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            19
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
+          "lines": [
+            19
           ],
           "evidence": "literal"
         }
@@ -8621,12 +9647,26 @@
         "sourceEvidence": [
           "404.html",
           "admin.html",
+          "allure-natation-100m.html",
+          "alternative-strava.html",
           "aventures-sportives.html",
+          "barriere-horaire-trail.html",
+          "calcul-1rm-musculation.html",
+          "calcul-allure-course.html",
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "calcul-seance-fractionne.html",
+          "calcul-temps-triathlon.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "changelog.html",
+          "comparer-chronos.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "debuter-titan.html",
           "defis-sportifs.html",
+          "distance-tapis-course.html",
           "dynamic-page.html",
           "fonctionnalites.html",
           "index.html",
@@ -8636,9 +9676,12 @@
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
+          "longueurs-piscine.html",
           "manifest.json",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
+          "outils-sport.html",
           "partenariats.html",
           "pour-les-coachs.html",
           "progression-sportive.html",
@@ -8650,7 +9693,11 @@
           "suivi-velo.html",
           "supprimer-mon-compte.html",
           "sys_core_override_99.html",
-          "titan-plus.html"
+          "temps-passage-course.html",
+          "temps-tour-piste.html",
+          "titan-plus.html",
+          "vitesse-ascensionnelle.html",
+          "vitesse-moyenne-pauses.html"
         ]
       },
       "rpgUsage": false,
@@ -10078,6 +11125,22 @@
           "evidence": "literal"
         },
         {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "athlete.html",
           "lines": [
             14
@@ -10086,6 +11149,78 @@
         },
         {
           "source": "aventures-sportives.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
           "lines": [
             12,
             13
@@ -10109,7 +11244,23 @@
           "evidence": "literal"
         },
         {
+          "source": "comparer-chronos.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "comprendre-mes-donnees.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "cotations-voies-escalade.html",
           "lines": [
             12,
             13
@@ -10119,13 +11270,21 @@
         {
           "source": "debuter-titan.html",
           "lines": [
+            13,
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "defis-sportifs.html",
+          "lines": [
             12,
             13
           ],
           "evidence": "literal"
         },
         {
-          "source": "defis-sportifs.html",
+          "source": "distance-tapis-course.html",
           "lines": [
             12,
             13
@@ -10154,8 +11313,8 @@
         {
           "source": "index.html",
           "lines": [
-            12,
-            13
+            13,
+            14
           ],
           "evidence": "literal"
         },
@@ -10202,6 +11361,22 @@
         {
           "source": "legal_privacy.html",
           "lines": [
+            13,
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
             12,
             13
           ],
@@ -10217,6 +11392,14 @@
         },
         {
           "source": "niveaux-et-xp.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
           "lines": [
             12,
             13
@@ -10258,8 +11441,8 @@
         {
           "source": "service.html",
           "lines": [
-            12,
-            13
+            13,
+            14
           ],
           "evidence": "literal"
         },
@@ -10298,6 +11481,22 @@
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
+            13,
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
             12,
             13
           ],
@@ -10305,6 +11504,22 @@
         },
         {
           "source": "titan-plus.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            12,
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
           "lines": [
             12,
             13
@@ -10330,13 +11545,27 @@
         "sourceEvidence": [
           "404.html",
           "admin.html",
+          "allure-natation-100m.html",
+          "alternative-strava.html",
           "athlete.html",
           "aventures-sportives.html",
+          "barriere-horaire-trail.html",
+          "calcul-1rm-musculation.html",
+          "calcul-allure-course.html",
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "calcul-seance-fractionne.html",
+          "calcul-temps-triathlon.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "changelog.html",
+          "comparer-chronos.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "debuter-titan.html",
           "defis-sportifs.html",
+          "distance-tapis-course.html",
           "dynamic-page.html",
           "fonctionnalites.html",
           "index.html",
@@ -10346,8 +11575,11 @@
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
+          "longueurs-piscine.html",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
+          "outils-sport.html",
           "partenariats.html",
           "pour-les-coachs.html",
           "progression-sportive.html",
@@ -10358,7 +11590,11 @@
           "suivi-sportif.html",
           "suivi-velo.html",
           "supprimer-mon-compte.html",
-          "titan-plus.html"
+          "temps-passage-course.html",
+          "temps-tour-piste.html",
+          "titan-plus.html",
+          "vitesse-ascensionnelle.html",
+          "vitesse-moyenne-pauses.html"
         ]
       },
       "rpgUsage": false,
@@ -10491,7 +11727,15 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [],
+      "usage": [
+        {
+          "source": "mobile/src/components/StoryCard.tsx",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 467,
@@ -10507,11 +11751,13 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
+        "sourceEvidence": [
+          "mobile/src/components/StoryCard.tsx"
+        ]
       },
       "rpgUsage": false,
-      "decision": "fix",
-      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -10569,7 +11815,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            26
+            127
           ],
           "evidence": "literal"
         }
@@ -10616,7 +11862,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            27
+            128
           ],
           "evidence": "literal"
         }
@@ -10675,7 +11921,84 @@
           "evidence": "literal"
         },
         {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "aventures-sportives.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
           "lines": [
             14
           ],
@@ -10696,7 +12019,21 @@
           "evidence": "literal"
         },
         {
+          "source": "comparer-chronos.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "comprendre-mes-donnees.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "cotations-voies-escalade.html",
           "lines": [
             14
           ],
@@ -10705,12 +12042,19 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
         {
           "source": "defis-sportifs.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "distance-tapis-course.html",
           "lines": [
             14
           ],
@@ -10733,7 +12077,7 @@
         {
           "source": "index.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -10775,6 +12119,13 @@
         {
           "source": "legal_privacy.html",
           "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
             14
           ],
           "evidence": "literal"
@@ -10782,7 +12133,14 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            20
+            70
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            14
           ],
           "evidence": "literal"
         },
@@ -10795,6 +12153,13 @@
         },
         {
           "source": "niveaux-et-xp.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
           "lines": [
             14
           ],
@@ -10831,7 +12196,7 @@
         {
           "source": "service.html",
           "lines": [
-            14
+            15
           ],
           "evidence": "literal"
         },
@@ -10866,12 +12231,40 @@
         {
           "source": "supprimer-mon-compte.html",
           "lines": [
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
             14
           ],
           "evidence": "literal"
         },
         {
           "source": "titan-plus.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            14
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
           "lines": [
             14
           ],
@@ -10896,12 +12289,26 @@
         "sourceEvidence": [
           "404.html",
           "admin.html",
+          "allure-natation-100m.html",
+          "alternative-strava.html",
           "aventures-sportives.html",
+          "barriere-horaire-trail.html",
+          "calcul-1rm-musculation.html",
+          "calcul-allure-course.html",
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "calcul-seance-fractionne.html",
+          "calcul-temps-triathlon.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "changelog.html",
+          "comparer-chronos.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "debuter-titan.html",
           "defis-sportifs.html",
+          "distance-tapis-course.html",
           "dynamic-page.html",
           "fonctionnalites.html",
           "index.html",
@@ -10911,9 +12318,12 @@
           "legal_hub.html",
           "legal_mentions.html",
           "legal_privacy.html",
+          "longueurs-piscine.html",
           "mobile/app.config.ts",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
+          "outils-sport.html",
           "partenariats.html",
           "pour-les-coachs.html",
           "progression-sportive.html",
@@ -10924,7 +12334,11 @@
           "suivi-sportif.html",
           "suivi-velo.html",
           "supprimer-mon-compte.html",
-          "titan-plus.html"
+          "temps-passage-course.html",
+          "temps-tour-piste.html",
+          "titan-plus.html",
+          "vitesse-ascensionnelle.html",
+          "vitesse-moyenne-pauses.html"
         ]
       },
       "rpgUsage": false,
@@ -10950,7 +12364,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            118
+            236
           ],
           "evidence": "literal"
         },
@@ -10964,7 +12378,7 @@
         {
           "source": "mobile/src/components/States.tsx",
           "lines": [
-            11
+            12
           ],
           "evidence": "literal"
         }
@@ -11013,8 +12427,8 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            110,
-            141
+            219,
+            259
           ],
           "evidence": "literal"
         }
@@ -11055,7 +12469,7 @@
       "width": 1200,
       "height": 900,
       "ratio": 1.3333,
-      "source": "rendered from assets/ascension/contours.svg (strokes set to white for tinting) with @resvg/resvg-js",
+      "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
         {
@@ -11070,24 +12484,24 @@
       "distribution": "native-bundle-candidate",
       "expectedDeliveredBytes": 180158,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "stretch to the box given by the share-story layout, clipped to the colour field",
-      "safeArea": "decorative texture, never under a figure read at a glance",
-      "background": "transparent; tinted in the ink of the field (lime, amber or cyan)",
-      "colorMode": "tinted at runtime",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
       "density": {
         "oneX": "rendered size pending",
         "twoX": "rendered size pending",
         "threeX": "rendered size pending"
       },
       "accessibleAlternative": {
-        "status": "decorative, hidden from accessibility in the story card",
+        "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "mobile/src/components/StoryCard.tsx"
         ]
       },
       "rpgUsage": false,
-      "decision": "add",
-      "reason": "the brand's contour lines (« le relief ») on the story card's colour field, same drawing as the website",
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -11108,7 +12522,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            118
+            236
           ],
           "evidence": "literal"
         }
@@ -11155,7 +12569,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            128
+            246
           ],
           "evidence": "literal"
         }
@@ -11202,7 +12616,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            127
+            245
           ],
           "evidence": "literal"
         }
@@ -11249,7 +12663,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            134
+            252
           ],
           "evidence": "literal"
         }
@@ -11296,7 +12710,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            133
+            251
           ],
           "evidence": "literal"
         }
@@ -11343,7 +12757,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            131
+            249
           ],
           "evidence": "literal"
         }
@@ -11390,7 +12804,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            132
+            250
           ],
           "evidence": "literal"
         }
@@ -11437,7 +12851,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            129
+            247
           ],
           "evidence": "literal"
         }
@@ -11484,7 +12898,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            130
+            248
           ],
           "evidence": "literal"
         }
@@ -11864,13 +13278,6 @@
       "visualOwner": "TITAN owner, badge approved for the library on 2026-11-14",
       "usage": [
         {
-          "source": "index.html",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             31
@@ -11901,7 +13308,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "index.html",
           "mobile/src/core/images.ts",
           "onboarding.html"
         ]
@@ -12264,16 +13670,23 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/public.css",
+          "lines": [
+            1225
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "debuter-titan.html",
           "lines": [
-            29
+            30
           ],
           "evidence": "literal"
         },
         {
           "source": "journal-course-a-pied.html",
           "lines": [
-            27
+            55
           ],
           "evidence": "literal"
         },
@@ -12308,6 +13721,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/public.css",
           "debuter-titan.html",
           "journal-course-a-pied.html",
           "journal-entrainement.html",
@@ -12382,6 +13796,20 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "css/one-profil-atelier.css",
+          "lines": [
+            809
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1227
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             7
@@ -12412,6 +13840,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/one-profil-atelier.css",
+          "css/public.css",
           "mobile/src/core/images.ts",
           "titan-plus.html"
         ]
@@ -12436,6 +13866,14 @@
       "source": "existing bundled reuse of Web artwork",
       "visualOwner": "not established",
       "usage": [
+        {
+          "source": "css/public.css",
+          "lines": [
+            1222,
+            1228
+          ],
+          "evidence": "literal"
+        },
         {
           "source": "fonctionnalites.html",
           "lines": [
@@ -12467,6 +13905,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "css/public.css",
           "fonctionnalites.html",
           "mobile/src/core/images.ts"
         ]
@@ -12492,6 +13931,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/aventure-rpg.js",
+          "lines": [
+            93
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             10
@@ -12515,6 +13961,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/aventure-rpg.js",
           "mobile/src/core/images.ts"
         ]
       },
@@ -12774,13 +14221,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "index.html",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             20
@@ -12804,7 +14244,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "index.html",
           "mobile/src/core/images.ts"
         ]
       },
@@ -12970,6 +14409,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "alternative-strava.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "aujourdhui.html",
           "lines": [
             28
@@ -12984,9 +14430,16 @@
           "evidence": "literal"
         },
         {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            58
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "carnet-musculation.html",
           "lines": [
-            27
+            55
           ],
           "evidence": "literal"
         },
@@ -12998,9 +14451,23 @@
           "evidence": "literal"
         },
         {
+          "source": "cotations-voies-escalade.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "css/ascension-app.css",
           "lines": [
-            2576
+            2925
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/public.css",
+          "lines": [
+            1226
           ],
           "evidence": "literal"
         },
@@ -13012,16 +14479,16 @@
           "evidence": "literal"
         },
         {
-          "source": "index.html",
+          "source": "mobile/src/core/images.ts",
           "lines": [
-            69
+            4
           ],
           "evidence": "literal"
         },
         {
-          "source": "mobile/src/core/images.ts",
+          "source": "modele-carnet-entrainement.html",
           "lines": [
-            4
+            46
           ],
           "evidence": "literal"
         },
@@ -13063,14 +14530,14 @@
         {
           "source": "sports.html",
           "lines": [
-            37
+            45
           ],
           "evidence": "literal"
         },
         {
           "source": "suivi-escalade.html",
           "lines": [
-            32
+            72
           ],
           "evidence": "literal"
         },
@@ -13084,7 +14551,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
-            27
+            55
           ],
           "evidence": "literal"
         }
@@ -13105,14 +14572,18 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "alternative-strava.html",
           "aujourdhui.html",
           "aventures-sportives.html",
+          "calcul-volume-musculation.html",
           "carnet-musculation.html",
           "comprendre-mes-donnees.html",
+          "cotations-voies-escalade.html",
           "css/ascension-app.css",
+          "css/public.css",
           "defis-sportifs.html",
-          "index.html",
           "mobile/src/core/images.ts",
+          "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
           "onboarding.html",
@@ -13402,8 +14873,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 39687,
-      "version": "sha256:8d7157437a632ef2fe96f5d91067455d8186b2e4e25e4e9eb496a5f61343ad6d",
+      "bytes": 50637,
+      "version": "sha256:8c1f1d1e23d8884376fd18850a7320861053ab314a3c593dbc918214aab12bd9",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13464,7 +14935,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97377,
-      "version": "sha256:dc5d8cd1efa093c54fbb0d141961e6c880028c55eea5e46de6a6537cdf7b52d8",
+      "version": "sha256:942e383c11053576dc5633ce81cd18611facf000f4aa57db8a27ef4d52d881c7",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13480,8 +14951,8 @@
       ],
       "source": "js/core/sports.js",
       "description": "Sport icon and family mapping",
-      "bytes": 14103,
-      "version": "sha256:80e3b094d370cc7b9a5b8309e44943030c2203ed91f4b616f5ee3d453bd37d1b",
+      "bytes": 16795,
+      "version": "sha256:91e5545639c29d3146f77f45d5aa9d7f7e122be6ee9ba2480dfc97adadf7371e",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13498,8 +14969,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 18352,
-      "version": "sha256:d4a4ac26db8694b53e942625d975e1983fa7550262f17f5849eb64dcc57699f1",
+      "bytes": 35930,
+      "version": "sha256:9d5311d47b8c5a15db87b383488d5b6034c80706b6e3191bfe0987c311fe5d3a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13516,8 +14987,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 22922,
-      "version": "sha256:60e8c637456b69ce83be1fa82e1bf561f5475e69c5fff20e07f8370ea2ceac21",
+      "bytes": 23807,
+      "version": "sha256:e27fd91f37739d9c5ddea8a63652c87767d4b544ebb6080bcdaa53165e02946a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13552,8 +15023,8 @@
       ],
       "source": "mobile/src/components/Crest.tsx",
       "description": "Seven native heraldic ranks",
-      "bytes": 9149,
-      "version": "sha256:c543c579ea9064dadb7e830096b3e670027a6d7cceaeca64a87c5b11a2b809ad",
+      "bytes": 9402,
+      "version": "sha256:dbf936674bcc2be5fa114b412fdb6e55edd1845dfa2f27f0b0c8f9f551231014",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13570,8 +15041,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 92744,
-      "version": "sha256:d38911b784bb9d50ba0548afd594c1a92d77c31ce643aefdfba6abc210d76094",
+      "bytes": 107445,
+      "version": "sha256:ace80b986191cd541003d3413040466c787420ddba8595e9838c473002eb06d1",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13589,8 +15060,8 @@
       ],
       "source": "mobile/src/components/WorldPathMap.tsx",
       "description": "Chapter path and guardian",
-      "bytes": 3615,
-      "version": "sha256:f72281ea65853e3190e32d6d32c8a378c3cff15aee7513f13156e8e4034b4f20",
+      "bytes": 3565,
+      "version": "sha256:73659690917d616e8a032f43885af6540644075c43e38b0039e8a1fe4262de9c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13608,8 +15079,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 47353,
-      "version": "sha256:6dd6ef05977ffd445fd57b17aa97f692cd67f6433328c69222efaf9a999afa8b",
+      "bytes": 51890,
+      "version": "sha256:5c27911460a0b8bc19b9b6ee17e52120832591d9d76391995f98f6891eea7791",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13646,8 +15117,8 @@
       ],
       "source": "mobile/src/components/JourneyCard.tsx",
       "description": "Trail and discovery views",
-      "bytes": 10242,
-      "version": "sha256:d607499d506ed937625bd5770fad2b0b94346ecda6b718ae95698521fb443559",
+      "bytes": 9906,
+      "version": "sha256:97a9d7a2342a2e99c44206bc19709e024744d55195c755002637c81a2a435e5c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13663,8 +15134,8 @@
       ],
       "source": "mobile/src/lib/notificationChannels.ts",
       "description": "System channels and monochrome mark",
-      "bytes": 2924,
-      "version": "sha256:22edf1f1fd83480820e94ef230e118565a94f41f6909af134a98f0b58e817edc",
+      "bytes": 3444,
+      "version": "sha256:3aab623e87a2d5e340cb2dd960234b1079cacd42a6b72e3f906e98168dec9c92",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13717,8 +15188,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 64908,
-      "version": "sha256:388735ebb0be03829da9c63c1e4aacb803dda839a8d2187f257b6c4e302c1e27",
+      "bytes": 65894,
+      "version": "sha256:92a8f1b7c393f4b6a6724c027ed3db247ef3602b3503738dbbce313a57854b0a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13734,8 +15205,8 @@
       ],
       "source": "mobile/src/screens/session/GpsRecordScreen.tsx",
       "description": "Native GPS recording",
-      "bytes": 16260,
-      "version": "sha256:c92b2b1665dfa84e4533daa61e02d1e30ec955fcbf8fad848122ea6172fd26a5",
+      "bytes": 32202,
+      "version": "sha256:ad9df22702c96c42faf5decfb253df02d0110f4b54bc72d56b535279f65177d2",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -13752,8 +15223,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 18361,
-      "version": "sha256:d37f7a7d4d6654e0b2808081fdb94bdc2a43ca0deeab8623413f67aa8504ed8f",
+      "bytes": 19978,
+      "version": "sha256:2e853b8e58ccbcc9cffa65a3c45650175aea552c2a3a3de4b981e89ca03c4ffb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -18195,6 +19666,16 @@
       "capture": null
     },
     {
+      "source": "allure-natation-100m.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "alternative-strava.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "athlete.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -18210,7 +19691,52 @@
       "capture": null
     },
     {
+      "source": "barriere-horaire-trail.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "boutique.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-1rm-musculation.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-allure-course.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-braquet-velo.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-ftp-watts-kg.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-pente-pourcentage.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-seance-fractionne.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-temps-triathlon.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "calcul-volume-musculation.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18235,7 +19761,17 @@
       "capture": null
     },
     {
+      "source": "comparer-chronos.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "comprendre-mes-donnees.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "cotations-voies-escalade.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18255,12 +19791,22 @@
       "capture": null
     },
     {
+      "source": "distance-tapis-course.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "dynamic-page.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "fonctionnalites.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "fonctions.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18320,6 +19866,21 @@
       "capture": null
     },
     {
+      "source": "js/app/aventure-chroniques.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/aventure-indices.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/aventure-retour.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/aventure-rpg.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -18331,6 +19892,11 @@
     },
     {
       "source": "js/app/binome.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/block-scenario-view.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18351,6 +19917,21 @@
     },
     {
       "source": "js/app/clubs.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-cycle.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-groups.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-programs.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18400,12 +19981,22 @@
       "capture": null
     },
     {
+      "source": "js/app/discipline-analysis-view.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/duels.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "js/app/factions.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/fonctions.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18430,7 +20021,22 @@
       "capture": null
     },
     {
+      "source": "js/app/lieux.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/live.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/matches.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/migration.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18466,6 +20072,11 @@
     },
     {
       "source": "js/app/pas.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/planifier.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18560,6 +20171,21 @@
       "capture": null
     },
     {
+      "source": "js/app/sortie-map.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/sortie-model.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/sortie.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/sport-browser.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -18570,7 +20196,17 @@
       "capture": null
     },
     {
+      "source": "js/app/story.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/support-report.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/training-block-view.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18581,6 +20217,16 @@
     },
     {
       "source": "js/app/vues.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/week-plan-view.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/week-review-view.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18606,6 +20252,11 @@
     },
     {
       "source": "login.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "longueurs-piscine.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18655,12 +20306,42 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/ChallengeLinkCard.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/CircleDigestCard.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/CoachCycles.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachFeedback.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/CoachFollows.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachPrograms.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachProposals.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18691,6 +20372,11 @@
     },
     {
       "source": "mobile/src/screens/home/HomeScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/home/VerificationBanner.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18785,7 +20471,17 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/session/PlacesScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/session/RecordScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/RoutePlannerScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18820,6 +20516,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/session/SportSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/settings/AboutScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -18836,6 +20537,11 @@
     },
     {
       "source": "mobile/src/screens/settings/FeedbackScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/FonctionsScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18900,6 +20606,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/settings/TitanPlusIos.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/settings/TitanPlusScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -18910,7 +20621,17 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/share/ShareStoryScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/steps/StepsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "modele-carnet-entrainement.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18936,6 +20657,11 @@
     },
     {
       "source": "onboarding.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "outils-sport.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -18995,6 +20721,11 @@
       "capture": null
     },
     {
+      "source": "sortie.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "sports.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -19030,6 +20761,16 @@
       "capture": null
     },
     {
+      "source": "temps-passage-course.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "temps-tour-piste.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "titan-plus.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -19041,6 +20782,16 @@
     },
     {
       "source": "update-password.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "vitesse-ascensionnelle.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "vitesse-moyenne-pauses.html",
       "visualValidation": "pending-human-review",
       "capture": null
     }

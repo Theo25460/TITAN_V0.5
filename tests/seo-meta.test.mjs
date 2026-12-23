@@ -3,6 +3,7 @@
 import { tools, hub } from "../tools/lib/sports-catalogue.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -195,4 +196,38 @@ test("each calculator renders a verified example without JavaScript and bounds e
   assert.throws(()=>formulas.barriere([5,60,60]));
   assert.throws(()=>formulas.piste([100,42,400]));
   assert.throws(()=>formulas.passages([5,1200,5]));
+});
+
+test("the sitemap dates follow the text of the pages", async () => {
+  const { textHash, fileOf, routesOf } = await import("../tools/update-page-dates.mjs");
+  const dates = JSON.parse(readFileSync(new URL("../tools/data/page-dates.json", import.meta.url), "utf8"));
+  const sitemap = readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8");
+  for (const route of routesOf(sitemap)) {
+    const html = readFileSync(new URL(`../${fileOf(route)}`, import.meta.url), "utf8");
+    assert.equal(dates[route]?.hash, textHash(html), `${route}: text changed, run node tools/update-page-dates.mjs then node tools/build-public-site.mjs`);
+    const entry = sitemap.split("\n").find((line) => line.includes(`<loc>https://titan-app.fr${route}</loc>`));
+    assert.equal(entry.match(/<lastmod>([^<]+)</)?.[1] ?? null, dates[route].date, route);
+  }
+});
+
+test("the spreadsheet template is read by the journal import without a correction", async () => {
+  const require = createRequire(import.meta.url);
+  for (const file of ["sports-catalog.js", "sports.js"]) require(`../js/core/${file}`);
+  const M = require("../js/core/history-migration.js");
+  const { CSV_PATH, csv } = await import("../tools/lib/training-templates.mjs");
+  const text = readFileSync(new URL(`..${CSV_PATH}`, import.meta.url), "utf8");
+  assert.equal(text, csv, "regenerate the template");
+  const parsed = M.parse(text, { name: "carnet-entrainement-titan.csv", now: Date.parse("2027-01-15T12:00:00Z") });
+  assert.deepEqual(parsed.rows.map((r) => [r.status, r.item?.sport, r.item?.minutes, r.item?.km]), [
+    ["ready", "running", 44, 8], ["ready", "muscu_gym", 55, null], ["ready", "swimming", 35, 1.5]]);
+});
+
+test("both grade tables stay in order and the printable sheets have a button each", async () => {
+  const { grades, routeGrades } = await import("../tools/lib/public-calculators.mjs");
+  const order = (list) => list.flatMap(([a]) => a.split(" · "));
+  for (const list of [order(grades), order(routeGrades)]) assert.deepEqual([...list].sort((a, b) => a.localeCompare(b, "en", { numeric: true })), list);
+  assert.equal(new Set(routeGrades.map((r) => r[1])).size, routeGrades.length);
+  const html = readFileSync(new URL("../modele-carnet-entrainement.html", import.meta.url), "utf8");
+  assert.equal((html.match(/data-print="/g) || []).length, 3);
+  assert.equal((html.match(/class="paper-sheet"/g) || []).length, 3);
 });
