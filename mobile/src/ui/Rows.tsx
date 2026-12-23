@@ -112,5 +112,5 @@ const styles = StyleSheet.create({
   track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
   fill: { height: "100%", borderRadius: layout.bar / 2 },
   banner: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: TARGET, paddingLeft: layout.margin, paddingRight: 8, backgroundColor: colors.bg2 },
-  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warn },
+  pin: { width: 8, height: 8, borderRadius: 8 / 2, backgroundColor: colors.warn },
 });

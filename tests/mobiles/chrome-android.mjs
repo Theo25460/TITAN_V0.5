@@ -14,6 +14,8 @@ try {
   [telephone] = await _android.devices();
   if (!telephone) throw new Error("aucun émulateur");
   console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${/versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1]}`);
+  // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
+  await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
   const contexte = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   const page = contexte.pages()[0] ?? await contexte.newPage();
@@ -25,6 +27,7 @@ try {
   await page.goto(DEPART);
   await page.goto(DEMONSTRATION);
   await attendre("la démonstration est prête", etat, (e) => e.pret);
+  for (let essai = 0; essai < 3 && /No thanks|notifications make things/.test(String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))); essai++) { console.log("fenêtre de Chrome écartée"); await retour(); await pause(800); }
   await photo("1-page");
 
   await page.getByRole("button", { name: "Une feuille" }).click();

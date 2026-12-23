@@ -63,5 +63,5 @@ const styles = StyleSheet.create({
   text: { minHeight: TARGET, paddingHorizontal: 12, paddingVertical: 4 },
   label: { flexShrink: 1 },
   icon: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
-  dot: { position: "absolute", top: 8, right: 8, width: 11, height: 11, borderRadius: 6, borderWidth: 2, borderColor: colors.bg },
+  dot: { position: "absolute", top: 8, right: 8, width: 12, height: 12, borderRadius: 12 / 2, borderWidth: 2, borderColor: colors.bg },
 });

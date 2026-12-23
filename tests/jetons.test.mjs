@@ -99,3 +99,18 @@ test("DES-05 : aucune couleur, taille de texte ou rayon en dur dans les nouvelle
   }
   assert.deepEqual(fautes, []);
 });
+
+// Le même contrôle pour les composants natifs : une valeur vient de tokens.ts. Seul un rond écrit la moitié de sa taille (« 32 / 2 »).
+test("DES-05 : aucune couleur, taille de texte ou rayon en dur dans les composants natifs, et aucune ombre", () => {
+  const fautes = [];
+  for (const d of ["mobile/src/ui", "mobile/demo"]) for (const f of readdirSync(new URL(`../${d}/`, import.meta.url))) {
+    lire(`${d}/${f}`).split("\n").forEach((ligne, k) => {
+      const code = ligne.replace(/\/\/.*$|\/\*.*?\*\//g, "");
+      if (/["'`]#[0-9a-f]{3,8}["'`]|\brgba?\(/i.test(code)) fautes.push(`${d}/${f}:${k + 1} couleur : ${ligne.trim()}`);
+      if (/\b(fontSize|lineHeight|letterSpacing)\s*:\s*-?\d/.test(code)) fautes.push(`${d}/${f}:${k + 1} texte : ${ligne.trim()}`);
+      if (/\bborder\w*Radius\s*:\s*\d+(?!\d*\s*\/ 2)/.test(code)) fautes.push(`${d}/${f}:${k + 1} rayon : ${ligne.trim()}`);
+      if (/\b(shadow\w+|elevation|boxShadow)\s*:/.test(code)) fautes.push(`${d}/${f}:${k + 1} ombre : ${ligne.trim()}`);
+    });
+  }
+  assert.deepEqual(fautes, []);
+});

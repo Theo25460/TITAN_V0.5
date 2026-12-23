@@ -28,7 +28,8 @@ permissions:
 jobs:
   webkit:
     name: WebKit (moteur de Safari)
-    runs-on: ubuntu-latest
+    # Playwright 1.56 fournit WebKit jusqu'à Ubuntu 24.04 ; ubuntu-latest est plus récent.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
