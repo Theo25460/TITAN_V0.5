@@ -28,6 +28,14 @@ test('CI checks the whole git history for secrets: full clone, then pnpm run his
   assert.match(verify, /run:\s*pnpm run history-scan/, 'the scan runs in the verify job');
 });
 
+test('the integration branch design/hd3 gets the same checks as main, on push and as a pull request target', () => {
+  const branches = (event) => new RegExp(`\\n  ${event}:\\s*\\n\\s*branches:\\s*\\[([^\\]]*)\\]`).exec(ci)?.[1].split(',').map((name) => name.trim().replace(/^["']|["']$/g, '')) || [];
+  for (const event of ['push', 'pull_request']) {
+    assert.ok(branches(event).includes('main'), `${event}: main stays checked`);
+    assert.ok(branches(event).includes('design/hd3'), `${event}: design/hd3 is checked`);
+  }
+});
+
 test('the browser job has room for the whole suite', () => {
   const minutes = Number(/timeout-minutes:\s*(\d+)/.exec(job('e2e'))?.[1]);
   assert.ok(minutes >= 25, `timeout is ${minutes} minutes`);
