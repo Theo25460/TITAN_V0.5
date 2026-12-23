@@ -45,19 +45,25 @@ test('region tabs use one keyboard stop and keep focus and the Sentiers anchor',
   const tabs = page.getByRole('tablist', {name:'Régions'}).getByRole('tab');
   const first = tabs.first(), last = tabs.last(), panel = page.getByRole('tabpanel');
   const selected = () => page.getByRole('tab', {selected:true}).getAttribute('data-world');
+  // Refreshes replace these nodes. Resolve and inspect the live tab stops in
+  // one browser task so a detached list cannot report its old focusout state.
+  const stops = () => page.evaluate(() => Array.from(
+    document.querySelectorAll('[role="tablist"][aria-label="Régions"] [role="tab"]'),
+    tab => tab.checkVisibility() ? tab.tabIndex : 'hidden'
+  ));
   const focused = () => page.evaluate(() => document.activeElement.dataset.world);
   assert.equal(await first.getAttribute('tabindex'), '0');
-  assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(tab => tab.tabIndex)), [0,-1,-1,-1]);
+  assert.deepEqual(await stops(), [0,-1,-1,-1]);
   assert.equal(await first.getAttribute('aria-controls'), await panel.getAttribute('id'));
   await first.focus();
   await page.keyboard.press('ArrowLeft');
   assert.equal(await focused(), await last.getAttribute('data-world'));
   assert.equal(await selected(), 'aube');
   await last.dispatchEvent('focusout', { bubbles: true, relatedTarget: null });
-  assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(tab => tab.tabIndex)), [-1,-1,-1,0]);
+  assert.deepEqual(await stops(), [-1,-1,-1,0]);
   await page.evaluate(() => dispatchEvent(new Event('titan:periodic-quests-updated')));
   assert.equal(await focused(), await last.getAttribute('data-world'));
-  assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(tab => tab.tabIndex)), [-1,-1,-1,0]);
+  assert.deepEqual(await stops(), [-1,-1,-1,0]);
   await page.keyboard.press('Home');
   assert.equal(await focused(), 'aube');
   await page.keyboard.press('End');
@@ -69,9 +75,32 @@ test('region tabs use one keyboard stop and keep focus and the Sentiers anchor',
   assert.equal(new URL(page.url()).searchParams.get('world'), await selected());
   await page.keyboard.press('ArrowRight');
   assert.equal(await focused(), 'aube');
+  // Keep the ordinary Space press above and also exercise a refresh mid-key.
+  await page.evaluate(() => {
+    window.regionClicks = 0;
+    document.addEventListener('click', e => {
+      if (e.target.closest('.av-worlds [role="tab"]')) window.regionClicks++;
+    });
+  });
+  await page.keyboard.down('Space');
+  await page.evaluate(() => dispatchEvent(new Event('titan:periodic-quests-updated')));
+  await page.keyboard.down('Space'); // auto-repeat while held
+  await page.keyboard.up('Space');
+  assert.equal(await page.evaluate(() => window.regionClicks), 1);
+  assert.equal(await selected(), 'aube');
+  assert.equal(await focused(), 'aube');
+  assert.equal(new URL(page.url()).hash, '#sentiers');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  assert.equal(await selected(), await last.getAttribute('data-world'));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await focused(), 'aube');
   await page.keyboard.press('Tab');
-  assert.equal(await panel.evaluate(el => document.activeElement === el), true);
-  assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(tab => tab.tabIndex)), [-1,-1,-1,0]);
+  assert.equal(await page.evaluate(() => {
+    const panels = document.querySelectorAll('[role="tabpanel"]');
+    return panels.length === 1 && panels[0].checkVisibility() && document.activeElement === panels[0];
+  }), true);
+  assert.deepEqual(await stops(), [-1,-1,-1,0]);
  } finally { await context.close(); }
 });
 

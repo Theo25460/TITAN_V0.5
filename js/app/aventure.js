@@ -493,9 +493,16 @@
 
   let booted = false;
   function onTabKey(e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft", "ArrowRight", "Home", "End", " "].includes(e.key)) return;
     const tab = e.target.closest('.av-worlds [role="tab"]');
     if (!tab) return;
+    // A quest refresh can replace the focused button between Space down and
+    // up, losing its native click. Activate once before the view can change.
+    if (e.key === " ") {
+      e.preventDefault();
+      if (!e.repeat) tab.click();
+      return;
+    }
     const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
     const offset = e.key === "ArrowRight" ? 1 : -1;
     const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (tabs.indexOf(tab) + offset + tabs.length) % tabs.length;
