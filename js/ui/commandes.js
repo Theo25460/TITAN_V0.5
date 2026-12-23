@@ -1,0 +1,102 @@
+/* TITAN · Les commandes de l'interface : segments, filtre, champ mesure, curseur de ressenti, ligne de série, semaine.
+   Les fonctions rendent du HTML ; les écouteurs du bas gardent l'état visible et l'état lu par un lecteur d'écran ensemble. */
+(function (root) {
+  "use strict";
+  const UI = root.TitanUI;
+  const { esc, texte, attributs, icone } = UI;
+
+  /** Deux ou trois vues d'un même sujet, jamais plus. Une vue qui a une adresse (href) est un lien, sinon un onglet. */
+  function segments({ nom, vues, actif, attrs = {} }) {
+    if (!Array.isArray(vues) || vues.length < 2 || vues.length > 3) throw new Error("segments : deux ou trois vues");
+    if (vues.every((v) => v.href)) {
+      return `<nav class="seg" aria-label="${esc(nom)}"${attributs(attrs)}>${vues.map((v) => `<a href="${esc(v.href)}"${v.id === actif ? ' aria-current="page"' : ""}>${esc(v.libelle)}</a>`).join("")}</nav>`;
+    }
+    return `<div class="seg" role="tablist" aria-label="${esc(nom)}"${attributs(attrs)}>${vues.map((v) => `<button type="button" role="tab" data-vue="${esc(v.id)}" aria-selected="${v.id === actif}" tabindex="${v.id === actif ? 0 : -1}">${esc(v.libelle)}</button>`).join("")}</div>`;
+  }
+
+  /** L'étiquette de filtre : pleine quand elle est active. choix : elle ouvre une feuille, un chevron le montre. */
+  const filtre = ({ libelle, actif = false, icone: nom = "", choix = false, attrs = {} }) =>
+    `<button type="button" class="puce${actif ? " on" : ""}"${choix ? ' aria-haspopup="dialog"' : ` aria-pressed="${actif}"`}${attributs(attrs)}>${nom ? icone(nom) : ""}<span>${esc(libelle)}</span>${choix ? icone("chevronDown") : ""}</button>`;
+
+  /** Le champ mesure : un grand chiffre souligné, l'unité à droite, le clavier des nombres. */
+  function champ({ id, libelle, valeur = "", unite = "", taille = "moyen", clavier = "decimal", erreur = "", attrs = {} }) {
+    const notes = [unite ? `${id}-unite` : "", erreur ? `${id}-erreur` : ""].filter(Boolean).join(" ");
+    return `<div class="champ-mesure"><label class="t-secondaire" for="${esc(id)}">${esc(libelle)}</label><div class="champ${erreur ? " e" : ""}"><input id="${esc(id)}" class="t-${taille === "grand" ? "grand-chiffre" : "chiffre"}" type="text" inputmode="${clavier === "numeric" ? "numeric" : clavier === "text" ? "text" : "decimal"}" autocomplete="off" value="${esc(valeur)}"${notes ? ` aria-describedby="${esc(notes)}"` : ""}${erreur ? ' aria-invalid="true"' : ""}${attributs(attrs)}>${unite ? `<span class="t-section" id="${esc(id)}-unite">${esc(unite)}</span>` : ""}</div>${erreur ? `<p class="t-secondaire e" id="${esc(id)}-erreur">${esc(erreur)}</p>` : ""}</div>`;
+  }
+
+  /** 1 à 10 : très facile, facile, soutenu, dur, maximal. @param {number} n */
+  const ressenti = (n) => root.TITAN_TEXTES.ressenti.noms[Math.min(10, Math.max(1, Math.round(Number(n) || 1))) - 1];
+  const direRessenti = (n) => texte("ressenti.valeur", { n, nom: ressenti(n) });
+
+  /** Le curseur de ressenti. valeur nulle : rien n'est choisi, le curseur attend au milieu, sans couleur. */
+  function curseur({ id, valeur = null, attrs = {} }) {
+    const regle = valeur !== null && valeur !== undefined && valeur !== "";
+    const v = regle ? Math.min(10, Math.max(1, Math.round(Number(valeur) || 1))) : 5;
+    const dit = regle ? direRessenti(v) : texte("ressenti.vide");
+    return `<div class="ressenti"><div class="ressenti-tete"><label class="t-ligne" for="${esc(id)}">${esc(texte("ressenti.titre"))}</label><output class="t-ligne" for="${esc(id)}">${esc(dit)}</output></div><input type="range" id="${esc(id)}" class="curseur" min="1" max="10" step="1" value="${v}" aria-valuetext="${esc(dit)}"${regle ? "" : " data-vide"} style="--part:${(v - 1) / 9}"${attributs(attrs)}></div>`;
+  }
+
+  const serieTete = () => `<div class="serie h" aria-hidden="true"><span></span><span>${esc(texte("serie.derniere"))}</span><span>${esc(texte("serie.kilos"))}</span><span>${esc(texte("serie.repetitions"))}</span><span></span></div>`;
+
+  /** Une série : la dernière fois, la charge, les répétitions, une coche de 44 px. */
+  function serie({ numero, derniere = "", charge = "", repetitions = "", faite = false, active = false, attrs = {} }) {
+    const n = Number(numero);
+    const entree = (nom, valeur, nature) => `<input class="v" type="text" inputmode="${nature === "charge" ? "decimal" : "numeric"}" autocomplete="off" data-serie="${nature}" value="${esc(valeur)}" aria-label="${esc(nom)}">`;
+    return `<div class="serie${faite ? " f" : ""}${active ? " a" : ""}" role="group" aria-label="${esc(`${texte("serie.numero")} ${n}`)}"${attributs(attrs)}><span class="t-etiquette">${esc(n)}</span><span class="t-secondaire">${esc(derniere)}</span>${entree(texte("serie.charge", { n }), charge, "charge")}${entree(texte("serie.nombre", { n }), repetitions, "repetitions")}<button type="button" class="ok" data-serie="coche" aria-pressed="${faite}" aria-label="${esc(texte("serie.faite", { n }))}">${icone("check")}</button></div>`;
+  }
+
+  /** La semaine : sept carrés. Fait est plein dans la couleur de la famille, prévu est en pointillé, aujourd'hui est cerclé. */
+  function semaine({ jours, nom = texte("semaine.nom") }) {
+    return `<ol class="jours" aria-label="${esc(nom)}">${jours.map((j) => {
+      const etat = j.etat === "fait" || j.etat === "prevu" ? j.etat : "";
+      const dit = `${j.nom}${j.aujourdhui ? `, ${texte("semaine.aujourdhui")}` : ""}, ${etat ? `${texte(`semaine.${etat}`)}${j.detail ? ` : ${j.detail}` : ""}` : texte("semaine.repos")}`;
+      const dessin = `<b aria-hidden="true">${esc(j.lettre)}</b><span class="carre ${etat}${j.aujourdhui ? " auj" : ""}" aria-hidden="true">${etat && j.sport ? icone(j.sport) : esc(j.numero)}</span><span class="hors-ecran">${esc(dit)}</span>`;
+      const famille = etat ? ` data-famille="${UI.famille(j.famille)}"` : "";
+      const corps = j.href ? `<a href="${esc(j.href)}">${dessin}</a>` : j.action ? `<button type="button" data-jour="${esc(j.action)}">${dessin}</button>` : `<div>${dessin}</div>`;
+      return `<li${famille}>${corps}</li>`;
+    }).join("")}</ol>`;
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("input", (e) => {
+      const c = e.target;
+      if (!(c instanceof HTMLInputElement) || !c.matches("input.curseur")) return;
+      const dit = direRessenti(Number(c.value));
+      c.removeAttribute("data-vide");
+      c.style.setProperty("--part", String((Number(c.value) - 1) / 9));
+      c.setAttribute("aria-valuetext", dit);
+      const sortie = c.closest(".ressenti")?.querySelector("output");
+      if (sortie) sortie.textContent = dit;
+    });
+    // Un curseur qui attend au milieu : toucher sa place exacte le règle aussi, alors qu'aucune valeur ne change.
+    document.addEventListener("pointerup", (e) => {
+      const c = e.target;
+      if (c instanceof HTMLInputElement && c.matches("input.curseur[data-vide]")) c.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const choisir = (onglet) => {
+      const liste = onglet.closest('.seg[role="tablist"]');
+      for (const o of liste.querySelectorAll('[role="tab"]')) {
+        o.setAttribute("aria-selected", String(o === onglet));
+        o.tabIndex = o === onglet ? 0 : -1;
+      }
+      liste.dispatchEvent(new CustomEvent("titan:vue", { bubbles: true, detail: { vue: onglet.dataset.vue } }));
+    };
+    document.addEventListener("click", (e) => {
+      const onglet = e.target instanceof Element ? e.target.closest('.seg [role="tab"]') : null;
+      if (onglet && onglet.getAttribute("aria-selected") !== "true") choisir(onglet);
+    });
+    document.addEventListener("keydown", (e) => {
+      const onglet = e.target instanceof Element ? e.target.closest('.seg [role="tab"]') : null;
+      if (!onglet) return;
+      const tous = [...onglet.closest(".seg").querySelectorAll('[role="tab"]')], i = tous.indexOf(onglet);
+      const vers = { ArrowRight: (i + 1) % tous.length, ArrowLeft: (i - 1 + tous.length) % tous.length, Home: 0, End: tous.length - 1 }[e.key];
+      if (vers === undefined) return;
+      e.preventDefault();
+      tous[vers].focus();
+      choisir(tous[vers]);
+    });
+  }
+
+  Object.assign(UI, { segments, filtre, champ, ressenti, curseur, serieTete, serie, semaine });
+  if (typeof module !== "undefined") module.exports = { segments, filtre, champ, ressenti, curseur, serieTete, serie, semaine };
+})(typeof window === "undefined" ? globalThis : window);
