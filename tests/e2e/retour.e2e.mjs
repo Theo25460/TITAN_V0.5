@@ -172,3 +172,196 @@ test("la page qui a bougé pendant qu'une feuille était ouverte garde sa nouvel
     assert.equal(await page.evaluate(() => Math.round(scrollY)), 100);
   } finally { await contexte.close(); }
 });
+
+test("ouvrir une feuille pendant que la précédente retire son entrée : elle reste ouverte, un retour la ferme", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => new Promise((fini) => {
+      const UI = window.TitanUI, a = UI.feuille({ titre: "Première", contenu: "" });
+      const reculer = history.go.bind(history);
+      history.go = (n) => { reculer(n); history.go = reculer; UI.feuille({ titre: "Seconde", contenu: "" }); fini(); };
+      a.close();
+    }));
+    await calme(page);
+    assert.equal(await page.getByRole("dialog", { name: "Seconde" }).isVisible(), true);
+    await page.goBack();
+    await ferme(page);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("la page recule d'une étape puis ouvre une feuille : l'étape est quittée, la feuille reste", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { window.vus = []; addEventListener("popstate", () => window.vus.push(location.hash)); history.pushState({ etape: 1 }, "", "#seance/commandes"); });
+    await page.evaluate(() => { window.TitanUI.reculer(); window.TitanUI.feuille({ titre: "Résultat", contenu: "" }); });
+    await calme(page);
+    assert.equal(await page.getByRole("dialog", { name: "Résultat" }).isVisible(), true);
+    assert.deepEqual(await page.evaluate(() => window.vus), ["#qg/commandes"], "la page voit son propre recul");
+    await page.goBack();
+    await ferme(page);
+    assert.match(page.url(), /#qg\/commandes$/);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("une étape quittée depuis une confirmation : la feuille et l'étape partent ensemble", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { window.vus = []; addEventListener("popstate", () => window.vus.push(location.hash)); history.pushState({ etape: 1 }, "", "#seance/commandes"); const d = window.TitanUI.feuille({ titre: "Quitter ?", contenu: "" }); d.close(); window.TitanUI.reculer(); });
+    await calme(page);
+    assert.match(page.url(), /#qg\/commandes$/);
+    assert.deepEqual(await page.evaluate(() => window.vus), ["#qg/commandes"]);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("changer d'adresse juste après une feuille : la nouvelle étape se pose sur la page, pas sur la feuille", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { const d = window.TitanUI.feuille({ titre: "Choix", contenu: "" }); d.close(); window.TitanUI.surLaPage(() => history.pushState({ etape: 1 }, "", "#progres/contenu")); });
+    await calme(page);
+    assert.match(page.url(), /#progres\/contenu$/);
+    await page.goBack();
+    await page.waitForURL(/#qg\/commandes$/);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("une adresse corrigée pendant qu'une feuille est ouverte reste corrigée après la fermeture", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { const d = window.TitanUI.feuille({ titre: "Filtre", contenu: "" }); history.replaceState(history.state, "", "?vue=2#qg/commandes"); d.close(); });
+    await calme(page);
+    assert.match(page.url(), /\?vue=2#qg\/commandes$/);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("avancer après avoir fermé une feuille ne laisse pas un retour pour rien", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await ouvrirFeuille(page);
+    await page.goBack();
+    await ferme(page);
+    await page.evaluate(() => history.forward());
+    await calme(page);
+    assert.equal(await page.evaluate(() => history.state?.titanCouche), undefined);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'adresse, un rechargement ne le perd pas", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { window.fermetures = 0; window.TitanUI.empiler({ url: "?log=1#qg/commandes", fermer: () => { window.fermetures++; } }); });
+    assert.match(page.url(), /\?log=1/);
+    await page.goBack();
+    await calme(page);
+    assert.doesNotMatch(page.url(), /\?log=1/);
+    assert.equal(await page.evaluate(() => window.fermetures), 1);
+    await page.evaluate(() => history.forward());
+    await calme(page);
+    assert.match(page.url(), /\?log=1/);
+    await page.reload();
+    await calme(page);
+    assert.match(page.url(), /\?log=1/, "l'adresse d'un panneau survit au rechargement");
+  } finally { await contexte.close(); }
+});
+
+/* ---------- Dans les vrais écrans, en visite sans compte ---------- */
+async function ecran(chemin, { largeur = 390 } = {}) {
+  const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 844 }, locale: "fr-FR", timezoneId: "UTC", serviceWorkers: "block" });
+  await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  const page = await contexte.newPage(), erreurs = [];
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  page.setDefaultTimeout(10000);
+  await page.goto(`${BASE}/design/demonstration/index.html?depart`);
+  await page.goto(BASE + chemin);
+  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.titanShell);
+  return { page, contexte, erreurs };
+}
+const boite = (page) => page.locator("dialog[open]");
+
+for (const chemin of ["/aujourdhui", "/training", "/stats", "/adventure", "/social", "/profile"]) test(`${chemin} : la feuille « Plus » se ferme au retour, et la croix ne laisse rien derrière elle`, async () => {
+  const { page, contexte, erreurs } = await ecran(chemin);
+  try {
+    const ouvrirPlus = async () => { await page.locator("[data-shell-more]:visible").first().click(); await boite(page).waitFor(); };
+    const adresse = page.url();
+    await ouvrirPlus();
+    await page.goBack();
+    await ferme(page);
+    assert.equal(page.url(), adresse);
+    await ouvrirPlus();
+    await boite(page).getByRole("button", { name: "Fermer" }).click();
+    await ferme(page);
+    await calme(page);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+const remplir = async (page) => {
+  await page.locator("#jr-q").waitFor();
+  await page.evaluate(() => {
+    window.state.history = Array.from({ length: 30 }, (_, i) => { const date = new Date(Date.now() - (i + 1) * 86400000).toISOString(); return { id: `essai-${i}`, user_id: window.state.user.id, date, created_at: date, sport: "running", val: 5, unit: "km", details: { durationMinutes: 30, note: `Sortie ${i}` } }; });
+    window.dispatchEvent(new Event("titan:history-updated"));
+  });
+  await page.locator('[data-open="essai-0"]').waitFor();
+};
+test("le journal au téléphone : le retour ferme la séance et laisse la liste à sa place", async () => {
+  const { page, contexte, erreurs } = await ecran("/journal");
+  try {
+    await remplir(page);
+    const ligne = page.locator('[data-open="essai-9"]');
+    await ligne.scrollIntoViewIfNeeded();
+    const y = await page.evaluate(() => Math.round(scrollY));
+    await ligne.click();
+    await boite(page).waitFor();
+    await page.goBack();
+    await ferme(page);
+    await calme(page);
+    assert.equal(await page.evaluate(() => Math.round(scrollY)), y);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+test("le journal sur ordinateur : trois séances ouvertes à la suite se ferment en un retour, la croix ne laisse aucune étape", async () => {
+  const { page, contexte, erreurs } = await ecran("/journal", { largeur: 1440 });
+  try {
+    await remplir(page);
+    const vers = async (id) => { await page.locator(`[data-open="${id}"]`).click(); await page.waitForURL(new RegExp(`log=${id}$`)); await calme(page); assert.equal(await boite(page).count(), 1); };
+    for (const id of ["essai-0", "essai-1", "essai-2"]) await vers(id);
+    await page.goBack();
+    await ferme(page);
+    await calme(page);
+    assert.doesNotMatch(page.url(), /log=/);
+    for (const id of ["essai-3", "essai-4"]) await vers(id);
+    await boite(page).getByRole("button", { name: "Fermer" }).click();
+    await ferme(page);
+    await calme(page);
+    assert.doesNotMatch(page.url(), /log=/);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+test("une séance enregistrée depuis le choix du sport : le résultat reste affiché, un retour le ferme, le suivant quitte", async () => {
+  const { page, contexte, erreurs } = await ecran("/training?mode=manual");
+  try {
+    await page.locator('[data-sport="running"]').first().click();
+    await page.locator('[data-k="distance"]').fill("5");
+    await page.locator('[data-k="durM"]').fill("30");
+    await page.locator('[data-act="save"]').click();
+    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator("dialog.moment-sheet[open]").count(), 1, "le recul de la page n'a pas emporté le résultat");
+    await page.goBack();
+    await ferme(page);
+    await calme(page);
+    assert.equal(await page.locator('[data-k="distance"]').count(), 0, "le formulaire enregistré ne revient pas");
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});

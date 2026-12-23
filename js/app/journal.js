@@ -722,24 +722,30 @@
   // Desktop uses one non-modal dialog beside the list, with the same
   // content, owner checks, edit actions and close event as the mobile sheet.
   let panel = null;
+  let leavePanel = null;
   let detailRequest = 0;
   const wide = window.matchMedia("(min-width:1180px)");
   function showPanel(dialog, id, fromLink) {
     panel = dialog;
     dialog.dataset.log = id;
     const url = new URL(location.href);
-    const replace = fromLink || url.searchParams.has("log");
+    // One history step per panel, removed when the panel is closed by hand (PLT-01). A session read from the address has no step of its own.
+    const replace = fromLink || (url.searchParams.has("log") && !leavePanel);
     url.searchParams.set("log", id);
-    history[replace ? "replaceState" : "pushState"](history.state, "", url);
+    const leave = replace || !window.TitanUI ? null : window.TitanUI.empiler({ url: url.href, fermer: () => dialog.close(), vivante: () => dialog.open });
+    if (!leave) history[replace ? "replaceState" : "pushState"](history.state, "", url);
+    leavePanel = leave;
     const onResize = () => {
       if (!wide.matches || root.clientWidth < 560) dialog.close();
     };
     window.addEventListener("resize", onResize);
     dialog.addEventListener("close", () => {
       window.removeEventListener("resize", onResize);
-      if (panel !== dialog) return;
-      panel = null;
-      syncAddress();
+      if (panel === dialog) {
+        panel = leavePanel = null;
+        syncAddress();
+      }
+      leave?.();
     }, { once:true });
   }
   window.addEventListener("popstate", () => {

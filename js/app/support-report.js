@@ -33,6 +33,7 @@
     });
     for (const name of ['titan:account-changing', 'titan:account-changed', 'pagehide']) listen(window, name, () => close(true));
     document.body.append(dialog); dialog.showModal();
+    window.TitanUI?.suivreRetour(dialog, { peutFermer: () => !handle || handle.canDismiss() });
     handle = window.TitanAssistance.mount(root, {
       owner: job.owner, isCurrent: () => current(job), onInvalidated: () => close(true),
       captureDiagnostics: () => window.TitanSupportDiagnostics.capture({

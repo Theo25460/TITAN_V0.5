@@ -182,10 +182,10 @@ test("shell focus: removing a destination does not focus a different link", asyn
 test("shell focus: updated consumers bypass the previous script resource", async () => {
   const consumers = readdirSync(ROOT).filter(name => name.endsWith(".html") && name !== "profile.html" && readFileSync(ROOT + "/" + name, "utf8").includes('/js/app/shell.js?v='));
   assert.ok(consumers.length > 0);
-  for (const name of consumers) assert.ok(readFileSync(ROOT + "/" + name, "utf8").includes('/js/app/shell.js?v=300.10'), name);
+  for (const name of consumers) assert.ok(readFileSync(ROOT + "/" + name, "utf8").includes('/js/app/shell.js?v=301.0'), name);
   const { page, context } = await newPage();
   try {
-    const assertCurrent = await watchScriptRevision(page, "/js/app/shell.js", { current: "300.10", previous: "300.9" });
+    const assertCurrent = await watchScriptRevision(page, "/js/app/shell.js", { current: "301.0", previous: "300.10" });
     await page.goto(BASE + "/stats");
     await assertCurrent();
     await page.locator("[data-shell-more]").waitFor();
