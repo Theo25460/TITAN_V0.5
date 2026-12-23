@@ -1891,7 +1891,7 @@ L’offre insiste sur ce qu’elle ne donne pas : ni XP, ni crédits, ni avance.
 
 - Effet : On n’achète pas une absence.
 - Cause probable : Texte écrit pour être exact et se protéger, pas pour être lu.
-- Correction : Montrer l’avantage principal en image : l’année entière face aux quatre semaines gratuites.
+- Correction : Montrer l’avantage principal en image : deux périodes côte à côte, jusqu’à 26 semaines, au-dessus de la crête de l’année.
 - Validé quand : Une phrase au plus sur l’équité, en bas.
 - Complexité moyenne, lot L7, après L0. Fichiers : `mobile/src/screens/settings/TitanPlusScreen.tsx`, `titan-plus.html`
 
@@ -1911,7 +1911,7 @@ Une personne abonnée voit les mêmes écrans qu’une personne gratuite.
 
 - Effet : On paie sans le sentir.
 - Cause probable : Chaque livraison a ajouté son bloc à la page existante, sans retirer l’ancien.
-- Correction : Les périodes longues sont disponibles et choisies par défaut ; aucune publicité ; la mention TITAN+ est discrète.
+- Correction : Dans Statistiques, la comparaison avec la période d’avant est ouverte et affichée par défaut ; les bilans détaillés sont en un toucher ; aucune publicité ; la mention TITAN+ est discrète.
 - Validé quand : Capture gratuite et capture abonnée différentes sur Statistiques.
 - Complexité moyenne, lot L7, après L3. Fichiers : `js/app/semaine.js`, `js/app/analyses.js`, `js/app/profil.js`
 
@@ -2266,7 +2266,7 @@ De 17 à 19 tailles de texte différentes sur un même écran.
 
 - Effet : Rien n’est vraiment gros, rien n’est vraiment petit.
 - Cause probable : Valeurs posées au cas par cas dans les feuilles de style, sans composant commun.
-- Correction : Sept tailles : 12, 14, 16, 20, 28, et 40 ou 64 pour les chiffres.
+- Correction : Une échelle de huit tailles (12, 14, 16, 20, 24, 28, 40, 64), sept au plus par écran.
 - Validé quand : Au plus sept tailles calculées par écran, contrôlées par un test.
 - Complexité élevée, lot L0. Fichiers : `css/*.css`, `mobile/src/components/Text.tsx`
 
