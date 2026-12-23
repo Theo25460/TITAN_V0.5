@@ -1,0 +1,9 @@
+@font-face{font-family:Archivo;src:url(archivo-latin-variable.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+:root{--bg:#090C10;--bg1:#0D1116;--bg2:#131920;--bg3:#1A222C;--bg4:#232D39;--l1:rgb(226 234 236/.09);--l2:rgb(226 234 236/.17);--l3:rgb(226 234 236/.3);--tx:#F1F3EF;--tx2:#AEB7BD;--tx3:#838E97;--tx4:#525C66;--cy:#3DD9E8;--lime:#D7F25A;--az:#9CC3FF;--mo:#7FE0B0;--ch:#E9EDE8;--co:#FF9B7A;--am:#F4BB54;--ok:#57D39B;--warn:#F0A24A;--err:#F2665F;--fe:#3DD9E8;--ff:#7C93FF;--ft:#B693FF;--fj:#57D39B;--fm:#8EA2B3}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:400 15.5px/1.5 Archivo,sans-serif;font-stretch:100%;-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,h2,h3,.t{font-weight:800;font-stretch:75%;line-height:1.08;letter-spacing:-.005em}
+.n{font-stretch:62%;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}.nl{font-stretch:62%;font-weight:300;font-variant-numeric:tabular-nums;line-height:.95}
+.s{font-size:13.5px;line-height:1.4;color:var(--tx2)}.x{font-size:12.5px;line-height:1.35;color:var(--tx3)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left}
+svg{display:block}.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
