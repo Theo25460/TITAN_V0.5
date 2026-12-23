@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI;
-  const { esc, texte } = UI;
+  const { esc, ecrire, texte } = UI;
   const r1 = (n) => Math.round(n * 10) / 10;
   const nb = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const nombre = (v) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(v);
@@ -21,7 +21,7 @@
     return 10 * p;
   }
 
-  const titre = (phrase, niveau) => (phrase ? `<h${niveau} class="t-section">${esc(phrase)}</h${niveau}>` : "");
+  const titre = (phrase, niveau) => (phrase ? `<h${niveau} class="t-section">${ecrire(phrase)}</h${niveau}>` : "");
   /** Les valeurs, une ligne par période. La bulle du graphique lit les mêmes cellules. */
   const tableau = (nom, libelles, valeurs) => `<div class="hors-ecran"><table><caption>${esc(nom)}</caption><thead><tr><th scope="col">${esc(texte("commun.periode"))}</th><th scope="col">${esc(texte("commun.valeur"))}</th></tr></thead><tbody>${libelles.map((l, k) => `<tr><th scope="row">${esc(l)}</th><td>${esc(valeurs[k])}</td></tr>`).join("")}</tbody></table></div>`;
   /** Un curseur invisible posé sur le dessin : le doigt, la souris, les flèches et un lecteur d'écran lisent la même valeur. */
@@ -31,10 +31,10 @@
     return `<input type="range" class="gr-lecture" min="0" max="${n - 1}" step="1" value="${n - 1}" aria-label="${esc(nom)}" aria-valuetext="${esc(`${libelles[n - 1]}, ${valeurs[n - 1]}`)}"><span class="gr-bulle t-secondaire" aria-hidden="true" hidden><b></b><span></span></span>`;
   };
   /** Trois repères au plus sous le dessin, centrés sur leur période sans sortir du cadre. */
-  const axe = (reperes, position) => (reperes?.length ? `<div class="gr-x t-legende" aria-hidden="true">${reperes.slice(0, 3).map(({ index, texte: t }) => { const x = r1(position(index)); return `<span class="${x < 8 ? "debut" : x > 92 ? "fin" : ""}" style="left:${x}%">${esc(t)}</span>`; }).join("")}</div>` : "");
+  const axe = (reperes, position) => (reperes?.length ? `<div class="gr-x t-legende" aria-hidden="true">${reperes.slice(0, 3).map(({ index, texte: t }) => { const x = r1(position(index)); return `<span class="${x < 8 ? "debut" : x > 92 ? "fin" : ""}" style="left:${x}%">${ecrire(t)}</span>`; }).join("")}</div>` : "");
   const legendes = (libelles, n) => Array.from({ length: n }, (_, k) => String(libelles?.[k] ?? k + 1));
   const cadre = ({ forme, phrase, nom, niveau, detail = "", dessin, reperes, position, libelles, valeurs, attrs = "" }) =>
-    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${esc(detail)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs)}</figure>`;
+    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs)}</figure>`;
 
   /** La crête : une montagne par semaine, sa hauteur est le temps passé. La semaine en cours prend la couleur de l'espace.
       Base de 1,75 fois l'intervalle, contour de 2 px couleur du fond, hauteur = minutes ÷ (maximum × 1,04). */
@@ -57,7 +57,7 @@
     const dire = format || ((x) => `${nombre(x)}${unite ? ` ${unite}` : ""}`);
     const haut = sommet(Math.max(0, ...v, nb(moyenne)), v.every(Number.isInteger));
     const part = (x) => r1((x / haut) * 100);
-    const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${esc(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${enCours && k === n - 1 ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
+    const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${enCours && k === n - 1 ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
     return cadre({ forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
@@ -66,7 +66,7 @@
     const v = (valeurs || []).map(nb), n = v.length, bas = Math.min(...v), haut = Math.max(...v), marge = (haut - bas) * 0.18 || 1;
     const y = (x) => { const p = (x - bas + marge) / (haut - bas + 2 * marge); return r1((inverse ? p : 1 - p) * 100); };
     const x = (k) => (n > 1 ? (k / (n - 1)) * 100 : 100);
-    const dessin = n ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${v.map((m, k) => `${r1(x(k))} ${y(m)}`).join(" ")}"/></svg>${v.map((m, k) => `<i class="gr-p${k === n - 1 ? " ici" : ""}" style="left:${r1(x(k))}%;top:${y(m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(v[n - 1])}%" aria-hidden="true">${esc(format(v[n - 1]))}</span>${n > 1 ? `<span class="gr-debut" style="top:${y(v[0])}%" aria-hidden="true">${esc(format(v[0]))}</span>` : ""}` : "";
+    const dessin = n ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${v.map((m, k) => `${r1(x(k))} ${y(m)}`).join(" ")}"/></svg>${v.map((m, k) => `<i class="gr-p${k === n - 1 ? " ici" : ""}" style="left:${r1(x(k))}%;top:${y(m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(v[n - 1])}%" aria-hidden="true">${ecrire(format(v[n - 1]))}</span>${n > 1 ? `<span class="gr-debut" style="top:${y(v[0])}%" aria-hidden="true">${ecrire(format(v[0]))}</span>` : ""}` : "";
     return cadre({ forme: "ligne", phrase, niveau, detail, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => format(m)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
@@ -74,7 +74,7 @@
   function programme({ phrase, lignes, libelles, valeurs = null, reperes = [], niveau = 2 }) {
     const force = (f) => Math.min(4, Math.max(0, Math.round(nb(f))));
     const n = libelles?.length || Math.max(0, ...lignes.map((l) => l.forces.length));
-    const grille = `<div class="prog" aria-hidden="true">${lignes.map((l) => `<span class="t-etiquette">${esc(l.nom)}</span><div data-famille="${UI.famille(l.famille)}">${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
+    const grille = `<div class="prog" aria-hidden="true">${lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><div data-famille="${UI.famille(l.famille)}">${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
     const lib = legendes(libelles, n);
     return `<figure class="gr gr-programme">${titre(phrase, niveau)}${grille}<div class="hors-ecran"><table><caption>${esc(phrase)}</caption><thead><tr><th scope="col">${esc(texte("commun.sport"))}</th>${lib.map((l) => `<th scope="col">${esc(l)}</th>`).join("")}</tr></thead><tbody>${lignes.map((l, i) => `<tr><th scope="row">${esc(l.nom)}</th>${l.forces.map((f, k) => `<td>${esc(valeurs?.[i]?.[k] ?? force(f))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
   }

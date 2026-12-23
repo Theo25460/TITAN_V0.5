@@ -221,7 +221,7 @@
 
 /* Ordinateur et tablette */
 @media (min-width: 700px) {
-  .sec { padding-inline: var(--m-marge-large); }
+  .titan { --m-marge: var(--m-marge-large); }
   .gr-barres .gr-dessin, .gr-ligne .gr-dessin { height: var(--m-graphique-large); }
   .gr-crete .gr-dessin { height: 120px; }
   .feuille { inset: 0; width: min(560px, calc(100vw - 48px)); height: fit-content; max-height: min(92dvh, 860px); margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); }

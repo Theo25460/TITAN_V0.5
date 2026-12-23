@@ -11,7 +11,7 @@
   const MINUTES = [142, 205, 96, 188, 240, 171, 263, 120, 214, 287, 246, 127];
   const heures = (m) => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
   const allure = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  const section = (titre, corps) => `<section class="sec"><h2 class="t-section">${UI.esc(titre)}</h2>${corps}</section>`;
+  const section = (titre, corps) => `<section class="sec"><h2 class="t-section">${UI.ecrire(titre)}</h2>${corps}</section>`;
 
   const vues = {
     commandes: () => `
@@ -35,8 +35,8 @@
         { lettre: "S", nom: "Samedi 26", numero: 26, etat: "prevu", famille: "endurance", sport: "sport-trail", detail: "trail", action: "samedi" },
         { lettre: "D", nom: "Dimanche 27", numero: 27, action: "dimanche" }] })}</div>
       ${section("Dernières séances", `${UI.rangee({ visuel: UI.sport({ icone: "sport-running", famille: "endurance" }), titre: "Course à pied", detail: "Mardi 22", valeur: "11,3", unite: "km", href: "#" })}${UI.rangee({ visuel: UI.sport({ icone: "sport-weightlifting", famille: "force" }), titre: "Haut du corps", detail: "Lundi 21", valeur: "1 h 05", href: "#" })}${UI.rangee({ visuel: UI.sport({ icone: "sport-bouldering", famille: "technique" }), titre: "Bloc", detail: "Samedi 19", complement: "12 blocs", href: "#" })}`)}
-      ${section("100 km en décembre", `${UI.barre({ valeur: 72, max: 100, nom: "100 km en décembre" })}<p class="t-secondaire" style="margin-top:8px">72 km, encore 28 en 8 jours</p><div style="display:grid;gap:12px;margin-top:20px">${UI.barre({ valeur: 1, max: 2, nom: "Mission de la balise 4", ton: "espace" })}${UI.barre({ valeur: 3, max: 5, nom: "Lucas", ton: "autre" })}</div>`)}
-      <div class="sec"><div class="bloc record"><p class="t-ligne">Nouveau, dimanche</p>${UI.chiffre({ valeur: "15,8", unite: "km", taille: "grand" })}<p class="t-texte">Ta plus longue sortie. L’ancienne : 14,2 km.</p></div></div>
+      ${section("100 km en décembre", `${UI.barre({ valeur: 72, max: 100, nom: "100 km en décembre" })}<p class="t-secondaire" style="margin-top:8px">${UI.ecrire("72 km, encore 28 en 8 jours")}</p><div style="display:grid;gap:12px;margin-top:20px">${UI.barre({ valeur: 1, max: 2, nom: "Mission de la balise 4", ton: "espace" })}${UI.barre({ valeur: 3, max: 5, nom: "Lucas", ton: "autre" })}</div>`)}
+      <div class="sec"><div class="bloc record"><p class="t-ligne">Nouveau, dimanche</p>${UI.chiffre({ valeur: "15,8", unite: "km", taille: "grand" })}<p class="t-texte">${UI.ecrire("Ta plus longue sortie. L’ancienne : 14,2 km.")}</p></div></div>
       ${section("Statistiques", UI.vide({ image: UI.crete({ nom: "Exemple", minutes: [40, 70, 55, 90, 80, 120], libelles: ["1", "2", "3", "4", "5", "6"] }).replace(/<div class="hors-ecran">[\s\S]*<\/table><\/div>|<input[^>]*>/g, ""), phrase: "Encore une course pour tracer ta première courbe.", bouton: { libelle: "Noter une course", genre: "second" } }))}
       ${section("En chargement", UI.squelette({ nombre: 2 }))}`,
     graphiques: () => `
@@ -58,7 +58,7 @@
     racine.innerHTML = `<header class="tete"><h1 class="t-titre">Composants</h1>${UI.boutonIcone({ icone: "bell", nom: "Notifications", point: true })}${UI.boutonIcone({ icone: "settings", nom: "Réglages" })}</header><main style="padding-bottom:96px">
       <div class="sec" style="margin-top:4px"><div class="puces" role="group" aria-label="Espace">${ESPACES.map(([id, nom]) => UI.filtre({ libelle: nom, actif: id === espace, attrs: { "data-espace": id } })).join("")}</div></div>
       <div class="sec" style="margin-top:16px">${UI.segments({ nom: "Vue", vues: VUES.map(([id, libelle]) => ({ id, libelle, href: `#${espace}/${id}` })), actif: vue })}</div>
-      <div style="margin-top:16px">${vues[vue]()}</div></main>`;
+      <div class="demo-vue" style="margin-top:16px">${vues[vue]()}</div></main>`;
   }
 
   function ouvrirFeuille() {

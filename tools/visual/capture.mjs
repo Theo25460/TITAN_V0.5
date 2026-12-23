@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { buildConnectedData, connectedScript, installConnected } from "./fixture-connected.mjs";
 import { DRAPEAUX, profil } from "./profils.mjs";
+import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
 
 export const PAGES = {
   // application
@@ -97,7 +98,7 @@ function populate(count) {
 
 mkdirSync(OUT, { recursive: true });
 const remote = BASE.startsWith("https://");
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined), ...(remote && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
+const browser = await chromium.launch({ args: remote ? [] : HORS_LIGNE, executablePath: process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined), ...(remote && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
 const manifest = [];
 for (const width of WIDTHS) {
   const context = await browser.newContext({ viewport: { width: Math.round(width / ZOOM), height: Math.round(heightFor(width) / ZOOM) }, deviceScaleFactor: ZOOM * DENSITY, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });

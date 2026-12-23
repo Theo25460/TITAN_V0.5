@@ -8,7 +8,7 @@ import { attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./se
 const dossier = process.argv[2] || "test-results/chrome-android";
 mkdirSync(dossier, { recursive: true });
 const serveur = await servir();
-let telephone;
+let telephone, contexteOuvert;
 try {
   execFileSync("adb", ["reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
   [telephone] = await _android.devices();
@@ -17,6 +17,7 @@ try {
   // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
   const contexte = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
+  contexteOuvert = contexte;
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   const page = contexte.pages()[0] ?? await contexte.newPage();
   page.setDefaultTimeout(15000);
@@ -29,6 +30,7 @@ try {
   await attendre("la démonstration est prête", etat, (e) => e.pret);
   for (let essai = 0; essai < 3 && /No thanks|notifications make things/.test(String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))); essai++) { console.log("fenêtre de Chrome écartée"); await retour(); await pause(800); }
   await photo("1-page");
+  await page.evaluate(() => { window.retours = []; addEventListener("popstate", () => window.retours.push(history.state), true); });
 
   await page.getByRole("button", { name: "Une feuille" }).click();
   const ouverte = await attendre("la feuille s'ouvre", etat, (e) => e.feuilles === 1);
@@ -55,6 +57,14 @@ try {
   console.log("PLT-01, Chrome Android : réussi");
 } catch (erreur) {
   await telephone?.screenshot({ path: `${dossier}/echec.png` }).catch(() => {});
+  // Ce que la page et le téléphone ont reçu : un échec doit dire d'où il vient, sans rejouer dix fois l'émulateur.
+  const page = telephone && contexteOuvert?.pages().at(-1);
+  const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
+  await dire("dans la page :");
+  for (const commande of ["dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
+  await telephone?.shell("input keyevent KEYCODE_BACK").catch(() => {});
+  await pause(2500);
+  await dire("après un second appui sur retour :");
   throw erreur;
 } finally {
   await telephone?.close().catch(() => {});

@@ -173,6 +173,19 @@ test("la page qui a bougé pendant qu'une feuille était ouverte garde sa nouvel
   } finally { await contexte.close(); }
 });
 
+test("la page qui a bougé sous une feuille garde aussi sa position quand c'est le retour qui la ferme", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await ouvrirFeuille(page);
+    await page.evaluate(() => scrollTo(0, 60));
+    await page.goBack();
+    await ferme(page);
+    await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(() => Math.round(scrollY)), 60);
+    assert.equal(await page.evaluate(() => history.scrollRestoration), "auto");
+  } finally { await contexte.close(); }
+});
+
 test("ouvrir une feuille pendant que la précédente retire son entrée : elle reste ouverte, un retour la ferme", async () => {
   const { page, contexte } = await ouvrir();
   try {
@@ -263,7 +276,9 @@ test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'a
     await page.evaluate(() => history.forward());
     await calme(page);
     assert.match(page.url(), /\?log=1/);
-    await page.reload();
+    // La page se recharge elle-même : page.reload() attend sans fin, dans WebKit, une page dont l'adresse vient d'être rendue par « avancer ».
+    await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
+    await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
     await calme(page);
     assert.match(page.url(), /\?log=1/, "l'adresse d'un panneau survit au rechargement");
   } finally { await contexte.close(); }

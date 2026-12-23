@@ -3,7 +3,7 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI;
-  const { esc, texte } = UI;
+  const { ecrire, texte } = UI;
   let serie = 0;
 
   /** contenu et pied : du HTML déjà construit par les composants, ou un nœud. large : jusqu'à 720 px sur un ordinateur. */
@@ -13,7 +13,7 @@
     d.setAttribute("aria-labelledby", id);
     d.setAttribute("closedby", "any");
     if (espace) d.dataset.space = espace;
-    d.innerHTML = `<div class="feuille-tete"><h2 class="t-section" id="${id}" tabindex="-1" autofocus>${esc(titre)}</h2>${UI.boutonIcone({ icone: "close", nom: texte("commun.fermer"), attrs: { "data-fermer": true } })}</div><div class="feuille-corps"></div>${pied ? '<div class="feuille-pied"></div>' : ""}`;
+    d.innerHTML = `<div class="feuille-tete"><h2 class="t-section" id="${id}" tabindex="-1" autofocus>${ecrire(titre)}</h2>${UI.boutonIcone({ icone: "close", nom: texte("commun.fermer"), attrs: { "data-fermer": true } })}</div><div class="feuille-corps"></div>${pied ? '<div class="feuille-pied"></div>' : ""}`;
     const poser = (ou, quoi) => { if (quoi instanceof Node) ou.append(quoi); else ou.innerHTML = quoi; };
     poser(d.querySelector(".feuille-corps"), contenu);
     if (pied) poser(d.querySelector(".feuille-pied"), pied);
@@ -50,7 +50,7 @@
     clearTimeout(minuterie);
     const m = document.createElement("div");
     m.className = "toast";
-    m.innerHTML = `<span>${esc(phrase)}</span>${action ? UI.bouton({ libelle: action.libelle, genre: "texte", petit: true }) : ""}`;
+    m.innerHTML = `<span>${ecrire(phrase)}</span>${action ? UI.bouton({ libelle: action.libelle, genre: "texte", petit: true }) : ""}`;
     const fermer = () => { clearTimeout(minuterie); m.remove(); };
     const lancer = () => { clearTimeout(minuterie); minuterie = setTimeout(fermer, duree); };
     if (action) m.querySelector(".bt").addEventListener("click", () => { fermer(); action.faire(); });

@@ -21,3 +21,12 @@ test("les nombres du Web suivent la règle commune", () => {
 test("l'application native embarque la même copie du format", () => {
   assert.equal(readFileSync(`${RACINE}mobile/src/core/web/format.js`, "utf8"), readFileSync(`${RACINE}js/core/format.js`, "utf8"));
 });
+
+// Dans la table, « ~ » note l'espace insécable. Un nombre et son unité ne se séparent jamais en fin de ligne.
+test("les textes des composants gardent ensemble un nombre et son unité, sans toucher à ce que la personne a saisi", () => {
+  globalThis.titanTexte = (c) => c; globalThis.titanIcon = () => "";
+  const UI = createRequire(import.meta.url)("../js/ui/base.js");
+  for (const [recu, attendu] of cas.insecables) assert.equal(UI.insecables(recu), attendu.replaceAll("~", "\u00a0"), recu);
+  assert.match(UI.rangee({ titre: "Sortie de 14,2 km", detail: "2 h 24" }), /14,2\u00a0km.*2\u00a0h\u00a024/);
+  assert.match(UI.bouton({ libelle: "Démarrer 45 min", attrs: { "data-note": "45 min" } }), /data-note="45 min".*45\u00a0min</);
+});

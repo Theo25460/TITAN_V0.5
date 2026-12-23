@@ -89,6 +89,20 @@ for (const largeur of [320, 360, 834, 1440]) test(`${largeur} px : rien ne débo
   } finally { await contexte.close(); }
 });
 
+test("un nombre et son unité ne se séparent jamais en fin de ligne", async () => {
+  for (const vue of ["commandes", "contenu", "graphiques"]) {
+    const { page, contexte } = await ouvrir(`qg/${vue}`, { largeur: 360 });
+    try {
+      const separes = await page.evaluate(() => {
+        const t = document.createTreeWalker(document.querySelector("main") || document.body, NodeFilter.SHOW_TEXT), trouves = [];
+        for (let n = t.nextNode(); n; n = t.nextNode()) if (!n.parentElement.closest(".hors-ecran, script, style") && /\d (?:km|kg|h|min|m)(?![\p{L}\d])| [:?!»](?:\s|$)/u.test(n.data)) trouves.push(n.data);
+        return trouves;
+      });
+      assert.deepEqual(separes, [], vue);
+    } finally { await contexte.close(); }
+  }
+});
+
 test("texte à 200 % : rien ne déborde et rien n'est coupé", async () => {
   const { page, contexte } = await ouvrir("qg/commandes");
   try {

@@ -17,5 +17,17 @@
   ],
   "nombre": [
     [1240, 0, "1 240"], [15.8, 1, "15,8"], [18, 1, "18"]
+  ],
+  "insecables": [
+    ["L’ancienne : 14,2 km.", "L’ancienne~: 14,2~km."],
+    ["Tu cours plus : 18 km par semaine, contre 13 cet été", "Tu cours plus~: 18~km par semaine, contre 13 cet été"],
+    ["2 h 24, 5:11 /km", "2~h~24, 5:11~/km"],
+    ["80 kg × 8, encore 45 min", "80~kg × 8, encore 45~min"],
+    ["Prêt ? Oui !", "Prêt~? Oui~!"],
+    ["Ouvre « Une feuille »", "Ouvre «~Une feuille~»"],
+    ["3 semaines, 12 blocs, 5 meilleurs", "3 semaines, 12 blocs, 5 meilleurs"],
+    ["620 XP à 62 %", "620~XP à 62~%"],
+    ["https://titan.example/a?b=1", "https://titan.example/a?b=1"],
+    ["", ""]
   ]
 }

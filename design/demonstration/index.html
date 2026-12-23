@@ -12,6 +12,15 @@
     <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/titan/jetons.css" />
     <link rel="stylesheet" href="/css/titan/composants.css" />
+    <style>
+      /* Sur un ordinateur, les composants se regardent dans des colonnes, comme dans l'application, et non étirés sur tout l'écran. */
+      @media (min-width: 1000px) {
+        #demonstration { max-width: 1120px; margin-inline: auto; }
+        .demo-vue { columns: 2; column-gap: 0; }
+        .demo-vue > * { break-inside: avoid; }
+        .demo-vue > :first-child { margin-top: 0; }
+      }
+    </style>
     <script src="/js/app/icons.js" defer></script>
     <script src="/js/app/sport-icons.js" defer></script>
     <script src="/js/textes/fr.js" defer></script>

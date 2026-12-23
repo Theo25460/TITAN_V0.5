@@ -7,6 +7,13 @@
   const FAMILLES = ["endurance", "force", "technique", "jeu", "mobilite"];
   /** @param {unknown} v */
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ENTITES[c]);
+  /** Un nombre et son unité, un mot et son « : » ne se séparent pas en fin de ligne. Même règle dans mobile/src/ui/keepTogether.ts.
+      @param {unknown} t */
+  const insecables = (t) => String(t ?? "")
+    .replace(/(\d) (?=(?:km|m|kg|t|h|min|s|XP|bpm|W|%|\/km|\/h)(?![\p{L}\d]))/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0")
+    .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0");
+  /** Un texte affiché. Une valeur saisie, un identifiant, une adresse ou un texte pour lecteur d'écran passent par esc() seul. @param {unknown} t */
+  const ecrire = (t) => esc(insecables(t));
   /** @param {string} cle @param {Record<string, string | number>} [valeurs] */
   const texte = (cle, valeurs) => root.titanTexte(cle, valeurs);
   /** Attributs supplémentaires : { "data-action": "x" }. false, null et undefined disparaissent, true donne l'attribut seul.
@@ -21,7 +28,7 @@
   /** Le bouton. genre : « principal » (un par écran), « second », « texte », « danger ». seance : citron, il note ou démarre une séance. */
   function bouton({ libelle, genre = "principal", seance = false, icone: nom = "", href = "", petit = false, inactif = false, attrs = {} }) {
     const classe = ["bt", { principal: "j", second: "c", texte: "t", danger: "d" }[genre] || "j", seance && genre === "principal" ? "s" : "", petit ? "p44" : ""].filter(Boolean).join(" ");
-    const dedans = `${nom ? icone(nom) : ""}<span>${esc(libelle)}</span>`;
+    const dedans = `${nom ? icone(nom) : ""}<span>${ecrire(libelle)}</span>`;
     return href
       ? `<a class="${classe}" href="${esc(href)}"${attributs(attrs)}>${dedans}</a>`
       : `<button type="button" class="${classe}"${inactif ? " disabled" : ""}${attributs(attrs)}>${dedans}</button>`;
@@ -42,12 +49,12 @@
   /** Un nombre et son unité, à la moitié de la taille du nombre. taille : rangee, moyen, grand, tres-grand. */
   function chiffre({ valeur, unite = "", taille = "rangee" }) {
     const style = { rangee: "chiffre-rangee", moyen: "chiffre", grand: "grand-chiffre", "tres-grand": "tres-grand-chiffre" }[taille] || "chiffre-rangee";
-    return `<span class="n t-${style}">${esc(valeur)}${unite ? `<small>${esc(unite)}</small>` : ""}</span>`;
+    return `<span class="n t-${style}">${ecrire(valeur)}${unite ? `<small>${ecrire(unite)}</small>` : ""}</span>`;
   }
 
   /** La rangée : un visuel, un nom, un détail (deux informations au plus), une valeur ou un chevron. Toute la rangée se touche. */
   function rangee({ visuel = "", titre, detail = "", valeur = "", unite = "", complement = "", href = "", action = false, chevron = Boolean(href || action), attrs = {} }) {
-    const dedans = `${visuel}<span class="c"><span class="t-ligne">${esc(titre)}</span>${detail ? `<span class="t-secondaire">${esc(detail)}</span>` : ""}</span>${valeur || complement ? `<span class="d">${valeur ? chiffre({ valeur, unite }) : ""}${complement ? `<span class="t-secondaire">${esc(complement)}</span>` : ""}</span>` : ""}${chevron ? icone("chevron", "fin") : ""}`;
+    const dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}</span>${valeur || complement ? `<span class="d">${valeur ? chiffre({ valeur, unite }) : ""}${complement ? `<span class="t-secondaire">${ecrire(complement)}</span>` : ""}</span>` : ""}${chevron ? icone("chevron", "fin") : ""}`;
     if (href) return `<a class="lig" href="${esc(href)}"${attributs(attrs)}>${dedans}</a>`;
     return action ? `<button type="button" class="lig"${attributs(attrs)}>${dedans}</button>` : `<div class="lig"${attributs(attrs)}>${dedans}</div>`;
   }
@@ -61,11 +68,11 @@
 
   /** Le bandeau d'état : hors ligne ou envoi en attente, une ligne sous l'en-tête. */
   const bandeau = ({ texte: phrase, action = "", ton = "attente", attrs = {} }) =>
-    `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${esc(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau": true } }) : ""}</div>`;
+    `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau": true } }) : ""}</div>`;
 
   /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton. image : du HTML déjà dessiné par un composant. */
   const vide = ({ image = "", phrase, bouton: b = null }) =>
-    `<div class="vide">${image ? `<div class="vide-image" aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${esc(phrase)}</p>${b ? bouton(b) : ""}</div>`;
+    `<div class="vide">${image ? `<div class="vide-image" aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>`;
 
   /** Le squelette : les formes du contenu, sans texte. La feuille de style ne le montre qu'après 300 ms. */
   function squelette({ forme = "rangees", nombre = 3 } = {}) {
@@ -74,6 +81,6 @@
     return `<div class="sq"><span class="hors-ecran" role="status">${esc(texte("commun.chargement"))}</span><div aria-hidden="true">${piece.repeat(forme === "rangees" ? n : 1)}</div></div>`;
   }
 
-  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette });
+  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette });
   if (typeof module !== "undefined") module.exports = root.TitanUI;
 })(typeof window === "undefined" ? globalThis : window);

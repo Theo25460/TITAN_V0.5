@@ -11,7 +11,7 @@
   const couches = [];
   let serie = 0;
   /** Le recul que nous avons demandé nous-mêmes, et ce qui attend qu'il soit arrivé. voir : la page doit le voir passer, c'est une étape à elle.
-      @type {{ file: (() => void)[], voir: boolean, adresse: string, y: number, secours: number } | null} */
+      @type {{ file: (() => void)[], voir: boolean, arrivee: boolean, adresse: string, y: number, secours: number } | null} */
   let traversee = null;
   let quitte = false;
   let programme = 0;
@@ -22,6 +22,8 @@
   const partie = (/** @type {Couche | undefined} */ c) => Boolean(c) && !(c.ouverte && c.vivante());
   const rendre = (/** @type {Couche} */ c) => { if (c.defilement !== null) window.scrollTo(0, c.defilement); };
   const fini = () => { if (!couches.length) history.scrollRestoration = "auto"; };
+  // Safari remet l'ancienne position juste après popstate : le défilement automatique ne revient qu'une tâche plus tard.
+  const apresLeRetour = (/** @type {() => void} */ faire) => window.setTimeout(faire, 0);
   const inscrire = (/** @type {Couche} */ c) => history.pushState({ ...etat(), [CLE]: c.id, [ADRESSE]: Boolean(c.url) }, "", c.url || location.href);
 
   function poser(/** @type {Couche} */ c) {
@@ -50,7 +52,7 @@
   }
 
   function partir(n, file, { adresse = "", voir = false } = {}) {
-    traversee = { file, voir, adresse, y: window.scrollY, secours: window.setTimeout(arriver, 600) };
+    traversee = { file, voir, arrivee: false, adresse, y: window.scrollY, secours: window.setTimeout(arriver, 600) };
     history.go(-n);
   }
   /** Remonte d'un coup les entrées des couches parties qui sont au sommet (et `etapes` étapes de la page en plus), puis appelle suite(). */
@@ -93,9 +95,13 @@
 
   // En capture : une entrée qui n'appartient qu'à une feuille ne concerne aucun autre écouteur de la page.
   window.addEventListener("popstate", (e) => {
+    if (traversee?.arrivee) arriver();
     if (traversee) {
-      if (!traversee.voir) e.stopImmediatePropagation();
-      arriver();
+      if (traversee.voir) { arriver(); return; }
+      e.stopImmediatePropagation();
+      traversee.arrivee = true;
+      const celle = traversee;
+      apresLeRetour(() => { if (traversee === celle) arriver(); });
       return;
     }
     if (!couches.length) {
@@ -116,7 +122,7 @@
       rendre(c);
     }
     // En dessous, une couche déjà fermée (remplacée par celle qui vient de partir) : on descend jusqu'à la page.
-    if (partie(haut())) remonter(); else fini();
+    if (partie(haut())) remonter(); else apresLeRetour(fini);
   }, true);
 
   // Un lien touché dans une feuille : on retire d'abord ses entrées, pour que le retour ramène à la page et non à une feuille fermée.
