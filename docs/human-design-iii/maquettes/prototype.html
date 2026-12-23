@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>TITAN, maquette Balise</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="titan.css"></head>
+<body><div class="proto"><nav id="reg" aria-label="Réglages de la maquette"></nav><div id="scene"></div><nav id="menu" aria-label="Écrans"></nav></div>
+<script src="icones.js"></script><script src="ecrans.js"></script>
+<script>
+{
+const q=new URLSearchParams(location.search),scene=document.getElementById('scene');
+let os=q.get('os')||'ios',theme=q.get('theme')||'';
+const nu=q.has('nu');
+if(nu){document.body.innerHTML='<div id="nu"></div>';document.body.style.background='none'}
+const draw=()=>{const id=decodeURIComponent(location.hash.slice(1))||'accueil';const {E,B,rendu}=TITAN;
+ if(nu){document.getElementById('nu').innerHTML=rendu(id,{os,theme,long:q.has('long'),fil:q.has('fil')});document.body.dataset.pret=id;return}
+ const btn=(t,on,f)=>`<button aria-pressed="${on}" data-f="${f}">${t}</button>`;
+ document.getElementById('reg').innerHTML=btn('iPhone',os=='ios','os:ios')+btn('Android',os=='android','os:android')+btn('Web',os=='web','os:web')+btn('Jour',theme=='','th:')+btn('Nuit',theme=='nuit','th:nuit');
+ scene.className=B[id]?'bureauw':'';scene.innerHTML=rendu(id,{os,theme});
+ document.getElementById('menu').innerHTML=Object.entries({...E,...B}).map(([k,e])=>btn(e.t,k==id,'id:'+k)).join('');
+};
+addEventListener('hashchange',draw);
+if(!nu)document.addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(!f)return;const [k,...v]=f.split(':');if(k=='os')os=v[0];if(k=='th')theme=v[0];if(k=='id')location.hash=v[0];draw()});
+draw();
+}
+</script></body></html>
