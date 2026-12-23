@@ -72,6 +72,7 @@ ouvrir un drapeau de production, changer la charte.
 | Natif, plus grand texte du téléphone : « Importer » et « Composants » coupés en plein mot | Corrigé : `ButtonRow` empile les boutons, `ScreenHead` et `Txt` laissent un mot long rétrécir juste ce qu'il faut |
 | Natif : le dernier point d'une courbe était rogné à droite | Corrigé dans `Charts.tsx`, avec un essai |
 | HD3-ENT-04, présent aussi dans `main` : à la première visite, le bandeau de mesure d'audience recouvre le premier sport de `/sports` sur téléphone. Selon les polices, `seo-render.e2e.mjs` passait ou échouait | Le bandeau se refait en **L9**. D'ici là, le contrôle juge le bouton après défilement : couvert malgré tout, il bloque (P1) ; couvert seulement au premier regard, il est noté (P2, `render-cta-first-view`) |
+| `csp-browser.e2e.mjs` échouait par moments (3 fois sur 28, machine chargée) : le serveur d'essai fermait une connexion inactive au moment où l'essai la réutilisait, et l'essai taisait l'erreur | Corrigé dans `tools/serve-public.mjs`, puis 32 passages sur 32 |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 

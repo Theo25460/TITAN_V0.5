@@ -46,9 +46,12 @@ function publicPath(urlPath) {
   return target;
 }
 
-createServer((req, res) => {
+const server = createServer((req, res) => {
   const target = publicPath(req.url);
   const type = types[extname(target).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, { 'Content-Type': type });
   createReadStream(target).pipe(res);
-}).listen(port, '127.0.0.1', () => log(`listening http://127.0.0.1:${port}/`));
+});
+// Node ferme une connexion inactive après 5 s ; un essai qui la réutilise à cet instant précis reçoit « socket hang up ».
+server.keepAliveTimeout = 0;
+server.listen(port, '127.0.0.1', () => log(`listening http://127.0.0.1:${port}/`));
