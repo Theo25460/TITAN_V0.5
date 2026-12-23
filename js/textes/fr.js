@@ -13,6 +13,7 @@
       chargement: "Chargement",
       periode: "Période",
       valeur: "Valeur",
+      aucuneMesure: "Aucune mesure",
       sport: "Sport",
     },
     ressenti: {

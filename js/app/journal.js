@@ -729,23 +729,23 @@
     panel = dialog;
     dialog.dataset.log = id;
     const url = new URL(location.href);
-    // One history step per panel, removed when the panel is closed by hand (PLT-01). A session read from the address has no step of its own.
-    const replace = fromLink || (url.searchParams.has("log") && !leavePanel);
+    // One history step for the panel, whatever the number of sessions read in it, removed when it is closed by hand (PLT-01). A session
+    // read from the address has no step of its own.
+    const replace = fromLink || leavePanel || url.searchParams.has("log");
     url.searchParams.set("log", id);
-    const leave = replace || !window.TitanUI ? null : window.TitanUI.empiler({ url: url.href, fermer: () => dialog.close(), vivante: () => dialog.open });
-    if (!leave) history[replace ? "replaceState" : "pushState"](history.state, "", url);
-    leavePanel = leave;
+    if (!replace && window.TitanUI) leavePanel = window.TitanUI.empiler({ url: url.href, fermer: () => panel?.close(), vivante: () => Boolean(panel?.open) });
+    else history[replace ? "replaceState" : "pushState"](history.state, "", url);
     const onResize = () => {
       if (!wide.matches || root.clientWidth < 560) dialog.close();
     };
     window.addEventListener("resize", onResize);
     dialog.addEventListener("close", () => {
       window.removeEventListener("resize", onResize);
-      if (panel === dialog) {
-        panel = leavePanel = null;
-        syncAddress();
-      }
-      leave?.();
+      if (panel !== dialog) return;
+      leavePanel?.();
+      panel = leavePanel = null;
+      // The search, the filters and the archives may have changed beside the open session: they are written on the page's own step.
+      if (window.TitanUI) window.TitanUI.surLaPage(syncAddress); else syncAddress();
     }, { once:true });
   }
   window.addEventListener("popstate", () => {

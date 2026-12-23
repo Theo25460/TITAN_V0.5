@@ -1,11 +1,15 @@
 // PLT-01, sur Chrome Android (émulateur) : le VRAI bouton retour du système ferme d'abord la feuille, puis rend la page.
 // Usage : node tests/mobiles/chrome-android.mjs <dossier des captures>, un émulateur branché.
+// Chrome 113 (Android 14 d'origine, 2023) perd le premier appui devant toute boîte de dialogue ouverte, même sur une page sans une ligne de
+// TITAN. Le nombre d'appuis nécessaires est donc mesuré d'abord sur une page nue : un seul est exigé sur un Chrome récent (CloseWatcher),
+// et TITAN ne doit jamais en demander plus que le navigateur seul.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
 import { attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
+const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
 const dossier = process.argv[2] || "test-results/chrome-android";
 mkdirSync(dossier, { recursive: true });
 const serveur = await servir();
@@ -32,19 +36,26 @@ try {
   await attendre("la démonstration est prête", etat, (e) => e.pret);
   for (let essai = 0; essai < 3 && /No thanks|notifications make things/.test(String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"))); essai++) { console.log("fenêtre de Chrome écartée"); await retour(); await pause(800); }
   await photo("1-page");
-  // Le premier appui sur « retour » après le démarrage de Chrome peut se perdre dans l'émulateur. On le mesure sur une page sans rien
-  // d'ouvert, avant d'essayer TITAN : ensuite, chaque appui compte et un seul doit suffire.
-  let appuis = 0;
-  for (; appuis < 3 && (await etat()).adresse !== DEPART; appuis++) { await retour(); await pause(3000); }
-  console.log(`sans aucune feuille, le bouton retour du téléphone a demandé ${appuis} appui(s)`);
-  assert.equal((await etat()).adresse, DEPART, "le bouton retour du téléphone fonctionne");
+  /** Appuie sur le retour du téléphone jusqu'à l'effet attendu, et dit combien d'appuis il a fallu. */
+  const appuyer = async (max, fini) => { let n = 0; do { await retour(); n++; await pause(2500); } while (n < max && !fini(await etat())); return n; };
+  await retour();
+  await attendre("sans aucune feuille, un appui sur retour quitte la page", etat, (e) => e.adresse === DEPART);
+  await contexte.route(NUE, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE_NUE }));
+  await page.goto(NUE);
+  await page.getByRole("button", { name: "Ouvrir" }).click();
+  await pause(700);
+  const recent = await page.evaluate(() => "CloseWatcher" in window);
+  const appuis = await appuyer(3, (e) => e.feuilles === 0 || e.adresse !== NUE);
+  console.log(`devant une boîte ouverte, sans TITAN, ce Chrome demande ${appuis} appui(s) ; CloseWatcher ${recent}`);
+  assert.ok(recent ? appuis === 1 : appuis <= 2, "le bouton retour du téléphone fonctionne sur une page nue");
+  await page.goto(DEPART);
   await page.goto(DEMONSTRATION);
   await attendre("la démonstration est de nouveau prête", etat, (e) => e.pret);
 
   await page.getByRole("button", { name: "Une feuille" }).click();
   const ouverte = await attendre("la feuille s'ouvre", etat, (e) => e.feuilles === 1);
   await pause(400); await photo("2-feuille");
-  await retour();
+  console.log(`la feuille a demandé ${await appuyer(appuis, (e) => e.feuilles === 0)} appui(s)`);
   await attendre("le retour ferme la feuille et rend la même page, à la même place", etat, (e) => e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - ouverte.y) <= 2);
   await photo("3-apres-retour");
 

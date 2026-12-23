@@ -120,6 +120,57 @@ test("une feuille occupée ne se ferme pas au retour, et le retour marche dès q
   } finally { await contexte.close(); }
 });
 
+test("une feuille qui refuse Échap pendant un envoi refuse aussi le retour, sans rien annoncer d'autre", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await ouvrirFeuille(page);
+    // Les feuilles des écrans actuels disent « envoi en cours » en refusant l'événement cancel, pas toujours avec aria-busy.
+    await page.evaluate(() => { window.envoi = true; document.querySelector("dialog").addEventListener("cancel", (e) => { if (window.envoi) e.preventDefault(); }); });
+    await page.goBack();
+    await calme(page);
+    assert.equal(await feuille(page).isVisible(), true);
+    await page.evaluate(() => { window.envoi = false; });
+    await page.goBack();
+    await ferme(page);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("Échap ne ferme pas une feuille occupée", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await ouvrirFeuille(page);
+    await page.evaluate(() => document.querySelector("dialog").setAttribute("aria-busy", "true"));
+    await page.keyboard.press("Escape");
+    await calme(page);
+    assert.equal(await feuille(page).isVisible(), true);
+  } finally { await contexte.close(); }
+});
+
+test("recharger avec une feuille ouverte : la page revient à sa place, sans la feuille", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { scrollTo(0, 500); window.TitanUI.feuille({ titre: "Ouverte", contenu: "" }); });
+    await calme(page);
+    await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
+    await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => Math.round(scrollY)), 500);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await page.evaluate(() => history.state?.titanCouche), undefined);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("remplacer la page depuis une feuille : le retour ne ramène pas à la page remplacée", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { window.TitanUI.feuille({ titre: "Effacer", contenu: "" }); window.TitanUI.quitter(() => location.replace("?apres")); });
+    await page.waitForURL(/\?apres$/);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
 test("un écran complet : le retour y met fin et rend la position de défilement", async () => {
   const { page, contexte } = await ouvrir();
   try {
@@ -279,7 +330,10 @@ test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'a
     await page.evaluate(() => history.forward());
     await calme(page);
     assert.match(page.url(), /\?log=1/);
-    await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
+    // Le WebKit de Playwright se fige en rechargeant après « avancer », même sur une page sans TITAN (WebKitGTK 2.50 et 2.52 : dix fois sur
+    // dix). Dans ce moteur, la page est rouverte en partant ailleurs puis en revenant : le même départ et la même arrivée.
+    if (SAFARI) { await page.goto(`${BASE}/design/demonstration/index.html?ailleurs`); await page.goBack(); }
+    else await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
     await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
     await calme(page);
     assert.match(page.url(), /\?log=1/, "l'adresse d'un panneau survit au rechargement");
@@ -359,6 +413,91 @@ test("le journal sur ordinateur : trois séances ouvertes à la suite se ferment
     await ferme(page);
     await calme(page);
     assert.doesNotMatch(page.url(), /log=/);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+test("les statistiques rechargées avec la feuille « Plus » ouverte gardent leur place", async () => {
+  const { page, contexte } = await ecran("/stats");
+  try {
+    await page.evaluate(() => scrollTo(0, 500));
+    const y = await page.evaluate(() => Math.round(scrollY));
+    assert.ok(y > 100, "la page défile");
+    await page.evaluate(() => document.querySelector("[data-shell-more]").click());
+    await boite(page).waitFor();
+    await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
+    await page.waitForFunction(() => !window.avantRechargement && window.TitanAdventure?.status === "ready" && window.titanShell);
+    await page.waitForTimeout(500);
+    assert.ok(Math.abs(await page.evaluate(() => Math.round(scrollY)) - y) <= 2);
+    assert.equal(await boite(page).count(), 0);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+for (const [nom, fermer] of [
+  ["la croix", (page) => boite(page).getByRole("button", { name: "Fermer" }).click()],
+  ["le retour", (page) => page.goBack()],
+]) test(`le journal sur ordinateur : voir les archives avec une séance ouverte, puis fermer par ${nom}, garde les archives dans l'adresse`, async () => {
+  const { page, contexte, erreurs } = await ecran("/journal", { largeur: 1440 });
+  try {
+    await remplir(page);
+    await page.locator('[data-open="essai-0"]').click();
+    await page.waitForURL(/log=essai-0$/);
+    await page.locator('[data-open="essai-1"]').click();
+    await page.waitForURL(/log=essai-1$/);
+    await page.evaluate(() => document.querySelector("[data-archived]").click());
+    await calme(page);
+    if (await boite(page).count()) { await fermer(page); await ferme(page); }
+    await calme(page);
+    assert.match(page.url(), /\/journal\?archives=1$/);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+test("le journal sur ordinateur : une recherche tapée ou effacée avec une séance ouverte reste dans l'adresse", async () => {
+  const { page, contexte, erreurs } = await ecran("/journal", { largeur: 1440 });
+  try {
+    await remplir(page);
+    const q = () => page.evaluate(() => new URLSearchParams(location.search).get("q"));
+    await page.locator('[data-open="essai-0"]').click();
+    await page.waitForURL(/log=essai-0$/);
+    await page.locator("#jr-q").fill("Sortie 1");
+    await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "Sortie 1");
+    await ferme(page);
+    await calme(page);
+    assert.equal(await q(), "Sortie 1");
+    await page.locator('[data-open="essai-1"]').click();
+    await page.waitForURL(/log=essai-1/);
+    await page.locator("#jr-q").fill("");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await calme(page);
+    assert.equal(await q(), null);
+    assert.doesNotMatch(page.url(), /log=/);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+test("le journal sur ordinateur : trois séances ouvertes puis une autre page, trois retours suffisent pour sortir", async () => {
+  const { page, contexte } = await ecran("/journal", { largeur: 1440 });
+  try {
+    await remplir(page);
+    for (const id of ["essai-0", "essai-1", "essai-2"]) { await page.locator(`[data-open="${id}"]`).click(); await page.waitForURL(new RegExp(`log=${id}$`)); await calme(page); }
+    await page.goto(`${BASE}/design/demonstration/index.html?ailleurs`);
+    let retours = 0;
+    while (!/\?depart$/.test(page.url()) && retours < 8) { await page.goBack(); await page.waitForTimeout(300); retours++; }
+    assert.ok(retours <= 3, `${retours} retours`);
+  } finally { await contexte.close(); }
+});
+
+test("effacer la découverte remplace le profil : le retour n'y ramène pas", async () => {
+  const { page, contexte, erreurs } = await ecran("/profile");
+  try {
+    await page.evaluate(() => { const bouton = document.querySelector("[data-guest-erase]"); if (!bouton) throw new Error("bouton absent"); bouton.click(); });
+    await boite(page).getByRole("button", { name: "Effacer", exact: true }).click();
+    await page.waitForFunction(() => !/\/profile/.test(location.pathname));
     await parti(page);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }

@@ -5,6 +5,8 @@
   const UI = root.TitanUI;
   const { ecrire, texte } = UI;
   let serie = 0;
+  /** Ce que l'on voit au premier plan : la dernière feuille ouverte, sinon la page. */
+  const dessus = () => [...document.querySelectorAll("dialog[open]")].pop() || document.body;
 
   /** contenu et pied : du HTML déjà construit par les composants, ou un nœud. large : jusqu'à 720 px sur un ordinateur. */
   function feuille({ titre, contenu = "", pied = "", large = false, espace = "", url = "", surFermeture = null }) {
@@ -26,7 +28,14 @@
         if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close();
       }
     });
-    d.addEventListener("close", () => { d.remove(); surFermeture?.(); });
+    d.addEventListener("cancel", (e) => { if (e.target === d && d.getAttribute("aria-busy") === "true") e.preventDefault(); });
+    d.addEventListener("close", () => {
+      // Le message affiché dans la feuille continue sur ce qui reste à l'écran.
+      const zone = d.querySelector(".messages");
+      if (zone?.firstElementChild) dessus().append(zone);
+      d.remove();
+      surFermeture?.();
+    });
     document.body.append(d);
     d.showModal();
     UI.suivreRetour(d, { url });
@@ -44,8 +53,7 @@
       document.body.append(zone);
     }
     // Une feuille ouverte rend le reste de la page inerte : le message s'affiche dans la feuille du dessus.
-    const feuilles = document.querySelectorAll("dialog[open]");
-    const hote = feuilles.length ? feuilles[feuilles.length - 1] : document.body;
+    const hote = dessus();
     if (zone.parentElement !== hote) hote.append(zone);
     clearTimeout(minuterie);
     const m = document.createElement("div");

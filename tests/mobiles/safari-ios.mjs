@@ -8,8 +8,29 @@ import { attendre, DEMONSTRATION, DEPART, ETAT, pause, servir } from "./serveur.
 const [simulateur, dossier = "test-results/safari-ios"] = process.argv.slice(2);
 mkdirSync(dossier, { recursive: true });
 const serveur = await servir();
-const pilote = spawn("safaridriver", ["-p", "4555"], { stdio: "inherit" });
-let session;
+let session, pilote;
+/** safaridriver met parfois plus de vingt secondes à répondre sur une machine froide. */
+async function demarrer() {
+  for (let essai = 1; essai <= 3; essai++) {
+    pilote = spawn("safaridriver", ["-p", "4555"], { stdio: "inherit" });
+    let arrete = false;
+    pilote.on("exit", (code) => { arrete = true; console.log(`safaridriver s'est arrêté (${code})`); });
+    pilote.on("error", (e) => { arrete = true; console.log(`safaridriver : ${e.message}`); });
+    for (const fin = Date.now() + 60000; Date.now() < fin && !arrete; await pause(500)) {
+      if (await fetch("http://127.0.0.1:4555/status", { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false)) return;
+    }
+    pilote.kill();
+    await pause(1000);
+  }
+  throw new Error("safaridriver ne répond pas");
+}
+/** Le premier lancement de Safari dans un simulateur neuf échoue parfois : trois essais, chacun écrit dans le journal. */
+async function ouvrirSafari() {
+  for (let essai = 1; ; essai++) {
+    try { return await appeler("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": simulateur } } }); }
+    catch (e) { console.log(`session ${essai} : ${e.message}`); if (essai === 3) throw e; await pause(10000); }
+  }
+}
 const appeler = async (methode, chemin, corps) => {
   const r = await fetch(`http://127.0.0.1:4555${chemin}`, { method: methode, headers: { "content-type": "application/json" }, body: methode === "POST" ? JSON.stringify(corps ?? {}) : undefined, signal: AbortSignal.timeout(180000) });
   const { value } = await r.json();
@@ -18,8 +39,8 @@ const appeler = async (methode, chemin, corps) => {
 };
 const ici = (methode, chemin, corps) => appeler(methode, `/session/${session}${chemin}`, corps);
 try {
-  await pause(2000);
-  const creee = await appeler("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": simulateur } } });
+  await demarrer();
+  const creee = await ouvrirSafari();
   session = creee.sessionId;
   console.log(`${creee.capabilities["safari:deviceName"]}, iOS ${creee.capabilities["safari:platformVersion"] ?? creee.capabilities.browserVersion}`);
   const etat = () => ici("POST", "/execute/sync", { script: `return ${ETAT};`, args: [] }).catch((e) => ({ erreur: e.message }));
@@ -46,6 +67,12 @@ try {
   await attendre("la croix ferme la feuille", etat, (e) => e.feuilles === 0);
   await pause(500);
 
+  await toucher(ligne("Une feuille"));
+  const avant = await attendre("la feuille s'ouvre avant un rechargement", etat, (e) => e.feuilles === 1);
+  await ici("POST", "/execute/sync", { script: "document.documentElement.dataset.pret = ''; setTimeout(() => location.reload(), 0);", args: [] });
+  await attendre("la page rechargée revient à sa place, sans la feuille", etat, (e) => e.pret && e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - avant.y) <= 2, 20000);
+  await pause(500);
+
   await toucher(ligne("Un écran complet"));
   await attendre("l'écran complet s'ouvre", etat, (e) => e.ecran);
   photo("4-ecran-complet");
@@ -55,8 +82,12 @@ try {
   await retour();
   await attendre("le retour suivant quitte vraiment la page", etat, (e) => e.adresse === DEPART);
   console.log("PLT-01, Safari iOS : réussi");
+} catch (erreur) {
+  try { execFileSync("xcrun", ["simctl", "io", simulateur, "screenshot", `${dossier}/echec.png`], { stdio: "ignore", timeout: 30000 }); } catch {}
+  if (session) console.log("dans la page :", JSON.stringify(await ici("POST", "/execute/sync", { script: `return [${ETAT}, history.state, history.length, history.scrollRestoration];`, args: [] }).catch((e) => e.message)));
+  throw erreur;
 } finally {
   if (session) await appeler("DELETE", `/session/${session}`).catch(() => {});
-  pilote.kill();
+  pilote?.kill();
   serveur.kill();
 }

@@ -81,6 +81,13 @@
     else if (partie(haut())) remonter();
   }
 
+  /** Ferme tout ce qui est ouvert et retire ses entrées, puis fait partir la page : le retour ramène ensuite à la page, jamais à une feuille
+      fermée ; une page remplacée (location.replace) l'est vraiment. */
+  function quitter(faire) {
+    for (const c of [...couches].reverse()) if (!partie(c)) { c.ouverte = false; c.fermer(false); }
+    clearTimeout(programme);
+    remonter(faire);
+  }
   /** La page quitte son étape en cours (history.back), feuilles comprises. À utiliser à la place de history.back(). */
   function reculer() {
     for (const c of [...couches].reverse()) if (!partie(c)) { c.ouverte = false; c.fermer(false); }
@@ -133,26 +140,33 @@
     const vers = new URL(lien.href, location.href);
     if (!/^https?:$/.test(vers.protocol) || (vers.origin === location.origin && vers.pathname === location.pathname && vers.search === location.search && vers.hash)) return;
     e.preventDefault();
-    for (const c of [...couches].reverse()) if (!partie(c)) { c.ouverte = false; c.fermer(false); }
-    clearTimeout(programme);
-    remonter(() => location.assign(vers.href));
+    quitter(() => location.assign(vers.href));
   });
 
-  window.addEventListener("beforeunload", () => { quitte = true; setTimeout(() => { quitte = false; }, 1500); });
+  // Pendant le départ, le navigateur retient lui-même la position : recharger avec une feuille ouverte ne remonte pas en haut de la page.
+  window.addEventListener("beforeunload", () => {
+    quitte = true;
+    if (couches.length) history.scrollRestoration = "auto";
+    setTimeout(() => { quitte = false; if (couches.length) history.scrollRestoration = "manual"; }, 1500);
+  });
   // Page rouverte sur l'entrée d'une feuille qui n'existe plus (navigation lancée depuis elle, rechargement).
   window.addEventListener("pageshow", () => {
     quitte = false;
     const id = ici();
     if (!id || couches.some((c) => c.id === id && !partie(c))) return;
     couches.length = 0;
-    if (!etat()[ADRESSE]) { partir(1, []); return; }
+    // Safari ne remet la page à sa place qu'après pageshow : on descend une fois qu'elle y est.
+    if (!etat()[ADRESSE]) { apresLeRetour(() => { if (!traversee && ici() === id && !couches.length) partir(1, []); }); return; }
     // Un panneau a sa propre adresse : la page le rouvre d'après elle, l'entrée devient une entrée ordinaire.
     const { [CLE]: _id, [ADRESSE]: _adresse, ...reste } = etat();
     history.replaceState(Object.keys(reste).length ? reste : null, "", location.href);
   });
 
-  /** Suit une boîte de dialogue déjà ouverte par showModal(). Une boîte occupée (aria-busy) refuse de se fermer. @param {HTMLDialogElement} d */
-  function suivreRetour(d, { url = "", peutFermer = () => d.getAttribute("aria-busy") !== "true" } = {}) {
+  /** Le retour pose à la boîte la même question qu'Échap : occupée (aria-busy) ou refusant l'événement cancel, elle reste ouverte.
+      @param {HTMLDialogElement} d */
+  const accepte = (d) => d.getAttribute("aria-busy") !== "true" && d.dispatchEvent(new Event("cancel", { cancelable: true }));
+  /** Suit une boîte de dialogue déjà ouverte par showModal(). @param {HTMLDialogElement} d */
+  function suivreRetour(d, { url = "", peutFermer = () => accepte(d) } = {}) {
     if (!d.open || d.dataset.retour) return d;
     d.dataset.retour = "1";
     const retirer = empiler({ url, fermer: () => { if (d.open) d.close(); }, vivante: () => d.open, peutFermer });
@@ -160,5 +174,5 @@
     return d;
   }
 
-  root.TitanUI = Object.assign(root.TitanUI || {}, { empiler, suivreRetour, reculer, surLaPage });
+  root.TitanUI = Object.assign(root.TitanUI || {}, { empiler, suivreRetour, reculer, surLaPage, quitter });
 })(window);

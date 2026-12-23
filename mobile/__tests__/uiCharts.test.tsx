@@ -76,3 +76,12 @@ it("three axis marks at most, and the programme is read sport by sport", () => {
   expect(screen.getByLabelText("Course, Semaine 1 2/4")).toBeTruthy();
   expect(["a", "b", "c", "d"].filter((m) => screen.queryByText(m, { includeHiddenElements: true }))).toEqual(["a", "b", "c"]);
 });
+
+it("a format receives the value alone, never the rank of the period", () => {
+  const received: number[] = [];
+  const format = (...a: unknown[]) => { received.push(a.length); return String(a[0]); };
+  render(<Ridge sentence="Temps" minutes={[10, 20]} labels={["a", "b"]} format={format} />);
+  render(<Bars sentence="Volume" values={[1, 2]} labels={["a", "b"]} format={format} />);
+  render(<LineChart sentence="Poids" values={[1, 2]} labels={["a", "b"]} format={format} />);
+  expect([...new Set(received)]).toEqual([1]);
+});

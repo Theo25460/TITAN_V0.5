@@ -141,7 +141,7 @@ describe("controls", () => {
 
 describe("sheet, message, waiting", () => {
   it("a sheet belongs to the native stack: the back gesture closes it; the cross is always there", () => {
-    expect(sheetOptions()).toMatchObject({ presentation: "formSheet", sheetAllowedDetents: [0.5, 0.92], sheetCornerRadius: 12, sheetGrabberVisible: true });
+    expect(sheetOptions()).toMatchObject({ presentation: "formSheet", sheetAllowedDetents: [0.5, 0.92], sheetCornerRadius: 12, sheetGrabberVisible: true, contentStyle: { backgroundColor: "#0D1116" } });
     expect(sheetOptions(true).sheetAllowedDetents).toBe("fitToContents");
     const close = jest.fn();
     render(<Phone><SheetBody title="Choisir un sport" onClose={close}><Txt>Course</Txt></SheetBody></Phone>);

@@ -15,7 +15,7 @@ export const sheetOptions = (short = false): NativeStackNavigationOptions => ({
   sheetAllowedDetents: short ? "fitToContents" : [0.5, 0.92],
   sheetGrabberVisible: true,
   sheetCornerRadius: radius.r3,
-  contentStyle: { backgroundColor: colors.bg2 },
+  contentStyle: { backgroundColor: colors.bg1 },
 });
 
 /** What is inside a sheet: its title on the left, the cross on the right, always visible, then the choices. */
@@ -36,7 +36,7 @@ export function SheetBody({ title, onClose, children, footer, short = false }: {
 }
 
 const styles = StyleSheet.create({
-  sheet: { backgroundColor: colors.bg2, paddingTop: 16 },
+  sheet: { backgroundColor: colors.bg1, paddingTop: 16 },
   head: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: layout.margin, paddingRight: 8 },
   body: { paddingHorizontal: layout.margin },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12 },

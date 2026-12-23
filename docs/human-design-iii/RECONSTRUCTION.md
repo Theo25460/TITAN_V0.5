@@ -30,7 +30,7 @@ ouvrir un drapeau de production, changer la charte.
 |---|---|
 | La charte, une seule source | `design/jetons.json`. `tools/build-jetons.mjs` en tire `css/titan/jetons.css` et `mobile/src/theme/tokens.ts` ; `--check` refuse un écart |
 | Composants Web | `css/titan/composants.css`, `js/ui/{base,commandes,graphiques,feuille}.js`, tout sur `window.TitanUI` |
-| Retour (PLT-01) | `js/ui/retour.js`, chargé avant `js/app/shell.js` sur les pages de l'application. Une page qui change l'historique passe par `reculer()` ou `surLaPage()` |
+| Retour (PLT-01) | `js/ui/retour.js`, chargé avant `js/app/shell.js` sur les pages de l'application. Une page qui change l'historique passe par `reculer()` ou `surLaPage()` ; une page qui part depuis une feuille passe par `quitter()` |
 | Textes | `js/textes/fr.js` (Web, français), `mobile/src/i18n/messages/ui.ts` (trois langues) |
 | Composants natifs | `mobile/src/ui/`, à côté des anciens. Chaque écran refait les adopte ; les anciens partent en L10 |
 | Démonstration | Web : `design/demonstration/`, copiée dans `/apercu/composants.html` des préversions Netlify seulement. Native : `mobile/demo/`, versions d'essai seulement |
@@ -62,6 +62,17 @@ ouvrir un drapeau de production, changer la charte.
 |---|---|
 | Sur Safari, la page sautait à son ancienne position quand une feuille se fermait après un changement de la page | Corrigé dans `retour.js`, avec deux essais |
 | `coaching-forms.e2e.mjs` tentait de joindre la vraie base, six fois par passage. Dans les sessions d'agents, le réseau l'a refusé ; sur GitHub, il a pu aboutir | Chromium est maintenant lancé hors ligne pour tous les essais (`tools/lib/hors-ligne.mjs`), preuve dans `reseau-coupe.e2e.mjs`. WebKit n'a pas cette option : `retour.e2e.mjs` y passe par un proxy mort |
+| Trouvé par la relecture du lot : le retour fermait une feuille pendant un envoi (suppression du compte, défi, partage, coaching) | Corrigé : le retour pose à la feuille la même question qu'Échap |
+| Trouvé par la relecture : dans le Journal sur ordinateur, une recherche ou les archives changées avec une séance ouverte se perdaient | Corrigé : le panneau n'a plus qu'une seule étape, et l'adresse s'écrit sur celle de la page |
+| Trouvé par la relecture : recharger avec une feuille ouverte remontait en haut ; après « Effacer la découverte », le retour ramenait au profil | Corrigés, avec un essai chacun |
+
+## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
+
+- **Chrome 113 sur Android 14** (2023) : devant toute boîte de dialogue ouverte, le premier appui sur « retour » se perd. Il en faut deux.
+  Sur **Chrome 133**, un seul suffit. `chrome-android.mjs` mesure la page nue d'abord et n'accepte jamais plus d'appuis pour TITAN.
+- **WebKit de Playwright** : recharger après « retour » puis « avancer » fige la page, même nue. WebKitGTK 2.50 et 2.52 rechargent dix fois
+  sur dix. Dans ce moteur, l'essai part ailleurs puis revient, au lieu de recharger.
+- **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
 
 ## Reprendre le travail
 

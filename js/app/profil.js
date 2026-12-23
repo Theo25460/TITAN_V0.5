@@ -1134,7 +1134,8 @@
         } catch {
           throw new Error("L’effacement n’a pas pu être terminé. Réessaie, ou efface les données du site dans ton navigateur.");
         }
-        location.replace("/");
+        const leave = () => location.replace("/");
+        if (window.TitanUI) window.TitanUI.quitter(leave); else leave();
       },
     });
   }

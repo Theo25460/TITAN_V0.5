@@ -5441,6 +5441,8 @@ test("account deletion context: repeated submits reserve one request and block a
   assert.equal(await f.page.locator('dialog[open] [data-close]').isDisabled(), true);
   assert.equal(await f.page.locator('dialog[open] [data-delete-progress][role="status"]').count(), 1);
   await f.page.keyboard.press("Escape");
+  // PLT-01: the phone's back button must not hide a deletion still running, any more than Escape does.
+  await f.page.evaluate(() => { history.back(); }); await f.page.waitForTimeout(200);
   await f.page.evaluate(() => { const d = document.querySelector('dialog[open]'); d.querySelector('[data-close]').dispatchEvent(new MouseEvent("click", { bubbles: true })); d.querySelector('[data-cancel]').dispatchEvent(new MouseEvent("click", { bubbles: true })); d.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
   assert.equal(await f.page.locator('dialog[open]').count(), 1);
   await f.reply(0, { status: 503 }); await f.page.locator('dialog[open] [type="submit"]:enabled').waitFor();

@@ -186,5 +186,12 @@ test("le message court : une phrase, une action, au-dessus d'une feuille ouverte
     await page.getByRole("dialog").getByRole("button", { name: "Démarrer la séance" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
     assert.equal(await page.locator(".toast").count(), 0);
+    // La feuille se ferme pendant que le message est affiché : il continue sur la page, avec son action.
+    await page.getByRole("dialog").getByRole("button", { name: "Démarrer la séance" }).click();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    assert.equal(await page.locator(".toast").isVisible(), true);
+    await page.locator(".toast").getByRole("button", { name: "Annuler" }).click();
+    assert.equal(await page.locator(".toast").count(), 0);
   } finally { await contexte.close(); }
 });

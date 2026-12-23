@@ -137,7 +137,7 @@ export function Bars({ sentence, detail, values, labels, marks = [], average, fa
   const TOP = 8, y = (v: number) => TOP + (1 - v / top) * (height - TOP - 1);
   const right = Math.round(34 * Math.min(1.6, fontScale));
   return (
-    <Frame sentence={sentence} detail={detail} labels={labels} values={values.map(format)} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} labels={labels} values={values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
       {(width, picked) => (
         <>
           <Svg width={width} height={height}>
@@ -164,7 +164,7 @@ export function LineChart({ sentence, detail, values, labels, marks = [], family
   const at = (k: number) => (n > 1 ? k / (n - 1) : 1);
   const scale = Math.min(1.6, fontScale), right = Math.round(48 * scale);
   return (
-    <Frame sentence={sentence} detail={detail} labels={labels} values={values.map(format)} marks={marks} at={at} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
       {(width, picked) => {
         const x = (k: number) => r1(4 + at(k) * (width - 8));
         return n ? (

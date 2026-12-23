@@ -101,6 +101,32 @@ test("la barre d'avancement donne sa valeur, ne dépasse jamais 100 % et support
   assert.match(UI.barre({ valeur: 1, max: 0, nom: "x" }), /width:0%/);
 });
 
+test("un zéro est une valeur : la rangée l'affiche", () => {
+  assert.match(UI.rangee({ titre: "Séries", valeur: 0 }), />0</);
+  assert.doesNotMatch(UI.rangee({ titre: "Séries" }), /class="d"/);
+});
+
+test("la ligne : une mesure absente n'est ni dessinée ni lue comme un zéro", () => {
+  const html = UI.ligne({ phrase: "Ton poids", valeurs: [null, 70, undefined, 72, ""], libelles: ["a", "b", "c", "d", "e"] });
+  assert.equal(compte(html, /class="gr-p/g), 2);
+  const xs = nombres(/points="([^"]+)"/.exec(html)[1]).filter((_, i) => !(i % 2));
+  assert.deepEqual(xs, [25, 75], "les mesures gardent leur place dans le temps");
+  assert.equal(compte(html, /<td>Aucune mesure<\/td>/g), 3);
+  assert.match(html, /aria-valuetext="e, Aucune mesure"/);
+  assert.match(html, /class="gr-fin"[^>]*>72</);
+  assert.match(html, /class="gr-debut"[^>]*>70</);
+  const vide = UI.ligne({ phrase: "Rien", valeurs: [null, null], libelles: ["a", "b"] });
+  assert.doesNotMatch(vide, /NaN|Infinity|undefined|gr-p/);
+});
+
+test("un format reçoit la valeur seule, jamais le rang de la période", () => {
+  const recus = [], format = (...a) => { recus.push(a.length); return String(a[0]); };
+  UI.crete({ nom: "Temps", minutes: [10, 20], libelles: ["a", "b"], format });
+  UI.barres({ phrase: "Volume", valeurs: [1, 2], libelles: ["a", "b"], format });
+  UI.ligne({ phrase: "Poids", valeurs: [1, 2], libelles: ["a", "b"], format });
+  assert.deepEqual([...new Set(recus)], [1]);
+});
+
 test("la crête : base de 1,75 intervalle, hauteur en minutes, semaine en cours dessinée en dernier", () => {
   const minutes = [100, 200, 0, 50];
   const html = UI.crete({ nom: "Temps actif", minutes, libelles: ["s1", "s2", "s3", "s4"] });

@@ -52,9 +52,11 @@
     return `<span class="n t-${style}">${ecrire(valeur)}${unite ? `<small>${ecrire(unite)}</small>` : ""}</span>`;
   }
 
+  /** Zéro est une valeur ; un texte vide, null et undefined n'en sont pas. @param {unknown} v */
+  const presente = (v) => v !== null && v !== undefined && v !== "";
   /** La rangée : un visuel, un nom, un détail (deux informations au plus), une valeur ou un chevron. Toute la rangée se touche. */
   function rangee({ visuel = "", titre, detail = "", valeur = "", unite = "", complement = "", href = "", action = false, chevron = Boolean(href || action), attrs = {} }) {
-    const dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}</span>${valeur || complement ? `<span class="d">${valeur ? chiffre({ valeur, unite }) : ""}${complement ? `<span class="t-secondaire">${ecrire(complement)}</span>` : ""}</span>` : ""}${chevron ? icone("chevron", "fin") : ""}`;
+    const dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}</span>${presente(valeur) || complement ? `<span class="d">${presente(valeur) ? chiffre({ valeur, unite }) : ""}${complement ? `<span class="t-secondaire">${ecrire(complement)}</span>` : ""}</span>` : ""}${chevron ? icone("chevron", "fin") : ""}`;
     if (href) return `<a class="lig" href="${esc(href)}"${attributs(attrs)}>${dedans}</a>`;
     return action ? `<button type="button" class="lig"${attributs(attrs)}>${dedans}</button>` : `<div class="lig"${attributs(attrs)}>${dedans}</div>`;
   }
