@@ -44,6 +44,16 @@ Après une modification de texte : régénérer (`build-public-site`, `build-pub
 Clics hors marque identifiables : 0. `/suivi-escalade` : 135 impressions, 0 clic. GA4 sur le mois : 26 utilisateurs, 41 sessions, environ 93 % en
 direct, 2 sessions `google / organic`.
 
+## Publication
+
+Contrôles avant envoi : 1 384 parcours navigateur et 1 453 tests unitaires réussis, bouclier SEO sans P0 ni P1 sur 270 routes, aucun secret dans
+l'historique.
+
+Pousser sur `main` ne suffit pas. `tools/check-release-guard.mjs` refuse le build de production tant que `TITAN_APPROVED_RELEASE_SHA` (Netlify,
+contexte production, portée Builds) ne vaut pas le commit exact. Ordre à suivre : créer le commit, inscrire son SHA dans la variable, pousser,
+puis lancer la sonde « Sonde production » avec `expect_commit`. Le premier envoi (`263b1a34`) a échoué faute de cette étape ; l'ancienne version
+est restée en ligne. Déploiement précédent, pour un retour arrière : `6b2bd50de4d7280675ace924` (commit `84f7f81e`).
+
 ## À surveiller
 
 | Échéance | Indicateur | Lecture |
