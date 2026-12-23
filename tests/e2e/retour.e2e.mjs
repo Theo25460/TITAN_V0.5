@@ -363,6 +363,48 @@ test("recharger avec une feuille ouverte : la page qui s'allonge après coup ret
   }
 });
 
+/** La page a sa propre étape d'historique (comme le formulaire de Séance), et note les retours qu'elle voit passer. */
+const etapeDePage = (page) => page.evaluate(() => { window.vus = []; addEventListener("popstate", () => window.vus.push(location.search)); history.pushState({ etape: 1 }, "", "?etape=1#qg/commandes"); });
+
+test("fermer une feuille puis appuyer aussitôt sur retour, sur un téléphone occupé : un seul appui suffit", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await etapeDePage(page);
+    await ouvrirFeuille(page);
+    // Téléphone occupé : ce qui devait suivre la fermeture tout de suite attend un quart de seconde.
+    await page.evaluate(() => { const o = window.setTimeout; window.setTimeout = (f, d, ...r) => o(f, Math.max(d || 0, 250), ...r); });
+    await page.evaluate(() => { document.querySelector("dialog[open]").close(); history.back(); });
+    await page.waitForTimeout(900);
+    assert.equal(await page.evaluate(() => location.search), "", "le retour quitte l'étape de la page");
+    assert.deepEqual(await page.evaluate(() => window.vus), [""], "la page voit passer ce retour, une fois");
+  } finally { await contexte.close(); }
+});
+
+test("fermer la feuille du dessus puis appuyer aussitôt sur retour : la feuille du dessous se ferme, la page reste", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await etapeDePage(page);
+    await page.evaluate(() => { window.fermees = []; for (const nom of ["dessous", "dessus"]) window[nom] = window.TitanUI.empiler({ fermer: () => window.fermees.push(nom) }); });
+    await page.evaluate(() => { const o = window.setTimeout; window.setTimeout = (f, d, ...r) => o(f, Math.max(d || 0, 250), ...r); });
+    await page.evaluate(() => { window.dessus(); history.back(); });
+    await page.waitForTimeout(900);
+    assert.deepEqual(await page.evaluate(() => [window.fermees, location.search, window.vus]), [["dessous"], "?etape=1", []]);
+  } finally { await contexte.close(); }
+});
+
+test("un retour qui arrive pendant que l'étape de la feuille s'en va n'est pas perdu", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await etapeDePage(page);
+    await ouvrirFeuille(page);
+    // L'appui de la personne tombe juste après notre propre recul.
+    await page.evaluate(() => { const o = history.go.bind(history); history.go = (n) => { history.go = o; o(n); o(-1); }; document.querySelector("dialog[open]").close(); });
+    await page.waitForTimeout(900);
+    assert.equal(await page.evaluate(() => location.search), "", "le retour quitte l'étape de la page");
+    assert.deepEqual(await page.evaluate(() => window.vus), [""], "la page voit passer ce retour, une fois");
+  } finally { await contexte.close(); }
+});
+
 /* ---------- Dans les vrais écrans, en visite sans compte ---------- */
 async function ecran(chemin, { largeur = 390 } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 844 }, locale: "fr-FR", timezoneId: "UTC", serviceWorkers: "block" });

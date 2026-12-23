@@ -121,6 +121,8 @@
     if (location.href === couches[garde + 1].avant) e.stopImmediatePropagation();
     // Une action est en cours : l'entrée revient, rien ne se ferme.
     if (!partie(haut()) && !haut().peutFermer()) { couches.slice(garde + 1).forEach(inscrire); return; }
+    // Tout ce que ce retour dépile était déjà fermé (téléphone occupé, appui rapide) : il visait la suite, qui le reçoit aussitôt.
+    const dejaFermees = couches.slice(garde + 1).every(partie);
     while (couches.length - 1 > garde) {
       const c = couches.pop();
       if (!c.ouverte) continue;
@@ -130,6 +132,7 @@
     }
     // En dessous, une couche déjà fermée (remplacée par celle qui vient de partir) : on descend jusqu'à la page.
     if (partie(haut())) remonter(); else apresLeRetour(fini);
+    if (dejaFermees) history.back();
   }, true);
 
   // Un lien touché dans une feuille : on retire d'abord ses entrées, pour que le retour ramène à la page et non à une feuille fermée.
@@ -149,17 +152,19 @@
     if (couches.length && ici() === haut().id) history.replaceState({ ...etat(), [PLACE]: Math.round(window.scrollY) }, "");
     setTimeout(() => { quitte = false; }, 1500);
   });
-  /** Remet la page rouverte à sa place, y compris si elle s'allonge un peu après son arrivée. Dès que la personne agit, on la laisse faire. */
+  /** Remet la page rouverte à sa place, y compris si elle s'allonge ou si la police arrive un peu après. Dès que la personne agit, on la laisse faire. */
   function replacer(y) {
     if (!(y > 0)) return;
     const fin = performance.now() + 2000, gestes = ["wheel", "touchstart", "pointerdown", "keydown"];
-    let libre = true;
+    let libre = true, calmes = 0;
     const lacher = () => { libre = false; gestes.forEach((g) => window.removeEventListener(g, lacher, true)); };
     gestes.forEach((g) => window.addEventListener(g, lacher, { capture: true, passive: true }));
     const essayer = () => {
       if (!libre) return;
-      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
-      if (Math.abs(window.scrollY - y) > 1 && performance.now() < fin) requestAnimationFrame(essayer); else lacher();
+      const enPlace = Math.abs(window.scrollY - y) <= 1;
+      if (!enPlace) window.scrollTo(0, y);
+      calmes = enPlace && document.fonts.status === "loaded" ? calmes + 1 : 0;
+      if (calmes < 3 && performance.now() < fin) requestAnimationFrame(essayer); else lacher();
     };
     essayer();
   }

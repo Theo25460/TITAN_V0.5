@@ -166,7 +166,8 @@ export function LineChart({ sentence, detail, values, labels, marks = [], family
   return (
     <Frame sentence={sentence} detail={detail} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
       {(width, picked) => {
-        const x = (k: number) => r1(4 + at(k) * (width - 8));
+        // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
+        const x = (k: number) => r1(7 + at(k) * (width - 14));
         return n ? (
           <>
             <Svg width={width} height={height}>

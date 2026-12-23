@@ -1,10 +1,10 @@
-import { useRef } from "react";
-import { ActivityIndicator, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { useRef, type ComponentProps } from "react";
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { colors, layout, radius, spaces } from "../theme/tokens";
-import { Txt } from "./Txt";
+import { LARGE, Txt } from "./Txt";
 
 /** 44 pt on iOS, 48 dp on Android. */
 export const TARGET = Platform.OS === "android" ? layout.targetAndroid : layout.target;
@@ -44,6 +44,16 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
       {loading ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={20} color={fg} strokeWidth={2} /> : null}
       <Txt as="button" color={fg} center style={styles.label}>{label}</Txt>
     </Tap>
+  );
+}
+
+/** Two buttons of the same weight, side by side; one under the other with a large text. */
+export function ButtonRow({ buttons, testID }: { buttons: readonly Omit<ComponentProps<typeof Button>, "style">[]; testID?: string }) {
+  const large = useWindowDimensions().fontScale > LARGE;
+  return (
+    <View testID={testID} style={{ flexDirection: large ? "column" : "row", gap: large ? 10 : 12 }}>
+      {buttons.map((b) => <Button key={b.label} {...b} style={large ? undefined : { flex: 1 }} />)}
+    </View>
   );
 }
 

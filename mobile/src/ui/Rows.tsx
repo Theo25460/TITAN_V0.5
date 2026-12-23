@@ -5,7 +5,7 @@ import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { Button, TARGET } from "./Button";
-import { Figure, InkContext, Txt } from "./Txt";
+import { Figure, InkContext, LARGE, Txt } from "./Txt";
 
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
@@ -24,7 +24,7 @@ export function ListRow({ visual, title, detail, value, unit, note, onPress, sel
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
-  const large = useWindowDimensions().fontScale > 1.3;
+  const large = useWindowDimensions().fontScale > LARGE;
   const end = value ? <Figure value={value} unit={unit} /> : note ? <Txt as="secondary" style={{ flexShrink: 1 }}>{note}</Txt> : null;
   const body = (
     <>
@@ -45,6 +45,18 @@ export function ListRow({ visual, title, detail, value, unit, note, onPress, sel
     <Tap onPress={onPress} testID={testID} style={box} accessibilityLabel={said} accessibilityRole={selected === undefined ? "button" : "radio"} accessibilityState={selected === undefined ? undefined : { checked: selected }}>
       {body}
     </Tap>
+  );
+}
+
+/** The top of a screen: the way back if there is one, the title, two icons at most. With a large text the title goes under them. */
+export function ScreenHead({ title, before, children }: { title: string; before?: ReactNode; children?: ReactNode }) {
+  const large = useWindowDimensions().fontScale > LARGE;
+  if (!large) return <View style={[styles.head, before ? { paddingLeft: 8 } : null]}>{before}<Txt as="screen" style={{ flex: 1 }}>{title}</Txt>{children}</View>;
+  return (
+    <View>
+      <View style={[styles.head, { paddingLeft: 8, justifyContent: "flex-end" }]}>{before}<View style={{ flex: 1 }} />{children}</View>
+      <Txt as="screen" style={{ paddingHorizontal: layout.margin, paddingBottom: 8 }}>{title}</Txt>
+    </View>
   );
 }
 
@@ -104,6 +116,7 @@ export function Empty({ image, sentence, action, onAction }: { image?: ReactNode
 const styles = StyleSheet.create({
   sport: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   framed: { width: 44, height: 44, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   main: { flex: 1, minWidth: 0, gap: 2 },

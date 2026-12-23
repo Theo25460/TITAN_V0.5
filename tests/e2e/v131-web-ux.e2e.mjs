@@ -112,6 +112,8 @@ test("session page: Back returns from the form to the list of sports and keeps t
     await recap.waitFor();
     await page.waitForFunction(() => location.pathname + location.search === "/training");
     await recap.locator('[data-moment="done"]').click();
+    // Like a person: Back is pressed once the sheet and its history step are gone (some 20 ms). Presses in between: retour.e2e.mjs.
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
     await page.goBack();
     await page.waitForURL("**/aujourdhui");
     assert.deepEqual(errors, []);

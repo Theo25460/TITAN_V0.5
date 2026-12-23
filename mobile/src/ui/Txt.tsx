@@ -1,7 +1,7 @@
-import { createContext, useContext } from "react";
-import { Text, type TextProps } from "react-native";
+import { createContext, useContext, type ReactNode } from "react";
+import { Text, useWindowDimensions, type TextProps } from "react-native";
 import { useSpace } from "../theme/space";
-import { colors, textStyles } from "../theme/tokens";
+import { colors, layout, textStyles } from "../theme/tokens";
 import { textChildren } from "./keepTogether";
 
 export type TxtStyle = keyof typeof textStyles;
@@ -10,22 +10,38 @@ export type Tone = "default" | "secondary" | "space" | "error" | "attention" | "
 export const InkContext = createContext<string | null>(null);
 const HEADERS: readonly TxtStyle[] = ["screen", "opening", "section"];
 
+/** Above this setting of the phone, what stood side by side goes one under the other. */
+export const LARGE = 1.3;
+/** Widest letter on average in a word of the app, in em, measured in its fonts for the three languages. */
+const LETTER = { title: 0.62, figure: 0.49, text: 0.69 };
+/** How far a text may grow before its longest word no longer fits on a line: beyond, the phone would cut the word in two. */
+function widest(as: TxtStyle, children: ReactNode, width: number) {
+  const pieces = Array.isArray(children) ? children : [children];
+  const longest = Math.max(1, ...pieces.flatMap((p) => (typeof p === "string" ? p.split(/[ \n-]+/).map((w) => w.length) : [])));
+  const title = HEADERS.includes(as), figure = as.startsWith("figure");
+  // Except for the title of a screen, a mark, a cross or a chevron often shares the line.
+  const room = width - 2 * layout.margin - (as === "screen" || as === "opening" || figure ? 0 : 72);
+  return Math.max(1, room / (longest * textStyles[as].fontSize * LETTER[title ? "title" : figure ? "figure" : "text"]));
+}
+
 /** One of the text styles of the charter (design/jetons.json) and nothing else: a screen never writes a size or a weight.
-    The text follows the phone's setting up to its largest size; only the very large figures stop at +30 %. */
+    The text follows the phone's setting up to its largest size, as long as no word is cut; the very large figures stop at +30 %. */
 export function Txt({ as = "text", tone, color, center, style, children, ...rest }: TextProps & { as?: TxtStyle; tone?: Tone; color?: string; center?: boolean }) {
   const space = useSpace();
   const block = useContext(InkContext);
   const { maxScale, ...face } = textStyles[as] as (typeof textStyles)[TxtStyle] & { maxScale?: number };
+  const { width, fontScale } = useWindowDimensions();
+  const said = textChildren(children);
   const quiet = as === "secondary" || as === "legend";
   const ink = { default: colors.tx, secondary: colors.tx2, space: space.accent, error: colors.err, attention: colors.warn, ink: space.ink }[tone ?? (quiet ? "secondary" : "default")];
   return (
     <Text
       accessibilityRole={HEADERS.includes(as) ? "header" : undefined}
-      maxFontSizeMultiplier={maxScale}
+      maxFontSizeMultiplier={maxScale ?? (fontScale > LARGE ? widest(as, said, width) : undefined)}
       {...rest}
       style={[face, as.startsWith("figure") && { fontVariant: ["tabular-nums"] }, { color: color ?? block ?? ink }, center && { textAlign: "center" }, style]}
     >
-      {textChildren(children)}
+      {said}
     </Text>
   );
 }

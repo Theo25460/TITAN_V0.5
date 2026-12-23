@@ -19,7 +19,10 @@ for space in seance progres aventure cercle profil; do
   open_place "$space/graphiques/0"; photo "$space-graphiques-0"
 done
 open_place aventure/feuille 4; photo aventure-feuille
-screen_text | grep -q "Choisir un sport" || { echo "::error::the sheet did not open"; exit 1; }
+# Present is not enough: the sheet once stayed under the edge of the screen, and its title was still in the hierarchy.
+high="$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+$' | tail -1)"
+top="$(screen_text | grep -oE 'Choisir un sport"[^>]*bounds="\[[0-9]+,[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)"
+if [ -z "$top" ] || [ "$top" -gt $((high * 65 / 100)) ]; then echo "::error::the sheet is not in view: its title is at ${top:-nowhere} of $high"; exit 1; fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; photo aventure-feuille-retour
 screen_text > "$OUT/after-back.xml"
 if grep -q "Choisir un sport" "$OUT/after-back.xml"; then echo "::error::the back gesture did not close the sheet"; exit 1; fi

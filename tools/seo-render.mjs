@@ -125,8 +125,13 @@ export async function renderCheck(o) {
             const link = page.locator(`main a[href="${cta}"], main a[href^="${cta}?"]`).first();
             if (!(await link.count())) { add("P1", "render-cta-missing", label, `le bouton vers ${cta} est affiché`, "présent", "absent", "Restaurer le bouton."); continue; }
             await link.scrollIntoViewIfNeeded().catch(() => {});
-            const covered = await link.evaluate((el) => { const r = el.getBoundingClientRect(); if (!r.width) return "invisible"; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (hit === el || el.contains(hit)) ? null : `${hit?.tagName?.toLowerCase()}.${String(hit?.className || "").split(" ")[0]}`; });
+            const over = () => link.evaluate((el) => { const r = el.getBoundingClientRect(); if (!r.width) return "invisible"; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (hit === el || el.contains(hit)) ? null : `${hit?.tagName?.toLowerCase()}.${String(hit?.className || "").split(" ")[0]}`; });
+            const first = await over();
+            // Reachable means after scrolling, as a person does: scrollIntoViewIfNeeded leaves in place a button that is on screen under a banner.
+            if (first) await link.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+            const covered = first && await over();
             if (covered) add("P1", "render-cta-covered", label, `le bouton vers ${cta} est atteignable`, "atteignable", covered, "La bannière de consentement ou une autre surcouche recouvre le bouton.");
+            else if (first) add("P2", "render-cta-first-view", label, `le bouton vers ${cta} est visible au premier regard`, "visible", first, "Recouvert à l'arrivée, libre dès qu'on fait défiler (HD3-ENT-04).");
           }
         } finally { await context.close(); }
       }

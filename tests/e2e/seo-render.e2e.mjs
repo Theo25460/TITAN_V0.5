@@ -54,3 +54,30 @@ test("scripts that empty the content, rewrite the canonical from the host or add
     assert.equal(report.summary.verdict, "FAIL");
   } finally { await emu.close(); }
 });
+
+/* On GitHub's fonts the consent banner sat on the first sport of /sports; a few pixels higher here, the check passed. A person scrolls. */
+test("a button under the banner is noted when scrolling frees it, and refused when nothing frees it", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "titan-seo-render-"));
+  temps.push(dir);
+  for (const name of readdirSync(DIST)) {
+    const from = join(DIST, name);
+    if (statSync(from).isDirectory()) symlinkSync(from, join(dir, name), "dir"); else copyFileSync(from, join(dir, name));
+  }
+  const band = (top) => `addEventListener("DOMContentLoaded",()=>{const b=document.createElement("div");b.className="essai";b.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;bottom:0;top:${top}";document.body.append(b);});`;
+  writeFileSync(join(dir, "bandeau-bas.js"), band("60vh"));
+  writeFileSync(join(dir, "bandeau-plein.js"), band("0"));
+  const inject = (file, script) => writeFileSync(join(dir, file), readFileSync(join(dir, file), "utf8").replace("</head>", `<script src="/${script}"></script></head>`));
+  const run = async () => {
+    const emu = await startEmulator({ dist: dir, netlifyToml: TOML });
+    try { return (await renderCheck({ base: emu.url, manifest: MANIFEST, chromium, paths: ["/sports"] })).findings.map((f) => `${f.severity} ${f.rule} ${f.url}`); } finally { await emu.close(); }
+  };
+  const page = readFileSync(join(dir, "sports.html"), "utf8");
+  inject("sports.html", "bandeau-bas.js");
+  const low = await run();
+  assert.ok(low.includes("P2 render-cta-first-view /sports @mobile"), JSON.stringify(low));
+  assert.ok(!low.some((f) => f.includes("render-cta-covered")), JSON.stringify(low));
+  writeFileSync(join(dir, "sports.html"), page);
+  inject("sports.html", "bandeau-plein.js");
+  const full = await run();
+  assert.ok(full.includes("P1 render-cta-covered /sports @mobile"), JSON.stringify(full));
+});

@@ -5,10 +5,10 @@ import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
-import { Button, IconButton } from "../src/ui/Button";
+import { Button, ButtonRow, IconButton } from "../src/ui/Button";
 import { Chip, EffortSlider, effortName, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
-import { Banner, Block, Empty, ListRow, Progress } from "../src/ui/Rows";
+import { Banner, Block, Empty, ListRow, Progress, ScreenHead } from "../src/ui/Rows";
 import { SheetBody, sheetOptions } from "../src/ui/Sheet";
 import { Skeleton } from "../src/ui/Skeleton";
 import { Txt } from "../src/ui/Txt";
@@ -18,7 +18,8 @@ import { readPlace } from "../demo/Demonstration";
 
 const flat = (node: { props: { style?: unknown } }) => RN.StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 const Phone = ({ children }: { children: ReactNode }) => <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, bottom: 34, left: 0, right: 0 } }}>{children}</SafeAreaProvider>;
-const scale = (fontScale: number) => jest.spyOn(RN, "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale });
+// The module itself, not the copy that `import *` makes: a spy on the copy never reaches the components.
+const scale = (fontScale: number) => jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale });
 afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
 
 describe("button", () => {
@@ -48,6 +49,48 @@ describe("button", () => {
     render(<IconButton icon="bell" label="Notifications" testID="i" />);
     expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
     expect(flat(screen.getByTestId("i"))).toMatchObject(RN.Platform.OS === "android" ? { width: 48, height: 48 } : { width: 44, height: 44 });
+  });
+});
+
+/* Seen on the iPhone simulator at its largest text: « Comp-osant-s », « Imp-ort-er ». A word is never cut in two. */
+describe("the largest text of the phone", () => {
+  const LARGEST = 3.571;
+  const biggest = (text: string) => Number(screen.getByText(text).props.maxFontSizeMultiplier ?? Infinity);
+  it("a title stops growing when its longest word fills the line, and a short one follows the setting", () => {
+    scale(LARGEST);
+    render(<><Txt as="screen">Composants</Txt><Txt as="section">Confidentialité et données</Txt><Txt as="screen">Aide</Txt></>);
+    // Widths of the longest words, measured in the fonts of the app: 0.55 em a letter in a screen title, 0.53 in a section title.
+    expect(28 * biggest("Composants") * 10 * 0.55).toBeLessThanOrEqual(412 - 40);
+    expect(28 * biggest("Composants")).toBeGreaterThan(50);
+    expect(20 * biggest("Confidentialité et données") * 15 * 0.53).toBeLessThanOrEqual(412 - 40);
+    expect(biggest("Aide")).toBeGreaterThanOrEqual(LARGEST);
+  });
+  it("no text is ever held below its normal size", () => {
+    scale(LARGEST);
+    render(<Txt as="opening">Anticonstitutionnellement</Txt>);
+    expect(biggest("Anticonstitutionnellement")).toBeGreaterThanOrEqual(1);
+  });
+  it("two buttons side by side go one under the other, at full width", () => {
+    const pair = [{ label: "Importer", kind: "secondary", testID: "a" }, { label: "Supprimer", kind: "danger", testID: "b" }] as const;
+    scale(1);
+    const row = render(<ButtonRow testID="r" buttons={pair} />);
+    expect(flat(screen.getByTestId("r")).flexDirection).toBe("row");
+    expect(flat(screen.getByTestId("a")).flex).toBe(1);
+    row.unmount(); scale(LARGEST);
+    render(<ButtonRow testID="r" buttons={pair} />);
+    expect(flat(screen.getByTestId("r")).flexDirection).toBe("column");
+    expect(flat(screen.getByTestId("a")).flex).toBeUndefined();
+  });
+  it("the title of a screen leaves the line of its icons and takes the whole width", () => {
+    const head = <ScreenHead title="Composants"><IconButton icon="bell" label="Notifications" testID="i" /></ScreenHead>;
+    scale(1);
+    const small = render(head);
+    expect(screen.getByRole("header", { name: "Composants" })).toBeTruthy();
+    expect(flat(screen.getByText("Composants")).flex).toBe(1);
+    small.unmount(); scale(LARGEST);
+    render(head);
+    expect(flat(screen.getByText("Composants")).flex).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
   });
 });
 

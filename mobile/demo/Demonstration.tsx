@@ -10,11 +10,11 @@ import { ToastProvider } from "../src/components/Toast";
 import { Format } from "../src/core";
 import { SpaceProvider } from "../src/theme/space";
 import { colors, fonts, layout, type SpaceId } from "../src/theme/tokens";
-import { Button, IconButton } from "../src/ui/Button";
+import { Button, ButtonRow, IconButton } from "../src/ui/Button";
 import { Bars, GhostRidge, LineChart, Programme, Ridge } from "../src/ui/Charts";
 import { Chip, EffortSlider, MeasureField, Segmented, SeriesHead, SeriesRow, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
-import { Banner, Block, Empty, ListRow, Progress, Section, Sport } from "../src/ui/Rows";
+import { Banner, Block, Empty, ListRow, Progress, ScreenHead, Section, Sport } from "../src/ui/Rows";
 import { SheetBody, sheetOptions } from "../src/ui/Sheet";
 import { Skeleton } from "../src/ui/Skeleton";
 import { Figure, Txt } from "../src/ui/Txt";
@@ -51,10 +51,7 @@ function Controls({ go }: { go: Go }) {
     <>
       <View style={{ gap: 10, marginTop: 20 }}>
         <Button label="Créer un objectif" onPress={message} testID="demo-message" />
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <Button kind="secondary" icon="upload" label="Importer" style={{ flex: 1 }} onPress={() => {}} />
-          <Button kind="danger" label="Supprimer" style={{ flex: 1 }} onPress={() => {}} />
-        </View>
+        <ButtonRow buttons={[{ kind: "secondary", icon: "upload", label: "Importer", onPress: () => {} }, { kind: "danger", label: "Supprimer", onPress: () => {} }]} />
         <Button kind="text" label="Tout voir" onPress={() => {}} />
       </View>
       <Section title="Choisir">
@@ -153,15 +150,18 @@ function Home({ route, navigation }: NativeStackScreenProps<Params, "Accueil">) 
   const scroll = useRef<ScrollView>(null);
   const size = useRef(0);
   const { space, view, page = 0 } = place;
+  // Opened as the app opens it, once this screen has its height: laid down at the very start, a sheet stays under the edge on Android
+  // (react-native-screens measures it against a container that is still zero high).
+  const asked = useRef(Boolean(place.sheet));
+  const opened = () => { if (asked.current) { asked.current = false; navigation.navigate("Feuille", { space }); } };
   const go: Go = { sheet: () => navigation.navigate("Feuille", { space }), screen: () => navigation.navigate("Ecran", { space }) };
   return (
     <SpaceProvider space={space}>
-      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 }}>
-          <Txt as="screen" style={{ flex: 1 }}>Composants</Txt>
+      <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }} onLayout={opened}>
+        <ScreenHead title="Composants">
           <IconButton icon="bell" label="Notifications, du nouveau" dot onPress={() => {}} />
           <IconButton icon="settings" label="Réglages" onPress={() => {}} />
-        </View>
+        </ScreenHead>
         <ScrollView ref={scroll} testID="titan-demonstration" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: layout.margin, paddingBottom: insets.bottom + 96 }}
           onLayout={(e) => { size.current = e.nativeEvent.layout.height; }}
           onContentSizeChange={() => { if (page) scroll.current?.scrollTo({ y: page * (size.current - 40), animated: false }); }}>
@@ -193,10 +193,7 @@ function Detail({ route, navigation }: NativeStackScreenProps<Params, "Ecran">) 
   return (
     <SpaceProvider space={route.params.space}>
       <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingHorizontal: 8 }}>
-          <IconButton icon="chevronLeft" label="Retour" onPress={navigation.goBack} />
-          <Txt as="screen" style={{ flex: 1 }}>Course à pied</Txt>
-        </View>
+        <ScreenHead title="Course à pied" before={<IconButton icon="chevronLeft" label="Retour" onPress={navigation.goBack} />} />
         <View style={{ paddingHorizontal: layout.margin, gap: 4 }}><Figure value="11,3" unit="km" size="big" /><Txt>Mardi 22 décembre, 7:10</Txt></View>
       </View>
     </SpaceProvider>
@@ -209,10 +206,9 @@ const theme: Theme = {
 };
 
 export function Demonstration({ place }: { place: Place }) {
-  const routes = [{ name: "Accueil" as const, params: place }, ...(place.sheet ? [{ name: "Feuille" as const, params: { space: place.space } }] : [])];
   return (
     <ToastProvider>
-      <NavigationContainer key={JSON.stringify(place)} theme={theme} initialState={{ index: routes.length - 1, routes }}>
+      <NavigationContainer key={JSON.stringify(place)} theme={theme}>
         <StatusBar style="light" />
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Accueil" component={Home} initialParams={place} />

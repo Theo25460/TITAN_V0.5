@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Polyline } from "react-native-svg";
+import Svg, { Circle, Polyline } from "react-native-svg";
 import { Bars, LineChart, niceTop, Programme, Ridge, ridge, ridgeAt } from "../src/ui/Charts";
 
 /** The website's own files, read as they are served (plain scripts, not modules of this application). */
@@ -84,4 +84,15 @@ it("a format receives the value alone, never the rank of the period", () => {
   render(<Bars sentence="Volume" values={[1, 2]} labels={["a", "b"]} format={format} />);
   render(<LineChart sentence="Poids" values={[1, 2]} labels={["a", "b"]} format={format} />);
   expect([...new Set(received)]).toEqual([1]);
+});
+
+/* Seen on both phones: the last point of the curve, the largest one, was cut on its right. */
+it("no point of a curve leaves its drawing, the last and largest one included", () => {
+  render(<LineChart sentence="Allure" values={[352, 340, 329]} labels={["a", "b", "c"]} format={String} />); lay();
+  const svg = screen.UNSAFE_getByType(Svg), points = screen.UNSAFE_getAllByType(Circle);
+  expect(points).toHaveLength(3);
+  for (const { props } of points) {
+    expect(Number(props.cx) - Number(props.r)).toBeGreaterThanOrEqual(0);
+    expect(Number(props.cx) + Number(props.r)).toBeLessThanOrEqual(Number(svg.props.width));
+  }
 });
