@@ -81,6 +81,8 @@ ouvrir un drapeau de production, changer la charte.
   font dix fois sur dix. Les essais ne mêlent donc pas « avancer » et rechargement.
 - **Safari** remet la page à sa place pendant qu'elle s'allonge, et s'arrête si l'historique bouge. `retour.js` retient donc lui-même la
   position quand on recharge avec une feuille ouverte.
+- **Deux reculs dans la même instruction** : le moteur de Safari les fond en un seul, même sur une page nue ; une tâche plus tard, les deux
+  comptent. Un essai qui simule un appui rapide laisse donc passer au moins une tâche.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
 
 ## Reprendre le travail

@@ -393,16 +393,19 @@ test("fermer la feuille du dessus puis appuyer aussitôt sur retour : la feuille
 });
 
 test("un retour qui arrive pendant que l'étape de la feuille s'en va n'est pas perdu", async () => {
-  const { page, contexte } = await ouvrir();
-  try {
-    await etapeDePage(page);
-    await ouvrirFeuille(page);
-    // L'appui de la personne tombe juste après notre propre recul.
-    await page.evaluate(() => { const o = history.go.bind(history); history.go = (n) => { history.go = o; o(n); o(-1); }; document.querySelector("dialog[open]").close(); });
-    await page.waitForTimeout(900);
-    assert.equal(await page.evaluate(() => location.search), "", "le retour quitte l'étape de la page");
-    assert.deepEqual(await page.evaluate(() => window.vus), [""], "la page voit passer ce retour, une fois");
-  } finally { await contexte.close(); }
+  // Délai entre notre recul et l'appui de la personne. null : dans la même instruction, ce que le moteur de Safari fond en un seul recul,
+  // même sur une page nue (mesuré) ; un vrai appui ne peut pas tomber là.
+  for (const delai of SAFARI ? [0, 20] : [null, 0, 20]) {
+    const { page, contexte } = await ouvrir();
+    try {
+      await etapeDePage(page);
+      await ouvrirFeuille(page);
+      await page.evaluate((d) => { const o = history.go.bind(history); history.go = (n) => { history.go = o; o(n); if (d === null) o(-1); else setTimeout(() => o(-1), d); }; document.querySelector("dialog[open]").close(); }, delai);
+      await page.waitForTimeout(900);
+      assert.equal(await page.evaluate(() => location.search), "", `le retour quitte l'étape de la page (${delai} ms)`);
+      assert.deepEqual(await page.evaluate(() => window.vus), [""], `la page voit passer ce retour, une fois (${delai} ms)`);
+    } finally { await contexte.close(); }
+  }
 });
 
 /* ---------- Dans les vrais écrans, en visite sans compte ---------- */
