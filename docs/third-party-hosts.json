@@ -185,6 +185,21 @@
       "host": "www.apple.com",
       "kind": "reference",
       "note": "Link to Apple's certificate authority page in a comment of functions/apple-jws.mjs (source of the pinned root fingerprint); no request is made to this address."
+    },
+    {
+      "host": "support.strava.com",
+      "kind": "link",
+      "note": "Strava help pages (subscription contents, data export) linked from alternative-strava.html. User-initiated navigation only; no script, image, preconnect or automatic request to this host."
+    },
+    {
+      "host": "climbindex.co.uk",
+      "kind": "link",
+      "note": "Climbing-grade source linked from cotations-voies-escalade.html. User-initiated navigation only; no script, image, preconnect or automatic request to this host."
+    },
+    {
+      "host": "en.wikipedia.org",
+      "kind": "link",
+      "note": "Climbing-grade source linked from cotations-voies-escalade.html. User-initiated navigation only; no script, image, preconnect or automatic request to this host."
     }
   ],
   "openAllowances": []

@@ -138,3 +138,7 @@ Les liens de l’accueil et de TITAN+ vers `play.google.com` ouvrent la fiche An
 Les valeurs fixes de provenance incluent désormais aussi `www.bing.com` et `duckduckgo.com`. Le site ne contacte pas ces domaines. La même restriction de consentement et de page publique s’applique, avec exclusion supplémentaire de `msclkid`. Sans origine reconnue, la valeur reste vide.
 
 Sur les nouveaux outils, la première modification valide déclenche `calculator_used`. Une première saisie dans le formulaire de création de compte déclenche `signup_start`. Ces deux signaux sont limités à une occurrence par page après accord GA4. Aucune valeur saisie ne part avec eux. Seule la confirmation prévue par le parcours d’inscription déclenche `sign_up`.
+
+## Liens des guides publics (SEO Ascension III, 23 décembre 2026)
+
+`alternative-strava.html` renvoie vers l’assistance de Strava (`support.strava.com`) ; `cotations-voies-escalade.html` cite ses sources sur `climbindex.co.uk` et `en.wikipedia.org`. Ces trois hôtes sont classés `link` dans l’inventaire machine : ils s’ouvrent uniquement si la personne active le lien. Aucun script, image ou requête automatique vers eux.
