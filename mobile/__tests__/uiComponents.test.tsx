@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { NavigationContext } from "@react-navigation/native";
+import { Path } from "react-native-svg";
+import { Icon } from "../src/components/Icon";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
@@ -190,6 +193,35 @@ describe("sheet, message, waiting", () => {
     render(<Phone><SheetBody title="Choisir un sport" onClose={close}><Txt>Course</Txt></SheetBody></Phone>);
     fireEvent.press(screen.getByRole("button", { name: "Fermer" }));
     expect(close).toHaveBeenCalledTimes(1);
+  });
+  /* Seen on Android: the system gives the sheet's content its full height, so at half height the main button stayed under the edge. */
+  it("at half height, the button of a sheet is on screen on Android; iOS already sizes the content", () => {
+    for (const [os, half] of [["android", 920 * (1 - 0.5 / 0.92)], ["ios", 0]] as const) {
+      const previous = RN.Platform.OS;
+      Object.defineProperty(RN.Platform, "OS", { value: os, configurable: true });
+      try {
+        let move = (_: { data: { index: number; stable: boolean } }) => {};
+        const navigation = { addListener: (name: string, f: typeof move) => { if (name === "sheetDetentChange") move = f; return () => {}; } };
+        const view = render(<Phone><NavigationContext.Provider value={navigation as never}><SheetBody title="Choisir" onClose={() => {}} footer={<Button label="Démarrer la séance" />}><Txt>Course</Txt></SheetBody></NavigationContext.Provider></Phone>);
+        const below = () => Number(flat(screen.getByTestId("sheet")).paddingBottom ?? 0);
+        fireEvent(screen.getByTestId("sheet"), "layout", { nativeEvent: { layout: { height: 920 } } });
+        expect(below()).toBeCloseTo(half, 0);
+        act(() => move({ data: { index: 1, stable: false } }));
+        expect(below()).toBeCloseTo(half, 0);
+        act(() => move({ data: { index: 1, stable: true } }));
+        expect(below()).toBe(0);
+        act(() => move({ data: { index: 0, stable: true } }));
+        expect(below()).toBeCloseTo(half, 0);
+        view.unmount();
+      } finally { Object.defineProperty(RN.Platform, "OS", { value: previous, configurable: true }); }
+    }
+  });
+  /* Seen on iPhone: react-native-svg forgets the transparency of a shape whose colour is inherited, and the icon became a blot. */
+  it("the tinted parts of an icon name their colour, so that they stay transparent on iOS", () => {
+    render(<Icon name="sport-bouldering" color="#B78CFF" />);
+    const tinted = screen.UNSAFE_getAllByType(Path).filter((p) => p.props.fillOpacity);
+    expect(tinted).toHaveLength(1);
+    expect(tinted[0].props).toMatchObject({ fill: "#B78CFF", fillOpacity: ".22" });
   });
   it("a message stays five seconds, or until its action is used", async () => {
     jest.useFakeTimers();

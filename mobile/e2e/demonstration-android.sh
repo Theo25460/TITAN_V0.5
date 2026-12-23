@@ -21,8 +21,15 @@ done
 open_place aventure/feuille 4; photo aventure-feuille
 # Present is not enough: the sheet once stayed under the edge of the screen, and its title was still in the hierarchy.
 high="$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+$' | tail -1)"
-top="$(screen_text | grep -oE 'Choisir un sport"[^>]*bounds="\[[0-9]+,[0-9]+' | head -1 | grep -oE '[0-9]+$' || true)"
+# Where a text of the sheet is, from the top of the screen.
+place_of() { screen_text | grep -oE "$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+" | head -1 | grep -oE '[0-9]+$' || true; }
+top="$(place_of 'Choisir un sport')"
 if [ -z "$top" ] || [ "$top" -gt $((high * 65 / 100)) ]; then echo "::error::the sheet is not in view: its title is at ${top:-nowhere} of $high"; exit 1; fi
+# Its main button too, at half height then once the sheet is pulled up.
+button_in_view() { local at; at="$(place_of 'Démarrer la séance')"; if [ -z "$at" ] || [ "$at" -gt $((high * 96 / 100)) ]; then echo "::error::the button of the sheet is not in view ($1): ${at:-nowhere} of $high"; exit 1; fi; }
+button_in_view "half height"
+adb shell input swipe 540 "$top" 540 200 400; sleep 2; photo aventure-feuille-haute
+button_in_view "pulled up"
 adb shell input keyevent KEYCODE_BACK; sleep 2; photo aventure-feuille-retour
 screen_text > "$OUT/after-back.xml"
 if grep -q "Choisir un sport" "$OUT/after-back.xml"; then echo "::error::the back gesture did not close the sheet"; exit 1; fi

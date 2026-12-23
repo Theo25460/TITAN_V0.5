@@ -1,29 +1,43 @@
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
-import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { NavigationContext } from "@react-navigation/native";
+import { type ReactNode, useContext, useEffect, useState } from "react";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../i18n";
 import { colors, layout, radius } from "../theme/tokens";
 import { IconButton } from "./Button";
 import { Txt } from "./Txt";
 
+const DETENTS = [0.5, 0.92];
+
 /** A sheet is a screen of the native stack, so the back gesture, a swipe down and the cross all close it, and the screen below stays
     where it was. Half height first, then almost full; `short`: exactly the height of its content. */
 export const sheetOptions = (short = false): NativeStackNavigationOptions => ({
   presentation: "formSheet",
   headerShown: false,
-  sheetAllowedDetents: short ? "fitToContents" : [0.5, 0.92],
+  sheetAllowedDetents: short ? "fitToContents" : DETENTS,
   sheetGrabberVisible: true,
   sheetCornerRadius: radius.r3,
   contentStyle: { backgroundColor: colors.bg1 },
 });
 
+/** Android lays the sheet out at its full height and slides it under the edge: at half height, what is hidden is given back as space, so that
+    the last choice and the button stay on screen. iOS gives the content the height that is seen. */
+function useHidden(short: boolean) {
+  const navigation = useContext(NavigationContext);
+  const [height, setHeight] = useState(0);
+  const [detent, setDetent] = useState(0);
+  useEffect(() => navigation?.addListener("sheetDetentChange" as never, ((e: { data: { index: number; stable: boolean } }) => { if (e.data.stable && DETENTS[e.data.index]) setDetent(e.data.index); }) as never), [navigation]);
+  return { hidden: Platform.OS === "android" && !short ? Math.round(height * (1 - DETENTS[detent] / DETENTS[1])) : 0, setHeight };
+}
+
 /** What is inside a sheet: its title on the left, the cross on the right, always visible, then the choices. */
 export function SheetBody({ title, onClose, children, footer, short = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; short?: boolean }) {
   const insets = useSafeAreaInsets();
+  const { hidden, setHeight } = useHidden(short);
   const end = { paddingBottom: Math.max(layout.margin, insets.bottom + 8) };
   return (
-    <View style={[styles.sheet, !short && { flex: 1 }]} accessibilityViewIsModal>
+    <View style={[styles.sheet, !short && { flex: 1, paddingBottom: hidden }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} accessibilityViewIsModal testID="sheet">
       <View style={styles.head}>
         <Txt as="section" style={{ flex: 1 }}>{title}</Txt>
         <IconButton icon="close" label={t("common.close")} onPress={onClose} testID="sheet-close" />
