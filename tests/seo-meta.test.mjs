@@ -1,5 +1,6 @@
 // SEO04 / SEO05 / SEO06 / SEO07: every public page carries its own title, description, canonical, share metadata and
 // structured data, consistent with the sitemap; robots.txt points to the sitemap and blocks nothing public.
+import { tools, hub } from "../tools/lib/sports-catalogue.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -100,7 +101,7 @@ test("public pages have unique headings and are reachable from other indexable p
 test("guide breadcrumbs match the visible navigation and only use canonical public URLs", () => {
   const origin = "https://titan-app.fr";
   const publicUrls = new Set(entries.map(({ origin, path }) => origin + path));
-  const guides = [
+  const guides = [hub, ...tools.map(t => t.path),
     "/niveaux-et-xp", "/aventures-sportives", "/comprendre-mes-donnees", "/debuter-titan", "/pour-les-coachs",
     "/journal-course-a-pied", "/carnet-musculation", "/calcul-volume-musculation", "/suivi-escalade", "/suivi-sportif", "/journal-entrainement",
     "/progression-sportive", "/motivation-sport", "/suivi-velo", "/defis-sportifs",
@@ -158,4 +159,40 @@ test("favicon, touch icon and the PWA manifest icons exist at usable resolutions
   for (const path of ["favicon.ico", "image/apple-touch-icon.png"]) assert.ok(readFileSync(`${root}${path}`).length > 500, `${path} exists`);
   assert.match(read("/"), /rel="apple-touch-icon"/);
   assert.match(read("/"), /rel="icon"/);
+});
+
+test("each calculator renders a verified example without JavaScript and bounds every field", async () => {
+  const {default: {parseField, formulas, time}} = await import("../js/public-sports-tools.js");
+  const expected = {
+    allure:"05:30 /km", passages:"04:59 /km", fractionne:"21:00", piste:"01:48 /tour",
+    tapis:"5 km", ftp:"228 W", braquet:"12,24 km/h", pente:"8 %", moyenne:"26,67 km/h",
+    vam:"750 m/h", barriere:"09:00 /km", natation:"02:00 /100 m", bassin:"40 longueurs",
+    tri:"1:23:00", force:"69,7 kg", record:"05:00 de moins"
+  };
+  assert.deepEqual(Object.keys(expected).sort(), tools.map(t=>t.id).sort());
+  for (const t of tools) {
+    const input = t.fields.map(([,raw,kind,min,max]) => {
+      for (const bad of ["", "-1", "Infinity", "0e1", String(max+1), kind==="time"?"00:60":"1:00"])
+        assert.ok(Number.isNaN(parseField(bad,kind,min,max)), bad);
+      return parseField(raw,kind,min,max);
+    });
+    const [main,...rows]=formulas[t.id](input);
+    assert.equal(main,expected[t.id]);
+    assert.ok(read(t.path).includes(">"+main+"</output>"));
+    assert.doesNotMatch(JSON.stringify(rows),/NaN|Infinity|undefined/);
+    assert.ok(read(hub).includes('href="'+t.path+'"'));
+  }
+  assert.equal(parseField("21,0975","decimal",0,100),21.0975);
+  assert.ok(Number.isNaN(parseField("2,2","int",0,10)));
+  assert.equal(time(3599.8),"1:00:00");
+  assert.equal(formulas.passages([21.0975,6300,5])[1][1],"24:53");
+  assert.equal(formulas.passages([42.195,14400,5]).at(-1)[1],"4:00:00");
+  assert.equal(formulas.bassin([810,25])[0],"33 longueurs");
+  assert.equal(formulas.force([100,1])[0],"100 kg");
+  assert.equal(formulas.ftp([240,75])[1][1],"3,04 W/kg");
+  assert.equal(formulas.piste([5000,1350,400]).at(-1)[1],"00:54");
+  assert.equal(formulas.record([10,3000,2700]).at(-1)[1],"11,11 %");
+  assert.throws(()=>formulas.barriere([5,60,60]));
+  assert.throws(()=>formulas.piste([100,42,400]));
+  assert.throws(()=>formulas.passages([5,1200,5]));
 });

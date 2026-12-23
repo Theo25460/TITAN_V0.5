@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://titan-app.fr/outils-sport</loc><priority>0.8</priority></url>
+  <url><loc>https://titan-app.fr/calcul-allure-course</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/temps-passage-course</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-seance-fractionne</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/temps-tour-piste</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/distance-tapis-course</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-ftp-watts-kg</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-braquet-velo</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-pente-pourcentage</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/vitesse-moyenne-pauses</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/vitesse-ascensionnelle</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/barriere-horaire-trail</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/allure-natation-100m</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/longueurs-piscine</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-temps-triathlon</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/calcul-1rm-musculation</loc><priority>0.7</priority></url>
+  <url><loc>https://titan-app.fr/comparer-chronos</loc><priority>0.7</priority></url>
   <url><loc>https://titan-app.fr/</loc><priority>1.0</priority></url>
   <url><loc>https://titan-app.fr/fonctionnalites</loc><priority>0.9</priority></url>
   <url><loc>https://titan-app.fr/titan-plus</loc><priority>0.9</priority></url>

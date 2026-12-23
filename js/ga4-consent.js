@@ -40,9 +40,10 @@
       const source = new URL(document.referrer);
       if (source.protocol !== "https:" || source.port || source.username || source.password) return "";
       if (!/^\/(?:search|webhp)?$/.test(source.pathname)) return "";
+      if (/[?&](?:msclkid|gclid|dclid|gbraid|wbraid|utm_[^=&]+)=/i.test(location.search)) return "";
+      if (/^(?:www\.)?bing\.com$/.test(source.hostname)) return "https://www.bing.com/";
+      if (source.hostname === "duckduckgo.com" && source.pathname === "/") return "https://duckduckgo.com/";
       if (!/^(?:www\.)?google\.(?:com|fr|de|ch|be|ca|co\.uk)$/.test(source.hostname)) return "";
-      // A paid landing must not be reclassified as an unpaid search.
-      if (/[?&](?:gclid|dclid|gbraid|wbraid|utm_[^=&]+)=/i.test(location.search)) return "";
       return "https://www.google.com/";
     } catch { return ""; }
   }
@@ -94,7 +95,7 @@
   /* M1 — the shop-window funnel (docs/v2/marketing/M1_MESURE.md). Same rule as the conversions: nothing unless GA4 was accepted;
      the event carries its name only (no sport, no effort, no address, no identifier); each name at most once per page load.
      These are client events (a touch on the example), never a confirmed fact: the real activation stays first_session_confirmed. */
-  const FUNNEL = { start: "onboarding_click", signup: "signup_click", calculator: "calculator_used", example_used: "m1_example_used", example_adventure: "m1_example_adventure", example_to_record: "m1_example_to_record", example_to_login: "m1_example_to_login" };
+  const FUNNEL = { start: "onboarding_click", signup: "signup_click", signup_start: "signup_start", calculator: "calculator_used", example_used: "m1_example_used", example_adventure: "m1_example_adventure", example_to_record: "m1_example_to_record", example_to_login: "m1_example_to_login" };
   const sentThisPage = new Set();
   function funnel(name) {
     const eventName = FUNNEL[name];
@@ -132,6 +133,7 @@
   }
   window.TitanGa4 = { conversion, funnel, signupResponse, confirmedSignup };
   document.addEventListener("input", event => {
+    if (event.target.closest?.("#auth-form")?.querySelector?.('input[name="name"]')) funnel("signup_start");
     if (event.target.closest?.("[data-grade-picker], [data-load-editor]")) funnel("calculator");
   });
   document.addEventListener("change", (event) => {
@@ -202,7 +204,7 @@
     const heading = document.createElement("strong");
     heading.textContent = "Statistiques de fréquentation";
     const description = document.createElement("p");
-    description.textContent = "Autorises-tu Google Analytics à mesurer les visites et les arrivées depuis Google ? Aucun suivi Google sans ton accord. Tu peux changer d'avis à tout moment.";
+    description.textContent = "Autorises-tu Google Analytics à mesurer les visites, les arrivées depuis les moteurs de recherche et les étapes d’inscription ? Aucun suivi Google sans ton accord. Tu peux changer d'avis à tout moment.";
     const privacy = document.createElement("a");
     privacy.href = "/legal_privacy";
     privacy.textContent = "Confidentialité";

@@ -132,6 +132,16 @@
       "note": "Allowed by the CSP for connect-src, frame-src and form-action: the checkout overlay and its API calls (for example buy.paddle.com, checkout-service.paddle.com). Hosts contacted by paddle.js itself cannot be enumerated from this repository. The TITAN account id is passed to Paddle as customData.user_id."
     },
     {
+      "host": "www.bing.com",
+      "kind": "reference",
+      "note": "Fixed GA4 attribution value on public pages after opt-in. The browser does not request this host."
+    },
+    {
+      "host": "duckduckgo.com",
+      "kind": "reference",
+      "note": "Fixed GA4 attribution value on public pages after opt-in. The browser does not request this host."
+    },
+    {
       "host": "www.google.com",
       "kind": "reference",
       "note": "Fixed GA4 attribution value on public pages after opt-in. The browser does not request this host."

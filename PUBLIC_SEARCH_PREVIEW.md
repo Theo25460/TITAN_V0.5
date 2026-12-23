@@ -5,16 +5,16 @@ Cette référence reprend les métadonnées de l'accueil dans la branche de trav
 Changement du 18/11/2026 (Opération SEO V1.3.1, `docs/seo/OPERATION_SEO_V131.md`) : le titre et la description disent d'emblée que TITAN est une application de suivi sportif. Les requêtes de marque visibles dans Search Console (« titan application », « application titan », « titan app ») sont partagées avec d'autres produits nommés Titan ; le mot « application » et le mot « sport » tiennent dans les 60 premiers caractères (test `tests/seo-crawl.test.mjs`). Ancien titre : « TITAN — Journal sportif multisport, progression et aventure ».
 
 ```text
-TITAN — Application de suivi sportif multisport et gratuite
+TITAN Ascent — Application de suivi sportif gratuite
 https://titan-app.fr/
-Suis tes séances de course, vélo, musculation ou escalade avec TITAN Ascent. Journal gratuit, statistiques et records pour 260 sports. Essaie sans compte.
+Essaie TITAN Ascent sans compte. Un journal multisport gratuit pour suivre tes séances et tes records dans 260 sports, avec des niveaux et des défis entre amis.
 ```
 
-Aperçu demandé pour le partage social :
+Depuis le 23 décembre 2026, le nom complet TITAN Ascent distingue le journal sportif des autres produits Titan. Voici l’aperçu demandé pour le partage social.
 
 ```text
-TITAN — Application de suivi sportif multisport et gratuite
-Suis tes séances de course, vélo, musculation ou escalade avec TITAN Ascent. Journal gratuit, statistiques et records pour 260 sports. Essaie sans compte.
+TITAN Ascent — Application de suivi sportif gratuite
+Essaie TITAN Ascent sans compte. Un journal multisport gratuit pour suivre tes séances et tes records dans 260 sports, avec des niveaux et des défis entre amis.
 Image: https://titan-app.fr/image/og-titan.jpg
 Favicon Google: https://titan-app.fr/favicon.ico
 ```

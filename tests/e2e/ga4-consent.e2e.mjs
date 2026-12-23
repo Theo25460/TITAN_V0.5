@@ -80,6 +80,9 @@ test("accepting sets sanitized stream defaults for every event and the choice ca
 
 test("public search attribution needs consent and never sends the referring query or a private page referral", async () => {
   for (const [path, referer, expected] of [
+    ["/calcul-allure-course", "https://www.bing.com/search?q=private-search", "https://www.bing.com/"],
+    ["/calcul-allure-course?msclkid=private-ad", "https://www.bing.com/", ""],
+    ["/outils-sport", "https://duckduckgo.com/?q=private-search", "https://duckduckgo.com/"],
     ["/journal-entrainement", "https://www.google.fr/search?q=private-search", "https://www.google.com/"],
     ["/journal-entrainement", "https://google.fr.example.org/search?q=private-search", ""],
     ["/carnet-musculation?gclid=private-ad", "https://www.google.de/", ""],
@@ -264,4 +267,25 @@ test("Ascension: expired confirmations and internal visits cannot trigger a sign
     assert.equal(await page.evaluate(() => typeof window.gtag), "undefined");
     assert.deepEqual(asksGoogle(google), []);
   } finally { await context.close(); }
+});
+
+test("calculator and registration start are separate, consented, anonymous signals", async () => {
+  for (const choice of ["granted", "denied"]) {
+    const { page, context } = await visit("/calcul-ftp-watts-kg", { choice });
+    const readEvents = () => page.evaluate(() => (window.dataLayer || []).map(a => Array.from(a)).filter(a => ["calculator_used", "signup_start", "sign_up"].includes(a[1])));
+    try {
+      const field = page.locator("#value-0");
+      await field.fill("0");
+      assert.deepEqual(await readEvents(), []);
+      await field.fill("201");
+      await field.fill("210");
+      assert.equal(await page.locator("output").textContent(), "199,5 W");
+      assert.deepEqual(await readEvents(), choice === "granted" ? [["event","calculator_used"]] : []);
+      await page.locator("main a[href*='mode=signup']").click();
+      await page.locator('#auth-form input[name="name"]').fill("synthetic-name");
+      await page.locator('#auth-form input[name="email"]').fill("synthetic@example.org");
+      assert.deepEqual(await readEvents(), choice === "granted" ? [["event","signup_start"]] : []);
+      assert.doesNotMatch(await page.evaluate(() => JSON.stringify(window.dataLayer || [])), /synthetic|example\.org/);
+    } finally { await context.close(); }
+  }
 });

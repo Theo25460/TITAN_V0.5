@@ -1,6 +1,7 @@
 // TITAN 300 — public site generator: landing, offers and guides on the Ascension design.
 // Every claim here must match what the app and the server actually do (see docs/ASCENSION_300.md).
 // Usage: node tools/build-public-site.mjs   (rewrites the HTML files listed in PAGES and the sitemap)
+import { tools, hub } from "./lib/sports-catalogue.mjs";
 import { writeFileSync } from "node:fs";
 import { playStoreUrl, icon, C, E, SITE, typical, monthsTo, fmtMonths, MASTERY, page, breadcrumbTrail, faq, finalCta, cards, TRANSLATIONS, LANGS } from "./lib/public-template.mjs";
 import { previewSection } from "./lib/m1-preview.mjs";
@@ -71,8 +72,8 @@ const home = page({
   /* Search Console (Observatoire, 09–15/11/2026): the visible brand queries are « titan application », « application titan » and « titan app »,
      shared with other products named Titan (team GPS trackers, workout apps, sports clubs). The title therefore says what TITAN is — an
      application de suivi sportif — inside its first 60 characters, so the right person recognises it and the wrong one can skip it. */
-  title: "TITAN — Application de suivi sportif multisport et gratuite",
-  description: "Suis tes séances de course, vélo, musculation ou escalade avec TITAN Ascent. Journal gratuit, statistiques et records pour 260 sports. Essaie sans compte.",
+  title: "TITAN Ascent — Application de suivi sportif gratuite",
+  description: "Essaie TITAN Ascent sans compte. Un journal multisport gratuit pour suivre tes séances et tes records dans 260 sports, avec des niveaux et des défis entre amis.",
   schema: [
     { "@type": "WebApplication", "@id": `${SITE}/#app`, name: "TITAN Ascent", alternateName: "TITAN", url: `${SITE}/`, description: "Journal d’entraînement multisport avec statistiques, records, niveaux et aventures RPG pour 260 sports sur le Web.", inLanguage: "fr-FR", publisher: { "@id": `${SITE}/#organization` }, applicationCategory: "SportsApplication", operatingSystem: "Web, Android, iOS (navigateur)", isAccessibleForFree: true, offers: [{ "@type": "Offer", name: "Classique", price: "0", priceCurrency: "EUR" }, { "@type": "Offer", name: "TITAN+", availability: "https://schema.org/InStock" }] },
     homeFaq.schema,
@@ -83,6 +84,7 @@ const home = page({
     <p class="pub-fine">Sans compte · Sans carte bancaire · Site sans publicité</p></div></div></section>
   <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 sports, chacun ses mesures</span><span>${icon("offline")} Fonctionne hors ligne</span><span>${icon("lock")} Privé par défaut</span><span>${icon("shield")} Aucune progression à vendre</span></div></div>
   ${previewSection()}
+  <div class="pub-wrap"><a class="pub-link" href="${hub}">Allure, FTP, charges… Découvrir les outils sportifs gratuits ${icon("arrow")}</a></div>
 
   <section class="pub-section pub-path" id="boucle"><div class="pub-wrap">
     <div class="pub-narrative"><div><p class="pub-eyebrow">Après ta course</p><h2>Un chrono dans ton journal.<br>Une balise dans la vallée.</h2>
@@ -399,6 +401,7 @@ writeFileSync(
 
 /* ---------- Sitemap (public, indexable pages only) ---------- */
 const INDEXABLE = [
+  [hub, 0.8], ...tools.map(t => [t.path, 0.7]),
   ["/", 1.0],
   ["/fonctionnalites", 0.9],
   ["/titan-plus", 0.9],

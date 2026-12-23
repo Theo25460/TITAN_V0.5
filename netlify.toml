@@ -744,6 +744,193 @@ to = "/carnet-musculation.html"
 status = 200
 
 [[redirects]]
+from = "/outils-sport.html"
+to = "/outils-sport"
+status = 301
+force = true
+
+[[redirects]]
+from = "/outils-sport"
+to = "/outils-sport.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-allure-course.html"
+to = "/calcul-allure-course"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-allure-course"
+to = "/calcul-allure-course.html"
+status = 200
+
+[[redirects]]
+from = "/temps-passage-course.html"
+to = "/temps-passage-course"
+status = 301
+force = true
+
+[[redirects]]
+from = "/temps-passage-course"
+to = "/temps-passage-course.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-seance-fractionne.html"
+to = "/calcul-seance-fractionne"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-seance-fractionne"
+to = "/calcul-seance-fractionne.html"
+status = 200
+
+[[redirects]]
+from = "/temps-tour-piste.html"
+to = "/temps-tour-piste"
+status = 301
+force = true
+
+[[redirects]]
+from = "/temps-tour-piste"
+to = "/temps-tour-piste.html"
+status = 200
+
+[[redirects]]
+from = "/distance-tapis-course.html"
+to = "/distance-tapis-course"
+status = 301
+force = true
+
+[[redirects]]
+from = "/distance-tapis-course"
+to = "/distance-tapis-course.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-ftp-watts-kg.html"
+to = "/calcul-ftp-watts-kg"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-ftp-watts-kg"
+to = "/calcul-ftp-watts-kg.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-braquet-velo.html"
+to = "/calcul-braquet-velo"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-braquet-velo"
+to = "/calcul-braquet-velo.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-pente-pourcentage.html"
+to = "/calcul-pente-pourcentage"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-pente-pourcentage"
+to = "/calcul-pente-pourcentage.html"
+status = 200
+
+[[redirects]]
+from = "/vitesse-moyenne-pauses.html"
+to = "/vitesse-moyenne-pauses"
+status = 301
+force = true
+
+[[redirects]]
+from = "/vitesse-moyenne-pauses"
+to = "/vitesse-moyenne-pauses.html"
+status = 200
+
+[[redirects]]
+from = "/vitesse-ascensionnelle.html"
+to = "/vitesse-ascensionnelle"
+status = 301
+force = true
+
+[[redirects]]
+from = "/vitesse-ascensionnelle"
+to = "/vitesse-ascensionnelle.html"
+status = 200
+
+[[redirects]]
+from = "/barriere-horaire-trail.html"
+to = "/barriere-horaire-trail"
+status = 301
+force = true
+
+[[redirects]]
+from = "/barriere-horaire-trail"
+to = "/barriere-horaire-trail.html"
+status = 200
+
+[[redirects]]
+from = "/allure-natation-100m.html"
+to = "/allure-natation-100m"
+status = 301
+force = true
+
+[[redirects]]
+from = "/allure-natation-100m"
+to = "/allure-natation-100m.html"
+status = 200
+
+[[redirects]]
+from = "/longueurs-piscine.html"
+to = "/longueurs-piscine"
+status = 301
+force = true
+
+[[redirects]]
+from = "/longueurs-piscine"
+to = "/longueurs-piscine.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-temps-triathlon.html"
+to = "/calcul-temps-triathlon"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-temps-triathlon"
+to = "/calcul-temps-triathlon.html"
+status = 200
+
+[[redirects]]
+from = "/calcul-1rm-musculation.html"
+to = "/calcul-1rm-musculation"
+status = 301
+force = true
+
+[[redirects]]
+from = "/calcul-1rm-musculation"
+to = "/calcul-1rm-musculation.html"
+status = 200
+
+[[redirects]]
+from = "/comparer-chronos.html"
+to = "/comparer-chronos"
+status = 301
+force = true
+
+[[redirects]]
+from = "/comparer-chronos"
+to = "/comparer-chronos.html"
+status = 200
+
+[[redirects]]
 from = "/calcul-volume-musculation.html"
 to = "/calcul-volume-musculation"
 status = 301

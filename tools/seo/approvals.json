@@ -60,6 +60,36 @@
       "ref": "PR #171",
       "approvedBy": "Codex (revue SEO déléguée du 18 décembre)",
       "expires": "2027-01-31"
+    },
+    {
+      "id": "2026-12-23-accueil",
+      "path": "/",
+      "rule": "title-changed",
+      "to": "TITAN Ascent — Application de suivi sportif gratuite",
+      "reason": "Distinguer la marque des homonymes et préciser la fonction de l’application.",
+      "ref": "SEO ASCENSION II",
+      "approvedBy": "Codex (revue SEO déléguée du 23 décembre)",
+      "expires": "2027-03-23"
+    },
+    {
+      "id": "2026-12-23-suivi-escalade",
+      "path": "/suivi-escalade",
+      "rule": "title-changed",
+      "to": "Cotations de bloc · Tableau Fontainebleau et V-scale | TITAN",
+      "reason": "Rendre le tableau visible dès le titre en préservant la requête Fontainebleau.",
+      "ref": "SEO ASCENSION II",
+      "approvedBy": "Codex (revue SEO déléguée du 23 décembre)",
+      "expires": "2027-03-23"
+    },
+    {
+      "id": "2026-12-23-defis-sportifs",
+      "path": "/defis-sportifs",
+      "rule": "title-changed",
+      "to": "Défi sportif entre amis · Un exemple sur 7 jours | TITAN",
+      "reason": "Répondre à la recherche de défi hebdomadaire avec un exemple concret.",
+      "ref": "SEO ASCENSION II",
+      "approvedBy": "Codex (revue SEO déléguée du 23 décembre)",
+      "expires": "2027-03-23"
     }
   ]
 }

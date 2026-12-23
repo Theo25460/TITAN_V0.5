@@ -166,6 +166,107 @@
       "criticality": "important"
     },
     {
+      "path": "/outils-sport",
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-allure-course",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/temps-passage-course",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-seance-fractionne",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/temps-tour-piste",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/distance-tapis-course",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-ftp-watts-kg",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-braquet-velo",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-pente-pourcentage",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/vitesse-moyenne-pauses",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/vitesse-ascensionnelle",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/barriere-horaire-trail",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/allure-natation-100m",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/longueurs-piscine",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-temps-triathlon",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/calcul-1rm-musculation",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
+      "path": "/comparer-chronos",
+      "allowScripts": ["/js/public-sports-tools.js"],
+      "group": "guide",
+      "criticality": "important"
+    },
+    {
       "path": "/calcul-volume-musculation",
       "allowScripts": ["/js/public-volume.js"],
       "group": "guide",

@@ -132,3 +132,9 @@ Quatre hôtes rejoignent l'inventaire machine (`docs/third-party-hosts.json`) : 
 Après accord GA4 uniquement, les pages publiques reconnaissent certaines arrivées depuis Google. La valeur transmise est fixe (`https://www.google.com/`). Aucune requête vers cet hôte n’est déclenchée par ce marquage. L’adresse de provenance complète, la requête, le pays et les paramètres sont exclus. Les arrivées avec identifiant publicitaire reconnu ou paramètres UTM et les pages applicatives conservent une provenance vide. Un domaine Google ne suffit pas à prouver une visite organique.
 
 Les liens de l’accueil et de TITAN+ vers `play.google.com` ouvrent la fiche Android sur action du visiteur. Le paramètre de campagne distingue uniquement les deux pages publiques. Le paiement reste dans l’application Android.
+
+## 23 décembre 2026 — outils et inscription
+
+Les valeurs fixes de provenance incluent désormais aussi `www.bing.com` et `duckduckgo.com`. Le site ne contacte pas ces domaines. La même restriction de consentement et de page publique s’applique, avec exclusion supplémentaire de `msclkid`. Sans origine reconnue, la valeur reste vide.
+
+Sur les nouveaux outils, la première modification valide déclenche `calculator_used`. Une première saisie dans le formulaire de création de compte déclenche `signup_start`. Ces deux signaux sont limités à une occurrence par page après accord GA4. Aucune valeur saisie ne part avec eux. Seule la confirmation prévue par le parcours d’inscription déclenche `sign_up`.
