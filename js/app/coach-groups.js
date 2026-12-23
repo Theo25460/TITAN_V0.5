@@ -98,7 +98,7 @@
       if (!ctx.ok()) return;
       const list = state.groups?.groups || [];
       slot.innerHTML = `<section class="asc-section co-gr" data-gr aria-labelledby="gr-title"><div class="asc-section-head"><h2 id="gr-title">Groupes de suivi</h2>
-        <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-gr-new>${icon("plus")} Créer un groupe</button></div>
+        <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-gr-new${state.groups === null && !state.error ? " disabled" : ""}>${icon("plus")} Créer un groupe</button></div>
         <p class="asc-small asc-muted">Un groupe rassemble des sportifs que tu suis déjà. Tu prépares un bloc une fois, tu l’adaptes pour chacun, tu vois qui recevra quelle version, puis tu envoies. Personne ne voit le groupe ni les autres sportifs.</p>
         ${state.error ? `<p class="asc-note err">${icon("alert")}<span>${esc(state.error)}</span></p>` : ""}
         ${state.groups === null && !state.error ? '<div class="asc-skeleton" style="height:56px"></div>' : list.length ? `<ul class="co-templates" data-gr-list>${list.map((g) => `<li data-gr-group="${esc(g.id)}"><strong>${esc(g.title)}</strong> <span class="asc-small asc-muted">${esc(memberLine(g))}${g.incomplete ? ` · ${g.incomplete} envoi${g.incomplete > 1 ? "s" : ""} incomplet${g.incomplete > 1 ? "s" : ""}` : ""}</span>
