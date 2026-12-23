@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="description" content="Prototype cliquable de la future interface de TITAN Ascent : maquettes de travail, données inventées, aucun appel réseau.">
-<title>TITAN, maquette Balise</title>
+<title>TITAN, prototype</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="titan.css"></head>
 <body><div class="proto"><nav id="reg" aria-label="Réglages de la maquette"></nav><div id="scene"></div><nav id="menu" aria-label="Écrans"></nav></div>
@@ -18,6 +18,7 @@ const draw=()=>{const id=decodeURIComponent(location.hash.slice(1))||'accueil';c
  scene.className=B[id]?'bureauw':'';scene.innerHTML=rendu(id,{os});
  document.getElementById('menu').innerHTML=Object.entries({...E,...B}).map(([k,e])=>btn(e.t,k==id,'id:'+k)).join('');
 };
+document.addEventListener('click',e=>{if(e.target.closest('[href^="javascript:"]')){e.preventDefault();history.back()}});
 addEventListener('hashchange',draw);
 if(!nu)document.addEventListener('click',e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(!f)return;const [k,...v]=f.split(':');if(k=='os')os=v[0];if(k=='id')location.hash=v[0];draw()});
 draw();
