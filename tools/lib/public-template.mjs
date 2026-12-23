@@ -149,7 +149,7 @@ function page({ route, title, description, image = "valley", body, schema = [], 
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow"}">
 <link rel="canonical" href="${url}">${hreflang}
-<meta name="theme-color" content="#05070a">
+<meta name="theme-color" content="#090c10">
 <meta property="og:site_name" content="TITAN Ascent"><meta property="og:type" content="website"><meta property="og:locale" content="${LOCALE[lang].og}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}/image/og-titan.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(ogImageAlt)}">
