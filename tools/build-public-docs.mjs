@@ -341,7 +341,7 @@ writeFileSync(
     image: "archipelago",
     body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Catalogue</p><h1>${rows.length} sports</h1>
       <div hidden id="catalog-search"><label for="catalog-q">Recherche par sport</label><input id="catalog-q" class="asc-input" type="search" placeholder="Course, gravel, yoga…" autocomplete="off"><p role="status"></p></div>
-      <nav class="pub-toc" aria-label="Familles">${[...byFamily.keys()].map(f => `<a href="#fam-${f}">${esc(SP.FAMILY_LABEL[f] || f)}</a>`).join("")}</nav><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a></div></header>
+      <nav class="pub-toc" aria-label="Familles">${[...byFamily.keys()].map(f => `<a href="#fam-${f}">${esc(SP.FAMILY_LABEL[f] || f)}</a>`).join("")}</nav></div></header>
       ${[...byFamily.entries()]
         .sort((a, b) => b[1].length - a[1].length)
         .map(([fam, list]) => {
@@ -355,7 +355,7 @@ writeFileSync(
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
             ${guides.map(([href, label]) => `<a class="pub-link" href="${href}" style="margin-top:16px">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
         })
-        .join("")}${finalCta("valley")}`,
+        .join("")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a></div></div>${finalCta("valley")}`,
   }),
 );
 

@@ -20,9 +20,11 @@ after(() => { for (const d of temps) rmSync(d, { recursive: true, force: true })
 test("the built public pages render with their content, title, canonical and call to action, and the journeys complete", async () => {
   const emu = await startEmulator({ dist: DIST, netlifyToml: TOML });
   try {
-    const report = await renderCheck({ base: emu.url, manifest: MANIFEST, chromium });
+    const paths = [...readFileSync(join(DIST, "sitemap.xml"), "utf8").matchAll(/<loc>https:\/\/titan-app\.fr([^<]+)<\/loc>/g)].map(m => m[1]);
+    assert.ok(paths.includes("/sports") && paths.includes("/calcul-volume-musculation"));
+    const report = await renderCheck({ base: emu.url, manifest: MANIFEST, chromium, paths });
     assert.equal(report.summary.verdict, "PASS", JSON.stringify(report.findings, null, 1));
-    assert.ok(Object.keys(report.observations).length >= 12, "six critical pages × two screens");
+    assert.equal(Object.keys(report.observations).length, paths.length * 2, "each public page × two screens");
     for (const [label, o] of Object.entries(report.observations)) assert.ok(o.words >= o.rawWords * 0.9, `${label}: ${o.words} rendered words of ${o.rawWords}`);
   } finally { await emu.close(); }
 });
@@ -38,13 +40,15 @@ test("scripts that empty the content, rewrite the canonical from the host or add
   writeFileSync(join(dir, "sabotage-vide.js"), "addEventListener('DOMContentLoaded',()=>{document.querySelector('main').innerHTML='<p>Chargement…</p>';});");
   writeFileSync(join(dir, "sabotage-meta.js"), "addEventListener('DOMContentLoaded',()=>{document.querySelector('link[rel=canonical]').href=location.origin+location.pathname;const m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.append(m);});");
   const inject = (file, script) => writeFileSync(join(dir, file), readFileSync(join(dir, file), "utf8").replace("</head>", `<script src="/${script}"></script></head>`));
+  const deletion = join(dir, "supprimer-mon-compte.html");
+  writeFileSync(deletion, readFileSync(deletion, "utf8").replace("store/account/subscriptions", "store/apps/details?id=fr.titanapp.app"));
   inject("suivi-escalade.html", "sabotage-vide.js");
   inject("fonctionnalites.html", "sabotage-meta.js");
   const emu = await startEmulator({ dist: dir, netlifyToml: TOML });
   try {
-    const report = await renderCheck({ base: emu.url, manifest: MANIFEST, chromium, paths: ["/suivi-escalade", "/fonctionnalites"] });
+    const report = await renderCheck({ base: emu.url, manifest: MANIFEST, chromium, paths: ["/suivi-escalade", "/fonctionnalites", "/supprimer-mon-compte"] });
     const got = report.findings.map((f) => `${f.severity} ${f.rule} ${f.url}`);
-    for (const expected of ["P0 render-content-lost /suivi-escalade @mobile", "P0 render-h1-missing /suivi-escalade @desktop", "P0 render-canonical-changed /fonctionnalites @mobile", "P0 render-noindex-added /fonctionnalites @desktop"]) {
+    for (const expected of ["P1 render-play-management /supprimer-mon-compte @mobile", "P0 render-content-lost /suivi-escalade @mobile", "P0 render-h1-missing /suivi-escalade @desktop", "P0 render-canonical-changed /fonctionnalites @mobile", "P0 render-noindex-added /fonctionnalites @desktop"]) {
       assert.ok(got.includes(expected), `${expected} — got ${JSON.stringify(got)}`);
     }
     assert.equal(report.summary.verdict, "FAIL");

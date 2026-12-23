@@ -16,6 +16,8 @@ import { expandRoutes, toMarkdown, summarizePage, boundedFetch } from "./lib/seo
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PLAY_LISTING = "https://play.google.com/store/apps/details?id=fr.titanapp.app";
+const MANAGE_PLAY = "https://play.google.com/store/account/subscriptions";
+const SUBSCRIPTION_PAGES = new Set(["/legal_cgu", "/supprimer-mon-compte", "/en/delete-account", "/de/konto-loeschen"]);
 export const VIEWPORTS = [{ name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, { name: "desktop", width: 1280, height: 800, deviceScaleFactor: 1 }];
 // Lab profile for --perf (comparable runs, not field data): a mid-range phone on a good 4G link.
 const PERF_PROFILE = { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8, cpuRate: 4 };
@@ -110,7 +112,14 @@ export async function renderCheck(o) {
           // Only the two public entry points may add the exact first-party Play attribution.
           const campaign = { "/": "accueil", "/titan-plus": "titan-plus" }[finalPath];
           const tracked = campaign && PLAY_LISTING + "&referrer=" + encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=" + campaign);
-          for (const href of dom.playLinks) if (href !== PLAY_LISTING && href !== tracked) add("P1", "render-play-link", label, "un lien Google Play visible mène à la fiche publique", PLAY_LISTING, href, "tools/lib/public-template.mjs playStoreUrl().");
+          // A cancellation link must open subscription management, never the listing. No tracking parameters here.
+          if (SUBSCRIPTION_PAGES.has(finalPath)) {
+            if (dom.playLinks.length !== 1 || dom.playLinks[0] !== MANAGE_PLAY) {
+              add("P1", "render-play-management", label, "le lien de résiliation mène à la gestion des abonnements", MANAGE_PLAY, dom.playLinks.join(", "), "Vérifier le lien de gestion Google Play.");
+            }
+          } else {
+            for (const href of dom.playLinks) if (href !== PLAY_LISTING && href !== tracked) add("P1", "render-play-link", label, "un lien Google Play visible mène à la fiche publique", PLAY_LISTING, href, "tools/lib/public-template.mjs playStoreUrl().");
+          }
           for (const cta of route.ctas || []) {
             // M1: the same destination with a query (`/onboarding?sport=cycling` on a sport guide) is the same call to action.
             const link = page.locator(`main a[href="${cta}"], main a[href^="${cta}?"]`).first();
