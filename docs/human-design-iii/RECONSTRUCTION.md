@@ -66,7 +66,7 @@ ouvrir un drapeau de production, changer la charte.
 | Trouvé par la relecture : dans le Journal sur ordinateur, une recherche ou les archives changées avec une séance ouverte se perdaient | Corrigé : le panneau n'a plus qu'une seule étape, et l'adresse s'écrit sur celle de la page |
 | Trouvé par la relecture : recharger avec une feuille ouverte remontait en haut ; après « Effacer la découverte », le retour ramenait au profil | Corrigés, avec un essai chacun |
 | `accessibilite-b2.e2e.mjs` échouait par moments : la page redessinait ses plaques entre deux temps de lecture | Essai corrigé, même exigence |
-| `coach-group.e2e.mjs` échoue par moments, avant comme après L0 (3 fois sur 9 avant, 1 sur 9 après). L'écran Coach se redessine à la fin de chaque chargement et ferme alors la feuille qui vient de s'ouvrir | Pas touché en L0. À corriger dans le lot qui refait l'écran Coach : une feuille ouverte par la personne ne doit pas se fermer toute seule |
+| `coach-group.e2e.mjs` échoue par moments, avant comme après L0 (3 fois sur 9 avant, 1 sur 9 après). L'écran Coach se redessine à la fin de chaque chargement et ferme alors la feuille qui vient de s'ouvrir | Pas touché en L0. À corriger en L8 : une feuille ouverte par la personne ne doit pas se fermer toute seule |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
