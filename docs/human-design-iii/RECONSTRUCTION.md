@@ -86,6 +86,10 @@ ouvrir un drapeau de production, changer la charte.
   comptent. Un essai qui simule un appui rapide laisse donc passer au moins une tâche.
 - **Chrome Android, premier lancement** : il montre parfois sa grille d'onglets à la place de la page, et le premier « retour » ferme cette grille.
   `chrome-android.mjs` attend donc de voir la barre d'adresse avant d'appuyer.
+- **Safari dans un simulateur neuf** : il s'ouvre pendant que l'iPhone finit de s'installer, et `safaridriver` abandonne au bout de trente
+  secondes. `safari-ios.mjs` lui fait d'abord charger une page vide, puis essaie six fois avec un pilote neuf.
+- **Machines Mac de GitHub** : il en manque souvent. Un contrôle iPhone « annulé » après quinze minutes n'a rien testé ; relancer le contrôle
+  (`gh api -X POST repos/…/actions/runs/<exécution>/rerun-failed-jobs`), sans nouvel envoi.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
 
 ## Reprendre le travail

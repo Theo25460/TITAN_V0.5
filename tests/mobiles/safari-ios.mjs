@@ -1,8 +1,9 @@
 // PLT-01, sur Safari iOS (simulateur) : le retour de Safari ferme d'abord la feuille, puis rend la page. Le geste depuis le bord gauche
 // et la flèche de Safari parcourent le même historique que la commande « back » de safaridriver, utilisée ici.
 // Usage : node tests/mobiles/safari-ios.mjs <identifiant du simulateur démarré> <dossier des captures>
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
 import { attendre, DEMONSTRATION, DEPART, ETAT, pause, servir } from "./serveur.mjs";
 
 const [simulateur, dossier = "test-results/safari-ios"] = process.argv.slice(2);
@@ -24,11 +25,29 @@ async function demarrer() {
   }
   throw new Error("safaridriver ne répond pas");
 }
-/** Le premier lancement de Safari dans un simulateur neuf échoue parfois : trois essais, chacun écrit dans le journal. */
+/** Un simulateur neuf finit de s'installer pendant que Safari s'ouvre : safaridriver abandonne au bout de trente secondes. Safari charge donc
+    d'abord une page vide, sans pilote ; une fois la page demandée, il est refermé et la machine est prête. */
+async function preparerSafari() {
+  let recue = false;
+  const vide = createServer((_, r) => { recue = true; r.setHeader("content-type", "text/html"); r.end("<!doctype html><title>Vide</title>"); }).listen(4174, "127.0.0.1");
+  // Sans bloquer le programme : c'est lui qui sert la page vide.
+  const simctl = (...args) => new Promise((ok) => execFile("xcrun", ["simctl", ...args], { timeout: 90000 }, (e) => { if (e) console.log(`simctl ${args[0]} : ${String(e.message).split("\n")[0]}`); ok(!e); }));
+  const debut = Date.now();
+  for (let essai = 1; essai <= 3 && !recue; essai++) {
+    await simctl("openurl", simulateur, "http://127.0.0.1:4174/");
+    for (const fin = Date.now() + 60000; Date.now() < fin && !recue;) await pause(500);
+  }
+  console.log(recue ? `Safari a demandé une première page après ${Math.round((Date.now() - debut) / 1000)} s` : "Safari n'a demandé aucune page : on essaie tout de même");
+  vide.close();
+  vide.closeAllConnections();
+  await simctl("terminate", simulateur, "com.apple.mobilesafari");
+  await pause(3000);
+}
+/** Six essais au plus, chacun avec un pilote neuf et écrit dans le journal. */
 async function ouvrirSafari() {
   for (let essai = 1; ; essai++) {
     try { return await appeler("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": simulateur } } }); }
-    catch (e) { console.log(`session ${essai} : ${e.message}`); if (essai === 3) throw e; await pause(10000); }
+    catch (e) { console.log(`session ${essai} : ${e.message}`); if (essai === 6) throw e; pilote.kill(); await pause(10000); await demarrer(); }
   }
 }
 const appeler = async (methode, chemin, corps) => {
@@ -39,6 +58,7 @@ const appeler = async (methode, chemin, corps) => {
 };
 const ici = (methode, chemin, corps) => appeler(methode, `/session/${session}${chemin}`, corps);
 try {
+  await preparerSafari();
   await demarrer();
   const creee = await ouvrirSafari();
   session = creee.sessionId;
