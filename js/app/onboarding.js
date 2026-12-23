@@ -377,6 +377,18 @@
     }
   }
 
+  // DOM readiness and history restoration can both call start before the next
+  // document commits. A second replace would cancel the first navigation.
+  let pendingRedirect = null;
+  function redirectOnce(href) {
+    const owner = window.state.user.id, epoch = window.titanAccountTransition?.epoch;
+    if (pendingRedirect?.href === href && pendingRedirect.owner === owner && pendingRedirect.epoch === epoch) return;
+    pendingRedirect = { href, owner, epoch };
+    try { location.replace(href); }
+    catch (error) { pendingRedirect = null; throw error; }
+  }
+  window.addEventListener("pageshow", event => { if (event.persisted) pendingRedirect = null; });
+
   function start() {
     root = document.getElementById("onboarding");
     if (!root || !window.state?.user || !window.TitanSports) return;
@@ -399,12 +411,12 @@
     // of this device, whose optional heading is not answered yet, keeps this page as before (first screen, or the heading after a session).
     const startedHere = Boolean(window.state.user.onboardedAt) && !window.state.user.onboardingComplete && capStillOffered(window.state.user.id);
     if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !startedHere && !params.has("again") && !params.has("cap")) {
-      forgetDraft({owner:window.state.user.id}); return location.replace(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
+      forgetDraft({owner:window.state.user.id}); return redirectOnce(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
     }
     // A first session already made and « Plus tard » already said on this device: the heading is not offered again by itself.
     if (!params.has("again") && !params.has("cap") && !linkNotice && sessions().length && saidLater(window.state.user.id)
         && !readDraft({ owner: window.state.user.id, basis: String(window.state.user.onboardedAt || "") })) {
-      return location.replace(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
+      return redirectOnce(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
     }
     root.dataset.ready = "1";
     document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = window.titanMark?.() || ""));
@@ -423,7 +435,7 @@
     // account starts them afresh); `?cap`, or a first session already made, offers the optional heading; anything else opens
     // on what the person came to do.
     // M1: someone who came to record a given sport and already has a session goes to that form; the optional heading stays offered.
-    if (intentSport() && !draft && !params.has("again") && !params.has("cap") && mode !== "flow" && sessions().length) return location.replace(intentHref(intentSport()));
+    if (intentSport() && !draft && !params.has("again") && !params.has("cap") && mode !== "flow" && sessions().length) return redirectOnce(intentHref(intentSport()));
     mode = params.has("cap") ? "cap" : draft || params.has("again") || mode === "flow" ? "flow" : sessions().length ? "cap" : "start";
     capSport = sessions()[0]?.sport || picked[0] || null;
     render();

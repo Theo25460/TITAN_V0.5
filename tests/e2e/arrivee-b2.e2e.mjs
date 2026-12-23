@@ -217,8 +217,14 @@ test("arrival (C2-01): a door of the first screen marks the account onboarded th
     await page.goto(BASE + "/onboarding");
     await page.locator(".ob-cap").waitFor();
     await Promise.all([page.waitForURL("**/aujourdhui"), page.locator(".ob-cap [data-later]").click()]);
+    const returns = [];
+    page.on("request", request => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()
+          && request.url() === BASE + "/aujourdhui") returns.push(request);
+    });
     await page.goto(BASE + "/onboarding");
     await page.waitForURL("**/aujourdhui");
+    assert.equal(returns.length, 1, "readiness and restored history must not start competing redirects");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
