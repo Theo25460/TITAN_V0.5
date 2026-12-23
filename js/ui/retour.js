@@ -5,7 +5,7 @@
    Une page qui change elle-même l'historique passe par reculer() ou surLaPage() : une feuille peut être en train de se fermer. */
 (function (root) {
   "use strict";
-  const CLE = "titanCouche", ADRESSE = "titanAdresse";
+  const CLE = "titanCouche", ADRESSE = "titanAdresse", PLACE = "titanPlace";
   /** @typedef {{ id: string, ouverte: boolean, vivante: () => boolean, fermer: (parRetour: boolean) => void, peutFermer: () => boolean, avant: string, url: string, defilement: number | null }} Couche */
   /** @type {Couche[]} les couches posées, de la page vers le haut */
   const couches = [];
@@ -143,23 +143,38 @@
     quitter(() => location.assign(vers.href));
   });
 
-  // Pendant le départ, le navigateur retient lui-même la position : recharger avec une feuille ouverte ne remonte pas en haut de la page.
   window.addEventListener("beforeunload", () => {
     quitte = true;
-    if (couches.length) history.scrollRestoration = "auto";
-    setTimeout(() => { quitte = false; if (couches.length) history.scrollRestoration = "manual"; }, 1500);
+    // Recharger avec une feuille ouverte ne remonte pas en haut de la page : l'entrée retient la position.
+    if (couches.length && ici() === haut().id) history.replaceState({ ...etat(), [PLACE]: Math.round(window.scrollY) }, "");
+    setTimeout(() => { quitte = false; }, 1500);
   });
+  /** Remet la page rouverte à sa place, y compris si elle s'allonge un peu après son arrivée. Dès que la personne agit, on la laisse faire. */
+  function replacer(y) {
+    if (!(y > 0)) return;
+    const fin = performance.now() + 2000, gestes = ["wheel", "touchstart", "pointerdown", "keydown"];
+    let libre = true;
+    const lacher = () => { libre = false; gestes.forEach((g) => window.removeEventListener(g, lacher, true)); };
+    gestes.forEach((g) => window.addEventListener(g, lacher, { capture: true, passive: true }));
+    const essayer = () => {
+      if (!libre) return;
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) > 1 && performance.now() < fin) requestAnimationFrame(essayer); else lacher();
+    };
+    essayer();
+  }
   // Page rouverte sur l'entrée d'une feuille qui n'existe plus (navigation lancée depuis elle, rechargement).
   window.addEventListener("pageshow", () => {
     quitte = false;
     const id = ici();
     if (!id || couches.some((c) => c.id === id && !partie(c))) return;
     couches.length = 0;
-    // Safari ne remet la page à sa place qu'après pageshow : on descend une fois qu'elle y est.
-    if (!etat()[ADRESSE]) { apresLeRetour(() => { if (!traversee && ici() === id && !couches.length) partir(1, []); }); return; }
+    const { [CLE]: _id, [ADRESSE]: adresse, [PLACE]: place, ...reste } = etat();
+    if (!adresse) { partir(1, [() => replacer(place)]); return; }
     // Un panneau a sa propre adresse : la page le rouvre d'après elle, l'entrée devient une entrée ordinaire.
-    const { [CLE]: _id, [ADRESSE]: _adresse, ...reste } = etat();
     history.replaceState(Object.keys(reste).length ? reste : null, "", location.href);
+    fini();
+    replacer(place);
   });
 
   /** Le retour pose à la boîte la même question qu'Échap : occupée (aria-busy) ou refusant l'événement cancel, elle reste ouverte.

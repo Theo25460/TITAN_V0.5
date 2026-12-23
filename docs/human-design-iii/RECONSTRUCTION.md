@@ -65,13 +65,17 @@ ouvrir un drapeau de production, changer la charte.
 | Trouvé par la relecture du lot : le retour fermait une feuille pendant un envoi (suppression du compte, défi, partage, coaching) | Corrigé : le retour pose à la feuille la même question qu'Échap |
 | Trouvé par la relecture : dans le Journal sur ordinateur, une recherche ou les archives changées avec une séance ouverte se perdaient | Corrigé : le panneau n'a plus qu'une seule étape, et l'adresse s'écrit sur celle de la page |
 | Trouvé par la relecture : recharger avec une feuille ouverte remontait en haut ; après « Effacer la découverte », le retour ramenait au profil | Corrigés, avec un essai chacun |
+| `accessibilite-b2.e2e.mjs` échouait par moments : la page redessinait ses plaques entre deux temps de lecture | Essai corrigé, même exigence |
+| `coach-group.e2e.mjs` échoue par moments, avant comme après L0 (3 fois sur 9 avant, 1 sur 9 après). L'écran Coach se redessine à la fin de chaque chargement et ferme alors la feuille qui vient de s'ouvrir | Pas touché en L0. À corriger dans le lot qui refait l'écran Coach : une feuille ouverte par la personne ne doit pas se fermer toute seule |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
 - **Chrome 113 sur Android 14** (2023) : devant toute boîte de dialogue ouverte, le premier appui sur « retour » se perd. Il en faut deux.
   Sur **Chrome 133**, un seul suffit. `chrome-android.mjs` mesure la page nue d'abord et n'accepte jamais plus d'appuis pour TITAN.
-- **WebKit de Playwright** : recharger après « retour » puis « avancer » fige la page, même nue. WebKitGTK 2.50 et 2.52 rechargent dix fois
-  sur dix. Dans ce moteur, l'essai part ailleurs puis revient, au lieu de recharger.
+- **WebKit de Playwright** : toute navigation après « retour » puis « avancer » se fige, même sur une page nue. WebKitGTK 2.50 et 2.52 le
+  font dix fois sur dix. Les essais ne mêlent donc pas « avancer » et rechargement.
+- **Safari** remet la page à sa place pendant qu'elle s'allonge, et s'arrête si l'historique bouge. `retour.js` retient donc lui-même la
+  position quand on recharge avec une feuille ouverte.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
 
 ## Reprendre le travail

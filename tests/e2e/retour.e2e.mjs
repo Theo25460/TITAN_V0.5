@@ -318,7 +318,7 @@ test("avancer après avoir fermé une feuille ne laisse pas un retour pour rien"
   } finally { await contexte.close(); }
 });
 
-test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'adresse, un rechargement ne le perd pas", async () => {
+test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'adresse", async () => {
   const { page, contexte } = await ouvrir();
   try {
     await page.evaluate(() => { window.fermetures = 0; window.TitanUI.empiler({ url: "?log=1#qg/commandes", fermer: () => { window.fermetures++; } }); });
@@ -330,14 +330,37 @@ test("un panneau qui a sa propre adresse : le retour le ferme, l'avance rend l'a
     await page.evaluate(() => history.forward());
     await calme(page);
     assert.match(page.url(), /\?log=1/);
-    // Le WebKit de Playwright se fige en rechargeant après « avancer », même sur une page sans TITAN (WebKitGTK 2.50 et 2.52 : dix fois sur
-    // dix). Dans ce moteur, la page est rouverte en partant ailleurs puis en revenant : le même départ et la même arrivée.
-    if (SAFARI) { await page.goto(`${BASE}/design/demonstration/index.html?ailleurs`); await page.goBack(); }
-    else await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
-    await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
-    await calme(page);
-    assert.match(page.url(), /\?log=1/, "l'adresse d'un panneau survit au rechargement");
   } finally { await contexte.close(); }
+});
+
+// À part, sans « avancer » : le WebKit de Playwright se fige sur toute navigation après un « avancer », même sur une page sans TITAN.
+test("un panneau qui a sa propre adresse : un rechargement garde l'adresse et la place dans la page", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.evaluate(() => { scrollTo(0, 500); window.TitanUI.empiler({ url: "?log=1#qg/commandes", fermer: () => {} }); });
+    await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
+    await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
+    await page.waitForTimeout(400);
+    assert.match(page.url(), /\?log=1#qg\/commandes$/);
+    assert.equal(await page.evaluate(() => Math.round(scrollY)), 500);
+    assert.deepEqual(await page.evaluate(() => [history.state, history.scrollRestoration]), [null, "auto"]);
+  } finally { await contexte.close(); }
+});
+
+test("recharger avec une feuille ouverte : la page qui s'allonge après coup retrouve sa place, sauf si l'on a déjà défilé", async () => {
+  for (const [defiler, attendue] of [[false, 800], [true, 0]]) {
+    const { page, contexte } = await ouvrir();
+    try {
+      // La page rechargée est courte, puis s'allonge une demi-seconde plus tard, comme un écran qui attend ses séances.
+      await page.addInitScript(() => addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "body{max-height:900px;overflow:clip}"; document.head.append(s); setTimeout(() => s.remove(), 500); }));
+      await page.evaluate(() => { scrollTo(0, 800); window.TitanUI.feuille({ titre: "Ouverte", contenu: "" }); });
+      await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
+      await page.waitForFunction(() => !window.avantRechargement && document.documentElement.dataset.pret === "1");
+      if (defiler) { await page.waitForTimeout(150); await page.evaluate(() => { dispatchEvent(new WheelEvent("wheel")); scrollTo(0, 0); }); }
+      await page.waitForTimeout(900);
+      assert.equal(await page.evaluate(() => Math.round(scrollY)), attendue);
+    } finally { await contexte.close(); }
+  }
 });
 
 /* ---------- Dans les vrais écrans, en visite sans compte ---------- */
@@ -429,7 +452,9 @@ test("les statistiques rechargées avec la feuille « Plus » ouverte gardent le
     await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
     await page.waitForFunction(() => !window.avantRechargement && window.TitanAdventure?.status === "ready" && window.titanShell);
     await page.waitForTimeout(500);
-    assert.ok(Math.abs(await page.evaluate(() => Math.round(scrollY)) - y) <= 2);
+    // Un conseil ne s'affiche qu'aux premières visites : la page rechargée peut être plus courte, son bas est alors la bonne place.
+    const [vu, bas] = await page.evaluate(() => [Math.round(scrollY), document.documentElement.scrollHeight - innerHeight]);
+    assert.ok(Math.abs(vu - Math.min(y, bas)) <= 2, `${vu} au lieu de ${Math.min(y, bas)}`);
     assert.equal(await boite(page).count(), 0);
     await parti(page);
   } finally { await contexte.close(); }
