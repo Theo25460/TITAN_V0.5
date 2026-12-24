@@ -46,7 +46,7 @@
   function enAttente({ sortie = null, direct = null, brouillon = null, file = [] } = {}) {
     const rangs = [], ligne = (titre, sport, href, attrs) => rangs.push(UI.rangee({ visuel: visuel(sport), titre: texte(titre), detail: S().label(sport), href, attrs }));
     if (sortie && connu(sortie.sport)) ligne(`nouvelle.attente.${sortie.status}`, sortie.sport, `/sortie?sport=${encodeURIComponent(sortie.sport)}`, { "data-attend": "sortie" });
-    if (direct && connu(direct.sport)) ligne(`nouvelle.attente.${direct.statut || "running"}`, direct.sport, "/seance-live", { "data-attend": "direct" });
+    if (direct && connu(direct.sport)) ligne(`nouvelle.attente.${["paused", "ended"].includes(direct.statut) ? direct.statut : "running"}`, direct.sport, "/seance-live", { "data-attend": "direct" });
     if (brouillon && connu(brouillon.sport)) ligne("nouvelle.attente.brouillon", brouillon.sport, adresse(brouillon.sport), { "data-attend": "brouillon" });
     const refus = file.filter((i) => i.status === "error").length;
     if (file.length) rangs.push(UI.rangee({ visuel: `<span class="sp">${UI.icone(refus ? "alert" : "cloudUp")}</span>`, titre: texte(`nouvelle.attente.${refus ? "corriger" : "envoyer"}`, { n: refus || file.length }), detail: texte(`nouvelle.attente.${refus ? "corrigerTexte" : "envoyerTexte"}`), href: "/journal#attente", attrs: { "data-attend": refus ? "refus" : "envoi" } }));
@@ -161,7 +161,7 @@
   function directOuvert() {
     try {
       const v = JSON.parse(localStorage.getItem(`titan_live_v1:${compte() || "unassigned"}`) || "null"), s = v?.state;
-      return s?.v === 1 && Date.now() - Number(v.savedAt) <= 2 * 86400000 ? { sport: s.sport || null, statut: s.status } : null;
+      return s?.v === 1 && Date.now() - Number(v.savedAt) <= 2 * 86400000 && connu(s.sport) ? { sport: s.sport, statut: s.status } : null;
     } catch { return null; }
   }
   /** Ce que la page sait déjà du compte. */

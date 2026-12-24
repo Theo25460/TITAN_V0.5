@@ -152,6 +152,50 @@ test("SEA-07 et SEA-09 : cocher une série vide recopie la dernière fois et lan
   } finally { await context.close(); }
 });
 
+test("« Retirer les non cochées » puis « Ne rien ajouter » : les séries tapées restent, et la question n'est posée qu'une fois", async () => {
+  const { page, context, aller, erreurs } = await ouvrir();
+  try {
+    await aller("/training?sport=muscu_gym");
+    const avant = await enregistrees(page);
+    await page.locator('[data-act="add-ex"]').tap();
+    await page.locator("dialog [data-exercice]").first().tap();
+    const lignes = page.locator('[role="row"][data-j]');
+    await lignes.first().locator('[data-serie="coche"]').tap();
+    await lignes.nth(1).locator('[data-serie="copier"]').tap();
+    const nombre = await lignes.count(), reps = await lignes.nth(1).locator('[data-serie="repetitions"]').inputValue();
+    // La séance ressemble à une autre : TITAN demande avant d'ajouter.
+    await page.evaluate(() => { window.TitanSessionMatch.classify = (a, logs) => ({ b: { raw: logs[0] }, rule: "", divergences: [] }); });
+    await page.locator('[data-act="save"]').tap();
+    await page.getByRole("button", { name: "Retirer les non cochées" }).tap();
+    await page.locator('dialog [data-reponse="non"]').tap();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    assert.equal(await lignes.count(), nombre);
+    await lignes.nth(1).locator('[data-serie="repetitions"]').fill("9");
+    assert.notEqual(reps, "9");
+    await page.locator('[data-act="save"]').tap();
+    await page.getByRole("button", { name: "Tout garder" }).tap();
+    await page.locator('dialog [data-reponse="oui"]').tap();
+    await attendre(page, avant);
+    assert.deepEqual((await derniere(page)).details.exercises[0].setRows.map(s => Number(s.reps)).slice(1, 2), [9]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Annuler » après « Changer » ne rend rien à un autre compte", async () => {
+  const { page, context, aller } = await ouvrir();
+  try {
+    await aller("/training?sport=running");
+    await page.locator('[data-k="distance"]').fill("12,3");
+    await page.locator('[data-act="changer"]').tap();
+    await page.locator('dialog input[type="search"]').fill("tennis");
+    await page.locator("dialog [data-resultats] a, dialog [data-resultats] button").first().tap();
+    await page.locator(".toast button").first().waitFor();
+    await page.evaluate(() => { window.state.user = { ...window.state.user, id: "00000000-0000-4000-8000-0000000000ff" }; });
+    await page.locator(".toast button").first().tap();
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("titan_seance_draft_v3:") && k.endsWith("ff")).length), 0);
+  } finally { await context.close(); }
+});
+
 test("SEA-08 et ACS-04 : cases de 48 px, valeur choisie à l'ouverture, en-têtes de colonnes, Entrée passe à la case suivante", async () => {
   const { page, context, aller } = await ouvrir();
   try {

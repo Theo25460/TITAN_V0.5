@@ -101,7 +101,8 @@
   const vide = () => !S || !P().draftHasContent(S);
   function persist(submissionId) {
     // La séance en direct est déjà gardée par js/app/en-direct.js tant qu'elle n'est pas enregistrée : pas de second exemplaire.
-    if (S?.step !== "form" || terminer || window.titanAccountTransition?.active) return;
+    if (S?.step !== "form" || window.titanAccountTransition?.active) return;
+    if (terminer) return S.graine ? D().rapporter(S.graine, { repere: S.repere, tape: { ...S, live: undefined, gpx: null, rempli: undefined }, rempli: S.rempli }) : undefined;
     if (vide()) {
       try { if (JSON.parse(localStorage.getItem(draftKey()))?.sport === S.sport) localStorage.removeItem(draftKey()); } catch {}
       return;
@@ -183,12 +184,14 @@
   const lastOfSport = () => (S?.sport ? parDate(window.state?.history).find((l) => l.sport === S.sport) || null : null);
 
   /* ---------- Building the payload ---------- */
-  function exercisesPayload() {
+  /** cochees : « Retirer les non cochées » écarte ces séries de l'envoi, jamais de l'écran : l'enregistrement peut encore échouer. */
+  function exercisesPayload(cochees = false) {
     return S.exercises
       .filter((e) => String(e.name || "").trim())
       .map((e) => {
         const kind = e.kind || "weighted";
         const rows = e.sets
+          .filter((s) => !cochees || s.faite)
           .map((s) => ({ weight: num(s.weight) || 0, reps: num(s.reps), rir: num(s.rir), seconds: num(s.seconds) }))
           .filter((s) => (kind === "hold" ? s.seconds > 0 : s.reps > 0));
         return { name: e.name.trim(), variant: (e.variant || "").trim(), kind, setRows: rows.map((r) => (kind === "hold" ? { weight: r.weight, seconds: r.seconds, rir: null } : { weight: r.weight, reps: r.reps, rir: r.rir })) };
@@ -197,7 +200,7 @@
   }
 
   /** Returns { data, errors, unit, val } ready for logActivity and for the XP preview. */
-  function build() {
+  function build({ cochees = false } = {}) {
     const sport = S.sport;
     const form = S_().formOf(sport);
     const errors = [];
@@ -282,7 +285,7 @@
       data.extras.pool = S.pool;
       Object.assign(data.extras, collectExtras());
     } else if (form === "strength") {
-      data.exercises = exercisesPayload();
+      data.exercises = exercisesPayload(cochees);
       // The correction RPC accepts 1 to 30 exercises: a longer session could never be corrected afterwards.
       for (const issue of window.TitanTraining?.measureIssues?.({ exercises: data.exercises }) || []) fail(issue.message, "exercises.0.sets.0.reps");
       Object.assign(data.extras, collectExtras());
@@ -292,7 +295,7 @@
         data.val1 = dur;
       }
     } else if (form === "bodyweight") {
-      data.exercises = exercisesPayload();
+      data.exercises = exercisesPayload(cochees);
       Object.assign(data.extras, collectExtras());
       const reps = data.exercises.filter((e) => e.kind !== "hold").reduce((n, e) => n + e.setRows.reduce((a, r) => a + (r.reps || 0), 0), 0);
       if (reps > 0) {
@@ -476,7 +479,7 @@
   }
   /** De quoi retrouver un champ ou un bouton après un nouveau dessin. */
   function repere(el) {
-    if (!(el instanceof HTMLElement) || !root?.contains(el)) return null;
+    if (!(el instanceof HTMLElement) || !(root?.contains(el) || terminer?.contains(el))) return null;
     for (const noms of [["k"], ["pick", "v"], ["cote", "pas"], ["serie", "i", "j"], ["act", "i"], ["act"], ["ajouter"], ["vue"], ["sport"], ["refaire"], ["routine"]])
       if (noms.every((n) => el.dataset[n] !== undefined)) return noms.map((n) => `[data-${n}="${CSS.escape(el.dataset[n])}"]`).join("");
     return el.id ? `#${CSS.escape(el.id)}` : null;
@@ -539,7 +542,7 @@
       if (!list.some((p) => p.eventId === eventId)) list.push({ eventId, addedAt: Date.now() });
       localStorage.setItem(key, JSON.stringify(list.slice(-30)));
     } catch { /* storage full: the session is saved, only the world reaction is skipped */ }
-    settleLive(ownerId, eventId);
+    if (owner() === ownerId) settleLive(ownerId, eventId);
   }
   /** Settles right away when possible, so the world reacts without another page; the queued entry stays as the retry: kept on any
       error, dropped only on a final answer. The next visit to this page retries it, and so does the Camp (js/app/camp.js). */
@@ -578,7 +581,9 @@
       }));
     if (l.details?.extras) {
       const x = l.details.extras;
-      if (form === "climbing") p.climbing = { discipline: x.climbing_discipline || "Bloc", location: x.location || "Salle", system: x.grade_system || "Fontainebleau bloc", belay: x.belay || "", attempts: "", successes: "", best: "" };
+      // Un nom de système que cet écran ne connaît pas ferait refuser toute cotation : celui de la discipline le remplace.
+      const discipline = GRADE_SYSTEMS[x.climbing_discipline] ? x.climbing_discipline : "Bloc", systemes = GRADE_SYSTEMS[discipline];
+      if (form === "climbing") p.climbing = { discipline, location: x.location || "Salle", system: systemes.includes(x.grade_system) ? x.grade_system : systemes[0], belay: x.belay || "", attempts: "", successes: "", best: "" };
       else p.extras = { ...x };
     }
     return p;
@@ -614,28 +619,30 @@
       details: lignes.length ? `<ul class="t-secondaire ecarts">${lignes.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>` : "", oui: t("double.oui"), non: t("double.non"),
     });
   }
-  /** Des séries cochées et d'autres non : on demande une fois ce que valent les secondes. Sans aucune coche, tout compte, comme avant. */
+  /** Des séries cochées et d'autres non : on demande une fois ce que valent les secondes. Sans aucune coche, tout compte, comme avant.
+      Rend « tout », « cochees », ou rien si la question est refermée. */
   async function reglerCoches() {
     const series = S.exercises.flatMap((e) => e.sets.filter((s) => (e.kind === "hold" ? num(s.seconds) : num(s.reps)) > 0));
     const non = series.filter((s) => !s.faite).length;
-    if (!non || non === series.length) return true;
+    if (!non || non === series.length) return "tout";
     const garder = await UI.demander({ titre: t("cocher.titre"), phrase: t("cocher.phrase", { n: non }), oui: t("cocher.garder"), non: t("cocher.retirer"), espace: "seance" });
-    if (garder === null || !S) return false;
-    if (!garder) S.exercises.forEach((e) => { e.sets = e.sets.filter((s) => s.faite); });
-    return true;
+    return garder === null ? "" : garder ? "tout" : "cochees";
   }
 
-  async function save(btn) {
+  /** series : la réponse déjà donnée sur les séries non cochées, quand l'enregistrement reprend après une autre question. */
+  async function save(btn, series = "") {
     if (saving || btn.disabled) return;
-    if (!(await reglerCoches()) || saving || !S || !btn.isConnected) return;
-    const b = build();
+    const la = memeSeance();
+    series ||= await reglerCoches();
+    if (!series || !la() || !btn.isConnected) return;
+    const b = build({ cochees: series === "cochees" });
     const found = !b.errors.length ? duplicateOf(b) : null;
     const twin = found?.log || null;
     if (twin && duplicateAccepted !== X_id(twin)) {
       const avant = S;
       if (!(await demanderDouble(twin, found.match)) || S !== avant || saving) return;
       duplicateAccepted = X_id(twin);
-      return save(btn);
+      return save(btn, series);
     }
     if (twin && duplicateAccepted === X_id(twin)) b.data.match = { distinct_from: [...new Set([X_id(twin), twin.id].filter(Boolean).map(String))], decided_at: new Date().toISOString() };
     if (b.errors.length) return montrerErreur(b.errors[0], b.fields[0]);
@@ -662,6 +669,9 @@
       task.busy.set(region, region.getAttribute("aria-busy"));
       region.setAttribute("aria-busy", "true");
     }
+    // Occupée, la feuille « Terminer » ne se referme ni par Échap ni par le retour.
+    const boite = terminer;
+    boite?.setAttribute("aria-busy", "true");
     const libelle = btn.querySelector("span"), dit = libelle?.innerHTML;
     if (libelle) libelle.innerHTML = ecrire(t("enregistrement"));
     status(t("enregistrement"), "envoi"); // Le bouton le montre ; cette ligne le dit aux lecteurs d'écran et efface l'ancienne erreur.
@@ -671,9 +681,10 @@
       const log = await window.logActivity(sport, b.data, { quiet: true, replaces: draft.replaces || null });
       if (log) clearSubmittedDraft(submittedKey, submissionId);
       if (log && draft.graine) D().oublier(submitOwner, draft.graine);
+      // La séance est écrite : son règlement attend dans la file de son compte, quoi que montre l'écran maintenant.
+      if (log && b.data.live) queueLiveSettlement(submitOwner, log.client_event_id);
       if (!current()) return;
       if (!log) throw new Error(t("non"));
-      if (b.data.live) queueLiveSettlement(submitOwner, log.client_event_id);
       if (elapsedMs(tm)) setTimer({ elapsed: 0, started: null });
       window.dispatchEvent(new CustomEvent("titan:session-stored", { detail: { ownerId: submitOwner, logId: log.client_event_id } }));
       if (!current()) return;
@@ -697,7 +708,10 @@
     } catch (error) {
       if (!current()) return;
       status(error?.message || t("non"), "err");
+      // La feuille a été refermée pendant l'envoi : la séance en direct est toujours là, l'erreur se dit par-dessus.
+      if (boite && !boite.open) { terminer = null; zone = root; S = fresh(draft.sport); render(); UI.message({ texte: error?.message || t("non") }); }
     } finally {
+      boite?.removeAttribute("aria-busy");
       if (libelle) libelle.innerHTML = dit;
       task.controls.forEach((disabled, control) => { control.disabled = disabled; });
       task.labels.forEach((value, label) => {
@@ -858,15 +872,18 @@
       c[pick] = pick === "belay" && c.belay === v ? "" : v;
       if (pick === "discipline") c.system = v === "Voie" ? "Français voie" : "Fontainebleau bloc";
       // Une cotation n'existe que dans son système : les compteurs repartent avec le nouveau.
-      if (c.system !== systeme) { S.cotes = {}; compter(); }
+      if (c.system !== systeme) { const libres = V.sansCotation({ ...c, system: systeme }, S.cotes); S.cotes = {}; Object.assign(c, { successes: libres ? String(libres) : "", best: "" }); }
       d.querySelector(".reglages-seance").innerHTML = corps();
       d.querySelector(`[data-pick="${pick}"][data-v="${CSS.escape(v)}"]`)?.focus();
       render(); persist();
     });
   }
-  function compter() {
-    const { successes, best } = V.bilanCotations(S.climbing.system, S.cotes);
+  function compter(cote, pas) {
+    const { cotes, successes, best } = V.compterCotation(S.climbing, S.cotes, cote, pas);
+    S.cotes = cotes;
     Object.assign(S.climbing, { successes, best });
+    // Une réussite ajoutée à la main est aussi un essai : la séance en direct en avait compté moins.
+    if (num(S.climbing.attempts) !== null && num(successes) > num(S.climbing.attempts)) S.climbing.attempts = successes;
   }
   function feuilleCotation() {
     const meme = memeSeance(), la = cotations().map((c) => c.cote);
@@ -874,8 +891,7 @@
     d.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-cotation]") : null;
       if (!(b instanceof HTMLElement) || !meme()) return;
-      S.cotes[b.dataset.cotation] = 1;
-      compter(); d.close(); render(); persist();
+      compter(b.dataset.cotation, 1); d.close(); render(); persist();
     });
   }
 
@@ -1119,14 +1135,14 @@
   }
   /** « Refaire » reprend les mesures, à la date d'aujourd'hui. La réserve (RIR) est un ressenti du jour, rangé dans les options : elle ne
       se recopie pas sans être vue. */
-  function repeatOf(l) {
+  function aRefaire(l) {
     const p = prefillFromLog(l);
     p.exercises?.forEach((e) => e.sets.forEach((s) => { s.rir = ""; }));
-    return { ...p, repeatOf: X_id(l) };
+    return p;
   }
   async function refaire(cle, options = {}) {
     const l = typeof cle === "string" ? (window.state?.history || []).find((x) => [x.client_event_id, x.id, X_id(x)].map(String).includes(cle)) : cle;
-    if (l && (await placeLibre(options))) choose(l.sport, repeatOf(l), options);
+    if (l && (await placeLibre(options))) choose(l.sport, aRefaire(l), options);
   }
   async function ouvrirRoutine(id, options = {}) {
     const r = routines().find((x) => String(x.id) === String(id));
@@ -1151,7 +1167,8 @@
       if (original?.draft === avant && S.gpx) localGpxOriginal = { ...original, draft: S };
       persist();
       const perdu = P().draftHasContent({ ...avant, ...Object.fromEntries(garder.map((k) => [k, undefined])), extras: Object.fromEntries(Object.entries(avant.extras || {}).filter(([k]) => !communes.has(k))) });
-      if (perdu) UI.message({ texte: t("change"), action: { libelle: UI.texte("commun.annuler"), faire: () => { S = avant; resumed = repris; localGpxOriginal = original; address(() => history.replaceState(history.state, "", adresseDe(avant.sport))); render(); persist(); } } });
+      const la = memeSeance();
+      if (perdu) UI.message({ texte: t("change"), action: { libelle: UI.texte("commun.annuler"), faire: () => { if (!la()) return; S = avant; resumed = repris; localGpxOriginal = original; address(() => history.replaceState(history.state, "", adresseDe(avant.sport))); render(); persist(); } } });
     } });
   }
   /** Le retour garde ce qui est tapé : le choix du sport montre « Séance à terminer ». */
@@ -1259,8 +1276,9 @@
       return persist();
     }
     if (d.cote) {
-      S.cotes[d.cote] = Math.max(0, (Number(S.cotes[d.cote]) || 0) + Number(d.pas));
-      compter(); render();
+      compter(d.cote, Number(d.pas)); render();
+      // La ligne « Sans cotation » disparaît à zéro : le focus passe au bouton voisin.
+      if (document.activeElement === document.body) zone.querySelector('[data-act="autre-cote"]')?.focus({ preventScroll: true });
       return persist();
     }
     if (d.ajouter !== undefined) return d.ajouter ? ajouter(d.ajouter) : feuilleMesures();
@@ -1312,7 +1330,8 @@
     const avant = S, repris = resumed;
     clearDraft();
     choose(S.sport, null, { step: false });
-    UI.message({ texte: t("brouillon.efface"), action: { libelle: UI.texte("commun.annuler"), faire: () => { if (S?.sport === avant.sport && !saving) { S = avant; resumed = repris; render(); persist(); } } } });
+    const la = memeSeance();
+    UI.message({ texte: t("brouillon.efface"), action: { libelle: UI.texte("commun.annuler"), faire: () => { if (la()) { S = avant; resumed = repris; render(); persist(); } } } });
   }
   function onVue(e) {
     const vue = /** @type {CustomEvent} */ (e).detail?.vue;
@@ -1338,6 +1357,7 @@
   }
   const hote = {
     racine: () => root, compte: owner, logs: () => window.state?.history || [], habitudes, redessiner: () => render(),
+    attente: () => Boolean(autreEnAttente()),
     ouvrir: () => { if (N().etat().attente?.sortie) location.assign("/sortie"); else ouvrirDirect({ pousser: true }); },
     /** « Démarrer » a été touché : l'écran de la séance a sa propre adresse, la recharger la rouvre. */
     partie(sport) {
@@ -1363,7 +1383,7 @@
       if (history.state?.seance === "form") stepBack(); else address(() => history.replaceState(null, "", "/training"));
       ouvrirEcran();
     },
-    terminer(etat, { compteurs, ...rempli }) {
+    terminer(etat, { compteurs, ...rempli }, rapport) {
       const l = parDate(window.state?.history).find((x) => x.sport === etat.sport), avant = l ? prefillFromLog(l) : {}, debut = new Date(etat.startedAt || Date.now());
       S = { ...fresh(etat.sport), ...rempli, graine: etat.seed, when: "other", date: F().dateKey(debut), time: heure(debut) };
       if (avant.extras?.pool) S.pool = avant.extras.pool;
@@ -1372,12 +1392,25 @@
         S.climbing.discipline = S.climbing.system === "Français voie" ? "Voie" : "Bloc";
         if (compteurs) Object.assign(S.climbing, compteurs);
       }
-      terminer = UI.feuille({ titre: S_().label(etat.sport), espace: "seance", surFermeture: () => { if (!terminer) return; terminer = null; zone = root; S = fresh(etat.sport); render(); } });
+      reprendreRapport(rapport, `${etat.beats.length}|${rempli.durH}|${rempli.durM}`);
+      terminer = UI.feuille({ titre: S_().label(etat.sport), espace: "seance", surFermeture: () => { if (!terminer) return; terminer = null; zone = root; if (saving) return; S = fresh(etat.sport); render(); } });
       terminer.classList.add("titan", "fin-direct");
       ecouter(terminer);
       dessinerTerminer();
     },
   };
+  /** « Terminer » se rouvre avec ce qui y était tapé. La séance a continué entre-temps : la durée, les séries et les cotations viennent
+      d'elle, et ce que la personne a ajouté elle-même reste. */
+  function reprendreRapport(rapport, repere) {
+    const la = { ...S.extras }, tape = rapport?.tape;
+    if (tape && rapport.repere === repere) Object.assign(S, tape, { live: S.live, graine: S.graine });
+    else if (tape) {
+      for (const k of ["distance", "meters", "value", "elevation", "pool", "rpe", "note", "ouverts"]) S[k] = tape[k];
+      for (const [k, v] of Object.entries(tape.extras || {})) if (v !== rapport.rempli?.[k]) S.extras[k] = v;
+    }
+    S.repere = repere;
+    S.rempli = la;
+  }
   function dessinerTerminer() {
     const corps = terminer.querySelector(".feuille-corps"), garde = repere(document.activeElement);
     zone = terminer;

@@ -245,6 +245,132 @@ test("SEA-15 : Terminer, corriger, enregistrer : la séance porte le temps mesur
   } finally { await context.close(); }
 });
 
+test("une séance oubliée depuis trois jours n'empêche jamais d'en démarrer une autre", async () => {
+  const { page, context, partir, aller, erreurs } = await ouvrir({ horloge: true });
+  try {
+    await partir("badminton");
+    await aller("/reglages");
+    await page.clock.fastForward(73 * 3600 * 1000);
+    await partir("tennis");
+    assert.match(await page.locator("[data-ecran-direct]").innerText(), /Tennis/);
+    assert.equal(await gardee(page), 1);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Terminer » fermée pendant l'envoi : le résultat s'affiche et le règlement part", async () => {
+  const { page, context, partir, erreurs } = await ouvrir({ horloge: true });
+  try {
+    await partir("badminton");
+    await page.clock.fastForward("38:00");
+    await terminer(page);
+    await page.evaluate(() => {
+      const vrai = window.logActivity, rpc = window.titanClient.rpc.bind(window.titanClient);
+      window.__regles = [];
+      window.logActivity = async (...a) => { await new Promise(r => { window.__finir = r; }); return vrai(...a); };
+      window.titanClient.rpc = (nom, ...a) => { if (nom === "titan_live_settle_v1") window.__regles.push(a[0]); return rpc(nom, ...a); };
+    });
+    await page.locator('.terminer [data-act="save"]').click();
+    await page.waitForFunction(() => window.__finir);
+    await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+    // Le navigateur peut fermer malgré tout : la suite ne dépend pas de la feuille.
+    await page.evaluate(() => document.querySelector("dialog.fin-direct")?.close());
+    await page.evaluate(() => window.__finir());
+    await page.locator("[data-resultat]").first().waitFor();
+    assert.equal(await page.evaluate(() => window.__regles.length), 1);
+    assert.equal(await gardee(page), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Terminer » fermée pendant un envoi qui échoue : la séance reste là, l'erreur se lit, et un second essai l'enregistre", async () => {
+  const { page, context, partir, erreurs } = await ouvrir({ horloge: true });
+  try {
+    await partir("badminton");
+    const avant = await enregistrees(page);
+    await page.clock.fastForward("38:00");
+    await terminer(page);
+    await page.evaluate(() => { const vrai = window.logActivity; window.logActivity = () => new Promise((_, non) => { window.__rater = () => { window.logActivity = vrai; non(Error("Plus de place sur cet appareil.")); }; }); });
+    await page.locator('.terminer [data-act="save"]').click();
+    await page.waitForFunction(() => window.__rater);
+    await page.evaluate(() => document.querySelector("dialog.fin-direct").close());
+    await page.evaluate(() => window.__rater());
+    await page.locator(".toast").filter({ hasText: "Plus de place" }).waitFor();
+    await page.locator("[data-ecran-direct]").waitFor();
+    assert.equal(await gardee(page), 1);
+    await terminer(page);
+    await page.locator('.terminer [data-act="save"]').click();
+    await attendre(page, avant);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("escalade en direct : une réussite sans cotation reste comptée quand on en ajoute une avec cotation", async () => {
+  const { page, context, partir, erreurs } = await ouvrir({ horloge: true });
+  try {
+    await partir("bouldering");
+    const avant = await enregistrees(page);
+    await page.locator('[data-direct="geste"]').click();
+    await page.locator('dialog [data-resultat="send"]').click();
+    await page.clock.fastForward("30:00");
+    await terminer(page);
+    const sans = page.locator(".cotations li").filter({ hasText: "Sans cotation" });
+    assert.match(await sans.innerText(), /1/);
+    await page.locator('.terminer [data-cote="6A"][data-pas="1"]').focus();
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await page.evaluate(() => [document.activeElement.dataset.cote, document.activeElement.dataset.pas]), ["6A", "1"], "le focus reste sur le compteur");
+    assert.match(await page.locator("[data-total]").innerText(), /2\s*réussis/);
+    await page.locator('.terminer [data-act="save"]').click();
+    await attendre(page, avant);
+    const x = (await derniere(page)).details.extras;
+    assert.deepEqual([Number(x.successful_routes), x.max_done, x.grades], [2, "6A", "6A ×1"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("ce qui est tapé dans « Terminer » revient après une page fermée ou une feuille refermée", async () => {
+  const { page, context, partir, pret, erreurs } = await ouvrir({ horloge: true });
+  try {
+    await partir("running");
+    await page.clock.fastForward("44:00");
+    await terminer(page);
+    await page.locator('.terminer [data-k="distance"]').fill("8,2");
+    await page.locator('.terminer [data-ajouter="note"]').click();
+    await page.locator('.terminer [data-k="note"]').fill("Vent de face");
+    await page.reload(); await pret();
+    await page.locator("[data-ecran-direct]").waitFor();
+    await terminer(page);
+    const lire = async () => [await page.locator('.terminer [data-k="distance"]').inputValue(), await page.locator('.terminer [data-k="note"]').inputValue()];
+    assert.deepEqual(await lire(), ["8,2", "Vent de face"]);
+    await page.keyboard.press("Escape");
+    await page.locator(".terminer").waitFor({ state: "detached" });
+    // La séance reprend dix minutes : la durée est la nouvelle, la distance et la note restent.
+    await page.getByRole("button", { name: "Reprendre" }).click();
+    await page.clock.fastForward("10:00");
+    await terminer(page);
+    assert.deepEqual(await lire(), ["8,2", "Vent de face"]);
+    assert.match(await page.locator(".temps-fait").innerText(), /54\s*min/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("un compte qui change pendant le chargement ne reçoit jamais la séance de l'autre", async () => {
+  const { page, context, aller, erreurs } = await ouvrir();
+  try {
+    let lacher; const attente = new Promise(r => { lacher = r; });
+    await context.route(url => url.pathname === "/js/core/live-engine.js", async route => { await attente; await route.continue(); });
+    await aller("/training?sport=badminton");
+    await page.getByRole("tab", { name: "En direct" }).click();
+    await page.getByRole("button", { name: "Démarrer" }).click();
+    await page.evaluate(() => { window.state.user = { ...window.state.user, id: "00000000-0000-4000-8000-0000000000ff" }; });
+    lacher();
+    await page.waitForFunction(() => window.TitanLiveEngine && window.TitanLivePrepare);
+    await page.waitForTimeout(200);
+    assert.equal(await gardee(page), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("la distance de la dernière fois se propose et ne se remplit jamais seule", async () => {
   for (const choix of ["rien", "toucher"]) {
     const { page, context, partir, erreurs } = await ouvrir({ horloge: true });

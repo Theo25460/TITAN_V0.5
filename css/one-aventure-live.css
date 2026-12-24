@@ -738,26 +738,7 @@
   min-width: 0;
 }
 .live-flow > * { min-width: 0; }
-/* The two tabs of the page and the two views of a session: quiet marks, never a bright field. */
-.live-tabs { margin-bottom: var(--s2); }
-.live-tabs .asc-seg,
-.live-viewseg .asc-seg {
-  gap: var(--s1);
-  padding: 0;
-  background: transparent;
-}
-.live-tabs .asc-seg button,
-.live-viewseg .asc-seg button {
-  min-height: 44px;
-  border-radius: var(--r1);
-  color: var(--tx-2);
-}
-.live-tabs .asc-seg button[aria-pressed="true"],
-.live-viewseg .asc-seg button[aria-pressed="true"] {
-  background: var(--bg-3);
-  color: var(--tx);
-  box-shadow: inset 0 -2px 0 var(--space);
-}
+
 /* The scene: the ascent of « l'Expédition », edge to edge, its sky carried up to hold the words of the state, its foot
    dissolving into the ground. */
 .live-stage {
@@ -806,8 +787,6 @@
   line-height: 1.5;
   max-width: 62ch;
 }
-.live-unavailable { max-width: 52ch; justify-items: start; }
-.live-unavailable h1 { font-size: 1.625rem; }
 .live-block {
   display: grid;
   gap: var(--s3);
@@ -816,228 +795,15 @@
   min-width: 0;
 }
 .live-block > h2 { margin: 0; font-size: 1.125rem; }
-.live-prep .live-block .asc-seg [aria-pressed=true] { color: var(--space); background: var(--space-soft); }
 .live-block > p { margin: 0; }
 .live-block .asc-seg { justify-self: start; max-width: 100%; }
 
-/* ---------- LIVE : the three intents ---------- */
-.live-intents {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s2);
-}
-.live-intent-card {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 3px;
-  min-width: 0;
-  min-height: 118px;
-  padding: var(--s3);
-  border: 0;
-  border-radius: var(--r2) var(--r2) 0 var(--r2);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, 0 100%);
-  background: var(--bg-2);
-  color: var(--tx-2);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
-}
-.live-intent-card svg {
-  width: 60px;
-  height: 38px;
-  margin-bottom: var(--s2);
-  overflow: visible;
-}
-.live-intent-card strong {
-  font-family: var(--font-display);
-  font-stretch: var(--w-title);
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.05;
-  color: var(--tx);
-}
-.live-intent-card span { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
-.live-intent-card:hover { background: var(--bg-3); }
-.live-intent-card[aria-pressed="true"] { background: var(--space); color: var(--space-ink); }
-.live-intent-card[aria-pressed="true"] strong { color: var(--space-ink); }
-.live-intent-card:focus-visible { outline: 2px solid var(--tx); outline-offset: -3px; }
-@media (max-width: 359px) {
-  .live-intent-card { padding: var(--s2); }
-  .live-intent-card strong { font-size: 16.5px; }
-  .live-intent-card svg { width: 48px; height: 30px; }
-}
-/* What the chosen intent changes, in the order a session is lived. */
-.live-main .live-intent {
-  gap: var(--s3);
-  margin-top: 0;
-  padding: var(--s4);
-}
-.live-own { margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--tx); }
-.live-changes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.live-changes li {
-  display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
-  gap: var(--s3);
-  padding: var(--s2) 0;
-  border-top: 1px solid var(--line-2);
-  color: var(--tx-2);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.live-when { color: var(--tx); font-size: 13px; font-weight: 800; }
-/* In the preparation, exploring puts the trail in the mist: no waypoint is promised. */
-.live-prep[data-intent="explorer"] .live-stage :is(.live-path, .live-node, .live-summit) { opacity: 0.28; }
-.live-missions { display: grid; gap: var(--s2); }
-.live-missions .live-choice { margin-top: 0; }
-.live-choice { min-height: 56px; }
-.live-toggles { gap: var(--s2); }
-.live-toggle { min-height: 44px; cursor: pointer; }
-.live-toggle input { width: 22px; height: 22px; accent-color: var(--space); }
-.live-plan .asc-btn { min-width: 96px; }
-/* The decision stays in reach under a long page. */
-.live-start {
-  position: sticky;
-  bottom: calc(var(--tabbar) + var(--safe-b));
-  z-index: 5;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s2);
-  margin: 0 calc(-1 * var(--pad));
-  padding: var(--s3) var(--pad);
-  border-top: 1px solid var(--line-2);
-  background: rgba(9, 12, 16, 0.94);
-}
-.live-start .asc-btn { min-height: 52px; }
-.live-start .asc-btn-primary { font-size: 17px; }
 
-/* ---------- LIVE : while the body works ---------- */
-.live-run { gap: var(--s4); }
-.live-run .live-viewseg { margin-bottom: 0; }
-.live-run .live-head { gap: 0; }
-.live-main .live-clock {
-  font-size: clamp(88px, 28vw, 152px);
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-}
-.live-run[data-status="paused"] .live-clock { color: var(--tx-3); }
-.live-run .live-bar { height: 6px; margin-top: var(--s2); background: var(--bg-3); }
-.live-main .live-clock-sm { font-size: 60px; font-weight: 300; line-height: 1; }
-.live-run .live-stage { padding-top: 0; }
-.live-run .live-stage .live-scene { margin-bottom: 0; }
-.live-run .live-stage::after { height: 12%; }
-.live-scene-line strong { font-size: 30px; }
-.live-tagline { margin: 0; color: var(--tx-2); font-size: 14px; line-height: 1.45; text-align: center; }
-/* Nothing bright while moving: the action of the sport is a dark key with a lit edge and lit words, large under the thumb. */
-.live-run .asc-btn { min-height: 52px; }
-.live-run .asc-btn-primary,
-.live-run .live-big:first-child,
-.live-run .live-choice[aria-pressed="true"] {
-  background: var(--bg-4);
-  color: var(--space);
-  box-shadow: inset 0 0 0 1.5px var(--space-line);
-}
-.live-run .asc-btn-primary:hover { background: var(--bg-4); color: var(--space-hi); }
-.live-run .live-big { min-height: 96px; font-size: 19px; }
-.live-run .live-big:first-child span { color: var(--tx-2); }
-.live-run .asc-btn-block { min-height: 64px; font-size: 18px; }
-.live-warn,
-.live-offer {
-  display: grid;
-  gap: var(--s2);
-  padding: var(--s4);
-  border-radius: var(--r2);
-  background: var(--bg-2);
-  box-shadow: none;
-}
-.live-warn p,
-.live-offer p { margin: 0; }
-.live-main .live-cue {
-  padding: var(--s3) var(--s4);
-  border-top: 0;
-  border-radius: var(--r2);
-  background: var(--bg-2);
-}
-.live-main .live-cue strong { font-size: 17px; line-height: 1.35; }
-.live-feel { display: grid; gap: var(--s2); }
-.live-feel p { margin: 0; }
-.live-feel-row {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s1);
-}
-.live-feel-row button {
-  min-height: 48px;
-  border: 0;
-  border-radius: var(--r1);
-  background: var(--bg-2);
-  color: var(--tx-2);
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-size: 22px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.live-feel-row button small { font-size: 13px; font-weight: 700; }
-.live-feel-row button[aria-pressed="true"] {
-  background: var(--bg-4);
-  color: var(--tx);
-  box-shadow: inset 0 0 0 1.5px var(--space-line);
-}
-.live-feel-row button:focus-visible { outline: 2px solid var(--space); outline-offset: 2px; }
-.live-main .live-controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s2);
-  margin: 0 calc(-1 * var(--pad));
-  padding: var(--s3) var(--pad);
-  bottom: calc(var(--tabbar) + var(--safe-b));
-  z-index: 5;
-  border-top: 1px solid var(--line);
-  background: rgba(9, 12, 16, 0.94);
-}
 
-/* ---------- LIVE : the session told ---------- */
-.live-clock-end.asc-h1 {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-size: clamp(64px, 19vw, 104px);
-  font-weight: 300;
-  font-variant-numeric: tabular-nums;
-  line-height: 0.9;
-}
-.live-main .live-story {
-  gap: var(--s3);
-  padding: 0;
-  background: none;
-}
-.live-main .live-story p { margin: 0; color: var(--tx-2); }
-.live-main .live-story .live-story-lead {
-  color: var(--tx);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-wrap: pretty;
-}
-.live-main .live-recap {
-  gap: 0;
-  border-top: 1px solid var(--line-2);
-  border-bottom: 1px solid var(--line-2);
-}
-.live-main .live-recap > div {
-  padding: var(--s3) var(--s3) var(--s3) 0;
-  border-radius: 0;
-  background: none;
-}
-.live-main .live-recap dd { font-size: 30px; line-height: 1.1; }
-.live-end { display: grid; gap: var(--s2); }
-.live-end .asc-btn-primary { min-height: 52px; }
+
+
+
+
 
 /* ---------- LIVE : the Camp de base ---------- */
 .live-main .live-res {
@@ -1136,8 +902,6 @@
 .live-marche p { margin: 0; }
 .live-finds-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .live-finds-row p { margin: 0; }
-.live-prep-main,
-.live-prep-side { display: grid; gap: var(--s6); min-width: 0; align-content: start; }
 @media (min-width: 720px) {
   .live-main .live-res { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .live-buildings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1145,19 +909,9 @@
 @media (min-width: 1000px) {
   .live-stage { margin: 0; border-radius: var(--r3); }
   .live-stage-copy { left: var(--s5); right: var(--s5); top: var(--s4); }
-  .live-start,
-  .live-main .live-controls { bottom: 0; margin: 0; padding-inline: 0; }
-  /* Two panes with intent: what the session is, what can be set. */
-  .live-prep {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    column-gap: var(--s8);
-    align-items: start;
-  }
-  .live-prep .live-start { grid-column: 1 / -1; }
+
   .live-camp-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: var(--s8); align-items: start; }
   .live-buildings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .live-report,
-  .live-pick { max-width: 720px; }
 }
 
 /* The Camp is a calm place too: its actions are the same dark keys as during a session. */
@@ -1181,25 +935,6 @@
   .live-campv > .live-skeleton { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-/* The settings of the preparation hold in 320 px: a row of choices takes the width and shares it; the four levels of immersion
-   (one of them two words long) stand two by two on a phone. */
-.live-prep .live-block .asc-seg {
-  display: grid;
-  width: 100%;
-  grid-auto-columns: minmax(0, 1fr);
-}
-.live-prep .live-block .asc-seg button {
-  min-height: 44px;
-  padding-inline: var(--s2);
-  white-space: normal;
-  line-height: 1.15;
-}
-@media (max-width: 479px) {
-  .live-prep .live-block .asc-seg[aria-label="immersion"] {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* La carte garde la couleur du monde. Le prochain geste se lit à sa lisière. */
 

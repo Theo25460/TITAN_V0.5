@@ -136,11 +136,23 @@
     const total = faites.reduce((n, c) => n + Number(compte[c]), 0);
     return { successes: total ? String(total) : "", best: faites[faites.length - 1] || "", texte: faites.map((c) => `${c} ×${compte[c]}`).join(", ") };
   }
+  /** Les réussites notées sans dire la cotation : elles comptent dans le total et ne s'effacent jamais en silence. */
+  const sansCotation = (c, cotes) => Math.max(0, (Number(c?.successes) || 0) - (Number(bilanCotations(c?.system, cotes).successes) || 0));
+  /** Un toucher sur − ou +. cote « sans » : une réussite sans cotation. */
+  function compterCotation(c, cotes, cote, pas) {
+    const avant = bilanCotations(c.system, cotes), libres = Math.max(0, sansCotation(c, cotes) + (cote === "sans" ? pas : 0));
+    const apres = cote === "sans" ? { ...cotes } : { ...cotes, [cote]: Math.max(0, (Number(cotes?.[cote]) || 0) + pas) };
+    const b = bilanCotations(c.system, apres), total = (Number(b.successes) || 0) + libres;
+    // La meilleure cotation tapée sans compteur reste, sauf si une réussite comptée la dépasse.
+    const tapee = c.best && c.best !== avant.best ? c.best : "", meilleures = ordonner(c.system, [tapee, b.best].filter(Boolean));
+    return { cotes: apres, successes: total ? String(total) : "", best: meilleures[meilleures.length - 1] || tapee };
+  }
   function escalade(m) {
-    const c = m.S.climbing, lignes = m.cotations || [], total = lignes.reduce((n, l) => n + (Number(l.n) || 0), 0);
-    const pas = (l, d) => UI.boutonIcone({ icone: d < 0 ? "minus" : "plus", nom: t(d < 0 ? "moins" : "plus", { cote: l.cote }), attrs: { "data-cote": l.cote, "data-pas": d } });
+    const c = m.S.climbing, libres = sansCotation(c, m.S.cotes), lignes = [...(m.cotations || []).map((l) => ({ ...l, nom: l.cote })), ...(libres ? [{ cote: "sans", nom: t("sansCotation"), n: libres }] : [])];
+    const total = lignes.reduce((n, l) => n + (Number(l.n) || 0), 0);
+    const pas = (l, d) => UI.boutonIcone({ icone: d < 0 ? "minus" : "plus", nom: t(d < 0 ? "moins" : "plus", { cote: l.nom }), attrs: { "data-cote": l.cote, "data-pas": d } });
     return `${UI.rangee({ titre: [c.location, String(c.system || "").replace(/ (bloc|voie)$/, "")].join(", "), detail: c.discipline === "Voie" ? [c.discipline, c.belay].filter(Boolean).join(", ") : "", action: true, attrs: { "data-act": "lieu", "aria-haspopup": "dialog", "aria-label": `${t("lieu")} : ${c.location}, ${c.system}` } })}
-      <ul class="cotations">${lignes.map((l) => `<li><span class="t-section">${ecrire(l.cote)}</span>${pas(l, -1)}<output class="t-chiffre-rangee" aria-live="polite">${ecrire(l.n)}</output>${pas(l, 1)}</li>`).join("")}</ul>
+      <ul class="cotations">${lignes.map((l) => `<li><span class="${l.cote === "sans" ? "t-ligne" : "t-section"}">${ecrire(l.nom)}</span>${pas(l, -1)}<output class="t-chiffre-rangee" aria-live="polite">${ecrire(l.n)}</output>${pas(l, 1)}</li>`).join("")}</ul>
       <div class="cotations-pied"><button type="button" class="puce ajout" data-act="autre-cote" aria-haspopup="dialog">${UI.icone("plus")}<span>${ecrire(t("autreCotation"))}</span></button><span class="t-ligne" data-total>${ecrire(t("reussis", { n: total }))}</span></div>`;
   }
 
@@ -200,13 +212,13 @@
       ${S.dureeOuverte ? duree(m) : `<div class="temps-fait"><div>${UI.chiffre({ valeur: minutes < 60 ? minutes : root.TitanFormat.duration(minutes), unite: minutes < 60 ? "min" : "", taille: "grand" })}<span class="t-secondaire">${ecrire(t("duree"))}</span></div>${UI.boutonIcone({ icone: "edit", nom: d("modifier"), attrs: { "data-act": "corriger-duree" } })}</div>`}
       ${corps_}
       ${UI.curseur({ id: "rpe-fin", valeur: S.rpe, attrs: { "data-rpe": true } })}
-      ${mesures(m)}
+      ${mesures({ ...m, importer: false })}
       <div class="terminer-pied"><p id="seance-status" class="t-secondaire" role="status"></p>${UI.bouton({ libelle: t("enregistrer"), seance: true, envoi: true, attrs: { "data-act": "save" } })}
         <div class="duo">${UI.bouton({ libelle: texte("direct.reprendre"), genre: "second", attrs: { "data-act": "reprendre-direct" } })}${UI.bouton({ libelle: d("abandonner"), genre: "texte", attrs: { "data-act": "abandonner-direct" } })}</div></div>
     </form>`;
   }
 
-  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, ECHELLES };
+  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -427,10 +427,7 @@
 
 /* ---------- 4. Séance : one of 260 sports, without effort ---------- */
 /* While something is typed, the results take the place of the lists; the live entry stays under them, as the other way in. */
-#seance[data-searching] > .seance-pick,
 #seance[data-searching] > .sp-queue { display: none; }
-.seance-results { margin: var(--s4) 0 var(--s5); }
-.seance-results:empty { margin: 0; }
 .sp-count {
   display: flex;
   justify-content: space-between;
@@ -453,15 +450,6 @@
 @media (max-width: 359px) { .sp-done { display: none; } }
 .sp-none { margin-top: var(--s2); }
 
-/* Keep LIVE alongside the recording options. */
-.seance-live-entry {
-  margin: var(--s3) 0 0;
-  padding: var(--s3) 0;
-  border-block: 1px solid var(--line-2);
-  background: transparent;
-}
-.seance-live-entry:hover { background: var(--bg-3); }
-.seance-live-entry:focus-visible { outline-offset: -2px; }
 
 /* Sessions waiting on the device. */
 .sp-queue {
@@ -546,7 +534,6 @@
 .sp-fam[aria-selected="true"] .t-icon,
 .sp-fam[aria-selected="true"] small { color: var(--bg); }
 .sp-fam:focus-visible { outline: 2px solid var(--space); outline-offset: 2px; }
-.seance-families { display: block; }
 .sp-panel { display: grid; gap: var(--s3); }
 .sp-panel-head { margin: 0; color: var(--tx-3); font-weight: 600; }
 .sp-sports { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
@@ -571,7 +558,6 @@
   line-height: 48px;
   color: var(--tx-3);
 }
-.sp-panel .seance-chip-more { justify-self: start; cursor: pointer; }
 @media (min-width: 620px) {
   .sp-mine { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .sp-sports { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
@@ -580,86 +566,12 @@
   .sp-fams { margin: 0 0 var(--s3); padding: 2px 0; flex-wrap: wrap; overflow: visible; }
 }
 @media (min-width: 1100px) {
-  .seance-pick.has-mine { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
   .sp-mine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---------- 5. Séance : the form of a sport, and its states ---------- */
-.seance-contract {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--space-ink);
-  opacity: 0.86;
-}
-.seance-contract .t-icon { flex: none; width: 15px; height: 15px; }
-.seance-fav { flex: none; color: var(--space-ink); }
-.seance-fav[aria-pressed="true"] .t-icon { fill: currentColor; }
-.seance-resume {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s2) var(--s3);
-  margin: var(--s4) 0 0;
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r2);
-  background: var(--space-soft);
-}
-.seance-resume > .t-icon { color: var(--space); }
-.seance-resume p { display: grid; margin: 0; line-height: 1.3; }
-.seance-resume p strong { color: var(--space); }
-.seance-resume p span { font-size: 13.5px; color: var(--tx-2); }
-@media (max-width: 479px) {
-  .seance-resume > .asc-btn { grid-column: 2 / -1; justify-self: start; }
-}
-.seance-last {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-top: var(--s4);
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r2);
-  background: var(--bg-2);
-}
-.seance-last p { display: grid; gap: 2px; margin: 0; min-width: 0; }
-.seance-last p span { font-size: 12.5px; font-weight: 700; color: var(--tx-3); }
-.seance-last p strong {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.seance-last .asc-btn { flex: none; }
-.seance-resume + .seance-chrono,
-.seance-last + .seance-chrono { margin-top: var(--s4); }
-.seance-net { flex-basis: 100%; margin: 0; padding-right: var(--s2); color: var(--warn); font-weight: 700; }
-.seance-net[hidden] { display: none; }
-/* Saving: the key says it is at work; the page waits. */
-.seance-save[aria-busy="true"] { position: relative; overflow: hidden; }
-.seance-save[aria-busy="true"]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 38%;
-  height: 3px;
-  background: var(--space-ink);
-  animation: seance-busy 900ms linear infinite;
-}
+
 @keyframes seance-busy { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
-/* The first frame of the page is its field: the question is there before the script. */
-.seance-skel-key { height: 56px; margin-top: var(--s2); border-radius: var(--r2); border: 1.5px solid var(--space-ink); opacity: 0.35; max-width: 264px; }
-.seance-skel-search { height: 60px; border-radius: var(--r2); background: var(--space-ink); }
-.seance-skel-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s8); }
-.seance-skel-tiles > i { height: 64px; border-radius: var(--r2); }
+
 
 /* ---------- 6. Objectifs : where it stands, what remains ---------- */
 .ob-top { margin-bottom: var(--s4); }
@@ -868,34 +780,12 @@
 #seance .sp-tile { background:none; border-radius:0; border-bottom:var(--rule); }
 #seance .sp-tile:hover { background:var(--space-soft); color:var(--tx); }
 #seance .sp-tile:hover small { color:var(--tx-2); }
-#seance .seance-chrono[hidden] { display:none; }
-#seance .seance-intent { min-width:0; border:0; border-bottom:2px solid var(--line-2); background:none; border-radius:0; min-height:48px; }
-#seance .seance-intent:is(:hover,[aria-expanded=true]) { border-color:var(--signal); }
-#seance .seance-last { background:none; padding-inline:0; }
 #seance .seance-block { padding-block:var(--s4); min-width:0; }
-#seance .seance-form { gap:0; grid-template-columns:minmax(0,1fr); }
 @media(max-width:599px) {
-  #seance .seance-intents-row { grid-template-columns:repeat(auto-fit,minmax(78px,1fr)); gap:6px; }
-  #seance .seance-intent { display:flex; padding:8px 2px; align-items:center; justify-content:center; gap:4px; }
-  #seance .seance-intent-text small { display:block; font-size:.8rem; line-height:1.2; }
-  #seance .seance-intent-icon { display:none; }
-  #seance .seance-intent-text strong { font-size:.875rem; }
-  #seance .seance-intent-icon .t-icon { width:16px; height:16px; }
-  #seance .seance-intents { margin-block:10px; }
-  #seance .seance-big, #seance .seance-duration { min-width:0; }
   #seance .asc-scale { grid-template-columns:repeat(10,minmax(0,1fr)); gap:2px; }
   #seance .asc-scale button { min-width:0; padding-inline:0; }
 }
-@media(min-width:1220px) {
-  .seance-main:has(.seance-form) { --content:1120px; }
-  #seance:has(.seance-form) { display:grid; grid-template-columns:minmax(0,1fr) 288px; column-gap:32px; align-items:start; }
-  #seance:has(.seance-form) > * { grid-column:1/-1; min-width:0; }
-  #seance:has(.seance-form) .seance-form { grid-column:1; }
-  #seance:has(.seance-form) .seance-bar { grid-column:2; top:24px; bottom:auto; flex-direction:column; align-items:stretch; gap:16px; padding:20px; }
-  #seance .seance-save { width:100%; }
-}
 
-#seance .seance-modes-link .asc-link { display:flex; white-space:normal; min-width:0; max-width:100%; text-align:start; }
 .wk-trends { margin-block:var(--section-gap); border-block:var(--rule); }
 .wk-trends summary { cursor:pointer; padding-block:20px; font-size:1.25rem; font-weight:750; }
 .wk-trends .wk-questions { padding-bottom:var(--s5); }

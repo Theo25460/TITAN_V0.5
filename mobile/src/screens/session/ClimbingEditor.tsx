@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { BELAYS, climbLabel, GRADE_LADDER, GRADE_SYSTEMS, type SessionDraft } from "../../core/session";
 import type { TrainingLog } from "../../core/types";
 import { t } from "../../i18n";
-import { changeWall, countGrade, countsOf, gradesOffered } from "../../lib/grades";
+import { changeWall, countGrade, countsOf, countUngraded, gradesOffered, ungraded } from "../../lib/grades";
 import { Button } from "../../ui/Button";
 import { Chip, CountRow, Segmented } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
@@ -29,10 +29,12 @@ export function ClimbingEditor({ draft, logs, onChange }: { draft: SessionDraft;
   const others = ladder.filter((g) => !rows.includes(g));
   const wall = t(location === "Extérieur" ? "entry.climb.out" : "entry.climb.in", { discipline: climbLabel(discipline) });
   const total = Number(successes) || 0;
+  const free = ungraded(draft);
   return (
     <View>
       <ListRow title={wall} detail={[climbLabel(system), discipline === "Voie" && belay ? climbLabel(belay) : ""].filter(Boolean).join(", ")} onPress={() => setSheet("wall")} testID="climb-wall" />
       {rows.map((g) => <CountRow key={g} testID={`grade-${g}`} label={g} value={counts[g] ?? 0} onChange={(n) => onChange((d) => countGrade(d, g, n))} />)}
+      {free ? <CountRow testID="grade-none" label={t("entry.climb.none")} value={free} onChange={(n) => onChange((d) => countUngraded(d, n))} /> : null}
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 }}>
         <Button kind="text" icon="plus" label={t("entry.climb.other")} onPress={() => setSheet("grade")} style={{ paddingHorizontal: 0 }} testID="climb-other" />
         {total ? <Txt as="secondary" testID="climb-total" accessibilityLiveRegion="polite">{best ? t("entry.climb.totalBest", { count: total, best }) : t("entry.climb.total", { count: total })}</Txt> : null}
