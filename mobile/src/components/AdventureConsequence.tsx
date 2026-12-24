@@ -7,11 +7,11 @@ import { useConsequenceAction, useConsequences } from "../data/adventureConseque
 import type { AdventureWorld } from "../data/adventureRpg";
 import { t, useLocale } from "../i18n";
 import { WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
+import { agree } from "../lib/encounters";
 import { onReconnect, useOnline } from "../lib/network";
-import { colors, radius, space } from "../theme/tokens";
-import { Button } from "./Button";
-import { Card } from "./Card";
-import { T } from "./Text";
+import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { Button } from "../ui/Button";
+import { Txt } from "../ui/Txt";
 
 type Mark = { id: string; name: string; text: string; label: string; selected: boolean; sends: boolean };
 export type ConsequenceView = {
@@ -44,58 +44,36 @@ export function AdventureConsequence({ owner, world }: { owner: string; world: A
   const item = data ? consequences.itemFor(data, world) : null;
   const v = item ? consequences.view(item, locale, selected) : null;
   if (!v) return null;
-  if (v.state === "unknown") return <Card testID="consequence"><T>{v.text}</T></Card>;
+  if (v.state === "unknown") return <Txt testID="consequence">{v.text}</Txt>;
   const send = (action: "discover" | "visit", marks: string[] | null = null) => {
     if (!online) { setNotice(consequences.errorText("RPG_OFFLINE", locale)); setSelected(null); return; }
     setNotice("");
     act.mutate({ world, action, marks }, {
       onSuccess: () => setSelected(null),
-      onError: (e) => { setSelected(null); setNotice(consequences.errorText((e as Error)?.message, locale) || t("adventure.consequence.unavailable")); },
+      onError: (e) => { setSelected(null); setNotice(consequences.errorText((e as Error)?.message, locale) || t("adventure.meet.error")); },
     });
   };
-  const open = v.state === "open";
-  const fb = v.feedback;
+  const open = v.state === "open", fb = v.feedback;
   return (
-    <Card testID="consequence">
-      <View style={{ gap: space.s2 }}>
-        <T variant="eyebrow" tone="accent">{t("adventure.consequence.eyebrow", { place: v.camp?.eyebrow ?? "" })}</T>
-        <T variant="h2" accessibilityRole="header">{v.title}</T>
-        <T>{open ? v.access?.text : v.intro}</T>
-        <View style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderStyle: "dashed", borderColor: colors.bg3, gap: 2 }}>
-          <T variant="caption" tone="muted">{v.item?.name}</T>
-          <T variant="small">{v.item?.text}</T>
+    <Step title={v.title ?? ""} text={open ? v.access?.text : v.intro} testID="consequence">
+      <View style={{ gap: 4 }}><Txt as="row">{v.item?.name}</Txt><Txt>{v.item?.text}</Txt></View>
+      {fb ? <Reply text={fb.text} right={fb.correct} testID={`consequence-feedback-${fb.correct ? "right" : "wrong"}`} /> : null}
+      {!open ? (
+        <View style={{ gap: 8 }}>
+          {v.selectedText ? <Txt as="secondary" testID="consequence-selected">{v.selectedText}</Txt> : <Txt as="secondary">{v.needText}</Txt>}
+          {v.marks?.map((m) => <Answer key={m.id} title={m.selected ? m.name : m.label} text={m.text} chosen={m.selected} disabled={act.isPending} testID={`consequence-mark-${m.id}`}
+            onPress={m.selected ? undefined : () => (m.sends ? send("discover", selected && selected !== m.id ? [selected, m.id] : [m.id]) : (setNotice(""), setSelected(m.id)))} />)}
+          {v.unselect ? <Button kind="text" label={v.unselect} onPress={() => setSelected(null)} testID="consequence-unselect" /> : null}
         </View>
-        {fb ? <View testID={`consequence-feedback-${fb.correct ? "right" : "wrong"}`} style={{ borderLeftWidth: 3, borderLeftColor: fb.correct ? colors.cy : colors.am, paddingLeft: space.s3 }}>
-          <T accessibilityLiveRegion="polite">{fb.text}</T>
-        </View> : null}
-        {!open ? (
-          <View style={{ gap: space.s2 }}>
-            <T variant="bodyStrong">{v.marksTitle}</T>
-            <T variant="small" tone="muted">{v.needText}</T>
-            {v.selectedText ? <T variant="small" testID="consequence-selected">{v.selectedText}</T> : null}
-            {v.marks?.map((m) => (
-              <View key={m.id} style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: m.selected ? colors.cy : colors.bg2, gap: space.s2 }}>
-                <T variant="small"><T variant="small" style={{ fontWeight: "700" }}>{m.name}</T>{` · ${m.text}`}</T>
-                {m.selected ? null : (
-                  <Button small kind="secondary" label={m.label} testID={`consequence-mark-${m.id}`} disabled={act.isPending}
-                    onPress={() => (m.sends ? send("discover", selected && selected !== m.id ? [selected, m.id] : [m.id]) : (setNotice(""), setSelected(m.id)))} />
-                )}
-              </View>
-            ))}
-            {v.unselect ? <Button small kind="ghost" label={v.unselect} onPress={() => setSelected(null)} testID="consequence-unselect" /> : null}
-          </View>
-        ) : (
-          <View style={{ gap: space.s2 }} testID="consequence-access">
-            <T variant="bodyStrong" accessibilityLabel={t("adventure.consequence.linkA11y", { from: v.access?.from ?? "", to: v.access?.to ?? "" })}>{`${v.access?.from} ⇄ ${v.access?.to}`}</T>
-            <Button label={v.access?.action ?? ""} onPress={() => send("visit")} loading={act.isPending} testID="consequence-visit" />
-            {v.access?.vignette ? <T testID="consequence-vignette" accessibilityLiveRegion="polite">{v.access.vignette}</T> : null}
-            <T variant="small" tone="muted" testID="consequence-visits">{v.access?.visitsText}</T>
-          </View>
-        )}
-        {notice ? <T variant="small" tone="amber" testID="consequence-notice" accessibilityLiveRegion="polite">{notice}</T> : null}
-        <T variant="small" tone="muted">{v.rules}</T>
-        <T variant="small" tone="muted">{v.privacy}</T>
-      </View>
-    </Card>
+      ) : (
+        <View style={{ gap: 12 }} testID="consequence-access">
+          <Txt as="row" accessibilityLabel={`${v.access?.from ?? ""} ${t("adventure.meet.linked")} ${v.access?.to ?? ""}`}>{`${v.access?.from} ⇄ ${v.access?.to}`}</Txt>
+          {v.access?.vignette ? <Txt testID="consequence-vignette" accessibilityLiveRegion="polite">{v.access.vignette}</Txt> : null}
+          <Txt as="secondary" testID="consequence-visits">{agree(v.access?.visitsText)}</Txt>
+          <Button label={v.access?.action ?? ""} onPress={() => send("visit")} loading={act.isPending} testID="consequence-visit" />
+        </View>
+      )}
+      {notice ? <Txt as="secondary" tone="attention" testID="consequence-notice" accessibilityLiveRegion="polite">{notice}</Txt> : null}
+    </Step>
   );
 }

@@ -1,16 +1,16 @@
 /* V1.5.4 — Quêtes entre les mondes. The notebook of clues (each clue with its origin, state and destination) and the chains
-   between worlds, same view model as the website (core/web/adventure-quests.js). The World screen opens it from its map in one
-   tap. The manner selected before its confirmation stays on the phone; everything else is read from the server. */
+   between worlds, same view model as the website (core/web/adventure-quests.js), on the Rencontres page. The manner selected before its confirmation stays on the phone; everything else is read from the server. */
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useQuestAction, useQuests, type QuestAction } from "../data/adventureQuests";
 import { getLocale, t, useLocale } from "../i18n";
 import { WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
+import { agree } from "../lib/encounters";
 import { onReconnect, useOnline } from "../lib/network";
-import { colors, radius, space } from "../theme/tokens";
-import { Button } from "./Button";
-import { Card } from "./Card";
-import { T } from "./Text";
+import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { Button } from "../ui/Button";
+import { ListRow } from "../ui/Rows";
+import { Txt } from "../ui/Txt";
 
 type Mark = { id: string; name: string; text: string; label: string; last: boolean };
 type Manner = { id: string; name: string; label: string; reveals: string; chosen: boolean; closed: boolean; selected: boolean };
@@ -33,85 +33,59 @@ export const quests = require("../core/web/adventure-quests.js") as WebStrings &
   conflict: (requested: string | null, item: unknown, locale?: string) => string; errorText: (code?: string, locale?: string) => string;
 };
 
-/** The access from the map of a world: one tap opens the notebook. Nothing without the V1.5.4 server or for a guest. */
-export function QuestMapButton({ owner, world, onOpen }: { owner: string; world: string; onOpen: () => void }) {
-  useLocale();
-  const q = useQuests(owner);
-  const data = q.data?.owner === owner ? q.data : null;
-  if (!data?.chains.length) return null;
-  const m = quests.mapEntries(data, world, webLocale(quests, WEB_PREFIX.quests));
-  const label = [m.label, m.count, ...m.here.map((x) => `${x.label} (${x.stateLabel})`)].join(". ");
-  return <Button kind="secondary" small icon="journal" label={`${m.label} · ${m.count}`} accessibilityHint={label} onPress={onOpen} testID="quest-map" />;
-}
-
 function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (chain: string, action: QuestAction, answer?: string[] | null, manner?: string | null) => void; select: (chain: string, manner: string | null) => void }) {
-  if (v.state === "unknown") return <View testID={`quest-${v.id}`}><T variant="bodyStrong">{v.title}</T><T>{v.text}</T></View>;
-  const a = v.action, fb = v.feedback, e = v.encounter;
-  const box = { padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderStyle: "dashed" as const, borderColor: colors.bg3, gap: 2 };
+  if (v.state === "unknown") return <Step title={v.title} text={v.text} testID={`quest-${v.id}`} />;
+  const a = v.action, fb = v.feedback, e = v.encounter, chosen = v.manners?.find((m) => m.id === a?.confirm?.id);
   return (
-    <View testID={`quest-${v.id}`} accessibilityLabel={`${v.title}, ${v.stateLabel}`} style={{ gap: space.s2, paddingTop: space.s3, borderTopWidth: 1, borderTopColor: colors.bg2 }}>
-      <T variant="caption" tone="muted">{`${v.eyebrow} · ${v.stateLabel}`}</T>
-      <T variant="h3" accessibilityRole="header">{v.title}</T>
-      <T tone="muted">{v.intro}</T>
-      {v.state === "locked" ? <View style={{ gap: space.s2 }} testID={`quest-${v.id}-opens`}>
-        <T variant="bodyStrong">{v.opensTitle}</T>
-        {v.opens?.map((o) => <T key={o.id} variant="small">{`• ${o.name} · ${o.how} (${o.origin})`}</T>)}
-      </View> : <View style={box}><T variant="caption" tone="muted">{v.found}</T><T variant="small">{v.clue?.text}</T></View>}
-      {fb ? <View testID={`quest-${v.id}-feedback-${fb.correct ? "right" : "wrong"}`} style={{ borderLeftWidth: 3, borderLeftColor: fb.correct ? colors.cy : colors.am, paddingLeft: space.s3 }}>
-        <T accessibilityLiveRegion="polite">{fb.text}</T>
-      </View> : null}
-      {a?.kind === "start" ? <View style={{ gap: space.s2 }}>
-        <Button label={a.label ?? ""} onPress={() => send(v.id, "start")} disabled={busy} testID={`quest-${v.id}-start`} />
-        <T variant="small" tone="muted">{a.note}</T>
-      </View> : null}
-      {a?.kind === "link" ? <View style={{ gap: space.s2 }}>
-        <T variant="bodyStrong">{a.title}</T>
-        {v.attemptsText ? <T variant="small">{v.attemptsText}</T> : null}
-        {a.marks?.map((m) => (
-          <View key={m.id} style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: m.last ? colors.am : colors.bg2, gap: space.s2 }}>
-            <T variant="small"><T variant="small" style={{ fontWeight: "700" }}>{m.name}</T>{` · ${m.text}`}</T>
-            <Button small kind="secondary" label={m.label} disabled={busy} onPress={() => send(v.id, "link", [m.id])} testID={`quest-${v.id}-mark-${m.id}`} />
-          </View>
-        ))}
-        <T variant="small" tone="muted">{a.note}</T>
-      </View> : null}
-      {v.scene ? <View style={box} testID={`quest-${v.id}-scene`}><T variant="bodyStrong">{v.scene.name}</T><T variant="small">{v.scene.story}</T></View> : null}
-      {a?.kind === "choose" ? <View style={{ gap: space.s2 }}>
-        <T variant="bodyStrong">{a.title}</T>
-        {v.manners?.map((m, i) => (
-          <View key={m.id} style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: m.selected ? colors.cy : colors.bg2, gap: space.s2 }}>
-            <T variant="bodyStrong">{m.label}</T><T variant="small">{m.reveals}</T>
-            {a.confirm ? null : <Button small kind="secondary" label={a.select?.[i]?.label ?? m.label} onPress={() => select(v.id, m.id)} testID={`quest-${v.id}-select-${m.id}`} />}
-          </View>
-        ))}
-        {a.confirm ? <View style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.cy, gap: space.s2 }} testID={`quest-${v.id}-confirm`}>
-          <T variant="bodyStrong">{a.confirm.title}</T><T variant="small">{a.confirm.body}</T>
+    <Step title={v.title} testID={`quest-${v.id}`}>
+      <Txt as="secondary" testID={`quest-${v.id}-state`}>{v.stateLabel}</Txt>
+      <Txt>{v.intro}</Txt>
+      {v.state === "locked" ? (
+        <View testID={`quest-${v.id}-opens`}>
+          <Txt as="secondary">{v.opensTitle}</Txt>
+          {v.opens?.map((o, i) => <ListRow key={o.id} last={i === (v.opens?.length ?? 0) - 1} title={o.name} detail={o.how} />)}
+        </View>
+      ) : v.clue ? <Txt>{v.clue.text}</Txt> : null}
+      {fb ? <Reply text={fb.text} right={fb.correct} testID={`quest-${v.id}-feedback-${fb.correct ? "right" : "wrong"}`} /> : null}
+      {a?.kind === "start" ? <Button label={a.label ?? ""} onPress={() => send(v.id, "start")} disabled={busy} testID={`quest-${v.id}-start`} /> : null}
+      {a?.kind === "link" ? (
+        <View style={{ gap: 8 }}>
+          <Txt as="secondary">{a.title}</Txt>
+          {v.attemptsText ? <Txt as="secondary">{agree(v.attemptsText)}</Txt> : null}
+          {a.marks?.map((m) => <Answer key={m.id} title={m.label} text={m.text} chosen={m.last} disabled={busy} onPress={() => send(v.id, "link", [m.id])} testID={`quest-${v.id}-mark-${m.id}`} />)}
+        </View>
+      ) : null}
+      {v.scene ? <View style={{ gap: 4 }} testID={`quest-${v.id}-scene`}><Txt as="row">{v.scene.name}</Txt><Txt>{v.scene.story}</Txt></View> : null}
+      {a?.kind === "choose" ? (a.confirm ? (
+        <Step title={a.confirm.title} testID={`quest-${v.id}-confirm`}>
+          <Answer title={chosen?.label ?? ""} text={chosen?.reveals} chosen />
+          <Txt>{a.confirm.body}</Txt>
           <Button label={a.confirm.label} onPress={() => send(v.id, "choose", null, a.confirm!.id)} loading={busy} testID={`quest-${v.id}-choose`} />
-          <Button kind="ghost" small label={a.confirm.back} onPress={() => select(v.id, null)} testID={`quest-${v.id}-back`} />
-        </View> : null}
-      </View> : null}
-      {e ? <View style={{ gap: space.s2 }} testID={`quest-${v.id}-encounter`}>
-        <T variant="bodyStrong" testID={`quest-${v.id}-chosen`}>{v.chosen}</T>
-        {v.closed?.map((c) => <T key={c} variant="small" tone="muted">{c}</T>)}
-        <T variant="caption" tone="muted">{e.title}</T>
-        <T variant="bodyStrong">{e.name}</T>
-        <T>{e.ready ? e.story : e.teaser}</T>
-        {v.state !== "resolved" ? <>
-          <T variant="small" testID={`quest-${v.id}-progress`}>{`${e.progress}${v.readyText ? ` · ${v.readyText}` : ""}`}</T>
-          {v.state === "waiting" ? <T variant="small">{e.waiting}</T> : null}
-          <T variant="small" tone="muted">{e.pending}</T>
-          <Button label={a?.label ?? ""} disabled={!a?.ready || busy} onPress={() => send(v.id, "resolve")} testID={`quest-${v.id}-resolve`} />
-        </> : null}
-      </View> : null}
-      {v.outcome ? <View testID={`quest-${v.id}-outcome-${v.outcome.id}`} style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.cy, gap: 2 }}>
-        <T variant="caption" tone="muted">{v.outcome.eyebrow}</T><T variant="bodyStrong">{v.outcome.name}</T><T>{v.outcome.text}</T><T variant="small">{v.outcome.decision}</T>
-      </View> : null}
-    </View>
+          <Button kind="text" label={a.confirm.back} onPress={() => select(v.id, null)} testID={`quest-${v.id}-back`} />
+        </Step>
+      ) : (
+        <View style={{ gap: 8 }}>
+          <Txt as="secondary">{a.title}</Txt>
+          {v.manners?.map((m) => <Answer key={m.id} title={m.label} text={m.reveals} onPress={() => select(v.id, m.id)} testID={`quest-${v.id}-select-${m.id}`} />)}
+        </View>
+      )) : null}
+      {e ? (
+        <View style={{ gap: 12 }} testID={`quest-${v.id}-encounter`}>
+          <Txt as="secondary" testID={`quest-${v.id}-chosen`}>{v.chosen}</Txt>
+          <View style={{ gap: 4 }}><Txt as="row">{e.name}</Txt><Txt>{e.ready ? e.story : e.teaser}</Txt></View>
+          {v.state === "resolved" ? null : <>
+            {e.ready ? null : <Txt as="secondary" testID={`quest-${v.id}-progress`}>{e.waiting}</Txt>}
+            <Button label={a?.label ?? ""} disabled={!a?.ready || busy} onPress={() => send(v.id, "resolve")} testID={`quest-${v.id}-resolve`} />
+          </>}
+        </View>
+      ) : null}
+      {v.outcome ? <View style={{ gap: 4 }} testID={`quest-${v.id}-outcome-${v.outcome.id}`}><Txt as="row">{v.outcome.name}</Txt><Txt>{v.outcome.text}</Txt></View> : null}
+    </Step>
   );
 }
 
-/** The notebook of clues. onGo opens the World screen of a clue's destination on its notebook. */
-export function AdventureQuests({ owner, onGo }: { owner: string; onGo?: (world: string) => void }) {
+/** The notebook of clues. onGo shows the world a clue leads to, when it is not the one on the page. */
+export function AdventureQuests({ owner, world, onGo }: { owner: string; world?: string; onGo?: (world: string) => void }) {
   useLocale();
   const locale = webLocale(quests, WEB_PREFIX.quests);
   const q = useQuests(owner);
@@ -133,32 +107,22 @@ export function AdventureQuests({ owner, onGo }: { owner: string; onGo?: (world:
     setNotice((x) => ({ ...x, [chain]: "" }));
     act.mutate({ chain, action, answer, manner }, {
       onSuccess: (d) => { keep(chain, null); if (action === "choose") setNotice((x) => ({ ...x, [chain]: quests.conflict(manner, d.chains.find((c) => c.id === chain), getLocale()) })); },
-      onError: (e) => { keep(chain, null); setNotice((x) => ({ ...x, [chain]: quests.errorText((e as Error)?.message, getLocale()) || t("adventure.quests.unavailable") })); },
+      onError: (e) => { keep(chain, null); setNotice((x) => ({ ...x, [chain]: quests.errorText((e as Error)?.message, getLocale()) || t("adventure.meet.error") })); },
     });
   };
   return (
-    <Card testID="quests">
-      <View style={{ gap: space.s3 }}>
-        <T variant="h2" accessibilityRole="header">{n.title}</T>
-        <T tone="muted">{n.intro}</T>
-        <T variant="small" testID="quests-count">{n.count}</T>
-        {n.clues.length ? n.clues.map((c) => (
-          <View key={c.id} testID={`quest-clue-${c.id}`} accessibilityLabel={`${c.name}, ${c.stateLabel}`} style={{ padding: space.s3, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.bg2, borderLeftWidth: 3, borderLeftColor: c.state === "used" ? colors.am : colors.cy, gap: 2 }}>
-            <T variant="caption" tone="muted" testID={`quest-clue-${c.id}-state`}>{c.stateLabel}</T>
-            <T variant="bodyStrong">{c.name}</T><T variant="small">{c.text}</T>
-            <T variant="small" tone="muted">{c.origin}</T><T variant="small" tone="muted">{c.destination}</T>
-            {onGo ? <Button kind="ghost" small label={c.go} onPress={() => onGo(c.destinationWorld)} testID={`quest-clue-${c.id}-go`} /> : null}
-          </View>
-        )) : <T variant="small" tone="muted" testID="quests-empty">{n.empty}</T>}
-        {n.chains.map((v) => (
-          <View key={v.id} style={{ gap: space.s2 }}>
-            <Chain v={v} busy={act.isPending} send={send} select={select} />
-            {notice[v.id] ? <T variant="small" tone="amber" testID={`quest-${v.id}-notice`} accessibilityLiveRegion="polite">{notice[v.id]}</T> : null}
-          </View>
-        ))}
-        <T variant="small" tone="muted">{n.rules}</T>
-        <T variant="small" tone="muted">{n.privacy}</T>
+    <View testID="quests" style={{ gap: 28 }}>
+      <View style={{ gap: 4 }}>
+        <Txt as="screen">{n.title}</Txt>
+        {n.clues.length ? <View>{n.clues.map((c, i) => <ListRow key={c.id} last={i === n.clues.length - 1} title={c.name} detail={c.text} note={c.stateLabel} onPress={onGo && c.destinationWorld !== world ? () => onGo(c.destinationWorld) : undefined} testID={`quest-clue-${c.id}`} />)}</View>
+          : <Txt as="secondary" testID="quests-empty">{n.empty}</Txt>}
       </View>
-    </Card>
+      {n.chains.map((v) => (
+        <View key={v.id} style={{ gap: 8 }}>
+          <Chain v={v} busy={act.isPending} send={send} select={select} />
+          {notice[v.id] ? <Txt as="secondary" tone="attention" testID={`quest-${v.id}-notice`} accessibilityLiveRegion="polite">{notice[v.id]}</Txt> : null}
+        </View>
+      ))}
+    </View>
   );
 }

@@ -72,6 +72,10 @@
   "ratio": 1.73
  },
  {
+  "key": "adventure.web.campaigns.forge-arc1.route.artisans.watching",
+  "ratio": 1.72
+ },
+ {
   "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
   "ratio": 1.71
  },
@@ -142,5 +146,9 @@
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
   "ratio": 1.61
+ },
+ {
+  "key": "adventure.refusal.elsewhere",
+  "ratio": 1.6
  }
 ]
