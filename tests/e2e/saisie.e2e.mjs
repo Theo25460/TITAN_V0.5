@@ -244,7 +244,11 @@ test("SEA-12 : sur un ordinateur, le bouton termine la colonne du formulaire et 
   try {
     await aller("/training?sport=running");
     const avant = await enregistrees(page);
-    const [bouton, curseur] = await Promise.all(['[data-act="save"]', "[data-rpe]"].map(s => page.locator(s).boundingBox()));
+    // Les deux se mesurent au même instant : la page peut se redessiner entre deux mesures.
+    const [bouton, curseur] = await page.waitForFunction(() => {
+      const boites = ['[data-act="save"]', "[data-rpe]"].map(s => document.querySelector(s)?.getBoundingClientRect().toJSON());
+      return boites.every(b => b?.width) && boites;
+    }).then(h => h.jsonValue());
     assert.ok(Math.abs(bouton.x - curseur.x) <= 1 && Math.abs(bouton.width - curseur.width) <= 1, JSON.stringify({ bouton, curseur }));
     await page.locator('[data-k="distance"]').fill("8,2");
     await page.locator('[data-k="durM"]').fill("45");
