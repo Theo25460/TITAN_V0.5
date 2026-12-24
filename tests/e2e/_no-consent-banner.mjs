@@ -6,12 +6,12 @@
 import { chromium } from "playwright";
 import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
-// Une seule heure pour l'essai et pour la page : celle de Paris, que presque tous les parcours demandent au navigateur, et chaque fichier
-// commence à midi. Sans cela, une machine à l'heure UTC calcule la veille de 22 h à minuit, et après minuit « il y a trois heures » tombe hier :
-// l'essai contredit une page juste, la nuit seulement. Le jour reste le vrai, l'horloge avance normalement, et un essai qui pose sa propre
-// horloge (page.clock) la garde. HEURE_ESSAI=0:20 rejoue un parcours à une autre heure. Preuve : reseau-coupe.e2e.mjs.
+// Un seul instant de départ pour l'essai et pour la page : le jeudi 24 décembre 2026 à midi, heure de Paris. Sans cela, le résultat dépend du
+// jour et de l'heure du lancement. À minuit vingt, une course de 44 minutes est bien d'hier ; le vendredi, la semaine compte une séance de
+// plus : l'essai contredit une page juste. L'horloge avance normalement, et un essai qui pose la sienne (page.clock) la garde.
+// INSTANT_ESSAI=2026-12-28T00:20 rejoue un parcours à un autre moment. Preuve : reseau-coupe.e2e.mjs.
 process.env.TZ = "Europe/Paris";
-const DECALAGE = new Date().setHours(...(process.env.HEURE_ESSAI || "12:0").split(":").map(Number), 0, 0) - Date.now();
+const DECALAGE = new Date(process.env.INSTANT_ESSAI || "2026-12-24T12:00").getTime() - Date.now();
 const decaler = (ms) => {
   const Vraie = Date, maintenant = () => Vraie.now() + ms;
   globalThis.Date = new Proxy(Vraie, {
