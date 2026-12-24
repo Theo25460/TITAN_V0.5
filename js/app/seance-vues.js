@@ -90,7 +90,7 @@
   function exercice(e, i, m, corps) {
     const maintien = e.kind === "hold", avant = m.precedents?.[String(e.name || "").trim()] || [];
     const nom = String(e.name || "").trim() || t("exercice");
-    if (!e.ouvert && m.S.exercises.length > 1) {
+    if (!e.ouvert && (m.S.exercises.length > 1 || m.plies)) {
       const redites = avant.map((s) => (maintien ? s.seconds : s.reps)).filter(rempli).join(", ");
       return `<div class="ex plie">${UI.rangee({ titre: nom, detail: redites ? t("derniere", { v: redites }) : "", complement: t("series", { n: e.sets.length }), action: true, chevron: false, attrs: { "data-act": "ouvrir-ex", "data-i": i, "aria-expanded": "false" } })}</div>`;
     }
@@ -187,7 +187,26 @@
       </form>`;
   }
 
-  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, allure, enTete, onglets, formulaire, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations };
+  /** Après une séance en direct : le temps en grand, ce que l'appareil n'a pas mesuré, le ressenti. Tout le reste est déjà rempli. */
+  function terminer(m) {
+    const S = m.S, d = (cle, valeurs) => texte(`direct.terminer.${cle}`, valeurs), forme = S_().formOf(S.sport), unite = S_().unitOf(S.sport);
+    const minutes = (Number(S.durH) || 0) * 60 + (Number(S.durM) || 0);
+    const avant = m.reference || {};
+    // La valeur de la dernière fois est proposée, jamais remplie d'office : avec un autre temps, elle donnerait un faux record.
+    const grand = (k, libelle, u, clavier) => `<div>${UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: virgule(avant[k]) || "0", unite: u, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } })}${rempli(avant[k]) && !rempli(S[k]) ? `<button type="button" class="puce ajout comme-avant" data-act="comme-avant" data-champ="${k}" data-v="${esc(virgule(avant[k]))}">${UI.icone("copy")}<span>${ecrire(d("avant", { v: `${virgule(avant[k])} ${u}` }))}</span></button>` : ""}</div>`;
+    const mesure_ = forme === "distance" ? grand("distance", t("distance"), "km") : forme === "swim" ? grand("meters", t("distance"), "m", "numeric") : forme === "practice" && !["min", "h"].includes(unite) ? grand("value", t("valeur"), unite) : "";
+    const corps_ = forme === "strength" || forme === "bodyweight" ? exercices({ ...m, plies: true }, forme === "bodyweight") : forme === "climbing" ? escalade(m) : mesure_;
+    return `<form class="saisie terminer" data-saisie novalidate autocomplete="off">
+      ${S.dureeOuverte ? duree(m) : `<div class="temps-fait"><div>${UI.chiffre({ valeur: minutes < 60 ? minutes : root.TitanFormat.duration(minutes), unite: minutes < 60 ? "min" : "", taille: "grand" })}<span class="t-secondaire">${ecrire(t("duree"))}</span></div>${UI.boutonIcone({ icone: "edit", nom: d("modifier"), attrs: { "data-act": "corriger-duree" } })}</div>`}
+      ${corps_}
+      ${UI.curseur({ id: "rpe-fin", valeur: S.rpe, attrs: { "data-rpe": true } })}
+      ${mesures(m)}
+      <div class="terminer-pied"><p id="seance-status" class="t-secondaire" role="status"></p>${UI.bouton({ libelle: t("enregistrer"), seance: true, envoi: true, attrs: { "data-act": "save" } })}
+        <div class="duo">${UI.bouton({ libelle: texte("direct.reprendre"), genre: "second", attrs: { "data-act": "reprendre-direct" } })}${UI.bouton({ libelle: d("abandonner"), genre: "texte", attrs: { "data-act": "abandonner-direct" } })}</div></div>
+    </form>`;
+  }
+
+  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

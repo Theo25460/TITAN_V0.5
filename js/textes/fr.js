@@ -203,7 +203,23 @@
       courts: { avg_hr: "Fréquence cardiaque", rest_seconds: "Repos moyen", cadence: "Cadence", session_type: "Type de séance", match_result: "Résultat", difficulty: "Difficulté" },
     },
     /* Le catalogue des sports garde ses mots sans accent, déjà enregistrés dans des séances : l'écran les écrit correctement. */
-    accents: {
+direct: {
+      demarrer: "Démarrer", reglages: "Réglages de la séance", ecran: "Garde l’écran allumé.", pause: "Pause", reprendre: "Reprendre", arreter: "Arrêter", enPause: "En pause",
+      indisponible: "Le direct n’a pas pu s’ouvrir. Vérifie ta connexion.", question: "Arrêter la séance ?", continuer: "Continuer", encours: "Séance en direct",
+      duree: "Durée", repos: "Repos", effort: "Effort", exercice: "Exercice", moi: "Moi", adversaire: "Adversaire", dernierTour: "Dernier tour", dernierScore: "Dernier score", score: "Score", reussis: "Réussis", segment: "Segment en cours",
+      point: { moi: "Un point pour moi", adversaire: "Un point pour l’adversaire" }, sur: "{n} sur {de}", encore: "Encore {v}", atteint: "Objectif atteint",
+      attente: { running: "Une autre séance est en cours.", active: "Une autre séance est en cours.", paused: "Une autre séance est en pause.", ended: "Une séance attend d’être enregistrée." }, ouvrir: "Ouvrir cette séance",
+      fermee: "Page fermée pendant {v}.", garder: "Garder ce temps", retirer: "Retirer ce temps",
+      serie: "Noter la série", repetitions: "Répétitions", charge: "Charge", lest: "Lest", reserve: "En réserve", noter: "Noter", valider: "Valider",
+      essai: "Noter l’essai", cotation: "Cotation", premier: "Réussi au premier essai", reussi: "Réussi", rate: "Raté", passage: "Noter le passage", sansArret: "Sans arrêt", avecArrets: "Avec des arrêts", gagne: "Gagné", perdu: "Perdu",
+      objectif: "Objectif de durée", prevus: "nombre prévu", audio: "Annonces audio", audioNon: "Ce sport reste silencieux.", intention: "Intention", intentions: { atteindre: "Suivre mon plan", depasser: "Faire un peu mieux", explorer: "Sans chiffre" }, habituels: "Réglages habituels",
+      mots: {
+        serie: { un: "Série", plusieurs: "Séries" }, essai: { un: "Essai", plusieurs: "Essais" }, passage: { un: "Passage", plusieurs: "Passages" }, tour: { un: "Tour", plusieurs: "Tours" },
+      },
+      voix: { goal_half: "La moitié de ton objectif est faite.", goal_done: "Objectif atteint.", stage: "Étape {n} sur {de}.", rest_over: "Repos terminé.", hydrate: "Pense à boire.", long_pause: "Séance en pause depuis dix minutes." },
+      terminer: { titre: "Terminer", modifier: "Modifier la durée", avant: "{v}, comme la dernière fois", abandonner: "Abandonner", question: "Abandonner la séance ?", phrase: "{sport}, {duree} : rien ne sera gardé.", courte: "Garder cette séance ?", courtePhrase: "Elle a duré {n} s.", garder: "Garder", jeter: "Ne pas garder" },
+    },
+        accents: {
       "Amenes au sol": "Amenées au sol", "Defenses reussies": "Défenses réussies", Repetitions: "Répétitions", "Niveau tente": "Niveau tenté", "Niveau reussi": "Niveau réussi",
       "Temps joue": "Temps joué", "Passes cles": "Passes clés", "Tirs cadres": "Tirs cadrés", "Duels gagnes": "Duels gagnés", Role: "Rôle", "Ballons portes": "Ballons portés",
       "Metres gagnes": "Mètres gagnés", "Turnovers gagnes": "Ballons récupérés", "Series utiles": "Séries utiles", "Type de velo": "Type de vélo", "Puissance normalisee": "Puissance normalisée",

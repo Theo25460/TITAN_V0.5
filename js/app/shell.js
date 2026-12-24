@@ -378,13 +378,18 @@
     if (input && typeof input === "object") for (const [k, v] of Object.entries(input)) if (typeof v === "boolean" && /^[a-z][a-z0-9_.-]{2,48}$/.test(k)) out[k] = v;
     return out;
   }
-  let flagsInFlight = null;
+  let flagsInFlight = null, flagsAskedFor;
   const FLAGS_RETRY_MS = 60 * 1000;
   function refreshFlags(force) {
-    // One request at a time; a failure is not retried before a minute, so a server without the function is not hammered.
-    if (flagsInFlight && !force) return flagsInFlight;
-    flagsInFlight = doRefreshFlags(force).finally(() => { flagsInFlight = null; });
-    return flagsInFlight;
+    // One request at a time and per account; a failure is not retried before a minute, so a server without the function is not
+    // hammered. The visitor's request still running when the session comes back must not stand for the account's: its answer is
+    // dropped, and the open features would then stay hidden until the next visit.
+    const id = flagsIdentity();
+    if (flagsInFlight && !force && flagsAskedFor === id) return flagsInFlight;
+    flagsAskedFor = id;
+    const run = doRefreshFlags(force).finally(() => { if (flagsInFlight === run) flagsInFlight = null; });
+    flagsInFlight = run;
+    return run;
   }
   async function doRefreshFlags(force) {
     const id = flagsIdentity();

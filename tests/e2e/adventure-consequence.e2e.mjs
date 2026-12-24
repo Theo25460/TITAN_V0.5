@@ -75,12 +75,13 @@ const mountHere=(page,owner)=>inject(page,owner).then(()=>page.evaluate(()=>{
 /** Opens the Camp de base: the return point. */
 async function camp(d,a){
  const page=await d.context.newPage();page.on('pageerror',e=>d.errors.push(e.message));
- await page.goto(base+'/seance-live');
+ await page.addInitScript(()=>localStorage.setItem('titan_flags_v1:anon',JSON.stringify({at:Date.now(),flags:{'screens.live':true}})));
+ await page.goto(base+'/seance-live?vue=camp');
  await page.waitForFunction(()=>window.state?.user&&window.titanFlags&&window.TitanConsequencePanel&&document.querySelector('#live h1'));
  await inject(page,a.owner);
  await page.evaluate(()=>window.dispatchEvent(new Event('titan:flags-updated')));
  const reads=()=>a.calls.filter(([n])=>n==='titan_adventure_consequences_v1').length,n=reads();
- await page.locator('[data-act="tab"][data-v="camp"]').click();
+ await page.locator('#live [data-act="reload-world"]').click();
  await page.locator('.live-campv .live-res').waitFor();
  // The consequence read is separate from the LIVE world: wait for it to have answered before reading the Camp.
  for(let i=0;i<100&&reads()===n;i++)await new Promise(r=>setTimeout(r,50));

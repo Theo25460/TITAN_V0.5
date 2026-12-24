@@ -124,3 +124,55 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
 .cotations output { text-align: center; }
 .titan .cotations .ib { width: 48px; height: 48px; background: var(--creux); }
 .cotations-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+
+/* ---------- En direct ----------
+   Plein écran, aucune barre à aucune taille : le temps au centre, quatre mesures au plus dessous, trois boutons en bas. */
+body[data-en-direct] { --rail: 0px; --topbar: 0px; --tabbar: 0px; --outils: 0px; }
+body[data-en-direct] :is(.asc-topbar, .asc-tabbar, .asc-rail) { display: none; }
+body[data-en-direct] .asc-main { padding-bottom: 0; }
+.direct, .direct-avant { display: flex; flex-direction: column; max-width: 560px; }
+.direct { min-height: calc(100dvh - var(--safe-t) - var(--haut)); margin-inline: auto; padding-bottom: calc(20px + var(--safe-b)); }
+.direct-avant { min-height: calc(100dvh - var(--safe-t) - var(--topbar) - 8px); }
+@media (min-width: 700px) { .direct-avant { min-height: min(100dvh - var(--safe-t) - var(--haut) - 140px, 640px); } }
+.direct-tete { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+.direct-tete > h1 { flex: 1; min-width: 0; outline: none; color: var(--encre-2); }
+.titan .direct-tete .sp { width: 28px; background: none; }
+.direct-centre { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-block: 20px; }
+.t-tres-grand-chiffre.long { font-size: var(--t-72); }
+.en-pause [data-temps], .eteint { color: var(--encre-2); }
+.eteint { opacity: .55; }
+.mesures-direct { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+.mesures-direct:empty, .direct-objectif:empty { display: none; }
+.titan .mesure-direct { display: grid; gap: 4px; align-content: start; min-height: var(--m-cible); text-align: start; }
+.mesure-direct.large { grid-column: 1 / -1; }
+.titan button.mesure-direct { padding: 12px 14px; margin: -12px 0; background: var(--creux); border-radius: var(--r-moyen); }
+.titan button.mesure-direct:active { background: var(--creux-2); }
+.mesure-direct .t-secondaire { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-objectif { display: grid; gap: 8px; }
+.direct-note { padding-bottom: 14px; }
+.direct-pied { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.titan .direct-pied .bt { min-height: 64px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.direct-pied .bt:first-child { grid-column: 1 / -1; }
+.titan .direct-pied .bt.c { background: var(--creux); }
+/* Le bouton se remplit pendant les 600 ms de l'appui. */
+.titan .direct-pied .arreter { position: relative; overflow: hidden; }
+.direct-pied .arreter > * { position: relative; }
+.direct-pied .arreter::before { content: ""; position: absolute; inset: 0; background: var(--erreur-douce); transform: scaleX(0); transform-origin: left; }
+.direct-pied .arreter.tenu::before { transform: scaleX(1); transition: transform 600ms linear; }
+.direct-depart { display: flex; align-items: center; gap: 10px; }
+.direct-depart > .bt { flex: 1; }
+.titan .direct-depart .ib { width: 52px; height: 52px; background: var(--creux); }
+.absence { display: grid; gap: 12px; padding: 14px; background: var(--creux); border-radius: var(--r-moyen); }
+
+/* Terminer : le temps en grand, ce que l'appareil n'a pas mesuré, le ressenti. */
+.saisie.terminer { min-height: 0; max-width: none; }
+.temps-fait { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.temps-fait > div { display: grid; gap: 2px; }
+.terminer-pied { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 10px; margin-inline: calc(-1 * var(--m-marge)); padding: 12px var(--m-marge); background: var(--fond-feuille); border-top: 1px solid var(--trait); }
+.comme-avant { margin-top: 10px; }
+.comme-avant[hidden] { display: none; }
+.terminer-pied [role="status"]:empty { display: none; }
+.titan .feuille .bt.c, .titan.feuille .bt.c { background: var(--creux); }
+
+/* Le Camp de base : son titre passe sous la cloche et le portrait, comme les autres titres de page. */
+.live-campv > .live-stage:first-child > .live-stage-copy { padding-inline-end: var(--outils); }

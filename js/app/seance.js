@@ -35,6 +35,9 @@
   const drapeau = (nom) => window.titanFlags?.enabled?.(nom, false) === true;
   /** Un drapeau fermé : « En direct » n'existe pas à l'écran, sans message ni place vide. */
   const avecDirect = () => drapeau("screens.live");
+  const D = () => window.TitanDirect;
+  /** La feuille « Terminer » d'une séance en direct, quand elle est ouverte : c'est alors elle que ce fichier remplit et enregistre. */
+  let terminer = null;
 
   function invalidateGpx() {
     cancelGpxWorker?.();
@@ -97,7 +100,8 @@
      Gardé à chaque frappe. Un formulaire vide n'efface jamais la séance commencée d'un autre sport. */
   const vide = () => !S || !P().draftHasContent(S);
   function persist(submissionId) {
-    if (S?.step !== "form" || window.titanAccountTransition?.active) return;
+    // La séance en direct est déjà gardée par js/app/en-direct.js tant qu'elle n'est pas enregistrée : pas de second exemplaire.
+    if (S?.step !== "form" || terminer || window.titanAccountTransition?.active) return;
     if (vide()) {
       try { if (JSON.parse(localStorage.getItem(draftKey()))?.sport === S.sport) localStorage.removeItem(draftKey()); } catch {}
       return;
@@ -442,11 +446,13 @@
   /** Redessine, puis rend la main au même champ ou au même bouton. */
   function render() {
     if (!root || !S) return;
+    if (terminer) return dessinerTerminer();
+    if (D()?.ouverte()) return D().dessiner();
     const garde = repere(document.activeElement);
     zone = root;
     const saisie = S.step === "form";
     document.body.toggleAttribute("data-en-seance", saisie);
-    if (saisie && direct && window.TitanDirect) window.TitanDirect.preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()) });
+    if (saisie && direct && avecDirect()) D().preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()), attente: autreEnAttente() });
     else {
       dessine = saisie ? V.formulaire(modele()) : S.step === "import" ? importHtml() : choixHtml();
       root.innerHTML = dessine;
@@ -521,8 +527,11 @@
       if (!list.some((p) => p.eventId === eventId)) list.push({ eventId, addedAt: Date.now() });
       localStorage.setItem(key, JSON.stringify(list.slice(-30)));
     } catch { /* storage full: the session is saved, only the world reaction is skipped */ }
-    // Settle right away when possible, so the world reacts without reopening /seance-live in this browser; the queued entry stays
-    // as the retry (kept on any error, dropped only on a final answer by js/app/live.js).
+    settleLive(ownerId, eventId);
+  }
+  /** Settles right away when possible, so the world reacts without another page; the queued entry stays as the retry: kept on any
+      error, dropped only on a final answer. The next visit to this page retries it, and so does the Camp (js/app/camp.js). */
+  function settleLive(ownerId, eventId) {
     const client = window.titanClient;
     if (!client || !eventId || String(ownerId).startsWith("guest_")) return;
     Promise.resolve(client.rpc("titan_live_settle_v1", { p_event: eventId })).then(({ data, error } = {}) => {
@@ -647,6 +656,7 @@
       const tm = timer();
       const log = await window.logActivity(sport, b.data, { quiet: true, replaces: draft.replaces || null });
       if (log) clearSubmittedDraft(submittedKey, submissionId);
+      if (log && draft.graine) D().oublier(submitOwner, draft.graine);
       if (!current()) return;
       if (!log) throw new Error(t("non"));
       if (b.data.live) queueLiveSettlement(submitOwner, log.client_event_id);
@@ -657,7 +667,8 @@
       if (count <= 2) window.TitanAnalytics?.track(count === 1 ? "first_session" : "second_session", { family: S_().familyOf(sport) });
       localGpxOriginal = null;
       const fromPicker = history.state?.seance === "form";
-      const feuille = zone !== root ? zone.closest("dialog") : null;
+      const feuille = terminer;
+      terminer = null;
       resumed = null;
       direct = false;
       S = fresh();
@@ -665,7 +676,7 @@
       if (fromPicker) stepBack();
       else address(() => history.replaceState(null, "", "/training"));
       render();
-      if (feuille instanceof HTMLDialogElement) feuille.close();
+      feuille?.close();
       // The save button is gone with the form: give the result sheet a place to hand the focus back to when it closes.
       if (document.activeElement === document.body) root.querySelector("[data-pick-title]")?.focus({ preventScroll: true });
       window.TitanMoment?.open(log);
@@ -1030,7 +1041,7 @@
     try { localStorage.setItem(modeKey(), JSON.stringify({ ...modes(), [sport]: mode })); } catch { /* sans place, « Déjà faite » s'ouvre */ }
   }
   function etaitEnDirect(sport) {
-    if (!avecDirect()) return false;
+    // Le drapeau se vérifie au dessin : la réponse du serveur peut arriver après l'ouverture de la page.
     const l = parDate(window.state?.history).find((x) => x.sport === sport);
     return modes()[sport] ? modes()[sport] === "direct" : Boolean(l?.details?.live || l?.details?.gps);
   }
@@ -1043,6 +1054,7 @@
     localGpxOriginal = null;
     resumed = null;
     direct = enDirect;
+    commencee = false;
     const { compteurs, ...reste } = prefill || {};
     S = { ...fresh(sport), ...reste };
     if (S_().formOf(sport) === "climbing") {
@@ -1144,6 +1156,8 @@
   function onHistory() {
     if (!booted || !S || saving || window.titanAccountTransition?.active) return;
     const params = new URLSearchParams(location.search), sport = params.get("sport");
+    if (surLeDirect()) return void ouvrirDirect().then((ouverte) => { if (!ouverte && booted && surLeDirect()) address(() => history.replaceState(null, "", "/training")); });
+    D()?.masquer();
     if (!sport) {
       if (S.step !== "form") return;
       persist();
@@ -1164,14 +1178,18 @@
   }
 
   /* ---------- Les gestes ---------- */
+  let commencee = false; // quelqu'un a écrit dans ce formulaire ; une séance à refaire est remplie sans être commencée
   function onInput(e) {
     const el = e.target;
     if (saving || !S || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+    commencee = true;
+    direct = false; // écrire dans la saisie, c'est noter une séance déjà faite
     if (el.dataset.rpe !== undefined) { S.rpe = Number(el.value) || null; return persist(); }
     const k = el.dataset.k;
     if (!k) return;
     if (el.getAttribute("aria-invalid") === "true") { effacerErreurs(); status(""); }
     setPath(S, k, el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value);
+    if (terminer) zone.querySelector(`[data-act="comme-avant"][data-champ="${CSS.escape(k)}"]`)?.toggleAttribute("hidden", Boolean(el.value));
     if (["durH", "durM", "durS"].includes(k)) {
       S.gpxDurationEdited = true;
       // Les secondes apparaissent et le gris de la dernière fois s'efface dès qu'une durée commence, sans redessiner le champ tapé.
@@ -1249,6 +1267,10 @@
     const i = Number(d.i);
     switch (d.act) {
       case "back": return S.step === "import" ? versChoix() : quitterSaisie();
+      case "comme-avant": S[d.champ] = d.v; render(); return persist();
+      case "corriger-duree": S.dureeOuverte = true; render(); return zone.querySelector('[data-k="durM"]')?.focus();
+      case "reprendre-direct": terminer?.close(); return D().reprendreEffort();
+      case "abandonner-direct": return abandonner();
       case "changer": return changer();
       case "quand": return feuilleQuand();
       case "lieu": return feuilleLieu();
@@ -1282,8 +1304,84 @@
     const vue = /** @type {CustomEvent} */ (e).detail?.vue;
     if (!S || saving || !["fait", "direct"].includes(vue)) return;
     direct = vue === "direct";
-    if (direct && !window.TitanDirect) return location.assign(`/seance-live?sport=${encodeURIComponent(S.sport)}`);
     render();
+  }
+
+  /* ---------- En direct ----------
+     L'écran et le moteur sont dans js/app/en-direct.js. Ici : l'adresse, la feuille « Terminer », l'enregistrement. */
+  const surLeDirect = () => location.pathname.replace(/\.html$/, "") === "/seance-live";
+  /** Une autre séance attend sur cet appareil : elle se termine d'abord. */
+  function autreEnAttente() {
+    const { direct: d, sortie } = N().etat().attente || {}, statut = d?.statut || sortie?.status;
+    return statut ? (["paused", "ended"].includes(statut) ? statut : "running") : "";
+  }
+  function habitudes(sport) {
+    const logs = parDate(window.state?.history).filter((l) => l.sport === sport), dernier = logs[0] ? prefillFromLog(logs[0]) : {}, systeme = dernier.climbing?.system || (fresh(sport).climbing.system);
+    const exercices = [];
+    for (const l of logs.slice(0, 10)) for (const e of prefillFromLog(l).exercises || []) if (e.name && !exercices.some((x) => x.name === e.name)) exercices.push(e);
+    const x = logs[0]?.details?.extras || {};
+    return { exercices, systeme, cotations: V.cotationsProposees(systeme, { grades: x.grades, best: x.max_done }) };
+  }
+  const hote = {
+    racine: () => root, compte: owner, logs: () => window.state?.history || [], habitudes, redessiner: () => render(),
+    ouvrir: () => { if (N().etat().attente?.sortie) location.assign("/sortie"); else ouvrirDirect({ pousser: true }); },
+    /** « Démarrer » a été touché : l'écran de la séance a sa propre adresse, la recharger la rouvre. */
+    partie(sport) {
+      retenirMode(sport, "direct");
+      S = fresh(sport);
+      resumed = null;
+      address(() => history.replaceState(history.state, "", "/seance-live"));
+      ouvrirEcran();
+    },
+    /** Plus rien à montrer : retour au choix du sport. */
+    finie() {
+      const feuille = terminer;
+      terminer = null;
+      feuille?.close();
+      direct = false;
+      S = fresh();
+      if (history.state?.seance === "form") stepBack(); else address(() => history.replaceState(null, "", "/training"));
+      ouvrirEcran();
+    },
+    terminer(etat, { compteurs, ...rempli }) {
+      const l = parDate(window.state?.history).find((x) => x.sport === etat.sport), avant = l ? prefillFromLog(l) : {}, debut = new Date(etat.startedAt || Date.now());
+      S = { ...fresh(etat.sport), ...rempli, graine: etat.seed, when: "other", date: F().dateKey(debut), time: heure(debut) };
+      if (avant.extras?.pool) S.pool = avant.extras.pool;
+      if (S_().formOf(etat.sport) === "climbing") {
+        S.climbing = { ...S.climbing, ...avant.climbing, ...(etat.fields.cotation ? { system: etat.fields.cotation } : {}) };
+        S.climbing.discipline = S.climbing.system === "Français voie" ? "Voie" : "Bloc";
+        if (compteurs) Object.assign(S.climbing, compteurs);
+      }
+      terminer = UI.feuille({ titre: S_().label(etat.sport), espace: "seance", surFermeture: () => { if (!terminer) return; terminer = null; zone = root; S = fresh(etat.sport); render(); } });
+      terminer.classList.add("titan", "fin-direct");
+      ecouter(terminer);
+      dessinerTerminer();
+    },
+  };
+  function dessinerTerminer() {
+    const corps = terminer.querySelector(".feuille-corps"), garde = repere(document.activeElement);
+    zone = terminer;
+    corps.innerHTML = V.terminer(modele());
+    if (garde && document.activeElement === document.body) corps.querySelector(garde)?.focus({ preventScroll: true });
+  }
+  async function abandonner() {
+    const m = modele(), duree = `${zone.querySelector(".temps-fait .n")?.textContent || ""}`.trim(), graine = S.graine;
+    const oui = await UI.demander({ titre: UI.texte("direct.terminer.question"), phrase: UI.texte("direct.terminer.phrase", { sport: S_().label(m.S.sport), duree: duree.replace(/(\d)min$/, "$1 min") }), oui: UI.texte("direct.terminer.abandonner"), danger: true, espace: "seance" });
+    if (!oui || S?.graine !== graine) return;
+    D().oublier(owner(), graine);
+    hote.finie();
+  }
+  /** Rouvre la séance gardée sur cet appareil. Rend false s'il n'y en a pas. */
+  async function ouvrirDirect({ pousser = false } = {}) {
+    const id = owner();
+    let sport = "";
+    try { sport = await D().reprendre(); } catch { UI.message({ texte: UI.texte("direct.indisponible") }); }
+    if (!sport || owner() !== id || !root) return false;
+    direct = true;
+    S = fresh(sport);
+    if (pousser) address(() => history.replaceState(history.state, "", "/seance-live"));
+    ouvrirEcran();
+    return true;
   }
   function ecouter(z) {
     z.addEventListener("input", onInput);
@@ -1300,7 +1398,12 @@
     const v = window.visualViewport;
     if (!v) return;
     const poser = () => document.documentElement.style.setProperty("--clavier", `${v.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop))}px`);
-    v.addEventListener("resize", poser);
+    v.addEventListener("resize", () => {
+      poser();
+      // Le champ déjà choisi quand le clavier s'ouvre remonte au-dessus du bouton d'enregistrement.
+      const champ = document.activeElement;
+      if (champ instanceof HTMLInputElement && root?.contains(champ)) champ.scrollIntoView({ block: "nearest" });
+    });
     v.addEventListener("scroll", poser);
   }
 
@@ -1310,6 +1413,7 @@
     S_().ensure();
     zone = root;
     if (!root.dataset.pret) { root.dataset.pret = "1"; ecouter(root); suivreClavier(); }
+    D()?.brancher(hote);
     window.removeEventListener("popstate", onHistory);
     window.addEventListener("popstate", onHistory);
     clearInterval(timerTick);
@@ -1324,6 +1428,19 @@
     S = fresh();
     direct = false;
     const connu = (x) => Boolean(x && window.SPORTS_CONFIG?.[x]);
+    if (surLeDirect()) {
+      // Le Camp de base partage l'adresse du direct jusqu'au Carnet (lot L6) : js/app/camp.js le dessine.
+      const auCamp = params.get("vue") === "camp";
+      if (!auCamp && await ouvrirDirect()) return root.setAttribute("aria-busy", "false");
+      // Sur un appareil neuf, la réponse du serveur sur les fonctions ouvertes peut arriver après la page.
+      if (owner() === id && !avecDirect()) await Promise.race([window.titanFlags?.refresh?.(), new Promise((suite) => setTimeout(suite, 3000))]);
+      if (owner() !== id || !S) return;
+      if (auCamp && avecDirect()) { root.hidden = true; return; }
+      // Rien n'est en cours : cette adresse n'a plus rien à montrer. Un ancien lien qui nomme un sport ouvre sa séance.
+      address(() => history.replaceState(null, "", connu(sport) ? adresseDe(sport) : "/training"));
+      if (connu(sport) && !draft) { choose(sport, null, { step: false, enDirect: true }); return root.setAttribute("aria-busy", "false"); }
+    }
+    try { for (const p of JSON.parse(localStorage.getItem(`titan_live_settle_v1:${id}`) || "[]").slice(0, 10)) if (Date.now() - p.addedAt < 3 * 86400000) settleLive(id, p.eventId); } catch { /* rien à relancer */ }
     const fond = () => { render(); root.setAttribute("aria-busy", "false"); };
     if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport))) {
       if (draft) fond();
@@ -1365,6 +1482,8 @@
       }
     }
     initialSport = null;
+    terminer = null;
+    D()?.quitterCompte();
     S = null; direct = false; booted = false;
     if (root) root.innerHTML = `<p class="t-secondaire" role="status">${ecrire(t("synchro"))}</p>`;
   });
@@ -1373,9 +1492,14 @@
   function reponseTardive() {
     if (!booted || !S || saving) return;
     if (S.step === "pick") rafraichirChoix();
-    else if (S.step === "form" && vide() && !zone.querySelector("input:focus, textarea:focus")) render();
+    else if (S.step === "form" && (vide() || !commencee) && !zone.querySelector("input:focus, textarea:focus")) render();
+  }
+  /** Le moteur du direct se charge quand la page n'a plus rien à faire : « Démarrer » marche ensuite sans réseau. */
+  function prechauffer() {
+    if (avecDirect() && S) (window.requestIdleCallback || setTimeout)(() => D().charger().catch(() => { /* « Démarrer » réessaiera et le dira */ }));
   }
   window.addEventListener("titan:flags-updated", () => {
+    prechauffer();
     if (booted && S?.step === "pick" && ["import", "hub"].includes(new URLSearchParams(location.search).get("mode")) && drapeau("screens.activityhub")) { S.step = "import"; render(); }
     else reponseTardive();
   });
@@ -1384,7 +1508,7 @@
   function start() {
     if (booted || !window.state?.user || window.titanAccountTransition?.active) return;
     booted = true;
-    boot();
+    boot().then(prechauffer);
   }
   window.addEventListener("titan:history-updated", () => { if (!booted) start(); else reponseTardive(); });
   window.addEventListener("titan:pending-changed", reponseTardive);

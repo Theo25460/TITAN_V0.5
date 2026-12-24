@@ -378,6 +378,7 @@
           <section class="av-panel av-chroniques" id="chroniques" data-chronicle-host aria-label="Chroniques" hidden></section>
           <section class="av-panel av-indices" id="indices" data-quest-host aria-label="Carnet d’indices"></section>
           ${carnetHtml(world, p)}
+          ${window.titanFlags?.enabled?.("screens.live", false) === true ? `<a class="asc-note" href="/seance-live?vue=camp">${icon("flag")}<span>Camp de base : ce que tes séances en direct rebâtissent.</span></a>` : ""}
           ${questSouvenirsHtml(world, s)}
           <details class="asc-note av-rules"><summary>Les règles de l’aventure</summary>
             <p>Une étape commence quand tu démarres la campagne ou allumes la balise précédente. Une séance compte si elle a été enregistrée après ce départ, une seule fois par jour, quel que soit son volume. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>

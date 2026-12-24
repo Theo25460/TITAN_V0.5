@@ -154,65 +154,15 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
   } finally { await context.close(); }
 });
 
-test("live: three intents told apart before starting, a dark session with large targets, the Camp without a dead button", async () => {
+// The live session itself is in tests/e2e/en-direct.e2e.mjs since HUMAN DESIGN III (lot L2); the Camp keeps its page until lot L6.
+test("the Camp de base: what can be rebuilt is a button, the rest a sentence, never a dead button", async () => {
   const context = await fresh();
   try {
     const page = await context.newPage();
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(BASE + "/seance-live?sport=muscu_gym");
-    await page.waitForFunction(() => window.state?.user && window.titanFlags && document.querySelector("#live h1"));
-    await flagOn(page);
-
-    // The preparation opens on the scene; the three intents are three drawn cards, and each says what it changes before, during, after.
-    assert.equal(await page.locator("#live").getAttribute("data-state"), "prep");
-    assert.equal(await page.locator(".live-stage .live-scene").count(), 1);
-    assert.equal(await page.locator(".live-intent-card").count(), 3);
-    assert.equal(await page.locator(".live-intent-card svg").count(), 3);
-    const told = {};
-    for (const intent of ["atteindre", "depasser", "explorer"]) {
-      await page.locator(`.live-intent-card[data-v="${intent}"]`).focus();
-      await page.keyboard.press("Enter");
-      assert.equal(await page.locator(`.live-intent-card[data-v="${intent}"]`).getAttribute("aria-pressed"), "true");
-      assert.equal(await page.evaluate(() => document.activeElement?.dataset.v), intent, "the focus stays on the chosen intent after the redraw");
-      assert.equal(await page.locator(".live-intent").getAttribute("data-intent"), intent);
-      assert.deepEqual(await page.locator(".live-changes .live-when").allInnerTexts(), ["Avant", "Pendant", "Après"]);
-      told[intent] = await page.locator(".live-changes").innerText();
-    }
-    assert.equal(new Set(Object.values(told)).size, 3, "three intents, three different sessions");
-    assert.match(told.explorer, /Aucun chiffre/);
-    assert.match(told.depasser, /Un seul seuil/);
-    assert.equal(await page.locator(".live-start [data-act='start']").isVisible(), true, "the action to start is in reach");
-    assert.ok((await page.locator(".live-start").boundingBox()).y < 844, "…on the first screen of a long page");
-    assert.equal(await noOverflow(page), true);
-    await page.setViewportSize({ width: 320, height: 760 });
-    assert.equal(await noOverflow(page), true, "three cards hold at 320 px");
-    await page.setViewportSize({ width: 390, height: 844 });
-
-    // While the session runs: one large clock, targets under the thumb, and no bright field (the action is a dark key with lit words).
-    await page.click('[data-act="intent"][data-v="atteindre"]');
-    await page.click('[data-act="start"]');
-    assert.equal(await page.locator("#live").getAttribute("data-state"), "run");
-    assert.equal(await page.locator("#live h1").count(), 1, "the running session keeps a title for assistive technology");
-    const lime = await page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--space)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-    for (const selector of ['[data-act="set"]', '[data-act="finish"]']) {
-      const style = await page.locator(selector).evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, h: el.getBoundingClientRect().height }));
-      assert.notEqual(style.bg, lime, `${selector} is not a bright field while moving`);
-      // Lit words: the lime of the space or its hover tone (the pointer may rest on the key), never the dark ink of a bright field.
-      const [r, g] = style.color.match(/\d+/g).map(Number);
-      assert.ok(r > 190 && g > 220, `${selector} keeps lit words (${style.color})`);
-      assert.ok(style.h >= 52, `${selector} is a large target`);
-    }
-    assert.ok(await page.locator(".live-clock").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)) >= 88, "the clock reads at arm's length");
-    for (const h of await page.locator(".live-feel-row button").evaluateAll((b) => b.map((x) => x.getBoundingClientRect().height))) assert.ok(h >= 44);
-    await page.click('[data-act="feel"][data-v="5"]');
-    assert.equal(await page.locator('[data-act="feel"][data-v="5"]').getAttribute("aria-pressed"), "true");
-
-    // The end is the same scene, stopped where the effort brought it, and the story leads with what the intent became.
-    await page.click('[data-act="set"]');
-    await page.click('[data-act="finish"]');
-    assert.equal(await page.locator("#live").getAttribute("data-state"), "report");
-    assert.equal(await page.locator(".live-stage .live-scene").count(), 1);
-    assert.equal(await page.locator(".live-story .live-story-lead").count(), 1);
+    await page.addInitScript(() => localStorage.setItem("titan_flags_v1:anon", JSON.stringify({ at: Date.now(), flags: { "screens.live": true } })));
+    await page.goto(BASE + "/seance-live?vue=camp");
+    await page.locator('#live [data-act="reload-world"]').waitFor();
 
     // The Camp de base: a level that can be paid is a button, one that cannot is a sentence — never a button that does nothing.
     await page.evaluate(() => {
@@ -220,7 +170,7 @@ test("live: three intents told apart before starting, a dark session with large 
       const world = { wallet: { eclats: 30, essences: { souffle: 0, acier: 96, prisme: 0, ardeur: 0, seve: 0 } }, buildings: { halle: 1 }, voies: { forge: { sessions: 4, days: 4 } }, days: 4, distinctVoies: 1, collection: ["forge:1", "forge:5"] };
       window.titanClient = { rpc: async (name) => ({ data: name === "titan_live_world_v1" ? world : { status: "none" }, error: null }) };
     });
-    await page.click('[data-act="tab"][data-v="camp"]');
+    await page.click('#live [data-act="reload-world"]');
     await page.locator(".live-building").first().waitFor();
     assert.equal(await page.locator("#live").getAttribute("data-state"), "camp");
     assert.equal(await page.locator(".live-campv .live-stage .live-scene").count(), 1, "the Camp opens on the same ascent");

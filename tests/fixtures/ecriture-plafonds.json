@@ -131,10 +131,6 @@
   "longues": 10,
   "choix": 4
  },
- "js/app/live.js": {
-  "bannies": 11,
-  "longues": 9
- },
  "js/app/matches.js": {
   "longues": 2,
   "volets": 1
