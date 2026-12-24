@@ -138,3 +138,12 @@ appId: fr.titanapp.app
     timeout: 30000
 - takeScreenshot: 15b-chapitre-valide
 - back
+# « Ce sont deux séances » was answered above: the session is saved, so nothing is left to finish on the home screen.
+- tapOn:
+    id: "tab-qg"
+- extendedWaitUntil:
+    visible:
+      id: "qg-identity"
+    timeout: 20000
+- assertNotVisible:
+    id: "qg-hero-discard"

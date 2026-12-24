@@ -20,12 +20,17 @@ appId: fr.titanapp.app
     timeout: 20000
 - tapOn:
     id: "record-choose-sport"
-- scrollUntilVisible:
-    element:
-      id: "sport-yoga"
-    direction: DOWN
+# L2 (SEA-28): 167 sports, nobody scrolls to « Yoga ». Three letters find it, offline too: the catalogue is in the application.
 - tapOn:
-    id: "sport-yoga"
+    id: "sport-search"
+- inputText: "yog"
+- extendedWaitUntil:
+    visible:
+      id: "sport-result-yoga"
+    timeout: 20000
+- takeScreenshot: 16-recherche-hors-ligne
+- tapOn:
+    id: "sport-result-yoga"
 - waitForAnimationToEnd
 - tapOn:
     id: "duration-m"
