@@ -69,6 +69,26 @@ test("SEA-02 : refaire une séance identique, de l'Accueil à « enregistrée »
   } finally { await context.close(); }
 });
 
+test("L10 : chaque champ et chaque puce de la saisie se touche sur 44 px, « 1 h » compris", async () => {
+  const { page, context, aller } = await ouvrir({ width: 360, height: 780 });
+  try {
+    for (const sport of ["running", "muscu_gym", "swimming", "bouldering", "cycling"]) {
+      await aller(`/training?sport=${sport}`);
+      await page.locator(".saisie .duree input").first().waitFor();
+      const petites = await page.evaluate(() => [...document.querySelectorAll("main :is(a[href], button, input:not([type=hidden]), select, textarea)")].filter((e) => e.checkVisibility({ visibilityProperty: true })).flatMap((e) => {
+        e.scrollIntoView({ block: "center" });
+        const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        // La zone qui répond au doigt : l'élément, ce qu'il déborde, et l'étiquette qui l'entoure.
+        const mien = (a, b) => { const t = document.elementFromPoint(a, b); return Boolean(t) && (e.contains(t) || t.closest("label")?.control === e); };
+        const long = (dx, dy) => { let n = 0; while (n < 60 && mien(x + dx * (n + 0.5), y + dy * (n + 0.5))) n += 0.5; return n; };
+        const l = long(1, 0) + long(-1, 0), h = long(0, 1) + long(0, -1);
+        return l >= 43.5 && h >= 43.5 ? [] : [`${e.getAttribute("aria-label") || e.innerText || e.id} : ${l} × ${h}`];
+      }));
+      assert.deepEqual(petites, [], sport);
+    }
+  } finally { await context.close(); }
+});
+
 test("la première séance : cinq touchers, clavier compris", async () => {
   const { page, context, aller, toucher, combien, erreurs } = await ouvrir({ nom: "nouveau" });
   try {

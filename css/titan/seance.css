@@ -58,7 +58,9 @@ body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline
 .principales { display: grid; gap: 20px; }
 .titan .champ input::placeholder { color: var(--encre-2); opacity: .55; }
 .duree { gap: 12px; }
-.duree label { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+/* La marge reprise ne se voit pas : « 1 h » se touche sur 48 px de large. */
+.duree label { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-inline: -6px; padding-inline: 6px; }
+.duree label:first-child { margin-inline-start: -12px; padding-inline-start: 12px; }
 .titan .duree input { flex: none; width: 2.4ch; min-width: 1ch; field-sizing: content; }
 @supports (field-sizing: content) { .titan .duree input { width: auto; } }
 .titan .duree label[hidden] { display: flex; visibility: hidden; }
