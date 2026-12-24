@@ -1,10 +1,4 @@
 {
- "js/app/analyses.js": {
-  "bannies": 4,
-  "longues": 4,
-  "volets": 3,
-  "choix": 1
- },
  "js/app/assistance.js": {
   "longues": 4,
   "choix": 1
@@ -43,9 +37,6 @@
  },
  "js/app/card.js": {
   "longues": 1
- },
- "js/app/carriere.js": {
-  "longues": 8
  },
  "js/app/classement.js": {
   "longues": 4,
@@ -117,12 +108,6 @@
  "js/app/hints.js": {
   "longues": 3
  },
- "js/app/journal.js": {
-  "bannies": 3,
-  "longues": 17,
-  "volets": 2,
-  "choix": 3
- },
  "js/app/journey.js": {
   "volets": 2
  },
@@ -130,10 +115,6 @@
   "bannies": 1,
   "longues": 10,
   "choix": 4
- },
- "js/app/matches.js": {
-  "longues": 2,
-  "volets": 1
  },
  "js/app/migration.js": {
   "longues": 11,
@@ -155,7 +136,7 @@
   "longues": 3
  },
  "js/app/parcours.js": {
-  "longues": 28,
+  "longues": 27,
   "choix": 2
  },
  "js/app/pas.js": {
@@ -184,15 +165,6 @@
  },
  "js/app/quetes-periodiques.js": {
   "longues": 1
- },
- "js/app/rapports.js": {
-  "bannies": 3,
-  "longues": 2,
-  "volets": 3,
-  "choix": 1
- },
- "js/app/records.js": {
-  "longues": 2
  },
  "js/app/recours.js": {
   "bannies": 1,
@@ -241,10 +213,6 @@
   "longues": 9,
   "volets": 3,
   "choix": 6
- },
- "js/app/vues.js": {
-  "longues": 3,
-  "volets": 1
  },
  "js/app/week-plan-view.js": {
   "bannies": 2,

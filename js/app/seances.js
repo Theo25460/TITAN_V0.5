@@ -443,10 +443,11 @@
   }
 
   /* ---------- Départ ---------- */
+  const GESTES_LISTE = ["outil", "filtre", "open", "more", "retry", "discard-refused", "tous-sports", "toutes", "voir-archives", "reessayer"];
   function toucher(e) {
     const cible = e.target instanceof Element ? e.target : null;
     if (!cible || e.defaultPrevented) return;
-    const b = cible.closest("a[data-retour], [data-outil], [data-filtre], [data-open], [data-more], [data-retry], [data-discard-refused], [data-tous-sports], [data-toutes], [data-voir-archives], [data-reessayer], [data-fiche] button, [data-fiche] a");
+    const b = cible.closest(["a[data-retour]", ...GESTES_LISTE.map((g) => `[data-${g}]`), "[data-fiche] :is(a, button)"].join());
     if (!(b instanceof HTMLElement)) return;
     // Le compte a changé sans prévenir : ce qui est à l'écran n'est plus à cette personne.
     if (!encore(vu)) { e.preventDefault(); return effacer(); }

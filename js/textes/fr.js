@@ -535,6 +535,7 @@ direct: {
         reessayer: "Réessayer",
       },
       fiche: {
+        dessin: "Tracé de la sortie, {distance}",
         titre: "Séance",
         partager: "Partager",
         refaire: "Refaire cette séance",
@@ -605,6 +606,9 @@ direct: {
         retirerTitre: "Retirer cette séance ?",
       },
       source: {
+        mesure: "Mesure",
+        autre: "Autre appareil",
+        montree: "{nom} vue seulement par {source}.",
         debut: "Début",
         duree: "Durée",
         distance: "Distance",

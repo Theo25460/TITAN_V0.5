@@ -247,7 +247,7 @@
 
   /* ---------- Une séance face aux siennes ----------
      La sélection est celle de TitanProgression.comparables. On ne commente que ce qui progresse ou reste stable : sinon, null. */
-  const SERIE_BATTUE = 3; // séances battues d'affilée avant de dire « la plus rapide depuis »
+  const SERIE_BATTUE = 3; // séances battues de suite avant de dire « la plus rapide depuis »
   const DERNIERES = 5;
   const moment = (r) => new Date(r.date);
 

@@ -33,11 +33,11 @@
       if (next !== `${location.pathname}${location.search}${location.hash}`) history.replaceState(history.state, "", next);
     } catch {}
   }
-  /** The sessions behind a figure, in the journal: the same days, both included (js/app/journal.js « ?du=&au= »). */
+  /** The sessions behind a figure, in the journal: the same days, both included (js/app/seances.js « ?du=&au= »). */
   const journalHref = (from, lastDay) => `/journal?du=${F().dateKey(from)}&au=${F().dateKey(lastDay)}`;
   /* B2 C2-08: the number on the link is the number of sessions the journal shows for those days: opened on a range, the journal reads
      every session of this device on them (archives apart), whatever its family or its state (a saved family or period does not apply,
-     js/app/journal.js). The figures above count only the sessions that count (confirmed, or recorded on this device in discovery):
+     js/app/seances.js). The figures above count only the sessions that count (confirmed, or recorded on this device in discovery):
      when the journal shows more, the link says how many of them stay out of the figures. */
   function journalCount(from, lastDay) {
     const a = F().dateKey(from), b = F().dateKey(lastDay);

@@ -118,14 +118,15 @@ test("thresholds are the server's, and the V15 rule is reused unchanged", () => 
   assert.equal(C.sharedMinutes({ date: "2026-11-16T18:10:00Z", minutes: 40 }, watch), 35);
 });
 
-test("the website wires the shared module: journal sheet, journal badge, pre-save question and GPX fingerprint", () => {
-  const journal = readFileSync(new URL("../js/app/journal.js", import.meta.url), "utf8");
+test("the website wires the shared module: session page, list row, pre-save question and GPX fingerprint", () => {
+  const liste = readFileSync(new URL("../js/app/seances.js", import.meta.url), "utf8");
+  const fiche = readFileSync(new URL("../js/app/detail-seance.js", import.meta.url), "utf8");
   const seance = readFileSync(new URL("../js/app/seance.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("../journal.html", import.meta.url), "utf8");
   const training = readFileSync(new URL("../training.html", import.meta.url), "utf8");
-  assert.match(journal, /data-match-slot/);
-  assert.match(journal, /TitanMatches\?\.badge\(l, matchRows\)/);
-  assert.match(journal, /data-match-action/);
+  assert.match(liste, /TitanMatches\?\.etat\(l, liens\)/);
+  assert.match(fiche, /TitanMatches\.decider\(/);
+  assert.match(fiche, /TitanSessionMatch\.describe\(/);
   assert.match(seance, /TitanSessionMatch\?\.gpxFingerprint/);
   assert.match(seance, /distinct_from/);
   assert.match(seance, /M\.classify\(draft, history\)/);

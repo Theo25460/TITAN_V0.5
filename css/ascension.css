@@ -1290,8 +1290,6 @@ html[data-motion="reduced"] *::after {
 .rt-actions { gap: var(--s2); }
 .rt-actions .asc-btn { flex: 1 1 150px; padding-inline: var(--s3); }
 .rt-actions .asc-btn-primary, .rt-actions .rt-wrap { flex-basis: 100%; }
-.rt-bilan-detail { display: grid; gap: var(--s3); justify-items: start; }
-.rt-bilan-detail > [data-gps-detail-out] { justify-self: stretch; }
 .rt-copy { display: grid; gap: var(--s2); justify-items: start; padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--bg-3); }
 .rt-facts { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .rt-notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
@@ -1309,18 +1307,12 @@ html[data-motion="reduced"] *::after {
 .rt-table thead th { font-size: 12.5px; color: var(--tx-2); font-weight: 700; }
 .rt-table tbody th { font-weight: 600; overflow-wrap: anywhere; }
 .rt-ask { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--bg-3); border-left: 3px solid var(--space); }
-/* Time of an outing as one line: what was movement, a stop, a pause, a hole. The colours are named by the figures beside them. */
-.rt-bilan-figures { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
-.rt-timebar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--bg-4); gap: 1px; }
-.rt-timebar-line { gap: 0; }
-.rt-time { flex: 1 1 0; min-width: 1px; }
+
 .rt-time-moving { background: var(--cy); }
 .rt-time-stopped { background: var(--am); }
 .rt-time-paused { background: var(--tx-3); }
 .rt-time-missing { background: repeating-linear-gradient(135deg, var(--tx-4) 0 3px, var(--bg-4) 3px 6px); }
 .rt-time-interrupted { background: repeating-linear-gradient(90deg, var(--err) 0 2px, var(--bg-4) 2px 5px); }
-.rt-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: baseline; }
-.rt-time-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px var(--s4); }
 
 .pl-sheet { min-width: 0; }
 /* A sheet is already one tone above the ground: a plain note inside it goes one tone further to stay a block. */
@@ -1367,35 +1359,6 @@ html[data-motion="reduced"] *::after {
 .pl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px var(--s4); font-size: 13px; color: var(--tx-2); }
 .pl-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
 
-/* Folding sections carry one mark everywhere: a chevron at the end of the line that turns when the section opens, instead of the
-   browser's triangle at its start. Components that draw their own mark (the QG « why », the optional measures of a session,
-   the public menu, coaching rows, the groups of the profile) are left alone; the rule has no specificity, so any component can still restyle its summary. */
-:where(.asc) details:where(:not(.qg-why, .seance-more, .pub-menu, .co-session, .co-invites, .ob-sources, .pf-passport-group, .pub-faq details, .pub-faq)) > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  list-style: none;
-  cursor: pointer;
-}
-:where(.asc) details:where(:not(.qg-why, .seance-more, .pub-menu, .co-session, .co-invites, .ob-sources, .pf-passport-group, .pub-faq details, .pub-faq)) > summary::-webkit-details-marker {
-  display: none;
-}
-:where(.asc) details:where(:not(.qg-why, .seance-more, .pub-menu, .co-session, .co-invites, .ob-sources, .pf-passport-group, .pub-faq details, .pub-faq)) > summary::after {
-  content: "";
-  flex: none;
-  width: 9px;
-  height: 9px;
-  margin: 0 6px 4px auto;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  opacity: 0.72;
-  transform: rotate(45deg);
-  transition: transform var(--t-fast, 0.16s) ease;
-}
-:where(.asc) details[open]:where(:not(.qg-why, .seance-more, .pub-menu, .co-session, .co-invites, .ob-sources, .pf-passport-group)) > summary::after {
-  margin-bottom: -4px;
-  transform: rotate(-135deg);
-}
 /* A title never leaves one word, or a lone question mark, on its last line; a paragraph avoids a one-word last line. Browsers that
    do not know these values keep their ordinary wrapping. */
 :where(.asc) :where(h1, h2, h3, .asc-h1, .asc-h2, .asc-h3, summary) {
