@@ -90,6 +90,13 @@
     return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
   }
 
+  /** Kilomètre par kilomètre : un point par ligne, plus à droite quand il est plus rapide. Le plus rapide est blanc, et dit.
+      lignes : [{ nom, dit, temps, vitesse, rapide }] */
+  function kilometres({ lignes, famille = "", rapide = "" }) {
+    const v = lignes.map((l) => l.vitesse), bas = Math.min(...v), haut = Math.max(...v);
+    return `<ol class="kilometres"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${lignes.map((l) => `<li data-km${l.rapide ? " data-rapide" : ""}><span class="t-secondaire" aria-hidden="true">${ecrire(l.nom)}</span><span class="piste" aria-hidden="true"><i style="left:${haut > bas ? r1(((l.vitesse - bas) / (haut - bas)) * 100) : 50}%"></i></span><span class="t-etiquette n" aria-hidden="true">${ecrire(l.temps)}</span><span class="hors-ecran">${esc([l.dit, l.temps, l.rapide ? rapide : ""].filter(Boolean).join(", "))}</span></li>`).join("")}</ol>`;
+  }
+
   if (typeof document !== "undefined") {
     const montrer = (figure, k) => {
       const ligneDuTableau = figure.querySelectorAll("tbody tr")[k], bulle = figure.querySelector(".gr-bulle"), curseur = figure.querySelector(".gr-lecture");
@@ -123,6 +130,6 @@
     document.addEventListener("pointerout", (e) => { if (e.target instanceof Element && e.target.matches(".gr-lecture") && e.pointerType === "mouse" && document.activeElement !== e.target) cacher(e.target.closest("[data-graphique]")); });
   }
 
-  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme };
+  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme, kilometres });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme, kilometres };
 })(typeof window === "undefined" ? globalThis : window);

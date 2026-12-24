@@ -253,8 +253,10 @@
     /** @type {HTMLElement} */ (page).dataset.vue = fille?.vue || "";
     h.classList.toggle("fille", Boolean(fille));
     h.querySelector("h1").textContent = fille?.titre || T("titre");
-    h.querySelector("[data-retour]")?.remove();
     root.document.body.toggleAttribute("data-fille", Boolean(fille));
+    const la = h.querySelector("[data-retour]");
+    if (la && fille && la.getAttribute("href") === fille.retour) return;
+    la?.remove();
     if (fille) h.insertAdjacentHTML("afterbegin", UI.boutonIcone({ icone: "chevronLeft", nom: T("retour"), href: fille.retour, attrs: { "data-retour": true } }));
   }
 
