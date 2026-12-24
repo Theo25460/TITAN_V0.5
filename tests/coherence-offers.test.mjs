@@ -172,7 +172,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} vues d’analyse privées`), name);
   assert.ok(page("titan-plus.html").includes(`Retrouve ${views} vues privées`) && page("titan-plus.html").includes(`Nomme jusqu’à ${views} vues`));
 
-  const routines = seance.match(/const limit = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
+  const routines = seance.match(/const limite = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
   assert.ok(routines, "the routine limit moved in js/app/seance.js");
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
@@ -245,7 +245,8 @@ test("advertising: the Android release being shipped shows no ad, and no public 
 test("TITAN LIVE is off by default and never presented as available to everyone", () => {
   // Defaults in the code: off unless the server answers true for this account.
   assert.match(read("js/app/live.js"), /enabled\?\.\("screens\.live", false\) === true/);
-  assert.match(seance, /enabled\?\.\("screens\.live", false\) === true/);
+  assert.match(seance, /const drapeau = \(nom\) => window\.titanFlags\?\.enabled\?\.\(nom, false\) === true;/);
+  assert.match(seance, /const avecDirect = \(\) => drapeau\("screens\.live"\);/);
   assert.match(read("mobile/src/data/live.ts"), /enabled: flags\?\.flags\?\.\["screens\.live"\] === true/);
   assert.match(sql("20261117090000_live_rpg_v1.sql"), /->>'screens\.live'\)::boolean,false\)/, "the settlement itself refuses when the flag is absent");
   for (const f of MIGRATIONS) assert.doesNotMatch(sql(f), /insert into private\.titan_feature_flags[^;]*'screens\.live'/, `${f} switches TITAN LIVE on for everyone`);

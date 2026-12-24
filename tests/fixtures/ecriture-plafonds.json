@@ -213,12 +213,6 @@
   "longues": 1,
   "volets": 1
  },
- "js/app/seance.js": {
-  "bannies": 1,
-  "longues": 15,
-  "volets": 1,
-  "choix": 3
- },
  "js/app/semaine.js": {
   "bannies": 1,
   "longues": 9,

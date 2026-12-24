@@ -18,7 +18,7 @@ test("FF-10 / FF-03: the journal reads ?sport= (filter by the sport's name) and 
 });
 
 test("FF-02: /training?mode=hub (the Android doors) opens the same import hub as ?mode=import", () => {
-  assert.match(read("js/app/seance.js"), /params\.get\("mode"\) === "import" \|\| params\.get\("mode"\) === "hub"/);
+  assert.match(read("js/app/seance.js"), /if \(\["import", "hub"\]\.includes\(params\.get\("mode"\)\) && drapeau\("screens\.activityhub"\)\)/);
 });
 
 /* B2 C2-04: a link to a session says only what was searched. js/app/sessions.js lookup() runs on a synthetic account. */

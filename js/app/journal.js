@@ -543,7 +543,7 @@
       .join("")}</section>`;
   }
 
-  const EXTRA_LABELS = { climbing_discipline: "Discipline", location: "Lieu", grade_system: "Cotation", belay: "Assurage", max_done: "Meilleure réussie", max_attempt: "Meilleure tentée", attempts: "Essais", successful_routes: "Réussites", pool: "Bassin", session_type: "Type", result: "Résultat", score: "Score" };
+  const EXTRA_LABELS = { climbing_discipline: "Discipline", location: "Lieu", grade_system: "Cotation", belay: "Assurage", max_done: "Meilleure réussie", max_attempt: "Meilleure tentée", attempts: "Essais", successful_routes: "Réussites", grades: "Cotations", pool: "Bassin", session_type: "Type", result: "Résultat", score: "Score" };
   function extrasHtml(l) {
     const x = l.details?.extras || {};
     const fields = Object.fromEntries((window.SPORTS_CONFIG?.[l.sport]?.extraFields || []).map((f) => [f.id, f]));
@@ -1078,6 +1078,8 @@
         if (best && window.TitanInsights?.grade && !window.TitanInsights.grade(best, system)) return (err.textContent = `Cotation « ${best} » non reconnue pour ${system}.`);
         const n = (k) => (String(fd.get(k) || "").trim() === "" ? null : Math.round(Number(fd.get(k))));
         patch.extras = { max_done: best || null, attempts: n("attempts"), successful_routes: n("successful_routes") };
+        // Le détail par cotation (« 6A ×4 ») ne vaut plus quand le total ou la meilleure change ici.
+        if (previousExtras.grades && (patch.extras.max_done !== (previousExtras.max_done || null) || patch.extras.successful_routes !== (previousExtras.successful_routes ?? null))) patch.extras.grades = null;
         if (patch.extras.attempts !== null && patch.extras.successful_routes !== null && patch.extras.successful_routes > patch.extras.attempts) return (err.textContent = "Les réussites ne peuvent pas dépasser les essais.");
       }
       const values = metricValues();

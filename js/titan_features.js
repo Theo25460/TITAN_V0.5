@@ -751,6 +751,9 @@
             for(const [key,options] of Object.entries(selections))if(options.includes(raw[key]))clean[key]=raw[key];
             for(const key of ['attempts','successful_routes']){const n=parseInt(raw[key],10);if(Number.isFinite(n))clean[key]=Math.max(0,Math.min(n,500));}
             for(const key of ['max_done','max_tried']){const g=String(raw[key]||'').trim().slice(0,6);if(/^(V(B|\d{1,2})|[1-9][abc]?\+?)$/i.test(g))clean[key]=g;}
+            // L2 : combien de chaque cotation (« 6A ×4, 6B ×3 »). Le total et la meilleure gardent leurs champs ; aucun calcul ne lit celui-ci.
+            const cotes=String(raw.grades||'').split(',').map(c=>c.trim()).filter(c=>/^(V(B|\d{1,2})|[1-9][abc]?\+?) ×\d{1,3}$/i.test(c)).slice(0,30);
+            if(cotes.length)clean.grades=cotes.join(', ');
         }
         fields.forEach(field => {
             if (!Object.prototype.hasOwnProperty.call(raw, field.id)) return;

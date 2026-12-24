@@ -25,13 +25,14 @@
   /** Une icône accompagne un mot ou nomme un sport : elle est toujours muette, le nom est écrit à côté ou dans le bouton. */
   const icone = (nom, classe = "") => root.titanIcon(nom, `i ${classe}`.trim());
 
-  /** Le bouton. genre : « principal » (un par écran), « second », « texte », « danger ». seance : citron, il note ou démarre une séance. */
-  function bouton({ libelle, genre = "principal", seance = false, icone: nom = "", href = "", petit = false, inactif = false, attrs = {} }) {
+  /** Le bouton. genre : « principal » (un par écran), « second », « texte », « danger ». seance : citron, il note ou démarre une séance.
+      envoi : c'est lui que la touche Entrée d'un formulaire actionne. */
+  function bouton({ libelle, genre = "principal", seance = false, icone: nom = "", href = "", petit = false, inactif = false, envoi = false, attrs = {} }) {
     const classe = ["bt", { principal: "j", second: "c", texte: "t", danger: "d" }[genre] || "j", seance && genre === "principal" ? "s" : "", petit ? "p44" : ""].filter(Boolean).join(" ");
     const dedans = `${nom ? icone(nom) : ""}<span>${ecrire(libelle)}</span>`;
     return href
       ? `<a class="${classe}" href="${esc(href)}"${attributs(attrs)}>${dedans}</a>`
-      : `<button type="button" class="${classe}"${inactif ? " disabled" : ""}${attributs(attrs)}>${dedans}</button>`;
+      : `<button type="${envoi ? "submit" : "button"}" class="${classe}"${inactif ? " disabled" : ""}${attributs(attrs)}>${dedans}</button>`;
   }
 
   /** Une icône seule remplace un mot connu : son nom est obligatoire (DES-11). */

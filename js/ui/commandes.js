@@ -26,10 +26,11 @@
   const choix = ({ nom, options, actif, attrs = {} }) =>
     `<div class="choix" role="radiogroup" aria-label="${esc(nom)}"${attributs(attrs)}>${options.map((o, i) => `<button type="button" role="radio" data-choix="${esc(o.id)}" aria-checked="${o.id === actif}" tabindex="${o.id === actif || (i === 0 && !options.some((x) => x.id === actif)) ? 0 : -1}">${ecrire(o.libelle)}</button>`).join("")}</div>`;
 
-  /** Le champ mesure : un grand chiffre souligné, l'unité à droite, le clavier des nombres. */
-  function champ({ id, libelle, valeur = "", unite = "", taille = "moyen", clavier = "decimal", erreur = "", attrs = {} }) {
+  /** Le champ mesure : un grand chiffre souligné, l'unité à droite, le clavier des nombres. gris : la dernière fois, une suggestion.
+      taille « texte » : un nom, une date ou une heure, écrits comme du texte. */
+  function champ({ id, libelle, valeur = "", gris = "", unite = "", taille = "moyen", type = "text", clavier = "decimal", erreur = "", attrs = {} }) {
     const notes = [unite ? `${id}-unite` : "", erreur ? `${id}-erreur` : ""].filter(Boolean).join(" ");
-    return `<div class="champ-mesure"><label class="t-secondaire" for="${esc(id)}">${ecrire(libelle)}</label><div class="champ${erreur ? " e" : ""}"><input id="${esc(id)}" class="t-${taille === "grand" ? "grand-chiffre" : "chiffre"}" type="text" inputmode="${clavier === "numeric" ? "numeric" : clavier === "text" ? "text" : "decimal"}" autocomplete="off" value="${esc(valeur)}"${notes ? ` aria-describedby="${esc(notes)}"` : ""}${erreur ? ' aria-invalid="true"' : ""}${attributs(attrs)}>${unite ? `<span class="t-section" id="${esc(id)}-unite">${ecrire(unite)}</span>` : ""}</div>${erreur ? `<p class="t-secondaire e" id="${esc(id)}-erreur">${ecrire(erreur)}</p>` : ""}</div>`;
+    return `<div class="champ-mesure"><label class="t-secondaire" for="${esc(id)}">${ecrire(libelle)}</label><div class="champ${erreur ? " e" : ""}"><input id="${esc(id)}" class="t-${{ grand: "grand-chiffre", texte: "ligne" }[taille] || "chiffre"}" type="${esc(type)}"${type === "text" ? ` inputmode="${clavier === "numeric" ? "numeric" : clavier === "text" ? "text" : "decimal"}"` : ""} autocomplete="off" value="${esc(valeur)}"${gris ? ` placeholder="${esc(gris)}"` : ""}${notes ? ` aria-describedby="${esc(notes)}"` : ""}${erreur ? ' aria-invalid="true"' : ""}${attributs(attrs)}>${unite ? `<span class="t-section" id="${esc(id)}-unite">${ecrire(unite)}</span>` : ""}</div>${erreur ? `<p class="t-secondaire e" id="${esc(id)}-erreur">${ecrire(erreur)}</p>` : ""}</div>`;
   }
 
   /** 1 à 10 : très facile, facile, soutenu, dur, maximal. @param {number} n */
@@ -44,13 +45,16 @@
     return `<div class="ressenti"><div class="ressenti-tete"><label class="t-ligne" for="${esc(id)}">${ecrire(texte("ressenti.titre"))}</label><output class="t-ligne" for="${esc(id)}">${ecrire(dit)}</output></div><input type="range" id="${esc(id)}" class="curseur" min="1" max="10" step="1" value="${v}" aria-valuetext="${esc(dit)}"${regle ? "" : " data-vide"} style="--part:${(v - 1) / 9}"${attributs(attrs)}></div>`;
   }
 
-  const serieTete = () => `<div class="serie h" aria-hidden="true"><span></span><span>${ecrire(texte("serie.derniere"))}</span><span>${ecrire(texte("serie.kilos"))}</span><span>${ecrire(texte("serie.repetitions"))}</span><span></span></div>`;
+  /** Le tableau des séries d'un exercice (ACS-04) : des lignes, des colonnes et leurs en-têtes, pour l'œil et pour un lecteur d'écran. */
+  const series = ({ nom, tete = serieTete(), lignes }) => `<div class="series" role="table" aria-label="${esc(nom)}">${tete}${lignes.join("")}</div>`;
+  const serieTete = ({ charge = texte("serie.kilos"), repetitions = texte("serie.repetitions") } = {}) => `<div class="serie h" role="row"><span role="columnheader"><span class="hors-ecran">${ecrire(texte("serie.numero"))}</span></span><span role="columnheader">${ecrire(texte("serie.derniere"))}</span><span role="columnheader">${ecrire(charge)}</span><span role="columnheader">${ecrire(repetitions)}</span><span role="columnheader"><span class="hors-ecran">${ecrire(texte("serie.colonneFaite"))}</span></span></div>`;
 
-  /** Une série : la dernière fois, la charge, les répétitions, une coche de 44 px. */
-  function serie({ numero, derniere = "", charge = "", repetitions = "", faite = false, active = false, attrs = {} }) {
+  /** Une série : la dernière fois, la charge, les répétitions, une coche de 44 px. copier : toucher la dernière fois la recopie.
+      grises : la dernière fois, en gris dans les cases vides. champs : attributs des deux cases. */
+  function serie({ numero, derniere = "", copier = "", charge = "", repetitions = "", grises = {}, faite = false, active = false, noms = {}, champs = {}, attrs = {} }) {
     const n = Number(numero);
-    const entree = (nom, valeur, nature) => `<input class="v" type="text" inputmode="${nature === "charge" ? "decimal" : "numeric"}" autocomplete="off" data-serie="${nature}" value="${esc(valeur)}" aria-label="${esc(nom)}">`;
-    return `<div class="serie${faite ? " f" : ""}${active ? " a" : ""}" role="group" aria-label="${esc(`${texte("serie.numero")} ${n}`)}"${attributs(attrs)}><span class="t-etiquette">${ecrire(n)}</span><span class="t-secondaire">${ecrire(derniere)}</span>${entree(texte("serie.charge", { n }), charge, "charge")}${entree(texte("serie.nombre", { n }), repetitions, "repetitions")}<button type="button" class="ok" data-serie="coche" aria-pressed="${faite}" aria-label="${esc(texte("serie.faite", { n }))}">${icone("check")}</button></div>`;
+    const entree = (nom, valeur, nature) => `<span role="cell"><input class="v" type="text" inputmode="${nature === "charge" ? "decimal" : "numeric"}" autocomplete="off" enterkeyhint="next" data-serie="${nature}" value="${esc(valeur)}" aria-label="${esc(nom)}"${grises[nature] ? ` placeholder="${esc(grises[nature])}"` : ""}${attributs(champs[nature])}></span>`;
+    return `<div class="serie${faite ? " f" : ""}${active ? " a" : ""}" role="row"${attributs(attrs)}><span class="t-etiquette" role="rowheader">${ecrire(n)}</span><span role="cell">${copier ? `<button type="button" class="der t-secondaire" data-serie="copier" aria-label="${esc(copier)}">${ecrire(derniere)}</button>` : `<span class="t-secondaire">${ecrire(derniere)}</span>`}</span>${entree(noms.charge || texte("serie.charge", { n }), charge, "charge")}${entree(noms.repetitions || texte("serie.nombre", { n }), repetitions, "repetitions")}<span role="cell"><button type="button" class="ok" data-serie="coche" aria-pressed="${faite}" aria-label="${esc(texte("serie.faite", { n }))}">${icone("check")}</button></span></div>`;
   }
 
   /** La semaine : sept carrés. Fait est plein dans la couleur de la famille, prévu est en pointillé, aujourd'hui est cerclé. */
@@ -127,6 +131,6 @@
     });
   }
 
-  Object.assign(UI, { segments, filtre, interrupteur, choix, champ, ressenti, curseur, serieTete, serie, semaine });
-  if (typeof module !== "undefined") module.exports = { segments, filtre, interrupteur, choix, champ, ressenti, curseur, serieTete, serie, semaine };
+  Object.assign(UI, { segments, filtre, interrupteur, choix, champ, ressenti, curseur, series, serieTete, serie, semaine });
+  if (typeof module !== "undefined") module.exports = { segments, filtre, interrupteur, choix, champ, ressenti, curseur, series, serieTete, serie, semaine };
 })(typeof window === "undefined" ? globalThis : window);
