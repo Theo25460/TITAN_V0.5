@@ -262,7 +262,7 @@
   const image = (o) => root.TitanCard.open({ name: root.TitanCard.userName(), ...o }).catch(() => dire(T("imageRatee")));
   function imageAnnee() {
     const a = annee(logs()), [seances, temps, semaines] = chiffres(a);
-    image({ kind: "year", eyebrow: T("image"), title: T("annee"), minutes: a.minutes, filename: "titan-annee",
+    image({ kind: "year", eyebrow: T("anneeImage"), title: T("annee"), minutes: a.minutes, filename: "titan-annee",
       stats: [seances, [temps[0], F().hours(a.total), T("heures")], semaines].map(([, v, nom]) => [nom.charAt(0).toLocaleUpperCase("fr-FR") + nom.slice(1), v]) });
   }
   function imageExploit() {

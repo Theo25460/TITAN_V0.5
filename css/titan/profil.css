@@ -156,3 +156,7 @@ body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 1
   .pf-tirage > canvas { height: min(440px, 70dvh); }
   .pf-gestes { bottom: 24px; }
 }
+
+/* ---------- Une image à partager (js/app/card.js) ---------- */
+.titan .cd-preview { width: min(100%, 280px); margin-inline: auto; border-radius: var(--r-moyen); background: var(--creux); }
+.titan .cd-preview img { aspect-ratio: 4 / 5; }
