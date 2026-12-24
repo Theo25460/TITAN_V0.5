@@ -36,7 +36,7 @@ const layoutsOf = (t, R) => {
     };
   };
   // Four sections, like the French page: the product, your sports, the adventure, the questions (with the long texts folded).
-  const homeLayout = ({ h1, lead, cta, free, atouts, sports, adventure, faq: f, details }) => `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-800.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="800" height="450" alt="" decoding="async">
+  const homeLayout = ({ h1, lead, cta, free, atouts, sports, adventure, faq: f, details }) => `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
   <div class="pub-wrap"><div class="pub-hero-copy"><h1>${h1}</h1>
     <p class="pub-lead">${lead}</p>
     <div><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding" hreflang="fr">${cta}</a>${PLAY ? `<a data-play-store hidden class="asc-btn asc-btn-secondary" href="${esc(PLAY)}" rel="noopener">Google Play</a>` : ""}</div>

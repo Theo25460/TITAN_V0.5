@@ -39,8 +39,8 @@ doc({
   h1: "Politique de confidentialité",
   eyebrow: "Confiance",
   description: "Quelles données TITAN traite, pourquoi, pendant combien de temps, qui peut les voir et comment exercer tes droits : privé par défaut, aucune publicité sur le site.",
-  ref: "Version 19",
-  updated: "23 décembre 2026",
+  ref: "Version 20",
+  updated: "24 décembre 2026",
   nav: legalNav,
   body: `<h2>1. En bref</h2>
 <ul><li>TITAN est <strong>privé par défaut</strong> : ton journal, tes notes et tes statistiques ne sont visibles que par toi tant que tu n’en décides pas autrement.</li><li>Nous ne vendons aucune donnée. <strong>Aucune publicité n’est chargée sur le site web</strong>, et l’application Android n’affiche aujourd’hui aucune publicité. Si une version gratuite avec publicités Google AdMob est publiée, elles n’apparaîtront qu’après ton consentement, jamais pendant une séance, et jamais avec TITAN+ ou une offre Coach.</li><li>Les statistiques d’usage ne sont liées à ton compte qu’avec ton accord ; tu peux les refuser entièrement.</li><li>Tu peux <strong>exporter</strong> ou <strong>supprimer</strong> toutes tes données depuis Profil, à tout moment.</li></ul>

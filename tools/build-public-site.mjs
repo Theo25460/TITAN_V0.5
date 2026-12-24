@@ -78,7 +78,7 @@ const home = page({
   ],
   /* Quatre sections, trois écrans et demi au plus (PUB-03) : le produit, tes sports, l'aventure, les questions. Les textes utiles aux
      recherches sont dans la dernière, repliés ; le détail complet vit sur /fonctionnalites, /titan-plus et les guides. */
-  body: `<section class="pub-hero" id="produit"><img class="pub-hero-bg" src="/image/editorial/valley-hero-800.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="800" height="450" alt="" decoding="async">
+  body: `<section class="pub-hero" id="produit"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
   <div class="pub-wrap"><div class="pub-hero-copy"><h1>Ton sport.<br>Ton ascension.</h1>
     <p class="pub-lead">TITAN Ascent est un journal multisport gratuit. Note une course, une séance de bloc ou de musculation en quelques secondes. Vois ce qui progresse.</p>
     <div><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a>${playSecond}</div>

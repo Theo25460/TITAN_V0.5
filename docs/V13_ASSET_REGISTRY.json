@@ -26,7 +26,7 @@
         {
           "source": "css/public.css",
           "lines": [
-            558
+            52
           ],
           "evidence": "literal"
         },
@@ -40,7 +40,7 @@
         {
           "source": "css/titan/progres.css",
           "lines": [
-            150
+            154
           ],
           "evidence": "literal"
         },
@@ -142,15 +142,7 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/atelier.js",
-          "lines": [
-            350
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 12952,
@@ -166,13 +158,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/atelier.js"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -189,15 +179,7 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/atelier.js",
-          "lines": [
-            350
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 34678,
@@ -213,13 +195,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/atelier.js"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -386,13 +366,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "js/app/atelier.js",
-          "lines": [
-            483
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/aventure.js",
           "lines": [
             117,
@@ -417,7 +390,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "js/app/atelier.js",
           "js/app/aventure.js"
         ]
       },
@@ -1258,30 +1230,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/public.css",
-          "lines": [
-            1225
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "debuter-titan.html",
+          "source": "fonctionnalites.html",
           "lines": [
             30
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "journal-course-a-pied.html",
-          "lines": [
-            55
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "journal-entrainement.html",
-          "lines": [
-            27
           ],
           "evidence": "literal"
         },
@@ -1344,10 +1295,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/public.css",
-          "debuter-titan.html",
-          "journal-course-a-pied.html",
-          "journal-entrainement.html",
+          "fonctionnalites.html",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -1390,13 +1338,6 @@
           "lines": [
             906,
             914
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/public.css",
-          "lines": [
-            1141
           ],
           "evidence": "literal"
         },
@@ -1461,7 +1402,6 @@
         "sourceEvidence": [
           "aventures-sportives.html",
           "css/one-communaute.css",
-          "css/public.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -1751,13 +1691,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/public.css",
-          "lines": [
-            1227
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -1798,13 +1731,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            49
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -1824,7 +1750,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/one-profil-atelier.css",
-          "css/public.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -1832,8 +1757,7 @@
           "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "titan-plus.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -1869,13 +1793,6 @@
             766,
             886,
             900
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/public.css",
-          "lines": [
-            1143
           ],
           "evidence": "literal"
         },
@@ -1940,7 +1857,6 @@
         "sourceEvidence": [
           "aventures-sportives.html",
           "css/one-profil-atelier.css",
-          "css/public.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -2053,17 +1969,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/public.css",
-          "lines": [
-            1222,
-            1228
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "fonctionnalites.html",
           "lines": [
-            32
+            29
           ],
           "evidence": "literal"
         },
@@ -2126,7 +2034,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/public.css",
           "fonctionnalites.html",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
@@ -2162,13 +2069,6 @@
           "source": "aventures-sportives.html",
           "lines": [
             28
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/public.css",
-          "lines": [
-            1142
           ],
           "evidence": "literal"
         },
@@ -2232,7 +2132,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/public.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -2263,13 +2162,6 @@
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
-        {
-          "source": "css/public.css",
-          "lines": [
-            1210
-          ],
-          "evidence": "literal"
-        },
         {
           "source": "js/app/atelier.js",
           "lines": [],
@@ -2322,7 +2214,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/public.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -3893,13 +3784,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "alternative-strava.html",
-          "lines": [
-            28
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "aujourdhui.html",
           "lines": [
             32
@@ -3907,58 +3791,9 @@
           "evidence": "literal"
         },
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            31
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "calcul-volume-musculation.html",
-          "lines": [
-            58
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "carnet-musculation.html",
-          "lines": [
-            55
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "comprendre-mes-donnees.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "cotations-voies-escalade.html",
-          "lines": [
-            41
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/ascension-app.css",
           "lines": [
-            1480
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/public.css",
-          "lines": [
-            1226
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "defis-sportifs.html",
-          "lines": [
-            27
+            1447
           ],
           "evidence": "literal"
         },
@@ -4003,76 +3838,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "modele-carnet-entrainement.html",
-          "lines": [
-            46
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "motivation-sport.html",
-          "lines": [
-            27
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "niveaux-et-xp.html",
-          "lines": [
-            38
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            30
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "pour-les-coachs.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "progression-sportive.html",
-          "lines": [
-            27
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "sports.html",
-          "lines": [
-            45
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "suivi-escalade.html",
-          "lines": [
-            72
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "suivi-sportif.html",
-          "lines": [
-            27
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "suivi-velo.html",
-          "lines": [
-            55
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -4091,16 +3856,8 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "alternative-strava.html",
           "aujourdhui.html",
-          "aventures-sportives.html",
-          "calcul-volume-musculation.html",
-          "carnet-musculation.html",
-          "comprendre-mes-donnees.html",
-          "cotations-voies-escalade.html",
           "css/ascension-app.css",
-          "css/public.css",
-          "defis-sportifs.html",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -4108,17 +3865,7 @@
           "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
           "mobile/src/core/images.ts",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "modele-carnet-entrainement.html",
-          "motivation-sport.html",
-          "niveaux-et-xp.html",
-          "onboarding.html",
-          "pour-les-coachs.html",
-          "progression-sportive.html",
-          "sports.html",
-          "suivi-escalade.html",
-          "suivi-sportif.html",
-          "suivi-velo.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -4149,16 +3896,9 @@
           "evidence": "literal"
         },
         {
-          "source": "css/one-entree.css",
+          "source": "css/titan/entree.css",
           "lines": [
-            98
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/public.css",
-          "lines": [
-            1140
+            11
           ],
           "evidence": "literal"
         },
@@ -4222,8 +3962,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/one-entree.css",
-          "css/public.css",
+          "css/titan/entree.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
@@ -4262,9 +4001,10 @@
           "evidence": "literal"
         },
         {
-          "source": "css/one-entree.css",
+          "source": "css/titan/entree.css",
           "lines": [
-            106
+            64,
+            70
           ],
           "evidence": "literal"
         },
@@ -4302,13 +4042,6 @@
           "source": "mobile/src/core/web/renaissance-catalog.js",
           "lines": [],
           "evidence": "dynamic-family"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            30
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -4328,15 +4061,14 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aujourdhui.html",
-          "css/one-entree.css",
+          "css/titan/entree.css",
           "js/app/atelier.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
-          "mobile/src/core/web/renaissance-catalog.js",
-          "onboarding.html"
+          "mobile/src/core/web/renaissance-catalog.js"
         ]
       },
       "rpgUsage": true,
@@ -4538,6 +4270,13 @@
           "source": "css/titan/composants.css",
           "lines": [
             9
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "css/titan/public.css",
+          "lines": [
+            6
           ],
           "evidence": "literal"
         },
@@ -4941,6 +4680,7 @@
           "css/ascension.css",
           "css/fonts.css",
           "css/titan/composants.css",
+          "css/titan/public.css",
           "debuter-titan.html",
           "defi.html",
           "defis-sportifs.html",
@@ -9128,8 +8868,8 @@
         {
           "source": "index.html",
           "lines": [
-            28,
-            83
+            27,
+            63
           ],
           "evidence": "literal"
         }
@@ -9176,8 +8916,8 @@
         {
           "source": "index.html",
           "lines": [
-            28,
-            83
+            27,
+            63
           ],
           "evidence": "literal"
         }
@@ -9394,7 +9134,7 @@
         {
           "source": "index.html",
           "lines": [
-            20
+            19
           ],
           "evidence": "literal"
         },
@@ -11576,6 +11316,827 @@
       "capture": null
     },
     {
+      "path": "image/produit/accueil.webp",
+      "family": "brand",
+      "bytes": 59530,
+      "sha256": "e83cdef125e42cb79b08951eacc3c947ddfc79c809a6a06fcc8fbed13a69e0e9",
+      "version": "sha256:e83cdef125e42cb79b08951eacc3c947ddfc79c809a6a06fcc8fbed13a69e0e9",
+      "format": "webp",
+      "width": 1240,
+      "height": 1360,
+      "ratio": 0.9118,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "index.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 59530,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "index.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/course.webp",
+      "family": "brand",
+      "bytes": 28822,
+      "sha256": "4135a58353adf459b49a1dff457c7d2c0b67224cb4d462c823e4d42563a9c6fc",
+      "version": "sha256:4135a58353adf459b49a1dff457c7d2c0b67224cb4d462c823e4d42563a9c6fc",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "comparer-chronos.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "distance-tapis-course.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "journal-course-a-pied.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 28822,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "calcul-allure-course.html",
+          "calcul-seance-fractionne.html",
+          "comparer-chronos.html",
+          "distance-tapis-course.html",
+          "journal-course-a-pied.html",
+          "temps-passage-course.html",
+          "temps-tour-piste.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/escalade.webp",
+      "family": "brand",
+      "bytes": 22184,
+      "sha256": "5e0f134ff8ecae5fef94d10219cfc5e388acd809fe5095e1edba7bacc672bf3d",
+      "version": "sha256:5e0f134ff8ecae5fef94d10219cfc5e388acd809fe5095e1edba7bacc672bf3d",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "cotations-voies-escalade.html",
+          "lines": [
+            38
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "suivi-escalade.html",
+          "lines": [
+            38
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 22184,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "cotations-voies-escalade.html",
+          "suivi-escalade.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/muscu.webp",
+      "family": "brand",
+      "bytes": 30090,
+      "sha256": "78e24c3b2d01dad6f2ea063708527751d9ccb984160189d2f30d2e46ac7b6130",
+      "version": "sha256:78e24c3b2d01dad6f2ea063708527751d9ccb984160189d2f30d2e46ac7b6130",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 30090,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "calcul-1rm-musculation.html",
+          "calcul-volume-musculation.html",
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/profil.webp",
+      "family": "brand",
+      "bytes": 37702,
+      "sha256": "5d819c5bb5beec449a7430417386ffe7f4e064330615144b3b3443ce8ed66d0c",
+      "version": "sha256:5d819c5bb5beec449a7430417386ffe7f4e064330615144b3b3443ce8ed66d0c",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "niveaux-et-xp.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 37702,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "niveaux-et-xp.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/records.webp",
+      "family": "brand",
+      "bytes": 31064,
+      "sha256": "310ec6dfd2f914eeba8e8899779b813fc91c62ef3e474864c3d4f7c0a2633a2a",
+      "version": "sha256:310ec6dfd2f914eeba8e8899779b813fc91c62ef3e474864c3d4f7c0a2633a2a",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "defis-sportifs.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 31064,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "defis-sportifs.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/reglages.webp",
+      "family": "brand",
+      "bytes": 42708,
+      "sha256": "71898f7f8a32bd805ccc558783da743902c493f16e8b294ef92bf78413edb206",
+      "version": "sha256:71898f7f8a32bd805ccc558783da743902c493f16e8b294ef92bf78413edb206",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            31
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_cgu.html",
+          "lines": [
+            47
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_hub.html",
+          "lines": [
+            31
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_mentions.html",
+          "lines": [
+            33
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_privacy.html",
+          "lines": [
+            63
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "regles-communaute.html",
+          "lines": [
+            43
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "supprimer-mon-compte.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 42708,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html",
+          "legal_cgu.html",
+          "legal_hub.html",
+          "legal_mentions.html",
+          "legal_privacy.html",
+          "regles-communaute.html",
+          "supprimer-mon-compte.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/saisie.webp",
+      "family": "brand",
+      "bytes": 19340,
+      "sha256": "17e6ffe234ae46d9c1ddb82c549b15e2bbc3f9483827adf87d7bd22ba89c0df3",
+      "version": "sha256:17e6ffe234ae46d9c1ddb82c549b15e2bbc3f9483827adf87d7bd22ba89c0df3",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "debuter-titan.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19340,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "debuter-titan.html",
+          "fonctionnalites.html",
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/seances.webp",
+      "family": "brand",
+      "bytes": 38602,
+      "sha256": "c2c37512f2862f90eace22fcfdcd46f2d556da48c30c0ff78ef2de6aa676d553",
+      "version": "sha256:c2c37512f2862f90eace22fcfdcd46f2d556da48c30c0ff78ef2de6aa676d553",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "aventures-sportives.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "journal-entrainement.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "motivation-sport.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "partenariats.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "pour-les-coachs.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "suivi-sportif.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 38602,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "allure-natation-100m.html",
+          "alternative-strava.html",
+          "aventures-sportives.html",
+          "barriere-horaire-trail.html",
+          "calcul-temps-triathlon.html",
+          "fonctionnalites.html",
+          "journal-entrainement.html",
+          "longueurs-piscine.html",
+          "modele-carnet-entrainement.html",
+          "motivation-sport.html",
+          "outils-sport.html",
+          "partenariats.html",
+          "pour-les-coachs.html",
+          "suivi-sportif.html",
+          "vitesse-ascensionnelle.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/statistiques.webp",
+      "family": "brand",
+      "bytes": 34966,
+      "sha256": "dbde886bb760926b7447a9c11a383f64b66ca56baf947006ee31801493dcbe10",
+      "version": "sha256:dbde886bb760926b7447a9c11a383f64b66ca56baf947006ee31801493dcbe10",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "changelog.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "comprendre-mes-donnees.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "progression-sportive.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 34966,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "changelog.html",
+          "comprendre-mes-donnees.html",
+          "fonctionnalites.html",
+          "progression-sportive.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/velo.webp",
+      "family": "brand",
+      "bytes": 27722,
+      "sha256": "5d5c98b2b3226fcd5abe3c76a4f9ec72ec7faeca272472d46593c17b42ea07d2",
+      "version": "sha256:5d5c98b2b3226fcd5abe3c76a4f9ec72ec7faeca272472d46593c17b42ea07d2",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 27722,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "suivi-velo.html",
+          "vitesse-moyenne-pauses.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/shop/titan-plus-v89.webp",
       "family": "subscription",
       "bytes": 143870,
@@ -13664,30 +14225,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/public.css",
-          "lines": [
-            1225
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "debuter-titan.html",
+          "source": "fonctionnalites.html",
           "lines": [
             30
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "journal-course-a-pied.html",
-          "lines": [
-            55
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "journal-entrainement.html",
-          "lines": [
-            27
           ],
           "evidence": "literal"
         },
@@ -13715,10 +14255,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/public.css",
-          "debuter-titan.html",
-          "journal-course-a-pied.html",
-          "journal-entrainement.html",
+          "fonctionnalites.html",
           "mobile/src/core/images.ts"
         ]
       },
@@ -13797,23 +14334,9 @@
           "evidence": "literal"
         },
         {
-          "source": "css/public.css",
-          "lines": [
-            1227
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             7
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "titan-plus.html",
-          "lines": [
-            49
           ],
           "evidence": "literal"
         }
@@ -13835,9 +14358,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/one-profil-atelier.css",
-          "css/public.css",
-          "mobile/src/core/images.ts",
-          "titan-plus.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -13861,17 +14382,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/public.css",
-          "lines": [
-            1222,
-            1228
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "fonctionnalites.html",
           "lines": [
-            32
+            29
           ],
           "evidence": "literal"
         },
@@ -13899,7 +14412,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/public.css",
           "fonctionnalites.html",
           "mobile/src/core/images.ts"
         ]
@@ -14403,13 +14915,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "alternative-strava.html",
-          "lines": [
-            28
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "aujourdhui.html",
           "lines": [
             32
@@ -14417,58 +14922,9 @@
           "evidence": "literal"
         },
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            31
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "calcul-volume-musculation.html",
-          "lines": [
-            58
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "carnet-musculation.html",
-          "lines": [
-            55
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "comprendre-mes-donnees.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "cotations-voies-escalade.html",
-          "lines": [
-            41
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/ascension-app.css",
           "lines": [
-            1480
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "css/public.css",
-          "lines": [
-            1226
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "defis-sportifs.html",
-          "lines": [
-            27
+            1447
           ],
           "evidence": "literal"
         },
@@ -14476,76 +14932,6 @@
           "source": "mobile/src/core/images.ts",
           "lines": [
             4
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "modele-carnet-entrainement.html",
-          "lines": [
-            46
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "motivation-sport.html",
-          "lines": [
-            27
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "niveaux-et-xp.html",
-          "lines": [
-            38
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            30
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "pour-les-coachs.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "progression-sportive.html",
-          "lines": [
-            27
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "sports.html",
-          "lines": [
-            45
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "suivi-escalade.html",
-          "lines": [
-            72
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "suivi-sportif.html",
-          "lines": [
-            27
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "suivi-velo.html",
-          "lines": [
-            55
           ],
           "evidence": "literal"
         }
@@ -14566,27 +14952,9 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "alternative-strava.html",
           "aujourdhui.html",
-          "aventures-sportives.html",
-          "calcul-volume-musculation.html",
-          "carnet-musculation.html",
-          "comprendre-mes-donnees.html",
-          "cotations-voies-escalade.html",
           "css/ascension-app.css",
-          "css/public.css",
-          "defis-sportifs.html",
-          "mobile/src/core/images.ts",
-          "modele-carnet-entrainement.html",
-          "motivation-sport.html",
-          "niveaux-et-xp.html",
-          "onboarding.html",
-          "pour-les-coachs.html",
-          "progression-sportive.html",
-          "sports.html",
-          "suivi-escalade.html",
-          "suivi-sportif.html",
-          "suivi-velo.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -14867,8 +15235,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 50637,
-      "version": "sha256:567cc128a39e95122a55334cb9546e41f2c1a0ce443e7d20be1b3be31a779e15",
+      "bytes": 45445,
+      "version": "sha256:dc11f36e832c0810757780d09a589fedf145c03ba35582774282340facea80bb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -14929,7 +15297,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97377,
-      "version": "sha256:3a79ab614109b32349f015e6e0c5b2e0ad7b814f08dd77fc133ea35074d042cb",
+      "version": "sha256:d80bc837f316503f951b6ea1d846153cdcc416afb72b06873b0caa3b233b451f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -14963,8 +15331,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 35897,
-      "version": "sha256:f0ba8ffb8fdbfd77e47fab58a4d11316d279259977bbefced6db767cda44ff8f",
+      "bytes": 21423,
+      "version": "sha256:860e6c27d987d27e11274868f9b878cbe0c22c3622ad0bcf75c89303bc073c64",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15035,8 +15403,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 53696,
-      "version": "sha256:4651c209911b1444083205803f82d52d6472c56bb2fbfd2b270dd5915ebc2159",
+      "bytes": 24996,
+      "version": "sha256:4a6a32418cb54f7e3a0039c5acdda02413f6779d99f671b8930ac3b0b5f5a939",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15145,8 +15513,8 @@
       ],
       "source": "mobile/src/components/Avatar.tsx",
       "description": "Portrait map and masks",
-      "bytes": 1194,
-      "version": "sha256:f8051673dbbc4d49597eb72d8d7c31686fd584de14038b8e56d7f8fc91bb093a",
+      "bytes": 1379,
+      "version": "sha256:b6493b3ca939df7c36a8876b74e9d890042b1918e4fc7227da4102a37aa8e4ec",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15182,8 +15550,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 65737,
-      "version": "sha256:df81d1268d188232beb57d44fe0aea878d131ea0a4bc6c76639299deeca7441f",
+      "bytes": 22343,
+      "version": "sha256:179eb51a22ffe3cf6bfdd3a5e320a9a2d6a1eabdf0210cd42d6dca9736dfa77b",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -19910,6 +20278,16 @@
       "capture": null
     },
     {
+      "source": "js/app/carte-athlete.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/carte-publique.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/classement.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20110,6 +20488,16 @@
       "capture": null
     },
     {
+      "source": "js/app/profil-collection.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/profil-serveur.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/profil.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20236,6 +20624,11 @@
     },
     {
       "source": "js/app/support-report.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/titan-plus.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20470,12 +20863,22 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/profile/ProfileCollection.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/profile/ProfileScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "mobile/src/screens/profile/PublicCardScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/profile/Vitrine.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20721,6 +21124,11 @@
     },
     {
       "source": "mobile/src/screens/settings/NotificationsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/Offre.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

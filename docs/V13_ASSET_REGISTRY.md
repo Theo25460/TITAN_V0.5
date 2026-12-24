@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 238 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 262 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 249 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 270 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 24 | 545843 | 545843 |
+| brand | 35 | 918573 | 918573 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -75,8 +75,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 |---|---|---:|---|---|
 | `assets/ascension/contours.svg` | world-map-decoration | 28400 | 800×600 | retain |
 | `assets/modeles/carnet-entrainement-titan.csv` | brand | 355 | sans dimension raster | retain |
-| `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | retain |
-| `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | retain |
+| `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | fix |
+| `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | fix |
 | `assets/objects/coffre-tactique-96.webp` | brand | 3630 | 96×96 | fix |
 | `assets/objects/relique-maitrise-256.webp` | brand | 26090 | 256×256 | fix |
 | `assets/objects/relique-maitrise-512.webp` | brand | 74324 | 512×512 | fix |
@@ -253,6 +253,17 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
 | `image/og-titan.jpg` | public-auth-hero | 96943 | 1200×630 | retain |
+| `image/produit/accueil.webp` | brand | 59530 | 1240×1360 | retain |
+| `image/produit/course.webp` | brand | 28822 | 780×1280 | retain |
+| `image/produit/escalade.webp` | brand | 22184 | 780×1280 | retain |
+| `image/produit/muscu.webp` | brand | 30090 | 780×1280 | retain |
+| `image/produit/profil.webp` | brand | 37702 | 780×1280 | retain |
+| `image/produit/records.webp` | brand | 31064 | 780×1280 | retain |
+| `image/produit/reglages.webp` | brand | 42708 | 780×1280 | retain |
+| `image/produit/saisie.webp` | brand | 19340 | 780×1280 | retain |
+| `image/produit/seances.webp` | brand | 38602 | 780×1280 | retain |
+| `image/produit/statistiques.webp` | brand | 34966 | 780×1280 | retain |
+| `image/produit/velo.webp` | brand | 27722 | 780×1280 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |

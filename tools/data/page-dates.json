@@ -1,6 +1,6 @@
 {
  "/outils-sport": {
-  "date": "2026-12-24",
+  "date": "2026-12-23",
   "hash": "5405c0838c1f9050"
  },
  "/calcul-allure-course": {
@@ -156,7 +156,7 @@
   "hash": "7ef0f74bcd0331b0"
  },
  "/changelog": {
-  "date": "2026-12-24",
+  "date": null,
   "hash": "ac96767b4f4a5985"
  },
  "/service": {
@@ -164,32 +164,32 @@
   "hash": "c08afb9c8f2ba251"
  },
  "/partenariats": {
-  "date": "2026-12-24",
+  "date": null,
   "hash": "8dabb030ea4d20d5"
  },
  "/legal_privacy": {
   "date": "2026-12-24",
-  "hash": "741d2815df025981"
+  "hash": "c23cdada68101257"
  },
  "/legal_cgu": {
-  "date": "2026-12-24",
-  "hash": "bf8e77db62dc79cf"
+  "date": "2026-12-18",
+  "hash": "4387eb854b781878"
  },
  "/legal_mentions": {
-  "date": "2026-12-24",
-  "hash": "2b52e0adab6c33d5"
+  "date": null,
+  "hash": "dd42e2d0f4183dcd"
  },
  "/legal_hub": {
-  "date": "2026-12-24",
-  "hash": "d149ff041c9e0af9"
+  "date": null,
+  "hash": "4747a627d07a8e92"
  },
  "/regles-communaute": {
-  "date": "2026-12-24",
-  "hash": "c3015f4e26d2a4f4"
+  "date": null,
+  "hash": "c3c7bdd653ced52f"
  },
  "/supprimer-mon-compte": {
-  "date": "2026-12-24",
-  "hash": "abc88cdd8fe71432"
+  "date": null,
+  "hash": "11c44d1cf224aac5"
  },
  "/en/": {
   "date": "2026-12-24",
@@ -204,12 +204,12 @@
   "hash": "4f637e02594aa7f0"
  },
  "/en/delete-account": {
-  "date": "2026-12-24",
-  "hash": "f6797de7dc0d13f3"
+  "date": null,
+  "hash": "b46ab3a0f468dc2a"
  },
  "/en/privacy": {
   "date": "2026-12-24",
-  "hash": "9e1a11541f4774ee"
+  "hash": "5b3abd078e4012f4"
  },
  "/de/": {
   "date": "2026-12-24",
@@ -224,11 +224,11 @@
   "hash": "d81a3ff2a2b23966"
  },
  "/de/konto-loeschen": {
-  "date": "2026-12-24",
-  "hash": "c96ddb0b383aaf37"
+  "date": null,
+  "hash": "f30c315a70b04cb6"
  },
  "/de/datenschutz": {
   "date": "2026-12-24",
-  "hash": "76482336a3e41c4f"
+  "hash": "5b0caa1d89ac5d45"
  }
 }
