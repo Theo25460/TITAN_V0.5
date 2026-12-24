@@ -68,7 +68,7 @@
     if (s.kind === "proposal") return `Proposition « ${d?.title || "séance"} » du ${day(s.date)}`;
     if (s.kind === "feedback") return `Ajustement proposé dans ton retour du ${day(s.date)}`;
     if (s.kind === "draft") return `Proposition préparée le ${day(s.date)}${card?.draft?.basis?.title ? ` à partir de « ${card.draft.basis.title} »` : ""}`;
-    if (s.kind === "checkin") return `Check-in partagé de la semaine du ${day(s.date)}`;
+    if (s.kind === "checkin") return `Point partagé de la semaine du ${day(s.date)}`;
     if (s.kind === "empty") return "Dossier vide : aucune proposition ni séance liée pour l’instant";
     return "";
   }

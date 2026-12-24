@@ -2287,7 +2287,7 @@ direct: {
         copie: "Code copié.",
         envoyer: "Envoyer le code",
         fin: "Il expire le {jour}.",
-        message: "Voici ton code TITAN. Ouvre Profil, puis « Mon coach » :",
+        message: "Voici ton code TITAN. Ouvre Profil, puis « Inviter mon coach » :",
       },
       invitations: {
         titre: "Codes envoyés",

@@ -197,6 +197,7 @@
     if (!courant(j)) return;
     fige = false;
     dessiner();
+    C.retours?.direct(); // l'adresse nommait un retour : il s'ouvre, de quelque côté que la page se lise
   }
   /** Un refus pendant une lecture : la révocation vide l'écran, le reste se dit sans rien effacer. */
   function panneDe(e, j) {

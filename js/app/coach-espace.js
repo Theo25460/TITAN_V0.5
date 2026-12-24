@@ -318,7 +318,6 @@
       if (!C.courant(j)) return;
       ordonner();
       tab.pret = true;
-      C.retours.direct();
       requestAnimationFrame(guetter);
     },
     monter() { if (ongletVu() === "programmes") C.monterProgrammes(C.lien()); },

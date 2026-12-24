@@ -226,7 +226,6 @@
       const t = L.connu(l.id)?.taches;
       if (t) M?.retenir(C.compte(), { liens: C.mesLiens("athlete"), seances: { [l.id]: t.rows } });
       if (C.lien()?.id === l.id) L.lus(l, j);
-      C.retours.direct();
     },
     monter() { C.monterProgrammes?.(C.lien()); },
   };

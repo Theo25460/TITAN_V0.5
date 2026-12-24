@@ -82,13 +82,13 @@
   function dossierHtml(r) {
     const v = FU().forCoach(r), ver = FU().versions(r), a = ver.activity;
     const faite = !a ? P.phrase(T("suivi.sansSeance")) : a.in_scope === false ? P.phrase(T("suivi.horsPartage"))
-      : P.valeurs([[T("suivi.faiteLe"), P.jour(a.day)], [T("seance.sport"), P.nomSport(a.sport)], [T("suivi.mesure"), P.mesure({ val: a.val, unit: a.unit, details: { duration: a.duration } })]]);
-    return `<div class="co-bloc" data-co-dossier="${esc(r.id)}"><p>${P.etat(v.label, v.tone, { "data-state": r.state })}</p><p class="t-texte">${ecrire(v.text)}</p>${datesHtml(v)}
+      : P.valeurs([[T("suivi.faiteLe"), P.jourLong(a.day)], [T("seance.sport"), P.nomSport(a.sport)], [T("suivi.mesure"), P.mesure({ val: a.val, unit: a.unit, details: { duration: a.duration } })]]);
+    return `<div class="co-suite" data-co-dossier="${esc(r.id)}"><div class="co-bloc"><p>${P.etat(v.label, v.tone, { "data-state": r.state })}</p><p class="t-texte">${ecrire(v.text)}</p>${datesHtml(v)}
       <p class="t-secondaire" data-next="${esc(v.next)}">${ecrire([v.nextLabel || T("suivi.rien"), v.advice].filter(Boolean).join(" : "))}</p>${boutonsCoach(r, v, "dossier")}</div>
       ${partie(T("suivi.original"), versionHtml(ver.original, T("suivi.pasAcceptee")), { "data-co-version": "original" })}
       ${partie(T(ver.correction ? (ver.correction.pending ? "suivi.changementAttend" : "suivi.changementAccepte") : "suivi.changement"), ver.correction ? `${versionHtml(ver.correction, "")}${ver.correction.note ? P.phrase(T("suivi.tonMot", { mot: ver.correction.note })) : ""}${changesHtml(v.changes)}` : P.phrase(T("suivi.aucunChangement")), { "data-co-version": "correction" })}
       ${partie(T("suivi.faite"), faite, { "data-co-version": "activity" })}
-      ${partie(T("suivi.historique"), `<ol class="co-histoire" data-co-history>${FU().history(r).map((h) => `<li data-kind="${esc(h.kind)}"><span class="t-secondaire">${ecrire(h.at)}</span><span class="t-texte">${ecrire(h.text)}</span></li>`).join("")}</ol>`)}`;
+      ${partie(T("suivi.historique"), `<ol class="co-histoire" data-co-history>${FU().history(r).map((h) => `<li data-kind="${esc(h.kind)}"><span class="t-secondaire">${ecrire(h.at)}</span><span class="t-texte">${ecrire(h.text)}</span></li>`).join("")}</ol>`)}</div>`;
   }
   async function ouvrirDossier(id, b) {
     const { ok, valeur: r } = await C.faire(b, (j) => C.rpc("detail", { id }, j, FN), { relit: false });
