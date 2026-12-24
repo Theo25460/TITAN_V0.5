@@ -1,45 +1,59 @@
 /* V1.7.7 — the sheets of the GPS outing: the « Plus » menu, back to the start, a personal point, the goal, the structured session
    and the settings. Each one says what it does and what it cannot do: no computed road is promised where none is wired, a way
    back is the athlete's own trace walked backwards, an estimate is a range. Nothing here prescribes an intensity, nothing speaks. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { GpsEngine, GpsNav, GpsSession, type GpsAnalysis, type GpsFieldKey, type GpsGoal, type GpsStep, type GpsStepInput } from "../core";
 import { getLocale, t } from "../i18n";
-import { fieldsFor, type GpsPrefs } from "../lib/gpsPrefs";
+import { extraFields, fieldsFor, type GpsPrefs } from "../lib/gpsPrefs";
 import { GpsText } from "./GpsDashboard";
 import { backtrackOf, type Recording } from "../lib/gpsRecorder";
 import { PLACE_KINDS, type PlaceKind } from "../lib/places";
 import { tilesConfigured } from "../lib/tiles";
-import { colors, radius, space } from "../theme/tokens";
-import { Button } from "./Button";
-import { Chip } from "./Chip";
-import { Field } from "./Field";
-import { ListRow } from "./ListRow";
-import { Segmented } from "./Segmented";
-import { Sheet } from "./Sheet";
-import { T } from "./Text";
-import { ToggleRow } from "./Toggle";
+import { colors } from "../theme/tokens";
+import { Button } from "../ui/Button";
+import { Chip, FieldRow, MeasureField, TextField } from "../ui/Controls";
+import { ListRow } from "../ui/Rows";
+import { LocalSheet } from "../ui/Sheet";
+import { Txt } from "../ui/Txt";
+import { Icon, type IconName } from "./Icon";
+import { TitanSwitch } from "./Toggle";
 
 export type GpsSheetName = "more" | "back" | "place" | "goal" | "plan" | "settings";
 type SheetProps = { visible: boolean; onClose: () => void };
-const group = { backgroundColor: colors.bg3, borderRadius: radius.r3, overflow: "hidden" } as const;
-const block = { backgroundColor: colors.bg3, borderRadius: radius.r3, padding: space.s4, gap: space.s2 } as const;
+const Sheet = ({ children, ...rest }: SheetProps & { title: string; children: ReactNode; footer?: ReactNode }) => <LocalSheet {...rest}><View style={{ gap: 16, paddingBottom: 8 }}>{children}</View></LocalSheet>;
+const block = { gap: 8 } as const;
+/** One of four ways: chips, which wrap, where three segments no longer fit. */
+function Choices<V extends string>({ label, options, value, onChange, testID }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; testID: string }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }} accessibilityLabel={label}>
+      {options.map((o) => <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} testID={`${testID}-${o.value}`} />)}
+    </View>
+  );
+}
+const icon = (name: IconName) => <Icon name={name} size={24} color={colors.tx} />;
+/** A choice that is on or off: the switch is the target. */
+const Toggle = ({ label, hint, value, onChange, last, testID }: { label: string; hint?: string; value: boolean; onChange: (on: boolean) => void; last?: boolean; testID: string }) => (
+  <ListRow title={label} detail={hint} last={last} control={<TitanSwitch label={label} value={value} onValueChange={onChange} testID={testID} />} />
+);
 const num = (s: string) => {
   const n = Number(String(s).replace(",", ".").trim());
   return String(s).trim() !== "" && Number.isFinite(n) ? n : null;
 };
 const minutesRange = (lowS: number, highS: number) => GpsText.range(lowS, highS);
 
-/* ---- Plus ---- */
-export function GpsMoreSheet({ visible, onClose, onPick, backOn }: SheetProps & { onPick: (s: GpsSheetName) => void; backOn: boolean }) {
+/* ---- Carte et options ---- */
+export function GpsMoreSheet({ visible, onClose, onPick, backOn, map, mapForced, onMap, onDetail }: SheetProps & { onPick: (s: GpsSheetName) => void; backOn: boolean; map: boolean; /** A route or the way back is followed: the map stays. */ mapForced: boolean; onMap: (on: boolean) => void; onDetail: () => void }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title={t("live.rec.more")}>
-      <View style={group}>
-        <ListRow icon="flag" title={t("live.gps.follow.back")} subtitle={backOn ? t("live.sheet.backOn") : t("live.sheet.backOff")} onPress={() => onPick("back")} testID="gps-more-back" />
-        <ListRow icon="pin" title={t("live.sheet.addPlace")} subtitle={t("live.sheet.addPlaceSub")} onPress={() => onPick("place")} testID="gps-more-place" />
-        <ListRow icon="target" title={t("live.rec.goal")} subtitle={t("live.sheet.goalSub")} onPress={() => onPick("goal")} testID="gps-more-goal" />
-        <ListRow icon="timer" title={t("live.rec.plan")} subtitle={t("live.sheet.planSub")} onPress={() => onPick("plan")} testID="gps-more-plan" />
-        <ListRow icon="settings" title={t("live.rec.settings")} subtitle={t("live.sheet.settingsSub")} onPress={() => onPick("settings")} testID="gps-more-settings" last />
+    <Sheet visible={visible} onClose={onClose} title={t("live.go.more")}>
+      <View>
+        {mapForced ? null : <Toggle label={t("live.go.view")} value={map} onChange={onMap} testID="gps-more-map" />}
+        <ListRow visual={icon("flag")} title={t("live.gps.follow.back")} detail={backOn ? t("live.sheet.backOn") : undefined} onPress={() => onPick("back")} testID="gps-more-back" />
+        <ListRow visual={icon("pin")} title={t("live.sheet.addPlace")} onPress={() => onPick("place")} testID="gps-more-place" />
+        <ListRow visual={icon("target")} title={t("live.rec.goal")} onPress={() => onPick("goal")} testID="gps-more-goal" />
+        <ListRow visual={icon("timer")} title={t("live.rec.plan")} onPress={() => onPick("plan")} testID="gps-more-plan" />
+        <ListRow visual={icon("chart")} title={t("live.end.detail")} onPress={onDetail} testID="gps-more-detail" />
+        <ListRow visual={icon("settings")} title={t("live.rec.settings")} onPress={() => onPick("settings")} testID="gps-more-settings" last />
       </View>
     </Sheet>
   );
@@ -60,25 +74,25 @@ export function GpsBackSheet({ visible, onClose, rec, analysis, onToggle, busy }
   return (
     <Sheet visible={visible} onClose={onClose} title={t("live.gps.follow.back")}>
       <View style={block} testID="gps-back-same">
-        <T variant="title">{t("live.sheet.sameWay")}</T>
-        <T tone="muted">{t("live.sheet.sameWayText")}</T>
+        <Txt as="row">{t("live.sheet.sameWay")}</Txt>
+        <Txt as="secondary">{t("live.sheet.sameWayText")}</Txt>
         {way ? (
           <>
-            <T>{t("live.sheet.wayDistance", { km: GpsText.km(way.route.distanceM) })}</T>
-            <T tone="muted">{eta ? t("live.sheet.wayEta", { range: minutesRange(eta.lowS, eta.highS) }) : t("live.sheet.wayEtaLater")}</T>
-            {way.holes > 0 ? <T variant="small" tone="warn">{t("live.sheet.holes", { count: way.holes, km: GpsText.km(way.holesStraightM) })}</T> : null}
+            <Txt>{t("live.sheet.wayDistance", { km: GpsText.km(way.route.distanceM) })}</Txt>
+            <Txt as="secondary">{eta ? t("live.sheet.wayEta", { range: minutesRange(eta.lowS, eta.highS) }) : t("live.sheet.wayEtaLater")}</Txt>
+            {way.holes > 0 ? <Txt as="secondary" tone="attention">{t("live.sheet.holes", { count: way.holes, km: GpsText.km(way.holesStraightM) })}</Txt> : null}
             <Button label={on ? t("live.sheet.backStop") : t("live.sheet.backFollow")} kind={on ? "secondary" : "primary"} icon={on ? "close" : "flag"} disabled={busy} onPress={() => onToggle(!on)} testID={on ? "gps-back-off" : "gps-back-on"} />
           </>
         ) : (
-          <T tone="muted">{t("live.sheet.notEnough")}</T>
+          <Txt as="secondary">{t("live.sheet.notEnough")}</Txt>
         )}
       </View>
       <View style={block} testID="gps-back-routed">
-        <T variant="title">{t("live.sheet.routed")}</T>
-        <T tone="muted">{t("live.sheet.routedText")}</T>
+        <Txt as="row">{t("live.sheet.routed")}</Txt>
+        <Txt as="secondary">{t("live.sheet.routedText")}</Txt>
       </View>
-      {straight ? <T tone="muted" testID="gps-back-straight">{t("live.sheet.straight", { distance: straight.distanceM < 1000 ? `${straight.distanceM} m` : `${GpsText.km(straight.distanceM)} km`, direction: GpsText.cardinal(straight.cardinal) })}</T> : <T tone="muted">{t("live.sheet.startUnknown")}</T>}
-      <T variant="small" tone="faint">{t("live.sheet.indication")}</T>
+      {straight ? <Txt as="secondary" testID="gps-back-straight">{t("live.sheet.straight", { distance: straight.distanceM < 1000 ? `${straight.distanceM} m` : `${GpsText.km(straight.distanceM)} km`, direction: GpsText.cardinal(straight.cardinal) })}</Txt> : <Txt as="secondary">{t("live.sheet.startUnknown")}</Txt>}
+      <Txt as="secondary">{t("live.sheet.indication")}</Txt>
     </Sheet>
   );
 }
@@ -99,15 +113,15 @@ export function GpsPlaceSheet({ visible, onClose, position, onAdd, busy }: Sheet
       footer={<Button label={t("live.sheet.addThis")} icon="pin" disabled={!clean || !position || busy} onPress={() => onAdd(clean, kind)} testID="gps-place-add" />}
     >
       {position ? (
-        <T tone="muted">{position.acc !== null ? t("live.sheet.placeAtAcc", { acc: Math.round(position.acc) }) : t("live.sheet.placeAt")}</T>
+        <Txt as="secondary">{position.acc !== null ? t("live.sheet.placeAtAcc", { acc: Math.round(position.acc) }) : t("live.sheet.placeAt")}</Txt>
       ) : (
-        <T tone="warn" accessibilityRole="alert">{t("live.sheet.placeNoFix")}</T>
+        <Txt as="secondary" tone="attention" accessibilityRole="alert">{t("live.sheet.placeNoFix")}</Txt>
       )}
-      <Field label={t("live.sheet.placeName")} value={name} onChangeText={setName} maxLength={60} placeholder={t("live.sheet.placeNameHint")} testID="gps-place-name" />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }} accessibilityRole="radiogroup" accessibilityLabel={t("live.sheet.placeKind")}>
+      <TextField label={t("live.sheet.placeName")} value={name} onChangeText={setName} maxLength={60} placeholder={t("live.sheet.placeNameHint")} testID="gps-place-name" />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("live.sheet.placeKind")}>
         {(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => <Chip key={k} label={PLACE_KINDS[k]} selected={kind === k} onPress={() => setKind(k)} testID={`gps-place-kind-${k}`} />)}
       </View>
-      <T variant="small" tone="faint">{t("live.sheet.placePrivate")}</T>
+      <Txt as="secondary">{t("live.sheet.placePrivate")}</Txt>
     </Sheet>
   );
 }
@@ -160,35 +174,35 @@ export function GpsGoalSheet({ visible, onClose, goal, onChange, planned }: Shee
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={t("live.rec.goal")} footer={<Button label={kind === "none" ? t("live.sheet.goalNoneApply") : t("live.sheet.goalApply")} icon="check" onPress={apply} testID="gps-goal-apply" />}>
-      <T tone="muted">{t("live.sheet.goalIntro")}</T>
+      <Txt as="secondary">{t("live.sheet.goalIntro")}</Txt>
       {planned ? (
         <View style={block}>
-          <T variant="bodyStrong">{GpsText.planned(planned)}</T>
-          <T variant="small" tone="muted">{t("live.sheet.plannedFrom")}</T>
-          <Button small kind="secondary" label={t("live.sheet.plannedUse")} onPress={() => { onChange(planned.goal); onClose(); }} testID="gps-goal-planned" />
+          <Txt as="row">{GpsText.planned(planned)}</Txt>
+          <Txt as="secondary">{t("live.sheet.plannedFrom")}</Txt>
+          <Button kind="secondary" label={t("live.sheet.plannedUse")} onPress={() => { onChange(planned.goal); onClose(); }} testID="gps-goal-planned" />
         </View>
       ) : null}
-      <Segmented<GoalKind> accessibilityLabel={t("live.session.goalKindA11y")} value={kind} onChange={setKind} options={[{ value: "none", label: t("live.session.goalNone") }, { value: "distance", label: t("live.session.goalDistance") }, { value: "time", label: t("live.session.goalTime") }, { value: "return", label: t("live.sheet.goalReturn") }]} />
-      {kind === "distance" ? <Field label={t("live.sheet.goalKm")} value={v.km} onChangeText={(km) => setV({ ...v, km })} keyboardType="decimal-pad" suffix="km" placeholder="20" testID="gps-goal-km" /> : null}
+      <Choices<GoalKind> label={t("live.rec.goal")} testID="gps-goal-kind" value={kind} onChange={setKind} options={[{ value: "none", label: t("live.session.goalNone") }, { value: "distance", label: t("live.session.goalDistance") }, { value: "time", label: t("live.session.goalTime") }, { value: "return", label: t("live.sheet.goalReturn") }]} />
+      {kind === "distance" ? <MeasureField label={t("live.sheet.goalKm")} value={v.km} onChangeText={(km) => setV({ ...v, km })} keyboardType="decimal-pad" unit="km" placeholder="20" testID="gps-goal-km" /> : null}
       {kind === "time" ? (
         <>
-          <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Field compact label={t("live.sheet.hours")} value={v.hours} onChangeText={(hours) => setV({ ...v, hours })} keyboardType="number-pad" suffix={t("live.sheet.unitH")} placeholder="1" testID="gps-goal-hours" />
-            <Field compact label={t("live.sheet.minutes")} value={v.minutes} onChangeText={(minutes) => setV({ ...v, minutes })} keyboardType="number-pad" suffix={t("live.session.unitMin")} placeholder="30" testID="gps-goal-minutes" />
-          </View>
-          <T variant="small" tone="faint">{t("live.sheet.timeNote")}</T>
+          <FieldRow>
+            <MeasureField label={t("live.sheet.hours")} value={v.hours} onChangeText={(hours) => setV({ ...v, hours })} keyboardType="number-pad" unit={t("live.sheet.unitH")} placeholder="1" testID="gps-goal-hours" />
+            <MeasureField label={t("live.sheet.minutes")} value={v.minutes} onChangeText={(minutes) => setV({ ...v, minutes })} keyboardType="number-pad" unit={t("live.session.unitMin")} placeholder="30" testID="gps-goal-minutes" />
+          </FieldRow>
+          <Txt as="secondary">{t("live.sheet.timeNote")}</Txt>
         </>
       ) : null}
       {kind === "return" ? (
         <>
-          <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Field compact label={t("live.sheet.backBy")} value={v.hh} onChangeText={(hh) => setV({ ...v, hh })} keyboardType="number-pad" suffix={t("live.sheet.unitH")} placeholder="18" testID="gps-goal-hh" />
-            <Field compact label={t("live.sheet.minutes")} value={v.mm} onChangeText={(mm) => setV({ ...v, mm })} keyboardType="number-pad" suffix={t("live.session.unitMin")} placeholder="30" testID="gps-goal-mm" />
-          </View>
-          <T variant="small" tone="faint">{parsed.goal?.kind === "return" ? t(new Date(parsed.goal.at).toDateString() === new Date().toDateString() ? "live.sheet.returnToday" : "live.sheet.returnTomorrow", { time: GpsText.hhmm(parsed.goal.at) }) : t("live.sheet.returnNote")}</T>
+          <FieldRow>
+            <MeasureField label={t("live.sheet.backBy")} value={v.hh} onChangeText={(hh) => setV({ ...v, hh })} keyboardType="number-pad" unit={t("live.sheet.unitH")} placeholder="18" testID="gps-goal-hh" />
+            <MeasureField label={t("live.sheet.minutes")} value={v.mm} onChangeText={(mm) => setV({ ...v, mm })} keyboardType="number-pad" unit={t("live.session.unitMin")} placeholder="30" testID="gps-goal-mm" />
+          </FieldRow>
+          <Txt as="secondary">{parsed.goal?.kind === "return" ? t(new Date(parsed.goal.at).toDateString() === new Date().toDateString() ? "live.sheet.returnToday" : "live.sheet.returnTomorrow", { time: GpsText.hhmm(parsed.goal.at) }) : t("live.sheet.returnNote")}</Txt>
         </>
       ) : null}
-      {tried && parsed.error ? <T tone="err" accessibilityRole="alert">{parsed.error}</T> : null}
+      {tried && parsed.error ? <Txt as="secondary" tone="error" accessibilityRole="alert">{parsed.error}</Txt> : null}
     </Sheet>
   );
 }
@@ -225,12 +239,12 @@ export function stepsOfForm(f: PlanForm): { steps: GpsStep[]; invalid: boolean }
 function PartEditor({ id, label, part, onChange }: { id: string; label: string; part: PlanPart; onChange: (p: PlanPart) => void }) {
   const parsed = parsePart(part);
   return (
-    <View style={{ gap: space.s2 }} testID={`gps-plan-${id}`}>
-      <T variant="bodyStrong">{label}</T>
-      <Segmented<PlanPart["by"]> accessibilityLabel={t("live.sheet.partBy", { label })} value={part.by} onChange={(by) => onChange({ by, text: by === part.by ? part.text : "" })} options={[{ value: "none", label: t("live.session.goalNone") }, { value: "time", label: t("live.sheet.byTime") }, { value: "distance", label: t("live.session.goalDistance") }, { value: "manual", label: t("live.sheet.byManual") }]} />
-      {part.by === "time" ? <Field value={part.text} onChangeText={(text) => onChange({ ...part, text })} keyboardType="numbers-and-punctuation" suffix="min:s" placeholder="5:00" accessibilityLabel={t("live.sheet.partTimeA11y", { label })} error={part.text && parsed.error ? parsed.error : null} testID={`gps-plan-${id}-value`} /> : null}
-      {part.by === "distance" ? <Field value={part.text} onChangeText={(text) => onChange({ ...part, text })} suffix={t("live.sheet.mOrKm")} placeholder="400" accessibilityLabel={t("live.sheet.partDistanceA11y", { label })} error={part.text && parsed.error ? parsed.error : null} testID={`gps-plan-${id}-value`} /> : null}
-      {part.by === "manual" ? <T variant="small" tone="faint">{t("live.sheet.manualNote")}</T> : null}
+    <View style={{ gap: 8 }} testID={`gps-plan-${id}`}>
+      <Txt as="row">{label}</Txt>
+      <Choices<PlanPart["by"]> label={t("live.sheet.partBy", { label })} testID={`gps-plan-${id}`} value={part.by} onChange={(by) => onChange({ by, text: by === part.by ? part.text : "" })} options={[{ value: "none", label: t("live.session.goalNone") }, { value: "time", label: t("live.sheet.byTime") }, { value: "distance", label: t("live.session.goalDistance") }, { value: "manual", label: t("live.sheet.byManual") }]} />
+      {part.by === "time" ? <TextField label={t("live.sheet.partTimeA11y", { label })} value={part.text} onChangeText={(text) => onChange({ ...part, text })} keyboardType="numbers-and-punctuation" placeholder="5:00" error={part.text && parsed.error ? parsed.error : undefined} testID={`gps-plan-${id}-value`} /> : null}
+      {part.by === "distance" ? <TextField label={t("live.sheet.partDistanceA11y", { label })} value={part.text} onChangeText={(text) => onChange({ ...part, text })} placeholder="400" error={part.text && parsed.error ? parsed.error : undefined} testID={`gps-plan-${id}-value`} /> : null}
+      {part.by === "manual" ? <Txt as="secondary">{t("live.sheet.manualNote")}</Txt> : null}
     </View>
   );
 }
@@ -244,35 +258,36 @@ export function GpsPlanSheet({ visible, onClose, form, onForm, current, onApply,
       onClose={onClose}
       title={t("live.rec.plan")}
       footer={
-        <View style={{ gap: space.s2 }}>
+        <View style={{ gap: 8 }}>
           <Button label={current ? t("live.sheet.planReplace") : t("live.sheet.planApply")} icon="check" disabled={!built.steps.length || built.invalid} onPress={() => { onApply({ steps: built.steps, alerts: form.alerts }); onClose(); }} testID="gps-plan-apply" />
-          {current ? <Button kind="ghost" label={t("live.sheet.planRemove")} onPress={() => { onRemove(); onClose(); }} testID="gps-plan-remove" /> : null}
+          {current ? <Button kind="text" label={t("live.sheet.planRemove")} onPress={() => { onRemove(); onClose(); }} testID="gps-plan-remove" /> : null}
         </View>
       }
     >
-      <T tone="muted">{t("live.sheet.planIntro")}</T>
+      <Txt as="secondary">{t("live.sheet.planIntro")}</Txt>
       {current ? (
         <View style={block} testID="gps-plan-current">
-          <T variant="bodyStrong">{t("live.sheet.planCurrent", { pos: current.position || "–" })}</T>
-          {current.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsText.describeStep(s)}</T>)}
+          <Txt as="row">{t("live.sheet.planCurrent", { pos: current.position || "–" })}</Txt>
+          {current.steps.map((s, i) => <Txt as="secondary" key={i}>{GpsText.describeStep(s)}</Txt>)}
         </View>
       ) : null}
       <PartEditor id="warmup" label={t("live.gps.step.warmup")} part={form.warmup} onChange={(warmup) => set({ warmup })} />
       <PartEditor id="work" label={t("live.gps.step.work")} part={form.work} onChange={(work) => set({ work })} />
       {form.work.by !== "none" ? (
         <>
-          <Field label={t("live.sheet.reps")} value={form.reps} onChangeText={(reps) => set({ reps })} keyboardType="number-pad" suffix="×" placeholder="1" hint={t("live.sheet.repsHint")} testID="gps-plan-reps" />
+          <MeasureField label={t("live.sheet.reps")} value={form.reps} onChangeText={(reps) => set({ reps })} keyboardType="number-pad" unit="×" placeholder="1" testID="gps-plan-reps" />
+          <Txt as="secondary">{t("live.sheet.repsHint")}</Txt>
           <PartEditor id="recover" label={t("live.sheet.recoverBetween")} part={form.recover} onChange={(recover) => set({ recover })} />
         </>
       ) : null}
       <PartEditor id="cooldown" label={t("live.gps.step.cooldown")} part={form.cooldown} onChange={(cooldown) => set({ cooldown })} />
       <View style={block} testID="gps-plan-preview">
-        <T variant="bodyStrong">{built.steps.length ? t("live.rec.planSteps", { count: built.steps.length }) : t("live.sheet.planEmpty")}</T>
-        {built.steps.length ? built.steps.map((s, i) => <T key={i} variant="small" tone="muted">{GpsText.describeStep(s)}</T>) : <T variant="small" tone="muted">{t("live.sheet.planEmptyHint")}</T>}
-        {built.invalid ? <T variant="small" tone="warn">{t("live.sheet.planInvalid")}</T> : null}
+        <Txt as="row">{built.steps.length ? t("live.rec.planSteps", { count: built.steps.length }) : t("live.sheet.planEmpty")}</Txt>
+        {built.steps.length ? built.steps.map((s, i) => <Txt as="secondary" key={i}>{GpsText.describeStep(s)}</Txt>) : <Txt as="secondary">{t("live.sheet.planEmptyHint")}</Txt>}
+        {built.invalid ? <Txt as="secondary" tone="attention">{t("live.sheet.planInvalid")}</Txt> : null}
       </View>
-      <View style={group}>
-        <ToggleRow label={t("live.sheet.alerts")} hint={t("live.sheet.alertsHint")} value={form.alerts} onChange={(alerts) => set({ alerts })} last testID="gps-plan-alerts" />
+      <View>
+        <Toggle label={t("live.sheet.alerts")} hint={t("live.sheet.alertsHint")} value={form.alerts} onChange={(alerts) => set({ alerts })} last testID="gps-plan-alerts" />
       </View>
     </Sheet>
   );
@@ -283,40 +298,42 @@ export function GpsSettingsSheet({ visible, onClose, sport, prefs, onPrefs, base
   const family = GpsEngine.familyOf(sport);
   const lay = GpsSession.layout(sport, fieldsFor(prefs, sport));
   const own = fieldsFor(prefs, sport);
+  // Beside the distance and the duration, three figures at most (SEA-17).
+  const { fixed, picked, offered } = extraFields(prefs, sport);
   const label = (k: GpsFieldKey) => GpsText.fieldLabel(k, lay.pace);
   const toggle = (k: GpsFieldKey) => {
-    const cur = lay.more;
-    const next = cur.includes(k) ? cur.filter((x) => x !== k) : cur.length < 4 ? [...cur, k] : cur;
+    const cur = picked;
+    const next = cur.includes(k) ? cur.filter((x) => x !== k) : cur.length < 3 - fixed.length ? [...cur, k] : cur;
     onPrefs({ fields: { ...prefs.fields, [family]: next.length ? next : undefined } });
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={t("live.sheet.settingsTitle")}>
-      <View style={group}>
-        <ToggleRow
+      <View>
+        <Toggle
           label={t("live.sheet.autoPause")}
           hint={prefs.autoPause ? t("live.sheet.autoPauseOn") : t("live.sheet.autoPauseOff")}
           value={prefs.autoPause}
           onChange={(autoPause) => onPrefs({ autoPause })}
           testID="gps-auto-pause"
         />
-        <ToggleRow label={t("live.sheet.offAlert")} hint={t("live.sheet.offAlertHint")} value={prefs.offRouteAlert} onChange={(offRouteAlert) => onPrefs({ offRouteAlert })} testID="gps-off-alert" />
-        <ToggleRow label={t("live.sheet.voice")} hint={t("live.sheet.voiceHint")} value={voice} onChange={onVoice} last testID="gps-voice" />
+        <Toggle label={t("live.sheet.offAlert")} hint={t("live.sheet.offAlertHint")} value={prefs.offRouteAlert} onChange={(offRouteAlert) => onPrefs({ offRouteAlert })} testID="gps-off-alert" />
+        <Toggle label={t("live.sheet.voice")} hint={t("live.sheet.voiceHint")} value={voice} onChange={onVoice} last testID="gps-voice" />
       </View>
-      <T variant="small" tone="faint">{t("live.sheet.durationNote")}</T>
-      <View style={{ gap: space.s2 }}>
-        <T variant="bodyStrong">{t("live.sheet.fields")}</T>
-        <T variant="small" tone="muted">{own ? t("live.sheet.fieldsOwn", { n: lay.more.length }) : t("live.sheet.fieldsSport")}</T>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
-          {lay.options.map((k) => <Chip key={k} label={label(k)} selected={lay.more.includes(k)} onPress={() => toggle(k)} testID={`gps-field-${k}`} />)}
+      <Txt as="secondary">{t("live.sheet.durationNote")}</Txt>
+      <View style={{ gap: 8 }}>
+        <Txt as="row">{t("live.sheet.fields")}</Txt>
+        <Txt as="secondary">{t("live.sheet.fieldsMost", { n: 3 - fixed.length })}</Txt>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {offered.map((k) => <Chip key={k} label={label(k)} selected={picked.includes(k)} onPress={() => toggle(k)} testID={`gps-field-${k}`} />)}
         </View>
-        {own ? <Button small kind="ghost" label={t("live.sheet.fieldsReset")} onPress={() => onPrefs({ fields: { ...prefs.fields, [family]: undefined } })} testID="gps-fields-reset" /> : null}
+        {own ? <Button kind="text" label={t("live.sheet.fieldsReset")} onPress={() => onPrefs({ fields: { ...prefs.fields, [family]: undefined } })} testID="gps-fields-reset" /> : null}
       </View>
       {tilesConfigured() ? (
-        <View style={group}>
-          <ToggleRow label={t("live.sheet.basemap")} hint={t("live.sheet.basemapHint")} value={basemap} onChange={onBasemap} last testID="gps-basemap" />
+        <View>
+          <Toggle label={t("live.sheet.basemap")} hint={t("live.sheet.basemapHint")} value={basemap} onChange={onBasemap} last testID="gps-basemap" />
         </View>
       ) : (
-        <T variant="small" tone="muted" testID="gps-basemap-off">{t("live.sheet.basemapOff")}</T>
+        <Txt as="secondary" testID="gps-basemap-off">{t("live.sheet.basemapOff")}</Txt>
       )}
     </Sheet>
   );

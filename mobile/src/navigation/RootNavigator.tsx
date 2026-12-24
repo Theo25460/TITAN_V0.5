@@ -140,8 +140,8 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Route" component={RouteDetailScreen} options={{ title: t("common.nav.route") }} />
       <Stack.Screen name="RoutePlanner" component={RoutePlannerScreen} options={{ title: t("common.nav.routePlanner") }} />
       <Stack.Screen name="Places" component={PlacesScreen} options={{ title: t("common.nav.places") }} />
-      <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: t("common.nav.gpsRecord") }} />
-      <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: t("common.nav.liveSession") }} />
+      <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: t("common.nav.gpsRecord"), headerShown: false }} />
+      <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: t("common.nav.liveSession"), headerShown: false }} />
       <Stack.Screen name="Camp" component={CampScreen} options={{ title: t("common.nav.camp") }} />
       <Stack.Screen name="NewSession" component={NewSessionSheet} options={sheetOptions(true)} />
       <Stack.Screen name="AllSports" component={AllSportsScreen} options={{ title: t("entry.new.allA11y") }} />

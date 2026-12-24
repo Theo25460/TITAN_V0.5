@@ -41,8 +41,9 @@ export type RootParams = {
   /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1).
       B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle.
       `routine`: id of a strength routine of the profile, whose exercises fill the form. `from`: the sport that was changed for this
-      one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport. */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean };
+      one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
+      `follow`: a route of « Mes parcours » to follow, live. */
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */

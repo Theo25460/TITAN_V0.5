@@ -1,4 +1,5 @@
 import { Format, SessionMatch, Sports, type MatchFacts, type MatchResult } from "../core";
+import type { BuildResult } from "../core/session";
 import type { TrainingLog } from "../core/types";
 import { getLocale, getLocaleTag, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -27,4 +28,14 @@ export function duplicateText(match: MatchResult, twin: TrainingLog): { title: s
   const rule = file ? t("session.dup.sameFile") : fr ? match.rule : t("session.dup.rule");
   const head = t("session.dup.head", { sport: Sports.label(twin.sport), when, logged: source(match.b.source), here: source(match.a.source) });
   return { title, message: [head, rule, reasons, diffs, t("session.dup.footer")].filter(Boolean).join("\n") };
+}
+
+/** The same effort already in the journal (watch or Health Connect import, a GPX imported again, a session typed again): the rules of
+    the website (src/core/web/session-match.js). `id` is what the athlete's « these are two sessions » is remembered by. */
+export function twinOf(sport: string, b: BuildResult, logs: TrainingLog[]): { match: MatchResult; twin: TrainingLog; id: string } | null {
+  const details = b.details as { performedAt?: string; duration?: number; hasGpx?: boolean; gpxStats?: unknown; gpxFingerprint?: string; extras?: Record<string, unknown> };
+  if (!details.performedAt) return null;
+  const match = SessionMatch.classify({ sport, unit: b.unit, val: b.val, date: details.performedAt, details: { duration: details.duration, hasGpx: details.hasGpx, gpxStats: details.gpxStats, gpxFingerprint: details.gpxFingerprint, extras: details.extras } } as never, logs);
+  const twin = (match?.b.raw as TrainingLog | undefined) ?? null;
+  return match && twin ? { match, twin, id: String(twin.client_event_id || twin.id) } : null;
 }

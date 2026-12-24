@@ -6,10 +6,9 @@
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
-import { GpsEngine, type GpsLive, type GpsSignal } from "../core";
+import { GpsEngine, type GpsLive } from "../core";
 import { fitView, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, tileUrl, toScreen, zoomBy, type View as MapView } from "../lib/tiles";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
-import { GpsSignalChip } from "./GpsDashboard";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
 import { t } from "../i18n";
@@ -52,7 +51,7 @@ export function visibleRuns<P extends Pt>(segs: P[][], view: MapView, w: number,
   return runs.map((r) => r.filter((_, i) => i === 0 || i === r.length - 1 || i % step === 0));
 }
 
-export function GpsLiveMap({ segs, planned = null, position = null, moving = false, places = [], sport, basemap, signal = null, mode = "live", height, accessibilityLabel }: {
+export function GpsLiveMap({ segs, planned = null, position = null, moving = false, places = [], sport, basemap, mode = "live", height, accessibilityLabel }: {
   segs: Pt[][];
   /** The line to follow (a route, or the way back): amber, thinner, dashed. */
   planned?: Pt[][] | null;
@@ -62,7 +61,6 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
   places?: MapPlace[];
   sport: string;
   basemap: boolean;
-  signal?: GpsSignal | null;
   /** « live » follows the position; « overview » shows the whole outing. */
   mode?: "live" | "overview";
   height?: number;
@@ -165,7 +163,6 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
           </View>
         ) : null}
       </View>
-      {signal ? <View style={styles.topLeft} pointerEvents="none"><GpsSignalChip signal={signal} solid /></View> : null}
       {view ? (
         <View style={styles.right}>
           <MapButton label="+" hint={t("live.map.zoomIn")} disabled={view.z >= MAX_ZOOM} onPress={() => zoomTo(1)} testID="gps-map-zoom-in" />
@@ -201,7 +198,6 @@ function MapButton({ label, hint, onPress, disabled, testID }: { label: string; 
 const styles = StyleSheet.create({
   box: { borderRadius: radius.r3, overflow: "hidden", backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.line },
   empty: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: space.s5 },
-  topLeft: { position: "absolute", left: space.s2, top: space.s2 },
   right: { position: "absolute", right: space.s2, top: space.s2, gap: space.s2 },
   button: { width: TOUCH, height: TOUCH, borderRadius: radius.r2, backgroundColor: "rgba(19,25,32,0.92)", borderWidth: 1, borderColor: colors.line2, alignItems: "center", justifyContent: "center" },
   recenter: { position: "absolute", right: space.s2, bottom: space.s2, minHeight: TOUCH, paddingHorizontal: space.s4, borderRadius: radius.r2, backgroundColor: colors.cy, alignItems: "center", justifyContent: "center" },

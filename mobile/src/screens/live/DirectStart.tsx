@@ -5,10 +5,12 @@ import { StyleSheet, View } from "react-native";
 import { EMPTY_PLAN_FORM, GpsPlanSheet, type PlanForm } from "../../components/GpsSheets";
 import { GpsText } from "../../components/GpsDashboard";
 import { TitanSwitch } from "../../components/Toggle";
-import { GpsEngine, Sports } from "../../core";
+import { GpsEngine, Sports, type NavRoute } from "../../core";
 import { LiveText, LiveVoies, type Intent } from "../../core/live";
+import { useOwner } from "../../data/auth";
 import { formatNumber, t } from "../../i18n";
-import { beatWord, canSpeak, DEFAULT_DIRECT, type DirectSettings } from "../../lib/direct";
+import { beatWord, canSpeak, capital, DEFAULT_DIRECT, usesGps, type DirectSettings } from "../../lib/direct";
+import { loadRouteForFollow } from "../../lib/routeLibrary";
 import { voiceEnabled } from "../../lib/voiceCoach";
 import { colors } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
@@ -21,7 +23,7 @@ import { Figure, Txt } from "../../ui/Txt";
 export function measuresOf(sport: string): { key: string; label: string; value: string; unit?: string }[] {
   const time = { key: "time", label: t("entry.live.time"), value: "0:00" };
   const { panel, beat } = LiveVoies.resolve(sport);
-  if (GpsEngine.isGpsSport(sport)) {
+  if (usesGps(sport)) {
     const pace = Sports.paceMode(sport) === "pace";
     return [
       { key: "distance", label: t("entry.live.distance"), value: zero(pace ? 2 : 1), unit: "km" }, time,
@@ -47,8 +49,22 @@ export function DirectMeasures({ sport }: { sport: string }) {
   );
 }
 
+/** The route asked for in « Mes parcours ». It is read from this phone only: a route that is not kept here cannot be followed. */
+export function FollowRow({ id, onRemove, onRoutes }: { id: string; onRemove: () => void; onRoutes: () => void }) {
+  const owner = useOwner();
+  const [route, setRoute] = useState<NavRoute | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    loadRouteForFollow(owner, id).then((r) => alive && setRoute(r?.segs?.length ? r : null)).catch(() => alive && setRoute(null));
+    return () => { alive = false; };
+  }, [owner, id]);
+  if (route === undefined) return null;
+  if (!route) return <ListRow testID="direct-follow" title={t("live.rec.followTitle")} detail={t("live.rec.followMissing")} onPress={onRoutes} last />;
+  return <ListRow testID="direct-follow" title={route.name || t("live.gps.follow.route")} detail={t("entry.live.follow", { km: GpsText.km(route.distanceM) })} control={<IconButton icon="close" label={t("entry.live.followRemove")} onPress={onRemove} testID="direct-follow-remove" />} last />;
+}
+
 /** The button that starts, its settings beside it. `blocked`: another session waits on this phone, and the button leads to it. */
-export function DirectButton({ sport, blocked, settings, onSettings, onStart, onOpenWaiting, starting = false }: { sport: string; blocked: string | null; settings: DirectSettings; onSettings: (s: DirectSettings) => void; onStart: () => void; onOpenWaiting: () => void; starting?: boolean }) {
+export function DirectButton({ sport, blocked, settings, onSettings, onStart, onOpenWaiting, onRoutes, starting = false }: { /** « Mes parcours », to choose the one to follow. */ onRoutes?: () => void; sport: string; blocked: string | null; settings: DirectSettings; onSettings: (s: DirectSettings) => void; onStart: () => void; onOpenWaiting: () => void; starting?: boolean }) {
   const [open, setOpen] = useState(false);
   if (blocked) return (
     <View style={{ gap: 8 }}>
@@ -60,16 +76,16 @@ export function DirectButton({ sport, blocked, settings, onSettings, onStart, on
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
       <Button session icon="play" label={t("entry.live.start")} loading={starting} onPress={onStart} style={{ flex: 1 }} testID="live-start" />
       <IconButton icon="settings" label={t("entry.live.settings")} onPress={() => setOpen(true)} testID="direct-settings" />
-      {open ? <DirectSettingsSheet sport={sport} settings={settings} onChange={onSettings} onClose={() => setOpen(false)} /> : null}
+      {open ? <DirectSettingsSheet sport={sport} settings={settings} onChange={onSettings} onClose={() => setOpen(false)} onRoutes={onRoutes ? () => { setOpen(false); onRoutes(); } : undefined} /> : null}
     </View>
   );
 }
 
 const number = (s: string) => { const n = Number(s.replace(",", ".")); return s.trim() && Number.isFinite(n) && n > 0 ? n : null; };
 
-function DirectSettingsSheet({ sport, settings, onChange, onClose }: { sport: string; settings: DirectSettings; onChange: (s: DirectSettings) => void; onClose: () => void }) {
+function DirectSettingsSheet({ sport, settings, onChange, onClose, onRoutes }: { onRoutes?: () => void; sport: string; settings: DirectSettings; onChange: (s: DirectSettings) => void; onClose: () => void }) {
   const config = LiveVoies.resolve(sport);
-  const gps = GpsEngine.isGpsSport(sport);
+  const gps = usesGps(sport);
   const [kind, setKind] = useState<"none" | "time" | "distance" | "beats">(settings.goal?.kind ?? "none");
   const [value, setValue] = useState(settings.goal ? String(settings.goal.value) : "");
   const [usualVoice, setUsualVoice] = useState(false);
@@ -99,6 +115,7 @@ function DirectSettingsSheet({ sport, settings, onChange, onClose }: { sport: st
         )}
         {!free && config.plan.count ? <CountRow testID="direct-count" label={beats} value={settings.count ?? config.plan.count} max={60} last onChange={(n) => set({ count: Math.max(1, n) })} /> : null}
         <View>
+          {gps && onRoutes ? <ListRow title={t("live.rec.followTitle")} note={settings.follow ? undefined : t("entry.live.lapsNone")} onPress={onRoutes} testID="direct-follow-pick" /> : null}
           {gps ? <ListRow title={t("entry.live.laps")} note={settings.plan ? t("entry.live.lapsCount", { count: settings.plan.steps.length }) : t("entry.live.lapsNone")} detail={settings.plan ? GpsText.describeStep(settings.plan.steps[0]!) : undefined} onPress={() => setPlanOpen(true)} testID="direct-plan" /> : null}
           {canSpeak(sport) || gps ? <ListRow title={t("entry.live.voice")} last control={<TitanSwitch label={t("entry.live.voice")} value={settings.voice ?? usualVoice} onValueChange={(voice) => set({ voice })} testID="direct-voice" />} /> : null}
         </View>
@@ -117,7 +134,6 @@ function DirectSettingsSheet({ sport, settings, onChange, onClose }: { sport: st
 
 /** « 0,00 » or « 0.00 ». */
 const zero = (digits: number) => formatNumber(0.1, 1).replace("1", "0".repeat(digits));
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 24, paddingTop: 12 },
   cell: { width: "50%", gap: 4 },

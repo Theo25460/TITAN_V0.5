@@ -1,14 +1,11 @@
-/* TITAN LIVE companion delivery on Android. The engine decides *whether* to speak (rules, quiet periods, safety); this
-   file only decides *how*: one replaceable notification on the silent "recording" channel when the app is not in the
-   foreground, a short voice line when the athlete chose the audio level, a haptic on rest ends. Never a sound
-   notification, never a stack of notifications.
-   C2: the engine (src/core/web/live-engine.js) writes its lines in French. A fixed line is shown and spoken in the app's
-   language (looked up by its French text in the « live.cue » keys); a line built with figures or names stays French, and is
-   then spoken with the French voice, never read out by an English or German voice. */
+/* What a live session says. The engine decides *whether* to speak (rules, quiet periods, safety); this file decides *what* and *how*: a
+   plain sentence of this app (live.say.*, L2), one replaceable notification on the silent "recording" channel when the app is not in
+   the foreground, the voice when the athlete asked for it, a haptic on rest ends. Never a sound notification, never a stack of them.
+   C2: a sentence of the engine still shown as it is (the last comparable set) is found in the app's language by its French text. */
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
-import type { LiveCue, LiveOut } from "../core/live";
-import { getLocale, speechLanguage, t } from "../i18n";
+import { LiveEngine, LiveVoies, type LiveOut, type LiveState } from "../core/live";
+import { getLocale, hasMessage, speechLanguage, t } from "../i18n";
 import { CATALOGS, type MessageKey } from "../i18n/messages";
 import { haptic } from "./haptics";
 import { engineSentence } from "./liveEngineText";
@@ -77,26 +74,33 @@ export function clearLiveNotification() {
   void Notifications.dismissNotificationAsync(NOTIFICATION_ID).catch(() => {});
 }
 
-/** Delivers the engine's outputs. Returns the cues that the screen should show (always shown, whatever the level). */
-export function deliver(outs: LiveOut[], context: { title: string; level: number; sport: string }): LiveCue[] {
-  const shown: LiveCue[] = [];
+/** What is worth saying during the effort, in plain words (SEA-16), by the rule of the engine that asked for it. The story of the world,
+    its events and its missions wait for the result: they are neither shown, nor spoken, nor notified. */
+// i18n-dynamic: "live.say."
+export function plainLine(id: string, state: LiveState): string | null {
+  if (id === "stage") {
+    // The usual plan of a sport is nobody's promise: only the number the athlete chose is announced, once it is reached.
+    const chosen = state.plan.count && state.plan.count !== LiveVoies.resolve(state.sport).plan.count;
+    const stages = chosen ? LiveEngine.stages(state, Date.now()) : null;
+    return stages && stages.reached >= stages.of ? t("live.say.planned") : null;
+  }
+  const key = `live.say.${id}`;
+  return hasMessage(key) ? t(key as MessageKey) : null;
+}
+
+/** Delivers the engine's outputs: a vibration, one silent notification when the app is behind, the voice when it was asked for. Returns
+    the lines the screen shows. */
+export function deliver(outs: LiveOut[], context: { title: string; state: LiveState }): string[] {
+  const shown: string[] = [];
   const background = AppState.currentState !== "active";
   for (const o of outs) {
-    if (o.type === "cue") {
-      const line = liveLine(o.cue.text);
-      const why = liveLine(o.cue.why);
-      shown.push({ ...o.cue, text: line.text, why: why.text });
-      if (o.cue.id === "rest_over") haptic("success");
-      if (o.cue.channels.includes("notification") && background) void notify(context.title, line.text, context.sport);
-      if (o.cue.channels.includes("audio")) void speak(line.text, line.french ? "fr-FR" : speechLanguage());
-    } else if (o.type === "event" && o.narrate) {
-      // Events of a Voie are written by the engine in French only: the French voice reads them.
-      if (context.level >= 3) void speak(o.event.text, getLocale() === "fr" ? speechLanguage() : "fr-FR");
-      if (background && context.level >= 1) void notify(context.title, o.event.text, context.sport);
-    } else if (o.type === "mission_done") {
-      haptic("success");
-      if (context.level >= 2) void speak(t("live.companion.missionDone", { label: o.mission.label }));
-    }
+    if (o.type !== "cue") continue;
+    const line = plainLine(o.cue.id, context.state);
+    if (!line) continue;
+    shown.push(line);
+    if (o.cue.id === "rest_over") haptic("success");
+    if (o.cue.channels.includes("notification") && background) void notify(context.title, line, context.state.sport);
+    if (o.cue.channels.includes("audio")) void speak(line);
   }
   return shown;
 }

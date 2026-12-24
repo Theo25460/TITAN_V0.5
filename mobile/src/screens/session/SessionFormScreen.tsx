@@ -9,7 +9,7 @@ import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimen
 import { Alert } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { EffortRules, Format, GpsEngine, Gpx, SessionMatch, Sports } from "../../core";
+import { EffortRules, Format, GpsEngine, Gpx, Sports } from "../../core";
 import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type SessionDraft } from "../../core/session";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
@@ -21,7 +21,7 @@ import { useLogs, usePrefs, useProfile, useRecordSession } from "../../data/hook
 import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useQueue } from "../../data/queue";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
-import { duplicateText } from "../../lib/duplicate";
+import { duplicateText, twinOf } from "../../lib/duplicate";
 import { blankDraft, changeSport, lastDraft, prefillFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
 import { shareTextFile } from "../../lib/exportFile";
 import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
@@ -35,7 +35,7 @@ import { Chip, DurationField, EffortSlider, FieldRow, MeasureField, Segmented, T
 import { Block, ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
-import { DirectButton, DirectMeasures } from "../live/DirectStart";
+import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
 import { ClimbingEditor } from "./ClimbingEditor";
 import { ExerciseEditor, isFilled } from "./ExerciseEditor";
 import { GpxPreview } from "./GpxPreview";
@@ -67,7 +67,7 @@ const ADDS = 4;
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, quickMinutes, replaces, routine: routineId, from, mode: askedMode, importGpx: wantsImport, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, quickMinutes, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -179,10 +179,12 @@ function SessionForm({ navigation, route }: Props) {
   const liveEnabled = useLiveFlag();
   const savedLive = useSavedLive();
   const outing = useGpsRecording()?.rec ?? null;
-  const [settings, setSettings] = useState<DirectSettings>(DEFAULT_DIRECT);
+  const [settings, setSettings] = useState<DirectSettings>(follow ? { ...DEFAULT_DIRECT, follow } : DEFAULT_DIRECT);
+  useEffect(() => { if (follow) setSettings((s) => ({ ...s, follow })); }, [follow]);
   // The view of the last session of this sport, until the athlete (or what opened the form) says otherwise.
   const [chosen, setMode] = useState<"done" | "live" | null>(() => {
     const stored = drafts.stored?.draft.sport;
+    if (follow) return "live";
     if (duplicateOf || routine || quickMinutes || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
     return askedMode ?? null;
   });
@@ -345,17 +347,12 @@ function SessionForm({ navigation, route }: Props) {
     // The same effort already in the journal (watch or Health Connect import, a GPX imported again, a session typed again): ask once,
     // never merge. Same rules and words as the website (src/core/web/session-match.js): both sources, their times, the diverging fields.
     // « Ce sont deux séances » is the athlete's decision: it is saved with the session (details.match.distinct_from).
-    const details = b.details as { performedAt?: string; duration?: number; hasGpx?: boolean; gpxStats?: unknown; gpxFingerprint?: string; extras?: Record<string, unknown> };
     // The refused session this form corrects is not a twin of its own correction.
     const replacedId = submitted.replaces ? queue.items.find((i) => i.key === submitted.replaces)?.payload.details.client_event_id : null;
     const pool = replacedId ? logs.filter((l) => (l.client_event_id || l.id) !== replacedId) : logs;
-    const match = details.performedAt
-      ? SessionMatch.classify({ sport, unit: b.unit, val: b.val, date: details.performedAt, details: { duration: details.duration, hasGpx: details.hasGpx, gpxStats: details.gpxStats, gpxFingerprint: details.gpxFingerprint, extras: details.extras } } as never, pool)
-      : null;
-    const twin = (match?.b.raw as TrainingLog | undefined) ?? null;
-    const twinId = twin ? String(twin.client_event_id || twin.id) : null;
-    if (twin && match && duplicateAccepted.current !== twinId) {
-      const { title, message } = duplicateText(match, twin);
+    const twin = twinOf(sport, b, pool);
+    if (twin && duplicateAccepted.current !== twin.id) {
+      const { title, message } = duplicateText(twin.match, twin.twin);
       Alert.alert(
         title,
         message,
@@ -364,8 +361,8 @@ function SessionForm({ navigation, route }: Props) {
           {
             text: t("session.dup.distinct"),
             onPress: () => {
-              duplicateAccepted.current = twinId;
-              const ids = [twinId!, twin.id].filter(Boolean).map(String);
+              duplicateAccepted.current = twin.id;
+              const ids = [twin.id, twin.twin.id].filter(Boolean).map(String);
               draftRef.current = { ...draftRef.current, distinctFrom: [...new Set([...(draftRef.current.distinctFrom || []), ...ids])] };
               void save();
             },
@@ -460,7 +457,7 @@ function SessionForm({ navigation, route }: Props) {
       keyboard
       contentContainerStyle={{ gap: 20, paddingTop: 8 }}
       footer={live
-        ? <DirectButton sport={sport} blocked={blocked} settings={settings} onSettings={setSettings} onStart={startLive} onOpenWaiting={openWaiting} />
+        ? <DirectButton sport={sport} blocked={blocked} settings={settings} onSettings={setSettings} onStart={startLive} onOpenWaiting={openWaiting} onRoutes={() => navigation.navigate("Routes")} />
         : (
           <View style={{ gap: 8 }}>
             {unseen ? <Txt as="secondary" tone="error" accessibilityRole="alert" accessibilityLiveRegion="assertive">{unseen}</Txt> : null}
@@ -488,7 +485,12 @@ function SessionForm({ navigation, route }: Props) {
       ) : null}
       {replaces || draft.replaces ? null : <Segmented label={t("entry.form.mode")} testID="mode" value={mode} onChange={setMode} options={[{ value: "done", label: t("entry.form.done") }, { value: "live", label: t("entry.form.live") }]} />}
 
-      {live ? <DirectMeasures sport={sport} /> : (
+      {live ? (
+        <>
+          <DirectMeasures sport={sport} />
+          {settings.follow ? <FollowRow id={settings.follow} onRemove={() => setSettings(({ follow: _, ...s }) => s)} onRoutes={() => navigation.navigate("Routes")} /> : null}
+        </>
+      ) : (
         <>
           <View onLayout={place("when")} style={{ marginVertical: -12 }}><WhenRow draft={draft} onChange={setDraft} error={fault("date") ?? fault("time")} note={historical ? t("entry.form.historical") : null} /></View>
 
