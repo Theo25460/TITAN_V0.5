@@ -178,3 +178,50 @@ test("les records suivent les mêmes règles que le module des records, en une s
   }
   assert.deepEqual(recordsDe([{ ...course(3, 50, 200), archived_at: jour(1) }, course(-3, 40, 200)]).liste, [], "archivée ou à venir : pas un record");
 });
+
+/* ---------- Une séance face aux siennes ---------- */
+const face = (derniere, avant) => R.seance(derniere, [...avant, derniere]);
+
+test("PRO-17 : la meilleure depuis une date, quand elle bat au moins trois séances comparables d'affilée", () => {
+  const avant = [course(100, 10, 50), course(60, 10, 56), course(40, 10, 57), course(20, 10, 55)];
+  const r = face(course(1, 10, 53), avant);
+  assert.deepEqual([r.id, r.sur, r.depuis.getTime(), r.toutes], ["meilleure", 3, new Date(jour(100)).getTime(), false]);
+  const toujours = face(course(1, 10, 49), avant);
+  assert.deepEqual([toujours.id, toujours.sur, toujours.toutes], ["meilleure", 4, true]);
+});
+
+test("PRO-17 et PRO-18 : plus vite que ses dernières, pareil, ou rien : jamais un mot sur ce qui recule", () => {
+  const avant = [course(60, 10, 55), course(40, 10, 56), course(20, 10, 52)];
+  const mieux = face(course(1, 10, 54), avant);
+  assert.deepEqual([mieux.id, mieux.sens, mieux.sur], ["pareil", "pareil", 3]);
+  const vite = face(course(1, 10, 52.5), avant);
+  assert.deepEqual([vite.id, vite.sur, vite.ecart, vite.unite], ["mieux", 3, 0.25, "min/km"]);
+  assert.equal(face(course(1, 10, 60), avant), null, "une allure plus lente se montre, elle ne se commente pas");
+  assert.equal(face(course(1, 10, 50), [course(9, 3, 15)]), null, "rien de comparable, rien à dire");
+  assert.equal(face({ ...course(1, 10, 50), details: {} }, avant), null, "sans durée, aucune allure");
+});
+
+test("force et escalade : la charge gagnée sur la séance d'avant, la cotation jamais atteinte", () => {
+  const f = face(muscu(1, 82.5), [muscu(8, 80)]);
+  assert.deepEqual([f.id, f.nom, f.ecart, f.unite], ["charge", "Squat", 2.5, "kg"]);
+  assert.equal(face(muscu(1, 75), [muscu(8, 80)]), null);
+  const g = face(bloc(1, "6C"), [bloc(9, "6B"), bloc(16, "6A")]);
+  assert.deepEqual([g.id, g.valeur, g.avant], ["cotation", "6C", "6B"]);
+  assert.equal(face(bloc(1, "6A"), [bloc(9, "6B"), bloc(16, "6A")]), null);
+});
+
+/* ---------- Les autres mesures ---------- */
+test("les autres mesures : seulement celles qui ont une valeur, avec les sommes du module Carrière", () => {
+  const logs = semaines(10, (r) => [course(r, 8, 44, { elevation: 120, bio: { rpe: 5 } }), muscu(r + 2, 80)]);
+  assert.deepEqual(R.mesures(logs, { sport: null, periode: "3m", now: MAINTENANT }), ["seances", "temps", "distance", "denivele", "charge", "series"]);
+  assert.deepEqual(R.mesures(logs, { sport: "muscu_gym", periode: "3m", now: MAINTENANT }), ["seances", "temps", "series"]);
+  const tout = (id) => R.mesure(logs, id, { sport: null, periode: "3m", now: MAINTENANT });
+  const c = globalThis.TitanCareer.build(logs, { now: MAINTENANT, range: "all" });
+  const total = (m) => m.valeurs.reduce((a, b) => a + b, 0);
+  assert.equal(total(tout("denivele")), c.elevation.meters);
+  assert.equal(total(tout("series")), c.strength.sets);
+  assert.equal(total(tout("seances")), 20);
+  assert.equal(tout("charge").valeurs.at(-1), 44 * 5);
+  assert.deepEqual([tout("denivele").forme, tout("denivele").mesure, tout("denivele").tranches.length], ["barres", "m", 12]);
+  assert.equal(R.mesure(logs, "inconnue", {}), null);
+});

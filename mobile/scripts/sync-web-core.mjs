@@ -45,6 +45,7 @@ export const MODULES = [
   "js/core/live-prepare.js",
   "js/core/live-scene.js",
   "js/core/program-grid.js",
+  "js/core/reponses.js",
   "js/core/periodic-quests.js",
   "js/core/cordee.js",
   "js/core/club-agenda.js",

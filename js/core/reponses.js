@@ -241,7 +241,63 @@
     return { liste, dernier: battus[0] || null };
   }
 
-  const api = { PERIODES, SEUIL, construire, sports, records };
+  /* ---------- Une séance face aux siennes ----------
+     La sélection est celle de TitanProgression.comparables. On ne commente que ce qui progresse ou reste stable : sinon, null. */
+  const SERIE_BATTUE = 3; // séances battues d'affilée avant de dire « la plus rapide depuis »
+  const DERNIERES = 5;
+  const moment = (r) => new Date(r.date);
+
+  /** @param {any} log @param {any[]} logs @returns {any} */
+  function seance(log, logs) {
+    const choix = G()?.comparables(log, logs);
+    if (!choix?.sample) return null;
+    const forme = S().formOf(log.sport);
+    if (forme === "strength" || forme === "bodyweight") {
+      const gain = (G().compare(log, logs)?.items || []).find((i) => i.id.startsWith("top:") && i.direction === "better");
+      if (!gain) return null;
+      const siens = [...G().exercisesOf(log).values()].find((e) => `top:${e.key}` === gain.id), plusLourd = gain.current > gain.previous;
+      return { id: plusLourd ? "charge" : "repetitions", nom: siens.name, ecart: arrondi(plusLourd ? gain.current - gain.previous : gain.currentReps - gain.previousReps, 2), unite: plusLourd ? "kg" : "reps", depuis: moment(choix.retained[0]) };
+    }
+    const f = G().figureOf(log), autres = choix.retained.filter((r) => r.figure && r.figure.kind === f.kind);
+    if (f.kind === "duration" || !autres.length) return null;
+    const mieux = (a, b) => (f.better === "lower" ? a < b : a > b);
+    if (f.kind === "grade") {
+      const haut = autres.reduce((a, b) => (b.figure.value > a.figure.value ? b : a));
+      return mieux(f.value, haut.figure.value) ? { id: "cotation", valeur: f.display, avant: haut.figure.display } : null;
+    }
+    const arret = autres.findIndex((r) => !mieux(f.value, r.figure.value)), battues = arret < 0 ? autres.length : arret;
+    if (battues >= SERIE_BATTUE) return { id: "meilleure", mesure: f.kind, sur: battues, toutes: arret < 0, depuis: moment(arret < 0 ? autres.at(-1) : autres[arret]) };
+    const dernieres = autres.slice(0, DERNIERES), repere = Q().median(dernieres.map((r) => r.figure.value)), ecart = Math.abs(f.value - repere);
+    if (dernieres.length < 2) return null;
+    if (ecart / repere < G().THRESHOLD[f.kind]) return { id: "pareil", sens: "pareil", mesure: f.kind, sur: dernieres.length };
+    return mieux(f.value, repere) ? { id: "mieux", sens: "mieux", mesure: f.kind, ecart: arrondi(ecart, 4), unite: f.unit, sur: dernieres.length } : null;
+  }
+
+  /* ---------- Les autres mesures ----------
+     Une somme par tranche, avec les définitions de TitanCareer (dénivelé, séries) et de TitanTraining (charge = minutes × ressenti). */
+  const denivele = (l) => root.TitanCareer.build([l], { range: "all" }).elevation.meters;
+  const nbSeries = (l) => root.TitanCareer.build([l], { range: "all" }).strength.sets;
+  const MESURES = {
+    seances: ["seances", () => 1],
+    temps: ["min", minutes],
+    distance: ["km", (l) => km(l) + metres(l) / 1000],
+    denivele: ["m", denivele],
+    charge: ["charge", (l) => root.TitanTraining.load(l) || 0],
+    series: ["series", nbSeries],
+  };
+
+  /** Une mesure en barres sur la période, ou null si elle n'existe pas. @param {any[]} logs @param {string} id @param {{ sport?: string | null, periode?: string, now?: Date }} [options] */
+  function mesure(logs, id, { sport = null, periode = "3m", now = new Date() } = {}) {
+    if (!Object.hasOwn(MESURES, id)) return null;
+    const p = PERIODES.includes(periode) ? periode : "3m", siens = P().activeLogs(logs, now).filter((l) => !sport || l.sport === sport);
+    const decoupage = decoupe(p, siens, now), ici = siens.filter((l) => quand(l) >= decoupage.tranches[0].debut.getTime()), [unite, de] = MESURES[id];
+    return { ...volume(id, unite, ici, de, decoupage, p, siens, now), pas: decoupage.pas, tranches: decoupage.tranches };
+  }
+
+  /** Les mesures qui ont au moins une valeur sur la période. */
+  const mesures = (logs, options) => Object.keys(MESURES).filter((id) => mesure(logs, id, options).valeurs.some((v) => v > 0));
+
+  const api = { PERIODES, SEUIL, construire, sports, records, seance, mesure, mesures };
   /** @type {any} */ (root).TitanReponses = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
