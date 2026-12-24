@@ -20,6 +20,11 @@ test.each([["fr", /\bAteliers?\b|\bAssistance depuis\b/], ["en", /\bWorkshop\b/]
   expect(all(locale).filter((m) => old.test(m.text) && !/^adventure\.(chapter|rpg|web|worldStory)\./.test(m.key)).map((m) => m.key)).toEqual([]);
 });
 
+test.each([["fr", /ma[iî]tris/i], ["en", /\bmaster(y|ies)\b/i], ["de", /Meisterschaft|\bKönnen\b/]] as const)("PRO-32 : la « Maîtrise » d'un sport n'existe plus nulle part ; on parle de régularité (%s)", (locale, vieux) => {
+  // Le dojo est un décor du mode En direct : ses parchemins de maîtrise ne sont pas la fonction retirée.
+  expect(all(locale).filter((m) => vieux.test(m.text) && !m.key.startsWith("live.voie.dojo.")).map((m) => `${m.key} : ${m.text}`)).toEqual([]);
+});
+
 test("NAV-14: in the list of functions, a place carries the name of its tab or of its screen", () => {
   const names: Record<string, string> = {
     accueil: "common.tab.home", journal: "common.tab.sessions", progres: "common.tab.stats", records: "common.tab.records", aventure: "common.tab.adventure", communaute: "common.tab.community",
