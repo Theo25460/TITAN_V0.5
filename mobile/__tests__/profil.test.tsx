@@ -154,7 +154,7 @@ test("le niveau s'ouvre : ce qui manque, le prochain grade, un niveau par sport,
   const maitrise = Progress.mastery(Progress.activeLogs(mockLogs))[0]!;
   const rangee = within(screen.getByTestId("level-sport-running"));
   expect(rangee.getByText(`Niveau ${maitrise.level}`)).toBeTruthy();
-  expect(screen.getByTestId("level-steps-0")).toBeTruthy();
+  expect(screen.getByTestId("level-steps-1")).toBeTruthy();
 });
 
 test("porter un titre : le serveur est demandé, puis dit ; hors ligne, rien ne part", async () => {

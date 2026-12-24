@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { SHOWS_ADS } from "../../ads/iosAdIds";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
 import { useLogs } from "../../data/hooks";
@@ -40,10 +41,8 @@ const HAUT = 104;
 /** Sans séance : un dessin d'exemple, et il le dit. */
 const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
 
-export function Offre({ titre, phrase, phraseId, sansPub, plans, attente, bloque, note, haut, pied, legal, onStats }: {
+export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, haut, pied, legal, onStats }: {
   titre: string; phrase?: string; phraseId?: string;
-  /** Une version sans publicité ne vend pas « aucune publicité ». */
-  sansPub: boolean;
   plans: Plan[]; attente: boolean; bloque: boolean; note: string | null; haut?: ReactNode; pied?: ReactNode; legal?: ReactNode; onStats?: () => void;
 }) {
   useLocale();
@@ -59,7 +58,8 @@ export function Offre({ titre, phrase, phraseId, sansPub, plans, attente, bloque
         {haut}
         <DeuxPeriodes />
         <View>
-          {AVANTAGES.filter(([id]) => id !== "pub" || sansPub).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} testID={`plus-avantage-${id}`} />)}
+          {/* Une version sans publicité ne vend pas « aucune publicité ». */}
+          {AVANTAGES.filter(([id]) => id !== "pub" || SHOWS_ADS).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} testID={`plus-avantage-${id}`} />)}
         </View>
         <Txt as="secondary">{t("profil.offre.aussi")}</Txt>
         <View style={{ gap: 4 }}>

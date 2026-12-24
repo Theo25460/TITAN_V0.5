@@ -1,4 +1,3 @@
-import { ADS_BUILD } from "../../ads/adIds";
 import { useQueryClient } from "@tanstack/react-query";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -178,7 +177,7 @@ function TitanPlusPlay({ onStats }: { onStats?: () => void }) {
     <Offre
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={actif ? (seatOnly ? t("settings.plus.seatBody") : t("profil.offre.origine")) : undefined}
-      sansPub={ADS_BUILD} plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
+      plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
       pied={BILLING_BUILD ? (
         <>
           {actif || (live && currentPlayProduct !== null) ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}

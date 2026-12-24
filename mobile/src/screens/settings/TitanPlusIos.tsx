@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
-import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
 import { fetchMyPlan, fetchProfile } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
@@ -156,7 +155,7 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
     <Offre
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
-      sansPub={IOS_ADS_BUILD} plans={plans} attente={offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
+      plans={plans} attente={offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
       haut={discovery ? (
         <View style={{ gap: 8 }} testID="plus-ios-discovery">
           <Txt>{t("settings.ios.discovery")}</Txt>

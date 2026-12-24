@@ -55,6 +55,7 @@ test("les premiers pas, l'aide du site, le recours, le Web et À propos restent 
     fireEvent.press(screen.getByTestId(id));
     expect(go).toHaveBeenLastCalledWith(...cible);
   }
+  expect(screen.getByText("Toutes les réponses, les votes et les idées")).toBeTruthy();
   fireEvent.press(screen.getByTestId("help-center"));
   fireEvent.press(screen.getByTestId("help-contest"));
   expect(open.mock.calls.map((c) => c[0])).toEqual(["https://titan-app.fr/service", "https://titan-app.fr/recours"]);
