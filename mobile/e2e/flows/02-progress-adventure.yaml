@@ -67,6 +67,8 @@ appId: fr.titanapp.app
     timeout: 45000
 - waitForAnimationToEnd
 - takeScreenshot: 12-aventure
+- assertVisible: "Balise 1, .*, allumée"
+- assertVisible: "1.{1,2}balise sur 9"
 # The worlds are one touch away; choosing the one already open changes nothing.
 - tapOn:
     id: "map-worlds"
@@ -140,8 +142,9 @@ appId: fr.titanapp.app
 - extendedWaitUntil:
     visible: "Balise 1, .*, allumée"
     timeout: 30000
-- assertVisible: "1.{1,2}balise sur 9"
-- takeScreenshot: 15b-balise-1
+# Written after beacon 1 lit, the second session of the day counts for beacon 2; two runs that overlap can be put under review first.
+- assertVisible: "[1-9].{1,2}balises? sur 9"
+- takeScreenshot: 15b-balises
 # « Ce sont deux séances » was answered above: the session is saved, so nothing is left to finish on the home screen.
 - tapOn:
     id: "tab-qg"
