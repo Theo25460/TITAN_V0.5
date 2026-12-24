@@ -3,8 +3,10 @@
 
 .cm-main > header { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .cm-main > header > h1 { flex: 1 0 auto; white-space: nowrap; }
-.cm-main > header.fille > h1 { display: block; flex: 1 1 0; min-height: 0; overflow: hidden; text-overflow: ellipsis; }
-.cm-main > header.fille > .ib { margin-inline: -10px -6px; }
+/* NAV-20 : une page ouverte depuis une autre a son titre au même endroit que partout, retour compris. */
+.cm-main > header.fille > h1 { display: block; flex: 1 1 0; min-height: 0; line-height: var(--topbar); overflow: hidden; text-overflow: ellipsis; }
+.cm-main > header.fille > .ib { margin-inline: -12px -4px; }
+@media (min-width: 1100px) { .cm-main > header.fille > .ib { position: absolute; inset: 6px auto auto -44px; margin: 0; } }
 .cm-main > header > .cm-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; margin-inline-start: auto; }
 .cm-main > header:has(> .cm-outils) > h1 { padding-inline-end: 0; }
 /* Dès la tablette, les trois vues suivent le titre ; les actions restent au bout. */

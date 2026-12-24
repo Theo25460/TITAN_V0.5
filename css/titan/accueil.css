@@ -68,7 +68,7 @@
   .ac-chiffres { justify-content: flex-start; gap: 32px; }
   .ac-temps { text-align: start; }
   .ac-dernieres table { width: 100%; border-collapse: collapse; }
-  .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-weight: 500; white-space: nowrap; }
+  .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-size: var(--t-16); font-weight: 500; white-space: nowrap; }
   .ac-dernieres :is(th, td):is(:first-child, :nth-child(2)) { text-align: start; }
   .ac-dernieres :is(th, td):last-child { padding-inline-end: 0; }
   .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: var(--t-14); }

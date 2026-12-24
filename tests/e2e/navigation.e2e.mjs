@@ -22,6 +22,8 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
+/** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
+const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres"];
 
 /** Un contexte où le serveur est le compte de démonstration `nom` (null : visiteur). `rpc` : réponses ajoutées ou remplacées. */
 async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, js = true } = {}) {
@@ -126,18 +128,17 @@ test("l'onglet, la barre et le titre disent « Progrès » ; la vue est nommée 
   } finally { await context.close(); }
 });
 
-test("les titres de toutes les pages commencent au même pixel, à chaque largeur ; aucune ligne de texte au-delà de 75 caractères", async () => {
+test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaque largeur et à la même hauteur ; aucune ligne de texte au-delà de 75 caractères", async () => {
   for (const width of [390, 820, 1440]) {
     const { page, context, aller, erreurs } = await ouvrir({ width, height: 900 });
     try {
-      const gauche = new Map(), longues = [];
-      for (const chemin of PAGES) {
+      const gauche = new Map(), longues = [], hauts = new Map();
+      for (const chemin of [...PAGES, ...FILLES]) {
         await aller(chemin);
         await calme(page);
         assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1, `${chemin} à ${width} : un titre principal, un seul`);
         const m = await page.evaluate(() => {
-          // Le titre que l'on voit : sur un ordinateur, le Planning est titré par son mois ; son h1 reste pour le lecteur d'écran.
-          const h1 = [...document.querySelectorAll("main :is(h1, h2)")].find(n => n.checkVisibility() && n.getBoundingClientRect().width > 1), r = h1.getBoundingClientRect(), t = document.createRange();
+          const h1 = document.querySelector("main h1"), t = document.createRange();
           t.selectNodeContents(h1);
           // Une ligne : les mots d'un même paragraphe posés à la même hauteur.
           const longues = [];
@@ -151,14 +152,19 @@ test("les titres de toutes les pages commencent au même pixel, à chaque largeu
             }
             for (const [, c] of lignes) if (c > 76) longues.push(`${c} « ${el.textContent.trim().slice(0, 40)} »`);
           }
-          return { x: Math.round(t.getBoundingClientRect().left), haut: Math.round(r.top), retour: Boolean(document.querySelector(".coq-retour")?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          const r = t.getClientRects()[0];
+          return { vu: h1.getBoundingClientRect().width > 1, x: Math.round(r.left), milieu: Math.round(r.top + r.height / 2), retour: Boolean([...document.querySelectorAll("main > header > :is(.coq-retour, [data-retour], [data-geste=revenir])")][0]?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
         assert.ok(m.deborde <= 0, `${chemin} à ${width} déborde de ${m.deborde} px`);
+        assert.ok(m.vu, `${chemin} à ${width} : le titre se voit`);
+        hauts.set(chemin, m.milieu);
         const cle = width < 1100 && m.retour ? "avec retour" : "sans retour"; // sous 1 100 px, la flèche de retour précède le titre d'une page fille
         if (!gauche.has(cle)) gauche.set(cle, [m.x, chemin]);
         assert.equal(m.x, gauche.get(cle)[0], `${chemin} à ${width} : le titre commence à ${m.x}, ${gauche.get(cle)[1]} à ${gauche.get(cle)[0]}`);
         longues.push(...m.longues.map(l => `${chemin} ${width} : ${l}`));
       }
+      const milieu = [...hauts.values()].sort((a, b) => a - b)[hauts.size >> 1];
+      assert.deepEqual([...hauts].filter(([, y]) => Math.abs(y - milieu) > 1).map(([c, y]) => `${c} à ${width} : ${y}, les autres à ${milieu}`), []);
       assert.deepEqual(longues, []);
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }

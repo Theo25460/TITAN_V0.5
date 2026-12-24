@@ -169,11 +169,11 @@
   const dire = (t) => { const a = zone.querySelector("[data-annonce]"); if (a) a.textContent = t; };
 
   const fleche = (sens, nom) => UI.boutonIcone({ icone: sens < 0 ? "chevronLeft" : "chevron", nom, attrs: { "data-sens": sens } });
+  const PREVOIR = { "data-prevoir": "", "aria-haspopup": "dialog" };
   const bascule = () => { const vers = vue() === "mois" ? "semaine" : "mois"; return UI.bouton({ libelle: T(vers === "mois" ? "vueMois" : "vueSemaine"), genre: "second", petit: true, attrs: { "data-vers": vers } }); };
   function barreHtml(titre, sous, { ici, noms }) {
-    const large = grand.matches;
-    const nom = `<h2 class="${large ? "t-titre-ecran" : "t-section"}" id="pl-titre" tabindex="-1">${ecrire(titre)}</h2>`, detail = sous ? `<p class="t-secondaire">${ecrire(sous)}</p>` : "", fleches = `<div class="pl-fleches">${fleche(-1, noms[0])}${fleche(1, noms[1])}</div>`, retour = ici ? "" : UI.bouton({ libelle: T("retour"), genre: "texte", petit: true, attrs: { "data-ici": true } });
-    return large ? `<div class="pl-barre">${nom}${fleches}${retour}<div class="pl-outils">${detail}${bascule()}${UI.bouton({ libelle: T("prevoir"), icone: "plus", petit: true, attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } })}</div></div>` : `<div class="pl-barre"><div class="c">${nom}${detail}</div>${retour}${fleches}</div>`;
+    const nom = `<h2 class="t-section" id="pl-titre" tabindex="-1">${ecrire(titre)}</h2>`, detail = sous ? `<p class="t-secondaire">${ecrire(sous)}</p>` : "", fleches = `<div class="pl-fleches">${fleche(-1, noms[0])}${fleche(1, noms[1])}</div>`, retour = ici ? "" : UI.bouton({ libelle: T("retour"), genre: "texte", petit: true, attrs: { "data-ici": true } });
+    return grand.matches ? `<div class="pl-barre">${nom}${fleches}${retour}${detail}</div>` : `<div class="pl-barre"><div class="c">${nom}${detail}</div>${retour}${fleches}</div>`;
   }
 
   function dessiner() {
@@ -182,7 +182,7 @@
     if (perdu && !panne && navigator.onLine) return;
     charpente();
     const today = aujourdhui(), enMois = vue() === "mois", schedule = root.state.user.schedule || {};
-    if (outils) UI.poser(outils, grand.matches ? "" : `${bascule()}${UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } })}`);
+    if (outils) UI.poser(outils, `${bascule()}${grand.matches ? UI.bouton({ libelle: T("prevoir"), icone: "plus", petit: true, attrs: PREVOIR }) : UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: PREVOIR })}`);
     zone.dataset.vue = enMois ? "mois" : "semaine";
     const cetteSemaine = lireSemaine(W().weekOf(today)), programme = (D().blocks?.() || []).filter((b) => ["active", "upcoming"].includes(b.state)).sort((a, b) => a.start.localeCompare(b.start))[0] || null;
     // Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : ni jour passé, ni séance dite manquée, ni nombre.

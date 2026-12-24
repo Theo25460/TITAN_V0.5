@@ -18,10 +18,10 @@
 .pl-barre > .bt { width: auto; }
 /* Écran étroit ou grand texte : « Aujourd’hui » passe sous la date, qui garde sa place. */
 @media (max-width: 22.4em) { .pl-barre { flex-wrap: wrap; } .pl-barre > .c { min-width: min-content; } .pl-barre > [data-ici] { order: 1; margin-inline-start: -12px; } }
-.pl-fleches, .pl-outils { display: flex; align-items: center; }
+.pl-fleches { display: flex; align-items: center; }
 .pl-fleches .ib + .ib { margin-inline-end: -10px; }
-.pl-outils { gap: 12px; margin-inline-start: auto; padding-inline-end: var(--outils); }
-.pl-outils .bt { width: auto; }
+.pl-barre > p { margin-inline-start: auto; }
+.pl-tete .bt { width: auto; }
 
 /* ---------- Les sept jours ---------- */
 .pl-jours { margin: 0; padding: 0; list-style: none; }
@@ -144,11 +144,8 @@
 }
 
 @media (min-width: 1100px) {
-  /* Le mois ou la semaine est le titre que l'on voit ; « Planning » reste le titre de la page pour le lecteur d'écran. */
-  .pl-main:not(:has(> [data-vue="programme"])) > .asc-page-head { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .pl { gap: 24px; padding-top: 6px; }
-  /* La cloche est posée en haut à droite : la première ligne du mois s'arrête avant elle. */
-  .pl[data-vue="mois"] [data-partie="lundi"] { margin-inline-end: var(--outils); }
+  .pl-main:has(> :is([data-vue="mois"], [data-vue="semaine"])) > .asc-page-head { margin-bottom: 4px; }
+  .pl { gap: 24px; }
   .pl [data-partie="bas"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 56px; }
   .pl [data-partie="bas"] > .lig + .lig { border-top: 0; }
   .pl:is([data-vue="semaine"], [data-vue="programme"]) { max-width: 720px; }

@@ -23,8 +23,9 @@
 .oj-form > div > .t-ligne { margin-bottom: 8px; }
 .oj-periode .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 .titan .oj-periode .choix button { min-height: var(--m-cible); font-size: var(--t-16); }
-/* À 360 px, quatre mesures sur une ligne : le texte garde une marge dans sa case. */
+/* À 360 px, quatre mesures sur une ligne : le texte garde une marge dans sa case. À 320, deux par ligne. */
 @media (max-width: 23em) { .titan .oj-form .choix button { padding-inline: 4px; font-size: var(--t-16); } }
+@media (max-width: 21em) { .oj-form .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
 .oj-form button.lig { padding-inline: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .oj-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
 
