@@ -434,12 +434,15 @@ test("un retour qui arrive pendant que l'étape de la feuille s'en va n'est pas 
 });
 
 /* ---------- Dans les vrais écrans, en visite sans compte ---------- */
+/** Hors ligne, la page redemande ses lectures une, trois puis sept secondes plus tard. Quitter la page pendant l'une d'elles fait écrire à Safari
+    une « erreur » qui n'en est pas une : seule cette phrase-là, pour le serveur que l'essai coupe lui-même, n'est pas comptée. */
+const COUPURE = /^\/[a-z0-9]+\.supabase\.co\/\S+ due to access control checks\.$/;
 async function ecran(chemin, { largeur = 390, avant = null } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 844 }, locale: "fr-FR", timezoneId: "UTC", serviceWorkers: "block" });
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   if (avant) await contexte.addInitScript(avant);
   const page = await contexte.newPage(), erreurs = [];
-  page.on("pageerror", (e) => erreurs.push(e.message));
+  page.on("pageerror", (e) => { if (!COUPURE.test(e.message)) erreurs.push(e.message); });
   page.setDefaultTimeout(10000);
   await page.goto(`${BASE}/design/demonstration/index.html?depart`);
   await page.goto(BASE + chemin);

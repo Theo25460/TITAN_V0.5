@@ -10,7 +10,7 @@ import { carnetLocal, feuille, fermee, focus, images, jusqua, plat, poser, texte
 const require = createRequire(import.meta.url);
 for (const m of ["format.js", "../training-store.js", "sports-catalog.js", "sports.js"]) require(`../../js/core/${m}`);
 globalThis.TitanSports.ensure();
-const W = require("../../js/core/week-plan.js");
+const W = require("../../js/core/week-plan.js"), B = require("../../js/core/training-block.js");
 const lire = (nom) => JSON.parse(readFileSync(new URL(`../fixtures/${nom}`, import.meta.url), "utf8"));
 const SEMAINE = lire("week-plan-v172.json"), BILAN = lire("week-review-v173.json");
 const { ouvrir } = carnetLocal();
@@ -55,6 +55,17 @@ test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » 
     await page.locator("[data-prevoir]").first().tap();
     await feuille(page).waitFor();
     assert.equal(await large(), 0);
+    await page.keyboard.press("Escape");
+    await fermee(page);
+    // Une autre semaine, puis un autre mois : la date garde sa place à côté de « Aujourd'hui » et des flèches.
+    for (const vue of ["semaine", "mois"]) {
+      if (vue === "mois") await page.locator('[data-vers="mois"]').first().tap();
+      await page.locator('.pl-fleches [data-sens="1"]').tap();
+      const libre = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("#pl-titre")); const d = [...r.getClientRects()]; return [...document.querySelectorAll(".pl-barre button")].every((b) => { const x = b.getBoundingClientRect(); return d.every((l) => l.right <= x.left || l.left >= x.right || l.bottom <= x.top || l.top >= x.bottom); }); });
+      assert.equal(await page.locator("[data-ici]").count(), 1);
+      assert.equal(libre, true, `${vue} : la date et les boutons ne se touchent pas`);
+      assert.equal(await large(), 0);
+    }
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -202,6 +213,79 @@ test("retirer une séance de chaque semaine demande laquelle : cette fois, ou to
     await fermee(page);
     assert.match(await jusqua(jour(page, "2026-11-26"), /Repos/), /Repos/);
     assert.equal(W.reference(await planning(page), "2026-11-30", { current: "2026-11-16" }).days[3]?.sport ?? null, null);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("chaque semaine, un jour déjà pris : la séance habituelle est nommée ; la remplacer, ou prévoir une seule fois", async () => {
+  const { page, context, erreurs } = await semaine(seances("gym-thu"));
+  try {
+    const sports = async (k) => W.week(await planning(page), [], { week: W.weekOf(k), today: "2026-11-21", zone: null }).occurrences.filter((o) => o.effective?.day === k).map((o) => o.effective.sport).sort();
+    const remplir = async () => {
+      await jour(page, "2026-11-27").locator("[data-prevoir]").tap();
+      const d = feuille(page);
+      await d.locator("#pv-jour").fill("2026-11-26");
+      await d.getByRole("radio", { name: "Natation", exact: true }).tap();
+      await d.getByRole("switch", { name: /chaque semaine/i }).tap();
+      await d.locator("[data-poser]").tap();
+    };
+    await page.locator('.pl-fleches [data-sens="1"]').tap();
+    const avant = JSON.stringify(await planning(page));
+    await remplir();
+    await page.getByRole("heading", { name: /Chaque jeudi, c’est déjà/ }).waitFor();
+    assert.equal(JSON.stringify(await planning(page)), avant, "rien ne s'écrit avant la réponse");
+    await page.getByRole("radio", { name: "Prévoir une seule fois" }).tap();
+    await fermee(page);
+    assert.deepEqual(await sports("2026-11-26"), ["muscu_gym", "swimming"]);
+    assert.deepEqual(await sports("2026-12-03"), ["muscu_gym"]);
+    await remplir();
+    await page.getByRole("radio", { name: "Remplacer chaque jeudi" }).tap();
+    await fermee(page);
+    assert.deepEqual(await sports("2026-12-03"), ["swimming"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("une semaine de programme ne propose pas « Répéter chaque semaine » ; ailleurs, la phrase prévient", async () => {
+  const days = [null, { sport: "running", minutes: 40, note: "" }, null, null, null, null, null];
+  const { schedule } = B.create({}, { title: "Tenir", start: "2026-11-23", weeks: [0, 1, 2].map(() => ({ days })), intent: "" }, { today: "2026-11-21", at: "2026-11-21T09:00:00.000Z", logs: [], pauses: [], zone: "Europe/Paris" });
+  const { page, context, erreurs } = await semaine([], { schedule });
+  try {
+    const repeter = () => feuille(page).getByRole("switch", { name: /chaque semaine/i });
+    await jour(page, "2026-11-22").locator("[data-prevoir]").tap();
+    assert.equal(await repeter().count(), 1);
+    // Le jour choisi entre dans le programme : la question s'en va ; il en sort : elle revient.
+    await feuille(page).locator("#pv-jour").fill("2026-11-26");
+    assert.equal(await repeter().count(), 0);
+    await feuille(page).locator("#pv-jour").fill("2026-11-22");
+    await repeter().tap();
+    await feuille(page).locator("[data-poser]").tap();
+    await fermee(page);
+    assert.match(await jusqua(page.locator(".messages"), /programme/), /Prévue chaque dimanche, sauf pendant ton programme/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Annuler », juste après : la séance retirée, ignorée ou reliée retrouve ce qu'elle avait", async () => {
+  const { page, context, erreurs } = await semaine(seances("ride-thu"));
+  try {
+    const annuler = async () => { await page.locator(".messages").getByRole("button", { name: "Annuler" }).tap(); await page.waitForFunction(() => document.querySelector('[data-manquee="2026-11-16/1"]')); };
+    await page.locator('[data-manquee="2026-11-16/1"]').tap();
+    await feuille(page).locator("[data-ignorer]").tap();
+    await fermee(page);
+    await annuler();
+    await page.locator('[data-manquee="2026-11-16/1"]').tap();
+    await feuille(page).locator('[data-relier="ride-thu"]').tap();
+    await fermee(page);
+    await annuler();
+    await page.locator('.pl-fleches [data-sens="1"]').tap();
+    await jour(page, "2026-11-24").locator("[data-seance]").tap();
+    await feuille(page).locator("[data-retirer]").tap();
+    await page.getByRole("radio", { name: "Cette fois seulement" }).tap();
+    await fermee(page);
+    assert.match(await jusqua(jour(page, "2026-11-24"), /Repos/), /Repos/);
+    await page.locator(".messages").getByRole("button", { name: "Annuler" }).last().tap();
+    assert.match(await jusqua(jour(page, "2026-11-24"), /Footing/), /Footing/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -480,6 +564,38 @@ test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glis
     await page.locator('[data-vers="semaine"]').click();
     await page.locator(".pl-jour").first().waitFor();
     assert.equal(new URL(page.url()).search, "?vue=semaine");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi la ligne du lundi, le choix, la pause, la comparaison suivie et les séances qui arrivent", async () => {
+  const { page, context, erreurs } = await ouvrir("/prevoir", { logs: bilans(...S4), schedule: SUIVI, now: LUNDI, ...bureau });
+  try {
+    assert.equal(await texte(page.locator("#pl-titre")), "Novembre");
+    assert.match(await texte(page.locator("[data-lundi]")), /^Semaine dernière : 3 faites, 3 h 20/);
+    await page.locator("[data-lundi]").click();
+    await feuille(page).getByRole("radio", { name: /déplace/ }).click();
+    await feuille(page).locator("[data-garder]").click();
+    await fermee(page);
+    assert.equal(await page.locator("[data-lundi]").count(), 0, "lue, la ligne s'en va");
+    await poser(page, { pauses: ["2026-11-23"] });
+    assert.match(await jusqua(page.locator(".pl-pause"), /Semaine en pause/), /Semaine en pause Reprendre/);
+    assert.equal(await page.locator("[data-choix-de]").count(), 1, "ce qui a été décidé se voit et s'annule d'ici");
+    // Ces lignes parlent de cette semaine : un autre mois ne les montre pas.
+    await page.locator('.pl-fleches [data-sens="1"]').click();
+    assert.equal(await jusqua(page.locator("#pl-titre"), /Décembre/), "Décembre");
+    assert.equal(await page.locator(".pl-pause, [data-choix-de]").count(), 0);
+    await page.locator("[data-ici]").click();
+    await page.locator(".pl-pause [data-pause]").click();
+    await page.locator(".pl-pause").waitFor({ state: "detached" });
+    assert.equal(await page.locator("[data-partielle]").count(), 0);
+    await page.evaluate(() => {
+      window.TitanData.scenarioFollowUp = (k) => (k === "2026-11-23" ? { id: "deux", name: "Une longue et une courte", title: "Novembre à vélo", undone: false } : null);
+      window.titanHistoryCoverageOf = () => ({ complete: false, oldest: "2026-11-13T00:00:00.000Z", count: 3, total: 9 });
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    assert.match(await jusqua(page.locator("[data-suivi]"), /longue/), /Une longue et une courte/);
+    assert.equal(await texte(page.locator("[data-partielle]")), "Les séances de ce mois arrivent.");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

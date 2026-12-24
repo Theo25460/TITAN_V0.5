@@ -85,8 +85,8 @@ button.coq-retour { cursor: pointer; }
   .seance-head > .seance-fav { order: 0; }
   .asc .asc-main .seance-head > .seance-contract { flex-basis: 100%; }
 }
-/* Deux en-têtes ont une image de bord à bord : l'Accueil et la Communauté. Le titre reste sur la même rangée. */
-.asc-art-head, .asc-page-head.cm-head {
+/* L'en-tête de l'Accueil a une image de bord à bord. Le titre reste sur la même rangée. */
+.asc-art-head {
   min-height: 0;
   margin: calc(-1 * (var(--safe-t) + var(--haut))) calc(-1 * var(--pad)) 16px;
   padding: calc(var(--safe-t) + var(--haut)) var(--pad) 16px;
@@ -165,6 +165,8 @@ button.coq-retour { cursor: pointer; }
 :is(.asc-tab-record, .coq-seance) > .t-icon { box-sizing: border-box; width: 48px; height: 30px; margin-block: -3px; padding: 3px 12px; border-radius: var(--r-moyen); background: var(--citron); color: var(--sur-citron); stroke-width: 2.4; }
 @media (max-width: 1099.98px) { .asc-tab, .asc-rail-link { font-stretch: 88%; } }
 @media (max-width: 379px) { .asc-tab { font-stretch: 78%; } }
+/* À 320 px, « Communauté » remplit sa case au demi-pixel près : selon le navigateur, le mot passait à la ligne et sortait de la barre. */
+@media (max-width: 340px) { .asc-tabbar { padding-inline: 0; } .asc-tab { letter-spacing: -.02em; } }
 @media (min-width: 700px) { .asc-tabbar { display: none; } }
 
 /* ---------- Le rail, puis la colonne ---------- */

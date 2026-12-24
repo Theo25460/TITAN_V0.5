@@ -191,3 +191,14 @@ test("PLA-09 : où mènent les séances déjà prévues avant l'échéance ; rie
   assert.deepEqual(A.avecPrevues({ ...goal, sport: null }, { ...e, mesure: "days", valeur: 6 }, [p(), p({ sport: "yoga" }), p({ jour: "2026-12-28" })]), { seances: 3, valeur: 8 });
   assert.equal(A.avecPrevues(goal, { ...e, etat: "atteint" }, [p()]), null);
 });
+
+test("un objectif en jours : une séance prévue un jour déjà compté n'ajoute pas un jour", () => {
+  const but = { metric: "days", target: 12, start_date: "2026-12-01", end_date: "2026-12-31", sport: null }, p = (plus) => ({ etat: "aujourdhui", jour: "2026-12-24", sport: "running", km: 10, minutes: null, ...plus });
+  const logs = [{ id: "a", sport: "yoga", val: 30, unit: "min", date: new Date(2026, 11, 24, 8).toISOString() }], e = A.objectif(but, logs, { now: new Date(2026, 11, 24, 12) });
+  assert.equal(e.valeur, 1);
+  assert.deepEqual(A.avecPrevues(but, e, [p(), p({ etat: "avenir", jour: "2026-12-26" })], logs), { seances: 1, valeur: 2 });
+  assert.equal(A.avecPrevues(but, e, [p()], logs), null);
+  // Une séance d'un autre sport que celui de l'objectif n'a rien compté : le jour reste à prendre.
+  const course = { ...but, sport: "running" };
+  assert.deepEqual(A.avecPrevues(course, A.objectif(course, logs, { now: new Date(2026, 11, 24, 12) }), [p()], logs), { seances: 1, valeur: 1 });
+});

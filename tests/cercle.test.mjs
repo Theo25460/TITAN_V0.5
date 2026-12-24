@@ -87,3 +87,13 @@ test("« Bravo » s'écrit une fois et la mémoire le sait ; un refus reste un r
   assert.equal(appels.length, 2);
   assert.equal(await boot({ reponses: { titan_moment_cheer: { error: { message: "x" } } } }).cercle.feliciter("m1"), false);
 });
+
+test("un bravo déjà donné ailleurs n'est pas retiré : le serveur bascule, l'Accueil le rend aussitôt", async () => {
+  let donne = true;
+  const { cercle, appels } = boot({ reponses: { titan_moment_cheer: () => { donne = !donne; return { data: { cheered: donne, count: donne ? 1 : 0 } }; } } });
+  await cercle.lire();
+  assert.equal(await cercle.feliciter("m1"), true, "ce n'est pas un envoi raté");
+  assert.equal(donne, true, "le bravo est toujours là");
+  assert.equal(appels.filter(([n]) => n === "titan_moment_cheer").length, 2);
+  assert.equal((await cercle.lire()).moments[0].cheered, true);
+});

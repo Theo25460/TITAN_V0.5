@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, screen } from "@testing-library/react-native";
 import type { Goal } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
-import { attendre, dans, dit, ecrits, mockNav, monde, montrer, muscu, objectifsEcrits, partir, poser, seance, textes } from "../test-fixtures/planning";
+import { attendre, dans, dit, ecrits, mockNav, mockRelire, monde, montrer, muscu, objectifsEcrits, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/planning").monde.compte, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
@@ -34,6 +34,30 @@ test("PLA-09 : la page dit ce qui est fait, puis ce qu'il reste en séances comm
   expect(screen.getAllByTestId(/^seance-/)).toHaveLength(6);
   await toucher("seance-s6");
   expect(mockNav.navigate).toHaveBeenCalledWith("SessionDetail", { id: "s6" });
+});
+
+test("au départ d'un objectif, un écart qui s'arrondit à zéro se dit « Dans le rythme », jamais « 0 séance »", async () => {
+  const debut = async (jour: number, logs: ReturnType<typeof seance>[]) => {
+    screen.unmount();
+    await partir(new Date(2026, 11, jour, 12), { logs, goals: [but({ metric: "sessions", target: 12, sport: null })] });
+    await ouvrir({ objectif: "g1" });
+    return dit("chart");
+  };
+  await ouvrir({ objectif: "g1" });
+  expect(await debut(1, [])).toBe("Dans le rythme");
+  expect(await debut(2, [])).toBe("Un rythme régulier serait à 1 séance");
+  expect(await debut(2, [seance("2026-12-02")])).toBe("Dans le rythme");
+  expect(await debut(6, [seance("2026-12-02"), seance("2026-12-03")])).toBe("Dans le rythme");
+});
+
+test("une cible à virgule se lit entière, sur la page comme dans la liste", async () => {
+  poser({ goals: [but({ target: 72.5 }), but({ id: "g2", title: "Un semi", target: 21.1, start_date: "2026-12-01", end_date: "2026-12-06" })] });
+  await ouvrir({ objectif: "g1" });
+  expect(textes()).toMatch(/72 km sur 72,5/);
+  expect(dans("objectif-phrase")).toMatch(/^Encore 500 m en 8 jours/);
+  screen.unmount();
+  await ouvrir();
+  expect(dans("objectif-g2")).toMatch(/24 km sur 21,1/);
 });
 
 test("PLA-10 : aucune règle d'XP sur ces écrans", async () => {
@@ -210,6 +234,15 @@ test("sans connexion, rien ne part et la feuille le dit", async () => {
   await toucher("oj-enregistrer");
   expect(dans("oj-erreur")).toBe("Pas de réseau. Réessaie dès qu’il revient.");
   expect(objectifsEcrits).toHaveLength(0);
+});
+
+test.each([[undefined], [{ objectif: "g1" }]])("les objectifs ne se lisent pas, sans réseau ni copie : la phrase, « Réessayer », et rien d'un débutant (%j)", async (params) => {
+  poser({ panne: { objectifs: "reseau" } });
+  await ouvrir(params);
+  expect(textes()).toMatch(/Impossible de charger tes objectifs\./);
+  expect(textes()).not.toMatch(/n’existe plus|jours de sport/);
+  fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
 });
 
 test("un objectif qui n'existe plus ramène à la liste", async () => {

@@ -2,7 +2,7 @@
 // Drapeau screens.club_match, ouvert puis fermé. Réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clubServi, demarrer, fautes, fermee, lit, nombre, paramsDe, plat } from "./_communaute.mjs";
+import { clubServi, demarrer, fautes, fermee, fermerTout, lit, nombre, paramsDe, plat } from "./_communaute.mjs";
 demarrer();
 const mechant = '<img src=x onerror="window.pwned=1">';
 const NOUS = "Multisport du parc";
@@ -93,8 +93,9 @@ test("rencontre : un responsable propose, retire, lit une proposition reçue et 
     const oui = page.locator("dialog[open]").last();
     assert.match(await oui.innerText(), /le code ne fonctionnera plus/);
     await oui.getByRole("button", { name: "Arrêter", exact: true }).last().click();
-    await page.waitForFunction(() => window.TitanCommunaute && document.querySelector('[data-club-match="c1"] [data-geste="rencontre-code"]'));
-    for (let i = 0; i < 4 && await page.locator("dialog[open]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(150); }
+    // L'arrêt est confirmé quand la feuille ne montre plus la proposition et que la page propose de nouveau.
+    await page.waitForFunction(() => document.querySelector('[data-club-match="c1"] [data-geste="rencontre-code"]') && !document.querySelector("dialog[open] [data-match-proposal]"));
+    await fermerTout(page);
     // Un code reçu : inconnu, il est refusé ; le bon montre les réglages et le nom de l'autre club, rien d'autre.
     await page.locator('[data-geste="rencontre-code"]').click();
     const r = page.locator("dialog[open][data-rencontre-code]"), code = page.locator("#cm-rencontre-code");
@@ -139,6 +140,23 @@ test("rencontre : le bilan montre des totaux par club et sa propre part, puis po
     await page.evaluate(() => { window.modele.c2.last = { ...window.modele.c2.last, phase: "short", them: { name: "Les Rouleurs", participants: 2, scored: false, rate: null }, common: null, reached: null, can: [] }; return window.TitanCommunaute.relectures["club-ensemble"](); });
     await lit(page, S, /sans résultat/);
     assert.match(plat(await d.locator("[data-match-report]").innerText()), /moins de 3 participants à la fin : pas de résultat, pour que personne ne puisse en déduire la part d’un autre/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("une lecture qui arrive laisse la feuille ouverte telle quelle : le refus affiché, la date écrite", async () => {
+  const { page, context, erreurs } = await clubServi({ quoi: "match", id: "c1", modele: modele() });
+  try {
+    await page.locator('[data-geste="rencontre-proposer"]').click();
+    const f = page.locator("dialog[open][data-rencontre-creer]"), trop = await page.evaluate(() => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }));
+    await page.locator("#cm-rencontre-depart").fill(trop);
+    await f.locator("[type=submit]").click();
+    await lit(page, "dialog[open] [data-erreur]", /départ entre demain et 28 jours/);
+    await f.locator("form").evaluate((el) => { el.dataset.temoin = "1"; });
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:adventure-updated")));
+    assert.equal(await f.locator("form").getAttribute("data-temoin"), "1", "le même dessin ne remplace rien");
+    await lit(page, "dialog[open] [data-erreur]", /départ entre demain et 28 jours/);
+    assert.equal(await page.locator("#cm-rencontre-depart").inputValue(), trop);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

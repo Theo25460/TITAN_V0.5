@@ -60,7 +60,7 @@
   const zone = document.getElementById("prevoir"), h1 = document.querySelector(".asc-page-head h1"), outils = document.querySelector("[data-outils]"), retour = document.querySelector("[data-retour]");
   const q = new URLSearchParams(location.search);
   if (!zone || !q.has("comparer")) return;
-  let id = q.get("comparer") === "nouveau" ? "" : q.get("comparer") || "", version = "a", c = null, n = null, vus = "", occupe = false;
+  let id = q.get("comparer") === "nouveau" ? "" : q.get("comparer") || "", version = "a", c = null, n = null, vus = "", occupe = false, panne = false;
   const aujourdhui = () => F().dateKey(new Date()), compte = () => D()?.owner(), prevu = () => root.state?.user?.schedule || {};
   const courant = (x) => Boolean(x) && c === x && x.compte === compte() && x.data === D() && x.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   const feuilles = G.atelier(() => courant(c)), { ouvrir } = feuilles, o = () => ({ today: aujourdhui(), at: new Date().toISOString(), pauses: D().cadenceSettings().pauses });
@@ -90,7 +90,11 @@
   }
   function dessiner() {
     if (!adopter()) return;
-    if (!String(c.compte).startsWith("guest_") && root.titanCloudHistoryLoadedAt === null && !D().logs().length) return;
+    if (!String(c.compte).startsWith("guest_") && root.titanCloudHistoryLoadedAt === null && !D().logs().length) {
+      // Le carnet ne vient pas : la phrase et « Réessayer », à la place d'un squelette sans fin.
+      if (panne || !navigator.onLine) { UI.poser(zone, root.TitanPlanning.panneHtml(false)); zone.removeAttribute("aria-busy"); }
+      return;
+    }
     let titre = T("titre"), dos = q.get("de") ? `/prevoir?programme=${encodeURIComponent(q.get("de"))}` : "/prevoir", outil = "";
     if (id) {
       const x = lire();
@@ -214,8 +218,10 @@
   zone.addEventListener("titan:choix", (e) => { if (n) n.count = Number(/** @type {CustomEvent} */ (e).detail.choix); });
   zone.addEventListener("submit", (e) => { e.preventDefault(); if (adopter() && !id) commencer(); });
   document.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest("[data-semaine], [data-etape], [data-choisir], [data-adapter], [data-annuler], [data-menu]") : null;
-    if (!(b instanceof HTMLButtonElement) || !(zone.contains(b) || outils?.contains(b)) || !adopter() || !id) return;
+    const b = e.target instanceof Element ? e.target.closest("[data-relire], [data-semaine], [data-etape], [data-choisir], [data-adapter], [data-annuler], [data-menu]") : null;
+    if (!(b instanceof HTMLButtonElement) || !(zone.contains(b) || outils?.contains(b)) || !adopter()) return;
+    if ("relire" in b.dataset) { panne = false; oublier(); return void root.syncWithSupabase?.().catch(() => {}); }
+    if (!id) return;
     const x = lire(), d = b.dataset;
     if (!x) return dessiner();
     if (d.semaine) return semaine(x, Number(d.semaine));
@@ -226,6 +232,7 @@
     if ("menu" in d) return void menu(x);
   });
   root.addEventListener("titan:account-changing", oublier);
+  root.addEventListener("titan:history-error", () => { panne = true; });
   for (const ev of ["titan:account-changed", "titan:history-updated", "titan:history-error", "pageshow"]) root.addEventListener(ev, () => dessiner());
   document.addEventListener("visibilitychange", () => { if (!document.hidden) dessiner(); });
   const partir = () => { root.TitanSports?.ensure?.(); dessiner(); };

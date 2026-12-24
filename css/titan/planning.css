@@ -16,6 +16,8 @@
 .pl-barre :is(h2, p) { margin: 0; }
 .pl-barre h2:focus:not(:focus-visible) { outline: 0; }
 .pl-barre > .bt { width: auto; }
+/* Écran étroit ou grand texte : « Aujourd’hui » passe sous la date, qui garde sa place. */
+@media (max-width: 22.4em) { .pl-barre { flex-wrap: wrap; } .pl-barre > .c { min-width: min-content; } .pl-barre > [data-ici] { order: 1; margin-inline-start: -12px; } }
 .pl-fleches, .pl-outils { display: flex; align-items: center; }
 .pl-fleches .ib + .ib { margin-inline-end: -10px; }
 .pl-outils { gap: 12px; margin-inline-start: auto; padding-inline-end: var(--outils); }
@@ -44,6 +46,7 @@
 .pl-seance.manquee .sp { color: var(--encre-2); }
 .pl-repos { min-height: 52px; }
 .pl-pause { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
+.pl-pause + .pl-mois, .pl-mois + [data-partielle] { margin-top: 12px; }
 .pl-jours.rien .pl-date, .pl .pl-jours.rien .lig { min-height: 50px; padding-block: 0; }
 .pl-jours.rien .pl-date > span:first-child { display: flex; align-items: baseline; gap: 6px; }
 .pl-jours.rien .pl-jour { grid-template-columns: 64px minmax(0, 1fr); }
@@ -140,6 +143,8 @@
   /* Le mois ou la semaine est le titre que l'on voit ; « Planning » reste le titre de la page pour le lecteur d'écran. */
   .pl-main:not(:has(> [data-vue="programme"])) > .asc-page-head { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .pl { gap: 24px; padding-top: 6px; }
+  /* La cloche est posée en haut à droite : la première ligne du mois s'arrête avant elle. */
+  .pl[data-vue="mois"] [data-partie="lundi"] { margin-inline-end: var(--outils); }
   .pl [data-partie="bas"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 56px; }
   .pl [data-partie="bas"] > .lig + .lig { border-top: 0; }
   .pl:is([data-vue="semaine"], [data-vue="programme"]) { max-width: 720px; }

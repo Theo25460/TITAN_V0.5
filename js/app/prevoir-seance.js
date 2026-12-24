@@ -18,12 +18,14 @@
   /* ---------- Les mots ---------- */
   /** « de course », « d'escalade ». Un sigle garde ses majuscules ; un h ne s'élide que là où il est muet. */
   function de(nom) {
-    const mot = /^\p{Lu}{2}/u.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1);
+    const mot = dansPhrase(nom);
     return /^([aeiouàâéèêëîïôûœ]|halt|hipp|hydro)/i.test(mot) ? `d’${mot}` : `de ${mot}`;
   }
   /** « 45 min » ou « 8 km ». */
   const mesure = (p) => (p.km ? F().distance(p.km) : p.minutes ? F().duration(p.minutes) : "");
   const phrase = (v) => (!connu(v.sport) ? T("prevoirSeance") : mesure(v) ? T("prevoirQuoi", { mesure: mesure(v), de: de(N().nomCourt(v.sport)) }) : T("prevoirSport", { sport: N().nomCourt(v.sport) }));
+  /** « course à pied », dans une phrase ; un sigle garde ses majuscules. */
+  const dansPhrase = (mot) => (/^\p{Lu}{2}/u.test(mot) ? mot : mot.charAt(0).toLocaleLowerCase("fr-FR") + mot.slice(1));
   /** Le nom d'une séance prévue, et ce qui le précise. */
   const nom = (p) => p.note || S().label(p.sport);
   const detail = (p) => [mesure(p), p.note ? S().label(p.sport).toLocaleLowerCase("fr-FR") : ""].filter(Boolean).join(", ");
@@ -87,7 +89,7 @@
     else if (d.deja && (d.minutes || d.km)) poser("titan_duplicate_session", { ownerId: compte, log: { sport: d.deja, ...(d.km ? { val: Number(d.km), unit: "km" } : { val: Number(d.minutes), unit: "min" }), details: d.minutes ? { duration: Number(d.minutes) } : {} }, routine: null, replaces: null });
   }
 
-  const api = { sports, tuiles, mesures, habituelle, mesure, nom, detail, de, phrase, contenu, verifier, jourLong, jourNom, liens, confier };
+  const api = { sports, tuiles, mesures, habituelle, mesure, nom, detail, de, dansPhrase, phrase, contenu, verifier, jourLong, jourNom, liens, confier };
   root.TitanPrevoir = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -116,6 +118,9 @@
     const c = contexte(), today = aujourdhui(), o = { logs: D().logs(), favoris: root.state?.user?.favorites, today };
     const manquee = prevue && prevue.jour < today, v = depart({ jour: manquee ? today : jour, prevue, ...reste, chaque: prevue && !surChoix ? P().chaqueSemaine(root.state.user.schedule || {}, prevue.id) : false });
     if (manquee) v.chaque = false;
+    // Dans une semaine de programme, ses jours sont écrits : « chaque semaine » n'y changerait rien.
+    const sansQuestion = v.sansRepetition, relireRepetition = () => { v.sansRepetition = sansQuestion || (!surChoix && P().enProgramme(root.state.user.schedule || {}, v.jour)); };
+    relireRepetition();
     const pied = `${UI.bouton({ libelle: prevue || surChoix ? T("enregistrer") : phrase(v), attrs: { "data-poser": true } })}${retirable ? UI.bouton({ libelle: T("retirer"), genre: "texte", attrs: { "data-retirer": true } }) : ""}`;
     const d = UI.feuille({ titre: titre || majuscule(jourLong(v.jour)), espace: "planning", contenu: contenu(v, o), pied, surFermeture: () => { if (ouverte === d) ouverte = null; surFin?.(); } });
     d.classList.add("prevoir");
@@ -151,7 +156,7 @@
     forme.addEventListener("input", (e) => {
       if (!(e.target instanceof HTMLInputElement) || !permis()) return;
       relire(); effacerErreur();
-      if (e.target.id === "pv-jour" && v.jour) { const t = d.querySelector(".feuille-tete h2"); if (!titre && t) t.innerHTML = ecrire(majuscule(jourLong(v.jour))); partie("chaque").innerHTML = repeter(v); }
+      if (e.target.id === "pv-jour" && v.jour) { const t = d.querySelector(".feuille-tete h2"); if (!titre && t) t.innerHTML = ecrire(majuscule(jourLong(v.jour))); relireRepetition(); partie("chaque").innerHTML = repeter(v); }
       if (e.target.matches("[data-chaque]")) v.chaque = e.target.checked;
       dire();
     });
@@ -172,19 +177,37 @@
       poser();
     });
     forme.addEventListener("submit", (e) => { e.preventDefault(); if (permis()) poser(); });
-    function poser() {
+    /** « Chaque jeudi » a déjà sa séance : la remplacer, ou prévoir celle-ci une seule fois. Rien ne s'efface sans le dire. */
+    async function demanderPlace(choix) {
+      const tenue = P().occupante(root.state.user.schedule || {}, choix);
+      if (!tenue) return choix;
+      const j = jourNom(v.jour), r = await UI.choisir({ titre: T("dejaChaque", { jour: j, quoi: P().lireMesure(tenue).note || dansPhrase(S().label(tenue.sport)) }), actif: "", espace: "planning", options: [{ id: "remplacer", libelle: T("remplacerChaque", { jour: j }) }, { id: "une", libelle: T("uneSeuleFois") }] });
+      return !r || !permis() ? null : r === "remplacer" ? { ...choix, remplacer: true } : { ...choix, chaque: false };
+    }
+    async function poser() {
       relire();
       const faute = verifier(v, surChoix ? "0000-00-00" : today);
       if (faute) return refuser(faute);
       if (surChoix) { d.close(); return surChoix({ sport: v.sport, minutes: v.minutes, km: v.km, note: v.note }); }
+      const demande = { jour: v.jour, sport: v.sport, minutes: v.minutes, km: v.km, note: v.note, chaque: v.chaque && !v.sansRepetition, remplace: prevue?.id || "" };
+      const choix = demande.chaque ? await demanderPlace(demande) : demande;
+      if (!choix) return;
       let r;
-      try { r = P().prevoir(root.state.user.schedule || {}, { jour: v.jour, sport: v.sport, minutes: v.minutes, km: v.km, note: v.note, chaque: v.chaque, remplace: prevue?.id || "" }, { today }); }
+      try { r = P().prevoir(root.state.user.schedule || {}, choix, { today }); }
       catch (err) { erreur.textContent = UI.insecables(T(`erreurs.${/PLEINE/.test(err.message) ? "pleine" : "non"}`)); return; }
       D().scenarioSave(r.schedule);
       d.close();
-      UI.message({ texte: v.chaque ? T("poseeChaque", { jour: jourNom(v.jour) }) : T("posee", { jour: jourLong(v.jour) }) });
+      UI.message({ texte: !choix.chaque ? T("posee", { jour: jourLong(v.jour) }) : T(P().programmeApres(r.schedule, v.jour) ? "poseeChaqueSauf" : "poseeChaque", { jour: jourNom(v.jour) }) });
     }
     return d;
+  }
+
+  /** Le dit, avec « Annuler » : la séance prévue retrouve ce qu'elle avait avant ce geste. */
+  function dire(phrase, id, avant, c) {
+    UI.message({ texte: phrase, action: { libelle: texte("commun.annuler"), faire: () => {
+      if (!courant(c)) return;
+      try { D().scenarioSave(P().retablir(root.state.user.schedule || {}, id, avant, { today: aujourdhui() }).schedule); } catch { UI.message({ texte: T("erreurs.non") }); }
+    } } });
   }
 
   /** Retire une séance prévue. Celle de chaque semaine demande laquelle : cette fois, ou toutes. @returns {Promise<boolean>} */
@@ -196,8 +219,9 @@
       if (!r || !courant(c)) return false;
       chaque = r === "toutes";
     }
-    D().scenarioSave(P().retirer(root.state.user.schedule || {}, prevue.id, { today, chaque }).schedule);
-    UI.message({ texte: T("retiree") });
+    const avant = root.state.user.schedule || {};
+    D().scenarioSave(P().retirer(avant, prevue.id, { today, chaque }).schedule);
+    if (chaque) UI.message({ texte: T("retiree") }); else dire(T("retiree"), prevue.id, avant, c);
     return true;
   }
 
@@ -217,12 +241,12 @@
       const b = e.target instanceof Element ? e.target.closest("[data-relier], [data-reporter], [data-ignorer]") : null;
       if (!(b instanceof HTMLElement)) return;
       if (!courant(c)) return d.close();
-      const today = aujourdhui();
+      const today = aujourdhui(), avant = root.state.user.schedule || {};
       if (b.hasAttribute("data-reporter")) { d.addEventListener("close", () => requestAnimationFrame(() => { if (courant(c)) ouvrir({ prevue, surFin }); }), { once: true }); return d.close(); }
-      if (b.hasAttribute("data-ignorer")) { D().scenarioSave(P().retirer(root.state.user.schedule || {}, prevue.id, { today }).schedule); d.close(); return UI.message({ texte: T("retiree") }); }
+      if (b.hasAttribute("data-ignorer")) { D().scenarioSave(P().retirer(avant, prevue.id, { today }).schedule); d.close(); return dire(T("retiree"), prevue.id, avant, c); }
       try { D().decideOccurrence(prevue.id, { kind: "link", session: b.dataset.relier }); } catch { d.close(); return UI.message({ texte: T("erreurs.non") }); }
       d.close();
-      UI.message({ texte: T("reliee") });
+      dire(T("reliee"), prevue.id, avant, c);
     });
     return d;
   }

@@ -1,12 +1,12 @@
 /* Lot 8 « habitudes » — pure, local helpers behind the habit features (H1–H10). Nothing here is sent; nothing grants anything.
    They read the journal (and the player's own preferences) to make the habit visible, planned, easy to start and easy to resume. */
-import { Progress } from "../core";
+import { Progress, WeekPlan, type Schedule } from "../core";
+import { Prevision } from "../core/planning";
 import type { TrainingLog } from "../core/types";
 
 const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 
 /** H3: the hour at which the player usually trains (most frequent start hour over the last 60 sessions with a time), or null. */
 export function usualHour(logs: TrainingLog[]): number | null {
@@ -22,11 +22,11 @@ export function usualHour(logs: TrainingLog[]): number | null {
   return n / hours.length >= 0.3 ? best : null;
 }
 
-/** H2: what the weekly plan says for a given day (« Course · 45 min »), or null. */
-export function plannedFor(schedule: Record<string, { sport: string | null; minutes?: number | null } | undefined>, day: Date, label: (sport: string) => string): string | null {
-  const p = schedule[WEEKDAYS[day.getDay()]];
-  if (!p?.sport) return null;
-  return `${label(p.sport)}${p.minutes ? ` · ${p.minutes} min` : ""}`;
+/** H2: what the Planning says for a given day (« Course · 45 min »), or null: the usual week, what was planned once, moved or taken out. */
+export function plannedFor(schedule: Schedule, day: Date, label: (sport: string) => string, now = new Date()): string | null {
+  const jour = dayKey(day), today = dayKey(now), vue = WeekPlan.week(schedule, [], { week: jour, today, zone: null });
+  const p = Prevision.semaine(vue, [], { today, zone: null }).jours[WeekPlan.dayIndex(jour)].prevues.find((x) => x.etat === "avenir" || x.etat === "aujourdhui");
+  return p ? `${label(p.sport)}${p.minutes ? ` · ${p.minutes} min` : ""}` : null;
 }
 
 /** H6: the gentle comeback dates — 5 and 10 days after the last session, at 18:00, only those still in the future. */

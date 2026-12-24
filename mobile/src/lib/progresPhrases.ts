@@ -104,9 +104,11 @@ export const jourMois = (d: Date) => premier(formatDate(d, { day: "numeric", mon
 const moisCourt = (d: Date, annee = false) => formatDate(d, { month: "short", ...(annee ? { year: "numeric" } : {}) });
 export const jourLong = (d: Date) => premier(formatDate(d, { day: "numeric", month: "long", year: "numeric" }));
 const troisAuPlus = <X>(xs: X[]): X[] => (xs.length <= 3 ? xs : [xs[0], xs[Math.floor((xs.length - 1) / 2)], xs[xs.length - 1]]);
+/** Deux noms trop proches s'écriraient l'un sur l'autre : le dernier passe d'abord, le mois presque fini laisse sa place. */
+const espacer = (xs: Mark[], n: number) => xs.reduceRight<Mark[]>((gardes, x) => (!gardes.length || gardes[0].index - x.index >= (n - 1) / 5 ? [x, ...gardes] : gardes), []);
 export const reperesSemaines = (debuts: Date[]): Mark[] => (debuts.length <= 6
   ? [0, debuts.length - 1].map((index) => ({ index, text: jourMois(debuts[index]) }))
-  : troisAuPlus(debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }]))));
+  : troisAuPlus(espacer(debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }])), debuts.length)));
 type Decoupage = Pick<Faits, "pas" | "tranches">;
 /** Trois au plus : des jours, des mois ou des années selon la période. */
 export function reperes(f: Decoupage): Mark[] {
@@ -120,7 +122,7 @@ export const libelles = (f: Decoupage) => f.tranches.map((x) => libelle(x.debut,
 /** Sous une ligne, dont les points ne sont pas réguliers : des jours, puis des mois, puis des mois et leur année. */
 export function reperesDates(dates: Date[]): Mark[] {
   if (dates.length && dates.at(-1)!.getTime() - dates[0].getTime() > 300 * 86_400_000) return troisAuPlus(dates.map((d, index) => ({ index, text: moisCourt(d, true) })));
-  const mois = dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }]));
+  const mois = espacer(dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }])), dates.length);
   return mois.length > 2 ? troisAuPlus(mois) : [...new Set([0, dates.length - 1])].filter((k) => dates[k]).map((index) => ({ index, text: jourMois(dates[index]) }));
 }
 /** Sur une courbe, une valeur s'écrit sans l'unité que la phrase a déjà dite : « 5:33 », « 102,5 ». */

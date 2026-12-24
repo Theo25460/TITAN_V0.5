@@ -7,7 +7,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { TrainingBlock, WeekPlan, type Schedule } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
-import { attendre, dans, dit, ecrits, JEUDI, mockNav, montrer, muscu, partir, poser, seance, textes } from "../test-fixtures/planning";
+import { attendre, dans, dit, ecrits, JEUDI, mockNav, mockRelire, montrer, muscu, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/planning").monde.compte, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
@@ -15,6 +15,7 @@ jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/netwo
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => jest.requireActual("../test-fixtures/planning").mockNav }));
 jest.mock("../src/data/hooks", () => jest.requireActual("../test-fixtures/planning").hooks());
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { ComparaisonScreen } = require("../src/screens/planning/ComparaisonScreen");
 const { ProgrammeNouveauScreen } = require("../src/screens/planning/ProgrammeNouveauScreen");
 const { ProgrammeScreen } = require("../src/screens/planning/ProgrammeScreen");
 const { ProgrammesScreen } = require("../src/screens/planning/ProgrammesScreen");
@@ -308,6 +309,18 @@ test("en anglais et en allemand, la proposition et le nom sont dans la langue", 
     await toucher("pr-creer");
     const titre = (Object.values(dernier().blocks)[0] as { title: string }).title;
     if (typeof nom === "string") expect(titre).toBe(nom); else expect(titre).toMatch(nom);
+    screen.unmount();
+  }
+});
+
+test("sans réseau ni copie du journal, un programme, leur liste, un nouveau et une comparaison le disent, avec « Réessayer »", async () => {
+  const ecrans = [() => page(), () => nouveau(), () => montrer(<ProgrammesScreen navigation={mockNav} route={{ key: "l", name: "Programmes" }} />), () => montrer(<ComparaisonScreen navigation={mockNav} route={{ key: "c", name: "Comparaison" }} />)];
+  for (const [i, ouvrir] of ecrans.entries()) {
+    await partir(JEUDI, { panne: { journal: "reseau" } });
+    await ouvrir();
+    expect([i, textes()]).toEqual([i, expect.stringMatching(/Impossible de charger tes séances\./)]);
+    fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
+    expect(mockRelire).toHaveBeenCalledTimes(1);
     screen.unmount();
   }
 });

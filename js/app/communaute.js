@@ -110,17 +110,23 @@
     const f = { html, pied, d: null };
     f.d = UI.feuille({ titre, contenu, pied: pied?.() || "", surFermeture: () => { feuilles.delete(f); surFermeture?.(); } });
     f.d.classList.add("titan");
+    // Le premier dessin est connu : une lecture qui n'apprend rien ne réécrit pas la feuille.
+    f.d.querySelector(".feuille-corps").__html = contenu;
     for (const [nom, valeur] of Object.entries(attrs)) f.d.setAttribute(nom, valeur);
     feuilles.add(f);
     return f.d;
   }
-  function redessinerFeuilles() {
+  /** lecture : le dessin vient de données arrivées, pas d'un choix de la personne ; le refus qu'elle lit reste affiché. */
+  function redessinerFeuilles(lecture = false) {
     if (appui) { aRedessiner = true; return; }
     for (const f of [...feuilles]) {
       if (!f.d.open || f.d.getAttribute("aria-busy") === "true") continue;
       const contenu = f.html();
       if (contenu === null) { f.d.close(); continue; }
-      poser(f.d.querySelector(".feuille-corps"), contenu);
+      const corps = f.d.querySelector(".feuille-corps"), refus = lecture ? corps.querySelector("[data-erreur]")?.textContent : "";
+      poser(corps, contenu);
+      const ligne = refus ? corps.querySelector("[data-erreur]") : null;
+      if (ligne && !ligne.textContent) ligne.textContent = refus;
       const pied = f.d.querySelector(".feuille-pied");
       if (pied && f.pied) poser(pied, f.pied() || "");
     }
@@ -166,6 +172,8 @@
     }
     if (!courant(j)) return { ok: false };
     if (sortie.ok) {
+      // Ce que l'Accueil gardait de cette page (js/app/cercle.js) vient de changer : il la relira.
+      try { sessionStorage.removeItem("titan_cercle_v1"); } catch { /* rien n'était gardé */ }
       if (dit) UI.message({ texte: dit });
       if (relire) await charger();
     }
@@ -406,7 +414,7 @@
     cote.hidden = !avecCote;
     poser(cote, avecCote ? Object.entries(vues).map(([nom, v]) => (nom === ici.vue ? "" : v.cote?.(ici) || "")).join("") : "");
     zone.setAttribute("aria-busy", String(etat === "chargement"));
-    redessinerFeuilles();
+    redessinerFeuilles(true);
     root.dispatchEvent(new CustomEvent("titan:community-updated"));
   }
   /** Une lecture arrivée pendant un appui remplacerait le bouton entre l'appui et le clic : le geste serait perdu. */

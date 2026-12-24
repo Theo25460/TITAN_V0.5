@@ -189,7 +189,7 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
         // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
         const x = (k: number) => r1(7 + at(k) * (width - 14));
         // The first value is written on the side the line does not take.
-        const first = y(values[0]), falls = n > 1 && y(values[1]) > first;
+        const first = y(values[0]), falls = y(values.find((v) => v !== values[0]) ?? values[0]) > first;
         return n ? (
           <>
             <Svg width={width} height={height}>
