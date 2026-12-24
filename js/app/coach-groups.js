@@ -29,7 +29,7 @@
       return P.section(T("revue"), `<p class="t-texte" data-gr-load><strong>${ecrire(v.headline)}</strong>${v.places ? ecrire(` · ${v.places}`) : ""}</p>
         <ul class="cm-liste">${v.rows.map((r) => {
           // Une ligne mène au sportif : ce groupe ne montre jamais ses séances. Un suivi arrêté ou en pause ne mène nulle part.
-          const dit = `<span class="c"><span class="t-ligne">${ecrire(r.name)}</span><span class="t-secondaire">${ecrire([r.label, r.plan].filter(Boolean).join(". "))}</span></span>${P.etat(r.short, r.cases ? "wait" : "")}`;
+          const dit = `<span class="c"><span class="t-ligne">${ecrire(r.name)}</span>${[r.label, r.plan].filter(Boolean).map((x) => `<span class="t-secondaire">${ecrire(x)}</span>`).join("")}</span>${P.etat(r.short, r.cases ? "wait" : "")}`;
           return `<li data-gr-member="${esc(r.link_id)}" data-next="${esc(r.next || r.state)}">${r.ended || r.paused ? `<div class="lig">${dit}</div>` : `<a class="lig" href="${esc(C.adresse({ sportif: r.link_id }))}" data-link="${esc(r.link_id)}">${dit}${UI.icone("chevron", "fin")}</a>`}</li>`;
         }).join("")}</ul>
         ${P.phrase(T("revueAide"))}`, { attrs: { "data-gr-review": true }, niveau: 3 });

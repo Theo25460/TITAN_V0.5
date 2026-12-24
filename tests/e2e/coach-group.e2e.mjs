@@ -257,8 +257,8 @@ test("the group review shows the next action per athlete and the load, never the
       const rv = page.locator("[data-gr-review]");
       assert.equal(await lu(rv.locator("[data-gr-load] strong")), "1 cas à traiter · 1 sportif à voir · 70 réponses attendues");
       assert.match(await lu(rv.locator("[data-gr-load]")), /7 \/ 15 places de ton offre/);
-      assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Noé"]}"]`)), /Noé[\s\S]*À discuter[\s\S]*Répondre à une demande de discussion/);
-      assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Zoé"]}"]`)), /À jour[\s\S]*Bloc 10 km — 4 semaines · 12\/12 acceptées/);
+      assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Noé"]}"]`)), /Noé[\s\S]*Répondre à une demande de discussion[\s\S]*À discuter/);
+      assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Zoé"]}"]`)), /Bloc 10 km — 4 semaines · 12\/12 acceptées[\s\S]*À jour/);
       assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Sacha"]}"]`)), /Suivi arrêté[\s\S]*Plus rien à suivre/);
       assert.doesNotMatch(await lu(page.locator("[data-gr]")), /Genou|6 × 400|Sacha/, "no note, no instruction, no ended name");
       assert.equal(await rv.locator(`[data-gr-member="${LINK["Noé"]}"] [data-link="${LINK["Noé"]}"]`).count(), 1, "the details are in Noé's own view");
