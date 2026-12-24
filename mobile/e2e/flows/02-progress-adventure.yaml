@@ -11,27 +11,30 @@ appId: fr.titanapp.app
     visible:
       id: "tab-progress"
     timeout: 30000
-# L3: the week and its sessions live in the Planning, opened from the week of Accueil.
+# L4: the seven days of Accueil open the Planning, where today already shows the session of the previous journey.
 - scrollUntilVisible:
     element:
       id: "accueil-semaine"
     direction: DOWN
 - tapOn:
     id: "accueil-semaine"
-- assertVisible:
-    id: "plan-goals"
+- extendedWaitUntil:
+    visible:
+      id: "planning-titre"
+    timeout: 20000
 - scrollUntilVisible:
-    element:
-      id: "progress-current-journal"
+    element: ".*Course à pied.*10.{1,2}km.*"
     direction: DOWN
     timeout: 45000
 - takeScreenshot: 08-planning-semaine
+- tapOn: ".*Course à pied.*10.{1,2}km.*"
+- extendedWaitUntil:
+    visible:
+      id: "detail-retour"
+    timeout: 20000
+- takeScreenshot: 08b-seance-depuis-le-planning
 - tapOn:
-    id: "progress-current-journal"
-- assertVisible: "Voir.{1,2}toutes.{1,2}les.{1,2}séances"
-- assertVisible: ".*Course à pied.*10.{1,2}km.*"
-- takeScreenshot: 08b-seances-de-la-semaine
-- back
+    id: "detail-retour"
 - back
 - tapOn:
     id: "tab-progress"
@@ -60,28 +63,27 @@ appId: fr.titanapp.app
 - takeScreenshot: 11b-records
 - tapOn:
     id: "tab-adventure"
-# The space opens on the world in progress; the four worlds sit under it and may start below the fold.
-- scrollUntilVisible:
-    element:
-      id: "world-aube"
-    direction: DOWN
+# One map, one mission: nothing to start, the first session has already lit beacon 1.
+- extendedWaitUntil:
+    visible:
+      id: "map-count"
     timeout: 45000
+- waitForAnimationToEnd
 - takeScreenshot: 12-aventure
+# The worlds are one touch away; choosing the one already open changes nothing.
+- tapOn:
+    id: "map-worlds"
+- extendedWaitUntil:
+    visible:
+      id: "world-aube"
+    timeout: 20000
+- takeScreenshot: 13-mondes
 - tapOn:
     id: "world-aube"
-- scrollUntilVisible:
-    element:
-      id: "world-start"
-    direction: DOWN
-    timeout: 45000
-- tapOn:
-    id: "world-start"
-- scrollUntilVisible:
-    element: "Chapitre 1/9.*"
-    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: "map-count"
     timeout: 20000
-- takeScreenshot: 13-campagne-chapitre-1
-- back
 - tapOn:
     id: "tab-record"
 - takeScreenshot: 13b-seance-acces-direct
@@ -124,38 +126,25 @@ appId: fr.titanapp.app
           id: "beacon-continue"
 - tapOn:
     id: "tab-adventure"
-- scrollUntilVisible:
-    element:
-      id: "world-aube"
-    direction: DOWN
-    timeout: 30000
-- tapOn:
-    id: "world-aube"
-# A reward still under review lights nothing by itself: the world keeps its own button. Either way chapter 2 must be reached (below, and
-# in verify-backend.sh: exactly one reward for chapter 1).
+# A beacon reached lights by itself when the map opens, also when its reward had been under review: same moment, nothing to collect.
+- extendedWaitUntil:
+    visible:
+      id: "(map-count|beacon-continue)"
+    timeout: 45000
+- waitForAnimationToEnd
 - runFlow:
     when:
-        notVisible: "Chapitre 2/9.*"
+        visible:
+          id: "beacon-continue"
     commands:
-      - scrollUntilVisible:
-          element:
-            id: "world-claim"
-          direction: DOWN
-          timeout: 45000
-      - takeScreenshot: 14b-chapitre-pret
+      - takeScreenshot: 15-balise-allumee-sur-la-carte
       - tapOn:
-          id: "world-claim"
-      - extendedWaitUntil:
-          visible: "Insigne obtenu"
-          timeout: 20000
-      - takeScreenshot: 15-insigne-revele
-      - tapOn: "Continuer l’aventure"
-- scrollUntilVisible:
-    element: "Chapitre 2/9.*"
-    direction: UP
+          id: "beacon-continue"
+- extendedWaitUntil:
+    visible: "Balise 1, .*, allumée"
     timeout: 30000
-- takeScreenshot: 15b-chapitre-valide
-- back
+- assertVisible: "1.{1,2}balise sur 9"
+- takeScreenshot: 15b-balise-1
 # « Ce sont deux séances » was answered above: the session is saved, so nothing is left to finish on the home screen.
 - tapOn:
     id: "tab-qg"
