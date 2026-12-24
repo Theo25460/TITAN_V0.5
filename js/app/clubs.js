@@ -32,7 +32,7 @@
   const duree = (min) => (Number(min) >= 1 ? root.TitanFormat.duration(Number(min)) : "0 min");
 
   async function lire(force) {
-    if (!lu.ouverte()) return;
+    if (!lu.ouverte() || !navigator.onLine) return;
     const j = C.contexte();
     // Les trophées d'une saison finie se remettent une fois par visite, avant de lire les clubs. Une fonction absente n'est pas une erreur.
     if (tropheesPour !== `${j.owner}:${j.epoch}`) { tropheesPour = `${j.owner}:${j.epoch}`; await rpc("titan_club_trophy_sync_v1", {}, j).catch(() => null); if (!C.courant(j)) return; }

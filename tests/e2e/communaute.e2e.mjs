@@ -187,11 +187,11 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
 });
 
 test("COM-06 : au partage, le titre et la ligne de détail sont déjà écrits ; ils se modifient et se coupent à un mot", async () => {
-  const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: (d) => { d.rpc.titan_moment_share = { id: "00000000-0000-4000-8000-000000000777", user_id: d.user.id }; } });
+  const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: (d) => { d.rpc.titan_moment_share = { id: "00000000-0000-4000-8000-000000000777", user_id: d.owner }; } });
   try {
     await page.waitForFunction(() => window.TitanShare && window.state?.history?.length && window.TitanMoment);
     const dit = await page.evaluate(() => {
-      const course = window.state.history.find((l) => l.distance > 0), long = "mot ".repeat(60);
+      const course = window.state.history.find((l) => l.sport === "running" && l.val > 0), long = "mot ".repeat(60);
       window.course = course;
       return { seance: window.TitanShare.preparer(course), record: window.TitanShare.preparer(course, { label: long, unit: "km", value: 10, previous: { value: 8 } }), sansAvant: window.TitanShare.preparer(course, { label: "Plus longue sortie", unit: "km", value: 10 }) };
     });
