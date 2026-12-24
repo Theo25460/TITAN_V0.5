@@ -42,7 +42,7 @@
 .pf-sec > .vide { margin-top: 12px; }
 .pf-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
 .pf-trio > .bloc { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 84px; padding: 12px; border-radius: var(--r-moyen); }
-.pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
 .pf-medaille { flex: none; color: var(--monde, var(--encre-2)); }
 .pf-medaille > .i { width: 24px; height: 24px; }
 
@@ -152,6 +152,7 @@ body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 1
   .pf-atelier > :not([data-zone="scene"]) { grid-column: 2; }
   .pf-atelier > [data-zone="scene"] { grid-area: 1 / 1 / span 4; top: var(--haut); align-self: start; margin-inline: 0; }
   .pf-atelier > [data-zone="categories"] { top: 0; margin-inline: 0; padding: 0 0 16px; }
+  .pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 0; }
   .titan .pf-scene { height: min(520px, 100dvh - 2 * var(--haut) - var(--topbar)); border-radius: var(--r-grand); }
   .titan .pf-scene > .pf-portrait > img { transform: scale(3); }
   .pf-tirage > canvas { height: min(440px, 70dvh); }

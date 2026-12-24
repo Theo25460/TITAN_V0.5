@@ -12,6 +12,8 @@
 .aide-questions .pub-faq { gap: 0; max-width: 44rem; }
 .aide-questions .pub-faq details { background: none; border-radius: 0; border-bottom: 1px solid var(--line); scroll-margin-top: 80px; }
 .aide-questions .pub-faq summary { padding: var(--s3) 0; min-height: 52px; align-items: center; font-size: 16px; font-weight: 700; line-height: 1.35; }
+/* « n’a-t-elle », « l’e-mail » : un mot ne se coupe pas à son trait d’union. */
+.aide-questions .tenu { white-space: nowrap; }
 .aide-questions .pub-faq details p { padding: 0 0 var(--s4); max-width: 60ch; }
 .aide-questions .pub-faq details p a { display: inline-flex; align-items: center; min-height: 44px; margin-right: var(--s5); color: var(--cy); font-weight: 700; }
 .aide-questions .pub-faq details p a[href="/legal_cgu"] { display: inline; min-height: 0; margin: 0; font-weight: inherit; text-decoration: underline; }

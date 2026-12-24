@@ -353,6 +353,17 @@ test("TITAN+ : sans compte, l'offre se lit et le bouton crée le compte ; sans s
   assert.equal(await page.locator(".pf-deux svg").count(), 1);
 });
 
+test("À 320 px, le nom d'un insigne se lit en entier, dans le Profil comme sur la Carte publique", async (t) => {
+  for (const [chemin, repere] of [["/profile", "[data-annee]"], ["/profile#public", "[data-carte-active]"]]) {
+    const { page, context } = await ouvrir("regulier", chemin, { width: 320, height: 700 });
+    t.after(() => context.close());
+    await page.locator(repere).first().waitFor();
+    await page.locator(".pf-trio .t-etiquette").first().waitFor();
+    assert.deepEqual(await page.locator(".pf-trio .t-etiquette").evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent.trim())), [], chemin);
+    assert.equal(await large(page), true);
+  }
+});
+
 /* ---------- Accessibilité ---------- */
 const axe = async (page) => {
   await page.addScriptTag({ path: new URL("../../node_modules/axe-core/axe.min.js", import.meta.url).pathname });
