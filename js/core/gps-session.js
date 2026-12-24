@@ -183,7 +183,7 @@
   const describeStep = (s) => `${s.label} · ${s.by === "time" ? chrono(s.value) : s.by === "distance" ? `${km(s.value)} km` : "au signal"}`;
 
   /* ---- Adventure ---- */
-  const WORLD_NAMES = { aube: "la Vallée de l’Aube", marees: "les Îles des Marées", forge: "la Forge des Titans", aurores: "les Hauts des Aurores" };
+  const WORLD_NAMES = { aube: "la vallée de l’Aube", marees: "l’archipel des Marées", forge: "les forges d’Obsidienne", aurores: "la citadelle des Aurores" };
   /** What a CONFIRMED outing changed in the athlete's expedition, read from the server's own adventure snapshots (before and after the
       session). Nothing is computed or granted here: the adventure engine already counts confirmed effort once per session, capped per day,
       and pays nothing for a pause, a re-import or a second synchronisation. No coordinate ever enters this text. Null when the adventure

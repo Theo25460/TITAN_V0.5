@@ -102,7 +102,7 @@
 
   /* ------------------------------------------------------------------ Le Camp de base */
   const BUILDINGS = {
-    observatoire: { id: "observatoire", essence: "souffle", name: "L’Observatoire des souffles", text: "Il cartographie tes traversées ; chaque niveau ouvre une lunette sur une région des Marches." },
+    observatoire: { id: "observatoire", essence: "souffle", name: "La Tour des vents", text: "Il cartographie tes traversées ; chaque niveau ouvre une lunette sur une région des Marches." },
     halle: { id: "halle", essence: "acier", name: "La Halle d’acier", text: "L’Arsenal y est exposé ; chaque niveau ajoute un râtelier et une enclume." },
     atelier: { id: "atelier", essence: "prisme", name: "L’Atelier du prisme", text: "Parois, cibles, scènes et éléments y laissent leurs cartes et leurs carnets." },
     arene: { id: "arene", essence: "ardeur", name: "L’Arène d’ardeur", text: "Bannières d’escouade, tableau d’honneur et parchemins du dojo." },
@@ -161,7 +161,7 @@
 
   /** Each Voie has its own arc of five fragments, revealed with its lands. */
   const ARCS = {
-    sentier: ["Les bornes sont plus anciennes que les routes. Quelqu’un les a posées pour être retrouvé.", "Le Passeur de brume ne guide personne : il marche à côté, au même pas.", "Tes Échos ne sont pas des rivaux. Ce sont tes anciennes séances qui te font signe.", "La brume se lève là où l’on n’était jamais passé. Explorer est une façon de tresser.", "Le Passeur te tend son brin : il est fait de tous les chemins que tu as repris."],
+    sentier: ["Les bornes sont plus anciennes que les routes. Quelqu’un les a posées pour être retrouvé.", "Le Passeur de brume ne guide personne : il marche à côté, au même pas.", "Tes anciennes séances ne sont pas des rivales. Elles te font signe.", "La brume se lève là où l’on n’était jamais passé. Explorer est une façon de tresser.", "Le Passeur te tend son brin : il est fait de tous les chemins que tu as repris."],
     roue: ["Les relais de l’Expédition reliaient des régions que personne ne traversait d’une traite.", "La Dame des cols attend au sommet, mais elle regarde surtout la descente : on y revient vivant.", "Le messager du vélotaf porte des nouvelles de camp en camp, sans jamais compter ses jours.", "Les cols portent des noms que tu leur donnes en passant.", "Le brin de la roue est le plus long : il fait le tour des Marches."],
     flots: ["Les amers ont été dressés par des rameurs qui voulaient que d’autres rentrent au port.", "La Gardienne des courants lit le sillage : un sillage régulier vaut mieux qu’une vague.", "Le portulan se dessine à l’envers : les côtes connues d’abord, l’inconnu ensuite.", "Garder des forces pour le retour, c’est le premier savoir des flots.", "La Gardienne te confie un brin mouillé d’embruns, souple comme une écoute."],
     nage: ["Sous le bassin, un archipel englouti attendait qu’on lui rende la lumière.", "Le Veilleur des abysses compte les retours au bassin, jamais les longueurs.", "Chaque nage éclaire un fond différent : le dos, la brasse, le crawl ont leurs couleurs.", "L’eau libre ne se défie pas. Elle se partage.", "Le brin des profondeurs est le plus calme : il tient sans tirer."],
@@ -190,7 +190,7 @@
 
   /* ------------------------------------------------------------------ finds (cosmetic collection) */
   const FINDS = {
-    sentier: [["Borne gravée", "Une pierre de borne qui porte la date de ton passage."], ["Lanterne de brume", "Elle brille quand un Écho est proche."], ["Carte froissée", "Un fragment de la Route des Marches."], ["Bâton du passeur", "Poli par mille pas."], ["Boussole de brume", "Rare : elle pointe vers les chemins jamais pris."], ["Sceau du Passeur", "Rare : remis à ceux qui reviennent."]],
+    sentier: [["Borne gravée", "Une pierre de borne qui porte la date de ton passage."], ["Lanterne de brume", "Elle brille quand une de tes anciennes séances est proche."], ["Carte froissée", "Un fragment de la Route des Marches."], ["Bâton du passeur", "Poli par mille pas."], ["Boussole de brume", "Rare : elle pointe vers les chemins jamais pris."], ["Sceau du Passeur", "Rare : remis à ceux qui reviennent."]],
     roue: [["Fanion de relais", "Planté à chaque région reliée."], ["Rayon d’argent", "Un rayon de roue gravé d’un col."], ["Carnet de route", "Les étapes de ta grande traversée."], ["Sacoche du messager", "Pleine de nouvelles d’autres camps."], ["Plaque de col", "Rare : un col qui porte ton nom."], ["Lanterne de la Dame", "Rare : elle éclaire les descentes."]],
     flots: [["Amer miniature", "Un repère côtier de bois flotté."], ["Coquillage du portulan", "Il chante la côte longée."], ["Pagaie gravée", "Une pagaie d’honneur, trop belle pour servir."], ["Fiole d’embruns", "Un souvenir de mer d’huile."], ["Compas de la Gardienne", "Rare : il suit les courants."], ["Ancre de verre", "Rare : elle tient sans peser."]],
     nage: [["Perle d’îlot", "Une lueur de l’archipel englouti."], ["Écaille irisée", "Elle change de couleur selon la nage."], ["Lunettes anciennes", "Retrouvées dans une épave."], ["Bouée de corail", "Un souvenir d’eau libre."], ["Lampe des abysses", "Rare : elle éclaire les fonds."], ["Sceau du Veilleur", "Rare : pour ceux qui reviennent au bassin."]],

@@ -26,6 +26,8 @@ export const linking: LinkingOptions<RootParams> = {
       Inbox: "notifications",
       Journal: "journal",
       Sentiers: "sentiers",
+      Carnet: "carnet",
+      Rencontres: "rencontres",
       Goals: "objectifs",
       Plan: "plan",
       Events: "evenements",
@@ -47,8 +49,9 @@ export const linking: LinkingOptions<RootParams> = {
     if (/^\/?journal\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=sessions", options);
     // The launcher shortcut « Progrès » has always opened the statistics.
     if (/^\/?progres\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=stats", options);
-    const isSentiers = /^\/?aventure\/?(?:\?[^#]*)?#sentiers$/.test(path);
-    if (isSentiers) return getStateFromPath("/sentiers", options);
+    // An anchor of the adventure names a screen of its own; any other one is the map.
+    const adventure = /^\/?aventure\/?(?:\?[^#]*)?#(.*)$/.exec(path);
+    if (adventure) return getStateFromPath(/^(sentiers|carnet|rencontres)$/.test(adventure[1]!) ? `/${adventure[1]}` : "/aventure", options);
     // The website's community page is the invitation landing: same query, native Community screen.
     // An anchor (#defis, #amis, #inviter…) names the view, as on the website, unless the query already asks something.
     const social = /^\/?social(?:\.html)?\/?(\?[^#]*)?(?:#(.*))?$/.exec(path);

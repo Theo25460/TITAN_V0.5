@@ -36,7 +36,7 @@
   "ratio": 1.88
  },
  {
-  "key": "progress.figure.speed",
+  "key": "live.routes.avgSpeed",
   "ratio": 1.87
  },
  {
@@ -44,7 +44,7 @@
   "ratio": 1.87
  },
  {
-  "key": "live.routes.avgSpeed",
+  "key": "progress.figure.speed",
   "ratio": 1.87
  },
  {
@@ -64,20 +64,16 @@
   "ratio": 1.8
  },
  {
-  "key": "community.friends.request",
+  "key": "community.challenge.invitesSomebody",
   "ratio": 1.76
  },
  {
-  "key": "community.challenge.invitesSomebody",
+  "key": "community.friends.request",
   "ratio": 1.76
  },
  {
   "key": "adventure.web.campaigns.forge-arc1.answer.title",
   "ratio": 1.75
- },
- {
-  "key": "settings.history.plan.link",
-  "ratio": 1.73
  },
  {
   "key": "adventure.encounter.aurores.8.name",
@@ -88,12 +84,16 @@
   "ratio": 1.73
  },
  {
-  "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
-  "ratio": 1.71
+  "key": "settings.history.plan.link",
+  "ratio": 1.73
  },
  {
-  "key": "home.journey.observedEyebrow",
-  "ratio": 1.7
+  "key": "adventure.web.campaigns.forge-arc1.route.artisans.watching",
+  "ratio": 1.72
+ },
+ {
+  "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
+  "ratio": 1.71
  },
  {
   "key": "progress.plan.toastReset",
@@ -104,19 +104,15 @@
   "ratio": 1.69
  },
  {
-  "key": "adventure.encounters.canRetry",
-  "ratio": 1.67
- },
- {
   "key": "adventure.encounter.marees.2.name",
   "ratio": 1.67
  },
  {
-  "key": "adventure.web.guardian.route.corniche.outcome.name",
+  "key": "adventure.web.consequence.passage_rouvert.camp.title",
   "ratio": 1.67
  },
  {
-  "key": "adventure.web.consequence.passage_rouvert.camp.title",
+  "key": "adventure.web.guardian.route.corniche.outcome.name",
   "ratio": 1.67
  },
  {
@@ -136,15 +132,11 @@
   "ratio": 1.65
  },
  {
-  "key": "progress.plan.reset",
+  "key": "adventure.chapter.aurores-9.name",
   "ratio": 1.63
  },
  {
   "key": "adventure.chapter.marees-2.name",
-  "ratio": 1.63
- },
- {
-  "key": "adventure.chapter.aurores-9.name",
   "ratio": 1.63
  },
  {
@@ -156,11 +148,19 @@
   "ratio": 1.63
  },
  {
+  "key": "progress.plan.reset",
+  "ratio": 1.63
+ },
+ {
   "key": "adventure.web.campaigns.aurores-arc1.route.constellations.outcome.name",
   "ratio": 1.62
  },
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
   "ratio": 1.61
+ },
+ {
+  "key": "adventure.refusal.elsewhere",
+  "ratio": 1.6
  }
 ]

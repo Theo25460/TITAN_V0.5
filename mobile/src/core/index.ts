@@ -38,6 +38,7 @@ require("./web/gps-nav.js");
 require("./web/gps-session.js");
 require("./web/source-center.js");
 require("./web/directory.js");
+require("./web/aventure-carte.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -723,4 +724,23 @@ export const Directory = g.TitanDirectory as {
   ENTRIES: DirectoryEntry[];
   list(platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
   search(query: string, platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
+};
+
+/** L5 — the map of a world, its mission and the quests of the week: the same drawing and the same words as the website (src/core/web/aventure-carte.js). */
+export type MissionPhrase = "depart" | "jours" | "joursNote" | "reste" | "resteNote" | "effort" | "reunie";
+export type Mission =
+  | { etat: "ferme" } | { etat: "choix" } | { etat: "fini" }
+  | { etat: "preparation"; chapitre: number; titre: string }
+  | { etat: "pret" | "depart" | "encours"; chapitre: number; titre: string; gardien: boolean; phrase: MissionPhrase; valeurs: { b: number; n?: number }; segments: { fait: number; total: number } | null; barre: { valeur: number; max: number } | null };
+export type QuestLine = { genre: string; periode: "semaine" | "mois"; unite: string; valeur: number; max: number; etat: "ouverte" | "prete" | "gagnee"; recompense: boolean; sport?: string; focus: string[] };
+type FoundPlace = { id: string; name: string; world: string };
+export const Carte = g.TitanCarte as {
+  LARGEUR: number; HAUTEUR: number; BALISES: readonly [number, number][]; CHEMINS: readonly string[]; PROCHAIN: [number, number]; LIEUX: readonly [number, number][];
+  allumees(p: { chapter: number } | null | undefined): number;
+  balises(p: { chapter: number } | null | undefined): ("allumee" | "ici" | "suite")[];
+  mission(of: { monde: World; p: unknown; acces?: string; lancee?: boolean }): Mission;
+  lieux<P extends FoundPlace>(model: { earned: P[]; next: P | null } | null, world: string): { trouves: P[]; prochain: P | null };
+  quetes(of: { semaine?: unknown; mois?: unknown; libre?: unknown }): QuestLine[];
+  ouvertes(lines: QuestLine[]): number;
+  accorder(text: unknown, language?: string): string;
 };

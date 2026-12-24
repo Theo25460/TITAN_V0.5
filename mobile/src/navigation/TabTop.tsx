@@ -44,6 +44,9 @@ function Bell({ navigation }: { navigation: Nav }) {
   return <IconButton icon="bell" dot={waiting > 0} label={waiting ? t("common.inbox.waiting", { label: name, count: waiting }) : name} onPress={() => navigation.navigate("Inbox")} testID="tab-inbox-button" dotTestID="inbox-dot" />;
 }
 
+/** The bell and the portrait, for the one tab that draws its own title over a map (screens/adventure/AdventureMap.tsx). */
+export const TabTools = ({ navigation }: { navigation: Nav }) => <><Bell navigation={navigation} /><Portrait navigation={navigation} /></>;
+
 export function TabFrame({ title, navigation, action, under, children, testID }: { title: string; navigation: Nav; /** One icon of the tab itself, before the bell. */ action?: ReactNode; /** A choice of views, fixed under the title. */ under?: ReactNode; children: ReactNode; testID: string }) {
   const insets = useSafeAreaInsets();
   return (

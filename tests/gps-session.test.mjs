@@ -87,7 +87,7 @@ test('the adventure line reads the server snapshots only: effort gained once, mi
   const ms = (ready) => [1, 2, 3].map((ordinal) => ({ ordinal, arc: 1, kind: ['discovery', 'lore', 'monster'][ordinal - 1], effortTarget: ordinal * 100, daysTarget: ordinal, ready: ready.includes(ordinal), earned: false }));
   const before = { effort: 150, days: 2, milestones: ms([1]) }, after = { effort: 215, days: 2, milestones: ms([1, 2]) };
   const x = S.expedition('marees', before, after);
-  assert.match(x.title, /Îles des Marées/); assert.match(x.line, /65 min d’effort/);
+  assert.match(x.title, /archipel des Marées/); assert.match(x.line, /65 min d’effort/);
   assert.equal(x.opened.length, 1); assert.match(x.opened[0].text, /fragment de chronique/); assert.match(x.next, /85 min d’effort et 1 jour/);
   assert.ok(!/\d+[.,]\d{3,}/.test(JSON.stringify(x)), 'no coordinate-like figure');
   // the same session read again (a second synchronisation) gains nothing more and opens nothing

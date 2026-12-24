@@ -82,15 +82,22 @@ async function device(a,{width=390,reducedMotion='no-preference'}={}){
   window.TitanRpgPanel.reset();const host=document.createElement('section');host.dataset.rpgHost='';host.id='rpg-test';document.body.replaceChildren(host);
   window.TitanRpgPanel.mount(host,'aube');
  },a.owner);
- await page.locator('[data-rpg-secondary]>summary').click();
- await page.locator('.av-guardian').waitFor();
+ await page.locator('[data-guardian-state]').waitFor();
  return {context,page,errors};
 }
 const writes=a=>a.calls.filter(([,args])=>args.p_action).map(([,args])=>[args.p_action,args.p_sign??args.p_ordinal??null]);
 // Screenshots only: the app's fixed bars would cover part of the captured section.
 const shot=async(page,name)=>{if(!SHOTS)return;await page.evaluate(()=>document.querySelectorAll('body *').forEach(el=>{if(getComputedStyle(el).position==='fixed')el.style.visibility='hidden';}));
- await page.locator('.av-guardian').screenshot({path:`${SHOTS}/${name}.png`});};
-const state=page=>page.locator('.av-guardian').getAttribute('data-guardian-state');
+ await page.locator('[data-guardian-state]').screenshot({path:`${SHOTS}/${name}.png`});};
+const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
+/* L5 : une étape à la fois ; ce qui est acquis et les dix-huit étapes se relisent dans la feuille « Le chemin ». */
+const chemin=async page=>{
+ await page.locator('[data-rpg-chemin]').click();const d=page.locator('dialog[open][data-feuille="chemin"]');await d.waitFor();
+ const lu={jalons:(await d.locator('[data-jalon]').allInnerTexts()).map(plat),etats:await d.locator('[data-jalon]').evaluateAll(l=>l.map(x=>x.dataset.etat)),acquis:await d.locator('[data-guardian-resume]').count()?plat(await d.locator('[data-guardian-resume]').innerText()):'',betes:await d.locator('[data-bestiaire] .lig').count()};
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.titanCouche);
+ return lu;
+};
+const state=page=>page.locator('[data-guardian-state]').getAttribute('data-guardian-state');
 
 test('two accounts, same sessions: observe, prepare with a corrected interpretation and resolve, for the same effort',async()=>{
  const runs={};
@@ -100,41 +107,41 @@ test('two accounts, same sessions: observe, prepare with a corrected interpretat
   try{
    const run={};
    assert.equal(await state(page),'observe');
-   run.observe=await page.locator('[data-guardian-threshold]').innerText();
-   assert.match(await page.locator('[data-guardian-caption]').innerText(),/bloque entièrement/);
+   run.observe=plat(await page.locator('[data-guardian-next]').innerText());
+   assert.match(plat(await page.locator('[data-guardian-caption]').innerText()),/bloque entièrement/);
    if(route==='corniche')await shot(page,'01-observer');
-   await page.locator('.av-guardian [data-rpg-action="claim"]').click();
-   await page.locator('.av-guardian[data-guardian-state="prepare"]').waitFor();
-   assert.match(await page.locator('[data-guardian-caption]').innerText(),/fissure.*gravure.*mousse/);
+   await page.locator('[data-guardian-state] [data-rpg-action="claim"]').click();
+   await page.locator('[data-guardian-state="prepare"]').waitFor();
+   assert.match(plat(await page.locator('[data-guardian-caption]').innerText()),/fissure.*gravure.*mousse/);
    // A wrong interpretation gets a concrete answer tied to the clue, and stays correctable.
    const wrong=route==='corniche'?'gravure':'fissure';
    await page.locator(`[data-rpg-action="prepare"][data-guardian-sign="${wrong}"]`).click();
    await page.locator('[data-guardian-feedback="wrong"]').waitFor();
-   run.wrong=await page.locator('[data-guardian-feedback]').innerText();
+   run.wrong=plat(await page.locator('[data-guardian-feedback]').innerText());
    assert.equal(await state(page),'prepare');
    if(route==='corniche')await shot(page,'02-preparer-erreur');
    await page.locator(`[data-rpg-action="prepare"][data-guardian-sign="${CFG[route].sign}"]`).click();
-   await page.locator('.av-guardian[data-guardian-state="waiting"]').waitFor();
-   run.right=await page.locator('[data-guardian-feedback]').innerText();
-   run.waiting=await page.locator('[data-guardian-threshold]').innerText();
-   assert.match(await page.locator('[data-guardian-next]').innerText(),/^Aucune séance validée depuis ta préparation\. Ce qui ouvre la suite : 10 point\(s\)/);
+   await page.locator('[data-guardian-state="waiting"]').waitFor();
+   run.right=plat(await page.locator('[data-guardian-feedback]').innerText());
+   run.waiting=plat(await page.locator('[data-guardian-next]').innerText());
+   assert.match(plat(await page.locator('[data-guardian-next]').innerText()),/^Encore 10 points d’effort\.$/);
    assert.equal(await page.locator('[data-rpg-action="resolve"]').isDisabled(),true);
    if(route==='corniche')await shot(page,'03-attente-reprise');
    // The next eligible contribution, then a sync: the server opens the resolution. The session itself needed nothing from the game.
    a.effort=100;a.days=4;a.since=1;
    await page.locator('[data-rpg-action="sync"]').click();
-   await page.locator('.av-guardian[data-guardian-state="ready"] [data-rpg-action="resolve"]:not([disabled])').waitFor();
-   run.action=await page.locator('[data-rpg-action="resolve"]').innerText();
+   await page.locator('[data-guardian-state="ready"] [data-rpg-action="resolve"]:not([disabled])').waitFor();
+   run.action=plat(await page.locator('[data-rpg-action="resolve"]').innerText());
    await page.locator('[data-rpg-action="resolve"]').click();
-   await page.locator('.av-guardian[data-guardian-state="resolved"]').waitFor();
+   await page.locator('[data-guardian-state="resolved"]').waitFor();
    // The Veilleur moves from its previous pose: wait for the final one before reading the scene.
-   await page.locator(`.av-guardian-scene[data-pose="${route==='corniche'?'aside':'bowing'}"]`).waitFor();
-   const fig=page.locator('.av-guardian-scene');
+   await page.locator(`[data-pose="${route==='corniche'?'aside':'bowing'}"]`).waitFor();
+   const fig=page.locator('[data-pose]');
    run.pose=await fig.getAttribute('data-pose');run.passage=await fig.getAttribute('data-passage');run.oath=await fig.getAttribute('data-oath');
-   run.outcome=await page.locator('.av-guardian-outcome').getAttribute('data-guardian-outcome');
-   run.outcomeText=await page.locator('.av-guardian-outcome').innerText();
-   run.caption=await page.locator('[data-guardian-caption]').innerText();
-   run.bestiary=await page.locator('details.av-rules').first().locator('summary').innerText();
+   run.outcome=await page.locator('[data-guardian-outcome]').getAttribute('data-guardian-outcome');
+   run.outcomeText=plat(await page.locator('[data-guardian-outcome]').innerText());
+   run.caption=plat(await page.locator('[data-guardian-caption]').innerText());
+   const lu=await chemin(page);run.bestiary=lu.betes;run.acquis=lu.acquis;
    run.writes=writes(a).map(([k])=>k);
    await shot(page,`04-issue-${route}`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal scroll at 320 px');
@@ -143,8 +150,8 @@ test('two accounts, same sessions: observe, prepare with a corrected interpretat
   }finally{await context.close();}
  }
  const [c,r]=[runs.corniche,runs.ruines];
- assert.equal(c.observe,r.observe);assert.match(c.observe,/^75\/75 points · 3\/3 jours actifs · chapitre 3\/3$/);
- assert.equal(c.waiting,r.waiting);assert.match(c.waiting,/^80\/90 points · 3\/3 jours actifs/);
+ assert.equal(c.observe,r.observe);assert.match(c.observe,/observe le Veilleur/);
+ assert.equal(c.waiting,r.waiting);
  assert.deepEqual(c.writes,r.writes,'same server actions in the same order');
  assert.equal(c.bestiary,r.bestiary,'same usual rewards');
  assert.match(c.wrong,/entaille dans la roche/);assert.match(r.wrong,/ligne qui manque/);
@@ -152,8 +159,8 @@ test('two accounts, same sessions: observe, prepare with a corrected interpretat
  assert.equal(c.action,'Rouvrir le passage');assert.equal(r.action,'Restituer le serment');
  assert.equal(c.outcome,'passage_rouvert');assert.equal(r.outcome,'serment_restitue');
  assert.deepEqual([c.pose,c.passage],['aside','open']);assert.deepEqual([r.pose,r.oath,r.passage],['bowing','complete','closed']);
- assert.match(c.outcomeText,/Indice décisif : la prise dans la roche, associée à la fissure\.[\s\S]*Décision : tu as sécurisé la paroi/);
- assert.match(r.outcomeText,/Indice décisif : le fragment du serment, associé à la gravure\.[\s\S]*Décision : tu as restitué le serment/);
+ assert.match(c.acquis,/Indice décisif : la prise dans la roche, associée à la fissure\.[\s\S]*Décision : tu as sécurisé la paroi/);
+ assert.match(r.acquis,/Indice décisif : le fragment du serment, associé à la gravure\.[\s\S]*Décision : tu as restitué le serment/);
  assert.notEqual(c.caption,r.caption);
 });
 
@@ -165,21 +172,21 @@ test('retry after a synchronisation failure, then a corrected session closes the
   assert.equal(await state(page),'ready');
   a.failNext=1; // the network drops on the next request
   await page.locator('[data-rpg-action="resolve"]').click();
-  await page.locator('[data-rpg-error]:has-text("Synchronisation impossible")').waitFor();
+  await page.locator('[data-rpg-error]:has-text("La demande n’a pas abouti")').waitFor();
   assert.equal(await state(page),'ready','the last confirmed state stays on screen');
   assert.equal(a.g.outcome,undefined,'nothing resolved by a failed request');
   // A correction meanwhile: the session is archived, its 20 points no longer count; the server closes the resolution again.
   a.effort=80;a.corrected=20;a.since=0;
   await page.locator('[data-rpg-action="sync"]').click();
-  await page.locator('.av-guardian[data-guardian-state="waiting"]').waitFor();
-  assert.match(await page.locator('[data-guardian-corrected]').innerText(),/Une séance corrigée ou en attente ne compte plus : 20 point\(s\)/);
+  await page.locator('[data-guardian-state="waiting"]').waitFor();
+  assert.match(plat(await page.locator('[data-guardian-corrected]').innerText()),/Une séance modifiée ne compte plus : 20 points en moins\./);
   assert.equal(await page.locator('[data-rpg-action="resolve"]').isDisabled(),true);
   await shot(page,'05-seance-corrigee');
   a.effort=100;a.corrected=0;a.since=1; // restored (or replaced by another session)
   await page.locator('[data-rpg-action="sync"]').click();
   await page.locator('[data-rpg-action="resolve"]:not([disabled])').click();
-  await page.locator('.av-guardian[data-guardian-state="resolved"]').waitFor();
-  assert.equal(await page.locator('[data-rpg-error]').innerText(),'','the retry clears the failure');
+  await page.locator('[data-guardian-state="resolved"]').waitFor();
+  assert.equal(plat(await page.locator('[data-rpg-error]').innerText()),'','the retry clears the failure');
   assert.equal(writes(a).filter(([k])=>k==='resolve').length,2,'one failed request, one retry');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
@@ -192,28 +199,28 @@ test('offline: nothing is sent; back online, the outcome confirmed on another de
  try{
   await phone.context.setOffline(true);
   await phone.page.locator('[data-rpg-action="resolve"]').click();
-  await phone.page.locator('[data-rpg-error]:has-text("Hors ligne")').waitFor();
+  await phone.page.locator('[data-rpg-error]:has-text("Tu es hors ligne")').waitFor();
   assert.equal(writes(a).filter(([k])=>k==='resolve').length,0,'nothing queued or replayed');
   // Meanwhile the laptop resolves; the phone, back online, reads the canonical outcome without replaying anything.
   await laptop.page.locator('[data-rpg-action="resolve"]').click();
-  await laptop.page.locator('.av-guardian[data-guardian-state="resolved"]').waitFor();
+  await laptop.page.locator('[data-guardian-state="resolved"]').waitFor();
   const resolvedAt=a.g.resolvedAt;
   await phone.context.setOffline(false);
-  await phone.page.locator('.av-guardian[data-guardian-state="resolved"]').waitFor();
-  assert.equal(await phone.page.locator('.av-guardian-outcome').getAttribute('data-guardian-outcome'),'passage_rouvert');
+  await phone.page.locator('[data-guardian-state="resolved"]').waitFor();
+  assert.equal(await phone.page.locator('[data-guardian-outcome]').getAttribute('data-guardian-outcome'),'passage_rouvert');
   assert.equal(writes(a).filter(([k])=>k==='resolve').length,1);
   // Double confirmation from a device still showing the ready state: the server reads the same outcome back.
   assert.equal(await state(stale.page),'ready');
   await stale.page.locator('[data-rpg-action="resolve"]').click();
-  await stale.page.locator('.av-guardian[data-guardian-state="resolved"]').waitFor();
+  await stale.page.locator('[data-guardian-state="resolved"]').waitFor();
   assert.equal(a.g.resolvedAt,resolvedAt,'the second confirmation did not rewrite the outcome');
-  assert.equal(await stale.page.locator('.av-guardian-outcome').getAttribute('data-guardian-outcome'),'passage_rouvert');
+  assert.equal(await stale.page.locator('[data-guardian-outcome]').getAttribute('data-guardian-outcome'),'passage_rouvert');
   await stale.context.close();
   const tablet=await device(a);
   try{
    assert.equal(await state(tablet.page),'resolved');
-   assert.match(await tablet.page.locator('[data-guardian-resume]').innerText(),/Issue : le passage rouvert/);
-   assert.equal(await tablet.page.locator('.av-guardian [data-rpg-action]').count(),0,'nothing to replay on another device');
+   assert.match((await chemin(tablet.page)).acquis,/Fin : le passage rouvert/);
+   assert.equal(await tablet.page.locator('[data-guardian-state] [data-rpg-action]').count(),0,'nothing to replay on another device');
    assert.deepEqual(tablet.errors,[]);
   }finally{await tablet.context.close();}
   assert.deepEqual(phone.errors,[]);assert.deepEqual(laptop.errors,[]);
@@ -225,27 +232,27 @@ test('reduced motion: the Veilleur changes pose without transition and the capti
  a.g={attempts:1,lastSign:'fissure',preparedAt:'2026-11-18T09:00:00Z'};
  const moving=await device(a);
  try{
-  assert.equal(await moving.page.locator('.av-guardian-figure').evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[0]),'0.9s');
+  assert.equal(await moving.page.locator('[data-guardian-figure]').evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[0]),'0.9s');
   // With motion, the new pose starts from the previous one at the moment the server confirms the outcome.
   await moving.page.locator('[data-rpg-action="resolve"]').click();
-  await moving.page.locator('.av-guardian-scene[data-pose="aside"]').waitFor();
-  assert.equal(await moving.page.locator('.av-guardian-figure').evaluate(el=>el.getAnimations().length>0||getComputedStyle(el).transform!=='none'),true);
+  await moving.page.locator('[data-pose="aside"]').waitFor();
+  assert.equal(await moving.page.locator('[data-guardian-figure]').evaluate(el=>el.getAnimations().length>0||getComputedStyle(el).transform!=='none'),true);
  }finally{await moving.context.close();}
  const b=account('00000000-0000-4000-8000-000000000106','corniche',{effort:100,days:4,earned:[1,2,3,4,5]});
  b.g={attempts:1,lastSign:'fissure',preparedAt:'2026-11-18T09:00:00Z'};
  const {context,page,errors}=await device(b,{reducedMotion:'reduce'});
  try{
-  const fig=page.locator('.av-guardian-figure');
+  const fig=page.locator('[data-guardian-figure]');
   // The site-wide reduced-motion rule (css/ascension.css) brings every transition down to 0.01 ms: the pose changes at once.
   assert.ok(await fig.evaluate(el=>getComputedStyle(el).transitionDuration.split(',').every(d=>parseFloat(d)<0.001)),'no visible transition');
-  assert.equal(await page.locator('.av-guardian-stage').getAttribute('aria-hidden'),'true','decorative stage');
+  assert.equal(await page.locator('[data-pose]>span').getAttribute('aria-hidden'),'true','decorative stage');
   await page.locator('[data-rpg-action="resolve"]').click();
-  await page.locator('.av-guardian[data-guardian-state="resolved"]').waitFor();
-  assert.equal(await page.locator('.av-guardian-scene').getAttribute('data-pose'),'aside','no intermediate pose with reduced motion');
+  await page.locator('[data-guardian-state="resolved"]').waitFor();
+  assert.equal(await page.locator('[data-pose]').getAttribute('data-pose'),'aside','no intermediate pose with reduced motion');
   const transform=await fig.evaluate(el=>getComputedStyle(el).transform);
   assert.notEqual(transform,'none','final pose applied at once');
-  assert.equal(await page.locator('[data-guardian-caption]').innerText(),'Le Veilleur s’est écarté sur le côté. La paroi tient : le passage est ouvert.');
-  assert.match(await page.locator('[data-guardian-feedback-live]').innerText(),/le passage rouvert/,'the outcome is announced');
+  assert.equal(plat(await page.locator('[data-guardian-caption]').innerText()),'Le Veilleur s’est écarté sur le côté. La paroi tient : le passage est ouvert.');
+  assert.match(plat(await page.locator('[data-guardian-feedback-live]').innerText()),/^Le passage rouvert/,'the outcome is announced');
   await shot(page,'06-mouvement-reduit');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}

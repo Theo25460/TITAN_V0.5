@@ -27,6 +27,13 @@ test.each([
   ["titan://seance", "Tabs/Record", undefined],
   ["titan://aventure", "Tabs/Adventure", undefined],
   ["titan://aventure#sentiers", "Sentiers", undefined],
+  // The anchors of the website's Aventure, and one that is not known: a screen of its own, or the map.
+  ["titan://aventure#carnet", "Carnet", undefined],
+  ["titan://aventure#rencontres", "Rencontres", undefined],
+  ["titan://aventure#quetes", "Tabs/Adventure", undefined],
+  ["titan://aventure#ailleurs", "Tabs/Adventure", undefined],
+  ["titan://carnet", "Carnet", undefined],
+  ["titan://rencontres", "Rencontres", undefined],
   ["titan://communaute", "Tabs/Community", undefined],
   ["titan://communaute?ami=TN-AB12", "Tabs/Community", { ami: "TN-AB12" }],
   ["titan://social?guilde=G-K7P2Q", "Tabs/Community", { guilde: "G-K7P2Q" }],

@@ -1,9 +1,9 @@
 /* AUD-40: letters to oneself — sealed with a delay, hidden until their date, then opened with « then / now ». */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
-import { CapsuleArrivedCard, CapsuleScreen, thenNow } from "../src/screens/profile/CapsuleScreen";
+import { CapsuleArrivedCard, CapsuleScreen } from "../src/screens/profile/CapsuleScreen";
 
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
@@ -28,24 +28,34 @@ beforeEach(() => {
   mockRpc.mockImplementation((name: string, args: unknown) => ({ setHeader: () => { calls.push([name, args]); return Promise.resolve({ data: state[name], error: null }); } }));
 });
 
-test("then and now in one honest line", () => {
-  expect(thenNow({ minutes: 240, days: 6 }, { minutes: 600, days: 11 })).toBe("À l’époque : 6 jours actifs et 4 h d’effort sur 30 jours. Aujourd’hui : 11 jours et 10 h.");
-});
-
 test("a delivered letter stays sealed until opened, then shows its message and then/now", async () => {
   show(<CapsuleScreen />);
   fireEvent.press(await screen.findByTestId("capsule-open-c1"));
   expect(await screen.findByText("« Tiens bon, tu vas y arriver. »")).toBeTruthy();
   expect(calls.some(([n]) => n === "titan_capsule_open_v1")).toBe(true);
-  expect(screen.getByText(/Arrivera le 15 novembre 2027/)).toBeTruthy();
+  // Then and now, two plain sentences: the month lived when it was written, and the one of today.
+  expect(screen.getByText(/^Ton mois d’alors\s: 6 jours de sport, 4\sh\.$/)).toBeTruthy();
+  expect(screen.getByText(/^Ton mois d’aujourd’hui\s: 11 jours de sport, 10\sh\.$/)).toBeTruthy();
+  expect(within(screen.getByTestId("capsule-waiting-c2")).getByText(/^Arrive le 15 novembre 2027$/)).toBeTruthy();
 });
 
-test("writing a letter seals it with the chosen delay", async () => {
+test("nothing asks for a letter on the page: writing one is behind a quiet button, and it is sealed with the chosen delay", async () => {
   show(<CapsuleScreen />);
+  await screen.findByTestId("capsule-write");
+  expect(screen.queryByTestId("capsule-message")).toBeNull();
+  fireEvent.press(screen.getByTestId("capsule-write"));
   fireEvent.changeText(await screen.findByTestId("capsule-message"), "Dans un an, je cours mon premier semi.");
   fireEvent.press(screen.getByText("Dans 1 an"));
   fireEvent.press(screen.getByTestId("capsule-send"));
   await waitFor(() => expect(calls.find(([n]) => n === "titan_capsule_create_v1")?.[1]).toEqual({ p_message: "Dans un an, je cours mon premier semi.", p_months: 12 }));
+  await waitFor(() => expect(screen.queryByTestId("capsule-message")).toBeNull());
+});
+
+test("no letter yet: one sentence, and the button stays", async () => {
+  state.titan_capsules_v1 = { delivered: [], waiting: [] };
+  show(<CapsuleScreen />);
+  expect(await screen.findByText("Aucune lettre pour le moment.")).toBeTruthy();
+  expect(screen.getByTestId("capsule-write")).toBeTruthy();
 });
 
 test("the QG announces an unopened letter", async () => {

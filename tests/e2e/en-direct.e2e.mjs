@@ -468,7 +468,8 @@ test("drapeau fermé : « En direct » n'existe nulle part, sans message ni plac
     await page.waitForFunction(() => location.pathname === "/training");
     assert.doesNotMatch(await page.locator("main").innerText(), /direct|bientôt/i);
     await aller("/adventure");
-    await page.locator(".av-page, main h1").first().waitFor();
+    await page.locator('[data-vers="carnet"]').click();
+    await page.locator("[data-lignes]").waitFor();
     assert.equal(await page.locator('a[href*="vue=camp"]').count(), 0);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -484,10 +485,10 @@ test("les anciennes adresses mènent au bon endroit, et le Camp de base reste at
     await page.waitForFunction(() => location.pathname === "/training");
     await page.locator("[data-refaire], .nouvelle").first().waitFor();
     await aller("/adventure");
-    await page.locator('.av-views [data-av-view-btn="carnet"]').click();
+    await page.locator('[data-vers="carnet"]').click();
     await page.locator('a[href="/seance-live?vue=camp"]').click();
-    await page.locator(".live-campv").waitFor();
-    assert.equal(await page.locator(".live-building").count(), 6);
+    await page.locator("[data-batiment]").first().waitFor();
+    assert.equal(await page.locator("[data-batiment]").count(), 6);
     assert.equal(await page.locator("#live h1").count(), 1);
     assert.equal(await page.locator("#seance").isVisible(), false);
     assert.equal(await deborde(page), false);
@@ -504,7 +505,7 @@ test("sur un appareil neuf, les fonctions ouvertes arrivent après la page : rie
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   };
-  await essai("/seance-live?vue=camp", 1200, page => page.locator(".live-campv").waitFor({ timeout: 10000 }));
+  await essai("/seance-live?vue=camp", 1200, page => page.locator(".cr-camp").waitFor({ timeout: 10000 }));
   await essai("/seance-live?sport=badminton", 1200, page => page.locator('[data-direct="demarrer"]').waitFor({ timeout: 10000 }));
   // Une séance à refaire est déjà remplie : l'onglet « En direct » y arrive quand même, sans rien effacer.
   await essai("/training", 6000, async page => {

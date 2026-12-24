@@ -842,27 +842,6 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
   .co-scope > div { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s2); border-top: 1px solid var(--line-2); border-bottom: 0; }
 }
 
-/* ---------- 10. The public athlete card (athlete.html) ----------
-   A plate that carries one person: the face, the name, the rank as an object, then what they chose to show. */
-.ap-hero { display: grid; gap: var(--s5); padding: var(--s5); }
-.ap-hero .asc-eyebrow { color: var(--space-hi); }
-.ap-id { align-items: center; }
-.ap-id > div { flex: 1 1 0; min-width: 0; }
-.ap-crest { --obj: 84px; margin-left: auto; }
-.ap-crest .crest { width: 100%; height: 100%; }
-.ap-hero .pf-name { overflow-wrap: anywhere; }
-.ap-shown { margin-top: var(--s4); }
-.ap-missing { justify-items: start; }
-.ap-cta {
-  border: 0;
-  border-radius: 0;
-  border-top: 2px solid var(--tx);
-  background: none;
-  padding: var(--s4) 0 0;
-}
-@media (max-width: 419px) { .ap-crest { --obj: 64px; } }
-@media (min-width: 720px) { .ap-hero { padding: var(--s7); } }
-
 /* Le répertoire et la fiche partagent la largeur disponible. */
 #coaching :is(.co-detail,[data-roster-warning],[data-co-legacy-nav])[hidden],
 #coaching [role=tabpanel] > :empty { display:none; }

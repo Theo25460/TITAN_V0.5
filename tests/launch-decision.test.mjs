@@ -21,13 +21,17 @@ test("the web checkout is switched off in the configuration and refused by the c
   const config = readFileSync(new URL("js/config.js", root), "utf8");
   assert.match(config, /window\.TITAN_PAYMENTS = \{\s*webCheckout: false\s*\}/);
   assert.match(readFileSync(new URL("js/main.js", root), "utf8"), /window\.openEliteCheckout = async function[^\n]*\n[^\n]*\n\s*if \(window\.TITAN_PAYMENTS\?\.webCheckout !== true\) return false;/);
-  const atelier = readFileSync(new URL("js/app/atelier.js", root), "utf8");
-  const buttons = [...atelier.matchAll(/<button[^>]*data-checkout/g)];
+  // L7 : l'offre est dans le Profil (js/app/titan-plus.js) ; Personnaliser n'a plus aucun bouton d'achat.
+  const atelier = readFileSync(new URL("js/app/atelier.js", root), "utf8"), offre = readFileSync(new URL("js/app/titan-plus.js", root), "utf8"), phrases = readFileSync(new URL("js/textes/fr.js", root), "utf8");
+  assert.ok(!/data-checkout|data-play-checkout|openEliteCheckout/.test(atelier), "no purchase from Personnaliser");
+  const buttons = [...offre.matchAll(/"data-checkout": true/g)];
   assert.equal(buttons.length, 1, "one dormant web checkout button remains in the code");
-  assert.match(atelier, /window\.TITAN_PAYMENTS\?\.webCheckout === true && !window\.titanInAndroidApp\?\.\(\) \? `<div class="at-plus-cta"><button[^>]*data-checkout/, "and it is only rendered when the switch is on, never in the Android app");
-  assert.ok(!/e-mail de reçu Paddle/.test(atelier), "the Atelier names no Paddle receipt");
-  assert.match(atelier, /TITAN\+ s’achète uniquement dans l’application Android, avec Google Play\. Aucun paiement n’est proposé sur le site\./);
-  assert.ok(!/Paddle avant paiement/.test(atelier), "the dormant web branch names no seller");
+  assert.match(offre, /const sitePossible = \(\) => root\.TITAN_PAYMENTS\?\.webCheckout === true && !root\.titanInAndroidApp\?\.\(\);/, "the switch, and never in the Android app");
+  assert.match(offre, /if \(sitePossible\(\)\) return bouton\(\{[^}]*attrs: \{ "data-checkout": true \}/, "and it is only rendered when the switch is on");
+  assert.match(offre, /https:\/\/play\.google\.com\/store\/apps\/details\?id=fr\.titanapp\.app/, "on the web the button leads to Google Play");
+  assert.match(phrases, /play: "Continuer sur Google Play"/);
+  assert.match(phrases, /prixPlay: "Prix affiché par Google Play\."/);
+  assert.ok(!/Paddle/.test(phrases), "no sentence names the dormant seller or its receipt");
 });
 
 test("the legal texts describe Google Play, not a web seller", () => {
@@ -52,7 +56,7 @@ test("TITAN+ has one canonical Android subscription page and every old pricing r
   for (const from of ["/tarifs", "/tarifs.html", "/titan-plus.html"]) {
     assert.match(toml, new RegExp(`from = "${from.replace(".", "\\.")}"\\nto = "/titan-plus"\\nstatus = 301`), `${from} redirects to /titan-plus`);
   }
-  const readme = [...pages, "js/app/atelier.js", "js/app/vues.js", "js/app/analyses.js", "tools/lib/public-template.mjs", "tools/build-public-site.mjs"];
+  const readme = [...pages, "js/app/atelier.js", "js/app/titan-plus.js", "js/app/profil.js", "js/app/vues.js", "js/app/analyses.js", "tools/lib/public-template.mjs", "tools/build-public-site.mjs"];
   for (const file of readme) assert.ok(!/["'(=]\/tarifs\b/.test(readFileSync(new URL(file, root), "utf8")), `${file} still links to /tarifs`);
 });
 
@@ -71,7 +75,9 @@ test("V1 has no advertising and says nothing false about it (LEG12), and virtual
   assert.ok(!/(doubleclick|googlesyndication|adservice\.google|pagead2|applovin|admob|ca-pub-\d)/i.test(withoutDisclosure), "no advertising network code or publisher id ships");
   const cgu = readFileSync(new URL("legal_cgu.html", root), "utf8");
   assert.match(cgu, /sans valeur monétaire[\s\S]{0,120}ne s’achètent pas, ne se vendent pas, ne s’échangent pas et ne sont pas remboursables/);
-  assert.match(readFileSync(new URL("js/app/atelier.js", root), "utf8"), /Elle ne s’achète pas/);
+  // L7 : l'écran dit d'où viennent les crédits ; la règle « ne s'achètent pas » est dans les conditions, contrôlées ci-dessus.
+  assert.match(readFileSync(new URL("js/textes/fr.js", root), "utf8"), /credits: "Il te manque des crédits\. Ils viennent de tes séances\."/);
+  assert.doesNotMatch(readFileSync(new URL("js/textes/fr.js", root), "utf8"), /ache(?:ter|tez?) des crédits/i);
 });
 
 test("V1.1 (V11-10): no public page or app screen still talks about a pending server update, and the four campaigns are never presented as unavailable", () => {

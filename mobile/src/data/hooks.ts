@@ -10,6 +10,7 @@ import { flushRoutes, pendingLinks } from "../lib/routeSync";
 import { flushLibraryRoutes } from "../lib/routeLibrary";
 import * as api from "./api";
 import { useOwner } from "./auth";
+import { beforeFirstSend } from "./depart";
 import { HistoryWindow, type Schedule } from "../core";
 import { historyViews } from "./history";
 import { coverageOf, setCoverage, useCoverage } from "./historyCoverage";
@@ -190,6 +191,8 @@ export function useCardSettings() {
 /** Invalidate what a confirmed session changes: journal, XP/credits, campaign evidence, social progress. */
 export function invalidateAfterSession(qc: ReturnType<typeof useQueryClient>, owner: string) {
   for (const k of [keys.logs(owner), keys.profile(owner), keys.adventure(owner), keys.atelier(owner), keys.social(owner), keys.journey(owner)]) qc.invalidateQueries({ queryKey: k });
+  // Read again when the Aventure tab comes back in front, not now (data/periodicQuests.ts).
+  qc.invalidateQueries({ queryKey: ["periodic-quests", owner], refetchType: "none" });
 }
 
 /** Records a session: durable write on the device first, then sending. Resolves once the session is safe locally. */
@@ -214,7 +217,9 @@ export function useRecordSession() {
 }
 
 export function syncNow(qc: ReturnType<typeof useQueryClient>, owner: string) {
-  return flushQueue(owner, (eventId, receipt) => rememberReceipt(owner, eventId, receipt)).then((r) => {
+  // D3: the adventure starts by itself just before the first session is sent (data/depart.ts). It never fails and never waits more than six seconds.
+  const known = (qc.getQueryData<TrainingLog[]>(keys.logs(owner)) ?? []).some((l) => !l.archived_at && (!l.syncStatus || l.syncStatus === "confirmed"));
+  return beforeFirstSend(qc, owner, adventureQuery(owner), known).then(() => flushQueue(owner, (eventId, receipt) => rememberReceipt(owner, eventId, receipt))).then((r) => {
     if (r.sent > 0) invalidateAfterSession(qc, owner);
     // D1: the route lists (and every open route detail under the same prefix, with its full trace) are read again only when this
     // flush could have changed them: a route sent, one still waiting (its attempts moved), or a route-to-session link that was waiting.

@@ -60,7 +60,8 @@ test("FF-11: the export and analysis doors land on the section they name", () =>
 test("FF-06: « Communauté sur le site » opens the website's Communauté by an address the app does not claim", () => {
   expect(claimed).toEqual(expect.arrayContaining(["/social", "/defi"]));
   render(<SafeAreaProvider initialMetrics={metrics}><WebHubScreen /></SafeAreaProvider>);
-  expect(screen.getByText(/Factions, Panthéon, votes et idées/)).toBeTruthy();
+  // The votes and the ideas moved to the Help centre (L7): aide.test.tsx opens them from the Aide.
+  expect(screen.getByText(/Factions, Panthéon, résultats des défis par lien/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("web-communaute"));
   const url = open.mock.calls.at(-1)![0] as string;
   expect(url).toBe("https://titan-app.fr/chat");

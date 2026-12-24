@@ -10,8 +10,9 @@ import { LoginScreen } from "../screens/auth/LoginScreen";
 import { OnboardingScreen } from "../screens/auth/OnboardingScreen";
 import { SignupScreen } from "../screens/auth/SignupScreen";
 import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
-import { WorldScreen } from "../screens/adventure/WorldScreen";
-import { SentiersScreen } from "../screens/adventure/SentiersScreen";
+import { SentiersScreen, WorldScreen } from "../screens/adventure/WorldScreen";
+import { CarnetScreen } from "../screens/adventure/CarnetScreen";
+import { EncountersScreen } from "../screens/adventure/EncountersScreen";
 import { ClubScreen } from "../screens/community/ClubScreen";
 import { CordeeScreen } from "../screens/community/CordeeScreen";
 import { EventsScreen } from "../screens/community/EventsScreen";
@@ -180,8 +181,10 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
       <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t("common.nav.goals") }} />
       <Stack.Screen name="Plan" component={PlanScreen} options={{ title: t("common.nav.plan") }} />
-      <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world") }} />
-      <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("common.nav.sentiers") }} />
+      <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world"), headerShown: false }} />
+      <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("adventure.places.title"), headerShown: false }} />
+      <Stack.Screen name="Carnet" component={CarnetScreen} options={{ title: t("adventure.map.carnet") }} />
+      <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Events" component={EventsScreen} options={{ title: t("common.nav.events") }} />
       <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Personnaliser — TITAN</title>
-    <meta name="description" content="Personnalise TITAN avec les crédits gagnés par tes séances : cadres, ambiances de carte, cartes partageables. TITAN+ sans avantage de puissance." />
+    <meta name="description" content="Ton portrait, son cadre, l’ambiance de ta carte et le style de tes images." />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="canonical" href="https://titan-app.fr/boutique" />
     <meta name="theme-color" content="#090c10" />
@@ -13,28 +13,23 @@
     <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
-    <link rel="stylesheet" href="/css/signature.css?v=1" />
-    <link rel="stylesheet" href="/css/one-profil-atelier.css?v=1" />
     <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
     <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
     <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
     <link rel="stylesheet" href="/css/titan/seance.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/profil.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc" data-territory="atelier">
+  <body class="asc titan" data-territory="atelier" data-fille>
     <a class="asc-skip" href="#contenu">Aller au contenu</a>
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
-    <main class="asc-main wk-main at-page" id="contenu">
-      <header class="asc-page-head fille"><a class="coq-retour" data-retour href="/profile" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Personnaliser</h1></header>
-      <div id="atelier" aria-busy="false">
-        <p class="asc-small asc-muted" data-at-loading role="status" tabindex="-1"></p>
-        <div class="asc-skeleton at-skel-reserve" aria-busy="true"></div>
-        <div class="asc-skeleton at-skel-floor" aria-busy="true"></div>
-      </div>
-      <noscript><p>Active JavaScript pour ouvrir l’Atelier. Les offres sont décrites sur la page <a href="/titan-plus">TITAN+</a>.</p></noscript>
+    <main class="asc-main pf-main" id="contenu">
+      <header class="asc-page-head fille"><a class="coq-retour coq-etroit" data-retour href="/profile" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Personnaliser</h1><div class="pg-outils" data-outils></div></header>
+      <div id="atelier" class="pf-atelier" aria-busy="true"></div>
+      <noscript><p>Active JavaScript pour changer ton portrait. Les offres sont décrites sur la page <a href="/titan-plus">TITAN+</a>.</p></noscript>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
@@ -47,6 +42,7 @@
     <script src="/js/main.js?v=301.31.3"></script>
     <script src="/js/renaissance-catalog.js?v=300.1-v12"></script>
     <script src="/js/renaissance-engine.js?v=301.44"></script>
+    <script src="/js/app/aventure-depart.js?v=1"></script>
     <script src="/js/sport-insights.js?v=300.0"></script>
     <script src="/js/core/sports-catalog.js?v=300.2"></script>
     <script src="/js/core/sports.js?v=300.2-eq2"></script>
@@ -64,7 +60,8 @@
     <script src="/js/app/nouvelle-seance.js?v=1"></script>
     <script src="/js/app/analytics.js?v=300.5"></script>
     <script src="/js/app/card.js?v=300.4-v12"></script>
-    <script src="/js/app/atelier.js?v=302.0"></script>
+    <script src="/js/app/titan-plus.js?v=1"></script>
+    <script src="/js/app/atelier.js?v=303.0"></script>
     <script src="/js/pwa.js?v=300.1" defer></script>
   </body>
 </html>

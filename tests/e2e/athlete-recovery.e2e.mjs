@@ -84,7 +84,7 @@ test('athlete recovery: hanging RPC has a bounded timeout and ignores a late res
   await page.goto(BASE+'/u/abcd123456');
   await page.evaluate(()=>{const native=window.setTimeout;window.setTimeout=(cb,delay,...args)=>native(cb,delay===12000?0:delay,...args);window.titanClient={rpc:()=>new Promise(resolve=>window.lateAthlete=()=>resolve({data:{name:'OLD',sports:[]}}))};});
   await page.addScriptTag({path:ROOT+'/js/app/athlete.js'});await ready(page);
-  assert.equal(await page.locator('#athlete-retry').count(),1);assert.match(await page.locator('#athlete-status').textContent(),/12 secondes/);
+  assert.equal(await page.locator('#athlete-retry').count(),1);assert.match(await page.locator('#athlete-status').textContent(),/tarde trop/);
   await page.evaluate(()=>window.lateAthlete());assert.doesNotMatch(await page.locator('#athlete').textContent(),/OLD/);assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
@@ -159,8 +159,8 @@ test('athlete recovery: retry while still offline keeps its keyboard target and 
 test('athlete recovery: published sports totals and distinctions keep their original rendering',async()=>{
  const {page,context,errors}=await athletePage({mode:'held'});try{
   await page.evaluate(()=>{window.athleteCard=()=>({name:'Athlète test',avatar:'ranger',level:4,member_since:'2025-01',totals:{sessions:12,minutes:720,weeks:5},sports:[{sport:'running',minutes:720,weeks:5,sessions:12}],titles:[{title:'Titre public',expedition:'Zone publique'}],insignia:2});window.athleteReleases[0]();});await ready(page);
-  assert.match(await page.locator('#athlete').textContent(),/Sports et maîtrise/);assert.match(await page.locator('#athlete').textContent(),/Titre public/);
-  assert.equal(await page.locator('.ap-totals dd').first().textContent(),'12');assert.equal(await page.locator('.pf-avatar img').getAttribute('src'),'/assets/renaissance/ranger-s.webp');assert.deepEqual(errors,[]);
+  assert.match(await page.locator('[data-carte-sports]').innerText(),/Course à pied[\s\S]*12\sh[\s\S]*Niveau \d/);assert.match(await page.locator('[data-carte-insignes]').innerText(),/2 insignes d’aventure/);assert.match(await page.locator('#athlete').textContent(),/janvier 2025/);assert.match(await page.locator('#athlete').textContent(),/Titre public/);
+  assert.equal(await page.locator('[data-carte-totaux] li').first().innerText().then(x=>x.replace(/\s+/g,' ').trim()),'12 séances');assert.equal(await page.locator('.pf-portrait img').getAttribute('src'),'/assets/renaissance/ranger-s.webp');assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
 test('athlete recovery: retry before client readiness keeps its target without a second request',async()=>{

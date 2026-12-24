@@ -1,10 +1,11 @@
-/* TITAN 300 — shareable image cards (record, week, sports DNA, and with `optIn` the collective moments: quest, season, duel), drawn locally on a canvas.
+/* TITAN — shareable image cards (record, week, year, and with `optIn` the collective moments: quest, season, duel), drawn locally on a canvas.
    `optIn` cards show no name and no profile QR until the athlete ticks them.
    Nothing is uploaded: the athlete previews the image, then shares it or saves it. Never drawn: health,
    body weight, GPS, notes. Style follows the card piece worn in the Atelier. */
 (function () {
   "use strict";
-  const icon = (n, c) => window.titanIcon(n, c);
+  const UI = window.TitanUI;
+  const T = (cle, v) => window.titanTexte(`profil.image.${cle}`, v);
   const W = 1080;
   const H = 1350;
   const PAD = 88;
@@ -148,7 +149,7 @@
     if (name) ctx.fillText(name, PAD, 1232);
     ctx.fillStyle = st.tx2;
     ctx.font = font(600, 28);
-    ctx.fillText(qr ? "Mon profil TITAN" : "titan-app.fr", PAD, name ? 1282 : 1232);
+    ctx.fillText(qr ? T("profil") : "titan-app.fr", PAD, name ? 1282 : 1232);
     if (qr && window.qrcode) {
       const q = window.qrcode(0, "M");
       q.addData(qr);
@@ -229,6 +230,24 @@
     });
   }
 
+  /** The year (L7): one mountain per week, drawn with the geometry of the crest on the page (js/ui/graphiques.js crete). */
+  function crest(ctx, st, minutes, y, h) {
+    const n = minutes.length, base = 1.75, w = W - PAD * 2, step = w / Math.max(1, n - 1 + base), max = Math.max(1, ...minutes) * 1.04;
+    ctx.fillStyle = st.track;
+    ctx.fillRect(PAD, y + h, w, 3);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = st.bg[0];
+    minutes.forEach((m, k) => {
+      if (!(m > 0)) return;
+      const mid = PAD + step * (k + base / 2), half = (step * base) / 2;
+      ctx.beginPath();
+      ctx.moveTo(mid - half, y + h); ctx.lineTo(mid, y + h - (m / max) * h); ctx.lineTo(mid + half, y + h);
+      ctx.closePath();
+      ctx.fillStyle = k === n - 1 ? st.ac : st.tx2;
+      ctx.fill(); ctx.stroke();
+    });
+  }
+
   /** Draws the card and returns the canvas. `style` draws it in a given card piece instead of the worn one (the Atelier's
       « essayer »): nothing is saved, the worn style is untouched. */
   async function draw(o, { qr = null, style: tried = null } = {}) {
@@ -266,6 +285,12 @@
       if (o.detail) wrap(ctx, o.detail, PAD, 380 + n * 100 + 10, maxW, 46, 2);
       stats(ctx, st, o.stats || [], 700);
       if (o.days) dayBars(ctx, st, o.days, 860);
+    } else if (o.kind === "year") {
+      ctx.fillStyle = st.tx;
+      ctx.font = display(96);
+      wrap(ctx, o.title, PAD, 380, maxW, 100, 1);
+      crest(ctx, st, o.minutes || [], 460, 340);
+      stats(ctx, st, o.stats || [], 920);
     } else {
       ctx.fillStyle = st.tx;
       ctx.font = display(96);
@@ -308,24 +333,28 @@
     const link = await publicLink();
     if (!current()) { cleanup(); return null; }
     const body = document.createElement("div");
-    body.className = "asc-stack cd-sheet";
-    body.innerHTML = `<div class="cd-preview"><img alt="Aperçu de l’image" width="${W}" height="${H}"></div>
-      ${o.optIn && o.name ? `<label class="auth-check"><input type="checkbox" data-name><span>Afficher mon nom sur l’image</span></label>` : ""}
-      ${link ? `<label class="auth-check"><input type="checkbox" data-qr ${o.optIn ? "" : "checked"}><span>Ajouter le QR de mon profil public</span></label>` : ""}
-      <p class="asc-small asc-muted">${icon("lock")} L’image est créée sur ton appareil. Rien n’est publié tant que tu ne la partages pas.</p>
-      <p class="asc-small asc-muted" role="status" data-card-status></p>
-      <p class="asc-small jr-edit-error" role="alert" data-card-error hidden></p>
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-card-retry hidden>Réessayer l’aperçu</button>
-      <div class="asc-confirm-actions" data-card-actions aria-busy="false"><button type="button" class="asc-btn asc-btn-secondary" data-save>${icon("download")} Enregistrer</button><button type="button" class="asc-btn asc-btn-primary" data-share>${icon("share")} Partager</button></div>`;
-    sheet = window.titanShell.sheet({ title: "Image à partager", eyebrow: o.eyebrow || "TITAN", body, onClose: stop });
+    body.className = "pf-corps cd-sheet";
+    body.innerHTML = `<div class="cd-preview"><img alt="${UI.esc(T("apercu"))}" width="${W}" height="${H}"></div>
+      ${(o.optIn && o.name) || link ? `<div>${o.optIn && o.name ? UI.interrupteur({ libelle: T("nom"), attrs: { "data-name": true } }) : ""}${link ? UI.interrupteur({ libelle: T("qr"), coche: !o.optIn, attrs: { "data-qr": true } }) : ""}</div>` : ""}
+      <p class="t-secondaire">${UI.ecrire(T("prive"))}</p>
+      <p class="t-texte" role="alert" data-card-error hidden></p>
+      ${UI.bouton({ libelle: window.titanTexte("commun.reessayer"), genre: "second", attrs: { "data-card-retry": true, hidden: true } })}`;
+    const foot = document.createElement("div");
+    foot.className = "question";
+    foot.dataset.cardActions = "";
+    foot.setAttribute("aria-busy", "false");
+    // What happens is said right above the buttons: a floating message would cover them.
+    foot.innerHTML = `<p class="t-secondaire" role="status" data-card-status></p>${UI.bouton({ libelle: T("partager"), icone: "share", attrs: { "data-share": true } })}${UI.bouton({ libelle: T("enregistrer"), genre: "second", icone: "download", attrs: { "data-save": true } })}`;
+    sheet = UI.feuille({ titre: T("titre"), contenu: body, pied: foot, surFermeture: stop });
+    sheet.classList.add("titan");
     const img = body.querySelector("img");
     const qr = body.querySelector("[data-qr]");
     const nameBox = body.querySelector("[data-name]");
-    const shareBtn = body.querySelector("[data-share]");
-    const saveBtn = body.querySelector("[data-save]");
+    const shareBtn = foot.querySelector("[data-share]");
+    const saveBtn = foot.querySelector("[data-save]");
     const retry = body.querySelector("[data-card-retry]");
-    const actions = body.querySelector("[data-card-actions]");
-    const status = body.querySelector("[data-card-status]");
+    const actions = foot;
+    const status = foot.querySelector("[data-card-status]");
     const error = body.querySelector("[data-card-error]");
     const available = () => {
       if (!current()) { stop(); return false; }
@@ -354,7 +383,7 @@
       img.removeAttribute("src");
       error.textContent = "";
       error.hidden = true;
-      status.textContent = "Création de l’image…";
+      status.textContent = T("creation");
       syncActions();
       try {
         const shown = o.optIn ? { ...o, name: nameBox?.checked ? o.name : "" } : o;
@@ -366,8 +395,8 @@
       } catch (e) {
         if (sequence === paintSequence && available()) {
           error.textContent = e?.code === "CARD_QR_UNAVAILABLE"
-            ? "Le QR n’a pas pu être chargé. Réessaie l’aperçu ou décoche le QR pour créer l’image sans lien de profil."
-            : "L’aperçu n’a pas pu être créé. Réessaie avant d’enregistrer ou de partager l’image.";
+            ? T("qrRate")
+            : T("rate");
           error.hidden = false;
         }
       } finally {
@@ -390,33 +419,34 @@
       if (pending || painting || !canvas || !available()) return;
       pending = true;
       const hadFocus = document.activeElement === button;
-      const controls = [...body.querySelectorAll("button, input")].map(el => [el, el.disabled]);
+      let done = "";
+      const controls = [...sheet.querySelectorAll(".feuille-corps :is(button, input), .feuille-pied button")].map(el => [el, el.disabled]);
       controls.forEach(([el]) => { el.disabled = true; });
       actions.setAttribute("aria-busy", "true");
       error.textContent = "";
       error.hidden = true;
-      status.textContent = "Préparation de l’image…";
+      status.textContent = T("preparation");
       try {
         const f = await ensureFile();
         if (!available()) return;
         if (kind === "share" && canShareFiles(f)) {
-          status.textContent = "Partage en cours…";
+          status.textContent = T("partage");
           try {
             await navigator.share({ files: [f], title: "TITAN" });
           } catch (e) {
             if (e?.name !== "AbortError") throw e;
           }
-        } else save(f);
+        } else { save(f); done = T("enregistree"); }
       } catch {
         if (available()) {
-          error.textContent = "L’image n’a pas pu être enregistrée ou partagée. Réessaie, ou utilise Enregistrer si le partage reste indisponible.";
+          error.textContent = T("envoiRate");
           error.hidden = false;
         }
       } finally {
         pending = false;
         controls.forEach(([el, disabled]) => { el.disabled = disabled; });
         syncActions();
-        status.textContent = "";
+        status.textContent = done;
         if (available() && hadFocus && [document.body, sheet].includes(document.activeElement)) button.focus({ preventScroll: true });
       }
     };
@@ -431,7 +461,6 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      window.titanShell.toast({ type: "ok", title: "Image enregistrée", message: "Retrouve-la dans tes téléchargements." });
     }
     await paint();
     return current() && sheet.open ? sheet : null;

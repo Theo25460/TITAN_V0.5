@@ -1,126 +1,83 @@
-// V11-13 / V11-15: the weekly and monthly quests on the Aventure screen (the server contract is mocked at the RPC boundary).
+// Les quêtes de la semaine et du mois dans la feuille de l'Aventure : ce que le serveur dit, prises une seule fois, jamais d'un autre
+// compte. Serveur simulé, aucune requête vers un vrai compte.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-const ROOT = new URL("../..", import.meta.url).pathname;
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => {
-    const probe = createServer();
-    probe.listen(0, () => { const port = probe.address().port; probe.close(() => resolve(port)); });
-  });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let attempt = 0; attempt < 50; attempt++) {
-    try { if ((await fetch(BASE + "/")).ok) { ready = true; break; } } catch {}
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  assert.ok(ready, "local athlete server started");
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-async function newPage(width = 360) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  const page = await context.newPage();
-  const errors = []; page.on("pageerror", error => errors.push(error.message));
-  return { context, page, errors };
-}
-
-
-const OWNER = "00000000-0000-4000-8000-000000000555";
-const QUESTS = {
+import { test } from "node:test";
+import { changerDeCompte, demarrer, feuille, ouvrir, plat, posee, refermee } from "./_aventure.mjs";
+demarrer();
+const quetes = (finie) => ({
   version: 1,
-  week: { scope: "week", period_start: "2026-11-09", period_end: "2026-11-15", kind: "constancy", target: { days: 3 }, progress: { days: 1 }, complete: false, claimed: false, focus: ["running"] },
+  week: { scope: "week", period_start: "2026-11-09", period_end: "2026-11-15", kind: "constancy", target: { days: 3 }, progress: { days: finie ? 3 : 1 }, complete: finie, claimed: false, focus: ["running"] },
   month: { scope: "month", period_start: "2026-11-01", period_end: "2026-11-30", kind: "multisport", target: { sports: 2 }, progress: { sports: 1 }, complete: false, claimed: false },
   souvenirs: { weeks: 1, months: 0 },
-};
-async function questPage({ guest = false, mode = "open" } = {}) {
-  const f = await newPage(390), { page } = f;
-  await page.goto(BASE + "/adventure", { waitUntil: "load" });
-  await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
-  await page.evaluate(({ owner, quests, guest, mode }) => {
-    window.questCalls = []; window.questMode = mode; window.questData = JSON.parse(JSON.stringify(quests));
-    if (mode === "ready") window.questData.week = { ...window.questData.week, progress: { days: 3 }, complete: true };
-    if (!guest) window.state.user.id = owner;
-    window.titanClient.rpc = (name, args) => {
-      window.questCalls.push([name, args || null]);
-      if (window.questMode === "missing") return Promise.resolve({ data: null, error: { code: "PGRST202", message: "Could not find the function" } });
-      if (window.questMode === "error") return Promise.resolve({ data: null, error: { code: "XX000", message: "boom" } });
-      if (name === "titan_periodic_quest_claim_v1") {
-        window.questData[args.p_scope] = { ...window.questData[args.p_scope], claimed: true };
-        window.questData.souvenirs = { weeks: 2, months: 0 };
-        return Promise.resolve({ data: window.questData, error: null });
-      }
-      if (name === "titan_periodic_quests_v1") return window.questMode === "slow" ? new Promise((r) => { window.questRelease = () => r({ data: window.questData, error: null }); }) : Promise.resolve({ data: window.questData, error: null });
-      return Promise.resolve({ data: null, error: { code: "PGRST202" } });
-    };
-    const snapshot = { ...window.TitanAdventure.snapshot, owner: window.state.user.id, selected_world: "aube", campaigns: [{ id: "aube", route: "rhythm", chapter: 2, target: 2, evidence: { days: 1, effort: 10 } }] };
-    window.TitanAdventure = { snapshot, status: "ready", refresh: async () => snapshot };
-    window.TitanPeriodicQuests.refresh(true);
-    dispatchEvent(new CustomEvent("titan:adventure-updated"));
-  }, { owner: OWNER, quests: QUESTS, guest, mode });
-  // The quests live in the « Quêtes » view of the Aventure page (one view at a time under the scene).
-  await f.page.locator('[data-av-view-btn="quetes"]').click();
-  return f;
-}
+});
+const page_ = ({ nom = "regulier", finie = false, modes = {}, chemin = "/adventure#quetes" } = {}) => ouvrir(nom, chemin, { modes, changer: (d) => { d.rpc.titan_periodic_quests_v1 = quetes(finie); } });
+const appels = (page) => page.evaluate(() => window.srv.appels.filter(a => /^(quetes|prise)/.test(a)));
+const texte = async (l) => plat(await l.innerText());
 
-test("the week and month quests appear with their progress, wording and the keepsake promise", async () => {
-  const { page, context, errors } = await questPage();
+test("the week and month quests appear with their progress, their wording and the badge they give", async () => {
+  const { page, context, erreurs } = await page_();
   try {
-    const panel = page.locator("[data-periodic-quests]");
-    await panel.waitFor();
-    const text = await panel.innerText();
-    assert.match(text, /Garder ton rythme/); assert.match(text, /3 jours actifs/);
-    assert.match(text, /Varier à ta façon/); assert.match(text, /Pas besoin d’en découvrir un nouveau/);
-    assert.match(text, /facultative/i); assert.match(text, /ni XP, ni crédits/);
-    assert.match(text, /1\/3 jours/); assert.match(text, /1\/2 sports/);
-    assert.equal(await panel.locator("[data-quest-claim]").count(), 0, "nothing to claim yet");
-    assert.match(await panel.locator("[data-pq-souvenirs]").innerText(), /1 souvenir de semaine/);
-    assert.equal(await panel.locator('[role="progressbar"]').first().getAttribute("aria-valuenow"), "1");
-    assert.deepEqual(errors, []);
+    const d = feuille(page);
+    await d.locator('[data-quete="mois"]').waitFor();
+    assert.match(await texte(d.locator('[data-quete="semaine"]')), /Garder ton rythme 1 sur 3 jours Insigne/);
+    assert.match(await texte(d.locator('[data-quete="mois"]')), /Varier les sports 1 sur 2 sports, ce mois-ci Insigne/);
+    assert.ok(await d.locator("[data-quete]").count() <= 3, "never more than three");
+    assert.doesNotMatch(await texte(d), /\bXP\b|crédit/i, "a quest promises a badge, nothing else");
+    assert.deepEqual((await appels(page)).filter(a => a.startsWith("prise")), [], "nothing is claimed while nothing is finished");
+    // The keepsakes already won are in the Carnet.
+    await page.keyboard.press("Escape");
+    await refermee(page);
+    await page.locator('[data-vers="carnet"]').click();
+    await page.locator('[data-ligne="insignes"]').click();
+    assert.match(await texte(page.locator('dialog[open][data-feuille="insignes"]')), /Quêtes gagnées 1 semaine gagnée/);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 
-test("a finished quest is claimed once, even on a double click, and becomes a recovered keepsake", async () => {
-  const { page, context, errors } = await questPage({ mode: "ready" });
+test("a finished quest is claimed once, by itself, even with two readings, and becomes a keepsake", async () => {
+  const { page, context, erreurs } = await page_({ finie: true });
   try {
-    const button = page.locator('[data-quest-claim="week"]');
-    await button.waitFor();
-    await button.dblclick();
-    await page.locator('[data-periodic-quest="week"][data-state="claimed"]').waitFor();
-    const claims = await page.evaluate(() => window.questCalls.filter(([n]) => n === "titan_periodic_quest_claim_v1"));
-    assert.equal(claims.length, 1, "one claim request");
-    assert.deepEqual(claims[0][1], { p_scope: "week" });
-    assert.match(await page.locator('[data-periodic-quest="week"]').innerText(), /Souvenir récupéré/);
-    assert.equal(await page.locator("[data-quest-claim]").count(), 0);
-    assert.deepEqual(errors, []);
+    await feuille(page).locator('[data-quete="semaine"][data-etat="gagnee"]').waitFor();
+    await page.getByText(/Quête gagnée\s: Garder ton rythme/).first().waitFor();
+    await page.evaluate(() => Promise.all([window.TitanPeriodicQuests.refresh(true), window.TitanPeriodicQuests.refresh(true)]));
+    await page.waitForTimeout(200);
+    assert.deepEqual((await appels(page)).filter(a => a.startsWith("prise")), ["prise week"], "one claim request");
+    assert.match(await texte(feuille(page).locator('[data-quete="semaine"]')), /Gagnée/);
+    assert.equal(await page.evaluate(() => window.srv.etat.quetes.souvenirs.weeks), 2);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 
 test("a guest, a server without the function and a failing server never break the Aventure screen", async () => {
-  for (const [label, opts] of [["guest", { guest: true }], ["missing", { mode: "missing" }], ["error", { mode: "error" }]]) {
-    const { page, context, errors } = await questPage(opts);
+  for (const [label, options, etat] of [["guest", { nom: null }, "visiteur"], ["missing", { modes: { quetes: "absente" } }, null], ["error", { modes: { quetes: "REFUS" } }, "erreur"]]) {
+    const { page, context, erreurs } = await page_({ ...options, chemin: "/adventure" });
     try {
+      await posee(page);
+      assert.ok((await texte(page.locator("[data-mission]"))).length > 30, `${label}: the mission is still there`);
+      await page.locator('[data-ouvrir="quetes"]').click();
+      const d = feuille(page);
       await page.waitForTimeout(300);
-      assert.equal(await page.locator("[data-periodic-quests]").count(), 0, label);
-      assert.ok((await page.locator("#aventure").innerText()).length > 50, "the Aventure screen is still there");
-      if (label === "guest") assert.equal(await page.evaluate(() => window.questCalls.length), 0, "a guest never calls the server");
-      assert.deepEqual(errors, [], label);
+      assert.equal(await d.locator('[data-quete="semaine"], [data-quete="mois"]').count(), 0, label);
+      if (etat) assert.equal(await d.locator(`[data-quetes-etat="${etat}"]`).count(), 1, label);
+      if (label === "error") {
+        await page.evaluate(() => window.srv.mode("quetes", ""));
+        await d.getByRole("button", { name: "Réessayer" }).click();
+        await d.locator('[data-quete="semaine"]').waitFor();
+      }
+      if (label === "guest") assert.equal(await page.evaluate(() => window.TitanPeriodicQuests.get()), null, "a guest never calls the server");
+      assert.deepEqual(erreurs, [], label);
     } finally { await context.close(); }
   }
 });
 
 test("an answer for the previous account is never shown to the next one", async () => {
-  const { page, context, errors } = await questPage({ mode: "slow" });
+  const { page, context, erreurs } = await page_({ modes: { quetes: 700 }, chemin: "/adventure" });
   try {
-    await page.evaluate(() => { window.state.user.id = "00000000-0000-4000-8000-000000000666"; window.titanAccountTransition = { active: false, epoch: 99 }; });
-    await page.evaluate(() => window.questRelease());
-    await page.waitForTimeout(300);
-    assert.equal(await page.locator("[data-periodic-quests]").count(), 0, "the late answer of account A is dropped");
-    assert.deepEqual(errors, []);
+    await page.waitForFunction(() => window.srv.appels.includes("quetes"));
+    await changerDeCompte(page, "22222222-2222-4222-8222-222222222222");
+    await page.waitForTimeout(900);
+    assert.equal(await page.evaluate(() => window.TitanPeriodicQuests.get()), null, "the late answer of account A is dropped");
+    assert.equal(await page.locator('[data-quete="semaine"], [data-quete="mois"]').count(), 0);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

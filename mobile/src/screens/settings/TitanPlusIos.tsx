@@ -1,40 +1,25 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
-import { IOS_ADS_BUILD } from "../../ads/iosAdIds";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Icon } from "../../components/Icon";
-import { Screen } from "../../components/Screen";
-import { T } from "../../components/Text";
 import { fetchMyPlan, fetchProfile } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
-import type { MessageKey } from "../../i18n/messages";
 import { appleMessageFor, buyApple, IOS_PLANS, loadAppleOffers, loadCurrentAppleProduct, manageInAppStore, restoreApple, type AppleOffer } from "../../lib/appleBilling";
 import { SITE_URL } from "../../lib/config";
-import { BillingError, FREE_PLAN, mentionsAds, visiblePerks } from "../../lib/playBilling";
+import { BillingError } from "../../lib/playBilling";
 import { supabase } from "../../lib/supabase";
 import { localizedWebUrl } from "../../lib/webHub";
-import { colors } from "../../theme/tokens";
-
-const PERKS: Record<string, MessageKey[]> = {
-  free: ["settings.plus.freePerk1", "settings.plus.freePerk2", "settings.plus.freePerk3", "settings.plus.freePerk4"],
-  titan_plus: ["settings.plus.plusPerk1", "settings.plus.plusPerk2", "settings.plus.noAds"],
-  coach: ["settings.plus.coachPerk1", "settings.plus.forYou", "settings.plus.noAds", "settings.plus.coachPerk4"],
-  coach_pro: ["settings.plus.proPerk1", "settings.plus.forYou", "settings.plus.noAds", "settings.plus.proPerk4"],
-};
-const TAGLINES: Record<string, MessageKey> = { titan_plus: "settings.plus.plusTagline", coach: "settings.plus.coachTagline", coach_pro: "settings.plus.proTagline" };
-/** A perk that talks about ads is only shown by a build that can show ads: a build without ads never sells "no ads". */
-const perksOf = (plan: string, perks: readonly string[]) => perks.map((p, i) => ({ p, i })).filter(({ p }) => visiblePerks([p], IOS_ADS_BUILD).length > 0).map(({ p, i }) => (PERKS[plan]?.[i] ? t(PERKS[plan][i]!) : p));
+import { Button } from "../../ui/Button";
+import { Txt } from "../../ui/Txt";
+import { Offre, type Plan } from "./Offre";
 
 /** E3 (owner decision A1; App Store rules 3.1.1, 3.1.2 and 3.1.3(b)) — TITAN+, Coach and Coach Ultra sold through the App Store.
     Prices and periods come from StoreKit; the access is granted by our server once it has verified the purchase with Apple.
     The page carries what Apple requires next to an auto-renewable subscription: name, price per period, renewal terms, "Restore
     purchases", and working links to the terms of use and the privacy policy. It names no other store and links to no other way to pay.
     An account whose plan was bought elsewhere keeps it here (multiplatform service) and is told to manage it where it was bought. */
-export function TitanPlusIos({ onSaveAccount }: { onSaveAccount?: () => void } = {}) {
+export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () => void; onStats?: () => void } = {}) {
   useLocale();
   const owner = useOwner();
   // A discovery account (anonymous sign-in) cannot hold a subscription: it is saved with an e-mail first (the server refuses it too).
@@ -151,74 +136,47 @@ export function TitanPlusIos({ onSaveAccount }: { onSaveAccount?: () => void } =
   }
 
   const offerOf = (id: string) => offers?.find((o) => o.id === id);
-  const sellable = offers !== null && offers.length > 0;
   /** The plan is active but this Apple account does not hold it: it was taken out elsewhere (or offered). */
   const elsewhere = profile?.is_elite === true && plan?.own === true && current === null;
   const canSubscribe = !discovery && !!profile && !profile.is_suspended && current === null && (profile.is_elite === false || plan?.own === false);
   const canChange = !!profile && !profile.is_suspended && typeof current === "string";
   const manage = () => manageInAppStore().catch(() => setNote(t("settings.ios.manageFallback")));
+  const actif = profile?.is_elite === true;
+  const plans = IOS_PLANS.map((p): Plan => {
+    const o = offerOf(p.id), change = canChange && p.id !== current;
+    return {
+      // Name, price and billed period of each subscription, exactly as the App Store formats them for this storefront.
+      plan: p.plan, name: p.name, prix: o ? o.price : t("settings.plus.notOffered"), detecte: p.id === current ? t("settings.ios.detected") : undefined,
+      geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id, onPress: () => void subscribe(o) } : null,
+    };
+  });
+  const achetable = plans[0]?.geste;
   return (
-    <Screen>
-      <View style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}>
-        <Icon name="crown" size={44} color={colors.am} />
-        <T variant="h1" center>TITAN+</T>
-        <T tone="muted" center>{IOS_ADS_BUILD ? t("settings.plus.descriptionAds") : t("settings.plus.description")}</T>
-        <T variant="bodyStrong" center testID="plus-fairplay">{t("settings.plus.fairplay")}</T>
-        {sellable ? <T variant="small" tone="muted" center>{t("settings.ios.priceNote")}</T> : null}
-      </View>
-      {profile?.is_elite ? (
-        <Card tone="accent" testID="plus-ios-status">
-          <T variant="bodyStrong">{seatOnly ? t("settings.plus.seatTitle") : t("settings.plus.iosActive")}</T>
-          {seatOnly ? <T variant="small" tone="muted">{t("settings.plus.seatBody")}</T> : null}
-          {elsewhere ? <T variant="small" tone="muted" testID="plus-ios-elsewhere">{t("settings.ios.elsewhere")}</T> : null}
-          {typeof current === "string" ? <Button small kind="secondary" label={t("settings.ios.manage")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
-        </Card>
+    <Offre
+      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
+      phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
+      plans={plans} attente={offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
+      haut={discovery ? (
+        <View style={{ gap: 8 }} testID="plus-ios-discovery">
+          <Txt>{t("settings.ios.discovery")}</Txt>
+          {onSaveAccount ? <Button kind="secondary" label={t("settings.ios.discoverySave")} onPress={onSaveAccount} testID="plus-ios-save-account" /> : null}
+        </View>
       ) : null}
-      {discovery ? (
-        <Card tone="accent" style={{ gap: 8 }} testID="plus-ios-discovery">
-          <T variant="small">{t("settings.ios.discovery")}</T>
-          {onSaveAccount ? <Button small kind="secondary" label={t("settings.ios.discoverySave")} onPress={onSaveAccount} testID="plus-ios-save-account" /> : null}
-        </Card>
-      ) : null}
-      <Card style={{ gap: 6 }} testID="plan-free">
-        <T variant="h3">{t("settings.plus.freeName")}</T>
-        <T variant="caption" tone="faint">{t("settings.plus.freeTagline")}</T>
-        {perksOf("free", FREE_PLAN.perks).map((p) => (
-          <T key={p} variant="small">• {p}</T>
-        ))}
-      </Card>
-      {IOS_PLANS.map((p) => {
-        const o = offerOf(p.id);
-        const change = canChange && p.id !== current;
-        return (
-          <Card key={p.plan} tone={p.kind === "coach" ? "amber" : "accent"} style={{ gap: 6 }} testID={`plan-${p.plan}`}>
-            <T variant="h3">{p.name}</T>
-            {IOS_ADS_BUILD || !mentionsAds(p.tagline) ? <T variant="caption" tone="faint">{TAGLINES[p.plan] ? t(TAGLINES[p.plan]!) : p.tagline}</T> : null}
-            {/* Name, price and billed period of each subscription, exactly as the App Store formats them for this storefront. */}
-            <T variant="bodyStrong" testID={`price-${p.plan}`}>{o ? o.price : t("settings.plus.notOffered")}</T>
-            {perksOf(p.plan, p.perks).map((perk) => (
-              <T key={perk} variant="small">• {perk}</T>
-            ))}
-            {p.id === current ? <T variant="caption" tone="muted">{t("settings.ios.detected")}</T> : null}
-            {o && (change || canSubscribe) ? (
-              <Button
-                label={busy === o.id ? t("settings.plus.buying") : change ? t("settings.plus.switchTo", { plan: p.name }) : t("settings.plus.subscribe", { plan: p.name })}
-                loading={busy === o.id}
-                disabled={!!busy}
-                onPress={() => subscribe(o)}
-                testID={`${change ? "change" : "subscribe"}-${p.plan}`}
-              />
-            ) : null}
-          </Card>
-        );
-      })}
-      <Button kind="ghost" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
-      {note ? <T variant="small" tone="muted" accessibilityRole="alert" testID="plus-note">{note}</T> : null}
-      <T variant="caption" tone="faint" testID="plus-ios-legal">{t("settings.ios.legal")}</T>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
-        <Button small kind="ghost" label={t("settings.legal.terms")} onPress={() => Linking.openURL(localizedWebUrl(`${SITE_URL}/legal_cgu`))} testID="plus-terms" />
-        <Button small kind="ghost" label={t("settings.legal.privacy")} onPress={() => Linking.openURL(localizedWebUrl(`${SITE_URL}/legal_privacy`))} testID="plus-privacy" />
-      </View>
-    </Screen>
+      pied={(
+        <>
+          {typeof current === "string" ? <Button kind="text" label={t("settings.ios.manage")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
+          <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
+        </>
+      )}
+      legal={(
+        <View style={{ gap: 4 }}>
+          <Txt as="legend" testID="plus-ios-legal">{t("settings.ios.legal")}</Txt>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+            <Button kind="text" label={t("settings.legal.terms")} onPress={() => Linking.openURL(localizedWebUrl(`${SITE_URL}/legal_cgu`))} testID="plus-terms" />
+            <Button kind="text" label={t("settings.legal.privacy")} onPress={() => Linking.openURL(localizedWebUrl(`${SITE_URL}/legal_privacy`))} testID="plus-privacy" />
+          </View>
+        </View>
+      )}
+    />
   );
 }

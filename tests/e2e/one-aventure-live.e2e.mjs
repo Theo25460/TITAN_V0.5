@@ -25,83 +25,62 @@ const fresh = (width = 390, extra = {}) => browser.newContext({ viewport: { widt
   return c;
 });
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-const flagOn = (page) => page.evaluate(() => { window.titanFlags.enabled = (k, d) => (k === "screens.live" ? true : d); window.dispatchEvent(new Event("titan:flags-updated")); });
 
-test("aventure: destinations, the world as a scene above the mission, one view at a time, the notebook as objects", async () => {
+test("aventure: the map edge to edge, one mission on its foot, the notebook and the worlds one press away", async () => {
   const context = await fresh();
   try {
     const page = await context.newPage();
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(BASE + "/adventure");
     await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
-    await page.locator("[data-start]").waitFor();
+    // Nothing to start: the first world leaves by itself, and the mission says what the next session does.
+    await page.locator('[data-mission="depart"]').waitFor();
+    assert.equal(await page.locator("[data-start], [data-depart]").count(), 0);
 
-    // Four destinations, each with its trail of nine marks; the scene is seen first, the mission stays first for the keyboard.
-    assert.equal(await page.locator('.av-worlds [role="tab"]').count(), 4);
-    assert.equal(await page.locator(".av-world-pips i").count(), 36);
-    // Quest updates can replace the grid between locator reads. Measure one rendered frame.
-    const { scene, start, beacons } = await page.evaluate(() => {
-      const box = (el) => el.getBoundingClientRect().toJSON();
-      return {
-        scene: box(document.querySelector(".av-map")),
-        start: box(document.querySelector(".av-grid > .av-panel")),
-        beacons: Array.from(document.querySelectorAll(".av-node"), box),
-      };
-    });
-    assert.ok(scene.height > 0 && start.height > 0 && scene.y < start.y, "the scene is drawn above the first block");
-    assert.equal(Math.round(scene.width), 390, "the scene runs edge to edge on a phone");
-    assert.equal(beacons.length, 9);
-    assert.match(await page.locator(".av-node.is-boss img").getAttribute("src"), /guardian-aube-s\.webp$/, "the guardian holds the ninth beacon");
-    for (const { width, height } of beacons) assert.ok(width >= 44 && height >= 44, "a beacon is a 44 px target");
+    // The map is seen first and runs edge to edge; the mission stands on its foot, its action on the first screen.
+    const [carte, mission, bouton] = await Promise.all(["[data-carte]", "[data-mission]", "[data-mission] .bt.s"].map((x) => page.locator(x).first().boundingBox()));
+    assert.equal(Math.round(carte.width), 390, "the scene runs edge to edge on a phone");
+    assert.ok(carte.y < mission.y && mission.y < carte.y + carte.height, "the mission sits on the foot of the scene");
+    assert.ok(bouton.y + bouton.height < 844 - 56, "the action of the mission is on the first screen");
+    assert.equal(await page.locator("[data-carte] li").count(), 9);
+    for (const { width, height } of await page.locator("[data-balise]").evaluateAll((l) => l.map((x) => x.getBoundingClientRect().toJSON()))) assert.ok(width >= 44 && height >= 44, "a beacon is a 44 px target");
 
-    // One view at a time: the chapter by default, the others one press away, the address following.
-    const pressed = () => page.locator('.av-views [aria-pressed="true"]').getAttribute("data-av-view-btn");
-    const shown = () => page.locator("[data-av-view]:not([hidden])").evaluateAll((v) => v.map((x) => x.dataset.avView));
-    assert.equal(await page.locator(".av-views [data-av-view-btn]").count(), 4);
-    assert.equal(await pressed(), "chapitre");
-    assert.deepEqual(await shown(), ["chapitre"]);
-    assert.equal(await page.locator(".av-guardian img").isVisible(), true, "the guardian of the region is a presence of the chapter view");
-    await page.locator('[data-av-view-btn="carnet"]').focus();
-    await page.keyboard.press("Enter");
-    assert.equal(await pressed(), "carnet");
-    assert.deepEqual(await shown(), ["carnet"]);
-    assert.equal(new URL(page.url()).hash, "#carnet");
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset.avViewBtn), "carnet", "the focus stays on the switch");
-
-    // The notebook: nine objects, each with its state in words; the seal of exploration is still ahead.
-    assert.equal(await page.locator(".av-carnet-row").count(), 9);
-    assert.equal(await page.locator(".av-carnet-row .sig-object").count(), 9);
-    assert.equal(await page.locator(".av-carnet-row .sig-state").count(), 9);
-    assert.match(await page.locator(".av-carnet-row").first().innerText(), /À découvrir/);
-    assert.match(await page.locator(".av-carnet-head img").getAttribute("src"), /sceau-exploration/);
-    assert.equal(await page.locator(".av-carnet-head .sig-object.is-locked").count(), 1, "nothing is shown as sealed before the nine beacons");
-    assert.match(await page.locator(".av-carnet-head").innerText(), /Sceau aux neuf balises/);
-
-    // Changing destination keeps the view; starting the campaign gives the mission its proof, one mark a day.
-    await page.locator('.av-worlds [data-world="marees"]').click();
-    assert.equal(await pressed(), "carnet");
-    assert.match(await page.locator(".av-carnet-head").innerText(), /Marées/);
-    await page.locator('.av-worlds [data-world="aube"]').click();
-    await page.locator('[data-av-view-btn="chapitre"]').click();
-    assert.equal(new URL(page.url()).hash, "");
-    await page.locator("[data-start]").click();
-    await page.locator(".av-mission").waitFor();
+    // One mark a day of the target, none lit before a session.
     const target = await page.evaluate(() => window.TitanAdventure.snapshot.campaigns.find((c) => c.id === "aube").target);
-    assert.equal(await page.locator(".av-mission .av-proof i").count(), target);
-    assert.equal(await page.locator(".av-mission .av-proof i.on").count(), 0);
-    const [map, mission] = await Promise.all([page.locator(".av-map").boundingBox(), page.locator(".av-mission").boundingBox()]);
-    assert.ok(map.y < mission.y && mission.y < map.y + map.height, "the mission sits on the foot of the scene");
-    assert.ok((await page.locator(".av-mission .asc-btn-primary").boundingBox()).y < 844 - 68, "the action of the mission is on the first screen");
+    assert.equal(await page.locator(".cr-segments i").count(), target);
+    assert.equal(await page.locator(".cr-segments i.fait").count(), 0);
+
+    // The four worlds, by the keyboard; the choice keeps its place in the address.
+    await page.locator('[data-ouvrir="mondes"]').focus();
+    await page.keyboard.press("Enter");
+    const mondes = page.locator('dialog[open] [data-monde]');
+    assert.equal(await mondes.count(), 4);
+    await page.locator('dialog[open] [data-monde="marees"]').click();
+    await page.waitForFunction(() => new URLSearchParams(location.search).get("world") === "marees");
+    assert.equal(await page.locator("main h1").innerText(), "L’archipel des Marées");
+
+    // The Carnet is a page: its address, the way back, nothing sealed before the nine beacons.
+    await page.locator('[data-vers="carnet"]').click();
+    await page.locator("[data-recit]").first().waitFor();
+    assert.equal(new URL(page.url()).hash, "#carnet");
+    assert.equal(await page.locator("[data-recit]").count() >= 1, true);
+    assert.equal(await page.locator(".cr-sceau").count(), 0);
+    await page.goBack();
+    await page.locator("[data-mission]").waitFor();
+    assert.equal(new URL(page.url()).hash, "");
 
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 800 });
       assert.equal(await noOverflow(page), true, `no horizontal scroll at ${width}`);
     }
-    // Wide screen: two panes, the scene on the left, the mission beside it.
+    // Wide screen: the map fills the height, the mission stands on its right and hides no beacon.
     await page.setViewportSize({ width: 1440, height: 900 });
-    const [wideMap, wideMission] = await Promise.all([page.locator(".av-map").boundingBox(), page.locator(".av-mission").boundingBox()]);
-    assert.ok(wideMission.x >= wideMap.x + wideMap.width - 1, "the mission stands beside the scene");
-    assert.ok(wideMap.width > wideMission.width, "the scene takes the width");
+    await page.waitForTimeout(200);
+    const [wideMap, wideMission] = await Promise.all([page.locator("[data-carte]").boundingBox(), page.locator("[data-mission]").boundingBox()]);
+    assert.equal(wideMap.height, 900, "the scene takes the whole height");
+    assert.ok(wideMission.x > wideMap.x + wideMap.width / 2, "the mission stands on the right");
+    const caches = await page.locator("[data-balise]").evaluateAll((l, m) => l.filter((e) => { const r = e.getBoundingClientRect(); return r.right > m.x && r.left < m.x + m.width && r.bottom > m.y && r.top < m.y + m.height; }).length, wideMission);
+    assert.equal(caches, 0, "no beacon under the mission");
     assert.equal(await noOverflow(page), true);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -112,27 +91,30 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
   try {
     const page = await context.newPage();
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(BASE + "/adventure#carnet");
+    await page.goto(BASE + "/adventure");
     await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
-    // The address named a view: the page opens on it.
-    assert.equal(await page.locator('.av-views [aria-pressed="true"]').getAttribute("data-av-view-btn"), "carnet");
+    await page.locator('[data-mission="depart"]').waitFor();
     await page.evaluate(async () => {
       const id = window.state.user.id;
       const rewards = Array.from({ length: 9 }, (_, i) => ({ world: "aube", chapter: i + 1, earned_at: "2026-10-02T12:00:00Z", source_ids: [] }));
       localStorage.setItem("titan_adventure_v1:" + id, JSON.stringify({ owner: id, revision: 1, selected_world: "aube", rewards, campaigns: [{ id: "aube", chapter: 10, route: "rhythm", started_at: "2026-10-01T00:00:00Z" }] }));
       await window.TitanAdventure.refresh({ force: true });
     });
-    await page.locator(".av-done").waitFor({ state: "attached" });
-    assert.match(await page.locator(".av-done").innerText(), /Carnet scellé · 9\/9/);
-    assert.equal(await page.locator(".av-carnet-head .sig-object.is-locked").count(), 0);
-    assert.match(await page.locator(".av-carnet-head").innerText(), /Carnet scellé/);
-    assert.equal(await page.locator(".av-carnet-row.is-earned").count(), 9);
-    assert.equal(await page.locator(".av-node.is-earned").count(), 9);
-    assert.equal(await page.locator(".av-trail path.is-done").count(), 8, "the whole trail is inked");
-    // « Ouvrir le carnet » of the closed world leads to the notebook.
-    await page.locator('[data-av-view-btn="chapitre"]').click();
-    await page.locator(".av-done [data-av-goto]").click();
-    assert.equal(await page.locator('.av-views [aria-pressed="true"]').getAttribute("data-av-view-btn"), "carnet");
+    await page.locator('[data-mission="fini"]').waitFor();
+    assert.match(await page.locator("[data-mission]").innerText(), /Neuf balises allumées/);
+    assert.match(await page.locator("[data-compte]").innerText(), /9\sbalises sur\s9/);
+    assert.equal(await page.locator('[data-etat="allumee"]').count(), 9);
+    assert.equal(await page.locator("[data-carte] svg path.fait").count(), 8, "the whole trail is inked");
+    // The notebook of the closed world: its seal, its ending, its nine stories.
+    await page.locator('[data-vers="carnet"]').click();
+    await page.locator('[data-recit="aube"]').click();
+    const recit = page.locator('dialog[open][data-feuille="recit"]');
+    await recit.locator(".cr-sceau").waitFor();
+    assert.match(await recit.locator(".cr-sceau img").getAttribute("src"), /sceau-exploration/);
+    assert.match(await recit.locator(".cr-sceau").innerText(), /tu as construit un rythme qui t’appartient/);
+    assert.equal(await recit.locator("[data-histoire]").count(), 9);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
 
     // The ninth beacon closes the world: its ending, its badge, no « next beacon ». Reduced motion: the final frame at once.
     const moment = page.locator('[data-test="balise"][open]');
@@ -151,38 +133,7 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
   } finally { await context.close(); }
 });
 
-// The live session itself is in tests/e2e/en-direct.e2e.mjs since HUMAN DESIGN III (lot L2); the Camp keeps its page until lot L6.
-test("the Camp de base: what can be rebuilt is a button, the rest a sentence, never a dead button", async () => {
-  const context = await fresh();
-  try {
-    const page = await context.newPage();
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.addInitScript(() => localStorage.setItem("titan_flags_v1:anon", JSON.stringify({ at: Date.now(), flags: { "screens.live": true } })));
-    await page.goto(BASE + "/seance-live?vue=camp");
-    await page.locator('#live [data-act="reload-world"]').waitFor();
-
-    // The Camp de base: a level that can be paid is a button, one that cannot is a sentence — never a button that does nothing.
-    await page.evaluate(() => {
-      window.state.user.id = "00000000-0000-4000-8000-000000000321";
-      const world = { wallet: { eclats: 30, essences: { souffle: 0, acier: 96, prisme: 0, ardeur: 0, seve: 0 } }, buildings: { halle: 1 }, voies: { forge: { sessions: 4, days: 4 } }, days: 4, distinctVoies: 1, collection: ["forge:1", "forge:5"] };
-      window.titanClient = { rpc: async (name) => ({ data: name === "titan_live_world_v1" ? world : { status: "none" }, error: null }) };
-    });
-    await page.click('#live [data-act="reload-world"]');
-    await page.locator(".live-building").first().waitFor();
-    assert.equal(await page.locator("#live").getAttribute("data-state"), "camp");
-    assert.equal(await page.locator(".live-campv .live-stage .live-scene").count(), 1, "the Camp opens on the same ascent");
-    assert.equal(await page.locator(".live-building").count(), 6);
-    assert.equal(await page.locator(".live-building button[disabled]").count(), 0);
-    assert.equal(await page.locator('.live-building [data-act="build"]').count() + await page.locator(".live-building .live-cost").count(), 6);
-    assert.ok(await page.locator(".live-building .live-cost").count() >= 4, "what cannot be rebuilt yet says so");
-    assert.match(await page.locator(".live-finds-row").innerText(), /rare/, "a rare find says it in a word");
-    assert.equal(await noOverflow(page), true);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    assert.equal(await noOverflow(page), true);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
+// The live session itself is in tests/e2e/en-direct.e2e.mjs (lot L2), the Camp de base in tests/e2e/aventure-camp.e2e.mjs (lot L5).
 test("moments: a new level and a record are said in one line, once the server confirmed them; no scene, no picture", async () => {
   const context = await fresh(390);
   try {

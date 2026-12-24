@@ -63,8 +63,13 @@ const ANDROID_PLANS = [...billing.matchAll(/\{ id: [^,]+, plan: "([a-z_]+)", kin
   .map((m) => ({ plan: m[1], kind: m[2], name: m[3], tagline: m[4], perks: [...m[5].matchAll(/"([^"]+)"/g)].map((p) => p[1]) }));
 const androidPlan = (key) => ANDROID_PLANS.find((p) => p.plan === key);
 const plusScreen = read("mobile/src/screens/settings/TitanPlusScreen.tsx");
+// L7 : TitanPlusScreen (Google Play) et TitanPlusIos (App Store) donnent leurs prix et leurs gestes à la même vue.
+const offre = read("mobile/src/screens/settings/Offre.tsx");
 const tour = read("mobile/src/lib/tour.ts");
-const atelier = read("js/app/atelier.js");
+// L7 : l'offre de l'application est dans le Profil (js/app/titan-plus.js) et ses phrases dans js/textes/fr.js, bloc « offre ».
+const textes = read("js/textes/fr.js");
+const atelier = [read("js/app/atelier.js"), read("js/app/titan-plus.js"), textes.slice(textes.indexOf("      offre: {"))].join("\n");
+assert.match(atelier, /refusPlay/, "the block of the offer moved in js/textes/fr.js");
 const coaching = read("js/app/coaching.js");
 const seance = read("js/app/seance.js");
 
@@ -78,7 +83,7 @@ test("the server's plans are the ones Android sells, under the same keys", () =>
 
 test("the higher coach offer has one public name everywhere: Coach Ultra", () => {
   assert.match(coaching, /snapshot\.plan\.plan === "coach_pro" \? "Coach Ultra" : "Coach"/, "the coach workspace names the server plan like the store");
-  const texts = { ...PAGES, "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching };
+  const texts = { ...PAGES, "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching };
   for (const [name, text] of Object.entries(texts)) assert.doesNotMatch(text, /Coach Pro\b|Coach Premium|TITAN Coach Pro/, `${name}: the offer is called Coach Ultra`);
 });
 
@@ -126,8 +131,7 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
   assert.ok(page("partenariats.html").includes(`${words[free]} sportifs suivis sans abonnement, ${words[plus]} avec TITAN+ ; ${words[coach]} avec Coach et ${words[ultra]} avec Coach Ultra`), "partnerships");
 
   // Web application.
-  assert.ok(atelier.includes(`<strong>${plus} sportifs</strong> suivis avec TITAN+ seul ; ${coach} ou ${ultra} avec une offre Coach`), "Atelier offer");
-  assert.ok(atelier.includes(`Espace coach : ${plus} sportifs suivis avec TITAN+ seul ; ${coach} ou ${ultra} avec une offre Coach`), "Atelier active offer");
+  assert.ok(atelier.includes(`Avec aussi ${plus} sportifs suivis`), "the offer in the Profil");
   assert.ok(coaching.includes(`<strong>${free} sportifs suivis gratuitement</strong>, ${plus} avec TITAN+`), "coach workspace");
 
   // No other number of coached athletes anywhere an offer is described.
@@ -150,12 +154,16 @@ test("the seat rotation limit of the server is published in the terms and explai
 
 test("no price is written by hand: Google Play shows it (Android texts, web application, every public page)", () => {
   const amount = /\d+(?:[,.]\d{1,2})? ?(?:€|euros?\b|EUR\b)(?: ?(?:\/|par) ?(?:mois|an))?/g;
-  for (const [name, text] of Object.entries({ ...PAGES, "playBilling.ts": billing.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), "TitanPlusScreen.tsx": plusScreen, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching })) {
+  for (const [name, text] of Object.entries({ ...PAGES, "playBilling.ts": billing.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching })) {
     const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a));
     assert.deepEqual(found, [], `${name}: a price is written (${found.join(", ")}); the only amount TITAN states is « 0 € » for the free offer`);
   }
   assert.match(billing, /The PRICE is never written here: it comes from Google Play/);
-  assert.match(plusScreen, /Le prix et les conditions sont ceux que Google Play affiche avant toute validation\./);
+  // The Android screen shows the price Google Play gave, or a sentence without a number, and says where the renewal is stopped.
+  assert.match(plusScreen, /const prix = \(id: string\) => offerOf\(id\)\?\.price \?\? \(live \? "[^"\d€]+" : "[^"\d€]+"\);/);
+  assert.match(plusScreen, /prix: prix\(p\.id\)/);
+  assert.match(offre, /testID=\{`price-\$\{p\.plan\}`\}>\{p\.prix\}</);
+  assert.match(plusScreen, /legal=\{live \? <Txt as="legend">\{"Renouvellement automatique\. Résiliation dans Google Play\."\}/);
   for (const name of ["index.html", "titan-plus.html", "pour-les-coachs.html"]) assert.match(page(name), /Tarif affiché par Google Play/, name);
   assert.ok(page("legal_cgu.html").includes("le prix applicable, les taxes, la période facturée, les conditions d’une éventuelle offre et le renouvellement sont ceux affichés par Google Play"));
 });
@@ -177,7 +185,8 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, coaching`), name);
-  assert.ok(atelier.includes(`<strong>${plus} routines</strong> nommées au lieu de ${free}`));
+  assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
+  assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
   // Routines exist on the website only: the Android card must say where the benefit is used.
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
   assert.equal(routinePerk, `${plus} routines nommées au lieu de ${free}, sur titan-app.fr`);
@@ -259,7 +268,7 @@ test("TITAN LIVE is off by default and never presented as available to everyone"
   // No public page, offer text or tour step promises it. Pages about data may name it, with its condition.
   const promise = /TITAN LIVE|séance en direct|Vivre la séance|Camp de base/i;
   for (const [name, text] of Object.entries(PAGES)) if (!LEGAL_DATA_PAGES.includes(name)) assert.doesNotMatch(text, promise, `${name} presents TITAN LIVE while screens.live is off by default`);
-  for (const [name, text] of Object.entries({ "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "tour.ts": tour, "atelier.js": atelier })) assert.doesNotMatch(text, promise, `${name}`);
+  for (const [name, text] of Object.entries({ "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "tour.ts": tour, "atelier.js": atelier })) assert.doesNotMatch(text, promise, `${name}`);
   assert.ok(page("legal_privacy.html").includes("Séance en direct (TITAN LIVE, seulement si elle est ouverte pour ton compte)"));
 });
 
@@ -290,7 +299,7 @@ test("credits: the weekly reward of the server is the one the rules and the term
   assert.equal(frenchCatalogue()["community.events.claimCredits"], "Récupérer +{reward} crédits");
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, /crédits se gagnent uniquement avec les séances/, `${name}: a held week also earns credits`);
   assert.ok(page("legal_cgu.html").includes("ne s’achètent pas, ne se vendent pas, ne s’échangent pas"));
-  assert.match(plusScreen, /Il ne donne ni XP, ni crédits, ni avance\./);
+  assert.match(offre, /testID="plus-fairplay">\{"Aucun avantage dans l’aventure ni dans les défis\."\}/);
   assert.ok(page("titan-plus.html").includes("Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé"));
 });
 

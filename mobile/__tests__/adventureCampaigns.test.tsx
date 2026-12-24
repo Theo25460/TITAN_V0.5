@@ -1,7 +1,8 @@
 /* V1.5.3 — Quatre mondes, quatre mécaniques on Android: same server snapshots and same shared configuration as the website.
    Marées first (entry, choice, scene, clue, observation, map of currents with a wrong answer corrected, resolution), then the
    same engine in the Forge (order of pieces) and the Aurores (beacons to link); legacy chapter; offline; another device resumes. */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { opened as wrap, textIn, wayWalked as way } from "../test-fixtures/adventure";
 const mockFetch = jest.fn();
 const mockAction = jest.fn();
 const mockBranch = jest.fn();
@@ -75,37 +76,37 @@ function server(a: Acc) {
   });
 }
 const session = (a: Acc) => { a.effort += 20; a.days += 1; if (a.route) { a.since += 20; a.sinceDays += 1; } };
-const open = () => fireEvent.press(screen.getByRole("button", { name: "Rencontres secondaires · 18 souvenirs facultatifs" }));
 const press = (label: string | RegExp) => fireEvent.press(screen.getByRole("button", { name: label }));
-const sync = async (a: Acc) => { session(a); press("Actualiser les preuves de ce monde"); await waitFor(() => expect(mockAction).toHaveBeenLastCalledWith("a", a.world, "sync", null, null)); };
+const sync = async (a: Acc) => { session(a); fireEvent.press(screen.getByTestId("encounters-sync")); await waitFor(() => expect(mockAction).toHaveBeenLastCalledWith("a", a.world, "sync", null, null)); };
 const board = (answer: string[], slots: { id: string }[]) => answer.forEach((x, i) => fireEvent.press(screen.getByTestId(`mechanic-${slots[i].id}-${x}`)));
 beforeEach(() => { mockOnline = true; [mockFetch, mockAction, mockBranch, mockGuardian, mockSolve].forEach(m => m.mockReset()); });
 
 async function playArc(world: string, routeId: string, wrong: string[]) {
   const a = account(world); server(a);
   const c = C.campaignFor(world), route = c.routes.find((r: { id: string }) => r.id === routeId);
-  const view = render(<AdventureEncounters owner="a" world={world as "marees"} />); open();
+  const view = wrap(<AdventureEncounters owner="a" world={world as "marees"} />);
   await screen.findByTestId("branch-available");
-  const equal = screen.getByText(/N’importe quel sport compte/).props.children;
-  press("Découvrir les deux voies"); await screen.findByTestId("branch-entered");
-  press(C.t("pilot.choose", { route: C.t(`${c.id}.route.${routeId}.name`) })); await screen.findByTestId("branch-confirm");
-  press(C.t("pilot.confirm", { route: C.t(`${c.id}.route.${routeId}.name`) })); await screen.findByTestId("branch-confirmed");
+  press("Découvrir les deux chemins"); await screen.findByTestId("branch-entered");
+  fireEvent.press(screen.getByTestId(`branch-route-${routeId}`)); await screen.findByTestId("branch-confirm");
+  press(C.t("pilot.confirm", { route: C.t(`${c.id}.route.${routeId}.name`) })); await screen.findByTestId("branch-step-3");
+  // What each route asks is the same sentence, on the same sessions.
+  const equal = textIn("branch-remaining"); expect(equal).toMatch(/^Encore /);
   await sync(a); await screen.findByTestId("branch-step-3");
-  const scene = screen.getByTestId("branch-step-3").findAll(n => n.props.variant === "h3")[0].props.children;
+  const scene = screen.getByTestId("branch-step-3").findAll(n => n.props.as === "row" || n.props.as === "screen" || n.props.as === "section")[0].props.children;
   press(C.t(`${c.id}.route.${routeId}.scene.action`)); await screen.findByTestId(`branch-clue-${route.clue}`);
   await sync(a); await screen.findByTestId("branch-step-4");
   press(C.t(`${c.id}.route.${routeId}.clue.action`)); await screen.findByTestId("guardian-observe");
-  const observe = String(screen.getByTestId("guardian-threshold").props.children);
+  const observe = String(screen.getByTestId("guardian-next").props.children);
   press(C.t(`${c.id}.observe.action`)); await screen.findByTestId(`mechanic-${c.guardian.primitive}`);
   // Incomplete board: nothing is sent.
   press(C.t(`${c.id}.prepare.submit`)); await screen.findByTestId("mechanic-incomplete"); expect(mockSolve).not.toHaveBeenCalled();
   board(wrong, route.slots); const boardText = String([screen.getByTestId("mechanic-board").props.children].flat().join(""));
   press(C.t(`${c.id}.prepare.submit`)); await screen.findByTestId("guardian-feedback-wrong");
-  const wrongText = screen.getByTestId("guardian-feedback-wrong").props.children;
+  const wrongText = textIn("guardian-feedback-wrong");
   board(route.answer, route.slots); press(C.t(`${c.id}.prepare.submit`)); await screen.findByTestId("guardian-waiting", {}, { timeout: 5000 }); // E4.1 (E4-13): 1 s was too short with the browser suite running alongside
   await sync(a); await screen.findByTestId("guardian-ready");
   press(C.t(`${c.id}.route.${routeId}.action`)); await screen.findByTestId(`guardian-outcome-${route.outcome}`);
-  const outcome = screen.getByTestId(`guardian-outcome-${route.outcome}`).findAll(n => n.props.variant === "bodyStrong")[0].props.children;
+  const outcome = screen.getByTestId(`guardian-outcome-${route.outcome}`).findAll(n => n.props.as === "row")[0].props.children;
   const calls = [mockAction, mockBranch, mockSolve, mockGuardian].map(m => m.mock.calls.length);
   view.unmount();
   return { equal, scene, observe, boardText, wrongText, outcome, calls, solves: mockSolve.mock.calls.map(x => x[2]) };
@@ -117,27 +118,28 @@ test("Marées first: both routes on the same sessions, same thresholds, two scen
   const b = await playArc("marees", "gardienne", ["calme", "est", "chenal"]);
   expect(a.equal).toBe(b.equal); expect(a.observe).toBe(b.observe); expect(a.calls).toEqual(b.calls);
   expect(a.scene).toBe("La crique des cartes"); expect(b.scene).toBe("Le ponton des pêcheurs");
-  expect(a.boardText).toMatch(/Courant au nord de la crique : vers l’est · Courant au sud de la crique : vers l’est/);
+  expect(a.boardText).toMatch(/Courant au nord de la crique\s: vers l’est, Courant au sud de la crique\s: vers l’est/);
   expect(a.wrongText).toMatch(/bouées du sud/); expect(b.wrongText).toMatch(/Le chant évite ce passage/);
-  expect(a.outcome).toBe("le chenal ouvert"); expect(b.outcome).toBe("le large franchi");
+  expect(a.outcome).toBe("Le chenal ouvert"); expect(b.outcome).toBe("Le large franchi");
   expect(a.solves).toEqual([["est", "est", "chenal"], ["est", "ouest", "chenal"]]);
 });
 
 test("the same engine in the Forge and the Aurores: order of pieces and beacons to link", async () => {
   const f = await playArc("forge", "artisans", ["ressort", "axe", "tete"]);
-  expect(f.boardText).toMatch(/1\. le ressort → 2\. l’axe → 3\. la tête du marteau/); expect(f.wrongText).toMatch(/tout commence/); expect(f.outcome).toBe("l’enclume qui chante");
+  expect(f.boardText).toMatch(/1\. le ressort, 2\. l’axe, 3\. la tête du marteau/); expect(f.wrongText).toMatch(/tout commence/); expect(f.outcome).toBe("L’enclume qui chante");
   [mockFetch, mockAction, mockBranch, mockGuardian, mockSolve].forEach(m => m.mockReset());
   const s = await playArc("aurores", "constellations", ["cairn", "rocher", "col"]);
-  expect(s.boardText).toMatch(/la balise du cairn — la balise du rocher — la balise du col/); expect(s.outcome).toBe("les balises rallumées");
-  expect(f.observe).toBe(s.observe); expect(f.calls).toEqual(s.calls);
+  expect(s.boardText).toMatch(/la balise du cairn, la balise du rocher, la balise du col/); expect(s.outcome).toBe("Les balises rallumées");
+  // Each sentence names its own guardian; the way it says so, and the calls, are the same.
+  for (const x of [f, s]) expect(x.observe).toMatch(/^La suite est ouverte\s: observe /); expect(f.calls).toEqual(s.calls);
 });
 
 test("a piece already placed is marked as used; another device resumes the last answer; offline sends nothing", async () => {
   const a = account("forge", { entered: true, route: "soufflet", effort: 80, days: 4, since: 40, sinceDays: 2, earned: new Set([1, 2, 3, 4, 5]), g: { attempts: 1, lastAnswer: ["charniere", "buse", "cuir"], preparedAt: null, outcome: null } });
   server(a);
-  const view = render(<AdventureEncounters owner="a" world="forge" />); open();
+  const view = wrap(<AdventureEncounters owner="a" world="forge" />);
   await screen.findByTestId("guardian-feedback-wrong");
-  expect(screen.getByTestId("guardian-feedback-wrong").props.children).toMatch(/le plan montre ce qui couvre le cadre/);
+  expect(textIn("guardian-feedback-wrong")).toMatch(/le plan montre ce qui couvre le cadre/);
   expect(screen.getByTestId("mechanic-p1-charniere").props.accessibilityState.checked).toBe(true);
   expect(screen.getByTestId("mechanic-p3-cuir").props.accessibilityState.checked).toBe(true);
   expect(screen.getByTestId("mechanic-p2-charniere").props.accessibilityLabel).toBe("la charnière (déjà dans une autre case)");
@@ -149,9 +151,10 @@ test("a piece already placed is marked as used; another device resumes the last 
 
 test("an old Marées chapter keeps its version and acquired rewards; nothing to enter", async () => {
   const a = account("marees", { legacy: true, earned: new Set([1, 2]) }); server(a);
-  render(<AdventureEncounters owner="a" world="marees" />); open();
+  wrap(<AdventureEncounters owner="a" world="marees" />);
   await screen.findByTestId("branch-legacy");
-  expect(screen.getByText(/version d’origine et tous ses acquis/)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Découvrir les deux voies" })).toBeNull();
-  expect(screen.getByText(/2\/18 souvenirs/)).toBeTruthy();
+  expect(screen.getByText(/Tout ce que tu as gagné reste à toi/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Découvrir les deux chemins" })).toBeNull();
+  expect(screen.getByTestId("encounters-path").props.accessibilityLabel).toMatch(/2 sur 18/);
+  expect((await way()).getAllByTestId(/^encounter-step-/)).toHaveLength(18);
 });

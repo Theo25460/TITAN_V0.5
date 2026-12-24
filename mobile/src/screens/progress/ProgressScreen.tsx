@@ -1,20 +1,22 @@
 /* Progrès, Statistiques : le sport, la période, trois réponses au plus, quatre totaux, puis une rangée par autre mesure (PRO-09 à PRO-15,
    PRO-30, PRO-37). Les nombres viennent du module commun (core/reponses.ts), les phrases de lib/progresPhrases.ts. */
 import { useNavigation } from "@react-navigation/native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
-import { Format } from "../../core";
-import { Reponses, type Faits, type MesureId, type Reponse as Donnees } from "../../core/reponses";
+import { TitanSwitch } from "../../components/Toggle";
+import { Format, HistoryWindow } from "../../core";
+import { Reponses, type Comparaison, type Faits, type MesureId, type Reponse as Donnees } from "../../core/reponses";
 import { useOwner } from "../../data/auth";
-import { useLogs } from "../../data/hooks";
+import { useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
-import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux } from "../../lib/progresPhrases";
+import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux, TOTAUX_IDS, totauxMontres } from "../../lib/progresPhrases";
+import { useTotauxChoisis } from "../../lib/totauxChoisis";
 import { layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge } from "../../ui/Charts";
@@ -39,6 +41,12 @@ export function ProgressScreen() {
   const faits = useMemo(() => Reponses.construire(q.active, { ...filtre, now: new Date() }), [q.active, filtre]);
   const sports = useMemo(() => Reponses.sports(q.active), [q.active]);
   const pleine = faits.reponses.length > 0;
+  // ABO-04 : pour un abonné, les totaux disent aussi la période d'avant, sans rien ouvrir. Les séances sont déjà là ; un carnet encore incomplet ne se compare pas.
+  const abonne = useProfile().data?.is_elite === true;
+  const avant = useMemo(() => {
+    const c = abonne ? Reponses.comparaison(q.active, { ...filtre, now: new Date() }) : null;
+    return c && HistoryWindow.covers(q.coverage, c.debut.getTime()) ? c : null;
+  }, [abonne, q.active, q.coverage, filtre]);
   const partager = (params: { week: number } | { year: number; month?: number }) => { setPartage(false); navigation.navigate("Retro", params); };
   const ceJour = new Date();
 
@@ -58,7 +66,7 @@ export function ProgressScreen() {
             {pleine ? (
               <>
                 <View style={styles.reponses}>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
-                <Totaux f={faits} />
+                <Totaux f={faits} face={avant} owner={owner} />
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
             {q.active.length ? <AutresMesures faits={faits} logs={q.active} /> : null}
@@ -75,18 +83,38 @@ export function ProgressScreen() {
   );
 }
 
-function Totaux({ f }: { f: Faits }) {
+/** face (ABO-04) : pour un abonné, chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
+function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
+  const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
+  const montres = totauxMontres(f, face, choix);
+  useEffect(() => setOuvert(false), [owner]);
+  // i18n-dynamic: "progres.nomTotal."
+  const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
   return (
-    <Section title={t("progres.totaux")}>
+    <Section>
+      <View style={styles.tete}>
+        <View style={styles.titre}><Txt as="section">{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
+        <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
+      </View>
+      {face ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
       <View style={styles.grille}>
-        {totaux(f).map((x) => (
-          <View key={x.id} style={styles.total} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}`} testID={`total-${x.id}`}>
+        {totaux(f, face, choix).map((x) => (
+          <View key={x.id} style={styles.total} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>
+            {x.avant ? <Txt as="secondary">{x.avant}</Txt> : null}
           </View>
         ))}
       </View>
       {f.estimees ? <Txt as="secondary" testID="progres-estimees">{phraseEstimees(f.estimees)}</Txt> : null}
+      <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} title={t("progres.choisirTotaux")}>
+        <Txt as="secondary">{t("progres.quatreChiffres")}</Txt>
+        {TOTAUX_IDS.map((id, i) => {
+          const pris = montres.includes(id);
+          return <ListRow key={id} title={nom(id)} last={i === TOTAUX_IDS.length - 1}
+            control={<TitanSwitch value={pris} label={nom(id)} disabled={!pris && montres.length > 3} onValueChange={() => garder(pris ? montres.filter((x) => x !== id) : [...montres, id])} testID={`choix-total-${id}`} />} />;
+        })}
+      </LocalSheet>
     </Section>
   );
 }
@@ -130,6 +158,8 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin },
   reponses: { gap: layout.section, paddingTop: 20 },
+  tete: { flexDirection: "row", alignItems: "center" },
+  titre: { flex: 1 },
   grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   total: { flexBasis: "50%", flexGrow: 1, minWidth: 140 },
   pub: { marginTop: layout.section },

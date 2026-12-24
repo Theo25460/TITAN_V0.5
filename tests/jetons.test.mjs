@@ -101,6 +101,15 @@ test("DES-05 : aucune couleur, taille de texte ou rayon en dur dans les nouvelle
 });
 
 // Le même contrôle pour les composants natifs : une valeur vient de tokens.ts. Seul un rond écrit la moitié de sa taille (« 32 / 2 »).
+test("aucune règle ne regarde dans un parent si un élément est vide : Safari ne la relit pas quand il se remplit", () => {
+  // La loupe de Progrès passait à la ligne dans Safari : « :has(> .pg-outils:not(:empty)) » gardait sa première réponse.
+  for (const f of readdirSync(new URL("../css/titan/", import.meta.url)).filter((x) => x.endsWith(".css"))) {
+    const css = lire(`css/titan/${f}`).replace(/\/\*[\s\S]*?\*\//g, "");
+    const fautes = [...css.matchAll(/([^{}]*:has\([^{}]*:empty[^{}]*)\{/g)].map((m) => m[1].trim());
+    assert.deepEqual(fautes, [], `${f} : pose un attribut quand l'élément se remplit, et vise cet attribut`);
+  }
+});
+
 test("DES-05 : aucune couleur, taille de texte ou rayon en dur dans les composants natifs, et aucune ombre", () => {
   const fautes = [];
   for (const d of ["mobile/src/ui", "mobile/demo"]) for (const f of readdirSync(new URL(`../${d}/`, import.meta.url))) {
