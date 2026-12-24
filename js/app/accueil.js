@@ -12,8 +12,7 @@
 
   /* ---------- Écrire : chaque partie reçoit ce qu'elle montre et rend du HTML ---------- */
   const visuel = (id) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id) });
-  /** « 45 min » ou « 8 km » : la mesure d'une séance prévue. */
-  const mesurePrevue = (p) => (p.km ? F().distance(p.km) : p.minutes ? F().duration(p.minutes) : "");
+  const V = () => root.TitanPrevoir;
 
   /** Le grand chiffre et le temps de la semaine. Toucher le chiffre règle les jours visés. */
   function teteHtml(t, habitude, { premier = false } = {}) {
@@ -55,20 +54,14 @@
       return bloc(r.log.sport, SP().label(r.log.sport), T("comme", { jour, mesures: N().resume(r.log) }), [{ libelle: texte("nouvelle.refaire"), seance: true, href: `/training?sport=${encodeURIComponent(r.log.sport)}`, attrs: { "data-refaire": id } }]);
     }
     // Prévue, ou une reprise courte : la même séance se démarre ou se note.
-    const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.prevue, nom = SP().label(p.sport), mesure = mesurePrevue(p);
+    const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);
     const avec = (t) => [t, mesure].filter(Boolean).join(", ");
-    const boutons = [{ libelle: T("demarrer"), seance: true, icone: "play", href: `/seance-live?sport=${encodeURIComponent(p.sport)}`, attrs: { "data-demarrer": p.sport, "data-minutes": p.minutes || null } }, { libelle: T("dejaFait"), genre: "second", href: `/training?sport=${encodeURIComponent(p.sport)}`, attrs: { "data-deja": p.sport, "data-minutes": p.minutes || null, "data-km": p.km || null } }];
+    const { demarrer, dejaFait } = V().liens(p), boutons = [{ libelle: T("demarrer"), seance: true, icone: "play", ...demarrer }, { libelle: T("dejaFait"), genre: "second", ...dejaFait }];
     return r.etat === "retour" ? bloc(p.sport, T("retour"), avec(nom), boutons) : bloc(p.sport, avec(p.note || nom), p.note ? `${T("prevue")}, ${nom.toLocaleLowerCase("fr-FR")}` : T("prevue"), boutons);
   }
 
-  /** « 72 km, encore 28 en 8 jours ». L'unité n'est écrite qu'une fois quand elle suit le nombre. */
-  function resteHtml(e, { premier = false } = {}) {
-    const ecrit = { distance: (v) => F().distance(v), minutes: (v) => F().duration(v), days: (v) => T("joursRestants", { n: v }), sessions: (v) => T("seances", { n: v }) }[e.mesure] || ((v) => F().number(v));
-    const reste = e.mesure === "distance" ? F().number(e.reste, e.reste < 10 ? 1 : 0) : e.mesure === "minutes" ? F().duration(e.reste) : F().number(e.reste);
-    // Avec une seule séance, son nombre est déjà dans la rangée du dessous : seul ce qu'il reste s'écrit.
-    if (premier) return T(e.jours <= 1 ? "resteSeulDernier" : "resteSeul", { reste: ecrit(e.reste), jours: T("joursRestants", { n: e.jours }) });
-    return T(e.jours <= 1 ? "resteDernier" : "reste", { fait: ecrit(e.valeur), reste, jours: T("joursRestants", { n: e.jours }) });
-  }
+  /** Avec une seule séance, son nombre est déjà dans la rangée du dessous : seul ce qu'il reste s'écrit. */
+  const resteHtml = (e, { premier = false } = {}) => root.TitanObjectif.reste(e, { seul: premier });
   const objectifHtml = (o, options) => (o ? `<a class="lig ac-objectif" href="/objectifs?objectif=${encodeURIComponent(o.objectif.id)}" data-objectif="${esc(o.objectif.id)}"><span class="c"><span class="t-ligne">${ecrire(o.objectif.title)}</span>${UI.barre({ valeur: o.etat.valeur, max: o.etat.cible, nom: o.objectif.title })}<span class="t-secondaire">${ecrire(resteHtml(o.etat, options))}</span></span>${UI.icone("chevron", "fin")}</a>` : "");
 
   /** Après la toute première séance : la suivante, en une rangée. */
@@ -310,8 +303,7 @@
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !courant(contexte)) return;
     const compte = contexte.compte;
     if (d.refaire) confier("titan_duplicate_session", { ownerId: compte, log: D().logs().find((l) => K().idOf(l) === d.refaire) || null, routine: null, replaces: null });
-    else if (d.demarrer) confier("titan_direct_depart", { compte, sport: d.demarrer, minutes: Number(d.minutes) || 0, at: Date.now() });
-    else if (d.minutes || d.km) confier("titan_duplicate_session", { ownerId: compte, log: { sport: d.deja, ...(d.km ? { val: Number(d.km), unit: "km" } : { val: Number(d.minutes), unit: "min" }), details: d.minutes ? { duration: Number(d.minutes) } : {} }, routine: null, replaces: null });
+    else V().confier(d, compte);
   });
 
   /* ---------- Ce qui réveille l'écran ---------- */

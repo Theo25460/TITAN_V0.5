@@ -181,3 +181,13 @@ test("un ami : le partage le plus récent des 48 dernières heures, jamais le si
   assert.equal(A.ami(fil.slice(0, 3), { now: MAINTENANT }), null);
   assert.equal(A.ami(null, { now: MAINTENANT }), null);
 });
+
+test("PLA-09 : où mènent les séances déjà prévues avant l'échéance ; rien n'est supposé", () => {
+  const goal = { end_date: "2026-12-31", sport: "running" }, e = { etat: "encours", mesure: "distance", valeur: 72 };
+  const p = (plus) => ({ etat: "avenir", jour: "2026-12-26", sport: "running", km: 10, minutes: null, ...plus });
+  assert.deepEqual(A.avecPrevues(goal, e, [p(), p({ jour: "2026-12-27" })]), { seances: 2, valeur: 92 });
+  assert.deepEqual(A.avecPrevues(goal, e, [p(), p({ sport: "cycling" }), p({ jour: "2027-01-02" }), p({ etat: "manquee" }), p({ km: null, minutes: 45 })]), { seances: 1, valeur: 82 });
+  assert.equal(A.avecPrevues(goal, e, [p({ km: null, minutes: 45 })]), null);
+  assert.deepEqual(A.avecPrevues({ ...goal, sport: null }, { ...e, mesure: "days", valeur: 6 }, [p(), p({ sport: "yoga" }), p({ jour: "2026-12-28" })]), { seances: 3, valeur: 8 });
+  assert.equal(A.avecPrevues(goal, { ...e, etat: "atteint" }, [p()]), null);
+});

@@ -21,6 +21,8 @@ globalThis.TitanMoment ||= require("../js/app/moment.js");
 globalThis.TitanFiche = require("../js/app/fiche.js");
 globalThis.TitanNouvelle = require("../js/app/nouvelle-seance.js");
 globalThis.TitanCarte = require("../js/app/aventure-carte.js");
+globalThis.TitanObjectif = require("../js/app/objectif.js");
+globalThis.TitanPrevoir = require("../js/app/prevoir-seance.js");
 const V = require("../js/app/accueil.js");
 const plat = (h) => h.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const boutons = (h) => [...h.matchAll(/class="bt([^"]*)"/g)];

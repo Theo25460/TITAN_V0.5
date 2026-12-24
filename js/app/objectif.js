@@ -1,0 +1,26 @@
+/* TITAN · Écrire un objectif (HUMAN DESIGN III, lot L4 : ACC-21, PLA-09) : ce qui est fait, ce qu'il reste, en combien de séances. Les nombres
+   viennent de js/core/accueil.js et de js/sport-insights.js ; l'Accueil, le Planning et la page de l'objectif écrivent la même phrase. */
+(function (root) {
+  "use strict";
+  const { texte } = root.TitanUI;
+  const T = (cle, v) => texte(`objectifs.${cle}`, v);
+  const F = () => root.TitanFormat;
+  const ECRITURES = { distance: (v) => F().distance(v), minutes: (v) => F().duration(v), days: (v) => T("jours", { n: v }), sessions: (v) => T("seances", { n: v }) };
+  /** « 72 km », « 3 h 20 », « 6 jours », « 8 séances » */
+  const valeur = (mesure, v) => (ECRITURES[mesure] || ((n) => F().number(n)))(v);
+
+  /** « 72 km, encore 28 en 8 jours ». L'unité n'est écrite qu'une fois quand elle suit le nombre. seul : sans ce qui est fait. */
+  function reste(e, { seul = false } = {}) {
+    const jours = T("jours", { n: e.jours }), dernier = e.jours <= 1;
+    if (seul) return T(dernier ? "resteSeulDernier" : "resteSeul", { reste: valeur(e.mesure, e.reste), jours });
+    const court = e.mesure === "distance" ? F().number(e.reste, e.reste < 10 ? 1 : 0) : e.mesure === "minutes" ? F().duration(e.reste) : F().number(e.reste);
+    return T(dernier ? "resteDernier" : "reste", { fait: valeur(e.mesure, e.valeur), reste: court, jours });
+  }
+
+  /** « Encore 28 km en 8 jours : 3 séances comme d'habitude. » */
+  const resteConcret = (e) => (e.seances ? T("concret", { reste: reste(e, { seul: true }), seances: T("seances", { n: e.seances }) }) : `${reste(e, { seul: true })}.`);
+
+  const api = { valeur, reste, resteConcret };
+  root.TitanObjectif = api;
+  if (typeof module !== "undefined") module.exports = api;
+})(typeof window === "undefined" ? globalThis : window);

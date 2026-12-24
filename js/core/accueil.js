@@ -88,6 +88,16 @@
     const n = quatre.length < 2 ? 0 : Math.ceil(reste / (quatre.reduce((a, b) => a + b, 0) / quatre.length));
     return { ...base, seances: n > 0 && n <= jours ? n : null };
   }
+  /** Où mènent les séances déjà prévues avant l'échéance. Une séance sans la mesure de l'objectif ne compte pas : rien n'est supposé.
+      @returns {{ seances: number, valeur: number } | null} */
+  function avecPrevues(goal, e, prevues) {
+    if (e.etat !== "encours") return null;
+    const siennes = (prevues || []).filter((p) => ["aujourdhui", "avenir"].includes(p.etat) && p.jour <= goal.end_date && (!goal.sport || p.sport === goal.sport));
+    const comptees = e.mesure === "distance" ? siennes.filter((p) => p.km) : e.mesure === "minutes" ? siennes.filter((p) => p.minutes) : siennes;
+    if (!comptees.length) return null;
+    const plus = e.mesure === "distance" ? comptees.reduce((n, p) => n + p.km, 0) : e.mesure === "minutes" ? comptees.reduce((n, p) => n + p.minutes, 0) : e.mesure === "days" ? new Set(comptees.map((p) => p.jour)).size : comptees.length;
+    return { seances: comptees.length, valeur: rond(e.valeur + plus) };
+  }
   /** Un seul : en cours, et dont l'échéance est la plus proche. @returns {{ objectif: any, etat: any } | null} */
   function prochainObjectif(goals, logs, { now = new Date() } = {}) {
     return (goals || []).filter((g) => g && !g.archived_at).map((g) => ({ objectif: g, etat: objectif(g, logs, { now }) })).filter((x) => x.etat.etat === "encours")
@@ -101,7 +111,7 @@
     return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && !m.cheered && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a))[0] || null;
   }
 
-  const api = { aujourdhui, tete, comparaison, sommets, objectif, prochainObjectif, ami };
+  const api = { aujourdhui, tete, comparaison, sommets, objectif, avecPrevues, prochainObjectif, ami };
   root.TitanAccueil = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
