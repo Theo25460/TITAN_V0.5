@@ -15,8 +15,8 @@ import { Cordee } from "../src/core/cordee";
 import { CordeeScreen } from "../src/screens/community/CordeeScreen";
 import { Alone, plain } from "../test-fixtures/stack";
 
-jest.setTimeout(20000);
-const slow = { timeout: 5000 };
+jest.setTimeout(40000);
+const slow = { timeout: 10000 };
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));

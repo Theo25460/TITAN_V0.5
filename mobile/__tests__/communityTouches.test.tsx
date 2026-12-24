@@ -15,11 +15,11 @@ import { Alone } from "../test-fixtures/stack";
 jest.setTimeout(30000);
 const slow = { timeout: 8000 };
 const mockRpc = jest.fn();
-const mockAccount = { owner: "owner-a" };
+const mockAccount: { owner: string | null } = { owner: "owner-a" };
 const mockNet = { online: true };
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mockNet.online, isOnline: () => mockNet.online }));
-jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: mockAccount.owner }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => mockAccount.owner, useAuth: () => ({ owner: mockAccount.owner, status: "signedIn" }) }));
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: mockAccount.owner ? { user: { id: mockAccount.owner }, access_token: "t" } : null } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => mockAccount.owner, useAuth: () => ({ owner: mockAccount.owner, status: mockAccount.owner ? "signedIn" : "signedOut", notice: null, clearNotice: () => undefined }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: [] }) }));
 jest.mock("../src/data/ReminderSync", () => ({ ReminderSync: () => null }));
 jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../src/data/hooks"), useLogs: () => ({ active: [] }), useProfile: () => ({ data: null }), usePrefs: () => ({}) }));
@@ -213,6 +213,21 @@ test("a page opened from a link before the flags are known waits: it does not sa
     expect(screen.queryByText(/Ce club|Cette cordée/)).toBeNull();
     view.unmount();
   }
+});
+
+test("COM-14: without an account no tab and no part of Communauté can be reached, a kept link included, and nothing of it is asked to the server", async () => {
+  mockAccount.owner = null;
+  const nav = createNavigationContainerRef();
+  const { linking } = require("../src/navigation/linking"); // eslint-disable-line @typescript-eslint/no-require-imports
+  render(tree(<NavigationContainer ref={nav} linking={{ ...linking, getInitialURL: async () => "titan://communaute?vue=clubs", subscribe: () => () => undefined }}><RootNavigator /></NavigationContainer>, fresh()));
+  // Creating an account or signing in: the two ways on.
+  expect(await screen.findByTestId("welcome-signup", undefined, slow)).toBeTruthy();
+  expect(screen.getByTestId("welcome-login")).toBeTruthy();
+  expect(screen.queryByTestId("tab-community")).toBeNull();
+  expect(screen.queryByTestId("community-view-clubs")).toBeNull();
+  expect(nav.getRootState()!.routeNames).toEqual(["Tour", "Welcome", "Login", "Signup", "Forgot"]);
+  // Which ways of signing in are open is public; nothing else is asked.
+  expect(names().filter((n) => n !== "titan_feature_flags_v1")).toEqual([]);
 });
 
 test("COM-02, COM-10: no part of Communauté is called guild, duel or expedition any more, in the three languages", () => {

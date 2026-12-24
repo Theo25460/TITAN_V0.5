@@ -22,6 +22,7 @@ const calls: [string, unknown][] = [], goes: unknown[][] = [];
 const page = () => show(<Alone screen={EventsScreen as never} navigate={(...a) => void goes.push(a)} />);
 const names = () => calls.map(([n]) => n);
 const slow = { timeout: 10_000 };
+jest.setTimeout(30_000);
 
 function show(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });

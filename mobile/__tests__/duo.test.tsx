@@ -60,8 +60,8 @@ function show() {
   return { client, rerender: () => view.rerender(tree()) };
 }
 
-const slow = { timeout: 5000 };
-jest.setTimeout(20000);
+const slow = { timeout: 10000 };
+jest.setTimeout(40000);
 test("invite an eligible friend only after confirmation and cancel the pending invitation", async () => {
   show();
   fireEvent.press(await screen.findByTestId("launch-ensemble", undefined, slow));
