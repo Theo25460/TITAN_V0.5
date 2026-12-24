@@ -13,7 +13,9 @@
     const d = document.createElement("dialog"), id = `feuille-${++serie}`;
     d.className = `feuille${large ? " large" : ""}`;
     d.setAttribute("aria-labelledby", id);
-    d.setAttribute("closedby", "any");
+    // Toucher à côté ferme, à partir du premier appui sur la feuille : ouverte par un appui long, elle ne se ferme pas quand le doigt se lève.
+    d.setAttribute("closedby", "closerequest");
+    d.addEventListener("pointerdown", () => d.setAttribute("closedby", "any"), { once: true, capture: true });
     if (espace) d.dataset.space = espace;
     d.innerHTML = `<div class="feuille-tete"><h2 class="t-section" id="${id}" tabindex="-1" autofocus>${ecrire(titre)}</h2>${UI.boutonIcone({ icone: "close", nom: texte("commun.fermer"), attrs: { "data-fermer": true } })}</div><div class="feuille-corps"></div>${pied ? '<div class="feuille-pied"></div>' : ""}`;
     const poser = (ou, quoi) => { if (quoi instanceof Node) ou.append(quoi); else ou.innerHTML = quoi; };

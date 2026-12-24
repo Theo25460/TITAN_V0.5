@@ -228,6 +228,20 @@ test("SEA-06 : l'erreur se dit sous le champ, au moment d'enregistrer, et s'effa
   } finally { await context.close(); }
 });
 
+test("SEA-06 : sur un ordinateur, l'erreur reste sous les champs et la durée ne bouge pas", async () => {
+  const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
+  try {
+    await aller("/training?sport=running");
+    await page.locator('[data-k="distance"]').fill("8200");
+    const duree = page.locator('[data-k="durM"]'), avant = await duree.boundingBox(), champ = await page.locator('[data-k="distance"]').boundingBox();
+    await page.locator('[data-act="save"]').click();
+    const erreur = await page.locator(".erreur-saisie").boundingBox();
+    assert.ok(erreur.y >= champ.y + champ.height, "sous le champ");
+    assert.ok(Math.abs(erreur.x - champ.x) < 2, "aligné avec lui");
+    assert.deepEqual([Math.round((await duree.boundingBox()).x), Math.round((await duree.boundingBox()).y)], [Math.round(avant.x), Math.round(avant.y)]);
+  } finally { await context.close(); }
+});
+
 test("le brouillon : ce qui est tapé revient après une page fermée, et un autre sport ne l'efface jamais sans le demander", async () => {
   const { page, context, aller, erreurs } = await ouvrir();
   try {
