@@ -131,6 +131,32 @@ test("COM-07 : lancer un défi en cinq touches depuis l'Accueil ; mots de tous l
   } finally { await context.close(); }
 });
 
+test("un ami de plus arrive pendant qu'on lance un défi : le refus affiché reste, un choix l'efface, l'objectif proposé ne se vide pas", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/social?vue=defis");
+  try {
+    await prete(page);
+    await page.locator('[data-geste="nouveau"][data-sorte="ensemble"]').click();
+    const d = feuille(page), alerte = d.locator("[data-erreur]");
+    await d.getByRole("button", { name: "Lancer", exact: true }).click();
+    assert.equal(await alerte.textContent(), "Choisis au moins un ami.");
+    await page.evaluate(() => {
+      const c = window.TitanCommunaute, amis = c.donnees().friends;
+      amis.push({ ...amis[0], id: "nouvel-ami", name: "Lou Martin" });
+      window.dispatchEvent(new Event("titan:adventure-updated"));
+    });
+    await d.getByRole("button", { name: "Lou Martin", exact: true }).waitFor();
+    assert.equal(await alerte.textContent(), "Choisis au moins un ami.", "la lecture n'efface pas ce qui vient d'être dit");
+    await d.getByRole("button", { name: "Lou Martin", exact: true }).click();
+    assert.equal(await alerte.textContent(), "", "le choix répond au refus");
+    await d.locator('[data-groupe="mesure"]').getByText("Une distance", { exact: true }).click();
+    const objectif = await page.locator("#cm-objectif").inputValue();
+    assert.notEqual(objectif, "");
+    await d.getByRole("group", { name: "Sport" }).locator('[aria-pressed="true"]').click();
+    assert.equal(await page.locator("#cm-objectif").inputValue(), objectif, "toucher le sport déjà choisi ne vide rien");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("COM-07 : une distance demande un sport, un défi dure de 1 à 31 jours, un objectif nul ne part pas", async () => {
   const { page, context } = await ouvrir("regulier", "/social?vue=defis", { changer: (d) => { d.rpc.titan_challenge_create = { id: "c1" }; } });
   try {

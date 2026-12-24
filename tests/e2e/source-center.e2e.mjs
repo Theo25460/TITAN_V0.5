@@ -162,6 +162,9 @@ test("a working source says « Connecté », shows its conflict, and the withdra
     assert.match(row, /Retirée/);
     assert.match(row, /12\s+séances déjà importées restent/);
     assert.equal(await page.locator('[data-source-revoke="health_connect"]').count(), 0);
+    // « Accès retiré… » passe quelques secondes au-dessus de la liste, et du bouton : le toucher d'abord viserait le message.
+    const dit = page.locator(".messages .toast").filter({ hasText: "Accès retiré" });
+    await dit.waitFor(); await dit.waitFor({ state: "detached" });
     await page.locator('[data-source-archive="health_connect"]').click();
     await page.waitForFunction(() => window.calls.length === 2);
     assert.deepEqual(await page.evaluate(() => window.calls[1]), ["titan_archive_imported_v1", { p_source: "health_connect" }]);

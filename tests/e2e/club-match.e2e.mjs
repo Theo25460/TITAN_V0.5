@@ -144,6 +144,23 @@ test("rencontre : le bilan montre des totaux par club et sa propre part, puis po
   } finally { await context.close(); }
 });
 
+test("une lecture qui arrive laisse la feuille ouverte telle quelle : le refus affiché, la date écrite", async () => {
+  const { page, context, erreurs } = await clubServi({ quoi: "match", id: "c1", modele: modele() });
+  try {
+    await page.locator('[data-geste="rencontre-proposer"]').click();
+    const f = page.locator("dialog[open][data-rencontre-creer]"), trop = await page.evaluate(() => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }));
+    await page.locator("#cm-rencontre-depart").fill(trop);
+    await f.locator("[type=submit]").click();
+    await lit(page, "dialog[open] [data-erreur]", /départ entre demain et 28 jours/);
+    await f.locator("form").evaluate((el) => { el.dataset.temoin = "1"; });
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:adventure-updated")));
+    assert.equal(await f.locator("form").getAttribute("data-temoin"), "1", "le même dessin ne remplace rien");
+    await lit(page, "dialog[open] [data-erreur]", /départ entre demain et 28 jours/);
+    assert.equal(await page.locator("#cm-rencontre-depart").inputValue(), trop);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("rencontre : drapeau fermé, rien ne s'affiche et le serveur n'est pas interrogé", async () => {
   const { page, context, erreurs } = await clubServi({ quoi: "match", modele: modele(), ouvert: false });
   try {
