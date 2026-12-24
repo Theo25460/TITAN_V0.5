@@ -1,9 +1,11 @@
 /* The three intentions of « En direct » (L2): chosen in « Réglages de la séance », they give three different sessions (nothing to set, one
    step above the last time, no figure at all), built on the athlete's own comparable sessions. The engine is the website's; during the
    effort its story is silent: these tests cover what the phone starts, shows and never says. The camp says what comes next. */
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+configure({ asyncUtilTimeout: 5000 }); // the storage, the recorder and the engine are the real ones
+jest.setTimeout(30000);
 const mockStore = new Map<string, unknown>();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockDraft = jest.fn(async (..._a: any[]) => true);

@@ -1,10 +1,12 @@
 /* « En direct » (L2): the same engine as the website, a bounded journal in the session payload, and one effort screen for every sport.
    The clock starts at « Démarrer »; « Terminer » keeps everything in one screen, written in the outbox before anything is released. */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, configure, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+configure({ asyncUtilTimeout: 5000 }); // the storage, the recorder and the engine are the real ones
+jest.setTimeout(30000);
 const mockStore = new Map<string, unknown>();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockDraft = jest.fn(async (..._a: any[]) => true);

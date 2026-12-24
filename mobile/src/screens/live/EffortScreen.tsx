@@ -132,7 +132,6 @@ export function EffortScreen({ navigation, sport: asked, start, follow, engine }
     <View style={styles.alone}>
       <DeniedText denied={outing.denied} />
       <Button session label={t("live.rec.retry")} loading={outing.busy} onPress={() => launch()} testID="gps-start-again" />
-      {outing.denied === "blocked" ? <Button kind="secondary" label={t("live.rec.openSettings")} onPress={() => Linking.openSettings()} /> : null}
       <Button kind="text" label={t("live.go.manual")} onPress={() => navigation.replace("SessionForm", { sport: asked, mode: "done" })} testID="gps-manual" />
     </View>
   ) : null, "effort");
@@ -155,7 +154,7 @@ export function EffortScreen({ navigation, sport: asked, start, follow, engine }
   const lastSet = state?.beats.filter((b) => b.kind === "set").at(-1)?.data;
   const breathing = state && view && view.panel === "flow" && view.voie !== "scene" && running;
   const status = !running ? { text: t("live.go.statePaused"), said: t("live.go.statePaused"), tone: colors.tx }
-    : line?.kind === "stopped" ? { text: t("live.go.stateStopped", { time: chrono(((analysis!.timeline.at(-1)!.to) - (analysis!.timeline.at(-1)!.from)) / 1000) }), said: line.text, tone: colors.tx, quiet: true }
+    : line?.kind === "stopped" && signal!.state !== "weak" ? { text: t("live.go.stateStopped", { time: chrono(((analysis!.timeline.at(-1)!.to) - (analysis!.timeline.at(-1)!.from)) / 1000) }), said: line.text, tone: colors.tx, quiet: true }
     : signal ? { text: signal.state === "good" ? t("live.go.gpsGood") : signalShort(signal), said: GpsText.signal(signal), tone: signal.state === "good" ? colors.tx2 : signal.state === "lost" ? colors.err : colors.warn }
     : gps && state ? { text: t("live.go.noGps"), said: t("live.go.noGps"), tone: colors.tx2 } : null;
   const action: SideAction | null = step && !step.finished ? { label: t("live.go.step"), icon: "flag", onPress: () => void outing.skipStep(), disabled: outing.busy || !running, testID: "gps-step-skip", accessibilityLabel: t("live.gps.plan.skip") } : log.action;
@@ -181,7 +180,7 @@ export function EffortScreen({ navigation, sport: asked, start, follow, engine }
         <View style={{ gap: 12 }}>
           {resting !== null ? (
             <View style={styles.rest} testID="live-rest">
-              <Txt as="row" style={{ flex: 1 }} accessibilityLiveRegion="none">{`${t("entry.sets.rest")} ${chrono(resting)}`}</Txt>
+              <Txt as="row" style={{ flex: 1 }} accessibilityLiveRegion="none">{`${t("live.go.rest")} ${chrono(resting)}`}</Txt>
               <Button kind="text" label="−15 s" accessibilityLabel={t("entry.sets.restLess")} onPress={() => send({ type: "rest_start", targetS: Math.max(1, resting - 15) })} testID="live-rest-less" />
               <Button kind="text" label="+15 s" accessibilityLabel={t("entry.sets.restMore")} onPress={() => send({ type: "rest_start", targetS: resting + 15 })} testID="live-rest-more" />
             </View>
@@ -191,7 +190,7 @@ export function EffortScreen({ navigation, sport: asked, start, follow, engine }
           {goal ? <GpsGoalBanner view={goal} /> : null}
           {own ? <View style={{ gap: 8 }} testID="live-goal"><Progress tone="space" value={own.ratio} max={1} label={t("live.go.goalA11y", { pct: Math.round(own.ratio * 100) })} /><Txt as="secondary">{own.text}</Txt></View> : null}
           {breathing ? <Txt as="section" testID="live-breath">{view!.activeS % 10 < 4 ? t("live.go.inhale") : t("live.go.exhale")}</Txt> : null}
-          {lastSet ? <Txt as="secondary" testID="live-last-set">{t("live.go.lastSet", { exercise: String(lastSet.exercise), set: setText(lastSet) })}</Txt> : null}
+          {lastSet ? <Txt as="secondary" testID="live-last-set">{`${String(lastSet.exercise)}, ${setText(lastSet)}`}</Txt> : null}
           {lap ? <Txt as="secondary" testID="live-last-lap">{t("live.go.lastLap", { n: lap.n, time: chrono(lap.seconds) })}</Txt> : null}
           {live.said && live.now - live.said.at < 20000 ? <Txt as="row" accessibilityLiveRegion="polite" testID="live-said">{live.said.text}</Txt> : null}
           {live.gap && !cut ? (
@@ -262,9 +261,10 @@ function Cell({ measure: m, room }: { measure: Measure; room: number }) {
 function DeniedText({ denied }: { denied: Denied }) {
   const ios = Platform.OS === "ios";
   return (
-    <View style={{ gap: 4 }} testID="gps-denied">
+    <View style={{ gap: 8 }} testID="gps-denied">
       <Txt as="row" accessibilityRole="alert">{denied === "unavailable" ? t("live.rec.locOff") : denied === "blocked" ? t("live.rec.permBlocked") : t("live.rec.permNeeded")}</Txt>
       <Txt as="secondary">{denied === "unavailable" ? t(ios ? "live.rec.locOffTextIos" : "live.rec.locOffText") : denied === "blocked" ? t(ios ? "live.rec.permBlockedTextIos" : "live.rec.permBlockedText") : t("live.rec.permNeededText")}</Txt>
+      {denied === "blocked" ? <Button kind="secondary" label={t("live.rec.openSettings")} onPress={() => void Linking.openSettings()} testID="gps-open-settings" /> : null}
     </View>
   );
 }
@@ -278,6 +278,6 @@ const styles = StyleSheet.create({
   body: { ...inside, flexGrow: 1, paddingHorizontal: layout.margin, paddingBottom: 16, gap: 24 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 20 },
   cell: { width: "50%", gap: 2, paddingRight: 8 },
-  rest: { flexDirection: "row", alignItems: "center", gap: 4 },
+  rest: { flexDirection: "row", alignItems: "center", gap: 8 },
   foot: { ...inside, paddingHorizontal: layout.margin, paddingTop: 12 },
 });

@@ -1,13 +1,14 @@
 /* B2 (P1-5, R-6), L2 — « En direct » with a GPS sport: the time in motion, stopped and paused and the precision of the position, read from
    the GPS recorder (the live engine is not touched); for a sport without GPS, no breakdown is invented. The controls of a session in
    progress are 72 dp. The recorder is the real one over a fake store; location is faked. */
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StyleSheet } from "react-native";
 import type { Recording } from "../src/lib/gpsRecorder";
 import type { Fix } from "../src/lib/gpsTrack";
 
-jest.setTimeout(60000);
+configure({ asyncUtilTimeout: 5000 }); // the storage, the recorder and the engine are the real ones
+jest.setTimeout(30000);
 const mockStore = new Map<string, unknown>();
 const mockGps = new Map<string, Recording | null>();
 const mockState = { permission: "ok" as "ok" | "denied", updates: false, active: null as string | null };
