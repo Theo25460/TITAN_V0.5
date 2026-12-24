@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
+import { recordText } from "../src/core/moment";
 import { encodeTrack, type Track } from "../src/lib/gpsTrack";
 
 const mockApi = { routeForEvent: jest.fn(), routeGet: jest.fn(), sessionMatches: jest.fn(), sessionChanges: jest.fn() };
@@ -251,4 +252,25 @@ test("PRO-23 : l'identifiant part dans le message à l'assistance, jamais à l'�
   await act(async () => { fireEvent.press(screen.getByTestId("feedback-send")); });
   expect(decodeURIComponent(String(ouvrir.mock.calls[0]![0]))).toMatch(/abcdef01/);
   ouvrir.mockRestore();
+});
+
+const bloc = (i: number, date: string, cotation: string): TrainingLog => row(i, "bouldering", date, { val: 90, details: { duration: 90, extras: { climbing_discipline: "Bloc", grade_system: "Fontainebleau bloc", max_done: cotation, successful_routes: 5 } } as never });
+test("un record de la séance : sa valeur, son gain, sa page ; une marque égalée n'en est pas un", async () => {
+  const avant = [bloc(2, "2026-11-01T10:00:00Z", "6B")];
+  await show(bloc(1, "2026-11-08T10:00:00Z", "6C"), avant);
+  expect(dits(/^detail-record-grade/)).toEqual(["Meilleure cotation, avant 6B, 6C"]);
+  expect(textes()).not.toMatch(/NaN|undefined/);
+  fireEvent.press(screen.getByTestId(/^detail-record-grade/));
+  expect(nav.navigate).toHaveBeenLastCalledWith("RecordPage", { sport: "bouldering", id: expect.stringMatching(/^grade:/) });
+  screen.unmount();
+  await show(bloc(1, "2026-11-08T10:00:00Z", "6B"), avant);
+  expect(screen.queryByTestId("detail-records")).toBeNull();
+  screen.unmount();
+  await show(course(1, "2026-11-08T10:00:00Z", 10, 50), [course(2, "2026-11-01T10:00:00Z", 10, 51)]);
+  expect(dits(/^detail-record-time/)).toEqual(["10 km, −1 min depuis le 1 nov., 50:00"]);
+});
+
+test("une cotation s'écrit telle quelle partout où un record est nommé, jamais NaN", () => {
+  expect(recordText({ unit: "", value: "6C" } as never)).toBe("6C");
+  expect(plat(recordText({ unit: "km", value: 12 } as never))).toBe("12 km");
 });

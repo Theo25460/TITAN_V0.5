@@ -14,7 +14,6 @@ import { ErrorState } from "../../components/States";
 import { SyncCard, useSyncView } from "../../components/SyncCard";
 import { useToast } from "../../components/Toast";
 import { Format, Progression, Sports } from "../../core";
-import { recordText, sessionRecords } from "../../core/moment";
 import { Reponses } from "../../core/reponses";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
@@ -26,7 +25,7 @@ import { errorMessage } from "../../lib/errors";
 import { mesureSeance } from "../../lib/ligneSeance";
 import { useOnline } from "../../lib/network";
 import { jourLong } from "../../lib/progresPhrases";
-import { recordLabel } from "../../lib/recordBook";
+import { ecrireMarque, gainDit, nomMarque, recordsSeance } from "../../lib/recordPhrases";
 import { resultXp } from "../../lib/result";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
@@ -116,8 +115,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   const dessine = !!track || (trace.isLoading && Boolean(d.gpxStats || (d as { gps?: unknown }).gps));
 
   const { grille, autres } = useMemo(() => mesuresDetail(log), [log, langue]);
-  const records = useMemo(() => (confirmed && !archivee ? sessionRecords(logs, log) : []), [confirmed, archivee, logs, log]);
-  const pages = useMemo(() => new Set(records.length ? Reponses.records(logs, { sport: log.sport }).liste.map((r) => r.id) : []), [records, logs, log]);
+  const records = useMemo(() => (confirmed && !archivee ? recordsSeance(logs, log) : []), [confirmed, archivee, logs, log]);
   const phrase = useMemo(() => (archivee ? null : phraseSeance(Reponses.seance(log, logs), log)), [archivee, log, logs, langue]);
   const comparables = useMemo(() => (archivee ? [] : Progression.comparables(log, logs)?.retained ?? []), [archivee, log, logs]);
   const km = useMemo(() => kilometres(log, track), [log, track, langue]);
@@ -193,8 +191,8 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
         {records.length ? (
           <View style={styles.bloc} testID="detail-records">
             {records.map((r, k) => (
-              <ListRow key={r.id} visual={<Icon name="trophy" size={24} color={colors.am} />} title={recordLabel(r)} detail={r.previous ? t("session.detail.before", { value: recordText(r, r.previous.value) }) : t("session.detail.firstMark")} value={recordText(r)}
-                last={k === records.length - 1} onPress={pages.has(r.id) ? () => navigation.navigate("RecordPage", { sport: log.sport, id: r.id }) : undefined} testID={`detail-record-${r.id}`} />
+              <ListRow key={r.id} visual={<Icon name="trophy" size={24} color={colors.am} />} title={nomMarque(r)} detail={gainDit(r, new Date()) || t("session.detail.firstMark")} value={ecrireMarque(r, r.valeur!)}
+                last={k === records.length - 1} onPress={() => navigation.navigate("RecordPage", { sport: log.sport, id: r.id })} testID={`detail-record-${r.id}`} />
             ))}
           </View>
         ) : null}

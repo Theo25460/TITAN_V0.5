@@ -72,7 +72,8 @@ test("l'année en cours garde ses heures et ce qu'elles donneraient au 31 décem
 test("un sport sans distance n'en reçoit jamais", () => {
   mockLogs = [log("yoga", 2, "min", 40, { duration: 40 })];
   show();
-  expect(screen.queryByTestId("moments-cumuls")).toBeNull();
+  expect(textes()).toContain(`En ${new Date().getFullYear()}`);
+  expect(textes()).not.toMatch(/À pied|À vélo|À la nage|Dénivelé|km/);
   expect(within(screen.getByTestId("moments-etapes")).getAllByText(/./).length).toBeGreaterThan(0);
 });
 

@@ -9,6 +9,7 @@ import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, motion, radius } from "../theme/tokens";
+import { TARGET } from "./Button";
 import { Txt } from "./Txt";
 
 export type Mark = { index: number; text: string };
@@ -46,7 +47,7 @@ function Heading({ sentence, detail, action }: Title) {
         <Txt as="section">{sentence}</Txt>
         {detail ? <Txt as="secondary">{detail}</Txt> : null}
       </View>
-      {action}
+      {action ? <View testID="bouton-valeurs" style={styles.action}>{action}</View> : null}
     </View>
   );
 }
@@ -143,14 +144,14 @@ const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layo
 const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
 
 /** « How much? » One bar per week or month, from zero, with a dashed mark for the average. Past periods at half strength. */
-export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number, k?: number) => string }) {
+export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number) => string }) {
   const { width: window, fontScale } = useWindowDimensions();
   const height = chartHeight(window), n = values.length, color = tint(family);
   const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
   const TOP = 8, y = (v: number) => TOP + (1 - v / top) * (height - TOP - 1);
   const right = Math.round(34 * Math.min(1.6, fontScale));
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v, k) => format(v, k))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
       {(width, picked) => (
         <>
           <Svg width={width} height={height}>
@@ -222,7 +223,7 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
           </View>
         </View>
       ))}
-      <View style={names ? undefined : { marginLeft: 100 }}><Axis marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
+      <View testID="programme-axe" style={names ? undefined : { marginLeft: NOM + ECART }}><Axis marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
     </View>
   );
 }
@@ -267,20 +268,23 @@ export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: st
   );
 }
 
-const POINT = 14;
+const POINT = 14, NOM = 100, ECART = 12;
+/** L'icône d'un bouton est centrée dans sa cible : ce bord la remet sur la marge, et la cible n'agrandit pas la ligne. */
+const BORD = (24 - TARGET) / 2;
 const styles = StyleSheet.create({
   kilometre: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
   piste: { flex: 1, height: 2, marginRight: POINT, backgroundColor: colors.line2 },
   point: { position: "absolute", top: (2 - POINT) / 2, width: POINT, height: POINT, borderRadius: POINT / 2 },
   temps: { minWidth: 44, textAlign: "right" },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
-  part: { flexDirection: "row", alignItems: "center", gap: 12 },
+  action: { marginVertical: BORD, marginRight: BORD },
+  part: { flexDirection: "row", alignItems: "center", gap: ECART },
   partValue: { minWidth: 64, textAlign: "right" },
   length: { height: "100%", minWidth: 4, borderTopRightRadius: radius.r1, borderBottomRightRadius: radius.r1 },
   reading: { minHeight: 22, justifyContent: "flex-end" },
   axis: { marginTop: 2 },
   mark: { position: "absolute", top: 0 },
   scale: { position: "absolute", textAlign: "right" },
-  programme: { flexDirection: "row", alignItems: "center" },
-  programmeName: { width: 100 },
+  programme: { flexDirection: "row", alignItems: "center", gap: ECART },
+  programmeName: { width: NOM },
 });

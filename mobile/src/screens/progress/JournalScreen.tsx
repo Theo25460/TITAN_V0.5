@@ -10,7 +10,6 @@ import { CoverageNote } from "../../components/CoverageNote";
 import { OfflineBanner } from "../../components/OfflineBanner";
 import { ErrorState } from "../../components/States";
 import { Format, Progress, Sports } from "../../core";
-import { recordHolders } from "../../core/moment";
 import { Reponses } from "../../core/reponses";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
@@ -22,6 +21,7 @@ import { matchBadge, type MatchBadge } from "../../lib/matchBadge";
 import { useOnline } from "../../lib/network";
 import { useFiltre } from "../../lib/progresFiltre";
 import { deSport } from "../../lib/progresPhrases";
+import { seancesRecord } from "../../lib/recordPhrases";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, spaceOfRoute } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
@@ -68,7 +68,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   const visibles = useMemo(() => source.filter((l) => (!sport || l.sport === sport) && correspond(l, recherche ?? "")), [source, sport, recherche]);
   const mois = useMemo(() => parMois(visibles), [visibles, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le signe d'un record suit la vue Records : des séances comptées, jamais une refusée ni une archivée (V1.6.3).
-  const records = useMemo(() => recordHolders(q.active), [q.active]);
+  const records = useMemo(() => seancesRecord(q.active), [q.active]);
   // V162-06 : les liens récents avec les imports, lus une fois pour toute la liste. La clé commence comme celle du détail d'une séance.
   const liens = useQuery({ ...matchesQuery(owner), enabled: !!owner && online });
   const rangsLiens = Array.isArray(liens.data) ? liens.data : null;

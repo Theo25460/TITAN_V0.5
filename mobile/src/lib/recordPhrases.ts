@@ -1,8 +1,10 @@
 /* Ce que Records écrit à partir du module commun : le nom d'une marque, sa valeur, son gain, et depuis quand (PRO-25, PRO-26). */
 import { Format } from "../core";
 import type { RecordEntry } from "../core/index";
-import type { RecordLu } from "../core/reponses";
+import { Reponses, type RecordLu } from "../core/reponses";
+import type { TrainingLog } from "../core/types";
 import { formatDate, formatNumber, t } from "../i18n";
+import { capital } from "./direct";
 import { ecrireValeur, jourMois } from "./progresPhrases";
 
 type Marque = Pick<RecordLu, "kind" | "unite">;
@@ -44,12 +46,14 @@ const jourAnnee = (d: Date, maintenant: Date) => (d.getFullYear() === maintenant
 const depuis = (gain: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.depuisJour", { gain, jour: jourMois(d) }) : t("progres.marque.depuis", { gain, moment: mois(d, maintenant) }));
 const avant = (valeur: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.avantJour", { valeur, jour: jourMois(d) }) : t("progres.marque.avant", { valeur, moment: mois(d, maintenant) }));
 
+/** Ce qu'un record a gagné sur la marque d'avant ; vide pour une première marque. */
+export const gainDit = (r: Pick<RecordLu, "kind" | "unite" | "avant" | "gain">, maintenant: Date): string => (!r.avant ? "" : r.gain ? depuis(ecrireGain(r, r.gain), r.avant.date, maintenant) : t("progres.contre", { valeur: ecrireMarque(r, r.avant.valeur) }));
+
 /** La date d'un record et ce qu'il a gagné : « 14 oct., −18 s depuis juin ». */
 export function quandEtGain(r: RecordLu, maintenant: Date, jour = jourAnnee): string {
   if (!r.date) return "";
   const date = jour(r.date, maintenant);
-  if (!r.avant) return t("progres.marque.premier", { jour: date });
-  return `${date}, ${r.gain ? depuis(ecrireGain(r, r.gain), r.avant.date, maintenant) : t("progres.contre", { valeur: ecrireMarque(r, r.avant.valeur) })}`;
+  return r.avant ? `${date}, ${gainDit(r, maintenant)}` : capital(t("progres.marque.premier", { jour: date }));
 }
 
 /** Les mots du dernier record : quand, puis ce qu'il a battu. */
@@ -69,3 +73,16 @@ export function precision(r: Pick<RecordLu, "kind" | "contexte" | "unite">): str
 
 /** Le même record, tel que la carte à partager le lit. */
 export const pourPartage = (r: RecordLu): RecordEntry => ({ id: r.id, kind: r.kind, sport: r.sport, label: r.nom, value: r.valeur!, unit: r.unite, log: r.log!, context: r.contexte }) as RecordEntry;
+
+/** La séance où une marque est tombée : l'égaler plus tard n'en fait pas un nouveau record. */
+const prise = (r: RecordLu) => r.suite.at(-1)?.log ?? r.log;
+/** Les séances qui portent un record actuel, hors durée. */
+export function seancesRecord(logs: TrainingLog[]): Set<string> {
+  const ids = new Set<string>();
+  for (const { sport } of Reponses.sports(logs)) for (const r of Reponses.records(logs, { sport }).liste) if (r.valeur !== null && r.kind !== "duration") ids.add(prise(r)!.id);
+  return ids;
+}
+/** Les records tombés pendant cette séance, trois au plus ; une première distance ou une première durée n'en est pas un. */
+export const recordsSeance = (logs: TrainingLog[], log: TrainingLog): RecordLu[] => Reponses.records(logs, { sport: log.sport }).liste
+  .filter((r) => r.valeur !== null && prise(r)!.id === log.id && (r.avant || !["distance", "duration"].includes(r.kind)))
+  .sort((a, b) => Number(a.kind === "duration") - Number(b.kind === "duration")).slice(0, 3);

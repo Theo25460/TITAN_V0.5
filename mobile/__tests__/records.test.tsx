@@ -83,7 +83,7 @@ test("PRO-26 : un coureur sans course de 5 km voit la ligne, sans valeur invent�
   await ouvrir(RecordsScreen);
   expect(textes()).toContain("Encore aucune course sur 5 km");
   expect(screen.getByTestId("record-time:running:5").props.accessibilityRole).toBeUndefined();
-  expect(dit("record-time:running:10")).toBe("10 km, premier, 1 déc., 55:00");
+  expect(dit("record-time:running:10")).toBe("10 km, Premier, 1 déc., 55:00");
 });
 
 test("PRO-29 : des lignes de 64 px, six records visibles sur un téléphone de 915 px", async () => {
@@ -108,7 +108,7 @@ test("PRO-12 : le sport choisi vaut pour les autres vues ; sans choix, le plus p
   expect(screen.queryByTestId("progres-sport-tous")).toBeNull();
   fireEvent.press(screen.getByTestId("progres-sport-muscu_gym"));
   expect(textes()).toContain("Squat");
-  expect(dit("record-weight:squat||")).toMatch(/^Squat, premier, 1 déc\., 80 kg$/);
+  expect(dit("record-weight:squat||")).toMatch(/^Squat, Premier, 1 déc\., 80 kg$/);
   await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem("titan.progress-filter.v1:owner-a")) ?? "{}").sport).toBe("muscu_gym"));
 });
 

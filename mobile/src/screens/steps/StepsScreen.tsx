@@ -66,7 +66,7 @@ export function StepsScreen() {
             action={<IconButton icon="chevron" label={t("progres.valeurs", { phrase: phraseSemaine })} onPress={() => setFeuille("valeurs")} testID="valeurs-pas" />}
             values={v.week.map((w) => w.steps ?? 0)} labels={semaine.map((l) => l.nom)} average={v.weekAverage}
             marks={[0, Math.floor((v.week.length - 1) / 2), v.week.length - 1].filter((k, i, xs) => xs.indexOf(k) === i).map((index) => ({ index, text: jourCourt(v.week[index].day) }))}
-            format={(n, k) => (k === undefined ? stepsText(n) : semaine[k].valeur)}
+            format={(n) => (n ? stepsText(n) : "–")}
           />
         </Section>
       ) : null}

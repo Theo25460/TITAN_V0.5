@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import Svg, { Circle, Polyline } from "react-native-svg";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Bars, LineChart, niceTop, Parts, Programme, Ridge, ridge, ridgeAt } from "../src/ui/Charts";
+import { TARGET } from "../src/ui/Button";
 
 /** The website's own files, read as they are served (plain scripts, not modules of this application). */
 function website(...files: string[]) {
@@ -99,6 +100,17 @@ it("no point of a curve leaves its drawing, the last and largest one included", 
 });
 
 /* L3 : le temps par sport, et le bouton « Voir les valeurs » à côté de la phrase de chaque graphique (ACS-02). */
+it("le bouton des valeurs s'aligne sur la marge et n'agrandit pas la phrase ; un nom ne touche pas sa première semaine", () => {
+  const ecran = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale: 1 });
+  render(<Programme sentence="Phrase" labels={["a"]} marks={[{ index: 0, text: "oct." }]} action={<View testID="bouton" />} rows={[{ name: "Musculation en salle", family: "force", strengths: [1] }]} />);
+  const style = (n: { props: { style?: unknown } } | null) => StyleSheet.flatten(n!.props.style as never) as Record<string, number>;
+  expect(style(screen.getByTestId("bouton-valeurs"))).toEqual({ marginVertical: (24 - TARGET) / 2, marginRight: (24 - TARGET) / 2 });
+  const ligne = style(screen.getByLabelText("Musculation en salle, a 1/4")), nom = style(screen.getByText("Musculation en salle", { includeHiddenElements: true }));
+  expect(ligne.gap).toBe(12);
+  expect(style(screen.getByTestId("programme-axe", { includeHiddenElements: true })).marginLeft).toBe(nom.width + ligne.gap);
+  ecran.mockRestore();
+});
+
 it("les parts partent de zéro : la plus longue prend toute la place, le nom et la valeur sont écrits", () => {
   render(<Parts sentence="Course à pied en tête : 60 % de ton temps" rows={[{ name: "Course à pied", family: "endurance", value: 120, text: "2 h" }, { name: "Yoga", family: "mobilite", value: 30, text: "30 min" }]} />);
   expect(screen.getByRole("header", { name: "Course à pied en tête : 60 % de ton temps" })).toBeTruthy();

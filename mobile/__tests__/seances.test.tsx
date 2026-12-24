@@ -81,6 +81,13 @@ test("PRO-36 : une seule rangée d'outils ; les mois et leur total ; une rangée
   expect(screen.getAllByTestId("row-mark")).toHaveLength(3);
 });
 
+test("le signe d'un record reste au jour où la marque est tombée, pas à la dernière séance qui l'égale", async () => {
+  const bloc = (i: number, date: string) => row(i, "bouldering", date, { val: 90, details: { duration: 90, extras: { climbing_discipline: "Bloc", grade_system: "Fontainebleau bloc", max_done: "6C", successful_routes: 5 } } as never });
+  mockState.logs = [bloc(1, "2026-11-18T08:00:00Z"), bloc(2, "2026-11-11T08:00:00Z")];
+  await show(nav());
+  expect(rangees().map((r) => r.includes("record"))).toEqual([false, true]);
+});
+
 test("un mois d'une autre année porte son année", async () => {
   mockState.logs = [row(1, "yoga", "2025-12-04T08:00:00Z")];
   await show(nav());
