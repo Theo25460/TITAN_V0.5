@@ -33,11 +33,12 @@ test("large-text navigation retains selection, labels, badges and preventable ev
  const routes = ["QG", "Progress", "Record", "Adventure", "Community"].map(name => ({ key: name, name }));
  const titles = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
  const emit = jest.fn(() => ({ defaultPrevented: false })), navigate = jest.fn();
- const props = { state: { index: 0, routes }, insets: { top: 0, bottom: 16, left: 0, right: 0 }, descriptors: Object.fromEntries(routes.map((r, i) => [r.key, { options: { title: titles[i], tabBarAccessibilityLabel: r.name === "Record" ? "Enregistrer une séance" : titles[i], tabBarButtonTestID: `tab-${r.name}`, tabBarBadge: r.name === "Progress" ? 2 : undefined } }])), navigation: { emit, navigate } } as unknown as BottomTabBarProps;
+ const props = { state: { index: 0, routes }, insets: { top: 0, bottom: 16, left: 0, right: 0 }, descriptors: Object.fromEntries(routes.map((r, i) => [r.key, { options: { title: titles[i], tabBarAccessibilityLabel: r.name === "Record" ? "Enregistrer une séance" : r.name === "Progress" ? "Progrès, 2 séances en attente" : titles[i], tabBarButtonTestID: `tab-${r.name}`, tabBarBadge: r.name === "Progress" ? 2 : undefined } }])), navigation: { emit, navigate } } as unknown as BottomTabBarProps;
  render(<AccessibleTabBar {...props} width={320} fontScale={2} />);
  expect(screen.getAllByRole("tab")).toHaveLength(5);
  expect(screen.getByRole("tab", { name: "Accueil", selected: true })).toBeTruthy();
- expect(screen.getByRole("tab", { name: /Progrès.*2 séances en attente/ })).toBeTruthy();
+ expect(screen.getByRole("tab", { name: "Progrès, 2 séances en attente" })).toBeTruthy();
+ expect(screen.getByText("2")).toBeTruthy();
  fireEvent.press(screen.getByRole("tab", { name: "Enregistrer une séance" }));
  expect(navigate).toHaveBeenCalledWith("Record", undefined);
  emit.mockReturnValue({ defaultPrevented: true });

@@ -83,12 +83,20 @@ appId: fr.titanapp.app
     id: "result-done"
 - stopApp
 - launchApp
+# L'Accueil garde la séance et dit où elle est ; l'onglet Progrès compte ce qui attend, à voix haute aussi.
 - extendedWaitUntil:
-    visible: ".*en attente d’envoi.*"
+    visible: ".*séance en attente"
     timeout: 30000
+- assertVisible: "Yoga.*"
+- assertVisible: "(.*, )?(Sur cet appareil|En attente)"
 - takeScreenshot: 17-relance-en-attente
 - setAirplaneMode: disabled
+# Envoyée : plus rien n'attend, et la séance est toujours là.
 - extendedWaitUntil:
-    notVisible: ".*en attente d’envoi.*"
+    notVisible: ".*séance en attente"
     timeout: 90000
+- extendedWaitUntil:
+    notVisible: "(.*, )?(Sur cet appareil|En attente|Envoi…)"
+    timeout: 30000
+- assertVisible: "Yoga.*"
 - takeScreenshot: 18-synchronise
