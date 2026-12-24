@@ -55,6 +55,11 @@ export function installConnected(fx) {
         else { w.__unmockedRpc.add(`${name}(${value.__by}=${key})`); return NOT_FOUND(name); }
       }
       if (value && typeof value === "object" && value.__error) return { data: null, error: clone(value.__error) };
+      // Les séances partagées avec un coach : la période et la page demandées, comme le serveur.
+      if (name === "titan_coach_portal" && args?.p_action === "sessions" && value?.rows) {
+        const p = args.p_data, du = p.offset || 0, vues = value.rows.filter(s => (!p.from_date || s.date.slice(0, 10) >= p.from_date) && (!p.to_date || s.date.slice(0, 10) <= p.to_date));
+        return { data: clone({ ...value, total: vues.length, rows: vues.slice(du, du + 100) }), error: null };
+      }
       if (value && typeof value === "object" && value.__rows) {
         const r = value.__range, from = r && args ? args[r.from] : null, to = r && args ? args[r.to] : null;
         return { data: clone(value.__rows.filter(row => !r || ((from == null || row[r.field] >= from) && (to == null || row[r.field] <= to)))), error: null };
@@ -479,7 +484,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
   const tasksCoach = [task(11, "proposed", "Séance dévers : 5 blocs à travailler, 4 essais chacun", "bouldering", 3, "Repos complet entre les essais. Arrête si la peau lâche."), task(12, "completed", "Volume facile : 15 blocs en dessous de ton niveau", "bouldering", -6, null)];
   const coachPortal = { __by: "p_action", cases: {
     snapshot: { capacity: 3, seatsUsed: 1, plan: null, invites: [{ id: uid(631), created_at: iso(-2), expires_at: iso(5) }], links: [linkAthlete, linkCoach] },
-    sessions: { __by: "p_data.link_id", cases: { [linkAthlete.id]: { revision: linkAthlete.revision, total: shared.length, rows: shared.slice(0, 20) }, [linkCoach.id]: { revision: linkCoach.revision, total: 3, rows: [0, 1, 2].map(i => ({ id: uid(640 + i), sport: "bouldering", date: iso(-2 - i * 4, 19), val: 75 + i * 10, unit: "min", details: { duration: 75 + i * 10 } })) } } },
+    sessions: { __by: "p_data.link_id", cases: { [linkAthlete.id]: { revision: linkAthlete.revision, total: shared.length, rows: shared }, [linkCoach.id]: { revision: linkCoach.revision, total: 3, rows: [0, 1, 2].map(i => ({ id: uid(640 + i), sport: "bouldering", date: iso(-2 - i * 4, 19), val: 75 + i * 10, unit: "min", details: { duration: 75 + i * 10 } })) } } },
     assignments: { __by: "p_data.link_id", cases: { [linkAthlete.id]: { revision: linkAthlete.revision, total: tasksAthlete.length, rows: tasksAthlete }, [linkCoach.id]: { revision: linkCoach.revision, total: tasksCoach.length, rows: tasksCoach } } },
   } };
   const messages = { more: true, rows: [

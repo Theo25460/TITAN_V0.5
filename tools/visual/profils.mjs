@@ -91,7 +91,7 @@ function huitSportifs(d, now) {
   liens.forEach((l, k) => {
     const [, sport, dernier, combien, , propositions] = SPORTIFS[k], pratiques = modele.filter((s) => !sport || s.sport === sport);
     const rows = Array.from({ length: combien }, (_, i) => { const s = pratiques[(k * 3 + i) % pratiques.length]; return { id: uid(63000 + k * 100 + i), sport: s.sport, date: new Date(now.getTime() - (dernier + i * 2.5) * JOUR - 2 * 3600000).toISOString(), val: s.val, unit: s.unit, details: l.share_details ? { ...s.details, note: l.share_notes ? s.details.note : "" } : { duration: s.details.duration } }; });
-    cas.sessions.cases[l.id] = { revision: l.revision, total: rows.length, rows: rows.slice(0, 20) };
+    cas.sessions.cases[l.id] = { revision: l.revision, total: rows.length, rows };
     const taches = propositions.map(([status, title, pour, dans], i) => ({ id: uid(64000 + k * 10 + i), status, title, sport: pour, planned_date: jour(dans), created_at: iso(dans - 6), revision: 1, instructions: null }));
     cas.assignments.cases[l.id] = { revision: l.revision, total: taches.length, rows: taches };
   });

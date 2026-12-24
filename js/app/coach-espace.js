@@ -175,7 +175,7 @@
   ].filter(Boolean))}${UI.bouton({ libelle: T("arreter.oui"), genre: "texte", petit: true, attrs: { "data-revoke": true } })}</div>`;
   C.gestes["data-voir-etendue"] = () => {
     const l = C.lien();
-    if (l) C.feuille({ titre: T("sportif.partage"), contenu: `${P.valeurs([[T("partage.seances"), partageDit(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], [T("partage.effort"), T("partage.jamais")]], { "data-co-scope": true })}${P.phrase(T("sportif.choisi"))}` });
+    if (l) C.feuille({ titre: T("sportif.partage"), contenu: `${P.valeurs([[T("partage.seances"), partageDit(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], [T("partage.effort"), T("partage.jamais")]], { "data-co-scope": true })}${P.phrase(T("sportif.choisi", { nom: C.autre(l, "coach") }))}` });
   };
 
   /* ---------- Proposer, réutiliser, annuler ---------- */
@@ -183,7 +183,7 @@
     const nom = C.autre(l, "coach");
     const d = C.formulaire({
       titre: T("proposer.pour", { nom }), oui: T("proposer.envoyer", { nom }), dit: T("proposer.envoyee", { nom }),
-      corps: `${L.outils() && !copie ? P.petit(T("proposer.modele"), { "data-partir-modele": true, "aria-haspopup": "dialog" }) : ""}${P.champsSeance({ title: copie?.title || "", sport: copie?.sport || l.sport || "running", planned_date: today(), instructions: copie?.instructions || "" })}${P.phrase(T("proposer.aide"))}`,
+      corps: `${L.outils() && !copie ? P.petit(T("proposer.modele"), { "data-partir-modele": true, "aria-haspopup": "dialog" }) : ""}${P.champsSeance({ title: copie?.title || "", sport: copie?.sport || l.sport || "running", planned_date: today(), instructions: copie?.instructions || "" })}${P.phrase(T("proposer.aide", { nom }))}`,
       envoyer: (f, _d, j) => C.rpc("assign", { link_id: l.id, title: f.get("title"), sport: f.get("sport"), planned_date: f.get("planned_date"), instructions: f.get("instructions") }, j),
     });
     d?.querySelector("form").setAttribute("data-proposer", l.id);

@@ -106,7 +106,7 @@
     let text = "";
     switch (row?.state) {
       case "awaiting": text = "Proposée, pas encore de réponse du sportif."; break;
-      case "to_discuss": text = `Le sportif souhaite en discuter${row.discuss_note ? ` : « ${row.discuss_note} »` : ""}. Tu peux la modifier ; il peut toujours l’accepter ou la décliner.`; break;
+      case "to_discuss": text = `Le sportif souhaite en discuter${row.discuss_note ? ` : « ${row.discuss_note} »` : ""}. Tu peux la modifier ; l’accepter ou la décliner reste possible.`; break;
       case "reproposed": text = "Changement proposé : la version acceptée reste en vigueur jusqu’à la réponse du sportif."; break;
       case "declined": text = "Déclinée par le sportif. Tu peux proposer à nouveau, avec une autre date ou d’autres consignes."; break;
       case "planned": text = "Acceptée et prévue."; break;

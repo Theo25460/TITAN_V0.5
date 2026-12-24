@@ -32,7 +32,7 @@
     none: { label: "", coach: "", athlete: "" },
     online: {
       label: "Version en ligne",
-      coach: "Tu lis la version que le sportif a validée. Il peut retirer un élément ou l’accès à tout moment.",
+      coach: "Tu lis la version que le sportif a validée. Un élément ou l’accès peut être retiré à tout moment.",
       athlete: "Ton coach lit cette version dans TITAN. Tu peux retirer un élément ou tout l’accès à tout moment.",
     },
     withdrawn: {
@@ -209,7 +209,7 @@
     const offered = Object.keys(choice?.measures || {}).length;
     const m = count(choice?.measures), n = Object.entries(choice?.notes || {}).filter(([k, v]) => v && choice.measures?.[k]).length, c = count(choice?.checkins);
     return `Ton coach verra : ${plural(m, "mesure", "mesures")} sur ${offered}, ${n ? plural(n, "note", "notes") : "aucune note"}, ${c ? plural(c, "point de la semaine", "points de la semaine") : "aucun point de la semaine"}. `
-      + "Les séances proposées, acceptées, reportées et liées font partie du suivi : il les connaît déjà.";
+      + "Les séances proposées, acceptées, reportées et liées font déjà partie du suivi.";
   }
 
   const EXPORT_NOTICE = {

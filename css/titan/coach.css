@@ -20,8 +20,6 @@
 .co-accueil { max-width: 520px; }
 .co-dits { display: grid; gap: 4px; }
 .feuille-pied > * + * { margin-top: 8px; }
-.signe { color: var(--ambre); }
-.signe > .i { display: inline-block; width: 16px; height: 16px; margin-inline-start: 6px; vertical-align: -2px; }
 .feuille-corps > .co-bloc + .co-bloc, .feuille-corps > * + .co-bloc { margin-top: 28px; }
 
 /* ---------- Mon coach ---------- */

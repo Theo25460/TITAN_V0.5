@@ -67,7 +67,7 @@ test("the coach sees which sessions were accepted, declined or are to discuss", 
   const w3 = P.session(byKey(FX.plan_answered, "w3-sat"), "coach");
   assert.equal(w3.label, "À discuter");
   assert.equal(w3.discuss, "Je préfère des côtes ce samedi-là");
-  assert.equal(w3.text, "Le sportif souhaite en discuter : « Je préfère des côtes ce samedi-là ». Tu peux la modifier ; il peut toujours l’accepter ou la décliner.");
+  assert.equal(w3.text, "Le sportif souhaite en discuter : « Je préfère des côtes ce samedi-là ». Tu peux la modifier ; l’accepter ou la décliner reste possible.");
   assert.equal(P.session(byKey(FX.plan_answered, "w4-thu"), "coach").label, "Déclinée");
   const answers = FX.answer.results.map((r) => P.answerText(r));
   assert.equal(answers.filter((t) => t === "Acceptée").length, 9);

@@ -302,7 +302,7 @@ test("the coach reads the published version (= reference), downloads the authori
     const text = readFileSync(await download.path(), "utf8");
     assert.match(text, /- Réalisées : 8 — du lundi/);
     assert.match(text, /- Volume : 70 km \(7 séances\)/);
-    assert.match(text, /Note du sportif : Genou sensible à la fin/);
+    assert.match(text, /Sa note : Genou sensible à la fin/);
     assert.doesNotMatch(text, /Bonnes jambes|19500000-/, "the note she did not tick and the journal ids are not in the file");
     // The next cycle: only what she approved; a lost answer then a retry creates one draft.
     await dialog.getByRole("button", { name: "Préparer le cycle suivant" }).click();

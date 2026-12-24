@@ -1,0 +1,64 @@
+/* Preview only: what the server would answer to « Mon coach » and « Espace coach ». #MyCoach: a coach follows this account;
+   #MyCoach?qui=personne: nobody; #MyCoach?qui=deux: two coaches; #Coach: this account follows eight athletes; #Coach?qui=pause: an offer that ended.
+   `drapeaux=tous` opens the six coaching flags closed in production. The same invented people as the website's fixture. */
+import { previewState } from "./state";
+
+const MINE = ["MyCoach", "Coach", "CoachTalk"];
+export const coaching = MINE.includes(previewState.route);
+const p = previewState.params, tous = p.drapeaux === "tous";
+export const drapeauxCoach = coaching ? Object.fromEntries([["screens.coachtools", true], ...["followup", "feedback", "programs", "cycle_report", "groups", "review"].map((f) => [`screens.coach_${f}`, tous])]) : {};
+const at = (days: number, h = 9, m = 12) => { const d = new Date(Date.now() + days * 86_400_000); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const day = (days: number) => at(days, 12).slice(0, 10);
+const lundi = -((new Date().getDay() + 6) % 7);
+const ME = "owner-a";
+
+const lien = (id: string, over: object) => ({ id, athlete_id: ME, athlete_name: "Camille R.", coach_id: `coach-${id}`, coach_name: "", paused: false, sport: null, since_date: day(-60), accepted_at: at(-60), revision: 4, share_details: true, share_notes: true, ...over });
+const mien = lien("helene", { coach_name: "Hélène Marchetti" });
+const second = lien("karim", { coach_name: "Karim Benali", sport: "bouldering", accepted_at: at(-12), share_details: false, share_notes: false });
+const SPORTIFS: [string, string | null][] = [["Inès Belkacem", null], ["Maximilien de La Rochefoucauld", "bouldering"], ["Théo Marchand", "running"], ["Anne-Sophie Lefèvre-Dumoulin", null], ["Yanis O.", "cycling"], ["Clémence Aubert", "swimming"], ["Baptiste Roussel", "muscu_gym"], ["Sélène Karaca", null]];
+const pause = p.qui === "pause";
+const suivis = SPORTIFS.map(([athlete_name, sport], i) => lien(`s${i}`, { athlete_id: `sportif-${i}`, athlete_name, sport, coach_id: ME, coach_name: "Camille R.", paused: pause ? i > 2 : false, accepted_at: at(-20 - i) }));
+const task = (id: string, status: string, title: string, sport: string, offset: number, instructions = "") => ({ id, status, title, sport, planned_date: day(offset), created_at: at(offset - 6), revision: 1, instructions });
+const taches = [
+  task("t1", "proposed", "Sortie longue vallonnée, 1 h 45", "trail", 5, "Reste en endurance fondamentale : tu dois pouvoir parler. Marche dans les montées raides, relance en haut. Emporte 500 ml d’eau."),
+  task("t2", "accepted", "Fractionné court 10 × 300 m", "running", 2, "Échauffement 20 min, puis 10 × 300 m, récupération 1 min 15 en trottinant."),
+  task("t3", "completed", "Renforcement jambes et gainage", "muscu_gym", -3),
+  task("t4", "declined", "Côtes longues 6 × 3 min", "running", -8),
+  task("t5", "completed", "Footing de récupération 40 min", "running", -10),
+];
+const dit = (id: string, body: string, quand: string, mine: boolean, read = true) => ({ id, body, at: quand, mine, read });
+const messages: Record<string, object[]> = {
+  helene: [
+    dit("m1", "Bravo pour le 10 km de dimanche, belle gestion de course. On garde une semaine légère avant de relancer.", at(-2, 9), false),
+    dit("m2", "Merci ! Les jambes étaient lourdes sur la fin. Je peux déplacer le fractionné à jeudi ?", at(-2, 12), true),
+    dit("m3", "Oui, jeudi c’est très bien. Pense à dormir.", at(-1, 8), false),
+    dit("m4", "Noté, je me couche plus tôt cette semaine.", at(-1, 20), true, false),
+  ],
+  s0: [dit("n1", "Le fractionné de jeudi passe bien ?", at(-2, 18), true), dit("n2", "Oui, jambes légères. Je le garde.", at(-1, 19), false, false)],
+};
+const seance = (id: string, sport: string, days: number, minutes: number, unit = "min", val = minutes) => ({ id, sport, date: at(days, 18), val, unit, details: { duration: minutes } });
+const seances = [seance("a", "running", -1, 46, "km", 8.4), seance("b", "muscu_gym", -3, 60), seance("c", "trail", -5, 105, "km", 14.2), seance("d", "running", -8, 38, "km", 7), seance("e", "bouldering", -11, 90)];
+const suite = (r: { id: string }, over: object = {}) => ({ ...r, link_id: "helene", coach_name: "Hélène Marchetti", state: "awaiting", moved_date: null, effective_date: day(5), done_date: null, gap_days: null, done_declared_at: null, accepted_version: null, pending_change: null, linked: null, history: [{ k: "proposed", at: at(-1) }], candidates: null, link_state: "active", can_act: true, state_key: "x", ...over });
+
+export function reponseCoach(name: string, args: { p_action?: string; p_data?: { link_id?: string }; p_link?: string }): unknown {
+  const moi = previewState.route === "Coach" || (previewState.route === "CoachTalk" && String(p.suivi).startsWith("s"));
+  const links = moi ? suivis : p.qui === "personne" ? [] : p.qui === "deux" ? [mien, second] : [mien];
+  switch (name) {
+    case "titan_coach_portal":
+      if (args.p_action === "snapshot") return { owner: ME, capacity: moi ? (pause ? 3 : 15) : 3, seatsUsed: moi ? 8 : 0, plan: moi && !pause ? { plan: "coach_pro", seats: 15 } : null, invites: [], links };
+      if (args.p_action === "assignments") return args.p_data?.link_id === "helene" ? { revision: 4, total: taches.length, rows: taches } : { revision: 4, total: 0, rows: [] };
+      if (args.p_action === "sessions") return { revision: 4, total: seances.length, rows: seances };
+      if (args.p_action === "preview") return { coach_name: "Hélène Marchetti" };
+      return { ok: true };
+    case "titan_coach_messages_v1": return { more: args.p_link === "helene", rows: messages[args.p_link ?? ""] ?? [] };
+    case "titan_coach_unread_v1": return { s0: 1 };
+    case "titan_coach_checkins_v1": return { rows: [{ week: day(lundi - 7), scores: { fatigue: 4, energy: 3, sleep: 2, motivation: 4 }, note: null, shared: true }, { week: day(lundi - 14), scores: { fatigue: 2, energy: 4, sleep: 4, motivation: 4 }, note: "Bonne récupération.", shared: false }] };
+    case "titan_coach_followup_v1":
+      if (args.p_action === "queue") return { owner: ME, rows: [{ id: "q1", link_id: "s1", athlete_name: "Maximilien de La Rochefoucauld", title: "Cinq blocs à travailler", sport: "bouldering", state: "awaiting", status: "proposed", coach_next: "wait" }], paused: 0 };
+      return { owner: ME, today: day(0), links: [], rows: [suite(taches[0]!), suite(taches[1]!, { state: "planned", effective_date: day(2) })] };
+    case "titan_coach_feedback_v1": return { owner: ME, rows: [] };
+    case "titan_coach_program_v1": return { owner: ME, plans: [] };
+    case "titan_coach_cycle_v1": return { owner: ME, reports: [] };
+    default: return null;
+  }
+}

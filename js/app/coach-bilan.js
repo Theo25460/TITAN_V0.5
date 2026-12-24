@@ -12,7 +12,7 @@
   const exercices = (l) => root.TitanInsights?.strength?.([l]) || [];
   const extras = (l) => { const x = l.details?.extras; return x?.grade_system ? [x.climbing_discipline, x.grade_system, x.belay, x.max_done].filter(Boolean).join(", ") : ""; };
   const aDire = (l) => Boolean(exercices(l).length || extras(l) || l.details?.note || l.details?.bio?.rpe);
-  const seanceHtml = (l) => UI.rangee({ visuel: P.sport(l.sport), titre: SP().label(l.sport), detail: [P.majuscule(P.passe(l.date)), P.mesure(l)].filter(Boolean).join(", "), signe: l.details?.note ? { icone: "edit", dit: T("bilan.avecNote") } : null, action: aDire(l), attrs: { "data-seance-partagee": l.id } });
+  const seanceHtml = (l) => UI.rangee({ visuel: P.sport(l.sport), titre: SP().label(l.sport), detail: [P.majuscule(P.passe(l.date)), P.mesure(l), l.details?.note ? T(C.ici().cote === "coach" ? "bilan.avecNote" : "bilan.avecTaNote") : ""].filter(Boolean).join(", "), action: aDire(l), attrs: { "data-seance-partagee": l.id } });
   const toutesLues = (l) => [...(L.connu(l.id)?.semaines?.rows || []), ...(L.connu(l.id)?.periode?.rows || [])];
   C.gestes["data-seance-partagee"] = (b, id) => {
     const l = C.lien(), s = l && toutesLues(l).find((x) => x.id === id);
@@ -107,7 +107,7 @@
     const a = root.TitanCoachAnalysis?.analyse({ sessions: d.periode, assignments: d.taches, from: b.du, to: b.au });
     if (!a?.available) return "";
     const partiel = !a.sessionComplete || !a.assignmentComplete;
-    return `<div class="co-bloc" data-co-analysis>${partiel ? P.phrase(T("bilan.partiel", { n: a.sessionLoaded, de: a.sessionTotal ?? "?", p: a.assignmentLoaded, sur: a.assignmentTotal ?? "?" }), { "data-ca-partial": true }) : ""}
+    return `<div class="co-bloc" data-co-analysis>${partiel ? P.phrase(T("bilan.partiel", { n: a.sessions, de: a.sessionTotal ?? "?", p: a.assignmentLoaded, sur: a.assignmentTotal ?? "?" }), { "data-ca-partial": true }) : ""}
       <dl class="co-chiffres"><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.seances"))}</dt><dd data-ca-sessions>${UI.chiffre({ valeur: a.sessions, taille: "moyen" })}</dd></div><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.duree"))}</dt><dd data-ca-minutes>${UI.chiffre({ valeur: duree(a.minutes), taille: "moyen" })}</dd></div><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.jours"))}</dt><dd>${UI.chiffre({ valeur: a.activeDays, taille: "moyen" })}</dd></div></dl>
       ${a.missingDuration ? P.phrase(T("bilan.sansDuree", { n: a.missingDuration })) : ""}
       ${a.sports.length ? P.tableau({ titre: T("bilan.sports"), colonnes: [T("seance.sport"), T("bilan.mesures.seances"), T("bilan.mesures.duree")], attrs: { "data-ca-sports": true }, lignes: a.sports.map((s) => ({ cases: [s.sport === "unknown" ? T("bilan.sansSport") : SP().label(s.sport), s.sessions, { dit: duree(s.minutes), note: s.measuredSessions < s.sessions ? T("bilan.renseignees", { n: s.measuredSessions, de: s.sessions }) : "" }] })) }) : ""}
