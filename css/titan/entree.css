@@ -6,8 +6,11 @@
 .titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: var(--t-20); font-weight: 800; font-stretch: 84%; }
 .marque svg { width: 32px; height: 32px; color: var(--cyan); }
 
+/* ---------- La page : une image, une colonne ---------- */
 /* L'image : le voile du fond la relie au formulaire et porte le nom. */
 .auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 72px), url(/assets/renaissance/valley-xs.webp) center 30% / cover no-repeat var(--creux); }
+.auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.titan .auth-image .bt { margin-inline-end: -16px; color: var(--encre); }
 .auth-card { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 440px; margin-inline: auto; padding: 4px var(--m-marge) max(8px, env(safe-area-inset-bottom, 0px)); }
 #auth { display: grid; gap: 12px; }
 #auth form, .auth-sent, .auth-form { display: grid; gap: 12px; }
@@ -42,10 +45,24 @@
 .auth-sent ul { display: grid; gap: 6px; }
 .auth-sent [aria-disabled="true"] { opacity: .45; cursor: default; }
 
+/* ---------- Le premier écran : neuf sports, une recherche, Importer (ENT-03) ---------- */
+.ob-start, .ob-cap { display: grid; gap: 20px; }
+/* Trois par rangée ; deux quand le texte est très agrandi, pour qu'aucun nom ne se coupe. */
+.entree-sports { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(30%, 5.1rem), 1fr)); gap: 14px 10px; }
+.titan .entree-sports a { display: grid; justify-items: center; align-content: start; gap: 6px; color: var(--encre); text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.entree-sports .sp.cadre { width: 100%; height: 60px; }
+.titan .entree-sports a:active .sp { background: var(--creux-2); }
+.entree-bloc { display: grid; gap: 10px; }
+.entree-actions { display: grid; gap: 8px; }
+.titan.entree a[aria-disabled="true"] { opacity: .45; cursor: default; }
+.entree-etat { position: fixed; z-index: 2; inset: auto 0 0; padding: 14px var(--m-marge) max(14px, env(safe-area-inset-bottom, 0px)); background: var(--fond); text-align: center; }
+
 @media (min-width: 1000px) {
   .auth-layout { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
   .auth-image { height: auto; padding: 32px 40px; background: linear-gradient(var(--voile), transparent 160px), linear-gradient(to right, transparent 78%, var(--fond)), url(/assets/renaissance/valley.webp) center / cover no-repeat var(--creux); }
   .auth-card { align-content: center; }
+  .auth-layout { position: relative; }
+  .titan .auth-image .bt { position: absolute; inset: 32px 40px auto auto; margin: 0; }
 }
 @media (min-width: 700px) and (max-width: 999.98px) {
   .auth-image { height: 34dvh; background-image: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 96px), url(/assets/renaissance/valley.webp); }

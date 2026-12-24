@@ -101,10 +101,10 @@ test("sport page: the guide carries its sport; the first screen opens on it, say
     await Promise.all([page.waitForURL("**/onboarding?sport=cycling"), page.locator("header.pub-page-head .pub-cta a.asc-btn-primary").click()]);
     await page.locator("[data-intent-sport=cycling] a").waitFor();
     assert.equal(await page.locator("[data-intent-sport=cycling] a").getAttribute("href"), "/training?sport=cycling");
-    assert.equal(await page.locator('.ob-start a.seance-chip[href="/training?sport=cycling"]').count(), 0, "no second button for the same sport");
-    assert.ok(await inFirstView(page, "[data-discovery-status]"), "the discovery status is in the first view");
+    assert.equal(await page.locator('.entree-sports a[href="/training?sport=cycling"]').count(), 0, "no second button for the same sport");
+    assert.ok(await inFirstView(page, "[data-connexion]"), "the way in for an existing account is in the first view");
     assert.ok(await inFirstView(page, "[data-intent-sport]"), "the sport asked for is in the first view");
-    assert.equal(await page.locator("[data-discovery-status] a").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
+    assert.equal(await page.locator("[data-connexion]").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
     for (const bad of ["unknown_sport", "%3Cscript%3E", "running%22onmouseover", ""]) {
       await page.goto(BASE + "/onboarding?sport=" + bad);
       await page.getByRole("heading", { level: 1, name: /Par quoi commences-tu/ }).waitFor();
@@ -126,7 +126,7 @@ test("sport intent: someone who already recorded a session goes straight to that
     await page.goto(BASE + "/onboarding?sport=cycling");
     await page.waitForURL("**/training?sport=cycling");
     await page.goto(BASE + "/onboarding?cap=1");
-    await page.getByRole("heading", { level: 1, name: /Un cap pour la suite/ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Un objectif pour la suite/ }).waitFor();
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -174,9 +174,9 @@ test("account creation: back to the page asked for (same site only); without it,
         client.auth.signUp = async () => ({ data: { user, session: { user, access_token: "fixture-token" } }, error: null });
         client.auth.getSession = async () => ({ data: { session: null } });
       });
-      // The form asks for three fields and two boxes, none ticked in advance.
+      // The form asks for two fields and one box, not ticked in advance.
       assert.equal(await page.locator("#auth-form input[type=checkbox]:checked").count(), 0);
-      await page.fill("[name=name]", "Test M1"); await page.fill("[name=email]", "fixture@example.test");
+      await page.fill("[name=email]", "fixture@example.test");
       await page.fill("[name=password]", "synthetic-password"); await page.check("[name=terms]");
       await page.route("**/*", (r) => (new URL(r.request().url()).origin === BASE ? r.continue() : r.abort()));
       const nav = page.waitForRequest((r) => r.isNavigationRequest() && !r.url().includes("/login"));

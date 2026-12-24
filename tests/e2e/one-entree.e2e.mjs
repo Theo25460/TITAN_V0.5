@@ -89,16 +89,15 @@ test("onboarding and sign-in open on the valley, usable at 320 px and on a wide 
   for (const [width, height] of [[320, 640], [1440, 900]]) {
     const ob = await open("/onboarding", { width, height });
     try {
-      // B2 SIM-03: the first screen opens on the session itself; the four steps are one touch away.
-      await ob.page.locator(".ob-start [data-customize]").click();
-      await ob.page.locator(".ob-steps[role=progressbar]").waitFor();
-      assert.ok(await ob.page.evaluate(async () => { const img = document.querySelector(".ob-art > img"); await img.decode().catch(() => {}); return img.naturalWidth > 0; }));
+      // L9 (ENT-03) : la vallée est l'image de fond de la page ; les neuf sports se touchent dessous, ou à côté sur ordinateur.
+      await ob.page.locator(".ob-start").waitFor();
+      const valley = await ob.page.evaluate(() => getComputedStyle(document.querySelector(".auth-image")).backgroundImage.match(/valley[\w-]*\.webp/)?.[0]);
+      assert.equal(valley, width >= 1000 ? "valley.webp" : "valley-xs.webp");
+      assert.equal(await ob.page.evaluate(async (f) => (await fetch("/assets/renaissance/" + f)).ok, valley), true);
       assert.ok(await overflow(ob.page) <= 0, `onboarding ${width}`);
-      assert.equal(await ob.page.locator(".ob-art-copy").isVisible(), width >= 960);
-      // The first step is still fully operable on the painting: a sport can be chosen and the flow goes on.
-      await ob.page.locator(".ob-body button, .ob-body [role=option], .ob-body .seance-chip").first().click();
-      await ob.page.locator(".ob-nav [data-next]").click();
-      await ob.page.waitForFunction(() => document.querySelector(".ob-steps")?.getAttribute("aria-valuenow") === "2");
+      const art = await ob.page.locator(".auth-image").boundingBox(), sports = await ob.page.locator(".entree-sports").boundingBox();
+      assert.ok(width >= 1000 ? sports.x >= art.x + art.width : sports.y >= art.y + art.height, "the painting never covers the sports");
+      await Promise.all([ob.page.waitForURL("**/training?sport=*"), ob.page.locator(".entree-sports a").first().click()]);
     } finally { await ob.context.close(); }
     const auth = await open("/login", { width, height });
     try {
