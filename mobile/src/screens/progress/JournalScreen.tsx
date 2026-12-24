@@ -3,7 +3,7 @@
    détail, qui rend donc la liste à la même place. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { memo, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useState } from "react";
 import { RefreshControl, SectionList, StyleSheet, View } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
@@ -34,6 +34,7 @@ import { Txt } from "../../ui/Txt";
 import { Calendrier } from "./Calendrier";
 import { EtiquetteSport, RangeeFiltres } from "./Filtres";
 
+const AUCUNE: TrainingLog[] = [];
 type Mois = { title: string; data: TrainingLog[]; minutes: number };
 const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
@@ -68,7 +69,9 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   const visibles = useMemo(() => source.filter((l) => (!sport || l.sport === sport) && correspond(l, recherche ?? "")), [source, sport, recherche]);
   const mois = useMemo(() => parMois(visibles), [visibles, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le signe d'un record suit la vue Records : des séances comptées, jamais une refusée ni une archivée (V1.6.3).
-  const records = useMemo(() => seancesRecord(q.active), [q.active]);
+  // Calculé après la première image : la liste n'attend pas ce petit signe.
+  const comptees = useDeferredValue(q.active, AUCUNE);
+  const records = useMemo(() => seancesRecord(comptees), [comptees]);
   // V162-06 : les liens récents avec les imports, lus une fois pour toute la liste. La clé commence comme celle du détail d'une séance.
   const liens = useQuery({ ...matchesQuery(owner), enabled: !!owner && online });
   const rangsLiens = Array.isArray(liens.data) ? liens.data : null;
