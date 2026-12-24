@@ -742,4 +742,5 @@ export const Carte = g.TitanCarte as {
   lieux<P extends FoundPlace>(model: { earned: P[]; next: P | null } | null, world: string): { trouves: P[]; prochain: P | null };
   quetes(of: { semaine?: unknown; mois?: unknown; libre?: unknown }): QuestLine[];
   ouvertes(lines: QuestLine[]): number;
+  accorder(text: unknown, language?: string): string;
 };

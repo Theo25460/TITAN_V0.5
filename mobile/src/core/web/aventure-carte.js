@@ -59,6 +59,16 @@
   const quetes = ({ semaine = null, mois = null, libre: piste = null }) => [quete(semaine), quete(mois), libre(piste)].filter(Boolean).slice(0, 3);
   const ouvertes = (lignes) => lignes.filter((l) => l.etat !== "gagnee").length;
 
-  root.TitanCarte = { LARGEUR, HAUTEUR, BALISES, CHEMINS, PROCHAIN, LIEUX, allumees, balises, mission, lieux, quetes, ouvertes };
+  /* ---------- Les phrases des rencontres ---------- */
+  /** « 3 essai(s) » se lit « 3 essais » et « 1 essai(s) » « 1 essai » : la fin entre parenthèses suit le dernier nombre écrit avant elle. */
+  function accorder(texte, langue = "fr") {
+    let n = 2;
+    return String(texte ?? "").replace(/(\d+)|\((s|e|en|n)\)/g, (_, nombreLu, fin) => {
+      if (nombreLu) { n = Number(nombreLu); return nombreLu; }
+      return (langue === "fr" ? n < 2 : n === 1) ? "" : fin;
+    });
+  }
+
+  root.TitanCarte = { LARGEUR, HAUTEUR, BALISES, CHEMINS, PROCHAIN, LIEUX, allumees, balises, mission, lieux, quetes, ouvertes, accorder };
   if (typeof module !== "undefined") module.exports = root.TitanCarte;
 })(typeof window === "undefined" ? globalThis : window);
