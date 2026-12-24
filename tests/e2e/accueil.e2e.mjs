@@ -334,6 +334,63 @@ test("Sans nouvelle de moins de 48 heures, ou quand la lecture échoue, la rang�
   }
 });
 
+/** Le carnet ne se lit pas et cet appareil n'en a aucune copie : le serveur refuse jusqu'à ce que la page dise le contraire. */
+const REFUSE = 'window.__panne = true; const de = c.from.bind(c); c.from = (t) => { const q = de(t); if (t !== "training_logs") return q; const suite = q.then.bind(q); q.then = (a, b) => (window.__panne ? Promise.resolve({ data: null, error: { message: "panne", code: "500" }, count: null, status: 500 }).then(a, b) : suite(a, b)); return q; };';
+test("Le carnet ne se lit pas : une phrase, « Réessayer », et le reste de l'Accueil vit ; aucun chiffre inventé, puis tout revient", async () => {
+  for (const width of [390, 1440]) {
+    const { page, context, erreurs } = await ouvrir({ width, height: 900, script: REFUSE });
+    try {
+      await page.getByText("Impossible de charger tes séances.").waitFor();
+      assert.equal(await page.locator("#qg .sq").count(), 0, "plus de squelette");
+      assert.equal(await page.locator("#qg").getAttribute("aria-busy"), "false");
+      assert.doesNotMatch(await texte(page), /Commence par|jours? sur|0 km|encore|Dernières séances|Objectif/);
+      assert.equal(await page.getByRole("link", { name: "Démarrer" }).count(), 1, "la séance prévue se lance quand même");
+      assert.equal(await page.locator("[data-aventure]").count(), 1);
+      // Un second refus : la phrase reste, le clavier est toujours sur le bouton.
+      await page.locator("#qg [data-relire]").focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.activeElement?.matches("#qg [data-relire]"));
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator("#qg [data-relire]").click();
+      await partie(page, "dernieres").getByText("Dernières séances").waitFor();
+      assert.equal(await page.getByText("Impossible de charger tes séances.").count(), 0);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+test("Le carnet ne se lit pas : le Planning garde ce qui est prévu, sans dire qu'une séance est manquée", async () => {
+  const semaine = Object.fromEntries(JOURS.map(j => [j, { sport: "running", minutes: 45, note: "Footing" }])), restants = 7 - (new Date().getDay() + 6) % 7;
+  for (const [width, chemin] of [[390, "/prevoir"], [1440, "/prevoir"], [390, "/prevoir?semaine=1"]]) {
+    const { page, context, erreurs } = await ouvrir({ width, height: 900, chemin, script: REFUSE, preparer: d => { d.profile.game_state.user.schedule = semaine; } });
+    try {
+      await page.getByText("Impossible de charger tes séances.").waitFor();
+      assert.equal(await page.locator("#prevoir .sq").count(), 0);
+      assert.equal(await page.locator("#prevoir [data-manquee]").count(), 0, "rien n'est dit manqué");
+      assert.doesNotMatch(await texte(page, "#prevoir"), width < 700 ? /Repos|Les séances arrivent|\b0 km|encore|prévues/ : /Les séances arrivent|\b0 km|encore/);
+      if (width < 700) assert.equal(await page.locator("#prevoir [data-seance]").count(), chemin.includes("semaine") ? 0 : restants);
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator("#prevoir [data-relire]").click();
+      await page.locator("#prevoir [data-open]").first().waitFor();
+      assert.equal(await page.getByText("Impossible de charger tes séances.").count(), 0);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Le carnet ne se lit pas : le programme, sa liste et la comparaison le disent aussi, et repartent", async () => {
+  for (const chemin of ["/prevoir?programme=nouveau", "/prevoir?programmes", "/prevoir?comparer=nouveau"]) {
+    const { page, context, erreurs } = await ouvrir({ chemin, script: REFUSE });
+    try {
+      await page.getByText("Impossible de charger tes séances.").waitFor();
+      assert.equal(await page.locator("#prevoir .sq").count(), 0);
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator("#prevoir [data-relire]").click();
+      await page.waitForFunction(() => document.querySelector("#prevoir")?.dataset.vue === "programme" && !document.querySelector("#prevoir[aria-busy]") && !document.querySelector("#prevoir [data-relire]"));
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("Hors ligne : un bandeau, l'écran reste lisible et utilisable", async () => {
   const { page, context, erreurs } = await ouvrir();
   try {

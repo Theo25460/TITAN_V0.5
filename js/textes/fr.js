@@ -794,6 +794,7 @@ direct: {
       bravoPour: "Bravo à {nom}",
       felicite: "Bravo envoyé",
       nonFelicite: "Bravo non envoyé. Réessaie.",
+      panne: "Impossible de charger tes séances.",
       reunir: { titre: { un: "Reprendre ta séance ?", plusieurs: "Reprendre tes {n} séances ?" }, phrase: "Notées sur cet appareil, sans compte.", oui: "Reprendre", fait: { un: "{n} séance rejoint ton compte", plusieurs: "{n} séances rejoignent ton compte" }, non: "Import impossible. Réessaie avec du réseau." },
       visiteur: "Garde tes séances",
       visiteurPhrase: "Crée un compte pour les retrouver partout.",
