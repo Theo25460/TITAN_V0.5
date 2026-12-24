@@ -422,6 +422,8 @@ direct: {
       comparer: "Comparer",
       bilan: "Bilan",
       titanPlus: "TITAN+",
+      avantTitre: "{n} semaines entières, contre les {n} d’avant",
+      avantValeur: "contre {valeur}",
       partager: "Partager une période",
       retour: "Retour",
       fermer: "Fermer",

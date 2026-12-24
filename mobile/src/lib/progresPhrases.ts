@@ -2,7 +2,7 @@
    Même logique que le site (js/app/progres.js). Aucun calcul ici. */
 import { Format, Questions, Sports } from "../core";
 import { exerciseLabel } from "../core/session";
-import type { Barres, Faits, Ligne, Pas, Reponse, Tendance } from "../core/reponses";
+import type { Barres, Comparaison, Faits, Ligne, Pas, Reponse, Tendance } from "../core/reponses";
 import { formatDate, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import type { Mark } from "../ui/Charts";
@@ -152,7 +152,7 @@ export function phraseMesure(r: Barres & { pas: Pas }): string {
 }
 
 /* ---------- Les totaux de la période ---------- */
-export type Total = { id: string; valeur: string; unite: string; nom: string };
+export type Total = { id: string; valeur: string; unite: string; nom: string; /** Ce qu'il était sur autant de semaines d'avant (ABO-04). */ avant?: string };
 const TOTAUX: Record<string, (x: Faits["totaux"]) => [number, string]> = {
   seances: (x) => [x.seances, Format.number(x.seances)],
   temps: (x) => [x.minutes, ecrireValeur("min", x.minutes)],
@@ -162,11 +162,13 @@ const TOTAUX: Record<string, (x: Faits["totaux"]) => [number, string]> = {
   jours: (x) => [x.jours, Format.number(x.jours)],
   sports: (x) => [x.sports, Format.number(x.sports)],
 };
-/** Les quatre premiers qui ont une valeur, comme sur le site. « 14 h 20 » reste entier ; « 86 km » sépare le nombre de son unité. */
-export function totaux(f: Faits): Total[] {
-  return Object.entries(TOTAUX).filter(([id, de]) => (id !== "sports" || !f.sport) && de(f.totaux)[0] > 0).slice(0, 4).map(([id, de]) => {
-    const [count, ecrit] = de(f.totaux), [, valeur, unite] = /^(.*\d)(?:\s(\D+))?$/.exec(ecrit) ?? [null, ecrit, ""];
-    return { id, valeur, unite: unite ?? "", nom: T(`total.${id}`, { count: id === "seances" || id === "jours" || id === "series" || id === "sports" ? count : 2 }) };
+/** Les quatre premiers qui ont une valeur, comme sur le site. « 14 h 20 » reste entier ; « 86 km » sépare le nombre de son unité.
+    face : les dernières semaines entières et celles d'avant ; chaque total dit alors ce qu'il était. */
+export function totaux(f: Faits, face: Comparaison | null = null): Total[] {
+  const x = face ? face.recent : f.totaux;
+  return Object.entries(TOTAUX).filter(([id, de]) => (id !== "sports" || !f.sport) && de(x)[0] > 0).slice(0, 4).map(([id, de]) => {
+    const [count, ecrit] = de(x), [, valeur, unite] = /^(.*\d)(?:\s(\D+))?$/.exec(ecrit) ?? [null, ecrit, ""];
+    return { id, valeur, unite: unite ?? "", nom: T(`total.${id}`, { count: id === "seances" || id === "jours" || id === "series" || id === "sports" ? count : 2 }), avant: face ? t("progres.avantValeur", { valeur: sansRepeter(de(face.avant)[1], ecrit) }) : undefined };
   });
 }
 

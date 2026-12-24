@@ -10,7 +10,7 @@ import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 import { Reponses } from "../src/core/reponses";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
-const mockState: { logs: TrainingLog[]; isLoading: boolean } = { logs: [], isLoading: false };
+const mockState: { logs: TrainingLog[]; isLoading: boolean; abonne: boolean; coverage: object | null } = { logs: [], isLoading: false, abonne: false, coverage: null };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
@@ -22,7 +22,8 @@ jest.mock("../src/data/hooks", () => {
   const vus = new WeakMap(), actives = (l: object) => { if (!vus.has(l)) vus.set(l, Progress.activeLogs(l)); return vus.get(l); };
   return {
     ...actual,
-    useLogs: () => ({ data: mockState.isLoading ? undefined : mockState.logs, isLoading: mockState.isLoading, isRefetching: false, isFetching: false, error: null, refetch: jest.fn(), logs: mockState.logs, active: actives(mockState.logs), archived: [], pending: [], confirmed: mockState.logs, coverage: null }),
+    useLogs: () => ({ data: mockState.isLoading ? undefined : mockState.logs, isLoading: mockState.isLoading, isRefetching: false, isFetching: false, error: null, refetch: jest.fn(), logs: mockState.logs, active: actives(mockState.logs), archived: [], pending: [], confirmed: mockState.logs, coverage: mockState.coverage }),
+    useProfile: () => ({ data: { is_elite: mockState.abonne } }),
     usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [], favoriteSports: [], schedule: {}, onboardedAt: "x", notifications: {}, routines: [] }),
   };
 });
@@ -47,7 +48,7 @@ const ouvrir = async (Ecran: React.ComponentType<object>, params?: object) => {
   await act(async () => {});
 };
 
-beforeEach(async () => { setLocaleForTests("fr"); jest.clearAllMocks(); oublierFiltres(); await AsyncStorage.clear(); mockState.isLoading = false; mockState.logs = REGULIER(); });
+beforeEach(async () => { setLocaleForTests("fr"); jest.clearAllMocks(); oublierFiltres(); await AsyncStorage.clear(); mockState.isLoading = false; mockState.abonne = false; mockState.coverage = null; mockState.logs = REGULIER(); });
 
 test("PRO-13, PRO-14 : trois réponses au plus, chacune une phrase courte et une courbe ; quatre totaux", async () => {
   await ouvrir(ProgressScreen);
@@ -57,6 +58,27 @@ test("PRO-13, PRO-14 : trois réponses au plus, chacune une phrase courte et une
   for (const c of screen.getAllByTestId("chart")) expect(mots(String(c.props.accessibilityLabel))).toBeLessThanOrEqual(12);
   expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
   expect(plat(String(screen.getByTestId("total-seances").props.accessibilityLabel))).toBe("33 séances");
+});
+
+test("ABO-04 : un abonné voit la période d'avant à l'ouverture ; sans TITAN+ ou sur un carnet incomplet, rien ne prend sa place", async () => {
+  mockState.logs = Array.from({ length: 26 }, (_, k) => [course(k * 7 + 8, 8, k < 12 ? 60 : 40), ...(k < 12 ? [course(k * 7 + 10)] : [])]).flat();
+  mockState.abonne = true;
+  await ouvrir(ProgressScreen);
+  const c = Reponses.comparaison(mockState.logs, { periode: "3m" })!;
+  expect([c.semaines, c.recent.seances > c.avant.seances, c.avant.seances > 0]).toEqual([12, true, true]);
+  expect(screen.getByText("12 semaines entières, contre les 12 d’avant")).toBeTruthy();
+  expect(screen.getByText("TITAN+")).toBeTruthy();
+  expect(plat(screen.getByTestId("total-seances").props.accessibilityLabel)).toBe(`${c.recent.seances} séances, contre ${c.avant.seances}`);
+  for (const total of screen.getAllByTestId(/^total-/)) expect(plat(total.props.accessibilityLabel)).toMatch(/, contre /);
+  screen.unmount();
+  mockState.coverage = { complete: false, oldest: jour(60) };
+  await ouvrir(ProgressScreen);
+  expect(screen.queryByTestId("progres-avant")).toBeNull();
+  expect(plat(screen.getByTestId("total-seances").props.accessibilityLabel)).not.toMatch(/contre/);
+  screen.unmount();
+  mockState.coverage = null; mockState.abonne = false;
+  await ouvrir(ProgressScreen);
+  expect(screen.queryByTestId("progres-avant")).toBeNull();
 });
 
 test("NAV-23, PRO-10, PRO-31, PRO-32 : ni sous-onglet, ni aventure, ni méthode, ni maîtrise", async () => {
