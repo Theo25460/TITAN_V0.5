@@ -129,6 +129,34 @@ describe("PLA-05 : trois questions", () => {
   });
 });
 
+test("« Gravel, 90 km avant le 12 décembre » : six semaines, l'escalade du mardi gardée, deux étapes vers le but, rien avant « Créer le programme »", async () => {
+  await partir(new Date("2026-11-01T18:00:00+01:00"), { logs: [], prefs: { schedule: JSON.parse(JSON.stringify(FIXTURE.type)), cadencePauses: [] } as never });
+  await nouveau("endurance");
+  await toucher("pv-tous");
+  fireEvent.changeText(screen.getByTestId("pv-recherche"), "gravel");
+  await attendre();
+  await toucher("pv-tous-gravel");
+  await toucher("pr-date");
+  await toucher("picker-day-12");
+  await toucher("picker-ok");
+  await toucher("pr-fois-1");
+  await toucher("pr-regler");
+  await toucher("pr-mesure-distance");
+  fireEvent.changeText(screen.getByTestId("pr-valeur"), "90");
+  fireEvent.changeText(screen.getByTestId("pr-nom"), "Gravel 90 km");
+  await toucher("pr-valider");
+  expect(ecrits).toHaveLength(0);
+  await toucher("pr-creer");
+  expect(ecrits).toHaveLength(1);
+  const id = Object.keys(dernier().blocks)[0]!, v = TrainingBlock.view(dernier(), [], id, { today: "2026-11-01", zone: FIXTURE.zone, pauses: [] })!;
+  expect(v.title).toBe("Gravel 90 km");
+  expect(v.weeks).toHaveLength(6);
+  expect(v.weeks[0]!.week).toBe("2026-11-02");
+  expect(v.weeks.every((w) => w.days[1] === "bouldering" && w.days.filter((s) => s === "gravel").length === 1)).toBe(true);
+  expect(v.milestones.map((m) => [m.metric, m.target, m.state])).toEqual([["distance", 54, "pending"], ["distance", 72, "pending"]]);
+  expect(v.goal).toMatchObject({ date: "2026-12-12", state: "pending", target: 90 });
+});
+
 /* ---------- La page ---------- */
 describe("la page d'un programme écrit par le site", () => {
   test("décaler la suite : l'aperçu d'abord, « Annuler » n'écrit rien, les semaines passées et la pause ne bougent pas", async () => {
