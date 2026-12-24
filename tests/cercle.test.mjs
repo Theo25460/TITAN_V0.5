@@ -7,10 +7,10 @@ const source = readFileSync(new URL("../js/app/cercle.js", import.meta.url), "ut
 
 const VUE = { me: { id: "u1", friend_code: "TN-1" }, requests_in: [{ id: "r" }], challenges: [{ my_status: "invited", status: "active" }, { my_status: "invited", status: "ended" }, { my_status: "joined", status: "active" }],
   moments: [{ id: "m1", mine: false, cheered: false, title: "62 km à vélo", detail: "Col du Granier", created_at: "2026-12-23T10:00:00Z", secret: "x", author: { id: "u9", name: "Lucas", avatar: "ranger", friend_code: "TN-9" } }] };
-function boot({ reponses = {}, session = new Map(), compte = "u1" } = {}) {
+function boot({ reponses = {}, session = new Map(), compte = "u1", duo = false } = {}) {
   const appels = [], ecouteurs = {};
   const rpc = (nom, args) => ({ setHeader: async () => { appels.push([nom, args]); const r = reponses[nom]; return typeof r === "function" ? r() : r ?? { data: nom === "titan_social_overview" ? VUE : { cheered: true, cheers: 1 } }; } });
-  const window = { state: { user: { id: compte } }, titanAccountTransition: { epoch: 1, active: false }, addEventListener: (n, f) => { ecouteurs[n] = f; }, setTimeout, titanClient: { auth: { getSession: async () => ({ data: { session: { access_token: "j", user: { id: compte } } } }) }, rpc } };
+  const window = { titanFlags: { enabled: (nom) => duo && nom === "screens.buddy" }, state: { user: { id: compte } }, titanAccountTransition: { epoch: 1, active: false }, addEventListener: (n, f) => { ecouteurs[n] = f; }, setTimeout, titanClient: { auth: { getSession: async () => ({ data: { session: { access_token: "j", user: { id: compte } } } }) }, rpc } };
   const contexte = vm.createContext({ window, document: {}, navigator: { onLine: true }, sessionStorage: { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), removeItem: (k) => session.delete(k) }, Date, Promise, JSON });
   vm.runInContext(source, contexte);
   return { cercle: window.TitanCercle, window, appels, session, ecouteurs, contexte };
@@ -25,6 +25,19 @@ test("une seule lecture sert la page et les suivantes, et ne garde que ce qui se
   assert.doesNotMatch([...session.values()].join(""), /secret|TN-/, "ni code ami, ni champ inconnu");
   assert.equal((await boot({ session }).cercle.lire()).moments.length, 1);
   assert.equal(appels.length, 1);
+});
+
+test("une invitation à un duo compte dans ce qui attend ; la mienne, une panne ou un drapeau fermé, non", async () => {
+  const invite = { data: { status: "pending", role: "invitee", id: "d1", partner: { name: "Lucas" } } };
+  const recu = boot({ duo: true, reponses: { titan_buddy_v1: invite } });
+  assert.equal((await recu.cercle.lire()).attend, 3);
+  assert.doesNotMatch([...recu.session.values()].join(""), /d1/, "seul le nombre reste dans l'onglet");
+  assert.equal((await boot({ duo: true, reponses: { titan_buddy_v1: { data: { ...invite.data, role: "inviter" } } } }).cercle.lire()).attend, 2);
+  assert.equal((await boot({ duo: true, reponses: { titan_buddy_v1: { error: { message: "x" } } } }).cercle.lire()).attend, 2);
+  assert.equal((await boot({ duo: true, reponses: { titan_buddy_v1: () => Promise.reject(new Error("réseau")) } }).cercle.lire()).moments.length, 1);
+  const ferme = boot({ reponses: { titan_buddy_v1: invite } });
+  assert.equal((await ferme.cercle.lire()).attend, 2);
+  assert.equal(ferme.appels.length, 1);
 });
 
 test("rien n'est lu pour un visiteur, hors ligne, ou pendant un changement de compte ; un autre compte ne voit pas la mémoire", async () => {

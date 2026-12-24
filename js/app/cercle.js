@@ -17,10 +17,11 @@
     try { const v = JSON.parse(sessionStorage.getItem(CLE) || "null"); return v?.compte === contexte().owner && Date.now() - v.le < FRAICHE && v.le <= Date.now() ? v.vue : null; } catch { return null; }
   }
   /** La vue entière, telle que le serveur l'a donnée à une page. */
-  function poser(vue) {
+  function poser(vue, duo = null) {
     const c = contexte();
     if (visiteur(c) || !vue) return null;
     const v = garder(vue);
+    if (duo?.status === "pending" && duo.role === "invitee") v.attend++;
     try { sessionStorage.setItem(CLE, JSON.stringify({ compte: c.owner, le: Date.now(), vue: v })); } catch { /* sans mémoire, la page suivante relira */ }
     return v;
   }
@@ -36,8 +37,10 @@
     const appel = (async () => {
       const { data: auth, error: refus } = await j.client.auth.getSession(), session = auth?.session;
       if (refus || !session?.access_token || session.user?.id !== j.owner || !courant(j)) return null;
-      const { data, error } = await j.client.rpc("titan_social_overview", {}).setHeader("Authorization", `Bearer ${session.access_token}`);
-      return error || !courant(j) || data?.me?.id !== j.owner ? null : poser(data);
+      const demander = (nom) => j.client.rpc(nom, {}).setHeader("Authorization", `Bearer ${session.access_token}`);
+      // Le duo a sa propre lecture, que l'ancien Accueil faisait déjà. Sans réponse, elle ne change rien au reste.
+      const [{ data, error }, duo] = await Promise.all([demander("titan_social_overview"), root.titanFlags?.enabled?.("screens.buddy", false) === true ? Promise.resolve(demander("titan_buddy_v1")).then((r) => (r?.error ? null : r?.data), () => null) : null]);
+      return error || !courant(j) || data?.me?.id !== j.owner ? null : poser(data, duo);
     })().catch(() => null);
     tour.promesse = Promise.race([appel, new Promise((ok) => root.setTimeout(() => ok(null), PATIENCE))]).finally(() => { if (vol === tour) vol = null; });
     return tour.promesse;

@@ -37,7 +37,7 @@ for (const [flag, tag] of [[true, "navA"], [false, "navOff"]]) for (const width 
     res[`notice-${width}`] = await page.textContent("#fn-count");
     await page.goto(`http://127.0.0.1:${port}/aujourdhui`);
     await page.waitForTimeout(1500);
-    res[`qgdoors-${width}`] = await page.$$eval(".qg-door strong", e => e.map(x => x.textContent));
+    res[`accueil-${width}`] = await page.$$eval("#qg .lig .t-ligne", e => e.map(x => x.textContent));
     await page.keyboard.press("/");
     await page.waitForTimeout(800);
     res[`slash-${width}`] = page.url();
