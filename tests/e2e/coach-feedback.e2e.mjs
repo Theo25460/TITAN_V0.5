@@ -232,7 +232,10 @@ test("the athlete reads the feedback from the proposal and accepts the adjustmen
     await audit(page, "dialog[open]");
     await page.locator("dialog[open]").screenshot({ path: SHOTS + "athlete-feedback-decide.png" });
     await sheet.getByRole("button", { name: "Accepter", exact: true }).click();
-    await page.getByRole("button", { name: "Accepter", exact: true }).last().click();
+    // La question se ferme d'abord, la réponse part ensuite : c'est l'envoi que l'essai attend.
+    const envoi = page.waitForResponse((r) => r.url().includes("titan_coach_feedback_v1") && r.request().postDataJSON()?.p_action === "answer");
+    await page.getByRole("dialog", { name: "Accepter ce changement ?" }).getByRole("button", { name: "Accepter", exact: true }).click();
+    await envoi;
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));
     const answer = f.calls.find((c) => c.action === "answer");
     assert.deepEqual(answer.data, { id: pending.id, revision: pending.revision, accept: true });

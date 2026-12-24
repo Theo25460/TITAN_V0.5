@@ -302,7 +302,7 @@ test("the coach reads the published version (= reference), downloads the authori
     const text = readFileSync(await download.path(), "utf8");
     assert.match(text, /- Réalisées : 8 — du lundi/);
     assert.match(text, /- Volume : 70 km \(7 séances\)/);
-    assert.match(text, /Sa note : Genou sensible à la fin/);
+    assert.match(text, /Note du sportif : Genou sensible à la fin/);
     assert.doesNotMatch(text, /Bonnes jambes|19500000-/, "the note she did not tick and the journal ids are not in the file");
     // The next cycle: only what she approved; a lost answer then a retry creates one draft.
     await dialog.getByRole("button", { name: "Préparer le cycle suivant" }).click();
@@ -343,7 +343,7 @@ test("Inès retracts a note (gone from what her coach sees and from the next fil
     // Withdraw the access.
     await dialog.getByRole("button", { name: "Retirer l’accès de mon coach" }).click();
     const confirm = f.page.locator("dialog[open]").filter({ hasText: "Retirer l’accès de ton coach ?" });
-    assert.match(await lu(confirm), /ne lira plus ce bilan, même avec son lien\. Un fichier déjà téléchargé reste chez lui/);
+    assert.match(await lu(confirm), /ne lira plus ce bilan, même avec son lien\. Un fichier déjà téléchargé ne se reprend pas/);
     await confirm.getByRole("button", { name: "Retirer l’accès" }).click();
     await dialog.locator("[data-cy-state]").filter({ hasText: "Accès retiré" }).waitFor();
     assert.equal(await dialog.getByRole("button", { name: "Retirer l’accès de mon coach" }).count(), 0);

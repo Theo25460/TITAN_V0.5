@@ -45,7 +45,8 @@
     ici = { cote: "athlete", onglet: "sportifs", sportif: "", choisi: "" };
     erreur = "";
     chargement = !visiteur();
-    for (const d of [...feuilles].reverse()) if (d.open) d.close();
+    // Vidées tout de suite : « close » n'arrive qu'au tour suivant, et rien de l'ancien compte n'attend jusque-là dans la page.
+    for (const d of [...feuilles].reverse()) if (d.open) { d.close(); d.replaceChildren(); }
     feuilles.clear();
     if (page) ranger({ remplacer: true });
     dessiner();

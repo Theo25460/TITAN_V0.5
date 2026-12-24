@@ -10,6 +10,8 @@
 @media (min-width: 1100px) { .cm-main > header > .co-vues { flex-basis: 400px; } }
 /* Une page ouverte depuis une autre : son titre commence au même pixel que sur les autres pages (tests/e2e/navigation.e2e.mjs). */
 .cm-main > header.fille { min-height: var(--topbar); column-gap: 16px; }
+/* À 320 px, le titre baisse d'un cran : « Inviter » reste à côté de lui. */
+@media (max-width: 340px) { .cm-main > header:has(> .co-vues) > h1 { flex: 1 1 0; font-size: var(--t-20); } }
 #coaching { outline: none; }
 #coaching > * + *, #co-cote > * + *, .co-suite > * + * { margin-top: var(--m-section); }
 #coaching > .bt { width: auto; }

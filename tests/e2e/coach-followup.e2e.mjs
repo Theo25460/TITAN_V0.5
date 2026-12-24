@@ -161,7 +161,7 @@ test("linked after the move, a refused second link, the dossier keeps the origin
     await audit(page, "dialog[open]");
     await page.locator("dialog[open]").screenshot({ path: SHOTS + "dossier-linked-refused-attempt.png" });
     await dossier.getByRole("button", { name: "J’ai vu" }).click();
-    await page.getByRole("button", { name: "J’ai vu", exact: true }).last().click();
+    await page.getByRole("dialog", { name: "Marquer comme vu ?" }).getByRole("button", { name: "J’ai vu", exact: true }).click();
     await page.waitForFunction(() => ![...document.querySelectorAll("[data-queue-row]")].some((e) => e.textContent.includes("Côtes")));
     const seen = f.calls.find((c) => c.action === "seen");
     assert.equal(seen.data.state_key, d.state_key, "the gap handled is the one on screen");
