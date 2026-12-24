@@ -49,25 +49,6 @@
 /* ---------- 1. Carrière : the ascent ---------- */
 #carriere { gap: var(--s6); }
 
-.rc-vault-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s4);
-}
-.rc-vault-count { margin: var(--s1) 0 0; color: var(--tx-2); font-size: 14px; }
-.rc-recent-what { grid-area: what; display: grid; min-width: 0; align-self: end; }
-.rc-recent-label { font-weight: 800; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
-.rc-recent-sport { font-size: 13px; color: var(--tx-2); }
-.rc-recent-prev {
-  grid-area: prev;
-  align-self: start;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--am);
-}
-.rc-none { margin: var(--s2) 0 var(--s6); }
-
 /* Finding a sport: the search, then the three filters on one line, instead of five stacked rows. */
 #records .sn-controls {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -88,28 +69,6 @@
   #records .sn-hide { grid-column: 1 / -1; min-height: 44px; }
 }
 
-/* A sport and its marks. The family colours the icon; each mark is a small plate of figures under one hairline. */
-.rc-sport { margin-top: var(--s7); }
-/* On a wide screen two sports share a line; a sport with many marks takes the whole line. */
-@media (min-width: 1100px) {
-  .rc-sports { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); align-items: start; }
-}
-.rc-sport-icon { color: var(--fam, var(--tx-2)); }
-.rc-sport .asc-section-head h2 { min-width: 0; overflow-wrap: anywhere; }
-.rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); }
-@media (min-width: 620px) { .rc-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
-.rc-fresh { margin-top: 2px; }
-
-/* The staircase of one record, in its sheet. */
-.rc-chart { margin: 0 0 var(--s3); display: grid; gap: 6px; }
-.rc-chart svg { display: block; width: 100%; height: 104px; overflow: visible; }
-.rc-chart-line { fill: none; stroke: var(--am); stroke-width: 2.5; stroke-linejoin: round; }
-.rc-chart-area { fill: var(--am-soft); stroke: none; }
-.rc-chart figcaption { display: flex; justify-content: space-between; gap: var(--s3); font-size: 12.5px; color: var(--tx-3); }
-.rc-chart figcaption span:last-child { text-align: right; }
-.rc-chart figcaption strong { color: var(--tx); font-size: 15px; margin-right: 4px; }
-.rc-chart figcaption span:last-child strong { color: var(--am); }
-
 /* An empty state that carries a level-2 heading keeps the size of the Signature empty state. */
 .sig-empty.asc-empty { padding: var(--s6) var(--s5); color: var(--tx-2); }
 .sig-empty h2 { margin: 0; font-size: 19px; color: var(--tx); }
@@ -119,15 +78,6 @@
 #journal { display: flex; flex-direction: column; }
 #journal > * { min-width: 0; }
 #journal > .jr-foot { order: 6; margin-top: var(--s3); }
-.jr-row:has(+ [data-same-day]) { border-bottom-color: var(--line); }
-
-
-/* A session row. The date, the sport in its family colour, then one figure that leads. */
-.jr-row { cursor: pointer; }
-@media (max-width: 1099px) {
-  .jr-row { grid-template-columns: 36px 26px minmax(0, 1fr) auto; grid-template-areas: "date icon text lead" "date icon text tags"; grid-template-rows: auto auto; align-content: center; column-gap: var(--s3); row-gap: 2px; min-height: 68px; }
-  .jr-row > .jr-icon { grid-area: icon; }
-}
 
 /* ---------- 4. Séance : one of 260 sports, without effort ---------- */
 /* While something is typed, the results take the place of the lists; the live entry stays under them, as the other way in. */
@@ -386,13 +336,10 @@
 .jr-foot .asc-btn { max-width: 100%; white-space: normal; text-align: left; }
 
 [data-stat-sources] { margin-top: var(--s2); min-height: 44px; max-width: 100%; white-space: normal; text-align: left; }
-
-#journal .jr-row:focus-visible { outline-offset:-2px; }
 @media(min-width:1180px) {
   .jr-detail .asc-sheet-body { max-height:calc(100dvh - 32px); padding:16px; }
   .jr-detail .asc-sheet-head { position:sticky; top:-16px; padding-block:16px; margin-top:-16px; background:var(--bg-1); z-index:2; }
 }
-.rc-sport .rc-grid { grid-template-columns:1fr; }
 #ob-results .ob-card { padding:var(--s4) 0; gap:var(--s2); border-top:var(--rule); border-radius:0; background:none; box-shadow:none; }
 #ob-results .ob-grid { gap:var(--s2) var(--s6); }
 #ob-results .ob-card .asc-chip { background:none; padding:0; }

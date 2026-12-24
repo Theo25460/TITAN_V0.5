@@ -753,6 +753,15 @@ direct: {
       horsLigne: "Pas de réseau. Réessaie une fois en ligne.",
       decrire: "{n} semaines, {sport}",
     },
+    /* ---------- Aventure (L5) : bloc réservé à ce lot ---------- */
+    aventure: {
+    },
+    /* ---------- Communauté (L6) : bloc réservé à ce lot ---------- */
+    communaute: {
+    },
+    /* ---------- Profil, Personnaliser, Carte publique, TITAN+, Aide (L7) : bloc réservé à ce lot ---------- */
+    profil: {
+    },
   };
 
   /** « etats.attente » et { n: 2 } donnent « 2 séances en attente ». Une clé inconnue s'affiche telle quelle : elle se voit.

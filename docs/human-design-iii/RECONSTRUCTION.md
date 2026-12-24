@@ -12,7 +12,14 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
 | L3 Progrès | En cours | | `design/hd3-l3-progres` |
-| L4 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+| L5 Aventure | En cours, à côté de L3 | | `design/hd3-l5-aventure` |
+| L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
+| L7 Profil, TITAN+ et aide | En cours, à côté de L3 | | `design/hd3-l7-profil` |
+| L9, première partie : connexion, inscription, premier écran, gabarits publics | Dès qu'une place se libère | | |
+| L4 Accueil et planning | Après L3 | | |
+| L8 Coaching | Après L4 | | |
+| L9, seconde partie : vraies captures du produit sur le site public | Après L8 | | |
+| L10 Finitions et publication | En dernier | | |
 
 ## Décisions du propriétaire
 
@@ -21,11 +28,27 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | D1 | On garde la charte : fond noir, couleurs, Archivo, logo, paysages | 23/12/2026 |
 | D2 | Cinq entrées : Accueil, Progrès, Séance, Aventure, Communauté, partout | 23/12/2026 |
 | D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
-| D8 | Sans réponse au début de L2. Colonne « Sans réponse » appliquée : les emplacements et les règles de publicité restent, dont le plein écran au toucher de « Terminer » sur Android | L2 |
-| D3 à D6 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+| D3 | Oui, l'aventure démarre toute seule | 24/12/2026 |
+| D8 | La publicité garde ses emplacements actuels. Au début de L2, sans réponse : colonne « Sans réponse » appliquée, les emplacements et les règles restaient déjà, dont le plein écran au toucher de « Terminer » sur Android | L2, confirmé le 24/12/2026 |
+| D4 à D6 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
 
 Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
 ouvrir un drapeau de production, changer la charte.
+
+## Travail en parallèle (demande du propriétaire, 24/12/2026)
+
+L3 se termine pendant que L5, L6 et L7 avancent, puis la première partie de L9 dès qu'une place se libère. Trois agents codent au plus.
+
+- Un lot, une branche, une copie du dépôt, une PR vers `design/hd3`. Les branches partent de `design/hd3-l3-progres` ; leur PR s'ouvre quand
+  L3 est fusionné, pour ne montrer que leur lot.
+- Chaque lot tient son propre journal, `docs/human-design-iii/lots/L5.md`, `L6.md`, `L7.md` : ce qui est fait, les choix, ce qui reste. Il se
+  lit avant de reprendre un lot interrompu. Son contenu rejoint ce document à la fusion.
+- Fichiers communs, changés par la session principale ou avec son accord : `js/textes/fr.js` hors du bloc réservé au lot, `js/ui/*`,
+  `css/titan/{jetons,composants,coquille}.css`, `design/jetons.json`, `package.json` et ses listes de tests, `tests/fixtures/ecriture-plafonds.json`,
+  `js/core/*`, `js/app/shell*.js`, `js/app/data.js`, `sw.js`, `netlify.toml`, `tools/seo/*`, `tools/visual/{fixture-connected,profils}.mjs`,
+  `mobile/src/{ui,theme,core,navigation}/*`, ce document.
+- Un seul lot se fusionne à la fois, quand tous ses contrôles sont verts sur sa version finale. Les autres branches reçoivent `design/hd3` après
+  chaque fusion. Une seule suite navigateur complète à la fois sur la machine.
 
 ## L0 : ce qui existe
 

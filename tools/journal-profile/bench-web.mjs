@@ -2,7 +2,7 @@
 // and the real journal, signed in on a synthetic account that holds the 10 000-session profile of dataset.mjs, served by
 // fake-postgrest.mjs over a modelled network (--net local | faible). Chromium in this container, 390 × 900 viewport, CPU not
 // throttled. Measures, per run: first usable journal (first row painted) cold and warm, complete history, filter latency (p50/p95
-// over 60 family changes and 20 searches), opening an old session, correcting its elevation until the journal and its records are
+// over 20 sport changes and 20 searches), opening an old session, correcting it until the session page is
 // redrawn, the offline reload. Usage:
 //   node tools/journal-profile/bench-web.mjs --tree . --net faible --runs 3 --label après --out docs/v166/web-apres-faible.json
 import { spawn } from "node:child_process";
@@ -44,7 +44,7 @@ async function device(browser, cloud, base) {
     // Time to the frame after an action: the update has been laid out and handed to the compositor.
     window.__nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     new MutationObserver((_, obs) => {
-      if (!window.__bench.firstRow && document.querySelector("#journal .jr-row")) {
+      if (!window.__bench.firstRow && document.querySelector("[data-liste] [data-open]")) {
         requestAnimationFrame(() => { window.__bench.firstRow = performance.now(); });
         obs.disconnect();
       }
@@ -112,64 +112,66 @@ async function loadJournal(page, base, expectedActive, { reload = false } = {}) 
   return page.evaluate(() => ({ firstRow: window.__bench.firstRow, complete: performance.now(), longTasks: window.__bench.longTasks, longTaskMs: window.__bench.longTaskMs, heapMb: performance.memory ? performance.memory.usedJSHeapSize / 1e6 : null }));
 }
 
+const auCalme = () => !document.querySelector("dialog[open]") && !history.state?.titanCouche;
+
 async function filterTimes(page) {
-  return page.evaluate(async () => {
-    const next = window.__nextFrame;
-    const out = { family: [], search: [] };
-    const fams = ["endurance", "force", "technique", "mobilite", "all"];
-    for (let k = 0; k < 60; k++) {
-      const b = document.querySelector(`#journal [data-family="${fams[k % fams.length]}"].seance-chip`);
+  const out = { sport: [], search: [] };
+  for (let k = 0; k < 20; k++) {
+    await page.locator('[data-filtre="sport"]').click();
+    await page.locator("dialog[open] [data-choix]").nth(k % 2 ? 0 : 1 + (k / 2) % 4).waitFor();
+    out.sport.push(await page.evaluate(async (i) => {
+      const box = document.querySelector("[data-liste]"), choix = document.querySelectorAll("dialog[open] [data-choix]")[i];
+      const changed = new Promise((r) => { const o = new MutationObserver(() => { o.disconnect(); r(); }); o.observe(box, { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); r(); }, 3000); });
       const t0 = performance.now();
-      b.click();
-      await next();
-      out.family.push(performance.now() - t0);
-    }
-    document.querySelector('#journal [data-family="all"].seance-chip').click();
-    const terms = ["vélo", "galibier", "squat", "", "course 2023", "", "vtt", ""];
+      choix.click();
+      await changed;
+      await window.__nextFrame();
+      return performance.now() - t0;
+    }, k % 2 ? 0 : 1 + (k / 2) % 4));
+    await page.waitForFunction(auCalme);
+  }
+  await page.locator('[data-outil="chercher"]').click();
+  await page.locator("[data-champ]").waitFor();
+  out.search = await page.evaluate(async () => {
+    const lus = [], terms = ["vélo", "galibier", "squat", "", "course 2023", "", "vtt", ""], box = document.querySelector("[data-liste]");
     for (let k = 0; k < 20; k++) {
-      const input = document.getElementById("jr-q");
-      const box = document.getElementById("jr-results");
+      const input = document.querySelector("[data-champ]");
       const changed = new Promise((r) => { const o = new MutationObserver(() => { o.disconnect(); r(); }); o.observe(box, { childList: true, subtree: true, characterData: true }); setTimeout(() => { o.disconnect(); r(); }, 3000); });
       const t0 = performance.now();
       input.value = terms[k % terms.length];
       input.dispatchEvent(new Event("input", { bubbles: true }));
       await changed;
-      await next();
-      out.search.push(performance.now() - t0);
+      await window.__nextFrame();
+      lus.push(performance.now() - t0);
     }
-    return out;
+    return lus;
   });
+  return out;
 }
 
 async function openOld(page, oldId) {
-  await page.evaluate(async () => {
-    const input = document.getElementById("jr-q");
-    input.value = "galibier";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 400));
-    await window.__nextFrame();
-  }, {});
-  return page.evaluate(async ({ id }) => {
-    const row = document.querySelector(`#journal [data-open="${id}"]`);
-    if (!row) return { ms: null, found: false };
+  await page.locator("[data-champ]").fill("galibier");
+  const row = page.locator(`[data-liste] [data-open="${oldId}"]`);
+  if (!(await row.waitFor({ timeout: 10000 }).then(() => true, () => false))) return { ms: null, found: false };
+  return page.evaluate(async (id) => {
     const t0 = performance.now();
-    row.click();
-    for (let i = 0; i < 400; i++) {
-      if (document.querySelector("dialog[open] .jr-actions")) break;
-      await new Promise((r) => setTimeout(r, 5));
-    }
+    document.querySelector(`[data-liste] [data-open="${id}"]`).click();
+    const prete = () => document.querySelector(`[data-fiche="${id}"][data-pret="true"]`);
+    for (let i = 0; i < 400 && !prete(); i++) await new Promise((r) => setTimeout(r, 5));
     await window.__nextFrame();
-    return { ms: performance.now() - t0, found: !!document.querySelector("dialog[open] .jr-actions") };
-  }, { id: oldId });
+    return { ms: performance.now() - t0, found: !!prete() };
+  }, oldId);
 }
 
 // The correction of the old ride: its duration (a field every version can correct, so before and after follow the same path), or
-// its elevation (--edit elevation, V1.6.6). Measured from the submit to the journal redrawn with the corrected row.
+// its elevation (--edit elevation, V1.6.6). Measured from the submit to the session page redrawn with the corrected value.
 const EDIT = args.edit || "duration";
 const read = (l, field) => (field === "elevation" ? l?.details?.elevation : l?.details?.duration);
 async function correctElevation(page, oldId, value) {
-  await page.locator("dialog[open] [data-edit]").click();
-  const input = page.locator(`dialog[open] form.jr-edit [name="${EDIT}"]`);
+  await page.locator('[data-fiche] [data-action="menu"]').click();
+  await page.locator('dialog[open] [data-menu="corriger"]').click();
+  if (EDIT === "duration") await page.locator('form[data-corriger] [data-k="durH"]').fill("");
+  const input = page.locator(`form[data-corriger] [data-k="${EDIT === "duration" ? "durM" : EDIT}"]`);
   await input.waitFor({ state: "attached" });
   await input.fill(String(value));
   // BENCH_PROFILE=<file>: a CPU profile of the correction, from the submit to the redrawn journal (diagnosis only).
@@ -177,8 +179,8 @@ async function correctElevation(page, oldId, value) {
   if (process.env.BENCH_PROFILE) { cdp = await page.context().newCDPSession(page); await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 200 }); await cdp.send("Profiler.start"); }
   const result = await page.evaluate(async ({ id, value, field }) => {
     const read = (l) => (field === "elevation" ? l?.details?.elevation : l?.details?.duration);
-    const form = document.querySelector("dialog[open] form.jr-edit");
-    const journal = document.getElementById("journal");
+    const form = document.querySelector("form[data-corriger]");
+    const journal = document.querySelector("[data-fiche]").parentElement;
     const before = window.state.history.find((l) => l.id === id)?.revision;
     let redrawn = null;
     const obs = new MutationObserver(() => { if (window.state.history.find((l) => l.id === id)?.revision > before) redrawn = performance.now(); });
@@ -210,7 +212,7 @@ async function offlineReload(page, context, base, cloud) {
   const r = await page.evaluate(() => ({
     firstRow: window.__bench?.firstRow || null,
     rows: (window.state?.history || []).length,
-    coverage: document.querySelector("#journal [data-coverage]")?.textContent?.trim().replace(/\s+/g, " ") || null,
+    coverage: document.querySelector("#journal [data-notes]")?.textContent?.trim().replace(/\s+/g, " ") || null,
   }));
   return r;
 }
@@ -243,7 +245,7 @@ async function main() {
         const stillThere = await page.evaluate(({ id, field }) => { const l = window.state.history.find((x) => x.id === id); return field === "elevation" ? l?.details?.elevation : l?.details?.duration; }, { id: cloud.oldId, field: EDIT });
         const offline = await offlineReload(page, context, base, cloud);
         runs.push({ run, cold, coldTraffic, filters, open, edit, warm, warmTraffic, editKeptAfterReload: stillThere, offline, errors: errors.slice(0, 5) });
-        console.error(`run ${run}: cold ${round(cold.firstRow)}/${round(cold.complete)} ms, warm ${round(warm.firstRow)}/${round(warm.complete)} ms, family p95 ${round(pct(filters.family, 95))} ms, search p95 ${round(pct(filters.search, 95))} ms, open ${round(open.ms)} ms, edit ${round(edit.ms)} ms`);
+        console.error(`run ${run}: cold ${round(cold.firstRow)}/${round(cold.complete)} ms, warm ${round(warm.firstRow)}/${round(warm.complete)} ms, sport p95 ${round(pct(filters.sport, 95))} ms, search p95 ${round(pct(filters.search, 95))} ms, open ${round(open.ms)} ms, edit ${round(edit.ms)} ms`);
       } finally { await context.close(); }
     }
   } finally { await browser.close(); server.kill(); }
@@ -253,7 +255,7 @@ async function main() {
     coldFirstRowMs: runs.map((r) => round(r.cold.firstRow)), coldCompleteMs: runs.map((r) => round(r.cold.complete)),
     warmFirstRowMs: runs.map((r) => round(r.warm.firstRow)), warmCompleteMs: runs.map((r) => round(r.warm.complete)),
     coldTraffic: runs[0]?.coldTraffic, warmTraffic: runs[0]?.warmTraffic,
-    familyFilter: { n: all((r) => r.filters.family).length, p50: round(pct(all((r) => r.filters.family), 50)), p95: round(pct(all((r) => r.filters.family), 95)), max: round(Math.max(...all((r) => r.filters.family))) },
+    sportFilter: { n: all((r) => r.filters.sport).length, p50: round(pct(all((r) => r.filters.sport), 50)), p95: round(pct(all((r) => r.filters.sport), 95)), max: round(Math.max(...all((r) => r.filters.sport))) },
     searchFilter: { n: all((r) => r.filters.search).length, p50: round(pct(all((r) => r.filters.search), 50)), p95: round(pct(all((r) => r.filters.search), 95)), debounceMs: 120 },
     openOldMs: runs.map((r) => round(r.open.ms)), editRedrawMs: runs.map((r) => round(r.edit.ms)), recordsFullMs: runs.map((r) => round(r.edit.recordsFullMs)),
     edit: EDIT, editOk: runs.every((r) => r.edit.ok && Number(r.editKeptAfterReload) === Number(r.edit.value)),
