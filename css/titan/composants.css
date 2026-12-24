@@ -226,6 +226,9 @@
 .feuille::before { content: ""; display: block; width: 36px; height: 5px; margin: 10px auto 0; border-radius: var(--r-petit); background: var(--trait-ctl); }
 .feuille-tete { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px var(--m-marge); background: var(--fond-feuille); }
 .feuille-corps { padding: 6px var(--m-marge) 24px; }
+/* Un refus se lit au-dessus du bouton, dans le pied ; le champ qui a le clavier s'arrête avant le pied, jamais dessous. */
+.feuille:has(> .feuille-pied) { scroll-padding-block: 64px 148px; }
+.feuille-pied > [role="alert"]:not(:empty) { margin: 0 0 8px; color: var(--erreur); }
 .feuille-pied { position: sticky; bottom: 0; padding: 12px var(--m-marge) 20px; background: var(--fond-feuille); border-top: 1px solid var(--trait); }
 
 /* Message court, bandeau, vide, squelette */
