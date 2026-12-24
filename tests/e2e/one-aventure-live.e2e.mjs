@@ -122,7 +122,8 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
     await moment.waitFor();
     assert.match(await moment.innerText(), /^Balise\s9\sallumée[\s\S]*La vallée de l’Aube\s: monde\sterminé[\s\S]*tu as construit un rythme qui t’appartient[\s\S]*Insigne gagné\s: Veilleur de l’Aube/);
     assert.doesNotMatch(await moment.innerText(), /Prochaine balise/);
-    assert.equal(await moment.evaluate((d) => d.getAnimations({ subtree: true }).length), 0);
+    // Mouvement réduit : tout est à sa place en moins d'une milliseconde, attente comprise.
+    assert.deepEqual(await moment.evaluate((d) => d.getAnimations({ subtree: true }).map((a) => a.effect.getComputedTiming().endTime).filter((ms) => !(ms < 1))), []);
     await moment.getByRole("button", { name: "Continuer" }).click();
     await moment.waitFor({ state: "detached" });
     // A beacon of the trail names the next one and does not close the world.
