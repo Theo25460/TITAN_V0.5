@@ -75,10 +75,16 @@ export type RootParams = {
   Compare: undefined;
   Discipline: undefined;
   Moments: undefined;
-  /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty. */
-  Goals: { objectif?: string; nouveau?: boolean } | undefined;
-  /** The planning. `ouvrir`: the sheet that plans a session is open at once, on today. */
-  Plan: { ouvrir?: "prevoir" } | undefined;
+  /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty; `archives`: those put away. */
+  Goals: { objectif?: string; nouveau?: boolean; archives?: boolean } | undefined;
+  /** The planning. `ouvrir`: the sheet that plans a session is open at once, on the first free day. `semaine`: a day of the week to show. */
+  Plan: { ouvrir?: "prevoir"; semaine?: string } | undefined;
+  /** Les programmes et leurs trois questions ; `modele` : l'un des trois programmes prêts. */
+  Programmes: undefined;
+  ProgrammeNouveau: { modele?: string } | undefined;
+  Programme: { id: string };
+  /** Deux versions d'un programme : `id` une comparaison gardée, `de` le programme dont elle part. */
+  Comparaison: { id?: string; de?: string } | undefined;
   /** The map of one world, opened by a link, a news item or Accueil. */
   World: { id: string };
   /** The same map with the places found on foot already open. */

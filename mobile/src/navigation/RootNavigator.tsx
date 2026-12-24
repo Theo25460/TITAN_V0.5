@@ -21,7 +21,7 @@ import { HistoryImportScreen } from "../screens/settings/HistoryImportScreen";
 import { ReminderSync } from "../data/ReminderSync";
 import { GoalsScreen } from "../screens/progress/GoalsScreen";
 import { JournalScreen } from "../screens/progress/JournalScreen";
-import { PlanScreen } from "../screens/progress/PlanScreen";
+import { PlanningScreen } from "../screens/planning/PlanningScreen";
 import { RecordPageScreen } from "../screens/progress/RecordPageScreen";
 import { RecordsScreen } from "../screens/progress/RecordsScreen";
 import { AtelierScreen } from "../screens/profile/AtelierScreen";
@@ -176,7 +176,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
       <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
       <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t("common.nav.goals") }} />
-      <Stack.Screen name="Plan" component={PlanScreen} options={{ title: t("common.nav.plan") }} />
+      <Stack.Screen name="Plan" component={PlanningScreen} options={{ headerShown: false }} />
       <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world"), headerShown: false }} />
       <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("adventure.places.title"), headerShown: false }} />
       <Stack.Screen name="Carnet" component={CarnetScreen} options={{ title: t("adventure.map.carnet") }} />
