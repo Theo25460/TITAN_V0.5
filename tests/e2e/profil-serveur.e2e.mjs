@@ -240,7 +240,12 @@ test("carte : la session d'une autre personne n'écrit rien", async t => {
 });
 test("carte : session glissée pendant l'envoi, le jeton reste celui de A et la réponse n'est pas gardée", async t => {
   const f = await prete(t);
-  await f.page.evaluate(() => { window.glisse = true; window.lues = 0; window.appuye = true; window.sessionsApres = 0; });
+  // Le compte se glisse après la première session lue par l'appui. La page lit aussi la session d'elle-même : on ne compte que depuis l'appui.
+  await f.page.evaluate(async () => {
+    window.glisse = true; window.lues = 0; window.sessionsApres = 0;
+    document.addEventListener("click", () => { window.appuye = true; }, { capture: true, once: true });
+    await window.titanClient.auth.getSession();
+  });
   await bloc(f, "name").click(); await f.attendreEcritures(1);
   assert.equal(f.ecritures[0].bearer, "Bearer jeton-a-essai"); await f.finir();
   assert.equal(await bloc(f, "name").isChecked(), true);
