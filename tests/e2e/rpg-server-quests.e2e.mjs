@@ -35,7 +35,7 @@ test("server quests: frozen targets and planned souvenirs at both widths", async
     const { page, context, erreurs } = await compte("aube", {}, { width });
     try {
       const d = await ouvrirBalise(page, 2), bloc = d.locator("[data-eclats]"), avant = await texte(bloc);
-      assert.match(avant, /^Bouger 2 jours , Trouvé Éclat de constance Bouger 35 minutes , Trouvé .* Écrire une note Éclat de mémoire 0 \/ 1$/);
+      assert.match(avant, /^Bouger 2 jours , Trouvé Éclat de constance Bouger 35 minutes , Trouvé Éclat d’effort Écrire une note Éclat de mémoire 0 \/ 1$/);
       assert.deepEqual(await bloc.locator("[data-eclat]").evaluateAll((l) => l.map((e) => [e.dataset.eclat, e.dataset.complet])), [["days", "true"], ["effort", "true"], ["note", "false"]]);
       // Les objectifs sont ceux du serveur : l'historique de l'appareil n'y change rien.
       await page.evaluate(() => { window.state.history = []; window.dispatchEvent(new Event("titan:history-updated")); });

@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "a97942da1bee5a3178bd2b0f41ca3d8ac6c72172",
+  "sha": "edf2b5bc0f4bc76a56111d8c731645f3d8a0f424",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "ca5cf255a3a5875201b9683d1104da12981326a3070e8308ea27298f727fb38e",
@@ -14,7 +14,7 @@
     "questions.js": "0476b2c22bdce4a4e2528adf6f127dba62bb2e72de453e365527cf87e7c2d748",
     "renaissance-catalog.js": "268b2d4a290cd08ad8092349998632035f2289d3b9c9c78d690f61cd74a2ad83",
     "renaissance-engine.js": "7efeb93488f472f26415854d478dd58fa69b0cf72b3ac162a1c9a87a605723fe",
-    "campaign-quests.js": "28fc3d4f3c956014ce729f5bd24449d05717e7edd1a13576f43dd60bcdd599d5",
+    "campaign-quests.js": "31ade116d74e8dfcc0fdb2239b406850e19da62ad667b4cb2d71f6fa8150cc83",
     "campaign-encounters.js": "e3f6d81cb1cb665933702536048d0bf92dd254846cb5ff12fb4be669f4c2d1e2",
     "sport-navigation.js": "db1d60e4b6d27fc115169b31a36062baf9b10995294666d16e4c9c61d179ef07",
     "gpx.js": "ede9da01305d33d1f3bce2f14c2fae342062c19706bf669fb481eca7b68a1ae8",
