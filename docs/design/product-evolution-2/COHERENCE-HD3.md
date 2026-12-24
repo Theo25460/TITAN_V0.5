@@ -11,14 +11,14 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 | Date | Livré dans `design/hd3` | Effet sur le dossier |
 |---|---|---|
 | 24/12/2026 | L0 Fondations, L1 Navigation et réglages | Points 1 et 16 confirmés. Les onglets sortent du lot 1. Le site n'a pas de réglage de notifications, car il n'en envoie pas : à ajouter avec l'envoi serveur du lot 8 |
-| 24/12/2026 | L2 Séance : codée, pas encore fusionnée | À relire après fusion : points 2, 13, 14 et 15. Les missions du direct qui donnaient des éclats ne sont plus proposées ; l'Atlas retire les éclats de toute façon |
+| 24/12/2026 | L2 Séance (demande de fusion 178) | À relire sur les écrans livrés : points 2, 13, 14 et 15. Les missions du direct qui donnaient des éclats ne sont plus proposées ; l'Atlas retire les éclats de toute façon |
 
 ## Décisions du propriétaire, 24/12/2026
 
 - **Prix : on ne change rien.** Référence : `docs/MONETISATION.md` (TITAN+ 4,99 €, Coach 19,99 €, Coach Ultra 39,99 €, par mois). Les prix annuels du dossier et des audits étaient des propositions : ne pas les développer.
 - **Coach et Coach Ultra restent des offres de TITAN.** Ne pas suivre l'audit qui propose de les retirer.
 - **La publicité Android reste ouverte.** Ce sont les textes qui doivent la décrire correctement.
-- **Google Docs :** pas de page ajoutée ni de prix modifié sans une nouvelle demande de sa part. La mise à jour prévue après L10 porte seulement sur le raccord avec les écrans livrés.
+- **Google Docs :** à sa demande, un onglet « À LIRE EN PREMIER » est en tête du document. Il donne l'ordre des missions, les décisions qui priment et le suivi rempli par chaque session ; le sous-onglet « Prompt commun » contient le message à coller. Pas de prix modifié. La mise à jour prévue après L10 porte seulement sur le raccord avec les écrans livrés.
 
 ## Règle de mise à jour
 
@@ -36,7 +36,7 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 | Nouvelle séance | Trois séances à refaire en tête, puis les sports, puis l'import |
 | Résultat | Le tracé, une phrase, une seule ligne d'aventure |
 | Aventure | Carte plein écran déplaçable, feuille posée en bas. L'Atlas a la même forme |
-| Publicité plein écran après l'effort | Les deux recommandent de la retirer (D8 chez HD3 ; décision 6 ici). Sans réponse du propriétaire, L2 la garde sur Android |
+| Publicité plein écran après l'effort | Gardée sur Android, sur décision du propriétaire le 24/12/2026 (D8 chez HD3). La décision 6 du dossier ne s'applique plus |
 
 ## À raccorder dans le dossier
 
