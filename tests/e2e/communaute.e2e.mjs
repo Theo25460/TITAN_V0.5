@@ -317,8 +317,9 @@ test("une lecture tardive ne prend ni le focus, ni le toucher, ni ce que la pers
       await page.keyboard.press("Escape"); await fermee(page);
     }
     // Doigt : la réponse arrive entre l'appui et le relâchement.
-    const b = page.locator('#communaute [data-geste="nouveau"][data-sorte="lien"]'); await b.scrollIntoViewIfNeeded();
+    const b = page.locator('#communaute [data-geste="nouveau"][data-sorte="lien"]'); await b.evaluate((e) => e.scrollIntoView({ block: "center" })); // au milieu : loin de la barre du bas
     const boite = await b.boundingBox();
+    assert.equal(await b.evaluate((e, [x, y]) => e.contains(document.elementFromPoint(x, y)), [boite.x + 60, boite.y + 30]), true, "le doigt est sur le bouton");
     await tarder();
     await page.mouse.move(boite.x + 60, boite.y + 30); await page.mouse.down();
     await arriver();

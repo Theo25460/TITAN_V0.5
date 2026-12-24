@@ -2,7 +2,7 @@
 // pas même son nom. Derrière screens.clubs. Réseau coupé, serveur simulé qui a de la mémoire.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demarrer, envoye, fautes, fermee, feuille, nombre, ouvrir, plat, servi } from "./_communaute.mjs";
+import { demarrer, envoye, fautes, fermee, fermerTout, feuille, nombre, ouvrir, plat, servi } from "./_communaute.mjs";
 demarrer();
 const mechant = '<img src=x onerror="window.pwned=1">';
 export const CLUBS = {
@@ -66,8 +66,7 @@ test("clubs : un responsable voit le code, les membres, et modère ; un membre n
     await page.locator("dialog[open]").last().getByRole("button", { name: "Retirer", exact: true }).last().click();
     assert.deepEqual(await envoye(page, "titan_club_member_remove_v1"), { p_club: "c1", p_user: "u2" });
     await membres.getByText("Basile", { exact: true }).waitFor({ state: "detached" });
-    for (let i = 0; i < 3 && await page.locator("dialog[open]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(150); }
-    await fermee(page);
+    await fermerTout(page);
     // Le membre.
     await page.locator('[data-geste="revenir"]').click();
     await entrer(page, "c2");
@@ -188,7 +187,7 @@ test("clubs : un membre signale une annonce en privé, un motif est demandé, le
     await d.locator("[type=submit]").click();
     assert.deepEqual(await envoye(page, "titan_club_report_v1"), { p_club: "c2", p_announcement: "a2", p_reason: "spam", p_details: "Publicité" });
     await d.waitFor({ state: "detached" });
-    for (let i = 0; i < 3 && await page.locator("dialog[open]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(150); }
+    await fermerTout(page);
     // Le club entier se signale aussi, et l'on peut renoncer.
     await page.locator('[data-geste="club-options"]').click();
     await feuille(page).locator('[data-geste="club-signaler"]').click();

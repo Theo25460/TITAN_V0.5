@@ -2,7 +2,7 @@
 // Drapeau screens.club_match, ouvert puis fermé. Réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clubServi, demarrer, fautes, fermee, lit, nombre, paramsDe, plat } from "./_communaute.mjs";
+import { clubServi, demarrer, fautes, fermee, fermerTout, lit, nombre, paramsDe, plat } from "./_communaute.mjs";
 demarrer();
 const mechant = '<img src=x onerror="window.pwned=1">';
 const NOUS = "Multisport du parc";
@@ -93,8 +93,9 @@ test("rencontre : un responsable propose, retire, lit une proposition reçue et 
     const oui = page.locator("dialog[open]").last();
     assert.match(await oui.innerText(), /le code ne fonctionnera plus/);
     await oui.getByRole("button", { name: "Arrêter", exact: true }).last().click();
-    await page.waitForFunction(() => window.TitanCommunaute && document.querySelector('[data-club-match="c1"] [data-geste="rencontre-code"]'));
-    for (let i = 0; i < 4 && await page.locator("dialog[open]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(150); }
+    // L'arrêt est confirmé quand la feuille ne montre plus la proposition et que la page propose de nouveau.
+    await page.waitForFunction(() => document.querySelector('[data-club-match="c1"] [data-geste="rencontre-code"]') && !document.querySelector("dialog[open] [data-match-proposal]"));
+    await fermerTout(page);
     // Un code reçu : inconnu, il est refusé ; le bon montre les réglages et le nom de l'autre club, rien d'autre.
     await page.locator('[data-geste="rencontre-code"]').click();
     const r = page.locator("dialog[open][data-rencontre-code]"), code = page.locator("#cm-rencontre-code");
