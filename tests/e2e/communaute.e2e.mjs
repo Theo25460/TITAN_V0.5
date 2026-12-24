@@ -186,6 +186,36 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
   } finally { await context.close(); }
 });
 
+test("COM-06 : au partage, le titre et la ligne de détail sont déjà écrits ; ils se modifient et se coupent à un mot", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: (d) => { d.rpc.titan_moment_share = { id: "00000000-0000-4000-8000-000000000777", user_id: d.user.id }; } });
+  try {
+    await page.waitForFunction(() => window.TitanShare && window.state?.history?.length && window.TitanMoment);
+    const dit = await page.evaluate(() => {
+      const course = window.state.history.find((l) => l.distance > 0), long = "mot ".repeat(60);
+      window.course = course;
+      return { seance: window.TitanShare.preparer(course), record: window.TitanShare.preparer(course, { label: long, unit: "km", value: 10, previous: { value: 8 } }), sansAvant: window.TitanShare.preparer(course, { label: "Plus longue sortie", unit: "km", value: 10 }) };
+    });
+    assert.equal(dit.seance.kind, "session");
+    assert.match(plat(dit.seance.title), /^[A-ZÀ-Ý]/); assert.match(plat(dit.seance.detail), /km en \d/, "les chiffres de la séance, dans une phrase");
+    assert.equal(dit.record.kind, "record"); assert.ok(dit.record.title.length <= 90); assert.match(dit.record.title, /mot$/, "coupé à un mot entier");
+    assert.match(plat(dit.record.detail), /^avant : 8/); assert.equal(dit.sansAvant.detail, dit.seance.detail, "sans ancien record, les chiffres de la séance");
+    await page.evaluate((x) => {
+      const c = window.titanClient, rpc = c.rpc.bind(c); window.envoyes = [];
+      c.rpc = (nom, p) => { if (nom === "titan_moment_share") window.envoyes.push(p); return rpc(nom, p); };
+      void window.TitanShare.open({ ...x, sport: window.course.sport });
+    }, dit.seance);
+    const f = page.getByRole("dialog", { name: "Partager avec mes amis", exact: true });
+    assert.equal(await f.locator("[name=title]").inputValue(), dit.seance.title);
+    assert.equal(await f.locator("[name=detail]").inputValue(), dit.seance.detail);
+    await f.locator("[name=detail]").fill("Avec Léa, sous la pluie");
+    await f.getByRole("button", { name: "Partager", exact: true }).click();
+    await page.locator(".messages").getByText("Partagé dans le fil.").first().waitFor();
+    const [p] = await page.evaluate(() => window.envoyes);
+    assert.equal(p.p_title, dit.seance.title); assert.equal(p.p_detail, "Avec Léa, sous la pluie", "ce qui part est ce que la personne a écrit"); assert.equal(p.p_visibility, "friends");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("COM-08 : la liste des amis n'a pas de paragraphe ; un lien mène au réglage de confidentialité", async () => {
   const { page, context } = await ouvrir("regulier", "/social?vue=amis");
   try {
