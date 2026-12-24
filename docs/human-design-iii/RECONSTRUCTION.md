@@ -8,8 +8,8 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | Lot | État | PR | Branche |
 |---|---|---|---|
 | Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
-| L0 Fondations | En vérification | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
-| L1 Navigation et réglages | À faire | | |
+| L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
+| L1 Navigation et réglages | En cours | | `design/hd3-l1-navigation` |
 | L2 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
 
 ## Décisions du propriétaire
@@ -121,6 +121,19 @@ ouvrir un drapeau de production, changer la charte.
 
 6. `coach-group.e2e.mjs` réécrit `docs/v196/*.png` : `git checkout -- docs/v196` avant de valider.
 7. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
+
+## Preuves de L0
+
+Version `b310e28f`, sur GitHub, le 24/12/2026 : tous les contrôles verts.
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires, application | 1 503 et 1 862, aucun échec |
+| Parcours navigateur | 1 453, aucun échec |
+| Moteur de Safari | 66, puis 48 en imitant l'iPhone, aucun échec |
+| PLT-01 sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
+| Applications Android (émulateur) et iPhone (simulateur) | Réussi, photos regardées |
+| Bouclier SEO | P0 0, P1 0 |
 
 ## Reste à faire
 
