@@ -160,3 +160,13 @@ body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 1
 /* ---------- Une image à partager (js/app/card.js) ---------- */
 .titan .cd-preview { width: min(100%, 280px); margin-inline: auto; border-radius: var(--r-moyen); background: var(--creux); }
 .titan .cd-preview img { aspect-ratio: 4 / 5; }
+
+/* ---------- La carte publique que les autres ouvrent (/u/<lien>) ---------- */
+.pf-visite { display: grid; gap: 24px; max-width: 560px; margin-inline: auto; padding: calc(16px + var(--safe-t)) var(--m-marge) calc(32px + var(--safe-b)); }
+.pf-visite > .asc-brand { justify-self: start; min-height: var(--m-cible); }
+.pf-visite > #athlete { display: grid; gap: 24px; }
+.pf-visite .pf-trio { margin-top: 20px; }
+.pf-visite p > a { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pf-absente { display: grid; gap: 12px; padding-top: 24px; }
+.pf-absente > .bt { margin-top: 8px; }
+.pf-absente > .bt + .bt { margin-top: 0; }

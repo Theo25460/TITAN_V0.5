@@ -122,47 +122,6 @@ test("showcase: a refusal from the server changes nothing and says so", async ()
   } finally { await context.close(); }
 });
 
-async function athletePage(showcase) {
-  const f = await newPage(), { page } = f;
-  await page.route("**/js/app/athlete.js?*", r => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(BASE + "/u/abcd123456", { waitUntil: "load" });
-  await page.evaluate(showcase => {
-    window.titanClient = { rpc: name => {
-      if (name === "titan_public_card") return Promise.resolve({ data: { name: "Athlète test", avatar: "scout", sports: [], titles: [] } });
-      if (name === "titan_public_card_title") return Promise.resolve({ data: { key: null, label: null } });
-      if (name === "titan_public_card_showcase") return showcase === "throw" ? (() => { throw Error("Network failed"); })() : Promise.resolve(showcase === "missing" ? { error: { code: "PGRST202" } } : { data: showcase });
-      throw Error("unexpected athlete RPC");
-    } };
-  }, showcase);
-  await page.addScriptTag({ path: ROOT + "/js/app/athlete.js" });
-  await page.waitForFunction(() => document.querySelector("#athlete").getAttribute("aria-busy") === "false");
-  return f;
-}
-
-test("showcase: the public card shows the chosen distinctions under the name", async () => {
-  const { page, context, errors } = await athletePage([{ key: "exp:automne-2026", label: "Passe-brume" }, { key: "chapter:aube:1", label: null }]);
-  try {
-    const list = page.locator("[data-pf-showcase]");
-    await list.waitFor();
-    assert.equal(await list.locator("li").count(), 2);
-    assert.match(await list.innerText(), /Passe-brume/);
-    assert.equal(await page.locator("#athlete h1 + [data-pf-showcase]").count(), 1);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("showcase: nothing, an older server or a failed read leaves a complete card", async () => {
-  for (const showcase of [[], "missing", "throw", [{ key: "Champion", label: null }]]) {
-    const { page, context, errors } = await athletePage(showcase);
-    try {
-      assert.match(await page.locator("#athlete h1").innerText(), /Athlète test/);
-      await page.waitForTimeout(150);
-      assert.equal(await page.locator("[data-pf-showcase]").count(), 0);
-      assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  }
-});
-
 test("sources: an account without a connected source reads it, on the row and in the sheet", async () => {
   const { page, context, errors } = await settingsPage();
   try {

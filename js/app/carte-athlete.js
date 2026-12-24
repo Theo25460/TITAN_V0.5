@@ -27,7 +27,7 @@
     const grade = c.level ? root.TitanEffort.rank(c.level).name : "", H = apercu ? "p" : "h1";
     const depuis = c.member_since ? new Date(`${c.member_since}-01T12:00:00Z`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "";
     const titre = c.titre?.key ? insigne(c.titre).nom : "";
-    const sports = (c.sports || []).slice(0, 6), expeditions = c.titles || [], insignes = Number(c.insignia) || 0;
+    const sports = (c.sports || []).slice(0, apercu ? 6 : undefined), expeditions = c.titles || [], insignes = Number(c.insignia) || 0;
     const nomsSports = !sports.length ? "" : apercu
       ? `<ul class="pf-sports" data-carte-sports aria-label="${esc(T("sports"))}">${sports.map((s) => `<li>${visuel(s.sport)}<span class="hors-ecran">${esc(`${SP().label(s.sport)}, ${texte("profil.sport", { n: niveauSport(s) })}`)}</span></li>`).join("")}</ul>`
       : `<section class="pf-sec" data-carte-sports><h2 class="t-section">${ecrire(T("sports"))}</h2>${sports.map((s) => rangee({ visuel: visuel(s.sport), titre: SP().label(s.sport), detail: texte("profil.pratique", { duree: F().duration(Number(s.minutes) || 0), semaines: texte("profil.semaines", { n: Number(s.weeks) || 0 }) }), complement: texte("profil.sport", { n: niveauSport(s) }), attrs: { "data-sport": s.sport } })).join("")}</section>`;
