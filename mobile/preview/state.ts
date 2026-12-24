@@ -1,7 +1,7 @@
 /* Preview only: the screen and data state come from the URL hash, e.g. #World?id=aube or #QG&state=empty. */
 const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
 const [route, query = ""] = hash.split("?");
-const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "")));
+const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
 const state = (hash.match(/[?&]state=([a-z]+)/) || [])[1] || "full";
 
 export const AUTH_SCREENS = ["Tour", "Welcome", "Login", "Signup", "Forgot"];

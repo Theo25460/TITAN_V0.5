@@ -73,8 +73,9 @@ export function entryMetricFields(sport: string, plus = false, values: MetricVal
 // i18n-dynamic: "session.unit."
 export const catalogSlug = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 function translated(prefix: string, id: string, fallback: string): string {
-  if (getLocale() === "fr") return fallback;
   const key = `${prefix}${id}`;
+  // French: the catalogue's own words, with the accents some of them lack (« Resultat »).
+  if (getLocale() === "fr") return hasMessage(key) && catalogSlug(t(key as MessageKey)) === catalogSlug(fallback) ? t(key as MessageKey) : fallback;
   return hasMessage(key) ? t(key as MessageKey) : fallback;
 }
 /** The label of a catalogue field in the app language (French: the catalogue's own label for this sport). */

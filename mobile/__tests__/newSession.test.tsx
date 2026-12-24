@@ -254,9 +254,9 @@ describe("every sport", () => {
     expect(screen.getByTestId("sport-result-badminton")).toBeTruthy();
   });
   test("opened from the form, it changes the sport of the form instead of piling a second one", () => {
-    open({ change: true });
+    open({ change: "running" });
     fireEvent.changeText(screen.getByTestId("sport-search"), "yoga");
     fireEvent.press(screen.getByTestId("sport-result-yoga"));
-    expect(nav.popTo).toHaveBeenCalledWith("SessionForm", { sport: "yoga" });
+    expect(nav.popTo).toHaveBeenCalledWith("SessionForm", { sport: "yoga", from: "running" });
   });
 });

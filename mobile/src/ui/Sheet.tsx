@@ -1,9 +1,10 @@
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { NavigationContext } from "@react-navigation/native";
 import { type ReactNode, useContext, useEffect, useState } from "react";
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../i18n";
+import { useReducedMotion } from "../lib/motion";
 import { colors, layout, radius } from "../theme/tokens";
 import { IconButton } from "./Button";
 import { Txt } from "./Txt";
@@ -32,11 +33,11 @@ function useHidden(short: boolean) {
 }
 
 /** What is inside a sheet: its title on the left, the cross on the right, always visible, then the choices. */
-export function SheetBody({ title, onClose, children, footer, short = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; short?: boolean }) {
+export function SheetBody({ title, onClose, children, footer, short = false, local = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; short?: boolean; /** Inside LocalSheet, which has one height only. */ local?: boolean }) {
   const insets = useSafeAreaInsets();
   // A short sheet is as high as its content; what a large text or a low window cannot hold scrolls inside it.
   const room = Math.round(useWindowDimensions().height * DETENTS[1]!) - 80;
-  const { hidden, setHeight } = useHidden(short);
+  const { hidden, setHeight } = useHidden(short || local);
   const end = { paddingBottom: Math.max(layout.margin, insets.bottom + 8) };
   return (
     <View style={[styles.sheet, !short && { flex: 1, paddingBottom: hidden }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} accessibilityViewIsModal testID="sheet">
@@ -51,7 +52,24 @@ export function SheetBody({ title, onClose, children, footer, short = false }: {
   );
 }
 
+/** A sheet that belongs to one screen and changes what this screen holds (a day, the sets of an exercise): the same inside, closed by the
+    cross, the back button or a touch outside. `tall`: a list to search, almost the whole height. */
+export function LocalSheet({ visible, onClose, tall = false, ...body }: { visible: boolean; onClose: () => void; tall?: boolean; title: string; children: ReactNode; footer?: ReactNode }) {
+  const reduced = useReducedMotion();
+  return (
+    <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.local}>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessible={false} importantForAccessibility="no-hide-descendants" testID="sheet-outside" />
+        <View style={[styles.panel, tall ? styles.tall : { flexShrink: 1 }]}><SheetBody local short={!tall} onClose={onClose} {...body} /></View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
+  local: { flex: 1, justifyContent: "flex-end" },
+  panel: { width: "100%", maxWidth: 560, alignSelf: "center", borderTopLeftRadius: radius.r3, borderTopRightRadius: radius.r3, backgroundColor: colors.bg1, overflow: "hidden" },
+  tall: { flex: 1, marginTop: 64 },
   sheet: { backgroundColor: colors.bg1, paddingTop: 16 },
   head: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: layout.margin, paddingRight: 8 },
   body: { paddingHorizontal: layout.margin },

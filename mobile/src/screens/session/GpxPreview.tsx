@@ -1,0 +1,48 @@
+/* What was read in a GPX file, before the session is saved (SIM-09): the sport it fills, the date, the duration and the distance. */
+import { View } from "react-native";
+import { Format, Sports } from "../../core";
+import type { SessionDraft } from "../../core/session";
+import { t } from "../../i18n";
+import { Block } from "../../ui/Rows";
+import { Txt } from "../../ui/Txt";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The kind of file is said as on the website (seance.js gpxImportHtml) when the parser gave it. */
+export const gpxKindLabel = (gpx: Pick<NonNullable<SessionDraft["gpx"]>, "kind" | "routeType">) =>
+  gpx.kind === "recorded" ? t("session.gpx.kindRecorded") : gpx.kind === "route" ? (gpx.routeType === "planned_route" ? t("session.gpx.kindPlanned") : t("session.gpx.kindUntimed")) : gpx.kind === "incomplete" ? t("session.gpx.kindIncomplete") : null;
+
+/** A value the file does not hold is a dash, never a guess: a GPX without times gets no duration.
+    B2 C2-10: date, duration and distance are those kept from the file when it was imported (draft.gpx), never the fields the athlete
+    may have corrected since. A draft stored before the read distance was kept has only the Distance field: that line then says
+    « Distance saisie », not « lu ». */
+export function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string }) {
+  const start = gpx.start ? new Date(gpx.start) : null;
+  const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)}, ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
+  const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
+  const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
+  const duration = moving ? (total ? t("session.gpx.movingTotal", { moving: Format.duration(moving), total: Format.duration(total) }) : t("session.gpx.moving", { moving: Format.duration(moving) })) : "—";
+  const read = typeof gpx.fileKm === "number" && Number.isFinite(gpx.fileKm) ? gpx.fileKm : null;
+  const kind = gpxKindLabel(gpx);
+  const typed = !("fileKm" in gpx);
+  const rows: [string, string, string][] = [
+    ["sport", t("session.gpx.sport"), Sports.label(sport)],
+    ...(kind ? [["kind", t("session.gpx.file"), kind] as [string, string, string]] : []),
+    ["date", t("session.gpx.date"), date],
+    ["duration", t("session.gpx.duration"), duration],
+    !typed ? ["distance", t("session.gpx.distance"), read !== null ? Format.distance(read) : "—"] : ["distance", t("session.gpx.typedDistance"), distance.trim() ? `${distance.trim()} km` : "—"],
+  ];
+  return (
+    <View testID="gpx-preview">
+      <Block>
+        <Txt as="label">{t("entry.form.fileRead")}</Txt>
+        {rows.map(([key, label, value]) => (
+          <View key={key} style={{ flexDirection: "row", gap: 12 }} accessible accessibilityLabel={t("session.gpx.a11y", { label, value: value === "—" ? (key === "distance" && typed ? t("session.gpx.notTyped") : t("session.gpx.notInFile")) : value })} testID={`gpx-preview-${key}`}>
+            <Txt as="secondary" style={{ minWidth: 72 }}>{label}</Txt>
+            <Txt as="secondary" tone="default" style={{ flex: 1 }}>{value}</Txt>
+          </View>
+        ))}
+      </Block>
+    </View>
+  );
+}

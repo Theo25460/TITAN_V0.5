@@ -12,7 +12,7 @@ const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loadi
 const mutation = () => ({ mutate: noop, mutateAsync: async () => ({}), isPending: false, reset: noop });
 
 const list = empty || loading ? [] : logs;
-const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : profile.game_state?.user?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
+const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : (profile.game_state?.user as { onboardedAt?: string } | undefined)?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
 
 export const useProfile = () => q(empty ? emptyProfile : profile);
 export const usePrefs = () => actual.prefsOf(empty ? emptyProfile : profile);

@@ -34,7 +34,8 @@ export function AllSportsScreen({ navigation, route }: NativeStackScreenProps<Ro
   const found = useMemo(() => (words ? searchSports(words) : null), [words]);
   const sections: Group[] = found ? [{ key: "found", title: !found.items.length ? t("entry.all.none") : found.near ? t("entry.all.near") : "", data: found.items }] : families;
   const pick = (sport: string) => {
-    if (route.params?.change) navigation.popTo("SessionForm", { sport });
+    const from = route.params?.change;
+    if (from) navigation.popTo("SessionForm", sport === from ? { sport } : { sport, from });
     else navigation.replace("SessionForm", { sport });
   };
   return (
