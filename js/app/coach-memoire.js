@@ -39,14 +39,16 @@
     try { if (v) root.localStorage.setItem(CLE + id, JSON.stringify(v)); else root.localStorage.removeItem(CLE + id); } catch { /* mémoire fermée : les écrans s'en passent */ }
   }
   /** liens : les suivis où ce compte est le sportif, tels que le serveur vient de les donner. seances : { idDuLien: propositions } pour
-      ceux qui viennent d'être lus ; les autres gardent les leurs. Un suivi arrêté emporte ses séances. */
+      ceux qui viennent d'être lus ; les autres gardent les leurs. Un suivi arrêté emporte ses séances ; en pause, il emporte celles qui
+      attendent une réponse, que personne ne peut plus donner. */
   function retenir(id, { liens, seances = {} }, today = aujourdhui()) {
     if (visiteur(id) || !Array.isArray(liens)) return;
     const avant = lire(id, today), coachs = liens.filter((l) => l?.id && !l.revoked_at).map((l) => ({ id: String(l.id), nom: mot(l.coach_name, 80) })).slice(0, 5);
+    const enPause = new Set(liens.filter((l) => l?.paused).map((l) => String(l.id)));
     const posee = (t) => (t?.id && (avant?.seances || []).find((s) => s.id === t.id)?.ligne) || null;
     const suite = coachs.flatMap((c) => (c.id in seances
       ? liste(seances[c.id]).map((t) => ({ id: t?.id, lien: c.id, titre: t?.title, sport: t?.sport, jour: t?.planned_date, etat: t?.status, ligne: posee(t) }))
-      : (avant?.seances || []).filter((s) => s.lien === c.id)));
+      : (avant?.seances || []).filter((s) => s.lien === c.id && !(enPause.has(c.id) && s.etat === "proposed"))));
     // Un appareil qui a su qu'il y avait un coach garde « plus de coach » : le Profil propose alors d'en inviter un.
     ecrire(id, { coachs, seances: trier(suite, today) });
   }

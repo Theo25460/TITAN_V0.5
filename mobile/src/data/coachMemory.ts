@@ -11,7 +11,7 @@ import { type JourLu, Prevision, type Prevue } from "../core/planning";
 export type CoachLine = { id: string; born: string; placed: boolean };
 export type CoachSession = { id: string; link: string; title: string; sport: string; day: string; state: "proposed" | "accepted" | "cancelled" | "declined"; line?: CoachLine };
 export type CoachMemory = { coaches: { id: string; name: string }[]; sessions: CoachSession[]; /** This account follows athletes. */ space: boolean };
-type Link = { id: string; coach_name?: string | null };
+type Link = { id: string; coach_name?: string | null; paused?: boolean };
 type Task = { id: string; title: string; sport: string; planned_date: string; status: string };
 const DAY = /^\d{4}-\d{2}-\d{2}$/, LINE = /^\d{4}-\d{2}-\d{2}\/[0-6]$/, MAX = 40, COACHES = 5, FOLLOWED = -35;
 
@@ -26,15 +26,17 @@ const keep = (list: CoachSession[], now: string) => list.filter((s) => DAY.test(
   && ((s.day >= now && (s.state === "proposed" || s.state === "accepted")) || (!!s.line && LINE.test(s.line.id) && ["accepted", "cancelled", "declined"].includes(s.state) && s.day >= WeekPlan.addDays(now, FOLLOWED)))).slice(0, MAX);
 
 /** links: the follows where this account is the athlete, as the server just gave them. tasks: { link id: proposals } of those just read;
-    the others keep theirs. An account without a coach is remembered too: the Profil then offers to invite one. */
+    the others keep theirs, except what waits for an answer in a paused follow, that nobody can give any more. An account without a coach
+    is remembered too: the Profil then offers to invite one. */
 export function rememberCoach(qc: QueryClient, owner: string, { links, tasks = {}, space }: { links: readonly Link[]; tasks?: Record<string, readonly Task[]>; space?: boolean }, now = today()) {
   if (nobody(owner)) return;
   const before = qc.getQueryData<CoachMemory>(memoryKey(owner)), known = before?.sessions ?? [];
+  const paused = new Set(links.filter((l) => l.paused).map((l) => String(l.id)));
   const coaches = links.slice(0, COACHES).map((l) => ({ id: String(l.id), name: word(l.coach_name, 80) }));
   const sessions = coaches.flatMap((c) => tasks[c.id]?.map((x): CoachSession => {
     const line = known.find((s) => s.id === x.id)?.line;
     return { id: String(x.id), link: c.id, title: word(x.title, 100), sport: word(x.sport, 80), day: x.planned_date, state: x.status as "proposed", ...(line ? { line } : {}) };
-  }) ?? known.filter((s) => s.link === c.id));
+  }) ?? known.filter((s) => s.link === c.id && !(paused.has(c.id) && s.state === "proposed")));
   qc.setQueryData<CoachMemory>(memoryKey(owner), { coaches, sessions: keep(sessions, now), space: space ?? before?.space ?? false });
 }
 
@@ -94,6 +96,9 @@ export function placeCoach(m: CoachMemory | null, days: readonly JourLu[], sched
   }
   return { on, alone };
 }
+/** What waits for an answer, today included: the bell says it without a call. */
+export const proposedTo = (m: CoachMemory | null, now = today()): FromCoach[] =>
+  (m?.sessions ?? []).filter((s) => s.state === "proposed" && s.day >= now).map((s) => ({ ...s, coach: m!.coaches.find((c) => c.id === s.link)?.name || "" }));
 /** Cancelled by the coach, or declined: the line TITAN had put and nobody touched goes away. Moved, changed or planned by the person, it
     stays, without a portrait. schedule: what has to be written, null when nothing has. lire: the week of a day, as the planning reads it. */
 export function tidyCoach(m: CoachMemory | null, schedule: Schedule, lire: (day: string) => readonly JourLu[], now = today()): { memory: CoachMemory; schedule: Schedule | null } | null {

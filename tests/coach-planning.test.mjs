@@ -77,6 +77,11 @@ test("refusée, annulée, faite ou passée : rien ne se montre", () => {
   retenir(du());
   assert.equal(portraits(semaine(jour({ passe: true }))), 0, "un jour passé");
 });
+test("suivi en pause : ce qui attend une réponse ne se montre plus, une séance acceptée reste", () => {
+  retenir(du({ id: "a", status: "proposed" }), du({ id: "b", title: "Rameur", sport: "rowing" }));
+  M.retenir("u1", { liens: [{ ...LIEN, paused: true }] });
+  assert.deepEqual(M.lire("u1").seances.map((s) => s.id), ["b"]); assert.equal(M.lire("u1").coachs.length, 1);
+});
 test("le mois : la puce porte le portrait, la petite case le dit", () => {
   retenir(du());
   const m = { mois: DEMAIN.slice(0, 7), semaines: [[jour()]] };

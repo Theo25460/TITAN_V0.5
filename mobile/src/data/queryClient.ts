@@ -24,4 +24,7 @@ export const queryClient = new QueryClient({
    The training log has its own chunked cache (logsCache.ts). Every query key starts with the owner id. */
 export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: "titan.query-cache.v1", throttleTime: 2000 });
 export const PERSIST_BUSTER = "titan-android-1";
-export const shouldPersist = (key: readonly unknown[]) => key[0] !== "logs" && key[0] !== "export" && key[0] !== "duo" && key[0] !== "team-chat" && key[0] !== "coaching";
+/* What a coach and an athlete share is never kept on the phone: a follow can be stopped from the other side at any moment. Only the short
+   memory of data/coachMemory.ts is ("mon-coach": names, titles, days). */
+const NEVER = ["logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles"];
+export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));
