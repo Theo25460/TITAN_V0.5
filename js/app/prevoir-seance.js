@@ -61,7 +61,7 @@
   const repeter = (v) => (v.sansRepetition ? "" : UI.interrupteur({ libelle: T("chaque"), detail: v.jour ? T("tousLes", { jour: jourNom(v.jour) }) : "", coche: v.chaque, attrs: { "data-chaque": true } }));
   /** v : ce qui est choisi. o : { logs, favoris, today }. */
   const contenu = (v, o) => `<form class="pv" novalidate><div data-pv="sports">${tuiles(v, o)}</div><div data-pv="mesures">${puces(v, o)}</div>
-    <div data-pv="jour">${UI.champ({ id: "pv-jour", libelle: T("jour"), valeur: v.jour, type: "date", taille: "texte", clavier: "", attrs: { min: o.today, required: true } })}</div>
+    <div data-pv="jour"${v.fixe ? " hidden" : ""}>${UI.champ({ id: "pv-jour", libelle: T("jour"), valeur: v.jour, type: "date", taille: "texte", clavier: "", attrs: { min: o.today, required: true } })}</div>
     <div data-pv="chaque">${repeter(v)}</div>
     <div data-pv="note">${UI.champ({ id: "pv-note", libelle: T("nom"), valeur: v.note, gris: T("nomExemple"), taille: "texte", clavier: "text", attrs: { maxlength: 70 } })}</div>
     <p class="pv-erreur" role="alert" data-erreur></p><button type="submit" hidden></button></form>`;
@@ -87,7 +87,7 @@
     else if (d.deja && (d.minutes || d.km)) poser("titan_duplicate_session", { ownerId: compte, log: { sport: d.deja, ...(d.km ? { val: Number(d.km), unit: "km" } : { val: Number(d.minutes), unit: "min" }), details: d.minutes ? { duration: Number(d.minutes) } : {} }, routine: null, replaces: null });
   }
 
-  const api = { mesures, habituelle, mesure, nom, detail, de, phrase, contenu, verifier, jourLong, jourNom, liens, confier };
+  const api = { sports, tuiles, mesures, habituelle, mesure, nom, detail, de, phrase, contenu, verifier, jourLong, jourNom, liens, confier };
   root.TitanPrevoir = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -100,9 +100,9 @@
   const lireNombre = (champ) => { const s = champ.value.trim().replace(/\s/g, "").replace(",", "."); return s === "" ? null : Number(s); };
 
   /** Ce que la feuille montre au départ : la séance prévue qu'on change, sinon la dernière habitude. */
-  function depart({ jour, prevue = null, sport = "", minutes = null, km = null, note = "", chaque = false, sansRepetition = false }) {
+  function depart({ jour, prevue = null, sport = "", minutes = null, km = null, note = "", chaque = false, sansRepetition = false, sansJour = false }) {
     const logs = D().logs(), choisi = connu(prevue?.sport || sport) ? prevue?.sport || sport : sports("", { logs, favoris: root.state?.user?.favorites })[0] || "";
-    const v = { jour, sport: choisi, minutes: prevue?.minutes ?? minutes, km: prevue?.km ?? km, note: prevue?.note ?? note, chaque, sansRepetition, autre: false };
+    const v = { fixe: sansJour, jour, sport: choisi, minutes: prevue?.minutes ?? minutes, km: prevue?.km ?? km, note: prevue?.note ?? note, chaque, sansRepetition, autre: false };
     const liste = connu(choisi) ? mesures(choisi, logs) : [], connue = liste.some((m) => (m.minutes || null) === (v.minutes || null) && (m.km || null) === (v.km || null));
     if (!prevue && !v.minutes && !v.km && liste.length) Object.assign(v, { minutes: habituelle(liste).minutes, km: null });
     else if ((v.minutes || v.km) && !connue) v.autre = true;

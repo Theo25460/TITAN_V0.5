@@ -81,7 +81,7 @@
     return {
       input: { title: nom, intent: "", template: modele, sports: [sport], start: lundi, weeks: semainesProposees, goal: goal || { title: "", date }, milestones },
       fois: n, jours, rythme: modele, longue: plusLongue, apres, fin: W().addDays(lundi, 7 * semaines - 1),
-      minutes: semainesProposees.map((s) => s.days.reduce((t, d) => t + (d?.minutes || 0), 0)),
+      minutes: semainesProposees.map((s) => s.days.reduce((t, d) => t + (d?.sport === sport ? d.minutes || 0 : 0), 0)),
     };
   }
 

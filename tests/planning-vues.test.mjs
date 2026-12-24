@@ -99,3 +99,10 @@ test("PLA-12 : le mois en tableau ; une séance prévue se déplace, un jour pas
   assert.doesNotMatch(h, /data-jour="2026-12-22"[^>]*data-depot/);
   assert.doesNotMatch(h, /data-prevoir="2026-12-22"/);
 });
+
+test("PLA-04 : la semaine vide montre les trois programmes, et rien d'autre ; l'objectif reste dans « Ajouter »", () => {
+  const h = V.basHtml({ objectifs: [], programme: null, modeles: "<i data-modele></i>" });
+  assert.match(h, /data-modele/);
+  assert.doesNotMatch(h, /data-nouvel-objectif|data-nouveau-programme/);
+  assert.match(V.basHtml({ objectifs: [], programme: null }), /data-nouvel-objectif/);
+});

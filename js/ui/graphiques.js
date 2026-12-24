@@ -54,13 +54,13 @@
     return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
   }
 
-  /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. enCours : la dernière période est pleine. */
-  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, niveau = 2, tableau: lu = true }) {
-    const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length;
+  /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. enCours : la dernière période est pleine ; ici : une autre, par son rang. */
+  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, ici = null, niveau = 2, tableau: lu = true }) {
+    const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length, pleine = ici ?? (enCours ? n - 1 : -1);
     const dire = format || ((x) => `${nombre(x)}${unite ? ` ${unite}` : ""}`);
     const haut = sommet(Math.max(0, ...v, nb(moyenne)), v.every(Number.isInteger));
     const part = (x) => r1((x / haut) * 100);
-    const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${enCours && k === n - 1 ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
+    const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${k === pleine ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
     return cadre({ lu, forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 

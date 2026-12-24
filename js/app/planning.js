@@ -81,7 +81,7 @@
     const o = objectifs[0], rangs = [];
     if (o) rangs.push(UI.rangee({ visuel: signe("target"), titre: o.objectif.title, detail: o.mene ? T("objectifMene", { n: o.mene.seances, valeur: O().valeur(o.etat.mesure, o.mene.valeur) }) : O().reste(o.etat), href: `/objectifs?objectif=${encodeURIComponent(o.objectif.id)}`, attrs: { "data-objectif": o.objectif.id } }));
     if (objectifs.length > 1) rangs.push(UI.rangee({ visuel: signe("flag"), titre: T("tousObjectifs", { n: objectifs.length - 1 }), href: "/objectifs", attrs: { "data-objectifs": true } }));
-    if (!o) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), detail: T("nouvelObjectifDetail"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
+    if (!o && !modeles) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), detail: T("nouvelObjectifDetail"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
     if (programme) {
       const p = programme, ici = p.state === "active" && p.currentIndex >= 0, n = ici ? (p.weeks[p.currentIndex].days || []).filter(Boolean).length : 0;
       rangs.push(UI.rangee({ visuel: signe("route"), titre: ici ? T("programme", { nom: p.title, n: p.currentIndex + 1, de: p.weeks.length }) : p.title, detail: ici ? (n ? T("programmeSeances", { n }) : "") : T("programmeAvenir", { jour: V().jourLong(p.start) }), href: `/prevoir?programme=${encodeURIComponent(p.id)}`, attrs: { "data-programme": p.id } }));
@@ -183,7 +183,7 @@
       UI.poser(partie("lundi"), ou.recul ? "" : lundiHtml(semaineDerniere(today)));
       UI.poser(partie("barre"), barreHtml(nomSemaine(k), compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")] }));
       UI.poser(partie("jours"), `${pauseHtml(v)}${joursHtml(s, { vide: rien })}${partielle(k) ? `<p class="t-secondaire" role="status" data-partielle>${ecrire(T("partielle"))}</p>` : ""}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
-      UI.poser(partie("bas"), `${suiteBilan(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, modeles: rien ? root.TitanProgramme?.modelesHtml?.() || "" : "" })}`);
+      UI.poser(partie("bas"), `${root.TitanBilanSemaine?.choixHtml(k) || ""}${root.TitanComparer?.suiviHtml(D().scenarioFollowUp(k)) || ""}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favorites, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }
     zone.setAttribute("aria-busy", "false");
   }
@@ -193,12 +193,6 @@
     return Boolean(H?.covers) && !H.covers(c, Date.parse(`${k}T00:00:00`));
   }
   const pauseHtml = (v) => (v.paused ? `<div class="lig pl-pause"><span class="c t-ligne">${ecrire(T("pause"))}</span>${v.week >= W().weekOf(aujourdhui()) ? UI.bouton({ libelle: T("reprendre"), genre: "second", petit: true, attrs: { "data-pause": v.week } }) : ""}</div>` : "");
-  /** Le bilan d'une semaine passée, et ce qui a été choisi pour celle qu'on regarde. */
-  function suiteBilan(k) {
-    const B = root.TitanBilanSemaine;
-    if (!B) return "";
-    return `${B.choixHtml(k)}${ou.recul > 0 && B.utile(k) ? UI.rangee({ visuel: signe("chart"), titre: T("bilan"), action: true, attrs: { "data-bilan": k, "aria-haspopup": "dialog" } }) : ""}`;
-  }
   const enCours = (s) => {
     const A = root.TitanAccueil, prevues = s.jours.flatMap((j) => j.prevues), logs = D().logs();
     return objectifs.filter((g) => g && !g.archived_at).map((g) => { const etat = A.objectif(g, logs); return { objectif: g, etat, mene: A.avecPrevues(g, etat, prevues) }; }).filter((x) => x.etat.etat === "encours")
@@ -272,7 +266,7 @@
   }
 
   const clic = (e) => {
-    const b = e.target instanceof Element ? e.target.closest("[data-prevoir], [data-seance], [data-manquee], [data-sens], [data-ici], [data-vers], [data-ajouter], [data-demarrer], [data-pause], [data-lundi], [data-bilan], [data-choix-bilan]") : null;
+    const b = e.target instanceof Element ? e.target.closest("[data-prevoir], [data-seance], [data-manquee], [data-sens], [data-ici], [data-vers], [data-ajouter], [data-demarrer], [data-pause], [data-lundi], [data-choix-bilan]") : null;
     if (!(b instanceof HTMLElement) || !courant(contexte)) return;
     const d = b.dataset;
     if (d.demarrer) { if (!e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) V().confier(d, contexte.compte); return; }
@@ -289,8 +283,13 @@
     if ("ajouter" in d) return void ajouter();
     if (d.pause) return void D().togglePause(d.pause);
     if (d.choixBilan) return void root.TitanBilanSemaine.annuler(d.choixBilan);
-    if ("lundi" in d) { try { localStorage.setItem(CLE_LUNDI(), aujourdhui()); } catch { /* la ligne reviendra */ } return void root.TitanBilanSemaine?.ouvrir(W().addDays(aujourdhui(), -7), { surFin: () => { dessiner(); revenir("#pl-titre")(); } }); }
-    if (d.bilan) return void root.TitanBilanSemaine.ouvrir(d.bilan, { surFin: revenir("[data-bilan]") });
+    if ("lundi" in d) {
+      // Les nombres se lisent avant de noter la lecture : après, la ligne du lundi n'existe plus.
+      const nombres = semaineDerniere(aujourdhui());
+      if (!nombres) return dessiner();
+      try { localStorage.setItem(CLE_LUNDI(), aujourdhui()); } catch { /* la ligne reviendra */ }
+      return void root.TitanBilanSemaine.ouvrir(W().addDays(aujourdhui(), -7), { nombres, surFin: () => { dessiner(); revenir("#pl-titre")(); } });
+    }
   };
   zone.addEventListener("click", clic);
   outils?.addEventListener("click", clic);
