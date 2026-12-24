@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
+import { useNomAvant } from "../../components/ChoisirNom";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -59,12 +60,15 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   const again = () => { void social.refetch(); void held.refetch(); };
 
   const answering = useRef(false);
+  const nommer = useNomAvant(owner);
   /** One answer at a time; the line leaves when the server, read again, no longer has it. */
-  const answer = async (id: string, act: () => Promise<unknown>, queryKey: readonly unknown[], done: string) => {
+  const answer = async (id: string, act: () => Promise<unknown>, queryKey: readonly unknown[], done: string, named = false) => {
     if (answering.current) return;
     if (!online) return setProblem(t("common.inbox.offline"));
     setProblem(null);
     answering.current = true;
+    const nomme = named ? nommer() : true;
+    if (nomme !== true && !(await nomme)) { answering.current = false; return; }
     setBusy(id);
     try {
       await act();
@@ -78,7 +82,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
     }
   };
 
-  const accept = (user: string, name: string) => answer(user, () => api.friendRespond(user, true), keys.social(owner), t("common.inbox.accepted", { name }));
+  const accept = (user: string, name: string) => answer(user, () => api.friendRespond(user, true), keys.social(owner), t("common.inbox.accepted", { name }), true);
   const collect = (week: string, reward: number) => answer(week, () => api.cadenceClaim(owner, week), cadenceKey(owner), t("community.events.creditsToast", { reward }));
 
   return (

@@ -3,6 +3,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Linking, Platform, StyleSheet, Switch, View } from "react-native";
+import { ChoisirNom, useNomAvant } from "../../components/ChoisirNom";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -77,12 +78,15 @@ function AutoShare({ owner }: { owner: string }) {
   const say = useMessage();
   const [on, setOn] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+  const nommer = useNomAvant(owner);
   useEffect(() => {
     let live = true;
     readAutoShare(owner).then((v) => { if (live) setOn(v); }).catch(() => { if (live) say({ text: t("community.autoShare.unavailable") }); });
     return () => { live = false; };
   }, [owner, say]);
   async function change(value: boolean) {
+    // What will leave by itself carries my name: the question comes with the choice, never after a session.
+    if (value && !(await nommer())) return;
     setSaving(true);
     try {
       await writeAutoShare(owner, value);
@@ -158,7 +162,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
               {requests.map((r, i) => (
                 <Answer key={r.id} testID={`request-${r.id}`} first={i === 0 && !invitation} busy={!!busy} item={{
                   id: r.id, face: <Face id={r.avatar} name={r.name} />, title: r.name, detail: t("community.friends.request"),
-                  yes: { label: t("community.friends.accept"), name: t("community.friends.acceptA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, true), { done: t("community.friends.accepted", { name: r.name }) }), testID: `accept-${r.id}` },
+                  yes: { label: t("community.friends.accept"), name: t("community.friends.acceptA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, true), { done: t("community.friends.accepted", { name: r.name }), named: true }), testID: `accept-${r.id}` },
                   no: { label: t("community.friends.refuse"), name: t("community.friends.refuseA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, false), { done: t("community.friends.refused") }), testID: `refuse-${r.id}` },
                   control: <PlayerSafetyButton target={{ userId: r.id, name: r.name, where: "friend_request" }} testID={`safety-request-${r.id}`} />,
                 }} />
@@ -190,6 +194,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
       <LocalSheet visible={sheet === "options"} onClose={close} title={t("community.options")}>
         <View>
           <AutoShare key={owner} owner={owner} />
+          <ChoisirNom />
           <Txt as="secondary" style={styles.said}>{t("community.shares.who")}</Txt>
           <ListRow title={t("community.friends.see")} onPress={then(() => navigation.navigate("Privacy"))} />
           <ListRow title={t("community.blocked.title")} onPress={then(() => setSheet("blocked"))} testID="blocked-open" />

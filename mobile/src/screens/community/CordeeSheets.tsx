@@ -2,6 +2,7 @@
    a route, a pace or a step come from the shared module (src/core/cordee.ts). */
 import { useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import { Cordee, type CordeePace, type CordeeRouteId, type CordeeState } from "../../core/cordee";
 import { worldImages } from "../../core/images";
 import * as api from "../../data/api";
@@ -54,7 +55,7 @@ export function CordeeFormSheet({ owner, friends, visible, onClose }: { owner: s
   const [who, setWho] = useState<string[]>([]);
   useEffect(() => { if (visible) { setWay({ route: "aube", pace: "reguliere", days: 14 }); setWho([]); forget(); } }, [visible, forget]);
   const submit = async () => {
-    const r = await act("create", () => api.cordeeCreate(owner, { ...way, invitees: who }), { sheet: true, social: false, read: [cordeeKey(owner)], done: t("community.cordee.formed") });
+    const r = await act("create", () => api.cordeeCreate(owner, { ...way, invitees: who }), { sheet: true, social: false, read: [cordeeKey(owner)], done: t("community.cordee.formed"), named: true });
     if (r.ok) onClose();
   };
   return (
@@ -73,6 +74,7 @@ export function CordeeFormSheet({ owner, friends, visible, onClose }: { owner: s
         ) : <Txt as="secondary">{t("community.cordee.inviteLater")}</Txt>}
         <Way value={way} onChange={setWay} id="cordee" />
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }
@@ -87,7 +89,7 @@ export function ProposeSheet({ owner, c, visible, onClose }: { owner: string; c:
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (visible) { setWay(start()); forget(); } }, [visible, forget]);
   const submit = async () => {
-    const r = await act("propose", () => api.cordeeSuite(owner, c.id, "propose", way), { sheet: true, social: false, read: [cordeeKey(owner)] });
+    const r = await act("propose", () => api.cordeeSuite(owner, c.id, "propose", way), { sheet: true, social: false, read: [cordeeKey(owner)], named: true });
     if (!r.ok) return;
     onClose();
     const words = Cordee.suiteResult(r.value ?? null, "propose");
@@ -105,6 +107,7 @@ export function ProposeSheet({ owner, c, visible, onClose }: { owner: string; c:
         {before ? <Txt as="secondary">{t("community.cordee.lastTime", { route: Cordee.ROUTES[c.route].name, pace: lower(Cordee.PACES[before.pace]?.label ?? "") })}</Txt> : null}
         <Way value={way} onChange={setWay} suggested={suite?.pace} id="cordee-suite" />
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }
