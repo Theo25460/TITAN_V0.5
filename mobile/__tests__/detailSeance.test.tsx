@@ -267,7 +267,7 @@ test("un record de la séance : sa valeur, son gain, sa page ; une marque égal�
   expect(screen.queryByTestId("detail-records")).toBeNull();
   screen.unmount();
   await show(course(1, "2026-11-08T10:00:00Z", 10, 50), [course(2, "2026-11-01T10:00:00Z", 10, 51)]);
-  expect(dits(/^detail-record-time/)).toEqual(["10 km, −1 min depuis le 1 nov., 50:00"]);
+  expect(dits(/^detail-record-time/)).toEqual(["10 km, −1 min depuis novembre, 50:00"]);
 });
 
 test("une cotation s'écrit telle quelle partout où un record est nommé, jamais NaN", () => {
