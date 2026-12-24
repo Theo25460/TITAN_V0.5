@@ -224,7 +224,8 @@ test("advertising: the texts describe what the Android ad code and the website r
   // Android: a sentence that promises or announces ads is always chosen by the build (a build without ads never sells « no ads », AUD-03).
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
   const claiming = [...mobileSources("mobile/src/screens"), ["tour.ts", tour]].filter(([, text]) => adClaim.test(text));
-  assert.ok(claiming.length >= 5, "the screens that talk about ads are found");
+  // L9 (ABO-05): the welcome, the sign-up and the visit no longer speak of ads. The list is closed: another screen that does fails here.
+  assert.deepEqual(claiming.map(([file]) => file).sort(), ["settings/LegalScreen.tsx", "settings/Offre.tsx", "settings/PrivacyScreen.tsx", "tour.ts"], "the screens that talk about ads");
   // E3: SHOWS_ADS is the same question asked for either phone (the Android switch, or the iPhone one on an iPhone).
   assert.match(read("mobile/src/ads/iosAdIds.ts"), /export const SHOWS_ADS = ADS_BUILD \|\| \(Platform\.OS === "ios" && IOS_ADS_BUILD\);/);
   for (const [file, text] of claiming) assert.match(text, /\b(?:ADS_BUILD|IOS_ADS_BUILD|SHOWS_ADS)\b/, `${file}: a sentence about ads is shown whatever the build`);
@@ -234,13 +235,14 @@ test("advertising: the texts describe what the Android ad code and the website r
 
 test("advertising: the Android release being shipped shows no ad, and no public text says that it does", () => {
   // The Play Console guide names the build options of the release being shipped (§ 4 bis). With ads=off, ADS_BUILD is false: no ad is ever
-  // requested, and the app's own Legal and Privacy screens say « sans publicité ». The public terms, policy and offers may then describe
+  // requested, and the app's own Privacy screen says so (L9, ABO-05: the Legal screen promises nothing any more). The public terms, policy and offers may then describe
   // AdMob only as what a future free build with ads would do; a TITAN+ « no ads » perk is a promise for that day, not a current benefit.
   const releaseRow = read("mobile/docs/PUBLIER_PLAY_CONSOLE.md").split("\n").find((line) => /\(\*\*release [\d.]+\*\*\)/.test(line));
   assert.ok(releaseRow, "the Play Console guide no longer names the build options of the release being shipped");
   assert.equal(releaseRow.match(/`ads=([a-z]+)`/)?.[1], "off", "the release shipped now shows ads: state them as a present fact in CGU § 3, the privacy policy and the offers, then update this test");
   assert.match(read("mobile/src/ads/adIds.ts"), /export const ADS_BUILD = process\.env\.EXPO_PUBLIC_TITAN_ADS === "1";/, "ads=off really means no ad build");
-  assert.match(read("mobile/src/screens/settings/LegalScreen.tsx"), /: "TITAN est gratuit et sans publicité\./, "the ads-off app says it has no ads");
+  assert.match(read("mobile/src/screens/settings/PrivacyScreen.tsx"), /"L’application Android ne collecte aucune statistique d’usage et n’affiche aucune publicité dans cette version\."/, "the ads-off app says it has no ads");
+  assert.match(read("mobile/src/screens/settings/LegalScreen.tsx"), /: "TITAN est gratuit\. Tes données/, "the ads-off summary neither announces ads nor sells their absence");
 
   const terms = page("legal_cgu.html");
   assert.ok(terms.includes("L’application Android n’affiche aujourd’hui aucune publicité. Si une version gratuite avec publicités Google AdMob est publiée"), "CGU § 3 says the Android app shows no ad today, and AdMob only conditionally");

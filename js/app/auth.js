@@ -68,7 +68,7 @@
 
   const lien = (href, mot) => `<a href="${href}" target="_blank" rel="noopener">${mot}</a>`;
   const googleHtml = () => `<button type="button" class="bt c" data-google>Continuer avec Google</button>
-      <p class="t-secondaire auth-google-note">Avec Google, tu acceptes les ${lien("/legal_cgu", "conditions")} et la ${lien("/legal_privacy", "politique de confidentialité")}. TITAN reçoit seulement ton nom et ton e-mail.</p>`;
+      <p class="t-secondaire auth-google-note">Avec Google, tu acceptes les ${lien("/legal_cgu", "conditions")} et la ${lien("/legal_privacy", "politique de confidentialité")}. TITAN reçoit seulement ton nom et ton <span class="n">e-mail</span>.</p>`;
 
   function view() {
     const signup = mode === "signup", garder = signup ? aGarder() : "";

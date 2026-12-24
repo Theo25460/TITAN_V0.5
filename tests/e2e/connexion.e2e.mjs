@@ -115,6 +115,12 @@ for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1440, 900]]
     assert.ok(taille.haut <= 0 && taille.large <= 0, JSON.stringify(taille));
     const ordre = await page.evaluate(() => [...document.querySelectorAll("#auth :is(button, input)")].map((e) => e.name || e.textContent.trim() || e.getAttribute("aria-label")));
     assert.deepEqual(ordre, ["Continuer avec Google", "email", "password", "Afficher le mot de passe", "Se connecter", "Mot de passe oublié\u202f?", "Créer un compte"]);
+    // « e-mail » ne se coupe pas au trait d'union.
+    assert.equal(await page.evaluate(() => {
+      const w = document.createTreeWalker(document.querySelector(".auth-google-note"), NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const i = w.currentNode.data.indexOf("e-mail"); if (i >= 0) { const r = document.createRange(); r.setStart(w.currentNode, i); r.setEnd(w.currentNode, i + 6); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size; } }
+      return 0;
+    }), 1);
     assert.equal(await page.locator(".bt.j:visible").count(), 1, "un seul bouton plein");
     assert.equal(await page.locator("[data-store-badges], .auth-pitch").count(), 0, "aucun argumentaire, aucun badge");
     assert.deepEqual(errors, []);
