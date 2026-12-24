@@ -205,6 +205,17 @@ test("ACC-18, ACC-19 : ni pas, ni volet, ni conseil ; la séance d'il y a un an 
   expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionDetail", { id: "an" });
 });
 
+/** Ce que l'ancienne voix de l'Accueil promettait (immersion.test) : jamais un reproche, dans aucune langue. */
+test("après une longue absence : une reprise courte, aucun reproche et aucun compte des jours vides", async () => {
+  for (const langue of ["fr", "en", "de"] as const) {
+    setLocaleForTests(langue);
+    mockState.logs = [course(45), course(48), muscu(52)];
+    await ouvrir();
+    expect(screen.getByTestId("accueil-aujourdhui")).toBeTruthy();
+    expect(textes()).not.toMatch(/manqu|rat[ée]|retard|série|perdu|absen|inactif|\b45\b|miss|late\b|behind|lost|streak|inactive|verpasst|versäumt|verloren|Rückstand|inaktiv|Serie\b/i);
+    screen.unmount();
+  }
+});
 test("sans compte : garder ses séances, à la place de l'ami", async () => {
   mockState.decouverte = true;
   mockState.amis = { moments: [{ id: "p1", title: "x", created_at: jour(0), mine: false, cheered: false, author: { name: "A", avatar: "scout" } }] };
