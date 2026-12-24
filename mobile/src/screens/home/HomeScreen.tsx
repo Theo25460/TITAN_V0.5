@@ -6,7 +6,6 @@ import { useMemo, useRef } from "react";
 import { StyleSheet, View, type Animated } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { Screen } from "../../components/Screen";
-import { ErrorState } from "../../components/States";
 import { Progress, Sports } from "../../core";
 import { Accueil, Prevision } from "../../core/planning";
 import { useAuth } from "../../data/auth";
@@ -14,14 +13,14 @@ import { useDrafts } from "../../data/drafts";
 import { useAdventure, useGoals, useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useSteps } from "../../data/steps";
-import { useLocale } from "../../i18n";
+import { t, useLocale } from "../../i18n";
 import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useGpsRecording } from "../../lib/useGpsRecording";
-import { dateDe } from "../../lib/prevoir";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
 import { layout } from "../../theme/tokens";
 import { cadenceQuery } from "../community/reads";
+import { enPanne, Panne } from "../../ui/Panne";
 import { Skeleton } from "../../ui/Skeleton";
 import { Aujourdhui } from "./Aujourdhui";
 import { RangeeMontre } from "./RangeeMontre";
@@ -51,19 +50,21 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   const pas = useSteps();
   const { active } = q, jour = todayKey(), plan = useWeekPlan();
   const { sortie, direct, brouillon } = useAttente();
+  // L'heure vraie, relue quand le carnet ou le jour change : lue à midi, une séance de ce soir ne compterait que demain.
+  const maintenant = useMemo(() => new Date(), [active, jour]); // eslint-disable-line react-hooks/exhaustive-deps
   const siennes = useMemo(() => active.slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), [active]);
   const semaine = useMemo(() => Prevision.semaine(plan, active, { today: jour, zone: null }), [plan, active, jour]);
-  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses, now: dateDe(jour) }), [active, prefs.weeklyGoalSessions, prefs.cadencePauses, jour]);
-  const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: dateDe(jour) }) : null), [active, jour]);
+  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, prefs.cadencePauses, maintenant]);
+  const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: maintenant }) : null), [active, maintenant]);
   const propose = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon });
-  const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: dateDe(jour) }), [objectifs.data, active, jour]);
+  const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: maintenant }), [objectifs.data, active, maintenant]);
   const premier = siennes.length === 1;
   // Un ami se lit après le premier affichage : l'Accueil s'ouvre avec ce que le téléphone sait déjà.
   const apres = useAfterPaint(() => true, []) ?? false;
   // Une semaine tenue donne des crédits à prendre : ils s'annoncent dans la cloche (data/inbox.ts), l'Accueil ne fait que les demander.
   useQuery({ ...cadenceQuery(owner ?? ""), enabled: Boolean(owner) && !visiteur && apres });
   const pousse = useRef(!dejaPoussee).current;
-  const attend = q.isLoading && !q.data, panne = Boolean(online && q.error && !q.data);
+  const attend = q.isLoading && !q.data, panne = enPanne(q);
   if (siennes.length) dejaPoussee = true;
 
   const relire = () => {
@@ -71,22 +72,23 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
     if (pas.connected) pas.refresh(false).catch(() => {});
   };
   const suite = [
-    objectif ? <RangeeObjectif key="objectif" objectif={objectif.objectif} etat={objectif.etat} seul={premier} /> : null,
+    objectif && !panne ? <RangeeObjectif key="objectif" objectif={objectif.objectif} etat={objectif.etat} seul={premier} /> : null,
     <RangeeAventure key="aventure" />,
   ];
   return (
     <Screen tab padded={false} scroll={scroll} refreshing={q.isRefetching} onRefresh={relire}>
       <View style={styles.corps}>
         <VerificationBanner />
-        {attend ? <View style={styles.attente}><Skeleton rows={4} /></View> : panne ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (
+        {attend ? <View style={styles.attente}><Skeleton rows={4} /></View> : (
           <>
-            <View style={styles.semaine}>
+            {/* Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : aucun nombre, et rien de ce qu'on dit à un compte neuf. */}
+            {panne ? <Panne q={q} phrase={t("accueil.panne")} /> : <View style={styles.semaine}>
               <Tete tete={tete} habitude={habitude} premier={premier} />
-              <Crete logs={active} jour={jour} pousse={pousse} />
+              <Crete logs={active} maintenant={maintenant} pousse={pousse} />
               {siennes.length || semaine.prevues ? <SeptJours semaine={semaine} /> : null}
-            </View>
-            {!propose && premier && !semaine.restantes ? <RangeeSuite /> : <Aujourdhui propose={propose} />}
-            <RangeeMontre logs={active} />
+            </View>}
+            {!propose && premier && !semaine.restantes ? <RangeeSuite /> : panne && propose?.etat === "premiere" ? null : <Aujourdhui propose={propose} />}
+            {panne ? null : <RangeeMontre logs={active} />}
             <View>{suite}</View>
             <Dernieres logs={siennes} />
             <RangeeEcho logs={active} jour={jour} />

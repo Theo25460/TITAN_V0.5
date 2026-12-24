@@ -21,7 +21,9 @@
   function courbeHtml(g, e, logs, now) {
     if (e.etat === "avenir") return "";
     const c = A().cumul(g, logs, { now }), dire = (v) => O().valeur(g.metric, v), court = (v) => (g.metric === "minutes" ? (v > 0 ? F().duration(v) : "0") : F().number(v, v < 10 ? 1 : 0));
-    const phrase = e.etat !== "encours" ? T("finaleCourbe", { fait: dire(e.valeur) }) : c.rythme === "avance" ? T("avance", { ecart: dire(Math.round((e.valeur - c.aujourdhui) * (g.metric === "distance" ? 10 : 1)) / (g.metric === "distance" ? 10 : 1)) }) : c.rythme === "dedans" ? T("dedans") : T("apres", { valeur: dire(Math.round(c.aujourdhui)) });
+    // Au départ, l'écart s'arrondit à zéro, ou le nombre attendu à ce qui est déjà fait : c'est être dans le rythme.
+    const pas = g.metric === "distance" ? 10 : 1, ecart = Math.round((e.valeur - c.aujourdhui) * pas) / pas, regulier = Math.round(c.aujourdhui);
+    const phrase = e.etat !== "encours" ? T("finaleCourbe", { fait: dire(e.valeur) }) : c.rythme === "avance" && ecart > 0 ? T("avance", { ecart: dire(ecart) }) : c.rythme === "apres" && regulier > e.valeur ? T("apres", { valeur: dire(regulier) }) : T("dedans");
     const n = c.jours.length, repere = (i) => ({ index: i, texte: date(c.jours[i]).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) });
     return `<section class="oj-courbe">${UI.ligne({ phrase, valeurs: c.valeurs, attendu: c.attendu, libelles: c.jours.map(jour), reperes: n > 2 ? [repere(0), repere(Math.floor((n - 1) / 2)), repere(n - 1)] : [], famille: g.sport ? S().familyOf(g.sport) : "", format: dire, court })}</section>`;
   }
@@ -32,7 +34,7 @@
     return `<section class="oj-comptees"><h2 class="t-section">${ecrire(T("comptees"))}</h2><div>${(toutes ? liste : liste.slice(0, DERNIERES)).map((l) => K().rangee(l, { now: new Date(now) })).join("")}</div>${g.metric === "minutes" && sans > 0 ? `<p class="t-secondaire">${ecrire(T("sansDuree", { n: sans }))}</p>` : ""}${!toutes && liste.length > DERNIERES ? UI.bouton({ libelle: T("toutes"), genre: "texte", attrs: { "data-toutes": true } }) : ""}</section>`;
   }
   function pageHtml(g, logs, { now = new Date(), toutes = false } = {}) {
-    const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible) : O().valeur(g.metric, e.cible);
+    const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible, 2) : O().valeur(g.metric, e.cible);
     const grand = g.metric === "minutes" ? UI.chiffre({ valeur: O().valeur(g.metric, e.valeur), unite: T("sur", { unite: "", cible }).trim(), taille: "tres-grand" }) : UI.chiffre({ valeur: nombre, unite: g.metric === "distance" ? T("sur", { unite: unite || "km", cible }) : T("sur", { unite: "", cible }).trim(), taille: "tres-grand" });
     const geste = g.archived_at ? ["restaurer", "data-restaurer"] : e.etat === "atteint" ? ["nouvel", "data-nouveau"] : e.etat === "fini" ? ["recommencer", "data-recommencer"] : ["prevoir", "data-prevoir"];
     return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-corps">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
@@ -61,7 +63,7 @@
     const tous = (goals || []).map((g) => ({ objectif: g, etat: A().objectif(g, logs, { now }) })), par = (a, b) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date));
     const ranges = tous.filter((x) => x.objectif.archived_at).sort((a, b) => String(b.objectif.archived_at).localeCompare(String(a.objectif.archived_at))), actifs = tous.filter((x) => !x.objectif.archived_at);
     const fini = (x) => ["atteint", "fini"].includes(x.etat.etat), encours = actifs.filter((x) => !fini(x)).sort(par), termines = actifs.filter(fini).sort((a, b) => par(b, a));
-    const total = (x) => (x.etat.mesure === "distance" ? T("compte", { fait: O().valeur("distance", x.etat.valeur), cible: F().number(x.etat.cible) }) : T("compte", { fait: x.etat.mesure === "minutes" ? O().valeur("minutes", x.etat.valeur) : F().number(x.etat.valeur), cible: O().valeur(x.etat.mesure, x.etat.cible) }));
+    const total = (x) => (x.etat.mesure === "distance" ? T("compte", { fait: O().valeur("distance", x.etat.valeur), cible: F().number(x.etat.cible, 2) }) : T("compte", { fait: x.etat.mesure === "minutes" ? O().valeur("minutes", x.etat.valeur) : F().number(x.etat.valeur), cible: O().valeur(x.etat.mesure, x.etat.cible) }));
     const rang = (x) => O().rangeeHtml(x, x.etat.etat === "encours" ? undefined : x.etat.etat === "avenir" ? T("avenir", { jour: jour(x.objectif.start_date) }) : total(x));
     if (archives) return ranges.length ? `<div>${ranges.map(rang).join("")}</div>` : `<p class="t-secondaire">${ecrire(T("aucunArchive"))}</p>`;
     return `${encours.length ? `<div>${encours.map(rang).join("")}</div>` : modelesHtml({ logs, favoris, now })}${termines.length ? `<section><h2 class="t-section">${ecrire(T("termines"))}</h2><div>${termines.map(rang).join("")}</div></section>` : ""}${ranges.length ? `<div>${UI.rangee({ titre: T("archives"), detail: T("nombre", { n: ranges.length }), href: "/objectifs?archives", attrs: { "data-archives": true } })}</div>` : ""}`;
@@ -97,11 +99,11 @@
   if (!zone) return;
   const q = new URLSearchParams(location.search);
   let ou = { id: q.get("objectif") || "", archives: q.has("archives"), toutes: false }, aCreer = q.has("nouveau");
-  let contexte = null, goals = null, sequence = 0, attendu = false, feuille = null, vus = "";
+  let contexte = null, goals = null, panne = false, sequence = 0, attendu = false, feuille = null, vus = "";
   const compte = () => D()?.owner(), visiteur = () => String(compte() || "").startsWith("guest_");
   const courant = (c) => Boolean(c) && contexte === c && c.compte === compte() && c.data === D() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
-    contexte = null; sequence++; goals = null;
+    contexte = null; sequence++; goals = null; panne = false;
     zone.setAttribute("aria-busy", "true");
     zone.innerHTML = UI.squelette({ nombre: 3 });
     if (outils) outils.innerHTML = "";
@@ -121,15 +123,28 @@
   async function lire(force = false, c = contexte) {
     if (!courant(c)) return;
     const n = ++sequence;
-    let lus;
-    try { lus = await c.data.goals({ force }); } catch { lus = []; }
+    let lus, rate = false;
+    try { lus = await c.data.goals({ force }); rate = c.data.goalsFailed?.() === true; } catch { rate = true; }
     if (!courant(c) || n !== sequence) return;
-    goals = Array.isArray(lus) ? lus : [];
+    // Une lecture refusée, sans copie ici, n'est pas une liste vide : ni propositions de débutant, ni « n'existe plus ».
+    panne = rate; goals = rate ? null : Array.isArray(lus) ? lus : [];
     dessiner();
+  }
+  async function relire() {
+    const c = contexte;
+    zone.setAttribute("aria-busy", "true");
+    UI.poser(zone, UI.squelette({ nombre: 3 }));
+    await lire(true, c);
+    if (courant(c) && document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire-objectifs]") || h1)?.focus({ preventScroll: true });
   }
 
   function dessiner() {
-    if (!courant(contexte) || !goals) return;
+    if (!courant(contexte)) return;
+    if (panne) {
+      UI.poser(zone, `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire-objectifs": true } } })}</div>`);
+      return zone.setAttribute("aria-busy", "false");
+    }
+    if (!goals) return;
     const logs = root.state?.history || [], g = ou.id ? goals.find((x) => x.id === ou.id) : null;
     if (ou.id && !g) { aller("/objectifs", { id: "", archives: false }); UI.message({ texte: T("disparu") }); }
     const titre = g ? g.title : T(ou.archives ? "archives" : "titre");
@@ -278,7 +293,9 @@
   h1?.setAttribute("tabindex", "-1");
   const clic = (e) => {
     const b = e.target instanceof Element ? e.target.closest("button") : null;
-    if (!b || !courant(contexte) || !goals) return;
+    if (!b || !courant(contexte)) return;
+    if ("relireObjectifs" in b.dataset) return void relire();
+    if (!goals) return;
     const g = goals.find((x) => x.id === ou.id), d = b.dataset;
     if ("nouveau" in d) return editer();
     if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favorites })[Number(d.modele)]);

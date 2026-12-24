@@ -322,6 +322,34 @@ test("Un ami : une rangée et « Bravo », envoyé une fois ; une seule lecture 
   } finally { await context.close(); }
 });
 
+test("Un bravo donné dans la Communauté ne se propose plus sur l'Accueil, et rien ne le retire", async () => {
+  // Le vrai serveur bascule : un second bravo retire le premier.
+  const bascule = `const donnes = () => JSON.parse(localStorage.getItem("essai_bravos") || "[]"), avant = c.rpc, tenir = (p) => { const q = Promise.resolve(p); q.setHeader = () => q; q.abortSignal = () => q; return q; };
+    c.rpc = (n, a) => {
+      if (n === "titan_moment_cheer") { const d = donnes(), i = d.indexOf(a.p_id); if (i < 0) d.push(a.p_id); else d.splice(i, 1); localStorage.setItem("essai_bravos", JSON.stringify(d)); return tenir({ data: { cheered: i < 0, count: i < 0 ? 1 : 0 }, error: null }); }
+      if (n !== "titan_social_overview") return avant(n, a);
+      return tenir(Promise.resolve(avant(n, a)).then((r) => { const v = structuredClone(r.data); for (const m of v.moments) if (!m.mine) m.cheered = donnes().includes(m.id); return { data: v, error: null }; }));
+    };`;
+  const { page, context, erreurs, aller } = await ouvrir({ script: bascule, preparer: d => d.rpc.titan_social_overview.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - 3600000).toISOString(); }) });
+  try {
+    const bravo = page.locator("[data-bravo]"), id = await bravo.getAttribute("data-bravo"), donnes = () => page.evaluate(() => JSON.parse(localStorage.getItem("essai_bravos") || "[]"));
+    await aller("/social");
+    await page.locator(`[data-geste="bravo"][data-id="${id}"]`).tap();
+    await page.locator(`[data-geste="bravo"][data-id="${id}"][aria-pressed="true"]`).waitFor();
+    assert.deepEqual(await donnes(), [id]);
+    await aller("/aujourdhui");
+    await page.waitForFunction(() => document.querySelector('[data-partie="ami"]')?.textContent !== undefined && window.__appels.some(([n]) => n === "titan_social_overview"));
+    await page.waitForTimeout(200);
+    assert.notEqual(await bravo.getAttribute("data-bravo", { timeout: 500 }).catch(() => null), id, "déjà félicité : la rangée passe à un autre");
+    // Une page gardée par le navigateur revient avec ce qu'elle savait : elle relit.
+    const lectures = () => page.evaluate(() => window.__appels.filter(([n]) => n === "titan_social_overview").length), n = await lectures();
+    await page.evaluate(() => { sessionStorage.removeItem("titan_cercle_v1"); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+    await page.waitForFunction((x) => window.__appels.filter(([n]) => n === "titan_social_overview").length > x, n);
+    assert.deepEqual(await donnes(), [id]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("Sans nouvelle de moins de 48 heures, ou quand la lecture échoue, la rangée n'existe pas et l'écran ne l'attend pas", async () => {
   for (const cas of [{ preparer: d => d.rpc.titan_social_overview.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - 3 * JOUR).toISOString(); }) }, { script: 'const avant = c.rpc; c.rpc = (n, a) => n === "titan_social_overview" ? { setHeader: () => new Promise(() => {}), then: () => {} } : avant(n, a);' }]) {
     const { page, context, erreurs } = await ouvrir(cas);
@@ -329,6 +357,85 @@ test("Sans nouvelle de moins de 48 heures, ou quand la lecture échoue, la rang�
       await page.waitForTimeout(500);
       assert.equal(await page.locator("[data-bravo]").count(), 0);
       assert.equal(await page.getByRole("link", { name: "Démarrer" }).count(), 1);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+/** Le carnet ne se lit pas et cet appareil n'en a aucune copie : le serveur refuse jusqu'à ce que la page dise le contraire. */
+const refuser = (table) => 'window.__panne = true; const de = c.from.bind(c); c.from = (t) => { const q = de(t); if (t !== "' + table + '") return q; const suite = q.then.bind(q); q.then = (a, b) => (window.__panne ? Promise.resolve({ data: null, error: { message: "panne", code: "500" }, count: null, status: 500 }).then(a, b) : suite(a, b)); return q; };';
+const REFUSE = refuser("training_logs");
+test("Le carnet ne se lit pas : une phrase, « Réessayer », et le reste de l'Accueil vit ; aucun chiffre inventé, puis tout revient", async () => {
+  for (const width of [390, 1440]) {
+    const { page, context, erreurs } = await ouvrir({ width, height: 900, script: REFUSE });
+    try {
+      await page.getByText("Impossible de charger tes séances.").waitFor();
+      assert.equal(await page.locator("#qg .sq").count(), 0, "plus de squelette");
+      assert.equal(await page.locator("#qg").getAttribute("aria-busy"), "false");
+      assert.doesNotMatch(await texte(page), /Commence par|jours? sur|0 km|encore|Dernières séances|Objectif/);
+      assert.equal(await page.getByRole("link", { name: "Démarrer" }).count(), 1, "la séance prévue se lance quand même");
+      assert.equal(await page.locator("[data-aventure]").count(), 1);
+      // Un second refus : la phrase reste, le clavier est toujours sur le bouton.
+      await page.locator("#qg [data-relire]").focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.activeElement?.matches("#qg [data-relire]"));
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator("#qg [data-relire]").click();
+      await partie(page, "dernieres").getByText("Dernières séances").waitFor();
+      assert.equal(await page.getByText("Impossible de charger tes séances.").count(), 0);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+test("Le carnet ne se lit pas : le Planning garde ce qui est prévu, sans dire qu'une séance est manquée", async () => {
+  const semaine = Object.fromEntries(JOURS.map(j => [j, { sport: "running", minutes: 45, note: "Footing" }])), restants = 7 - (new Date().getDay() + 6) % 7;
+  for (const [width, chemin] of [[390, "/prevoir"], [1440, "/prevoir"], [390, "/prevoir?semaine=1"]]) {
+    const { page, context, erreurs } = await ouvrir({ width, height: 900, chemin, script: REFUSE, preparer: d => { d.profile.game_state.user.schedule = semaine; } });
+    try {
+      await page.getByText("Impossible de charger tes séances.").waitFor();
+      assert.equal(await page.locator("#prevoir .sq").count(), 0);
+      assert.equal(await page.locator("#prevoir [data-manquee]").count(), 0, "rien n'est dit manqué");
+      assert.doesNotMatch(await texte(page, "#prevoir"), width < 700 ? /Repos|Les séances arrivent|\b0 km|encore|prévues/ : /Les séances arrivent|\b0 km|encore/);
+      if (width < 700) assert.equal(await page.locator("#prevoir [data-seance]").count(), chemin.includes("semaine") ? 0 : restants);
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator("#prevoir [data-relire]").click();
+      await page.locator("#prevoir [data-open]").first().waitFor();
+      assert.equal(await page.getByText("Impossible de charger tes séances.").count(), 0);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Les objectifs ne se lisent pas : la liste, un lien direct et le Planning le disent, sans parler à un débutant", async () => {
+  const PHRASE = "Impossible de charger tes objectifs.", but = { id: "7c1f7a52-0000-4000-8000-000000000001", user_id: "", title: "Mon année de course", metric: "distance", target: 90000, sport: "running", start_date: "2026-01-01", end_date: "2099-12-31", archived_at: null, revision: 1, created_at: "2026-01-01T08:00:00Z" };
+  for (const chemin of ["/objectifs", `/objectifs?objectif=${but.id}`, "/prevoir"]) for (const width of [390, 1440]) {
+    const zone = chemin === "/prevoir" ? "#prevoir" : "#objectifs";
+    const { page, context, erreurs } = await ouvrir({ width, height: 900, chemin, script: refuser("sport_goals"), preparer: d => { d.goals = [{ ...but, user_id: d.profile.id }]; } });
+    try {
+      await page.getByText(PHRASE).waitFor();
+      assert.doesNotMatch(await texte(page, "body"), /n’existe plus|Nouvel objectif|12 jours de sport|10 h de sport/, `${chemin} ${width}`);
+      if (chemin === "/prevoir") assert.match(await texte(page, zone), /Démarrer|prévue/, "le planning vit");
+      await page.locator(`${zone} [data-relire-objectifs]`).click();
+      await page.getByText(PHRASE).waitFor();
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator(`${zone} [data-relire-objectifs]`).click();
+      await page.getByText("Mon année de course").first().waitFor();
+      assert.equal(await page.getByText(PHRASE).count(), 0);
+      if (chemin.includes("objectif=")) assert.equal(await page.locator("h1").innerText().then(t => t.replace(/\s/g, " ")), "Mon année de course", "le lien direct mène à son objectif");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Le carnet ne se lit pas : le programme, sa liste et la comparaison le disent aussi, et repartent", async () => {
+  for (const chemin of ["/prevoir?programme=nouveau", "/prevoir?programmes", "/prevoir?comparer=nouveau"]) {
+    const { page, context, erreurs } = await ouvrir({ chemin, script: REFUSE });
+    try {
+      await page.getByText("Impossible de charger tes séances.").waitFor();
+      assert.equal(await page.locator("#prevoir .sq").count(), 0);
+      await page.evaluate(() => { window.__panne = false; });
+      await page.locator("#prevoir [data-relire]").click();
+      await page.waitForFunction(() => document.querySelector("#prevoir")?.dataset.vue === "programme" && !document.querySelector("#prevoir[aria-busy]") && !document.querySelector("#prevoir [data-relire]"));
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }

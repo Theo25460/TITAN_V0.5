@@ -1,6 +1,7 @@
 /* Le bas de l'Accueil (ACC-06 à ACC-09, ACC-18) : une rangée par sujet, jamais deux. L'objectif, la mission de l'aventure, les deux dernières
    séances, un ami. Une séance d'il y a un an et une séance trouvée par la montre prennent une rangée, les jours où elles existent. */
 import { useNavigation } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { avatarImages, worldImages } from "../../core/images";
@@ -11,7 +12,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
-import { useAdventure, useSocial } from "../../data/hooks";
+import { keys, useAdventure, useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
 import { aventureEnCours, missionDite } from "../../lib/aventureAccueil";
 import { mesureSeance } from "../../lib/ligneSeance";
@@ -90,7 +91,7 @@ export function RangeeEcho({ logs, jour }: { logs: TrainingLog[]; jour: string }
 export function RangeeAmi({ lire }: { lire: boolean }) {
   const navigation = useNavigation();
   const owner = useOwner();
-  const message = useMessage();
+  const message = useMessage(), garde = useQueryClient();
   const { data } = useSocial(lire);
   const [felicites, setFelicites] = useState<string[]>([]);
   const parti = useRef("");
@@ -101,7 +102,11 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
     if (parti.current === qui) return;
     parti.current = qui;
     try {
-      await api.momentCheer(m.id);
+      // Le serveur bascule. D'ici, un bravo se donne et ne se retire jamais : déjà donné ailleurs, il est rendu aussitôt.
+      let v = await api.momentCheer(m.id);
+      if (v?.cheered === false) v = await api.momentCheer(m.id);
+      // La Communauté montre la même lecture : sans cela, un second « Bravo » là-bas retirerait celui-ci.
+      garde.setQueryData<api.SocialOverview>(keys.social(owner), (s) => (s ? { ...s, moments: s.moments.map((x) => (x.id === m.id ? { ...x, cheered: true, cheers: v?.count ?? x.cheers + 1 } : x)) } : s));
       setFelicites((d) => [...d, qui]);
       message({ text: t("accueil.felicite") });
     } catch {

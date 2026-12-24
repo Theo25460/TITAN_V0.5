@@ -172,6 +172,8 @@
     }
     if (!courant(j)) return { ok: false };
     if (sortie.ok) {
+      // Ce que l'Accueil gardait de cette page (js/app/cercle.js) vient de changer : il la relira.
+      try { sessionStorage.removeItem("titan_cercle_v1"); } catch { /* rien n'était gardé */ }
       if (dit) UI.message({ texte: dit });
       if (relire) await charger();
     }

@@ -794,6 +794,7 @@ direct: {
       bravoPour: "Bravo à {nom}",
       felicite: "Bravo envoyé",
       nonFelicite: "Bravo non envoyé. Réessaie.",
+      panne: "Impossible de charger tes séances.",
       reunir: { titre: { un: "Reprendre ta séance ?", plusieurs: "Reprendre tes {n} séances ?" }, phrase: "Notées sur cet appareil, sans compte.", oui: "Reprendre", fait: { un: "{n} séance rejoint ton compte", plusieurs: "{n} séances rejoignent ton compte" }, non: "Import impossible. Réessaie avec du réseau." },
       visiteur: "Garde tes séances",
       visiteurPhrase: "Crée un compte pour les retrouver partout.",
@@ -814,6 +815,7 @@ direct: {
       avenir: "Commence le {jour}.",
       archive: "Archivé.",
       disparu: "Cet objectif n’existe plus.",
+      panne: "Impossible de charger tes objectifs.",
       compte: "{fait} sur {cible}",
       avance: "{ecart} d’avance sur un rythme régulier",
       dedans: "Dans le rythme",
@@ -998,6 +1000,7 @@ direct: {
       nouveauProgramme: "Créer un programme",
       nouveauProgrammeDetail: "Un sport, une date, un rythme.",
       partielle: "Les séances de cette semaine arrivent.",
+      partielleMois: "Les séances de ce mois arrivent.",
     },
     programme: {
       nouveau: "Nouveau programme",

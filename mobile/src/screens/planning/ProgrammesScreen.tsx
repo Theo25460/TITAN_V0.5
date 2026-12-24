@@ -11,13 +11,13 @@ import type { RootParams } from "../../navigation/types";
 import { layout } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
 import { Empty, ListRow, Section } from "../../ui/Rows";
-import { Skeleton } from "../../ui/Skeleton";
+import { Attente } from "../../ui/Panne";
 import { Page, Signe, Tete, VisuelSport } from "./Commun";
 import { usePlanning } from "./donnees";
 
 export function ProgrammesScreen({ navigation }: NativeStackScreenProps<RootParams, "Programmes">) {
   useLocale();
-  const { schedule, logs, options, pret } = usePlanning();
+  const { schedule, logs, options, pret, journal } = usePlanning();
   const blocs = useMemo(() => TrainingBlock.list(schedule, logs, options), [schedule, logs, options]), comparaisons = useMemo(() => BlockScenario.list(schedule), [schedule]);
   const vifs = blocs.filter(ouvert).sort((a, b) => a.start.localeCompare(b.start)), passes = blocs.filter((v) => !ouvert(v)), nouveau = () => navigation.navigate("ProgrammeNouveau");
   const rangees = (liste: BlockView[]) => <View>{liste.map((v, i) => <ListRow key={v.id} visual={<VisuelSport sport={v.sports[0] || "running"} />} title={v.title} detail={etatDit(v)} last={i === liste.length - 1} onPress={() => navigation.navigate("Programme", { id: v.id })} testID={`programme-${v.id}`} />)}</View>;
@@ -25,7 +25,7 @@ export function ProgrammesScreen({ navigation }: NativeStackScreenProps<RootPara
     <Page>
       <Tete titre={t("programme.tous")}><IconButton icon="plus" label={t("planning.nouveauProgramme")} onPress={nouveau} testID="programmes-nouveau" /></Tete>
       <Screen contentContainerStyle={{ paddingTop: 4 }}>
-        {!pret ? <Skeleton rows={3} /> : (
+        {!pret ? <Attente q={journal} rows={3} phrase={t("accueil.panne")} /> : (
           <View style={{ gap: layout.section }}>
             {!blocs.length ? <Empty sentence={t("programme.aucun")} action={t("planning.nouveauProgramme")} onAction={nouveau} /> : null}
             {vifs.length ? <Section title={t("programme.enCours")} first>{rangees(vifs)}</Section> : null}

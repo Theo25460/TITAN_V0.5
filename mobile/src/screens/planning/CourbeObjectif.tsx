@@ -57,10 +57,11 @@ export function CourbeObjectif({ phrase, c, famille, dire, court, nomJour }: { p
 /** « 28 km d'avance sur un rythme régulier », « Dans le rythme », « Un rythme régulier serait à 77 km ». */
 export function phraseCourbe(c: Cumul, fait: number, enCours: boolean, km: boolean, dire: (v: number) => string): string {
   if (!enCours) return t("objectifs.finaleCourbe", { fait: dire(fait) });
-  if (c.rythme === "dedans") return t("objectifs.dedans");
-  if (c.rythme === "apres") return t("objectifs.apres", { valeur: dire(Math.round(c.aujourdhui)) });
-  const pas = km ? 10 : 1;
-  return t("objectifs.avance", { ecart: dire(Math.round((fait - c.aujourdhui) * pas) / pas) });
+  // Au départ, l'écart s'arrondit à zéro, ou le nombre attendu à ce qui est déjà fait : c'est être dans le rythme.
+  const pas = km ? 10 : 1, ecart = Math.round((fait - c.aujourdhui) * pas) / pas, regulier = Math.round(c.aujourdhui);
+  if (c.rythme === "avance" && ecart > 0) return t("objectifs.avance", { ecart: dire(ecart) });
+  if (c.rythme === "apres" && regulier > fait) return t("objectifs.apres", { valeur: dire(regulier) });
+  return t("objectifs.dedans");
 }
 
 const styles = StyleSheet.create({

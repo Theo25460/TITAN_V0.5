@@ -3,19 +3,22 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Format, Sports } from "../src/core";
 import type { Goal, TrainingLog } from "../src/core/types";
+import { queryClient } from "../src/data/queryClient";
 import { setLocaleForTests } from "../src/i18n";
+import { enPanne } from "../src/ui/Panne";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
-type Etat = { logs: TrainingLog[]; charge: boolean; goals: Goal[]; aventure: object | null; amis: object | null; prefs: object; sortie: object | null; direct: object | null; brouillon: object | null; avecDirect: boolean; decouverte: boolean; avis: object | null };
-const mockState: Etat = { logs: [], charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
+type Etat = { logs: TrainingLog[]; charge: boolean; /** Le carnet n'a rien rendu : refusé, ou en attente du réseau. */ panne: Error | "reseau" | null; goals: Goal[]; aventure: object | null; amis: object | null; prefs: object; sortie: object | null; direct: object | null; brouillon: object | null; avecDirect: boolean; decouverte: boolean; avis: object | null };
+const mockState: Etat = { logs: [], charge: false, panne: null, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
+const mockRelire = jest.fn(async () => {});
 const mockTenue = jest.fn((): object | null => null);
-const mockCheer = jest.fn(async (_id: string) => {}), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
+const mockCheer = jest.fn(async (_id: string): Promise<unknown> => ({ cheered: true, count: 1 })), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: mockState.decouverte }) }));
-jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
+jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mockState.panne !== "reseau", isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
 jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), momentCheer: (id: string) => mockCheer(id), ownerRpc: async (_o: string, nom: string) => (nom === "titan_my_review_state_v1" ? mockState.avis : nom === "titan_cadence_week_status_v1" ? mockTenue() : null) }));
 jest.mock("../src/data/steps", () => ({ useSteps: () => ({ connected: false, refresh: jest.fn(async () => {}) }) }));
@@ -29,7 +32,7 @@ jest.mock("../src/data/hooks", () => {
   const rien = { isLoading: false, isRefetching: false, isFetching: false, error: null, refetch: jest.fn() };
   return {
     ...actual,
-    useLogs: () => ({ ...rien, data: mockState.charge ? undefined : mockState.logs, isLoading: mockState.charge, logs: mockState.logs, active: actives(mockState.logs), archived: [], coverage: null }),
+    useLogs: () => ({ ...rien, data: mockState.charge ? undefined : mockState.logs, isLoading: mockState.charge, ...(mockState.panne ? { data: undefined, error: mockState.panne === "reseau" ? null : mockState.panne, fetchStatus: mockState.panne === "reseau" ? "paused" : "idle", refetch: mockRelire } : {}), logs: mockState.logs, active: actives(mockState.logs), archived: [], coverage: null }),
     usePrefs: () => ({ weeklyGoalSessions: 4, cadencePauses: [], favoriteSports: [], schedule: {}, onboardedAt: "x", notifications: {}, routines: [], ...mockState.prefs }),
     useGoals: () => ({ ...rien, data: mockState.goals }),
     useAdventure: () => ({ ...rien, data: mockState.aventure }),
@@ -55,15 +58,17 @@ const lire = (x: unknown, out: string[] = []): string[] => { if (typeof x === "s
 const textes = () => plat(lire(screen.toJSON()).join(" ")).replace(/ +/g, " ");
 const dit = (id: string) => plat(screen.getByTestId(id).props.accessibilityLabel);
 const ouvrir = async () => {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SafeAreaProvider initialMetrics={metrics}><HomeScreen navigation={mockNav} /></SafeAreaProvider></QueryClientProvider>);
+  const garde = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={garde}><SafeAreaProvider initialMetrics={metrics}><HomeScreen navigation={mockNav} /></SafeAreaProvider></QueryClientProvider>);
   await act(async () => { jest.advanceTimersByTime(50); });
+  return garde;
 };
 const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_target: 180, evidence: { days: 2, effort: 95 } };
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
-  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); await AsyncStorage.clear();
-  Object.assign(mockState, { logs: REGULIER(), charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
+  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); mockCheer.mockImplementation(async () => ({ cheered: true, count: 1 })); await AsyncStorage.clear();
+  Object.assign(mockState, { logs: REGULIER(), charge: false, panne: null, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -76,6 +81,23 @@ test("ACC-01, ACC-02 : la semaine en un chiffre, son temps, sa crête ; toucher 
   expect(dit("accueil-crete")).toBe("Tes 12 dernières semaines, voir les Statistiques");
   fireEvent.press(screen.getByTestId("accueil-crete"));
   expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Progress", params: { tab: "stats" } });
+});
+
+/** Le 24 à 20 h, avec une course finie à 18 h. */
+const ceSoir = () => { jest.setSystemTime(new Date(2026, 11, 24, 20)); return log({ id: "soir", sport: "running", unit: "km", val: 9, date: new Date(2026, 11, 24, 18).toISOString(), details: { duration: 50 } }); };
+test("ACC-01, ACC-02, ACC-06 : une séance de 18 h compte à 20 h, dans les jours, le temps, la crête et l'objectif", async () => {
+  mockState.logs = [ceSoir(), ...REGULIER()];
+  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
+  await ouvrir();
+  expect(textes()).toMatch(/3 jours sur 4/);
+  expect(textes()).toMatch(/2 h 57 cette semaine/);
+  expect(dit("accueil-objectif")).toMatch(/, 44,3 km, encore 56 en 8 jours$/);
+});
+test("un compte neuf dont la première séance est du soir voit son premier sommet, pas « 0 jour »", async () => {
+  mockState.logs = [ceSoir()];
+  await ouvrir();
+  expect(textes()).toMatch(/Ton premier sommet/);
+  expect(textes()).toMatch(/^\s*1 jour /);
 });
 
 test("ACC-03 : les sept jours, faits ou prévus ; chacun ouvre le Planning", async () => {
@@ -183,6 +205,49 @@ test("ACC-09 : un ami, et un bravo qui part une fois", async () => {
   await act(async () => { fireEvent.press(b); fireEvent.press(b); });
   expect(mockCheer).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId("accueil-bravo")).toBeNull();
+});
+
+test("un bravo déjà donné dans la Communauté n'est pas retiré, et la Communauté apprend celui de l'Accueil", async () => {
+  const amis = { moments: [{ id: "p1", kind: "session", title: "12 km de trail", detail: "1 h 20", sport: "trail", created_at: jour(0), mine: false, visibility: "friends", author: { id: "u2", name: "Hélène", avatar: "scout" }, cheers: 0, cheered: false }] };
+  mockState.amis = amis;
+  let donne = true;
+  mockCheer.mockImplementation(async () => { donne = !donne; return { cheered: donne, count: donne ? 1 : 0 }; });
+  const garde = await ouvrir();
+  garde.setQueryData(["social", "owner-a"], amis);
+  await act(async () => { fireEvent.press(screen.getByTestId("accueil-bravo")); });
+  expect(donne).toBe(true);
+  expect(mockCheer).toHaveBeenCalledTimes(2);
+  expect(screen.queryByTestId("accueil-bravo")).toBeNull();
+  expect(garde.getQueryData(["social", "owner-a"])).toEqual({ moments: [expect.objectContaining({ id: "p1", cheered: true, cheers: 1 })] });
+});
+
+test.each([["refusé par le serveur", new Error("panne")], ["sans réseau ni copie", "reseau" as const]])("le carnet ne se lit pas (%s) : une phrase, « Réessayer », et le reste vit ; rien d'un débutant, aucun chiffre inventé", async (_nom, panne) => {
+  Object.assign(mockState, { logs: [], panne, aventure: { campaign: CAMPAGNE }, goals: [{ id: "g1", user_id: "owner-a", title: "100 km en décembre", metric: "distance", sport: "running", target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null, revision: 1 }] });
+  await ouvrir();
+  expect(textes()).toMatch(/Impossible de charger tes séances\./);
+  expect(textes()).not.toMatch(/Commence par|0 jour|100 km|Dernières séances/);
+  expect(screen.getByTestId("accueil-aventure")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
+});
+
+test("une séance prévue aujourd'hui se lance même si le carnet ne se lit pas", async () => {
+  Object.assign(mockState, { logs: [], panne: "reseau", prefs: { schedule: { thursday: { sport: "running", minutes: 45, note: "Footing" } } } });
+  await ouvrir();
+  expect(textes()).toMatch(/Footing/);
+  expect(textes()).not.toMatch(/Commence par|sur 1/);
+});
+
+test("sans réseau ni copie, une lecture s'arrête sans erreur : c'est une panne, ni une attente ni une liste vide", async () => {
+  onlineManager.setOnline(false);
+  try {
+    const garde = new QueryClient({ defaultOptions: queryClient.getDefaultOptions() }), lecture = new QueryObserver(garde, { queryKey: ["x"], queryFn: async () => { throw new TypeError("Network request failed"); } }), arreter = lecture.subscribe(() => {});
+    expect(enPanne(lecture.getCurrentResult())).toBe(false);
+    await act(async () => { await jest.advanceTimersByTimeAsync(5000); });
+    expect(lecture.getCurrentResult()).toMatchObject({ data: undefined, error: null, isLoading: false, fetchStatus: "paused" });
+    expect(enPanne(lecture.getCurrentResult())).toBe(true);
+    arreter();
+  } finally { onlineManager.setOnline(true); }
 });
 
 test("ACC-17 : première visite, une phrase, un bouton, une crête en pointillé ; aucun chiffre inventé", async () => {

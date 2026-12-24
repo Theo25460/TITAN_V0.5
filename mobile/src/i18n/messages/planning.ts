@@ -107,6 +107,7 @@ export default defineMessages({
     "planning.nouveauProgramme": "Créer un programme",
     "planning.nouveauProgrammeDetail": "Un sport, une date, un rythme.",
     "planning.partielle": "Les séances de cette semaine arrivent.",
+    "planning.partielleMois": "Les séances de ce mois arrivent.",
   },
   en: {
     "planning.titre": "Planner",
@@ -212,6 +213,7 @@ export default defineMessages({
     "planning.nouveauProgramme": "Create a programme",
     "planning.nouveauProgrammeDetail": "A sport, a date, a rhythm.",
     "planning.partielle": "The sessions of this week are on their way.",
+    "planning.partielleMois": "The sessions of this month are on their way.",
   },
   de: {
     "planning.titre": "Planung",
@@ -317,5 +319,6 @@ export default defineMessages({
     "planning.nouveauProgramme": "Programm erstellen",
     "planning.nouveauProgrammeDetail": "Eine Sportart, ein Datum, ein Rhythmus.",
     "planning.partielle": "Die Einheiten dieser Woche kommen gleich.",
+    "planning.partielleMois": "Die Einheiten dieses Monats kommen gleich.",
   },
 });

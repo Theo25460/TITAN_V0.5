@@ -256,3 +256,34 @@ test("le jour du programme se lit dans le Planning et sur l'Accueil : samedi 5 d
     assert.deepEqual(a.erreurs, []);
   } finally { await a.context.close(); }
 });
+
+test("« Nouveau programme » propose d'abord le sport qu'on fait, et un but de 21,1 km reste 21,1 km", async () => {
+  const course = (jour) => ({ id: `s-${jour}`, client_event_id: `s-${jour}`, sport: "running", cat: "endurance", unit: "km", val: 8, xp: 10, date: `${jour}T09:00:00.000Z`, details: { duration: 45 } });
+  const logs = ["2026-12-01", "2026-12-08", "2026-12-10", "2026-12-15", "2026-12-22"].map(course);
+  const { page, context, erreurs } = await ouvrir("/prevoir", { logs, now: "2026-12-24T08:00:00.000Z" });
+  try {
+    await ecranProgramme(page, "/prevoir?programme=nouveau", { logs, schedule: {} });
+    assert.equal(await page.locator("#prevoir [role=radiogroup] [data-choix][aria-checked=true]").first().getAttribute("data-choix"), "running");
+    const regler = async () => { await page.locator("[data-regler]").click(); await feuille(page).waitFor(); }, valeur = () => feuille(page).locator("#pr-valeur");
+    await regler();
+    await feuille(page).locator('[data-champ="mesure"] [data-choix="distance"]').click();
+    await valeur().fill("21,1");
+    await feuille(page).locator("[data-valider]").click(); await fermee(page);
+    await regler();
+    assert.equal(await valeur().inputValue(), "21,1");
+    await feuille(page).locator("[data-valider]").click(); await fermee(page);
+    await page.locator("[data-creer]").click();
+    await page.locator(".pr-tete").waitFor();
+    assert.equal(await page.evaluate(() => Object.values(window.state.user.schedule.blocks)[0].goal.target), 21.1);
+    // Une étape mesurée se rouvre de la même façon.
+    await page.clock.setFixedTime(new Date("2026-12-24T08:01:00.000Z"));
+    await page.locator("[data-etape-nouvelle]").first().click(); await feuille(page).waitFor();
+    await feuille(page).locator("#pr-etape-nom").fill("Semi");
+    await feuille(page).locator('[data-champ="mesure"] [data-choix="distance"]').click();
+    await valeur().fill("21,1");
+    await feuille(page).locator("[data-valider]").click(); await fermee(page);
+    await page.locator("[data-etape]", { hasText: "Semi" }).click(); await feuille(page).waitFor();
+    assert.equal(await valeur().inputValue(), "21,1");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

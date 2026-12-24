@@ -98,6 +98,8 @@
   }
   /** Les séances notées avant le compte : la question se pose une fois, en haut. */
   const reunirHtml = (n, enCours) => (n ? `<section class="bloc ac-reunir" aria-labelledby="ac-reunir"><h2 class="t-ligne" id="ac-reunir">${ecrire(T("reunir.titre", { n }))}</h2><p class="t-secondaire">${ecrire(T("reunir.phrase"))}</p>${UI.bouton({ libelle: T("reunir.oui"), genre: "second", petit: true, inactif: enCours, attrs: { "data-reunir": true, "aria-busy": enCours ? "true" : null } })}</section>` : "");
+  /** Le carnet n'est pas arrivé et cet appareil n'en a aucune copie. relit : la nouvelle lecture est partie. */
+  const panneHtml = (relit) => (relit ? UI.squelette({ nombre: 1 }) : `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } } })}</div>`);
   const visiteurHtml = () => UI.rangee({ visuel: `<span class="sp">${UI.icone("shield")}</span>`, titre: T("visiteur"), detail: T("visiteurPhrase"), href: "/login?mode=signup&next=%2Faujourdhui", attrs: { "data-compte": true } });
 
   /** Le monde en cours et sa mission. Une seule source, la même que l'écran Aventure (ACC-07). */
@@ -109,7 +111,7 @@
     return { monde, mission: C.mission({ monde, p: c || campagnes.find((x) => x.id === monde.id), acces: "open", lancee: campagnes.some((x) => x.chapter > 0) }) };
   }
 
-  const api = { teteHtml, suiteHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, dernieresHtml, amiHtml, reunirHtml, visiteurHtml, aventure };
+  const api = { teteHtml, suiteHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, dernieresHtml, amiHtml, reunirHtml, visiteurHtml, panneHtml, aventure };
   root.TitanAccueilVues = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -118,11 +120,11 @@
   const zone = document.getElementById("qg"), titre = document.getElementById("qg-title"), image = /** @type {HTMLImageElement | null} */ (document.getElementById("qg-art"));
   if (!zone) return;
   const grand = matchMedia("(min-width: 1000px)");
-  let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, attendu = false, pousse = true, cadence = null;
+  let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, attendu = false, pousse = true, cadence = null, panne = "";
 
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D().owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
-    sequence++; tri++; contexte = null; objectifs = []; aReunir = 0; reunion = null; ami = null; pousse = true;
+    sequence++; tri++; contexte = null; objectifs = []; aReunir = 0; reunion = null; ami = null; pousse = true; panne = "";
     const d = cadence; cadence = null; if (d?.open) d.close();
     zone.innerHTML = UI.squelette({ forme: "graphique" }) + UI.squelette({ nombre: 3 });
     zone.removeAttribute("data-pret");
@@ -152,7 +154,7 @@
     const a = partie("ami"), cote = zone.querySelector(".ac-cote");
     if (grand.matches ? a.parentElement !== cote : a.parentElement !== zone) (grand.matches ? cote : zone).append(a);
   }
-  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "id"];
+  const REPERES = ["data-cadence", "data-reprendre", "data-ecarter", "data-refaire", "data-demarrer", "data-deja", "data-objectif", "data-aventure", "data-open", "data-bravo", "data-reunir", "data-compte", "data-suite", "data-relire", "id"];
   function poser(nom, html) {
     const el = partie(nom);
     if (ecrits.get(el) === html) return;
@@ -177,19 +179,21 @@
     if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.innerHTML = `${ecrire(j)}<span class="coq-large">&nbsp;${ecrire(now.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</span>`; }
     const av = aventure(root.TitanAdventure?.snapshot);
     peindre(av?.monde);
-    if (inconnu()) return;
+    const perdu = inconnu();
+    if (perdu && !panne && navigator.onLine) return;
     charpente(); placerAmi();
     const logs = D().logs(), large = grand.matches, semaine = root.TitanPrevision.semaine(D().weekPlan(null, now), P().activeLogs(logs, now), { today: F().dateKey(now), zone: null });
     const reglages = D().cadenceSettings(), siennes = P().activeLogs(logs, now).slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
     const { sortie, direct, brouillon } = N().etat().attente, sommets = A().sommets(logs, { now, semaines: large ? 26 : 12 }), visiteur = D().isGuest(), premier = siennes.length === 1;
     poser("reunir", visiteur ? "" : reunirHtml(aReunir, Boolean(reunion)));
-    poser("tete", teteHtml(A().tete(logs, { cible: reglages.target, pauses: reglages.pauses, now }), siennes.length ? A().comparaison(logs, { now }) : null, { premier }));
-    poser("crete", creteHtml(sommets, { vide: !siennes.length, reperes: large ? mois(sommets) : [], pousse }));
+    poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, pauses: reglages.pauses, now }), siennes.length ? A().comparaison(logs, { now }) : null, { premier }));
+    poser("crete", perdu ? "" : creteHtml(sommets, { vide: !siennes.length, reperes: large ? mois(sommets) : [], pousse }));
     if (siennes.length) pousse = false;
-    poser("jours", siennes.length || semaine.prevues ? joursHtml(semaine) : "");
+    poser("jours", !perdu && (siennes.length || semaine.prevues) ? joursHtml(semaine) : "");
     const propose = A().aujourdhui({ logs, semaine, sortie, direct, brouillon, now });
-    poser("aujourdhui", !propose && premier && !semaine.restantes ? suiteHtml() : aujourdhuiHtml(propose, { importer: IMPORTER() }));
-    poser("objectif", objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
+    // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
+    poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : !propose && premier && !semaine.restantes ? suiteHtml() : aujourdhuiHtml(propose, { importer: IMPORTER() }));
+    poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     poser("aventure", aventureHtml(av));
     poser("dernieres", dernieresHtml(siennes, { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : amiHtml(A().ami(ami?.moments, { now })));
@@ -243,6 +247,15 @@
   }
 
   /* ---------- Les gestes ---------- */
+  async function relire() {
+    const c = contexte;
+    if (!courant(c) || panne === "relit") return;
+    panne = "relit"; dessiner();
+    try { await root.syncWithSupabase?.(); } catch { /* la phrase revient */ }
+    if (!courant(c)) return;
+    panne = inconnu() ? "oui" : ""; dessiner();
+    if (document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire]") || titre)?.focus({ preventScroll: true });
+  }
   function reglerCadence() {
     const c = adopter();
     if (!c || cadence?.open) return;
@@ -298,9 +311,10 @@
   /** Ce que la page de la séance lit à son ouverture. Sans mémoire, elle s'ouvre sur le bon sport, sans rien de plus. */
   const confier = (cle, valeur) => { try { sessionStorage.setItem(cle, JSON.stringify(valeur)); } catch { /* le lien suffit */ } };
   zone.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest("[data-cadence], [data-ecarter], [data-reunir], [data-bravo], [data-refaire], [data-demarrer], [data-deja]") : null;
+    const b = e.target instanceof Element ? e.target.closest("[data-relire], [data-cadence], [data-ecarter], [data-reunir], [data-bravo], [data-refaire], [data-demarrer], [data-deja]") : null;
     if (!(b instanceof HTMLElement)) return;
     const d = b.dataset;
+    if ("relire" in d) return void relire();
     if ("cadence" in d) return reglerCadence();
     if ("ecarter" in d) return void ecarter();
     if ("reunir" in d) return void reunir();
@@ -316,7 +330,10 @@
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };
   root.addEventListener("storage", (e) => { if (e.key === null || cles().includes(e.key)) redessiner(); });
+  // Le navigateur rend une page gardée telle quelle : un bravo a pu partir entre-temps.
+  root.addEventListener("pageshow", (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) void lireAmis(); });
   root.addEventListener("titan:history-updated", () => { lire(); redessiner(); });
+  root.addEventListener("titan:history-error", () => { panne = "oui"; redessiner(); });
   root.addEventListener("titan:adventure-updated", redessiner);
   root.addEventListener("titan:account-changing", oublier);
   root.addEventListener("titan:account-changed", () => { lire(); void lireAmis(); redessiner(); });
