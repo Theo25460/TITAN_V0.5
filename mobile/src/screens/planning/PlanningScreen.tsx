@@ -18,7 +18,7 @@ import { ListRow } from "../../ui/Rows";
 import { Attente, enPanne } from "../../ui/Panne";
 import { LARGE, Txt } from "../../ui/Txt";
 import { Bilan, ChoixDuLundi, type DemandeBilan } from "./Bilan";
-import { Choisir, Page, Signe, Tete } from "./Commun";
+import { Page, Signe, Tete } from "./Commun";
 import { usePlanning, useVuLundi } from "./donnees";
 import { Deplacee, Prevoir, type DemandeDeplacee, type DemandePrevoir } from "./Prevoir";
 import { Modeles } from "./Modeles";
@@ -37,7 +37,7 @@ export function PlanningScreen({ navigation, route }: Props) {
   // Vide : la semaine ou le mois d'aujourd'hui, même si minuit passe pendant que l'écran est ouvert.
   const [semaine, setSemaine] = useState(() => (route.params?.semaine ? borner(WeekPlan.weekOf(route.params.semaine)) : ""));
   const [enMois, setEnMois] = useState(false), [mois, setMois] = useState("");
-  const [ajout, setAjout] = useState(false), [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null), [deplacee, setDeplacee] = useState<DemandeDeplacee | null>(null), [bilan, setBilan] = useState<DemandeBilan | null>(null);
+  const [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null), [deplacee, setDeplacee] = useState<DemandeDeplacee | null>(null), [bilan, setBilan] = useState<DemandeBilan | null>(null);
   const defile = useRef<ScrollView>(null), { vu, noter } = useVuLundi(today), { fontScale } = useWindowDimensions();
 
   const lundi = semaine || ceLundi, ici = lundi === ceLundi, cle = mois || today.slice(0, 7);
@@ -105,7 +105,7 @@ export function PlanningScreen({ navigation, route }: Props) {
     <Page>
       <Tete titre={t("planning.titre")}>
         {pret ? <Button kind="secondary" label={t(enMois ? "planning.vueSemaine" : "planning.vueMois")} onPress={() => { setEnMois(!enMois); setSemaine(""); setMois(""); }} style={styles.vue} testID="planning-vue" /> : null}
-        {pret ? <IconButton icon="plus" label={t("planning.ajouter")} onPress={() => setAjout(true)} testID="planning-ajouter" /> : null}
+        {pret ? <IconButton icon="plus" label={t("planning.prevoirSeance")} onPress={() => setPrevoir({ jour: jourLibre() })} testID="planning-ajouter" /> : null}
       </Tete>
       <Screen ref={defile} refreshing={journal.isRefetching} onRefresh={() => { void journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
         {!pret ? <Attente q={journal} rows={7} phrase={t("accueil.panne")} /> : (
@@ -142,20 +142,18 @@ export function PlanningScreen({ navigation, route }: Props) {
               {!bas ? null : (
                 <>
                   {o ? <ListRow visual={<Signe icone="target" />} title={o.objectif.title} detail={but} accessibilityLabel={[o.objectif.title, but, autres ? t("planning.tousObjectifs", { count: autres }) : ""].filter(Boolean).join(", ")} onPress={() => navigation.navigate("Goals", autres ? undefined : { objectif: o.objectif.id })} testID="planning-objectif" /> : null}
-                  {enPanne(lecture) ? <ListRow visual={<Signe icone="target" />} title={t("objectifs.panne")} detail={t("common.retry")} onPress={() => void lecture.refetch()} testID="planning-objectifs-panne" />
-                    : !o && !modeles.length ? <ListRow visual={<Signe icone="target" />} title={t("planning.nouvelObjectif")} detail={t("planning.nouvelObjectifDetail")} onPress={() => navigation.navigate("Goals", { nouveau: true })} testID="planning-nouvel-objectif" /> : null}
-                  {programme ? <RangeeProgramme b={programme} onPress={() => navigation.navigate("Programme", { id: programme.id })} />
-                    : modeles.length ? <Modeles liste={modeles} onChoisir={(modele) => navigation.navigate("ProgrammeNouveau", { modele })} />
-                    : <ListRow visual={<Signe icone="route" />} title={t("planning.nouveauProgramme")} last onPress={() => navigation.navigate("ProgrammeNouveau", undefined)} testID="planning-nouveau-programme" />}
+                  {enPanne(lecture) ? <ListRow visual={<Signe icone="target" />} title={t("objectifs.panne")} detail={t("common.retry")} onPress={() => void lecture.refetch()} testID="planning-objectifs-panne" /> : null}
+                  {programme ? <RangeeProgramme b={programme} last={enPanne(lecture)} onPress={() => navigation.navigate("Programme", { id: programme.id })} />
+                    : modeles.length ? <Modeles liste={modeles} suite={!enPanne(lecture)} onChoisir={(modele) => navigation.navigate("ProgrammeNouveau", { modele })} /> : null}
+                  {/* Puis de quoi créer. Sans la liste des objectifs, on propose d'abord de la relire. */}
+                  {enPanne(lecture) ? null : <ListRow visual={<Signe icone="target" />} title={t("planning.nouvelObjectif")} last={Boolean(programme || modeles.length)} onPress={() => navigation.navigate("Goals", { nouveau: true })} testID="planning-nouvel-objectif" />}
+                  {programme || modeles.length ? null : <ListRow visual={<Signe icone="route" />} title={t("planning.nouveauProgramme")} last onPress={() => navigation.navigate("ProgrammeNouveau", undefined)} testID="planning-nouveau-programme" />}
                 </>
               )}
             </View>
           </>
         )}
       </Screen>
-      <Choisir visible={ajout} titre={t("planning.ajouter")} onClose={() => setAjout(false)} testID="ajouter"
-        options={[{ id: "seance", libelle: t("planning.ajouterSeance") }, { id: "objectif", libelle: t("planning.ajouterObjectif") }, { id: "programme", libelle: t("planning.ajouterProgramme") }]}
-        onChoisir={(id) => { if (id === "seance") setPrevoir({ jour: jourLibre() }); else if (id === "objectif") navigation.navigate("Goals", { nouveau: true }); else navigation.navigate("ProgrammeNouveau", undefined); }} />
       <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} />
       <Deplacee demande={deplacee} plan={plan} onClose={() => setDeplacee(null)} onReporter={(p) => setPrevoir({ jour: today, prevue: p })} />
       <Bilan demande={bilan} plan={plan} onClose={() => setBilan(null)} onVoir={() => allerA(WeekPlan.addDays(ceLundi, -7))} />
@@ -163,9 +161,9 @@ export function PlanningScreen({ navigation, route }: Props) {
   );
 }
 
-function RangeeProgramme({ b, onPress }: { b: ReturnType<typeof TrainingBlock.list>[number]; onPress: () => void }) {
+function RangeeProgramme({ b, last, onPress }: { b: ReturnType<typeof TrainingBlock.list>[number]; last: boolean; onPress: () => void }) {
   const ici = b.state === "active" && b.currentIndex >= 0, n = ici ? (b.weeks[b.currentIndex]?.days ?? []).filter(Boolean).length : 0;
-  return <ListRow visual={<Signe icone="route" />} title={ici ? t("planning.programme", { nom: b.title, n: b.currentIndex + 1, de: b.weeks.length }) : b.title} last onPress={onPress} testID="planning-programme"
+  return <ListRow visual={<Signe icone="route" />} title={ici ? t("planning.programme", { nom: b.title, n: b.currentIndex + 1, de: b.weeks.length }) : b.title} last={last} onPress={onPress} testID="planning-programme"
     detail={ici ? (n ? t("planning.programmeSeances", { count: n }) : undefined) : t("planning.programmeAvenir", { jour: jourLong(b.start) })} />;
 }
 

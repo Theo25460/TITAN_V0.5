@@ -73,14 +73,13 @@ test("les noms des semaines et des mois", () => {
 test("en bas : l'objectif et où il mène, le programme et sa semaine ; sinon de quoi en créer un", () => {
   const goal = { id: "g1", title: "100 km en décembre", metric: "distance", sport: "running", end_date: "2026-12-31" }, etat = { etat: "encours", mesure: "distance", valeur: 72, cible: 100, reste: 28, jours: 8 };
   const h = V.basHtml({ objectifs: [{ objectif: goal, etat, mene: { seances: 2, valeur: 92 } }], programme: { id: "p1", title: "Bloc 10 km", state: "active", currentIndex: 2, weeks: [{}, {}, { days: ["running", null, "running", null, "running", "running", null] }, {}, {}, {}, {}, {}] } });
-  assert.equal(plat(h), "100 km en décembre Ces 2 séances te mènent à 92 km Bloc 10 km, semaine 3 sur 8 4 séances par semaine");
+  assert.equal(plat(h), "100 km en décembre Ces 2 séances te mènent à 92 km Bloc 10 km, semaine 3 sur 8 4 séances par semaine Nouvel objectif");
   assert.match(h, /href="\/objectifs\?objectif=g1"/);
   assert.match(h, /href="\/prevoir\?programme=p1"/);
-  assert.match(plat(V.basHtml({ objectifs: [{ objectif: goal, etat, mene: null }], programme: null })), /72 km, encore 28 en 8 jours Créer un programme/);
-  assert.match(plat(V.basHtml({ objectifs: [], programme: null })), /^Nouvel objectif .* Créer un programme/);
+  assert.match(plat(V.basHtml({ objectifs: [{ objectif: goal, etat, mene: null }], programme: null })), /72 km, encore 28 en 8 jours Nouvel objectif Créer un programme/);
   const trois = V.basHtml({ objectifs: [1, 2, 3].map((n) => ({ objectif: { ...goal, id: `g${n}` }, etat, mene: null })), programme: null });
   assert.match(trois, /<a class="lig" href="\/objectifs"[^>]*aria-label="100 km en décembre, .*, 2 autres objectifs"/, "plusieurs objectifs : la rangée ouvre leur liste");
-  assert.equal(plat(trois), "100 km en décembre 72 km, encore 28 en 8 jours Créer un programme");
+  assert.equal(plat(trois), "100 km en décembre 72 km, encore 28 en 8 jours Nouvel objectif Créer un programme");
 });
 
 test("PLA-07 : le lundi, une ligne sur la semaine dernière", () => {
@@ -102,11 +101,19 @@ test("PLA-12 : le mois en tableau ; une séance prévue se déplace, un jour pas
   assert.doesNotMatch(h, /data-prevoir="2026-12-22"/);
 });
 
-test("PLA-04 : la semaine vide montre les trois programmes, et rien d'autre ; l'objectif reste dans « Ajouter »", () => {
-  const h = V.basHtml({ objectifs: [], programme: null, modeles: "<i data-modele></i>" });
-  assert.match(h, /data-modele/);
-  assert.doesNotMatch(h, /data-nouvel-objectif|data-nouveau-programme/);
-  assert.match(V.basHtml({ objectifs: [], programme: null }), /data-nouvel-objectif/);
+test("en bas, dans l'ordre : l'objectif, le programme, « Nouvel objectif », « Créer un programme » quand il n'y en a pas ; aucune phrase dessous", () => {
+  const goal = { id: "g1", title: "100 km en décembre" }, o = { objectif: goal, etat: { etat: "encours", mesure: "distance", valeur: 72, cible: 100, reste: 28, jours: 8 }, mene: null };
+  const p = { id: "p1", title: "Bloc 10 km", state: "upcoming", currentIndex: -1, start: "2026-12-28", weeks: [{}] };
+  const lignes = (q) => [...V.basHtml(q).matchAll(/<span class="t-ligne">(.*?)<\/span>/g)].map((x) => plat(x[1]));
+  assert.deepEqual(lignes({ objectifs: [o], programme: p }), ["100 km en décembre", "Bloc 10 km", "Nouvel objectif"]);
+  assert.deepEqual(lignes({ objectifs: [o] }), ["100 km en décembre", "Nouvel objectif", "Créer un programme"]);
+  assert.equal(plat(V.basHtml({})), "Nouvel objectif Créer un programme");
+  // PLA-04 : la semaine vide montre trois programmes prêts, qui ouvrent la même création.
+  const vide = V.basHtml({ modeles: "<i data-modele></i>" });
+  assert.match(vide, /data-modele.*data-nouvel-objectif/s);
+  assert.doesNotMatch(vide, /data-nouveau-programme/);
+  // Les objectifs ne se lisent pas : relire d'abord, rien ne laisse croire qu'il n'y en a pas.
+  assert.doesNotMatch(V.basHtml({ illisibles: true }), /data-nouvel-objectif/);
 });
 
 test("PRO-33, NAV-17 : les anciens conseils et l'ancien Planning sont partis, aucune page ne les charge", () => {

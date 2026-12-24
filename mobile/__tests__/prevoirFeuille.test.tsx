@@ -123,7 +123,7 @@ test("chaque semaine, un jour déjà pris : la séance habituelle est nommée ; 
   const avec = { friday: { sport: "swimming", minutes: 30 } } as Schedule;
   poser({ prefs: { ...monde.prefs, schedule: avec } });
   await ouvrir();
-  const remplir = async () => { await toucher("planning-ajouter"); await toucher("ajouter-seance"); await toucher("pv-jour"); await toucher("picker-day-25"); await toucher("picker-ok"); await toucher("pv-chaque"); await toucher("pv-poser"); };
+  const remplir = async () => { await toucher("planning-ajouter"); await toucher("pv-jour"); await toucher("picker-day-25"); await toucher("picker-ok"); await toucher("pv-chaque"); await toucher("pv-poser"); };
   await remplir();
   expect(textes()).toMatch(/Chaque vendredi, c’est déjà natation/);
   expect(ecrits).toHaveLength(0);

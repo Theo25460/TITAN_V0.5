@@ -153,7 +153,9 @@ test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts", asy
   const modeles = Programmes.modeles({ logs: [], favoris: [], schedule: {}, today: JEU });
   expect(modeles).toHaveLength(3);
   for (const m of modeles) expect(screen.getByTestId(`modele-${m.rythme}`)).toBeTruthy();
-  expect(screen.queryByTestId("planning-nouvel-objectif")).toBeNull();
+  // Le bouton « + » ne propose plus d'objectif : la rangée est là aussi sur une semaine vide, sans second « Créer un programme ».
+  expect(screen.getByTestId("planning-nouvel-objectif")).toBeTruthy();
+  expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
   fireEvent.press(screen.getByTestId(`modele-${modeles[0]!.rythme}`));
   expect(mockNav.navigate).toHaveBeenCalledWith("ProgrammeNouveau", { modele: modeles[0]!.rythme });
 });
@@ -169,6 +171,8 @@ test("en bas : l'objectif et ce qu'il devient avec les séances prévues, puis l
   expect(dit("planning-programme")).toBe("Course, 20 km, Commence lundi 28 décembre");
   fireEvent.press(screen.getByTestId("planning-objectif"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", undefined);
+  // Un programme est posé : on n'en propose pas un second ici, la page du programme le fait.
+  expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
   fireEvent.press(screen.getByTestId("planning-programme"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Programme", { id: block.id });
 });
@@ -187,19 +191,19 @@ test("une séance prévue qui compte pour l'objectif dit où il en sera", async 
   expect(dit("planning-objectif")).toBe("100 km en décembre, Cette séance te mène à 25,3 km");
 });
 
-test("« + » : une séance, un objectif ou un programme", async () => {
+test("« + » ouvre tout de suite « Prévoir une séance » ; un objectif et un programme se créent en bas, d'un toucher", async () => {
   await ouvrir();
+  expect(dit("planning-ajouter")).toBe("Prévoir une séance");
   fireEvent.press(screen.getByTestId("planning-ajouter"));
-  await attendre();
-  fireEvent.press(screen.getByTestId("ajouter-objectif"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { nouveau: true });
-  await attendre(1500);
-  fireEvent.press(screen.getByTestId("planning-ajouter"));
-  await attendre();
-  fireEvent.press(screen.getByTestId("ajouter-seance"));
   await attendre(1500);
   // Le premier jour libre : aujourd'hui a déjà une séance prévue.
   expect(dans("sheet")).toMatch(/^Vendredi 25 décembre/);
+  expect(dans("planning-nouvel-objectif")).toBe("Nouvel objectif");
+  fireEvent.press(screen.getByTestId("planning-nouvel-objectif"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { nouveau: true });
+  expect(dans("planning-nouveau-programme")).toBe("Créer un programme");
+  fireEvent.press(screen.getByTestId("planning-nouveau-programme"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("ProgrammeNouveau", undefined);
 });
 
 test("l'Accueil ouvre directement la feuille, une seule fois", async () => {

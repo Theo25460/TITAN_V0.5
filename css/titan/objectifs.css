@@ -20,6 +20,7 @@
 /* ---------- La feuille ---------- */
 .oj-form { display: grid; gap: 24px; }
 .oj-form p { margin: 0; }
+.oj-erreur { margin-bottom: 8px; }
 .oj-form > div > .t-ligne { margin-bottom: 8px; }
 .oj-periode .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 .titan .oj-periode .choix button { min-height: var(--m-cible); font-size: var(--t-16); }

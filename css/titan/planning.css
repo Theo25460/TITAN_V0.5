@@ -44,7 +44,8 @@
 .pl-repos { min-height: 52px; }
 .pl-pause { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
 .pl-pause + .pl-mois, .pl-mois + [data-partielle] { margin-top: 12px; }
-.pl-jours.rien .pl-date, .pl .pl-jours.rien .lig { min-height: 50px; padding-block: 0; }
+.pl .lig:is([data-nouvel-objectif], [data-nouveau-programme]) { min-height: var(--m-rangee-tableau); padding-block: 0; }
+.pl-jours.rien .pl-date, .pl .pl-jours.rien .lig { min-height: var(--m-cible); padding-block: 0; }
 .pl-jours.rien .pl-date > span:first-child { display: flex; align-items: baseline; gap: 6px; }
 .pl-jours.rien .pl-jour { grid-template-columns: 64px minmax(0, 1fr); }
 .pl-jours.rien + .bt { margin-top: 8px; }

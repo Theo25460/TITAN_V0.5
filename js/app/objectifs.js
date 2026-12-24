@@ -201,11 +201,12 @@
         <div class="oj-periode"><p class="t-ligne">${ecrire(T("periode"))}</p>${UI.choix({ nom: T("periode"), actif: periodeDe(v), options: PERIODES.map((id) => ({ id, libelle: T(`periodes.${id}`) })) })}
         <div class="oj-dates">${UI.champ({ id: "oj-start_date", libelle: T("debut"), valeur: v.start_date, type: "date", taille: "texte", attrs: { name: "start_date" } })}${UI.champ({ id: "oj-end_date", libelle: T("fin"), valeur: v.end_date, type: "date", taille: "texte", attrs: { name: "end_date" } })}</div></div>
         ${UI.champ({ id: "oj-title", libelle: T("nom"), valeur: v.title, taille: "texte", clavier: "text", attrs: { name: "title", maxlength: 100 } })}
-        <p class="pv-erreur" id="oj-erreur" role="alert"></p><button type="submit" hidden></button></form>`,
-      pied: UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } }),
+        <button type="submit" hidden></button></form>`,
+      // La phrase d'un refus se lit au-dessus du bouton : dans la forme, le bouton la couvrait.
+      pied: `<p class="pv-erreur oj-erreur" id="oj-erreur" role="alert"></p>${UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } })}`,
     });
     feuille = d;
-    const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = forme.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
+    const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = d.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
     const permis = () => { if (d.open && courant(c)) return true; if (d.open) d.close(); return false; };
     const lireForme = () => { const n = champ("target").value.trim().replace(/\s/g, "").replace(",", "."); Object.assign(v, { target: n === "" ? NaN : Number(n), start_date: champ("start_date").value, end_date: champ("end_date").value, title: champ("title").value.trim() }); };
     const renommer = () => { lireForme(); if (!nomEcrit) champ("title").value = v.target > 0 ? nomPropose(v) : ""; };

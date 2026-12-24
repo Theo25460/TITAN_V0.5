@@ -91,11 +91,13 @@
         attrs: { "data-objectif": o.objectif.id, ...(autres ? { "aria-label": [titre, detail, T("tousObjectifs", { n: autres })].filter(Boolean).join(", ") } : {}) } }));
     }
     if (illisibles) rangs.push(UI.rangee({ visuel: signe("target"), titre: texte("objectifs.panne"), detail: texte("commun.reessayer"), action: true, attrs: { "data-relire-objectifs": true } }));
-    else if (!o && !modeles) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), detail: T("nouvelObjectifDetail"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
     if (programme) {
       const p = programme, ici = p.state === "active" && p.currentIndex >= 0, n = ici ? (p.weeks[p.currentIndex].days || []).filter(Boolean).length : 0;
       rangs.push(UI.rangee({ visuel: signe("route"), titre: ici ? T("programme", { nom: p.title, n: p.currentIndex + 1, de: p.weeks.length }) : p.title, detail: ici ? (n ? T("programmeSeances", { n }) : "") : T("programmeAvenir", { jour: V().jourLong(p.start) }), href: `/prevoir?programme=${encodeURIComponent(p.id)}`, attrs: { "data-programme": p.id } }));
-    } else rangs.push(modeles || UI.rangee({ visuel: signe("route"), titre: T("nouveauProgramme"), href: "/prevoir?programme=nouveau", attrs: { "data-nouveau-programme": true } }));
+    } else if (modeles) rangs.push(modeles);
+    // Puis de quoi créer. Sans la liste des objectifs, on propose d'abord de la relire.
+    if (!illisibles) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
+    if (!programme && !modeles) rangs.push(UI.rangee({ visuel: signe("route"), titre: T("nouveauProgramme"), href: "/prevoir?programme=nouveau", attrs: { "data-nouveau-programme": true } }));
     return rangs.join("");
   }
   /** « Semaine dernière : 3 sur 4, 3 h 10 » : une ligne, le lundi, jusqu'à ce qu'elle soit ouverte. */
@@ -180,7 +182,7 @@
     if (perdu && !panne && navigator.onLine) return;
     charpente();
     const today = aujourdhui(), enMois = vue() === "mois", schedule = root.state.user.schedule || {};
-    if (outils) UI.poser(outils, grand.matches ? "" : `${bascule()}${UI.boutonIcone({ icone: "plus", nom: T("ajouter"), attrs: { "data-ajouter": true, "aria-haspopup": "dialog" } })}`);
+    if (outils) UI.poser(outils, grand.matches ? "" : `${bascule()}${UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } })}`);
     zone.dataset.vue = enMois ? "mois" : "semaine";
     const cetteSemaine = lireSemaine(W().weekOf(today)), programme = (D().blocks?.() || []).filter((b) => ["active", "upcoming"].includes(b.state)).sort((a, b) => a.start.localeCompare(b.start))[0] || null;
     // Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : ni jour passé, ni séance dite manquée, ni nombre.
@@ -260,12 +262,6 @@
     for (let i = 0; i < 14; i++) { const k = W().addDays(today, i), j = lireSemaine(k).s.jours[W().dayIndex(k)]; if (!j.faites.length && !j.prevues.length) return k; }
     return today;
   }
-  async function ajouter() {
-    const c = contexte, r = await UI.choisir({ titre: T("ajouter"), actif: "", espace: "planning", options: [{ id: "seance", libelle: T("ajouterSeance") }, { id: "objectif", libelle: T("ajouterObjectif") }, { id: "programme", libelle: T("ajouterProgramme") }] });
-    if (!r || !courant(c)) return;
-    if (r === "seance") return void requestAnimationFrame(() => V().ouvrir({ jour: jourLibre(), surFin: revenir("[data-ajouter]") }));
-    location.assign(r === "objectif" ? "/objectifs?nouveau" : "/prevoir?programme=nouveau");
-  }
   function ouvrirSeance(id) {
     const { prevue: p, v } = trouver(id), surFin = revenir(`[data-seance="${CSS.escape(id)}"], [data-manquee="${CSS.escape(id)}"]`);
     if (!p) return redessiner();
@@ -290,7 +286,7 @@
   }
 
   const clic = (e) => {
-    const b = e.target instanceof Element ? e.target.closest(["relire", "relire-objectifs", "prevoir", "seance", "manquee", "sens", "ici", "vers", "ajouter", "demarrer", "pause", "lundi", "choix-bilan"].map((n) => `[data-${n}]`).join()) : null;
+    const b = e.target instanceof Element ? e.target.closest(["relire", "relire-objectifs", "prevoir", "seance", "manquee", "sens", "ici", "vers", "demarrer", "pause", "lundi", "choix-bilan"].map((n) => `[data-${n}]`).join()) : null;
     if (!(b instanceof HTMLElement) || !courant(contexte)) return;
     const d = b.dataset;
     if (d.demarrer) { if (!e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) V().confier(d, contexte.compte); return; }
@@ -306,7 +302,6 @@
     }
     if ("ici" in d) { aller({ recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (zone.querySelector("#pl-titre"))?.focus({ preventScroll: true }); }
     if (d.vers) { aller({ vue: d.vers, recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (document.querySelector("[data-vers]"))?.focus({ preventScroll: true }); }
-    if ("ajouter" in d) return void ajouter();
     if (d.pause) return void D().togglePause(d.pause);
     if (d.choixBilan) return void root.TitanBilanSemaine.annuler(d.choixBilan);
     if ("lundi" in d) {
