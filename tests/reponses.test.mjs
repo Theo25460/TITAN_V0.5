@@ -127,3 +127,54 @@ test("le module ne modifie pas le carnet et rend le même résultat deux fois", 
   assert.deepEqual(lire(logs), lire(logs));
   assert.equal(JSON.stringify(logs), avant);
 });
+
+/* ---------- Records ---------- */
+const recordsDe = (logs, sport = "running") => R.records(logs, { sport, now: MAINTENANT });
+const bloc = (recul, max) => ({ id: `b${n++}`, sport: "bouldering", unit: "min", val: 90, date: jour(recul), details: { duration: 90, extras: { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau bloc", attempts: 10, successful_routes: 6, max_done: max } } });
+
+test("PRO-25 : chaque record porte sa valeur, celle d'avant et le gain, toujours strictement positif", () => {
+  const r = recordsDe([course(200, 5, 27), course(120, 5, 26), course(60, 5, 26), course(30, 5, 26.5), course(10, 5, 25.5), course(5, 14.2, 80), course(2, 15.8, 90)]);
+  const cinq = r.liste.find((x) => x.id === "time:running:5");
+  assert.deepEqual([cinq.valeur, cinq.avant.valeur, cinq.gain], [25.5, 26, 0.5]);
+  assert.equal(cinq.avant.date.getTime(), new Date(jour(120)).getTime(), "l'ancien record date de sa première fois, pas de la séance qui l'a égalé");
+  assert.deepEqual(cinq.suite.map((s) => s.valeur), [27, 26, 25.5]);
+  assert.ok(r.liste.every((x) => x.gain === null || x.gain > 0));
+  const loin = r.liste.find((x) => x.id === "distance:running");
+  assert.deepEqual([loin.valeur, loin.avant.valeur, loin.gain], [15.8, 14.2, 1.6]);
+});
+
+test("PRO-24 et PRO-11 : le dernier record est le plus récent qui en bat un autre, jamais une première fois ni la durée seule", () => {
+  assert.equal(recordsDe([course(60, 5, 27), course(20, 5, 26), course(3, 8, 44)]).dernier.id, "distance:running");
+  assert.equal(recordsDe([course(20, 5, 26)]).dernier, null);
+  const durees = recordsDe([course(20, 9, 50), course(3, 8, 70)]);
+  assert.equal(durees.liste.find((x) => x.kind === "duration").gain, 20);
+  assert.equal(durees.dernier, null);
+});
+
+test("PRO-26 : un coureur voit 5 km et 10 km en premier, même sans les avoir courus", () => {
+  const r = recordsDe([course(20, 5, 26), course(9, 1, 4.5), course(3, 15.8, 90)]);
+  assert.deepEqual(r.liste.map((x) => [x.id, x.valeur === null]), [["time:running:5", false], ["time:running:10", true], ["time:running:1", false], ["distance:running", false], ["duration:running", false]]);
+  assert.equal(r.liste[1].km, 10);
+  // Une distance jamais courue ne se promet à personne d'autre.
+  assert.ok(recordsDe([{ ...course(3, 30, 70), sport: "cycling" }], "cycling").liste.every((x) => x.valeur !== null));
+});
+
+test("records de force et d'escalade : le gain d'une charge est un nombre, une cotation se compare dans son échelle", () => {
+  const f = recordsDe([muscu(30, 80), muscu(10, 82.5), muscu(3, 80)], "muscu_gym");
+  const squat = f.liste.find((x) => x.kind === "strength");
+  assert.deepEqual([squat.nom, squat.valeur, squat.gain], ["Squat", 82.5, 2.5]);
+  assert.equal(f.dernier.id, squat.id);
+  const g = recordsDe([bloc(40, "6B"), bloc(20, "6A+"), bloc(5, "6C")], "bouldering").liste.find((x) => x.kind === "climbing");
+  assert.deepEqual([g.valeur, g.avant.valeur, g.gain], ["6C", "6B", null]);
+  assert.deepEqual(g.suite.map((s) => s.valeur), ["6B", "6C"]);
+});
+
+test("les records suivent les mêmes règles que le module des records, en une seule lecture du carnet", () => {
+  const logs = semaines(40, (r, k) => [course(r, [5, 8, 10, 12][k % 4], 60 - (k % 7)), muscu(r + 2, 60 + (k % 9))]);
+  for (const sport of ["running", "muscu_gym"]) {
+    const attendus = globalThis.TitanInsights.records(logs, sport, MAINTENANT.getTime());
+    const lus = recordsDe(logs, sport).liste.filter((x) => x.valeur !== null);
+    assert.deepEqual(new Map(lus.map((x) => [x.id, x.valeur])), new Map(attendus.map((x) => [x.id, x.value])));
+  }
+  assert.deepEqual(recordsDe([{ ...course(3, 50, 200), archived_at: jour(1) }, course(-3, 40, 200)]).liste, [], "archivée ou à venir : pas un record");
+});

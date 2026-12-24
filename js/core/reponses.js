@@ -206,7 +206,42 @@
     return base;
   }
 
-  const api = { PERIODES, SEUIL, construire, sports };
+  /* ---------- Records ----------
+     Les valeurs et leurs règles sont celles de TitanInsights.records. Ici : ce que chacune a battu, et quand. */
+  const DISTANCES_ATTENDUES = [5, 10]; // un coureur les voit toujours, même sans les avoir courues
+  const RANG = { time: 0, distance: 1, strength: 0, climbing: 0, duration: 9 };
+  const points = (r) => (r.kind === "climbing" ? I().grade(r.value, r.log?.details?.extras?.grade_system)?.score ?? -Infinity : Number(r.value));
+
+  /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant. */
+  function suites(logs, sport, now) {
+    const par = new Map();
+    for (const l of logs.slice().sort((a, b) => quand(a) - quand(b))) for (const r of I().records([l], sport, now.getTime())) {
+      const suite = par.get(r.id) || [], meilleur = suite.at(-1), v = points(r);
+      if (meilleur && !(r.kind === "time" ? v < meilleur.points : v > meilleur.points)) continue;
+      suite.push({ valeur: r.value, points: v, date: new Date(l.date), log: l });
+      par.set(r.id, suite);
+    }
+    return par;
+  }
+
+  /** Les records d'un sport : { liste, dernier }. gain est un nombre strictement positif dans l'unité du record, ou null.
+      @param {any[]} logs @param {{ sport: string, now?: Date }} options */
+  function records(logs, { sport, now = new Date() }) {
+    const siens = P().activeLogs(logs, now).filter((l) => l.sport === sport), par = suites(siens, sport, now);
+    const liste = I().records(siens, sport, now.getTime()).map((r) => {
+      const suite = par.get(r.id) || [], avant = suite.at(-2) || null, ecart = avant && r.kind !== "climbing" ? arrondi(Math.abs(Number(r.value) - Number(avant.valeur)), 4) : null;
+      return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: r.log, date: new Date(r.log.date), avant, gain: ecart > 0 ? ecart : null, suite };
+    });
+    if (sport === "running" && siens.length) for (const km of DISTANCES_ATTENDUES) {
+      if (!liste.some((r) => r.km === km)) liste.push({ id: `time:${sport}:${km}`, kind: "time", sport, nom: "", km, unite: "min", valeur: null, contexte: "", log: null, date: null, avant: null, gain: null, suite: [] });
+    }
+    const rang = (r) => RANG[r.kind] + (r.km ? (DISTANCES_ATTENDUES.includes(r.km) ? 0 : 0.5) + r.km / 1000 : 0);
+    liste.sort((a, b) => rang(a) - rang(b) || (b.date?.getTime() || 0) - (a.date?.getTime() || 0) || (a.id < b.id ? -1 : 1));
+    const battus = liste.filter((r) => r.kind !== "duration" && r.avant).sort((a, b) => b.date.getTime() - a.date.getTime());
+    return { liste, dernier: battus[0] || null };
+  }
+
+  const api = { PERIODES, SEUIL, construire, sports, records };
   /** @type {any} */ (root).TitanReponses = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
