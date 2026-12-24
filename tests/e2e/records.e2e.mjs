@@ -193,3 +193,15 @@ test("un compte changé sans prévenir : le toucher suivant n'agit plus sur l'an
     } finally { await context.close(); }
   }
 });
+
+test("ouvrir un record d'un autre sport ne change pas le sport choisi pour les trois vues", async () => {
+  const { page, context, aller } = await connu("/stats");
+  const choisi = async () => plat(await page.locator('[data-filtre="sport"]').innerText());
+  try {
+    assert.equal(await choisi(), "Tous les sports");
+    await aller("/records?sport=muscu_gym&record=" + encodeURIComponent(await page.evaluate(() => window.TitanReponses.records(window.state.history, { sport: "muscu_gym" }).liste[0].id)));
+    await page.locator("[data-marque]").waitFor();
+    await aller("/stats");
+    assert.equal(await choisi(), "Tous les sports");
+  } finally { await context.close(); }
+});

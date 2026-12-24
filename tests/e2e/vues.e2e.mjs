@@ -190,3 +190,11 @@ test("une liste qui se contredit n'est pas montrée ; « Réessayer » la redema
     await feuille(page).getByText("Tu n’as gardé aucune vue").waitFor();
   } finally { await context.close(); }
 });
+
+test("sans TITAN+ ni vue gardée, l'écran montre l'offre, pas un conseil impossible à suivre", async () => {
+  const { page, context } = await ouvrir("regulier", "/stats#vues");
+  try {
+    await feuille(page).getByRole("link", { name: "Voir TITAN+" }).waitFor();
+    assert.doesNotMatch(plat(await feuille(page).innerText()), /Garde un réglage/);
+  } finally { await context.close(); }
+});

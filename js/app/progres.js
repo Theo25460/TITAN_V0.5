@@ -73,6 +73,8 @@
   /** Une moyenne attend une première semaine (ou un mois, ou une année) entière. D'ici là, le total de celle en cours. */
   const moyenneOuTotal = (r, pas) => (r.moyenne === null ? T(`enCours.${pas}`, { valeur: valeur(r.mesure, r.valeurs.at(-1)) }) : T("moyenne", { valeur: valeur(r.mesure, r.moyenne), par: T(`par.${pas}`) }));
 
+  /** « 12 », ou « les 26 dernières » quand la période est plus longue que ce que la grille montre. */
+  const surCombien = (r, l) => (r.dernieres ? T("dernieres", { n: l.sur }) : l.sur);
   /** @returns {{ titre: string, detail: string }} la réponse, et la mesure dont elle parle */
   function phrase(r, f) {
     const ecrit = (v, t) => t || valeur(r.mesure, v), par = T(`par.${f.pas}`);
@@ -84,7 +86,7 @@
     if (r.id === "temps") return { titre: T("tempsParSport", { nom: nommer(r.parts)[0].nom, part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
     if (r.id === "programme") {
       const lignes = nommer(r.lignes), l = !f.sport ? lignes.reduce((a, b) => (b.actives > a.actives ? b : a)) : r.autre ? lignes.find((x) => x.sport === r.autre.sport) || r.autre : lignes[0];
-      return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: l.nom, semaines: T("unites.semaine", { n: l.actives }), sur: l.sur }) };
+      return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: l.nom, semaines: T("unites.semaine", { n: l.actives }), sur: surCombien(r, l) }) };
     }
     const dernier = ecrit(r.valeurs.at(-1), r.textes.at(-1));
     if (r.id === "ressenti") return { titre: T("ressenti", { valeur: valeur("sur10", root.TitanQuestions.median(r.valeurs)) }), detail: "" };
@@ -135,7 +137,7 @@
     if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, valeur: p.minutes, texte: valeur("min", p.minutes) })) });
     if (r.forme === "programme") {
       const debuts = r.debuts.map(jourDe);
-      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l) => ({ ...l, dit: `${T("unites.semaine", { n: l.actives })} sur ${l.sur}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
+      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l) => ({ ...l, dit: `${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
     }
     const dates = r.dates;
     return UI.ligne({ ...commun, reperes: reperesDates(dates), libelles: dates.map((d) => libelleDate(d, r.par)), valeurs: r.valeurs, inverse: r.inverse, format: ecrisLigne(r), court: (v) => ecrisLigne(r)(v).replace(/ (\/km|\/100 m|km\/h)$/, "") });
@@ -150,7 +152,7 @@
     const { titre } = phrase(r, f), colonne = r.forme === "parts" || r.forme === "programme" ? texte("commun.sport") : T("periode");
     let rangs;
     if (r.forme === "parts") rangs = r.parts.map((p) => [p.nom, valeur("min", p.minutes)]);
-    else if (r.forme === "programme") rangs = r.lignes.map((l) => [l.nom, `${T("unites.semaine", { n: l.actives })} sur ${l.sur}`]);
+    else if (r.forme === "programme") rangs = r.lignes.map((l) => [l.nom, `${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}`]);
     else if (r.forme === "ligne") { const ecrit = ecrisLigne(r); rangs = r.dates.map((d, k) => [libelleDate(d, r.par), ecrit(r.valeurs[k])]).reverse(); }
     else { const noms = libelles(f), mesureDe = r.forme === "crete" ? "min" : r.mesure; rangs = noms.map((nom, k) => [nom, r.valeurs[k] > 0 ? valeur(mesureDe, r.valeurs[k]) : T("rien")]).reverse(); }
     return lignesValeurs(titre, rangs, colonne);
@@ -248,6 +250,14 @@
   const marque = { nom: nomMarque, ecrire: ecrireMarque, gain: ecrireGain, quandEtGain, dernier, precision, histoire, jourLong };
 
   /* ---------- Ce que chaque vue pose autour de son contenu ---------- */
+  /** Le temps estimé d'une somme, sous elle ; rien quand toutes les durées sont notées. */
+  const estimees = (minutes) => (minutes ? `<p class="t-secondaire" data-estimees>${ecrire(T("estimees", { duree: valeur("min", minutes) }))}</p>` : "");
+  /** « Voir les N séances » : N est ce que la liste montrera. Une séance refusée ou à vérifier y est, sans être dans les chiffres : c'est dit. */
+  function versListe({ du, au, sport = "", comptees }) {
+    const n = (root.state?.history || []).filter((l) => { const jour = F().dateKey(l.date); return (!sport || l.sport === sport) && jour >= du && jour <= au; }).length;
+    return comptees ? UI.rangee({ titre: T("voirSeances", { n: Math.max(n, comptees) }), detail: n > comptees ? T("horsCompte", { n: n - comptees }) : "", href: `/journal?du=${du}&au=${au}${sport ? `&sport=${encodeURIComponent(sport)}` : ""}` }) : "";
+  }
+
   /** Seulement quand les séances de cet appareil ne sont pas toutes là : sinon, silence. */
   function couverture() {
     const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(root.state?.user?.id || ""), { online: root.navigator?.onLine, loading: root.titanHistoryLoading === true });
@@ -273,7 +283,7 @@
     const nom = f.sport ? ` ${de(nomCourt(f.sport))}` : "";
     const image = `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE })}`;
     if (!f.manque) return UI.vide({ image, phrase: T("periodeVide", { sport: nom, periode: T(`surPeriode.${f.periode}`) }), bouton: { libelle: T("voirTout"), genre: "second", attrs: { "data-periode": "tout" } } });
-    const faites = f.seances ? `<h2 class="t-section">${ecrire(T("dejaNotees", { seances: T("seances", { n: f.seances }), duree: valeur("min", f.totaux.minutes) }))}</h2>` : "";
+    const faites = f.seances ? `<h2 class="t-section">${ecrire(f.totaux.minutes ? T("dejaNotees", { seances: T("seances", { n: f.seances }), duree: valeur("min", f.totaux.minutes) }) : T("seances", { n: f.seances }))}</h2>${estimees(f.estimees)}` : "";
     return `${faites}${UI.vide({ image, phrase: f.manque === 1 ? T("encoreUne", { sport: nom }) : T("encore", { n: f.manque, sport: nom }), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: f.sport ? `/training?sport=${encodeURIComponent(f.sport)}` : "/training" } })}`;
   }
 
@@ -282,7 +292,7 @@
   const etiquettes = ({ sport, periode }, { periode: avecPeriode = true } = {}) =>
     `<div class="puces">${UI.filtre({ libelle: nomSport(sport), actif: Boolean(sport), icone: sport ? S().iconOf(sport) : "", choix: true, attrs: { "data-filtre": "sport" } })}${avecPeriode ? UI.filtre({ libelle: T(`periodes.${periode}`), choix: true, attrs: { "data-filtre": "periode" } }) : ""}</div>`;
 
-  const api = { TOTAUX: Object.keys(TOTAUX), marque, couverture, entete, lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, enHeures, dessin, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, chiffres, totaux, optionsSport, autresMesures, adresseMesure };
+  const api = { TOTAUX: Object.keys(TOTAUX), marque, estimees, versListe, couverture, entete, lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, enHeures, dessin, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, chiffres, totaux, optionsSport, autresMesures, adresseMesure };
   root.TitanProgres = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

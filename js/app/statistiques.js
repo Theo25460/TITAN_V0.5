@@ -16,6 +16,15 @@
   const page = document.getElementById("contenu"), zone = document.getElementById("statistiques");
   /** @type {any} */
   let filtre = null, proprietaire = null, faits = null;
+  /** Entre deux comptes, puis jusqu'à l'arrivée des séances du suivant : rien à l'écran. panne : elles ne sont pas arrivées. */
+  let attend = false, panne = false;
+  function effacer() {
+    attend = true; panne = false; filtre = null; faits = null; pas = { ...SANS_PAS };
+    for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
+    if (zone) { zone.innerHTML = UI.squelette(); zone.setAttribute("aria-busy", "true"); }
+  }
+  /** Rien n'est encore arrivé dans ce compte : ni « première courbe », ni total. */
+  const inconnu = () => mesure !== "pas" && !logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
 
   /* ---------- Le filtre ---------- */
   /** L'adresse choisit une fois, puis redevient simple : la suite est gardée par compte. */
@@ -50,16 +59,24 @@
     // Un abonné n'a pas besoin qu'on lui dise ce qui vient de TITAN+.
     const abonne = root.state.user.is_elite === true, plus = (cle, attr) => `<button type="button" class="bt c" aria-haspopup="dialog" ${attr}><span>${ecrire(T(cle))}</span>${abonne ? "" : `<span class="repere-plus">${ecrire(T("titanPlus"))}</span>`}</button>`;
     return `${V.couverture()}${etiquettes}<div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
-      <section class="pg-totaux" aria-label="${esc(T("totaux"))}">${V.totaux(faits, V.totauxChoisis(faits, V.lireTotaux(compte())))}${UI.boutonIcone({ icone: "settings", nom: T("choisirTotaux"), attrs: { "data-choisir-totaux": true, "aria-haspopup": "dialog" } })}</section>
+      <section class="pg-totaux" aria-label="${esc(T("totaux"))}">${V.totaux(faits, V.totauxChoisis(faits, V.lireTotaux(compte())))}${UI.boutonIcone({ icone: "settings", nom: T("choisirTotaux"), attrs: { "data-choisir-totaux": true, "aria-haspopup": "dialog" } })}</section>${V.estimees(faits.estimees)}
       <div class="pg-suite">${plus("comparer", "data-comparer")}${plus("bilan", "data-bilan")}${UI.bouton({ libelle: T("autres"), genre: "second", attrs: { "data-autres": true, "aria-haspopup": "dialog" } })}</div>`;
   }
   function rendre() {
     if (!zone || !root.state?.user) return;
+    if (root.titanAccountTransition?.active) return effacer();
+    if (attend) return;
     lire();
-    const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
+    if (inconnu()) {
+      const absentes = panne || !navigator.onLine;
+      zone.innerHTML = absentes ? `<p class="t-texte" role="status">${ecrire(T("nonArrivees"))}</p>` : UI.squelette();
+      return zone.setAttribute("aria-busy", String(!absentes));
+    }
+    const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage", "data-reessayer"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
     zone.innerHTML = mesure ? pageMesure() : ecran();
     zone.setAttribute("aria-busy", "false");
     if (garde) zone.querySelector(garde)?.focus({ preventScroll: true });
+    periodeDemandee();
   }
 
   const valeurs = (id) => {
@@ -68,15 +85,16 @@
   };
 
   function choisirTotaux() {
-    const pris = new Set(V.totauxChoisis(faits, V.lireTotaux(compte())));
+    const pour = compte(), pris = new Set(V.totauxChoisis(faits, V.lireTotaux(pour)));
     const liste = () => V.TOTAUX.map((id) => UI.interrupteur({ libelle: T(`nomTotal.${id}`), coche: pris.has(id), inactif: pris.size > 3 && !pris.has(id), attrs: { "data-un-total": id, role: "checkbox" } })).join("");
     const d = UI.feuille({ titre: T("choisirTotaux"), contenu: `<p class="t-secondaire">${ecrire(T("quatreChiffres"))}</p><div data-liste>${liste()}</div>` });
     d.addEventListener("change", (e) => {
       const c = /** @type {HTMLInputElement} */ (e.target), id = c.dataset.unTotal;
       if (!id) return;
+      if (pour !== compte()) return d.close();
       if (c.checked) pris.add(id); else pris.delete(id);
       for (const x of d.querySelectorAll("[data-un-total]")) /** @type {HTMLInputElement} */ (x).disabled = pris.size > 3 && !pris.has(/** @type {HTMLElement} */ (x).dataset.unTotal);
-      V.garderTotaux(compte(), [...pris]);
+      V.garderTotaux(pour, [...pris]);
       rendre();
     });
   }
@@ -102,7 +120,7 @@
     if (mesure === "moments") return pageMoments();
     const m = R.mesure(logs(), mesure, { ...filtre, now: new Date() }), f = { ...filtre, ...m, famille: filtre.sport ? SP().familyOf(filtre.sport) : null, forme: null };
     const corps = m.valeurs.some((v) => v > 0) ? `${V.dessin(m, f, { tableau: false })}${V.tableau(m, f)}` : UI.vide({ phrase: T("mesureVide", { periode: T(`surPeriode.${filtre.periode}`) }) });
-    return `${V.couverture()}${V.etiquettes(filtre)}<section class="reponse">${corps}</section>`;
+    return `${V.couverture()}${V.etiquettes(filtre)}<section class="reponse">${V.estimees(m.estimees)}${corps}</section>`;
   }
   function pageMoments() {
     const liste = root.TitanCareer.build(logs(), { range: "all" }).milestones;
@@ -112,7 +130,8 @@
 
   /* Les pas : un nombre par jour, celui que le serveur garde. 400 jours au plus par demande. */
   const JOURS = 399;
-  let pas = { etat: "", jours: [], pour: "" };
+  const SANS_PAS = { etat: "", jours: [], pour: "" };
+  let pas = { ...SANS_PAS };
   const invite = () => D().isGuest();
   async function lirePas() {
     const pour = compte(), client = root.titanClient, epoque = root.titanAccountTransition?.epoch;
@@ -129,10 +148,12 @@
     rendre();
   }
   function pagePas() {
+    // Les pas lus pour un autre compte ne se montrent pas, même un instant.
+    if (pas.pour !== compte()) pas = { ...SANS_PAS };
     const etiquettes = `<div class="puces">${UI.filtre({ libelle: T(`periodes.${filtre.periode}`), choix: true, attrs: { "data-filtre": "periode" } })}</div>`;
     const source = UI.bouton({ libelle: T("pasSource"), genre: "second", href: "/reglages#sources" });
     if (invite()) return UI.vide({ phrase: T("pasCompte"), bouton: { libelle: texte("reglages.creer"), href: "/login?mode=signup&next=%2Fstats%3Fmesure%3Dpas" } });
-    if (pas.etat === "erreur") return `${etiquettes}<p class="t-texte" role="alert">${ecrire(T("pasErreur"))}</p>`;
+    if (pas.etat === "erreur") return `${etiquettes}<p class="t-texte" role="alert">${ecrire(T("pasErreur"))}</p>${UI.bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } })}`;
     if (pas.etat !== "lu") { lirePas(); return `${etiquettes}${UI.squelette()}`; }
     // Les mêmes périodes que les séances ; chaque barre est la moyenne des jours qui ont un nombre.
     const m = R.mesure(logs(), "seances", { periode: filtre.periode, now: new Date() }), tranches = m.tranches.filter((t) => t.fin.getTime() > Date.now() - JOURS * 86400000);
@@ -154,41 +175,54 @@
     const etat = { periode: depart, recul: decalage };
     const nom = (m) => (etat.periode === "week" && !etat.recul ? T("cetteSemaine") : etat.periode === "week" ? T("semaineDu", { jour: m.from.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) }) : m.label);
     const contenu = () => {
-      const m = rapport(etat.periode, etat.recul), au = new Date(m.to.getTime() - 1);
+      const m = rapport(etat.periode, etat.recul), liste = { du: F().dateKey(m.from), au: F().dateKey(new Date(m.to.getTime() - 1)), comptees: m.sessions };
       const distance = m.distanceKm ? [["distance", F().distance(m.distanceKm)]] : [];
       const chiffres = [[T("total.seances", { n: m.sessions }), F().number(m.sessions)], [T("total.jours", { n: m.activeDays }), F().number(m.activeDays)], [T("total.temps"), V.valeur("min", m.minutes)], ...distance.map(([k, v]) => [T(`total.${k}`), v])];
       const sports = m.sports.slice(0, 5).map((s) => UI.rangee({ visuel: UI.sport({ icone: SP().iconOf(s.sport), famille: SP().familyOf(s.sport) }), titre: s.label, detail: T("seances", { n: s.sessions }), complement: s.distanceKm ? F().distance(s.distanceKm) : V.valeur("min", s.minutes) })).join("");
       const records = m.records.map((r) => UI.rangee({ visuel: UI.icone("star"), titre: r.label, detail: SP().label(r.sport), complement: F().recordValue(r.unit, r.value) })).join("");
       return `${UI.segments({ nom: T("partager"), vues: PERIODES.map(([id, cle]) => ({ id, libelle: T(cle) })), actif: etat.periode })}
         <div class="pg-periode">${UI.boutonIcone({ icone: "chevron", nom: T("avant"), attrs: { "data-recul": 1 } })}<h3 class="t-section">${ecrire(nom(m))}</h3>${etat.recul ? UI.boutonIcone({ icone: "chevron", nom: T("apres"), attrs: { "data-recul": -1 } }) : '<span class="ib" aria-hidden="true"></span>'}</div>
-        ${m.sessions ? `<dl class="totaux">${chiffres.map(([titre, v]) => `<div><dd class="n t-chiffre">${ecrire(v)}</dd><dt class="t-secondaire">${ecrire(titre)}</dt></div>`).join("")}</dl>${sports}${records ? `<h4 class="t-ligne">${ecrire(T("records"))}</h4>${records}` : ""}
-        ${UI.rangee({ titre: T("voirSeances", { n: m.sessions }), href: `/journal?du=${F().dateKey(m.from)}&au=${F().dateKey(au)}` })}` : `<p class="t-texte">${ecrire(T("sansSeance"))}</p>`}`;
+        ${m.sessions ? `<dl class="totaux">${chiffres.map(([titre, v]) => `<div><dd class="n t-chiffre">${ecrire(v)}</dd><dt class="t-secondaire">${ecrire(titre)}</dt></div>`).join("")}</dl>${V.estimees(m.estimatedMinutes)}${sports}${records ? `<h4 class="t-ligne">${ecrire(T("records"))}</h4>${records}` : ""}
+        ${V.versListe(liste)}` : `<p class="t-texte">${ecrire(T("sansSeance"))}</p>`}`;
     };
-    const d = UI.feuille({ titre: T("partager"), contenu: `<div data-corps>${contenu()}</div>`, pied: UI.bouton({ libelle: T("partagerImage"), icone: "share", attrs: { "data-image": true } }) });
-    const refaire = (quoi) => { d.querySelector("[data-corps]").innerHTML = contenu(); /** @type {HTMLElement | null} */ (d.querySelector(quoi) || d.querySelector("[data-recul]"))?.focus({ preventScroll: true }); };
+    const fin = new AbortController();
+    const d = UI.feuille({ titre: T("partager"), surFermeture: () => fin.abort(), contenu: `<div data-corps>${contenu()}</div>`, pied: UI.bouton({ libelle: T("partagerImage"), icone: "share", attrs: { "data-image": true } }) });
+    /** Redessine ; le curseur reste sur la commande touchée, ou sur celle qui la remplace. Sans commande touchée, il ne bouge pas. */
+    const refaire = (quoi) => { d.querySelector("[data-corps]").innerHTML = contenu(); if (quoi) /** @type {HTMLElement | null} */ (d.querySelector(quoi) || d.querySelector("[data-recul]"))?.focus({ preventScroll: true }); };
+    // L'onglet change d'un toucher ou d'une flèche du clavier (js/ui/commandes.js).
+    d.addEventListener("titan:vue", (e) => { etat.periode = /** @type {CustomEvent} */ (e).detail.vue; etat.recul = 0; refaire(`[data-vue="${etat.periode}"]`); });
+    root.addEventListener("titan:history-updated", () => {
+      const actif = document.activeElement, tenu = actif instanceof HTMLElement && d.querySelector("[data-corps]").contains(actif) ? actif.dataset : {};
+      refaire(tenu.vue ? `[data-vue="${tenu.vue}"]` : tenu.recul ? `[data-recul="${tenu.recul}"]` : actif instanceof HTMLAnchorElement && d.contains(actif) ? "[data-corps] a" : "");
+    }, { signal: fin.signal });
     d.addEventListener("click", (e) => {
-      const b = e.target instanceof Element ? e.target.closest("[data-recul], [data-vue], [data-image]") : null;
+      const b = e.target instanceof Element ? e.target.closest("[data-recul], [data-image]") : null;
       if (!(b instanceof HTMLElement)) return;
-      if (b.dataset.vue) { etat.periode = b.dataset.vue; etat.recul = 0; refaire(`[data-vue="${etat.periode}"]`); }
-      else if (b.dataset.recul) { etat.recul = Math.min(LOIN[etat.periode], Math.max(0, etat.recul + Number(b.dataset.recul))); refaire(`[data-recul="${b.dataset.recul}"]`); }
+      if (b.dataset.recul) { etat.recul = Math.min(LOIN[etat.periode], Math.max(0, etat.recul + Number(b.dataset.recul))); refaire(`[data-recul="${b.dataset.recul}"]`); }
       else image(etat.periode, rapport(etat.periode, etat.recul), nom);
     });
   }
   function image(periode, m, nom) {
     const parJour = Array.from({ length: 7 }, () => 0);
     if (periode === "week") for (const l of P().activeLogs(logs())) { const t = new Date(l.date); if (t >= m.from && t < m.to) parJour[(t.getDay() + 6) % 7] += P().minutesOf(l).minutes || 0; }
-    root.TitanCard?.open({ kind: "week", eyebrow: nom(m), title: root.TitanMonthReport.describe(m, { duration: (x) => F().duration(x) }).title, detail: "",
+    root.TitanCard?.open({ kind: "week", eyebrow: nom(m), title: root.TitanMonthReport.describe(m, { duration: (x) => F().duration(x) }).title, detail: m.estimatedMinutes ? T("estimees", { duree: F().duration(m.estimatedMinutes) }) : "",
       stats: [["Jours actifs", String(m.activeDays)], ["Temps", m.minutes ? F().duration(m.minutes) : "—"], m.distanceKm ? ["Distance", F().distance(m.distanceKm)] : ["Séances", String(m.sessions)]],
       ...(periode === "week" ? { days: parJour } : {}), name: root.TitanCard.userName(), filename: { week: "titan-semaine", month: "titan-mois", year: "titan-annee" }[periode] });
   }
 
   /* ---------- Départ ---------- */
-  /** Les anciennes adresses ouvrent ce qu'elles montraient : ?semaine=, ?mois=, ?annee=, #da-title, #analyses, #bilans. */
-  function adresses() {
+  /** Les anciennes adresses ouvrent ce qu'elles montraient. ?semaine=, ?mois=, ?annee= attendent les séances, puis quittent l'adresse. */
+  function periodeDemandee() {
     for (const [cle, periode] of [["semaine", "week"], ["mois", "month"], ["annee", "year"]]) {
       const n = Number(demande.get(cle));
+      if (!demande.has(cle)) continue;
+      demande.delete(cle);
+      history.replaceState(history.state, "", `${location.pathname}${demande.size ? `?${demande}` : ""}${location.hash}`);
       if (Number.isInteger(n) && n > 0) return partager(periode, Math.min(LOIN[periode], n));
     }
+  }
+  /** Et leurs ancres : #da-title, #analyses, #bilans, #vues. */
+  function adresses() {
     if (["#da-title", "#analyse-discipline"].includes(location.hash)) location.replace(V.adresseMesure("discipline"));
     if (location.hash === "#analyses") root.TitanComparer?.ouvrir();
     if (location.hash === "#bilans") root.TitanBilan?.ouvrir();
@@ -203,11 +237,12 @@
       tete();
       root.TitanDiscipline?.bind(zone, rendre);
       page.addEventListener("click", (e) => {
-        const b = e.target instanceof Element ? e.target.closest("[data-filtre], [data-valeurs], [data-choisir-totaux], [data-autres], [data-comparer], [data-bilan], [data-partager], [data-periode]") : null;
+        const b = e.target instanceof Element ? e.target.closest("[data-filtre], [data-valeurs], [data-choisir-totaux], [data-autres], [data-comparer], [data-bilan], [data-partager], [data-periode], [data-reessayer]") : null;
         if (!(b instanceof HTMLElement)) return;
         const d = b.dataset;
         if (d.filtre) choisir(d.filtre);
         else if (d.valeurs) valeurs(d.valeurs);
+        else if ("reessayer" in d) reprendrePas();
         else if (d.periode) changer({ periode: d.periode });
         else if ("choisirTotaux" in d) choisirTotaux();
         else if ("autres" in d) autres();
@@ -222,8 +257,13 @@
     }
     rendre();
   }
-  let attend = false;
-  const plusTard = () => { if (attend) return; attend = true; requestAnimationFrame(() => { attend = false; partir(); }); };
-  for (const ev of ["titan:history-updated", "titan:account-changed", "online", "offline"]) root.addEventListener(ev, plusTard);
+  let prevu = false;
+  const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
+  const reprendrePas = () => { if (pas.etat === "erreur") pas = { ...SANS_PAS }; plusTard(); };
+  for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
+  root.addEventListener("titan:history-updated", () => { attend = false; panne = false; plusTard(); });
+  root.addEventListener("titan:history-error", () => { attend = false; panne = true; plusTard(); });
+  root.addEventListener("online", reprendrePas);
+  root.addEventListener("offline", plusTard);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(window);

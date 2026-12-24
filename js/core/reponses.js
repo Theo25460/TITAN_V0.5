@@ -30,6 +30,8 @@
   const minutes = (l) => P().minutesOf(l).minutes || 0;
   const km = (l) => (l.unit === "km" && nombre(l.val) > 0 && !l.details?.extras?.distance_unknown ? Number(l.val) : 0);
   const metres = (l) => (l.unit === "m" && nombre(l.val) > 0 && !l.details?.extras?.distance_unknown ? Number(l.val) : 0);
+  /** Les minutes d'une séance sans durée notée : une estimation, que l'écran annonce. */
+  const estimee = (l) => { const m = P().minutesOf(l); return m.estimated ? m.minutes || 0 : 0; };
   const charge = (l) => somme([...G().exercisesOf(l).values()].map((e) => (e.loaded ? e.volume : 0)));
   const ressenti = (l) => nombre(l.details?.bio?.rpe ?? l.details?.rpe);
 
@@ -156,22 +158,25 @@
     return r.valeurs.length > 1 ? r : null;
   }
 
-  /** Une ligne par sport, une colonne par semaine : combien de semaines chacun a été tenu. Vingt-six semaines au plus. */
-  function programme(logs, sport, decoupage, now) {
+  /** Une ligne par sport, une colonne par semaine : combien de semaines chacun a été tenu. Vingt-six semaines au plus, et aucune d'avant la
+      première séance du carnet. dernieres : la période est plus longue que ce que la grille montre. */
+  function programme(logs, sport, decoupage, now, premiere) {
     const semaines = decoupage.pas === "semaine" ? Math.min(FENETRE, decoupage.tranches.length) : FENETRE;
+    const vecues = Math.round((F().weekStart(now).getTime() - F().weekStart(new Date(premiere)).getTime()) / (7 * JOUR)) + 1, sur = Math.max(1, Math.min(semaines, vecues));
     const options = { weeks: semaines, now, maxRows: 99, minutesOf: minutes, familyOf: S().familyOf, labelOf: S().label };
     const grille = root.TitanProgram.span(logs, options);
     if (!grille.rows.length) return null;
-    const lignes = grille.rows.map((r) => ({ sport: r.sport, nom: r.label, famille: r.family, forces: r.cells.map((c) => c?.level || 0), actives: r.cells.filter(Boolean).length, sur: semaines, minutes: r.minutes, seances: r.sessions }));
+    const lignes = grille.rows.map((r) => ({ sport: r.sport, nom: r.label, famille: r.family, forces: r.cells.map((c) => c?.level || 0), actives: r.cells.filter(Boolean).length, sur, minutes: r.minutes, seances: r.sessions }));
     const mien = lignes.find((l) => l.sport === sport);
     const autre = sport ? lignes.filter((l) => l.sport !== sport).sort((a, b) => b.actives - a.actives || b.minutes - a.minutes)[0] || null : null;
     const montrees = mien ? [mien, ...lignes.filter((l) => l !== mien)] : lignes;
-    return { id: "programme", forme: "programme", semaines, lignes: montrees.slice(0, LIGNES), autres: Math.max(0, montrees.length - LIGNES), autre, debuts: grille.columns.map((c) => c.key) };
+    return { id: "programme", forme: "programme", semaines, dernieres: decoupage.pas !== "semaine" && vecues > semaines, lignes: montrees.slice(0, LIGNES), autres: Math.max(0, montrees.length - LIGNES), autre, debuts: grille.columns.map((c) => c.key) };
   }
 
-  function regularite(logs, { tranches, pas }) {
+  /** Les tranches d'avant la première séance ne sont pas des semaines manquées : elles ne comptent pas. */
+  function regularite(logs, { tranches, pas }, premiere) {
     const parTranche = tranches.map((t) => dans(logs, t)), actives = parTranche.filter((x) => x.length).length;
-    return { id: "regularite", forme: "crete", mesure: "min", pas, valeurs: parTranche.map((x) => Math.round(somme(x.map(minutes)))), actives, sur: tranches.length };
+    return { id: "regularite", forme: "crete", mesure: "min", pas, valeurs: parTranche.map((x) => Math.round(somme(x.map(minutes)))), actives, sur: tranches.filter((t) => t.fin.getTime() > premiere).length };
   }
 
   function tempsParSport(logs, decoupage, now) {
@@ -181,14 +186,15 @@
     return { id: "temps", forme: "parts", mesure: "min", total: f.total, parts: f.sports.map((s) => ({ sport: s.sport, nom: s.label, famille: S().familyOf(s.sport), minutes: Math.round(s.minutes), seances: s.sessions, part: s.minutes / f.total })) };
   }
 
-  /** Les totaux de la période. Ils viennent du module Carrière, sur les seules séances choisies. */
+  /** Les totaux de la période. Ils viennent du module Carrière, sur les seules séances choisies. Le temps est la somme que tracent les
+      courbes, estimations comprises (`estimees` dit combien) ; une estimation n'est jamais la plus longue séance. */
   function totaux(logs, now) {
     const c = root.TitanCareer.build(logs, { now, range: "all" });
     const longues = logs.map(km).filter((v) => v > 0);
     return {
-      seances: c.totals.sessions, minutes: c.totals.minutes, jours: c.totals.activeDays, sports: c.totals.sports,
+      seances: c.totals.sessions, minutes: Math.round(somme(logs.map(minutes))), jours: c.totals.activeDays, sports: c.totals.sports,
       km: arrondi(c.distance.footKm + c.distance.bikeKm + c.distance.otherKm), metres: c.distance.swimMeters, denivele: c.elevation.meters,
-      plusLongue: longues.length ? arrondi(Math.max(...longues), 2) : 0, plusLongTemps: Math.round(Math.max(0, ...logs.map(minutes))),
+      plusLongue: longues.length ? arrondi(Math.max(...longues), 2) : 0, plusLongTemps: Math.round(Math.max(0, ...logs.map((l) => (estimee(l) ? 0 : minutes(l))))),
       series: c.strength.sets, volume: c.strength.volumeKg, chargeMax: c.strength.heaviestKg,
     };
   }
@@ -206,19 +212,19 @@
     const tous = P().activeLogs(logs, now), duSport = sport ? tous.filter((l) => l.sport === sport) : tous;
     const decoupage = decoupe(p, duSport, now), debut = decoupage.tranches[0].debut.getTime();
     const ici = duSport.filter((l) => quand(l) >= debut), forme = sport ? S().formOf(sport) : null;
-    const base = { sport: sport || null, forme, famille: sport ? S().familyOf(sport) : null, periode: p, pas: decoupage.pas, tranches: decoupage.tranches, seances: ici.length, manque: Math.max(0, SEUIL - duSport.length), periodeVide: duSport.length >= SEUIL && !ici.length, totaux: totaux(ici, now), reponses: [] };
+    const base = { sport: sport || null, forme, famille: sport ? S().familyOf(sport) : null, periode: p, pas: decoupage.pas, tranches: decoupage.tranches, seances: ici.length, manque: Math.max(0, SEUIL - duSport.length), periodeVide: duSport.length >= SEUIL && !ici.length, totaux: totaux(ici, now), estimees: Math.round(somme(ici.map(estimee))), reponses: [] };
     if (base.manque || base.periodeVide) return base;
     const sommes = (id, mesure, de) => volume(id, mesure, ici, de, decoupage, p, duSport, now);
-    const dansLaPeriode = tous.filter((l) => quand(l) >= debut);
+    const dansLaPeriode = tous.filter((l) => quand(l) >= debut), premiere = Math.min(...tous.map(quand));
     /** @type {any[]} */
     let reponses;
-    if (!sport) reponses = [regularite(ici, decoupage), tempsParSport(ici, decoupage, now)];
+    if (!sport) reponses = [regularite(ici, decoupage, premiere), tempsParSport(ici, decoupage, now)];
     else if (forme === "strength" || forme === "bodyweight") reponses = [force(ici, sport, decoupage, now), ici.some((l) => charge(l) > 0) ? sommes("volume", "kg", charge) : sommes("temps", "min", minutes)];
     else if (forme === "climbing") reponses = [cotation(ici, decoupage, now), sommes("temps", "min", minutes)];
     else if (forme === "distance" && ici.some((l) => km(l) > 0)) reponses = [sommes("volume", "km", km), allure(ici, sport, decoupage, now)];
     else if (forme === "swim" && ici.some((l) => metres(l) > 0)) reponses = [sommes("volume", "m", metres), allure(ici, sport, decoupage, now)];
     else reponses = [sommes("temps", "min", minutes), effortRessenti(ici, decoupage)];
-    base.reponses = [...reponses, programme(dansLaPeriode, sport, decoupage, now)].filter(Boolean);
+    base.reponses = [...reponses, programme(dansLaPeriode, sport, decoupage, now, premiere)].filter(Boolean);
     return base;
   }
 
@@ -314,7 +320,7 @@
     if (!Object.hasOwn(MESURES, id)) return null;
     const p = PERIODES.includes(periode) ? periode : "3m", siens = P().activeLogs(logs, now).filter((l) => !sport || l.sport === sport);
     const decoupage = decoupe(p, siens, now), ici = siens.filter((l) => quand(l) >= decoupage.tranches[0].debut.getTime()), [unite, de] = MESURES[id];
-    return { ...volume(id, unite, ici, de, decoupage, p, siens, now), pas: decoupage.pas, tranches: decoupage.tranches };
+    return { ...volume(id, unite, ici, de, decoupage, p, siens, now), pas: decoupage.pas, tranches: decoupage.tranches, estimees: id === "temps" ? Math.round(somme(ici.map(estimee))) : 0 };
   }
 
   /** Les mesures qui ont au moins une valeur sur la période. */

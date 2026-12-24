@@ -195,7 +195,7 @@
     if (v.occupe || !root.flushPendingTrainingLogs) return;
     v.occupe = true; dessiner(v);
     let phrase = "";
-    try { const r = await root.flushPendingTrainingLogs({ retry: true }); phrase = r?.remaining ? texte("progres.envoi.incomplet") : texte("progres.envoi.parti", { n: 1 }); } catch { phrase = texte("progres.envoi.rate"); }
+    try { const r = await root.flushPendingTrainingLogs({ retry: true }); phrase = r?.remaining ? texte("progres.envoi.incomplet") : texte("progres.envoi.parti", { n: Number(r?.sent) || 1 }); } catch { phrase = texte("progres.envoi.rate"); }
     v.occupe = false;
     if (v.encore()) UI.message({ texte: phrase });
     if (la(v)) dessiner(v);

@@ -362,6 +362,44 @@ const enFile = (page, etat) => page.evaluate(([x, etat]) => {
   window.dispatchEvent(new Event("titan:history-updated"));
 }, [COURSE, etat]);
 
+test("Corriger : un nombre mal écrit se dit, il ne devient jamais zéro", async () => {
+  const force = await connu(`/journal?session=${FORCE}`);
+  try {
+    const { page } = force;
+    await page.evaluate((f) => { const l = window.state.history.find((x) => x.id === f); l.details.exercises = l.details.exercises.slice(0, 1); window.dispatchEvent(new Event("titan:history-updated")); }, FORCE);
+    await pose(page); await serveurCorrige(page); await corriger(page);
+    const f = page.locator("form[data-corriger]"), envoyer = page.locator("[data-enregistrer]");
+    for (const [champ, valeur] of [["poids", "82,5 kg"], ["poids", "abc"], ["reps", "dix"], ["rir", "?"], ["durH", "1h"], ["durM", "douze"]]) {
+      const c = f.locator(`[data-k="${champ}"]`).first(), avant = await c.inputValue();
+      await c.fill(valeur); await envoyer.click();
+      const alerte = f.locator('[role="alert"]:not(:empty)');
+      await alerte.waitFor(); assert.match(plat(await alerte.innerText()), /Il faut un nombre/, `${champ} : ${valeur}`);
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset.k), champ);
+      await c.fill(avant);
+    }
+    assert.deepEqual(await page.evaluate(() => window.recus), []);
+  } finally { await force.context.close(); }
+  const { page, context } = await connu(`/journal?session=${BLOC}`);
+  try {
+    await pose(page); await serveurCorrige(page); await corriger(page);
+    const f = page.locator("form[data-corriger]"), c = f.locator('[data-k="attempts"]');
+    await c.fill("vingt"); await page.locator("[data-enregistrer]").click();
+    await f.locator('[role="alert"]', { hasText: "Il faut un nombre" }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.recus), []);
+  } finally { await context.close(); }
+});
+
+test("Envoyer depuis la page d'une séance dit combien sont parties", async () => {
+  const { page, context } = await connu(`/journal?session=${COURSE}`);
+  try {
+    await pose(page);
+    await enFile(page, { status: "pending" });
+    await page.evaluate(() => { window.flushPendingTrainingLogs = async () => ({ sent: 3, remaining: 0 }); });
+    await fiche(page).locator('[data-envoi-action="send"]').click();
+    await page.locator(".toast", { hasText: "3 séances envoyées" }).waitFor();
+  } finally { await context.close(); }
+});
+
 test("Une séance refusée : son motif, « Corriger et renvoyer », et la retirer se confirme", async () => {
   const { page, context, erreurs } = await connu("/journal");
   try {

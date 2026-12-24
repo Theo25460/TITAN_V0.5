@@ -33,9 +33,10 @@
   function lire() {
     const q = question();
     if (!filtre || (q.has("record") && q.has("sport"))) filtre = V.lireFiltre(contexte().compte, premiere || q.has("record") ? location.search : "");
-    if (premiere && q.has("sport")) {
+    // Ouvrir une marque n'est pas choisir un sport : le filtre gardé ne bouge pas.
+    if (premiere && q.has("sport") && !q.has("record")) {
       filtre = V.garderFiltre(contexte().compte, filtre);
-      if (!q.has("record")) history.replaceState(history.state, "", location.pathname);
+      history.replaceState(history.state, "", location.pathname);
     }
     premiere = false;
     return filtre.sport || R.sports(logs())[0]?.sport || "";

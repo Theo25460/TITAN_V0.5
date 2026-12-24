@@ -98,6 +98,9 @@
     /* ---------- Ce qui a changé, ou l'erreur ---------- */
     /** @returns {{ patch: any } | { champ: HTMLInputElement | null, phrase: string }} */
     function lire() {
+      // Un nombre mal écrit se dit : il ne devient ni zéro, ni une mesure effacée.
+      const illisible = /** @type {HTMLInputElement | undefined} */ ([...form.querySelectorAll('input[inputmode="decimal"], input[inputmode="numeric"]')].find((c) => !Number.isFinite(nombre(/** @type {HTMLInputElement} */ (c).value))));
+      if (illisible) return { champ: illisible, phrase: C("nombreFaux") };
       const date = new Date(lu("date"));
       if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now() + 60000) return { champ: de("date"), phrase: C("dateFausse") };
       /** @type {any} */
@@ -108,7 +111,7 @@
       if (corrigeables) {
         const lues = [...form.querySelectorAll("[data-exercice]")].map((s) => {
           const ex = exercices[Number(/** @type {HTMLElement} */ (s).dataset.exercice)];
-          const rangs = [...s.querySelectorAll("[data-serie-corrigee]")].map((r) => { const c = (k) => /** @type {HTMLInputElement} */ (r.querySelector(`[data-k="${k}"]`)), rir = c("rir").value.trim(); return { champs: c, s: { weight: nombre(c("poids").value) || 0, reps: Math.round(nombre(c("reps").value)) || 0, rir: rir === "" ? null : nombre(rir) } }; });
+          const rangs = [...s.querySelectorAll("[data-serie-corrigee]")].map((r) => { const c = (k) => /** @type {HTMLInputElement} */ (r.querySelector(`[data-k="${k}"]`)), rir = c("rir").value.trim(); return { champs: c, s: { weight: nombre(c("poids").value), reps: Math.round(nombre(c("reps").value)), rir: rir === "" ? null : nombre(rir) } }; });
           // Sans genre, le compte retiendrait « lesté » : un mouvement au poids du corps garde le sien.
           return { rangs, ex: { name: ex.name, ...(ex.kind ? { kind: ex.kind } : {}), variant: ex.variant || "", equipment: ex.equipment || "", setRows: rangs.map((r) => r.s) } };
         });
@@ -126,7 +129,7 @@
       }
       // Une durée qui n'a pas bougé garde ses secondes.
       if (lu("durH") !== depart.durH || lu("durM") !== depart.durM) {
-        const vide = !lu("durH") && !lu("durM"), m = (nombre(lu("durH")) || 0) * 60 + (nombre(lu("durM")) || 0);
+        const vide = !lu("durH") && !lu("durM"), m = nombre(lu("durH")) * 60 + nombre(lu("durM"));
         if (vide ? auTemps : !(m >= 1 && m <= 1440)) return { champ: de(lu("durH") && !(nombre(lu("durM")) > 1440) ? "durH" : "durM"), phrase: C("dureeFausse") };
         patch.duration = vide ? null : m;
         if (auTemps) patch.val = l.unit === "h" ? Math.round((m / 60) * 100) / 100 : m;

@@ -66,7 +66,7 @@ test("deux nombres qui s'écrivent pareil ne sont pas une hausse", () => {
 
 test("une seule semaine s'accorde au singulier", () => {
   const f = faits([course(1, 8, 44), course(8, 8, 44), course(9, 8, 44), muscu(2, 100)], { sport: "running", periode: "4s" });
-  assert.equal(phrases(f).at(-1), "Muscu aussi : 1 semaine sur 4");
+  assert.equal(phrases(f).at(-1), "Muscu aussi : 1 semaine sur 2", "le carnet a deux semaines : les deux d'avant ne sont pas des semaines manquées");
 });
 
 test("tous les sports : la régularité, le temps par sport, puis le programme", () => {
@@ -237,4 +237,10 @@ test("« de » ou « d’ » : une voyelle ou un h muet, jamais un y ni un h asp
   const dit = (nom) => V.de(nom);
   for (const nom of ["Yoga", "HIIT", "Hyrox", "Handball", "Hockey sur glace", "Handbike", "Hip-hop", "Hapkido", "Highland games", "Hurling", "Course à pied"]) assert.match(dit(nom), /^de /, nom);
   for (const nom of ["Escalade", "Aviron", "Haltérophilie", "Équitation", "Ultimate"]) assert.match(dit(nom), /^d’/, nom);
+});
+
+test("une période plus longue que le programme nomme ses vingt-six semaines", () => {
+  const long = semaines(60, (r) => course(r, 8, 44));
+  assert.equal(phrases(faits(long, { periode: "1a" })).at(-1), "Le plus régulier : Course, 26 semaines sur les 26 dernières");
+  assert.equal(phrases(faits(long, { periode: "6m" })).at(-1), "Le plus régulier : Course, 26 semaines sur 26");
 });

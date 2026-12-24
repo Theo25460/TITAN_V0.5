@@ -82,6 +82,7 @@ test("les quatre totaux se choisissent au même endroit, quatre au plus", async 
     await f.getByRole("switch", { name: "Plus longue sortie" }).check();
     await f.getByRole("button", { name: "Fermer" }).click();
     assert.deepEqual(await page.locator("[data-total]").evaluateAll(xs => xs.map(x => x.dataset.total)), ["seances", "temps", "distance", "longue"]);
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
     await aller("/stats");
     assert.equal(await page.locator('[data-total="longue"]').count(), 1);
   } finally { await context.close(); }
@@ -188,5 +189,154 @@ test("Planning : la semaine demandée par l'adresse tient quand le compte arrive
     await page.evaluate(() => { window.state.user = { ...window.state.user, id: "00000000-0000-4000-8000-0000000000ff" }; window.dispatchEvent(new Event("titan:account-changing")); window.dispatchEvent(new Event("titan:account-changed")); });
     await page.waitForFunction(() => document.querySelector("#pv-semaine")?.textContent === "Cette semaine");
     assert.equal(new URL(page.url()).search, "");
+  } finally { await context.close(); }
+});
+
+/** Le compte change sous la page : d'abord l'annonce, puis l'arrivée du suivant, avec ses séances. */
+const quitterCompte = (page) => page.evaluate(() => { const a = window.titanAccountTransition || {}; window.titanAccountTransition = { ...a, active: true, epoch: (a.epoch || 0) + 1 }; window.dispatchEvent(new Event("titan:account-changing")); });
+const autreCompte = (page, garder = 4) => page.evaluate((garder) => {
+  window.state.user.id = "00000000-0000-4000-8000-000000000872"; window.titanAccountTransition = { ...window.titanAccountTransition, active: false };
+  window.dispatchEvent(new Event("titan:account-changed"));
+  window.state.history = window.state.history.slice(0, garder); window.dispatchEvent(new Event("titan:history-updated"));
+}, garder);
+
+test("Les pas d'un compte ne restent pas à l'écran du suivant", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/stats?mesure=pas");
+  try {
+    await page.locator("main figure.gr").waitFor();
+    const avant = plat(await page.locator("#statistiques").innerText());
+    await page.evaluate(() => { const jour = window.TitanFormat.dateKey(new Date()); window.titanClient.rpc = async (nom) => ({ data: nom === "titan_daily_activity_v1" ? [{ day: jour, steps: 1234 }] : null, error: null }); });
+    await quitterCompte(page);
+    assert.equal(await page.locator("main figure.gr").count(), 0, "plus rien du premier compte pendant le changement");
+    await autreCompte(page);
+    await page.locator("main figure.gr").waitFor();
+    const apres = plat(await page.locator("#statistiques").innerText());
+    assert.match(apres, /1 234 pas/); assert.notEqual(apres, avant);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("Un changement de compte ferme les feuilles des Statistiques et ne touche pas aux chiffres choisis par l'autre", async () => {
+  for (const bouton of ["[data-partager]", "[data-valeurs]", "[data-autres]", "[data-choisir-totaux]", '[data-filtre="periode"]']) {
+    const { page, context, erreurs } = await ouvrir("regulier", "/stats");
+    try {
+      await page.locator(bouton).first().click(); await feuille(page).waitFor();
+      await quitterCompte(page);
+      assert.equal(await page.locator("dialog[open]").count(), 0, bouton);
+      assert.equal(await page.locator("[data-total], main figure.gr").count(), 0, bouton);
+      await autreCompte(page);
+      assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((c) => c.includes("000000000872") && /totaux/.test(c))), [], bouton);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Tant que les séances ne sont pas là, rien ne parle à un débutant ; si elles n'arrivent pas, c'est dit", async () => {
+  const { page, context } = await ouvrir("regulier", "/stats");
+  try {
+    await page.evaluate(() => { window.gardees = window.state.history; window.state.history = []; window.titanCloudHistoryLoadedAt = null; window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.locator('#statistiques[aria-busy="true"]').waitFor();
+    assert.doesNotMatch(plat(await page.locator("#statistiques").innerText()), /Encore \d|première courbe|Exemple/);
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-error")));
+    await page.getByText("Tes séances ne sont pas arrivées").waitFor();
+    assert.equal(await page.locator('#statistiques[aria-busy="false"]').count(), 1);
+    await page.evaluate(() => { window.state.history = window.gardees; window.titanCloudHistoryLoadedAt = Date.now(); window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.locator("[data-total]").first().waitFor();
+    assert.equal(await page.getByText("Tes séances ne sont pas arrivées").count(), 0);
+  } finally { await context.close(); }
+});
+
+test("Le bilan du mois ouvert par son adresse se remplit quand les séances arrivent, et l'adresse ne le rouvre pas", async () => {
+  let gardees;
+  const { page, context } = await ouvrir("regulier", "/stats?mois=1", { changer: (data) => { gardees = data.history; data.history = []; } });
+  try {
+    await page.evaluate((h) => { window.state.history = h; window.dispatchEvent(new Event("titan:history-updated")); }, gardees);
+    await feuille(page).getByRole("link", { name: /^Voir (les \d+ séances|la séance)$/ }).waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    assert.equal(new URL(page.url()).search, "");
+  } finally { await context.close(); }
+});
+
+test("Une durée estimée se dit : dans les premiers pas, sous les chiffres et dans la période à partager", async () => {
+  const jour = (recul) => { const d = new Date(); d.setHours(8, 0, 0, 0); d.setDate(d.getDate() - recul); return d.toISOString(); };
+  const sansDuree = (nb) => (data) => { data.history = Array.from({ length: nb }, (_, k) => ({ id: `e${k}`, client_event_id: `e${k}`, sport: "running", unit: "km", val: 10, xp: 0, date: jour(8 + k), created_at: jour(8 + k), syncStatus: "confirmed", details: k === 2 ? { duration: 60 } : {} })); };
+  const deux = await ouvrir("regulier", "/stats", { changer: sansDuree(2) });
+  try {
+    const dit = plat(await deux.page.locator("#statistiques").innerText());
+    assert.match(dit, /2 séances, ([\d h]+(?:min)?) \1 estimées, faute de durée notée/);
+  } finally { await deux.context.close(); }
+  const { page, context } = await ouvrir("regulier", "/stats", { changer: sansDuree(5) });
+  try {
+    assert.match(plat(await page.locator("#statistiques").innerText()), /estimées, faute de durée notée/);
+    await page.locator("[data-partager]").click();
+    await feuille(page).getByRole("tab", { name: "Année" }).click();
+    assert.match(plat(await feuille(page).innerText()), /estimées, faute de durée notée/);
+  } finally { await context.close(); }
+  const reel = await ouvrir("regulier", "/stats");
+  try { assert.doesNotMatch(plat(await reel.page.locator("#statistiques").innerText()), /estimée/); } finally { await reel.context.close(); }
+});
+
+test("Partager une période : les flèches du clavier changent l'onglet et ses chiffres", async () => {
+  const { page, context } = await ouvrir("regulier", "/stats");
+  try {
+    await page.locator("[data-partager]").click();
+    const f = feuille(page), titre = f.locator("[data-corps] h3");
+    assert.equal(await titre.innerText(), "Cette semaine");
+    await f.getByRole("tab", { name: "Semaine" }).focus();
+    await page.keyboard.press("ArrowRight");
+    const mois = new Date().toLocaleDateString("fr-FR", { month: "long" });
+    await page.waitForFunction((m) => document.querySelector("dialog[open] [data-corps] h3").innerText.toLowerCase().includes(m), mois);
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Mois");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction((a) => document.querySelector("dialog[open] [data-corps] h3").innerText.includes(a), String(new Date().getFullYear()));
+  } finally { await context.close(); }
+});
+
+test("La flèche d'une mesure revient d'une page, elle n'en ajoute pas", async () => {
+  const { page, context, aller } = await ouvrir("regulier", "/records");
+  try {
+    await aller("/stats");
+    await page.getByRole("button", { name: "Autres mesures" }).click();
+    await feuille(page).getByRole("link", { name: /^Temps de sport/ }).click();
+    await page.waitForURL(/mesure=temps/); await pret(page);
+    await page.getByRole("link", { name: "Retour" }).click();
+    await page.waitForURL(/\/stats$/); await pret(page);
+    await page.goBack();
+    await page.waitForURL(/\/records$/);
+  } finally { await context.close(); }
+});
+
+test("Des pas qui n'arrivent pas se redemandent d'un bouton, et tout seuls quand le réseau revient", async () => {
+  const { page, context } = await ouvrir("regulier", "/stats?mesure=pas");
+  const panne = (oui) => page.evaluate((oui) => { window.vraiRpc ||= window.titanClient.rpc.bind(window.titanClient); window.titanClient.rpc = oui ? async () => ({ data: null, error: { message: "panne" } }) : window.vraiRpc; }, oui);
+  const autres = (id) => page.evaluate((id) => { window.state.user.id = id; window.dispatchEvent(new Event("titan:account-changed")); window.dispatchEvent(new Event("titan:history-updated")); }, id);
+  try {
+    await page.locator("main figure.gr").waitFor();
+    await panne(true); await autres("00000000-0000-4000-8000-000000000873");
+    await page.getByText("Tes pas ne sont pas arrivés").waitFor();
+    await panne(false);
+    await page.getByRole("button", { name: "Réessayer" }).click();
+    await page.locator("main figure.gr").waitFor();
+    await panne(true); await autres("00000000-0000-4000-8000-000000000874");
+    await page.getByText("Tes pas ne sont pas arrivés").waitFor();
+    await panne(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.locator("main figure.gr").waitFor();
+  } finally { await context.close(); }
+});
+
+test("Une séance refusée est dans la liste sans être dans les chiffres : le lien le dit", async () => {
+  const { page, context, aller } = await ouvrir("abonne", "/stats", { changer: (data) => {
+    const jour = (recul) => { const d = new Date(); d.setHours(8, 0, 0, 0); d.setDate(d.getDate() - recul); return d.toISOString(); };
+    data.history = [8, 9, 10, 11, 12, 13, 14].map((recul, k) => ({ id: `s${k}`, client_event_id: `s${k}`, sport: "yoga", unit: "min", val: 40, xp: 0, date: jour(recul), created_at: jour(recul), syncStatus: "confirmed", ...(k === 2 ? { status: "pending_review" } : {}), details: { duration: 40 } }));
+  } });
+  try {
+    await page.locator("[data-partager]").first().click();
+    await feuille(page).getByRole("tab", { name: "Année" }).click();
+    const lien = feuille(page).locator('a[href^="/journal?du="]');
+    const meme = new Date(Date.now() - 14 * 864e5).getFullYear() === new Date().getFullYear();
+    assert.equal(plat(await lien.innerText()), meme ? "Voir les 7 séances 1 séance hors de ces chiffres" : plat(await lien.innerText()));
+    await aller(await lien.getAttribute("href"));
+    if (meme) assert.equal(await page.locator("[data-liste] [data-open]").count(), 7);
   } finally { await context.close(); }
 });

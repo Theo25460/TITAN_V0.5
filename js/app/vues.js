@@ -79,6 +79,7 @@
     root.addEventListener("titan:account-changing", A.toutFermer, { signal: arret.signal });
 
     function peindre() {
+      if (!liste.views.length && !liste.available) { zone.innerHTML = `<p class="t-texte">${ecrire(T("offre"))}</p>${UI.bouton({ libelle: texte("analyses.voirPlus"), genre: "second", href: "/titan-plus#concret" })}`; return; }
       if (!liste.views.length) { zone.innerHTML = `<p class="t-texte">${ecrire(T("vide"))}</p><p class="t-secondaire">${ecrire(T("videAide"))}</p>`; return; }
       zone.innerHTML = `${liste.available ? "" : `<p class="t-secondaire">${ecrire(T("conservees"))}</p>`}${liste.views.map((v) => {
         const detail = A.decrire(v.kind, v.options);

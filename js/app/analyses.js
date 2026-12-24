@@ -50,7 +50,7 @@
   const duree = (n) => V.valeur("min", n);
   const seances = (n) => (n ? P("seances", { n }) : T("aucuneSeance"));
   /** Les séances d'une période, dans le carnet. */
-  const versCarnet = (n, du, a, sport) => (n ? UI.rangee({ titre: P("voirSeances", { n }), href: `/journal?du=${du}&au=${veille(a)}${sport ? `&sport=${encodeURIComponent(sport)}` : ""}` }) : "");
+  const versCarnet = (n, du, a, sport) => V.versListe({ du, au: veille(a), sport: sport || "", comptees: n });
   const estimees = (n) => (n ? `<p class="t-legende">${ecrire(T("estimees", { n }))}</p>` : "");
 
   /* ---------- Comparer ---------- */

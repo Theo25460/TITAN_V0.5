@@ -292,3 +292,32 @@ test("PRO-03 : une sortie longue ne fait pas disparaître la courbe d'allure des
   const b = de(lire([course(1, 5, 26), course(8, 5, 27), course(12, 5.2, 28), ...logs.slice(1, 5).map((l) => ({ ...l, id: `${l.id}b` }))], { sport: "running" }), "allure");
   assert.deepEqual([b.valeurs.length, b.de, b.a], [3, 5, 5.2]);
 });
+
+test("un carnet jeune : la régularité compte depuis la première séance, pas avant", () => {
+  const logs = [1, 3, 8, 22].map((r) => course(r, 8, 44)); // quatre semaines, dont une vide
+  for (const periode of ["3m", "6m"]) {
+    const r = lire(logs, { periode });
+    assert.deepEqual([de(r, "regularite").actives, de(r, "regularite").sur], [3, 4], periode);
+    assert.deepEqual([de(r, "programme").lignes[0].actives, de(r, "programme").lignes[0].sur], [3, 4], periode);
+  }
+  assert.equal(de(lire(logs, { periode: "1a" }), "regularite").sur, 1, "les mois d'avant le carnet ne sont pas des mois manqués");
+});
+
+test("au-delà de six mois, le programme dit qu'il ne lit que les dernières semaines", () => {
+  const logs = semaines(60, (r) => course(r, 8, 44));
+  assert.deepEqual(["3m", "6m", "1a", "tout"].map((periode) => de(lire(logs, { periode }), "programme").dernieres), [false, false, true, true]);
+  assert.equal(de(lire(logs, { periode: "1a" }), "programme").lignes[0].sur, 26);
+});
+
+test("les durées estimées sont comptées à part ; le temps de sport est la même somme partout", () => {
+  const sans = (recul) => ({ ...course(recul, 10, 60), details: {} }), logs = [course(1, 10, 60), sans(8), sans(9), course(15, 10, 60)];
+  const r = lire(logs, { sport: "running" }), attendu = globalThis.TitanProgress.minutesOf(sans(1)).minutes * 2;
+  assert.ok(attendu > 0);
+  assert.equal(r.estimees, Math.round(attendu));
+  assert.equal(r.totaux.minutes, Math.round(120 + attendu));
+  assert.equal(r.totaux.plusLongTemps, 60, "une estimation n'est jamais la plus longue");
+  assert.equal(R.mesure(logs, "temps", { now: MAINTENANT }).estimees, Math.round(attendu));
+  assert.equal(R.mesure(logs, "distance", { now: MAINTENANT }).estimees, 0);
+  assert.equal(lire([course(1, 10, 60), course(2, 10, 60), course(3, 9, 50)]).estimees, 0);
+  assert.equal(lire([sans(1), sans(2)]).estimees, Math.round(attendu), "avant la première courbe aussi");
+});
