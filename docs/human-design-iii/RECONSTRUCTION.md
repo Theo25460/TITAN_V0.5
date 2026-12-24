@@ -459,7 +459,7 @@ Suites jouées sur la version réunie avec L3, L5, L6 et L7.
 
 | Vérification | Résultat |
 |---|---|
-| Parcours dans le navigateur | 1 582 sur 1 584, puis les deux rouges corrigés et leurs fichiers rejoués (24 sur 24). C'étaient des défauts des essais : l'un comptait les lectures sans fixer l'ordre des réponses, l'autre mesurait deux éléments à deux instants. Un essai ajouté ensuite pour l'import d'historique passe aussi |
+| Parcours dans le navigateur | 1 585 sur 1 586, entre 22 h 41 et 23 h 06 UTC. Le rouge était un essai du fil de la Communauté, qui tenait un article que la page venait de redessiner ; il lit maintenant en une fois (neuf passages de suite, verts) |
 | Tests de l'application | 2 365 sur 2 365 |
 | Tests du site | 1 817 sur 1 817 |
 | Référencement | P0 0, P1 0 |
