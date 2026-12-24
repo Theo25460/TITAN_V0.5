@@ -63,7 +63,7 @@ test("PUB-08 : quatre groupes de quatre liens en français, trois groupes de qua
 
 test("PUB-08 : le pied de page ne porte plus que seize liens ; les pages qu'il ne cite plus se trouvent depuis le contenu des pages proches", () => {
   for (const [chemin, minimum] of [["/defis-sportifs", 8], ["/modele-carnet-entrainement", 8], ["/motivation-sport", 8], ["/partenariats", 3]]) {
-    const depuis = pages.filter(([f, s]) => `/${f}` !== `${chemin}.html` && contenu(s).includes(`href="${chemin}"`)).map(([f]) => f);
+    const depuis = pages.filter(([f, s]) => `/${f}` !== `${chemin}.html` && new RegExp(`href="${chemin}[#"]`).test(contenu(s))).map(([f]) => f);
     assert.ok(depuis.length >= minimum, `${chemin} : ${depuis.length} page(s), ${depuis.join(", ")}`);
   }
 });
