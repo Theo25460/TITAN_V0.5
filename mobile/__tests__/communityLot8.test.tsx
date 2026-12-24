@@ -16,9 +16,9 @@ const mockRpc = jest.fn();
 const mockSocial = jest.fn();
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a" }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => true }));
-jest.mock("../src/data/hooks", () => ({ keys: { social: (o: string) => ["social", o] }, useSocial: () => ({ data: mockSocial(), refetch: jest.fn() }), useLogs: () => ({ active: [] }), useSavePrefs: () => ({ mutateAsync: jest.fn() }) }));
+jest.mock("../src/data/hooks", () => ({ keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] }, useSocial: () => ({ data: mockSocial(), refetch: jest.fn() }), useLogs: () => ({ active: [] }), useSavePrefs: () => ({ mutateAsync: jest.fn() }) }));
 jest.mock("../src/lib/storage", () => ({
   ownerKey: (s: string, o: string) => `titan.${s}.v1:${o}`,
   readJSON: async (k: string, f: unknown) => (mockStore.has(k) ? mockStore.get(k) : f),

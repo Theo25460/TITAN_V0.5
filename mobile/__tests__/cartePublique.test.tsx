@@ -15,6 +15,9 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("@tanstack/react-query", () => ({ ...jest.requireActual("@tanstack/react-query"), useQueryClient: () => ({ setQueryData: mockSetData }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline }));
 jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
+/** ENT-02: what « Choisir ton nom » answers (its own tests: choisirNom). */
+const mockNommer = jest.fn((): boolean | Promise<boolean> => true);
+jest.mock("../src/components/ChoisirNom", () => ({ useNomAvant: () => mockNommer }));
 jest.mock("../src/components/Dialog", () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner }));
 jest.mock("../src/data/api", () => ({ saveCard: (...a: unknown[]) => mockSave(...a) }));
@@ -75,6 +78,24 @@ test("éteinte par défaut : un interrupteur, l'aperçu pâli, aucun partage", a
   await act(async () => { fireEvent(screen.getByTestId("card-enabled"), "valueChange", true); });
   expect(mockSave).toHaveBeenCalledWith("owner-a", true, TOUT, false);
   expect(mockDire).toHaveBeenLastCalledWith({ text: "Carte activée." });
+});
+
+test("ENT-02 : allumer la carte montre mon nom, la question vient d'abord ; fermée, rien ne part ; les autres réglages ne demandent rien", async () => {
+  mockCarte = { data: { enabled: false, slug: null, show: { ...TOUT } } };
+  mockNommer.mockImplementationOnce(async () => false);
+  const { rerender } = render(page());
+  await act(async () => { fireEvent(screen.getByTestId("card-enabled"), "valueChange", true); });
+  expect(mockNommer).toHaveBeenCalledTimes(1);
+  expect(mockSave).not.toHaveBeenCalled();
+  await act(async () => { fireEvent(screen.getByTestId("card-enabled"), "valueChange", true); });
+  expect(mockSave).toHaveBeenCalledTimes(1);
+  expect(mockNommer).toHaveBeenCalledTimes(2);
+  mockCarte = { data: { enabled: true, slug: "abc123", show: { ...TOUT } } };
+  rerender(page());
+  await act(async () => { fireEvent(screen.getByTestId("card-show-sports"), "valueChange", false); });
+  await act(async () => { fireEvent(screen.getByTestId("card-enabled"), "valueChange", false); });
+  expect(mockSave).toHaveBeenCalledTimes(3);
+  expect(mockNommer).toHaveBeenCalledTimes(2);
 });
 
 test("partager : le lien se lit et part ; un nouveau lien demande d'abord", async () => {
