@@ -863,6 +863,8 @@ test("assistance: installed PWA can reach help offline before its first visit", 
   await page.goto(origin + '/uncached-assistance-fixture', { waitUntil: 'load' });
   assert.equal(await page.getByRole('heading', { name: 'Pas de réseau pour l’instant.' }).count(), 1);
   await page.getByRole('link', { name: 'Assistance', exact: true }).click();
+  // La page est lue depuis la copie gardée : on compte ses questions quand elle est arrivée en entier.
+  await page.waitForLoadState('load');
   assert.equal(new URL(page.url()).pathname, '/service');
   assert.equal(await page.locator('[data-questions] > details').count(), 10);
   // Offline help uses an open list. Check the actual theme and typography, not an old card fill.

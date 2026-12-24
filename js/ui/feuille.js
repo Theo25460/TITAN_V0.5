@@ -64,7 +64,9 @@
     const fermer = () => { clearTimeout(minuterie); m.remove(); };
     const lancer = () => { clearTimeout(minuterie); minuterie = setTimeout(fermer, duree); };
     if (action) m.querySelector(".bt").addEventListener("click", () => { fermer(); action.faire(); });
-    for (const debut of ["pointerenter", "focusin"]) m.addEventListener(debut, () => clearTimeout(minuterie));
+    // Lire garde le message affiché. Une souris immobile sous laquelle il apparaît ne le lit pas : seul son mouvement compte, sinon il
+    // resterait là et couvrirait le bouton du dessous.
+    for (const debut of ["pointermove", "focusin"]) m.addEventListener(debut, () => clearTimeout(minuterie));
     for (const fin of ["pointerleave", "focusout"]) m.addEventListener(fin, lancer);
     zone.replaceChildren(m);
     lancer();
