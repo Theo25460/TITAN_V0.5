@@ -19,8 +19,8 @@
   /** L'état lu au serveur dans cette page : { active, renews_at, ends_at }. */
   let plus = null, plusDe = null, lecture = null;
   const lu = () => (plusDe === root.state?.user?.id ? plus : null);
-  /** Abonné ou non, avec le plus récent des états connus. */
-  const actif = () => !guest() && (lu() ? lu().active === true : (root.TitanAdventure?.snapshot?.owner === root.state?.user?.id && root.TitanAdventure?.snapshot?.plus === true) || root.state?.user?.is_elite === true);
+  /** Abonné ou non, d'après ce que le serveur a dit dans cette page. Un réglage gardé sur l'appareil n'annonce jamais un accès. */
+  const actif = () => { const v = root.TitanAdventure?.snapshot; return !guest() && (lu() ? lu().active === true : v?.plus === true && !v.local && v.owner === root.state?.user?.id); };
 
   /** Ce que le serveur vient de dire : solde, accès et apparence rejoignent l'état local, puis un achat en attente est constaté. */
   function recevoir(d, c) {
@@ -228,7 +228,7 @@
 
   root.TitanPlus = {
     id: "titan-plus", titre: () => T("nom"), html, actif, etat: lu, contexte, tient, recevoir, lireProfil,
-    ouvrir: () => { void lirePrix(); if (actif()) void lire(); },
+    ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true) void lire(); },
     toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); },
   };
 })(window);
