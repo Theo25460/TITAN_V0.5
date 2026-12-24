@@ -1092,6 +1092,8 @@ test("onboarding finish: cloud rejection and the existing 2.5 second cap both al
     const { page, context, errors } = await onboardingPage({ mode, clock: true });
     t.after(() => context.close());
     await onboardingToGo(page, { sport: false });
+    // L'horloge s'arrête avant le geste : la limite de 2,5 s se mesure à la milliseconde, même sur une machine lente.
+    if (mode === "pending") await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page.locator('[data-finish][href="/aujourdhui"]').click();
     if (mode === "pending") {
       await page.clock.fastForward(2499);
