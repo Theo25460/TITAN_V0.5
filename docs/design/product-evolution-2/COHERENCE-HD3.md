@@ -6,6 +6,13 @@ HUMAN DESIGN III (HD3) sera terminée. Rien n'est changé dans le dossier avant.
 Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONSTRUCTION.md`) au commit `b17a5bff`.
 État de HD3 ce jour-là : L0 en vérification, L1 à L10 à faire. Ce qui suit compare donc des plans, pas des écrans livrés.
 
+## Suivi des lots de HD3
+
+| Date | Livré dans `design/hd3` | Effet sur le dossier |
+|---|---|---|
+| 24/12/2026 | L0 Fondations, L1 Navigation et réglages | Points 1 et 16 confirmés. Les onglets sortent du lot 1. Le site n'a pas de réglage de notifications, car il n'en envoie pas : à ajouter avec l'envoi serveur du lot 8 |
+| 24/12/2026 | L2 Séance : codée, pas encore fusionnée | À relire après fusion : points 2, 13, 14 et 15. Les missions du direct qui donnaient des éclats ne sont plus proposées ; l'Atlas retire les éclats de toute façon |
+
 ## Règle de mise à jour
 
 - Aucun ajout du dossier n'est retiré : Atlas, vraie carte, laboratoire, séance structurée, outils de coach, offres.
@@ -22,7 +29,7 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 | Nouvelle séance | Trois séances à refaire en tête, puis les sports, puis l'import |
 | Résultat | Le tracé, une phrase, une seule ligne d'aventure |
 | Aventure | Carte plein écran déplaçable, feuille posée en bas. L'Atlas a la même forme |
-| Publicité plein écran après l'effort | Les deux recommandent de la retirer (D8 chez HD3, sans réponse ; décision 6 ici) |
+| Publicité plein écran après l'effort | Les deux recommandent de la retirer (D8 chez HD3 ; décision 6 ici). Sans réponse du propriétaire, L2 la garde sur Android |
 
 ## À raccorder dans le dossier
 
@@ -40,8 +47,8 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 | 10 | Carnet | Personnage, sac, chronique | Grade, balises, insignes, personnages, rencontres, camp | Le Carnet devient l'entrée de Personnage, Sac et Histoire ; grade et insignes y restent |
 | 11 | Images des mondes | Remplacer les 32 images peintes par IA | Gardées, et utilisées aussi en haut de l'Accueil | Ajouter l'Accueil à la liste des endroits à remplacer, au moment du passage à l'Atlas |
 | 12 | Démarrage du jeu | Élan reçu dès la première séance, même sans compte ; une séance ajoutée après coup compte si elle a 30 jours au plus | Départ automatique (D3, sans réponse) ; seules comptent les séances datées du jour du départ ou d'après | Reprendre le départ livré par L5 ; la règle des 30 jours n'arrive qu'avec l'Atlas |
-| 13 | Champs de saisie | Ouverts après deux usages sur cinq séances | Ouverts s'ils ont servi la dernière fois | Prendre la règle de HD3 |
-| 14 | Import | GPX, FIT, TCX | Feuille Séance et Réglages, « Importer un GPX » | Même entrée, formats ajoutés par le lot 3 |
+| 13 | Champs de saisie | Ouverts après deux usages sur cinq séances | Ouverts s'ils ont servi la dernière fois ; valeurs en gris, jamais remplies seules | Prendre la règle de HD3 |
+| 14 | Import | GPX, FIT, TCX | Feuille Séance et Réglages, « Importer un GPX ». L2 écrit que FIT et TCX ne marchent pas | Même entrée, formats ajoutés par le lot 3, et phrase à changer ce jour-là |
 | 15 | Vraie carte | Résultat, détail, parcours | Tracé seul aux mêmes endroits ; L10 prévoit déjà « une carte plein écran » pour créer un parcours | La carte prend la place du tracé, sans nouvel écran. Vérifier ce que L10 livre pour ne pas le faire deux fois |
 | 16 | Espace coach | Remplace les onglets en mode professionnel | Entrée dédiée, à côté des cinq onglets | Prendre l'entrée de HD3 ; y ajouter « À traiter », séries, rapports |
 | 17 | Factions, Panthéon, classements | Retirés de l'interface | Discrets dans le Carnet ; classement entre amis gardé | Suivre HD3 jusqu'au passage à l'Atlas, puis décision 11 |
