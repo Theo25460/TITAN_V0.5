@@ -64,7 +64,7 @@ test("un profil privé invite par son lien sans devenir trouvable ; une demande 
     await page.keyboard.press("Escape"); await fermee(page);
     await page.locator('[data-geste="chercher"]').click();
     const envoyees = feuille(page).locator("[data-envoyees]");
-    assert.match(plat(await envoyees.innerText()), /Zoé/);
+    assert.match(plat(await envoyees.innerText()), /Zoé[\s\S]*En attente jusqu’au \d+ \p{L}+/u);
     await feuille(page).getByRole("button", { name: "Annuler la demande à Zoé", exact: true }).click();
     assert.deepEqual(await envoye(page, "titan_social_remove"), { p_user: "u-zoe" });
     await page.getByRole("button", { name: "Annuler la demande à Zoé", exact: true }).waitFor({ state: "detached" });

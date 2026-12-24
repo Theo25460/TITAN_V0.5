@@ -821,6 +821,7 @@ direct: {
         accepte: "{nom} est maintenant ton ami.",
         refusee: "Demande refusée.",
         attente: "En attente de sa réponse",
+        attenteJour: "En attente jusqu’au {jour}",
         annuler: "Annuler",
         annulerDe: "Annuler la demande à {nom}",
         annulee: "Demande annulée.",
