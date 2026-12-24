@@ -201,7 +201,8 @@ test("« Espace coach » demandé par l'adresse reste ouvert même quand le comp
 });
 
 test("« en attente », puis « Voir » : la feuille des séances pas encore envoyées s'ouvre", async () => {
-  const { page, context, aller } = await ouvrir({ rpc: { titan_submit_training_session: PANNE } });
+  // Un carnet vide : celui du compte régulier contient une course du jour, et « Déjà dans ton journal ? » dépendrait alors de l'heure.
+  const { page, context, aller } = await ouvrir({ nom: "nouveau", rpc: { titan_submit_training_session: PANNE } });
   try {
     await aller("/training?sport=running");
     await page.locator('[data-k="distance"]').fill("5"); await page.locator('[data-k="durM"]').fill("30");
