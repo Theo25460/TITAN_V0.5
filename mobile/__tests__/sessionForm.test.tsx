@@ -141,7 +141,7 @@ describe("the draft", () => {
     fireEvent.changeText(screen.getByTestId("duration-m"), "40");
     await waitFor(async () => expect((await stored())?.durM).toBe("40"));
     const header = nav.setOptions.mock.calls.at(-1)![0].headerRight();
-    header.props.onPress();
+    header.props.children.props.onPress();
     expect(nav.navigate).toHaveBeenCalledWith("AllSports", { change: "running" });
     first.unmount();
     show({ sport: "trail", from: "running" });

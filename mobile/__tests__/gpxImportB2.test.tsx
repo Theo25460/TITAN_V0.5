@@ -11,6 +11,7 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/data/hooks", () => ({
   useLogs: () => ({ logs: [], active: [], confirmed: [] }),
+  usePrefs: () => ({ routines: [] }),
   useProfile: () => ({ data: null }),
   useRecordSession: () => ({ mutate: jest.fn(), mutateAsync: jest.fn(async () => ({})), isPending: false }),
 }));
@@ -65,6 +66,7 @@ test("opened to import (Séance › Importer un fichier GPX), the file chooser o
 test("without the parameter nothing opens by itself; the button still imports", async () => {
   pickFile("sortie.gpx", gpx(true));
   show({ sport: "running" });
+  await act(async () => { fireEvent.press(await screen.findByTestId("add-other")); });
   await screen.findByTestId("gpx-import");
   expect(picker.getDocumentAsync).not.toHaveBeenCalled();
   await act(async () => { fireEvent.press(screen.getByTestId("gpx-import")); });
@@ -77,7 +79,7 @@ test("a timed GPX: the preview shows the sport, the date, the moving time and th
   const preview = await screen.findByTestId("gpx-preview");
   expect(within(preview).getByText(/à vérifier avant d’enregistrer/)).toBeTruthy();
   expect(screen.getByTestId("gpx-preview-sport").props.accessibilityLabel).toBe("Sport : Course à pied");
-  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toMatch(/^Date : .+ · \d\d:\d\d$/);
+  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toMatch(/^Date : .+, \d\d:\d\d$/);
   expect(screen.getByTestId("gpx-preview-duration").props.accessibilityLabel).toMatch(/^Durée : 5 min en mouvement/);
   expect(screen.getByTestId("gpx-preview-distance").props.accessibilityLabel).toMatch(/^Distance : 1,1\d? km$/);
   expect(screen.getByTestId("duration-m").props.value).toBe("5");
