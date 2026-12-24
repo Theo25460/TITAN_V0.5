@@ -82,6 +82,19 @@ test("chaque balise se touche sans hésiter : 44 px, aucune zone sur une autre, 
         const ici = await boite(page, '[data-etat="ici"]'), haut = await boite(page, "main > header"), bas = await boite(page, "[data-mission]");
         assert.ok(ici.top >= haut.top && ici.bottom <= bas.top + 1, `${width} px, balise ${ch} : ${Math.round(ici.top)} à ${Math.round(ici.bottom)}, mission à ${Math.round(bas.top)}`);
         assert.ok(ici.left >= 0 && ici.right <= width, `${width} px, balise ${ch} dans la largeur`);
+        // Où que soit la carte, les icônes du titre restent au-dessus de ses balises : ce que l'on voit et ce que l'on touche là, c'est l'icône.
+        const dessous = await page.evaluate(() => {
+          const c = document.querySelector("[data-carte]"), fautes = [];
+          for (let y = 0; y <= c.scrollHeight - c.clientHeight; y += 12) {
+            c.scrollTop = y;
+            for (const e of document.querySelectorAll("[data-outils] a, [data-outils] button")) {
+              const r = e.getBoundingClientRect();
+              for (const [dx, dy] of [[.5, .5], [.2, .5], [.8, .5]]) if (r.width && !e.contains(document.elementFromPoint(r.x + r.width * dx, r.y + r.height * dy))) fautes.push(`${e.getAttribute("aria-label")} à ${y}`);
+            }
+          }
+          return fautes;
+        });
+        assert.deepEqual(dessous, [], `${width} px, balise ${ch}`);
         assert.equal(await large(page), true);
       } finally { await context.close(); }
     }
