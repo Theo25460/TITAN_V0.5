@@ -17,7 +17,8 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(sa
   padding: calc(var(--safe-t) + var(--haut) + 6px) var(--pad) 0;
   pointer-events: none;
 }
-.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 200px; background: linear-gradient(var(--voile), transparent); pointer-events: none; }
+/* Le voile tient le titre lisible et s'arrête avec lui : la balise 9, juste dessous, garde sa lumière. */
+.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-t) + var(--haut) + 136px); background: linear-gradient(var(--voile) 30%, transparent); pointer-events: none; }
 .cr-main[data-vue="carte"] > .asc-page-head > .cr-nom { display: block; flex: 1; min-width: 0; }
 .cr-main .cr-nom > h1 { display: block; min-height: 0; padding: 6px 0 2px; text-wrap: balance; color: var(--encre); font: 800 var(--t-28)/1.107 var(--police); font-stretch: 84%; }
 .cr-main .cr-nom > h1:focus { outline: none; }

@@ -78,8 +78,8 @@ export function WorldMap({ world, part, journey, frame, onBeacon, onPlaces }: {
         {prochain ? place(Carte.PROCHAIN, t("adventure.places.button", { name: prochain.name })) : null}
         {states.map((state, i) => <Beacon key={i} n={i + 1} name={world.chapters[i]!.name} state={state} at={p.at(Carte.BALISES[i]!)} onPress={() => onBeacon(i + 1)} />)}
       </ScrollView>
-      {/* The veil of the title stays while the map moves: a beacon that goes under the title fades. */}
-      <View style={[styles.veil, { height: frame.top + 72 }]} pointerEvents="none"><Shade from={0.78} start={0} end={1} to={0} /></View>
+      {/* The veil of the title stays while the map moves: a beacon that goes under the title fades. It ends with the title: beacon 9, just below, keeps its light. */}
+      <View style={[styles.veil, { height: frame.top + 24 }]} pointerEvents="none"><Shade from={0.78} start={0.3} end={1} to={0} /></View>
     </>
   );
 }
