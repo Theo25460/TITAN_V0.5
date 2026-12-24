@@ -269,6 +269,7 @@ test("Profil : débuter, sans compte, séances en route, séances perdues, hors 
   await neuf.page.getByText("Ton année se dessine séance après séance.").waitFor();
   assert.equal(await neuf.page.locator("[data-annee]").getByRole("link", { name: "Noter une séance" }).getAttribute("href"), "/training");
   assert.ok((await releve(neuf.page)).petites.length === 0);
+  assert.equal(await neuf.page.getByRole("heading", { name: "Ma collection" }).count(), 0, "aucun titre sans rien dessous");
   const sans = await compte(t, null);
   await sans.page.getByRole("heading", { name: "Sans compte" }).waitFor();
   assert.equal(await sans.page.getByRole("link", { name: "Créer un compte" }).getAttribute("href"), "/login?mode=signup&next=%2Fprofile");
