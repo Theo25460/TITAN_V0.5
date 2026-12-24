@@ -41,6 +41,8 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
       setStarting(false);
     }
   }
+  // Two sentences, two lines: a phone a little wider than the drawing would otherwise leave « Un » at the end of the first.
+  const title = t("auth.welcome.title");
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + layout.margin }]}>
       <View style={styles.scene}>
@@ -51,7 +53,7 @@ export function WelcomeScreen({ navigation }: NativeStackScreenProps<RootParams,
         </View>
       </View>
       <View style={styles.entry}>
-        <Txt as="opening" testID="welcome-title">{t("auth.welcome.title")}</Txt>
+        <Txt as="opening" testID="welcome-title" accessibilityLabel={title}>{title.replace(". ", ".\n")}</Txt>
         {notice ? <Txt tone="attention" accessibilityRole="alert">{notice}</Txt> : null}
         <View style={{ gap: 12 }}>
           <Button label={t("auth.action.createMyAccount")} testID="welcome-signup" onPress={() => { clearNotice(); navigation.navigate("Signup"); }} />

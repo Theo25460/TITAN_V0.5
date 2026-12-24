@@ -42,8 +42,8 @@ describe("ENT-05: a mountain, a title, two buttons", () => {
   test("the words of the mission, and where each button leads", async () => {
     welcome();
     await act(async () => {});
-    expect(screen.getByText("Tous tes sports. Un seul carnet.")).toBeTruthy();
-    expect(texts().map((x) => x.said)).toEqual(["TITAN", "Tous tes sports. Un seul carnet.", "Créer mon compte", "J’ai déjà un compte"]);
+    expect(screen.getByLabelText("Tous tes sports. Un seul carnet.")).toBeTruthy();
+    expect(texts().map((x) => x.said)).toEqual(["TITAN", "Tous tes sports.\nUn seul carnet.", "Créer mon compte", "J’ai déjà un compte"]);
     fireEvent.press(screen.getByTestId("welcome-signup"));
     expect(nav.navigate).toHaveBeenLastCalledWith("Signup");
     fireEvent.press(screen.getByTestId("welcome-login"));
@@ -57,6 +57,15 @@ describe("ENT-05: a mountain, a title, two buttons", () => {
     await screen.findByTestId("welcome-discovery");
     const words = texts().map((x) => x.said).join(" ").split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w));
     expect({ lang, words: words.length, ok: words.length <= 20 }).toEqual({ lang, words: words.length, ok: true });
+  });
+
+  test.each(LANGS)("%s: each sentence of the title starts its own line, and is read as one", async (lang) => {
+    setLocaleForTests(lang);
+    welcome();
+    await act(async () => {});
+    const title = screen.getByTestId("welcome-title");
+    expect(title.props.accessibilityLabel).toBe(t("auth.welcome.title"));
+    expect(flat(title.props.children).split("\n")).toEqual(t("auth.welcome.title").split(/(?<=\.) /));
   });
 
   test("a message about the account is still read, before the buttons", async () => {
