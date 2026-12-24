@@ -497,3 +497,17 @@ test("Mille séances et plus : les mois se chargent en descendant, chacune reste
     assert.equal(await rangs(page).count(), 600);
   } finally { await context.close(); }
 });
+
+test("Ce qui attend un envoi ne se dit qu'une fois : la ligne qui agit remplace celle de l'en-tête", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: genres });
+  try {
+    await enFile(page, [attente]);
+    await page.locator("#attente [data-retry]").waitFor();
+    assert.equal(await page.locator(".coq-bandeau").filter({ visible: true }).count(), 0);
+    // Hors ligne, l'en-tête reste : c'est lui qui le dit.
+    await context.setOffline(true);
+    await page.locator('.coq-bandeau[data-etat="offline"]').waitFor();
+    await context.setOffline(false);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

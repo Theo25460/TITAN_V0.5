@@ -88,7 +88,11 @@
 [data-fin] > .bt { margin-top: 20px; }
 [data-notes] > * { margin-top: 12px; }
 #attente { outline: none; }
+#attente > .bandeau { padding-inline-start: 16px; border-radius: var(--r-moyen); }
 #attente > .bandeau + .bandeau { margin-top: 8px; }
+#attente:has(> .bandeau) + .puces { margin-top: 20px; }
+/* La ligne de la page dit la même chose que celle de l'en-tête, et elle agit : une seule des deux se montre. */
+.pg-main:has(#attente > .bandeau) > .coq-bandeau:not([data-etat="offline"]) { display: none; }
 .pg-vide { display: grid; justify-items: start; gap: 16px; padding-block: 24px; }
 .pg-recherche { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-inline-start: 12px; border-radius: var(--r-moyen); background: var(--creux); }
 .pg-recherche > .i { width: 20px; height: 20px; flex: none; color: var(--encre-2); }

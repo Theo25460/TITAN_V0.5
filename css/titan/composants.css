@@ -227,8 +227,8 @@
 .toast { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; max-width: 480px; min-height: 52px; padding: 4px 4px 4px 16px; border-radius: var(--r-moyen); background: var(--creux-2); color: var(--encre); font-family: var(--police); font-size: var(--t-16); line-height: 1.375; pointer-events: auto; animation: monter var(--d-geste) ease-out; }
 .toast > span:first-child { flex: 1; padding-block: 8px; }
 .bandeau { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding-inline: var(--m-marge) 8px; background: var(--creux); font-size: var(--t-14); line-height: 1.43; }
-.bandeau > span:first-child { padding-block: 10px; }
-.bandeau > span:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 10px; border-radius: 50%; background: var(--attention); }
+.bandeau > span:first-child { position: relative; padding-block: 10px; padding-inline-start: 18px; }
+.bandeau > span:first-child::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
 .bandeau.e > span:first-child::before { background: var(--erreur); }
 .vide { display: grid; gap: 16px; }
 .vide-image { opacity: .5; }

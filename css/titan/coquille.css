@@ -236,8 +236,8 @@ button.coq-retour { cursor: pointer; }
   color: var(--encre);
   font: 400 var(--t-14)/1.43 var(--police);
 }
-.coq-bandeau > p { max-inline-size: none; padding-block: 10px; }
-.coq-bandeau > p::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 10px; border-radius: 50%; background: var(--attention); }
+.coq-bandeau > p { position: relative; max-inline-size: none; padding-block: 10px; padding-inline-start: 18px; }
+.coq-bandeau > p::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
 .coq-bandeau[data-etat="error"] > p::before { background: var(--erreur); }
 .coq-bandeau > a { flex: none; display: grid; place-items: center; min-height: var(--m-cible); padding-inline: 12px; color: var(--espace); font-weight: 700; }
 @media (min-width: 700px) { .coq-bandeau { margin-inline: 0; padding-inline-start: 16px; border-radius: var(--r-moyen); } }
