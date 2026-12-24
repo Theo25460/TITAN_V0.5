@@ -61,16 +61,16 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test("QG of a signed-in account: the practice first, the seven optional blocks folded into one list that remembers what is open", async () => {
+test("QG of a signed-in account: the practice first, what is optional folded into one list that remembers what is open", async () => {
   const { page, context, errors } = await open("/aujourdhui");
   try {
     const rows = page.locator("#qg .qg-more details.asc-fold");
-    assert.ok(await rows.count() >= 6, `only ${await rows.count()} optional rows`);
+    // Quête commune, objectif commun, duo et classement sont dans la Communauté : ils ne se répètent plus ici.
+    assert.deepEqual(await rows.locator("summary .asc-row-title").allInnerTexts(), ["Pas aujourd’hui", "Rendez-vous du jour", "Saison"]);
     assert.equal(await page.locator("#qg .qg-more details.asc-fold[open]").count(), 0, "all folded on a first visit");
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 4500, "the QG stays a short page on a phone");
     // Each row says where it stands in one line.
-    assert.match(await page.locator("#qg-more-bd > summary").innerText(), /TITAN Duo\s+Avec \S+ · \d+\/\d+ jours actifs/);
-    assert.match(await page.locator("#qg-more-rk > summary").innerText(), /Classement entre amis\s+\d+e[r]? sur \d+/);
+    for (const row of await rows.all()) assert.ok((await row.locator("summary .asc-row-sub").innerText()).trim(), "a folded row says where it stands");
     // The hero, the week and the last sessions come before the list.
     const order = await page.evaluate(() => ["#qg-hero-title", "#qg-week", "#qg-last", "#qg-more-title"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)));
     assert.deepEqual([...order].sort((a, b) => a - b), order, "hero, week, last sessions, then the optional list");
