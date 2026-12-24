@@ -143,14 +143,14 @@ const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layo
 const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
 
 /** « How much? » One bar per week or month, from zero, with a dashed mark for the average. Past periods at half strength. */
-export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number) => string }) {
+export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number, k?: number) => string }) {
   const { width: window, fontScale } = useWindowDimensions();
   const height = chartHeight(window), n = values.length, color = tint(family);
   const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
   const TOP = 8, y = (v: number) => TOP + (1 - v / top) * (height - TOP - 1);
   const right = Math.round(34 * Math.min(1.6, fontScale));
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v, k) => format(v, k))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
       {(width, picked) => (
         <>
           <Svg width={width} height={height}>
