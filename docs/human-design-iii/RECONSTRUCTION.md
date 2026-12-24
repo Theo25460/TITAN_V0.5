@@ -89,14 +89,14 @@ ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `
 
 | Quoi | Où |
 |---|---|
-| Nouvelle séance | `screens/session/NewSession.tsx` (feuille native, route `NewSession`), `AllSportsScreen.tsx` (les 260 sports), `lib/newSession.ts` |
+| Nouvelle séance | `screens/session/NewSession.tsx` (feuille native, route `NewSession`), `AllSportsScreen.tsx` (les 260 sports), `lib/tiles.ts` |
 | Saisie | `screens/session/SessionFormScreen.tsx`, `ExerciseEditor.tsx`, `ClimbingEditor.tsx`, `lib/entry.ts`, `lib/grades.ts` |
 | En direct | `screens/live/*` : un seul écran d'effort, `useOuting.ts` (GPS ou chronomètre), `Finish.tsx` (« Terminer »), `lib/directDraft.ts` |
 | Résultat | `screens/session/SessionResultScreen.tsx`, `lib/result.ts`, `components/RouteTrace.tsx`, `components/BeaconMoment.tsx` |
 | Feuilles sur iPhone | `ui/modalTurn.ts` : une feuille attend la fermeture de la précédente |
 | Aperçu de tous les résultats | `preview/ResultCases.ts`, `#SessionResult?eventId=record`, `route`, `beacon`, `pending`, `guest`, `refused`… |
 
-Essais : `newSession`, `sessionForm*`, `live`, `liveIntents`, `gpsRecordScreen`, `result`, `sessionAdventureImpact`, `beaconMoment`, `beaconClaim`,
+Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecordScreen`, `result`, `sessionAdventureImpact`, `beaconMoment`, `beaconClaim`,
 `sheetTurn`, `rootNavigation`.
 
 ## Choix faits en L2, application
