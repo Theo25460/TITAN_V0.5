@@ -80,7 +80,8 @@ test("Séance : un sport parmi 260 se trouve au clavier ; rien ne défile de cô
       assert.ok(await sideways(page) <= 1);
       await page.keyboard.press("Enter");
       await page.locator("[data-form-title]").waitFor();
-      assert.equal(new URL(page.url()).searchParams.get("sport"), choisi);
+      // La feuille se referme par un retour, que le navigateur fait un instant après : l'adresse suit.
+      await page.waitForURL((u) => u.searchParams.get("sport") === choisi);
       assert.equal(await page.evaluate(() => document.activeElement.matches("[data-form-title]")), true);
       await page.goBack();
       await page.locator("[data-pick-title]").waitFor();
