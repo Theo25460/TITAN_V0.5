@@ -133,7 +133,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
         <View style={styles.block}>
           {d?.status === "active" ? <GroupBlock testID="duo-open" title={duoWords(d).title} left={left(d.daysLeft)} faces={[{ id: myFace }, { id: portraitOf(d.partner.id, friends), name: d.partner.name }]} value={d.together} max={Math.max(1, d.target)} label={t("community.duo.bar")} sentence={duoWords(d).sentence} onPress={() => setSheet("duo")} />
             : first ? <GroupBlock testID={`challenge-open-${first.id}`} title={togetherName(first)} left={left(days(first.ends_at))} faces={joined(first).map((m) => ({ id: m.id === owner ? myFace : portraitOf(m.id, friends), name: m.name }))} value={total(first)} max={first.target} label={t("community.challenge.progressTogether")} sentence={togetherSentence(first, owner)} onPress={() => setOpen(first.id)} /> : null}
-          {!shown && !rows.length && !waits && !duo.failed && !cordees.failed && !cordees.loading ? <Txt testID="no-challenge">{t("community.challenge.none")}</Txt> : null}
+          {!shown && !rows.length && !waits && duo.known && !cordees.failed && !cordees.loading ? <Txt testID="no-challenge">{t("community.challenge.none")}</Txt> : null}
           <View>
             {seen.map((r, i) => r.el(i === seen.length - 1 && !all.length, now))}
             <SharedRow all={all} onPress={onTogether} last />

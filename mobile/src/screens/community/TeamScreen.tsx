@@ -24,7 +24,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Chips, Face, Failed, useLast } from "./parts";
-import { blocksKey, chatKey, refusal, useBlocked, useTeam, useTeamChat } from "./reads";
+import { blocksKey, chatKey, refusal, useBlocked, useFlagsState, useTeam, useTeamChat } from "./reads";
 import { TeamSettingsSheet, useConversation } from "./Team";
 import { useAct } from "./useAct";
 import { portraitOf } from "./words";
@@ -69,7 +69,7 @@ export function TeamScreen({ navigation }: Props) {
 }
 
 function Conversation({ owner, team }: { owner: string; team: string }) {
-  const { moderation, open } = useConversation();
+  const { moderation, open } = useConversation(), flags = useFlagsState(owner);
   const chat = useTeamChat(owner, team, open);
   const blocked = useBlocked(owner, moderation);
   const { act, busy, online } = useAct(owner, reportRefusal);
@@ -81,7 +81,7 @@ function Conversation({ owner, team }: { owner: string; team: string }) {
   const [gone, setGone] = useState<string[]>([]);
   const [reporting, setReporting] = useState<GuildMessage | null>(null);
   const messages = (chat.data?.messages ?? []).filter((m) => !moderation || !(blocked.has(m.sender_id) || gone.includes(m.sender_id))).slice(-LAST);
-  if (!open) return <Screen padded={false} space="cercle"><View style={styles.page}><Txt testID="guild-chat-unavailable">{t("community.guildChat.unavailableIos")}</Txt></View></Screen>;
+  if (!open) return <Screen padded={false} space="cercle"><View style={styles.page}>{flags.loading ? <Skeleton rows={4} /> : <Txt testID="guild-chat-unavailable">{t("community.guildChat.unavailableIos")}</Txt>}</View></Screen>;
   const send = async () => {
     if (!text.trim() || !chat.data) return;
     setError("");

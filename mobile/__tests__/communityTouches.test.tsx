@@ -10,11 +10,14 @@ import { ToastProvider } from "../src/components/Toast";
 import { shouldPersist } from "../src/data/queryClient";
 import { CATALOGS } from "../src/i18n/messages";
 import { social } from "../test-fixtures/data";
+import { Alone } from "../test-fixtures/stack";
 
 jest.setTimeout(30000);
 const slow = { timeout: 8000 };
 const mockRpc = jest.fn();
 const mockAccount = { owner: "owner-a" };
+const mockNet = { online: true };
+jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mockNet.online, isOnline: () => mockNet.online }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: mockAccount.owner }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockAccount.owner, useAuth: () => ({ owner: mockAccount.owner, status: "signedIn" }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: [] }) }));
@@ -37,6 +40,8 @@ jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { RootNavigator } = require("../src/navigation/RootNavigator");
 const { CommunityScreen } = require("../src/screens/community/CommunityScreen");
+const { ClubScreen } = require("../src/screens/community/ClubScreen");
+const { CordeeScreen } = require("../src/screens/community/CordeeScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -46,6 +51,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetDialogs();
   mockAccount.owner = "owner-a";
+  mockNet.online = true;
   flags = {};
   overview = () => ({ data: social, error: null });
   mockRpc.mockImplementation((name: string) => {
@@ -177,6 +183,36 @@ test("what the phone keeps: the messages of the team never, and nothing about ot
   expect(kept.filter((k) => !before.includes(k)).sort()).toEqual(["common-quest", "world-goal"]);
   // Signing out or changing account empties the memory by this second word (data/auth.tsx, both removeQueries): each one is the owner's.
   for (const q of queries) expect(q.queryKey[1]).toBe("owner-a");
+});
+
+test("offline, what was never read is said to be missing: never « no club », « no challenge » nor « this club is gone »", async () => {
+  flags = { "screens.clubs": true, "screens.cordee": true, "screens.buddy": true };
+  const { client } = community();
+  await screen.findByTestId("community-feed", undefined, slow);
+  mockNet.online = false;
+  fireEvent.press(screen.getByTestId("community-view-clubs"));
+  expect(await screen.findByText("Impossible de charger tes clubs.", undefined, slow)).toBeTruthy();
+  expect(screen.queryByTestId("club-join-open")).toBeNull();
+  fireEvent.press(screen.getByTestId("community-view-defis"));
+  await screen.findByTestId("community-challenges", undefined, slow);
+  expect(screen.queryByTestId("no-challenge")).toBeNull();
+  screen.unmount();
+  for (const page of [<Alone key="club" screen={ClubScreen} params={{ id: "k" }} />, <Alone key="cordee" screen={CordeeScreen} params={{ id: "k1" }} />]) {
+    const view = render(tree(page, client));
+    expect(await screen.findByText(/Impossible de charger/, undefined, slow)).toBeTruthy();
+    view.unmount();
+  }
+  expect(names().filter((n) => /club|cordee/.test(n))).toEqual([]);
+});
+
+test("a page opened from a link before the flags are known waits: it does not say that the club or the cordée is gone", async () => {
+  mockRpc.mockImplementation(() => { const never = new Promise<never>(() => {}); return { setHeader: () => never, then: (yes: (v: unknown) => unknown) => never.then(yes) }; });
+  for (const page of [<Alone key="club" screen={ClubScreen} params={{ id: "k" }} />, <Alone key="cordee" screen={CordeeScreen} params={{ id: "k1" }} />]) {
+    const view = render(tree(page, fresh()));
+    await act(async () => { await new Promise((go) => setTimeout(go, 400)); });
+    expect(screen.queryByText(/Ce club|Cette cordée/)).toBeNull();
+    view.unmount();
+  }
 });
 
 test("COM-02, COM-10: no part of Communauté is called guild, duel or expedition any more, in the three languages", () => {

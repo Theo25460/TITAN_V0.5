@@ -2,19 +2,28 @@
    nothing is asked. The two shared goals are read when the view that shows them opens, never with the screen. */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../../data/api";
-import { useServerFlag } from "../../data/flags";
+import { flagsQuery, useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { loadGuildChat } from "../../lib/nativeConnections";
 import { useOnline } from "../../lib/network";
 import { eventsKey } from "./EventsScreen";
 
+/** What is not here yet is on its way, or could not be asked: offline, a part never read is said to be missing, never shown as empty. */
+type Read = { data: unknown; isError: boolean; isPending: boolean };
+const stateOf = (q: Read, online: boolean, open = true) => ({ loading: open && online && q.isPending, failed: open && q.data === undefined && (q.isError || !online) });
+/** For a page that exists behind a flag: before the flags have been read, nothing says that what was asked for is gone. */
+export function useFlagsState(owner: string) {
+  const q = useQuery(flagsQuery(owner));
+  return { ...stateOf(q, useOnline()), refetch: q.refetch };
+}
+
 export const duoKey = (owner: string) => ["duo", owner] as const;
 /** The Duo names a friend and what they do: it is never kept on the phone, and never shown while its state is unknown. */
 export function useDuo(owner: string) {
   const online = useOnline();
   const q = useQuery({ queryKey: duoKey(owner), queryFn: () => api.fetchDuo(owner), enabled: online, networkMode: "online", retry: false, staleTime: 0, gcTime: 0 });
-  return { data: online && !q.isError ? q.data ?? null : null, failed: online && q.isError, refetch: q.refetch };
+  return { data: online && !q.isError ? q.data ?? null : null, known: online && q.isSuccess, failed: online && q.isError, refetch: q.refetch };
 }
 
 export const cordeeKey = (owner: string) => ["cordees", owner] as const;
@@ -22,7 +31,7 @@ export function useCordees(owner: string) {
   const online = useOnline();
   const open = useServerFlag("screens.cordee");
   const q = useQuery({ queryKey: cordeeKey(owner), queryFn: () => api.fetchCordees(owner), enabled: open && online, retry: false, staleTime: 30_000 });
-  return { open, list: open ? q.data?.cordees ?? [] : [], loading: open && q.isLoading, failed: open && q.isError && !q.data, error: q.error, refetch: q.refetch };
+  return { open, list: open ? q.data?.cordees ?? [] : [], ...stateOf(q, online, open), error: q.error, refetch: q.refetch };
 }
 
 export const commonKey = (owner: string) => ["common-quest", owner] as const;
@@ -64,15 +73,16 @@ export const chatKey = (owner: string, team: string | null) => ["team-chat", own
 export function useTeamChat(owner: string, team: string | null, open: boolean) {
   const online = useOnline();
   const q = useQuery({ queryKey: chatKey(owner, team), queryFn: () => loadGuildChat(owner), enabled: open && online && !!team, retry: false, staleTime: 30_000 });
-  return { data: open ? q.data ?? null : null, failed: open && q.isError, refetch: q.refetch };
+  return { data: open ? q.data ?? null : null, failed: stateOf(q, online, open && !!team).failed, refetch: q.refetch };
 }
 
 export const clubsKey = (owner: string) => ["clubs", owner] as const;
 /** Behind screens.clubs: closed, nothing is read. A club gives a number of members, never one of them. */
 export function useClubs(owner: string) {
+  const online = useOnline();
   const open = useServerFlag("screens.clubs");
-  const q = useQuery({ queryKey: clubsKey(owner), queryFn: () => api.fetchClubs(owner), enabled: open, retry: false, staleTime: 60_000 });
-  return { open, list: open ? q.data ?? [] : [], loading: open && q.isLoading, failed: open && q.isError && !q.data, refetch: q.refetch };
+  const q = useQuery({ queryKey: clubsKey(owner), queryFn: () => api.fetchClubs(owner), enabled: open && online, retry: false, staleTime: 60_000 });
+  return { open, list: open ? q.data ?? [] : [], ...stateOf(q, online, open), refetch: q.refetch };
 }
 
 /* i18n-dynamic: "community.refusal." (one sentence per server refusal code) */

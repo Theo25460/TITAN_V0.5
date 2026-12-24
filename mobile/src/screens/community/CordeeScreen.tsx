@@ -26,7 +26,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { cordeeRefusal, HandoverSheet, Landscape, pitches, plain, ProposeSheet, RulesSheet, StorySheet } from "./CordeeSheets";
 import { Face, PartRow, useMyFace } from "./parts";
-import { cordeeKey, useCordees } from "./reads";
+import { cordeeKey, useCordees, useFlagsState } from "./reads";
 import { useAct } from "./useAct";
 import { days, left, longDay, portraitOf } from "./words";
 
@@ -36,7 +36,7 @@ type Say = { title: string; message: string };
 export function CordeeScreen({ route, navigation }: Props) {
   useLocale();
   const owner = useOwner();
-  const cordees = useCordees(owner);
+  const cordees = useCordees(owner), flags = useFlagsState(owner);
   const c = cordees.list.find((x) => x.id === route.params.id) ?? null;
   const name = c ? Cordee.explain(c).route.name : t("community.cordee.name");
   useLayoutEffect(() => { navigation.setOptions({ title: name }); }, [navigation, name]);
@@ -45,8 +45,8 @@ export function CordeeScreen({ route, navigation }: Props) {
     <Screen padded={false} space="cercle" refreshing={false} onRefresh={() => { void cordees.refetch(); }}>
       <View style={styles.page}>
         {c ? <Page key={c.id} c={c} owner={owner} onLeft={back} />
-          : cordees.failed ? <ErrorState title={t("community.cordee.error")} error={cordees.error} onRetry={() => { void cordees.refetch(); }} />
-          : cordees.loading ? <Skeleton rows={5} />
+          : cordees.failed || flags.failed ? <ErrorState title={t("community.cordee.error")} error={cordees.error} onRetry={() => { void (flags.failed ? flags : cordees).refetch(); }} />
+          : cordees.loading || flags.loading ? <Skeleton rows={5} />
           : <Empty sentence={t("community.cordee.gone")} action={t("community.views.defis")} onAction={back} />}
       </View>
     </Screen>

@@ -24,7 +24,7 @@ export function Ranking({ owner }: { owner: string }) {
   const { act, busy } = useAct(owner);
   const [open, setOpen] = useState(false);
   const set = (on: boolean) => act("ranking", () => api.rankingSet(owner, on), { social: false, read: [rankingKey(owner)] });
-  if (!q.data) return q.isError ? <Failed text={t("community.ranking.error")} onRetry={() => { void q.refetch(); }} /> : <Skeleton rows={3} />;
+  if (!q.data) return q.isError || !online ? <Failed text={t("community.ranking.error")} onRetry={() => { void q.refetch(); }} /> : <Skeleton rows={3} />;
   if (!q.data.optedIn) return (
     <View style={styles.body} testID="ranking">
       <Txt>{t("community.ranking.intro")}</Txt>

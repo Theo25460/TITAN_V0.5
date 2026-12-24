@@ -18,7 +18,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
 import { ClubAgendaBlock, ClubMatchBlock, ClubSeasonBlock, rdvCode, useAgendaInvite } from "./ClubTogether";
 import { Failed, Mark } from "./parts";
-import { useClubs } from "./reads";
+import { useClubs, useFlagsState } from "./reads";
 import { spent } from "./Team";
 import { longDay } from "./words";
 
@@ -27,7 +27,7 @@ type Props = NativeStackScreenProps<RootParams, "Club">;
 export function ClubScreen({ route, navigation }: Props) {
   useLocale();
   const owner = useOwner();
-  const clubs = useClubs(owner);
+  const clubs = useClubs(owner), flags = useFlagsState(owner);
   const c = clubs.list.find((x) => x.id === route.params.id) ?? null;
   const rdv = useAgendaInvite(owner, rdvCode(route.params.rdv) || null);
   const name = c?.name ?? t("community.clubs.club"), reported = c && c.role !== "admin" ? c.id : null;
@@ -38,8 +38,8 @@ export function ClubScreen({ route, navigation }: Props) {
     <Screen padded={false} space="cercle" refreshing={false} onRefresh={() => { void clubs.refetch(); }}>
       <View style={styles.page}>
         {c ? <Page key={`${owner}-${c.id}`} c={c} owner={owner} invited={rdv.club === c.id ? rdv.slot : null} />
-          : clubs.failed ? <Failed text={t("community.clubs.error")} onRetry={() => { void clubs.refetch(); }} />
-          : clubs.loading ? <Skeleton rows={4} />
+          : clubs.failed || flags.failed ? <Failed text={t("community.clubs.error")} onRetry={() => { void (flags.failed ? flags : clubs).refetch(); }} />
+          : clubs.loading || flags.loading ? <Skeleton rows={4} />
           : <Empty sentence={t("community.clubs.gone")} action={t("community.clubs.title")} onAction={() => navigation.navigate("Tabs", { screen: "Community", params: { vue: "clubs" } })} />}
       </View>
     </Screen>
