@@ -217,16 +217,18 @@ from = "/fonctions"
 to = "/fonctions.html"
 status = 200
 
+# La Carrière est devenue la période « Depuis le début » des Statistiques (PRO-30).
 [[redirects]]
 from = "/carriere.html"
-to = "/carriere"
+to = "/stats?periode=tout"
 status = 301
 force = true
 
 [[redirects]]
 from = "/carriere"
-to = "/carriere.html"
-status = 200
+to = "/stats?periode=tout"
+status = 301
+force = true
 
 [[redirects]]
 from = "/records.html"

@@ -46,7 +46,12 @@ function publicPath(urlPath) {
   return target;
 }
 
+// Les anciennes adresses de l'application, comme netlify.toml les redirige.
+const REDIRECTIONS = { '/carriere': '/stats?periode=tout', '/carriere.html': '/stats?periode=tout' };
+
 const server = createServer((req, res) => {
+  const ailleurs = REDIRECTIONS[(req.url || '/').split('?')[0]];
+  if (ailleurs) { res.writeHead(301, { Location: ailleurs }); return res.end(); }
   const target = publicPath(req.url);
   const type = types[extname(target).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, { 'Content-Type': type });

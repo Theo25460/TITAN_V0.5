@@ -33,7 +33,7 @@ test("PRO-13 : le titre d'une courbe est la réponse, en douze mots au plus", ()
   const t = phrases(f);
   assert.equal(t[0], "Tu cours plus : 18 km par semaine, contre 13 avant");
   assert.match(t[1], /^Et plus vite : 5:\d\d \/km, contre 5:\d\d avant$/);
-  assert.equal(t[2], "Musculation en salle aussi : 11 semaines sur 12");
+  assert.equal(t[2], "Muscu aussi : 11 semaines sur 12");
   for (const sport of [null, "running", "muscu_gym"]) for (const periode of TitanReponses.PERIODES) for (const p of phrases(faits(REGULIER, { sport, periode }))) assert.ok(mots(p) <= 12, `${mots(p)} mots : ${p}`);
 });
 
@@ -54,8 +54,8 @@ test("sans comparaison possible, la phrase donne la moyenne ou la dernière vale
 test("tous les sports : la régularité, le temps par sport, puis le programme", () => {
   const f = faits([...REGULIER, ...semaines(6, (r) => yoga(r + 3))], {});
   assert.equal(phrases(f)[0], "Tu as bougé 12 semaines sur 12");
-  assert.equal(phrases(f)[2], "Le plus régulier : Course à pied, 12 semaines sur 12");
-  assert.match(phrases(f)[1], /^\S.* en tête : \d+ % de ton temps$/);
+  assert.equal(phrases(f)[2], "Le plus régulier : Course, 12 semaines sur 12");
+  assert.match(phrases(f)[1], /^Course en tête : \d+ % de ton temps$/);
 });
 
 test("PRO-14 et ACS-02 : une courbe a un nom, un tableau de valeurs et un bouton pour les voir", () => {
@@ -88,13 +88,13 @@ test("trois repères au plus sous une courbe : des jours, des mois ou des année
 test("PRO-05 : trop peu de séances, un exemple marqué comme tel et ce qu'il manque, au singulier comme au pluriel", () => {
   const vide = V.vide(faits([course(2, 5, 30)], { sport: "running" }));
   assert.match(plat(vide), /Exemple/);
-  assert.match(plat(vide), /Encore 2 séances de course à pied pour ta première courbe/);
-  assert.match(plat(V.vide(faits([course(2, 5, 30), course(4, 5, 30)], { sport: "running" }))), /Encore une séance de course à pied pour ta première courbe/);
+  assert.match(plat(vide), /Encore 2 séances de course pour ta première courbe/);
+  assert.match(plat(V.vide(faits([course(2, 5, 30), course(4, 5, 30)], { sport: "running" }))), /Encore une séance de course pour ta première courbe/);
   assert.match(plat(V.vide(faits([], {}))), /Encore 3 séances pour ta première courbe/);
   assert.equal((vide.match(/<(a|button)\b/g) || []).length, 1, "un bouton");
   // Assez de séances, mais aucune sur la période : on propose la période, pas une séance de plus.
   const ancien = V.vide(faits(semaines(6, (r) => course(r + 200, 8, 44)), { sport: "running", periode: "4s" }));
-  assert.match(plat(ancien), /Aucune séance de course à pied sur 4 semaines/);
+  assert.match(plat(ancien), /Aucune séance de course sur 4 semaines/);
   assert.match(ancien, /data-periode="tout"/);
 });
 
@@ -114,8 +114,69 @@ test("PRO-12 : le sport et la période restent choisis, par compte ; une valeur 
 test("les étiquettes : le sport et la période, pleines quand elles filtrent", () => {
   const html = V.etiquettes({ sport: "running", periode: "3m" });
   assert.match(html, /class="puce on"[^>]*data-filtre="sport"/);
-  assert.match(plat(html), /^Course à pied 3 mois$/);
+  assert.match(plat(html), /^Course 3 mois$/);
   assert.match(html, /aria-haspopup="dialog"/);
   assert.match(plat(V.etiquettes({ sport: null, periode: "tout" })), /^Tous les sports Depuis le début$/);
   assert.doesNotMatch(V.etiquettes({ sport: null, periode: "3m" }, { periode: false }), /data-filtre="periode"/);
+});
+
+test("les totaux : quatre chiffres au choix, un zéro ne s'affiche pas d'office, un choix ancien du Profil est repris", () => {
+  const f = faits(REGULIER, { sport: "running" });
+  assert.deepEqual(V.totauxChoisis(f, null), ["seances", "temps", "distance", "jours"]);
+  assert.deepEqual(V.totauxChoisis(faits(REGULIER, { sport: "muscu_gym" }), null), ["seances", "temps", "souleve", "series"]);
+  assert.deepEqual(V.totauxChoisis(f, ["jours", "denivele"]), ["jours", "denivele"], "ce que la personne a choisi reste, même à zéro");
+  const html = V.totaux(f, ["seances", "temps", "distance", "denivele"]);
+  assert.match(plat(html), /24 séances/);
+  assert.match(plat(html), /0 m de dénivelé/);
+  assert.equal((html.match(/data-total="/g) || []).length, 4);
+  boite.clear();
+  boite.set("titan_profile_metrics_v13_a", '["time","weeks","sessions"]');
+  assert.deepEqual(V.lireTotaux("a"), ["temps", "jours", "seances"], "les trois indicateurs du Profil deviennent le départ");
+  V.garderTotaux("a", ["distance", "pas-un-total", "seances", "temps", "jours", "series"]);
+  assert.deepEqual(V.lireTotaux("a"), ["distance", "seances", "temps", "jours"]);
+  assert.equal(V.lireTotaux("b"), null);
+});
+
+test("les valeurs d'une courbe : un tableau visible, la plus récente en haut, une période sans valeur le dit", () => {
+  const f = faits(REGULIER, { sport: "running" }), html = V.tableau(f.reponses[0], f);
+  assert.match(html, /<table/);
+  assert.equal((html.match(/<tr>/g) || []).length, 13);
+  assert.match(plat(html), /^\S.*Semaine du 21 déc\. /);
+  const programme = V.tableau(f.reponses[2], f);
+  assert.match(plat(programme), /Course à pied/);
+  assert.match(plat(programme), /Musculation en salle/);
+  assert.doesNotMatch(html + programme, /NaN|undefined|null/);
+});
+
+test("les courbes de l'écran ne cachent pas un second tableau : leur nom et leur curseur les lisent, le tableau s'ouvre d'un toucher", () => {
+  const html = V.courbes(faits(REGULIER, { sport: "running" }), { tableau: false });
+  assert.doesNotMatch(html, /class="hors-ecran">/);
+  assert.equal((html.match(/class="hors-ecran" hidden><table/g) || []).length, 3, "la bulle du graphique y lit toujours ses valeurs");
+  assert.equal((html.match(/type="range"/g) || []).length, 2, "la barre et la ligne se lisent au curseur");
+  assert.match(html, /<span class="t-etiquette">Course<\/span><div[^>]* role="img" aria-label="12 semaines sur 12"/, "chaque ligne du programme se lit");
+  const tous = V.courbes(faits(REGULIER, {}), { tableau: false });
+  assert.match(tous, /class="parts"(?! aria-hidden)/, "le nom et la valeur de chaque sport sont écrits, donc lus");
+});
+
+test("les autres mesures : celles qui ont une valeur, avec leur chiffre et leur adresse", () => {
+  const logs = REGULIER.map((l) => ({ ...l })), html = V.autresMesures(logs, { sport: "running", periode: "3m", now: NOW });
+  assert.match(html, /href="\/stats\?mesure=distance"/);
+  assert.match(plat(html), /Distance/);
+  assert.doesNotMatch(html, /mesure=denivele/, "aucun dénivelé noté : pas de ligne vide");
+  assert.doesNotMatch(html, /mesure=charge/);
+});
+
+test("un nom court ne confond jamais deux sports du même carnet", () => {
+  const deux = [...REGULIER, ...semaines(6, (r) => ({ ...muscu(r + 3, 40), sport: "muscu_home" }))];
+  const noms = [...V.courbes(faits(deux, {}), { tableau: false }).matchAll(/class="t-etiquette">([^<]+)<\/span><div/g)].map((m) => m[1]);
+  assert.deepEqual(noms, ["Course", "Musculation en salle", "Musculation à la maison"]);
+});
+
+test("aux deux bouts d'une ligne, l'allure sans son unité ; sous elle, des mois dès que la période en couvre plusieurs", () => {
+  const html = V.courbes(faits(REGULIER, { sport: "running" }));
+  assert.match(html, /class="gr-fin"[^>]*>5:\d\d</);
+  assert.match(html, /class="gr-debut"[^>]*>5:\d\d</);
+  assert.match(html, /aria-valuetext="Semaine du 21 déc., 5:\d\d \/km"/, "la valeur lue garde la sienne");
+  const ligne = html.slice(html.indexOf("gr-ligne"), html.indexOf("gr-programme"));
+  assert.deepEqual([...ligne.slice(ligne.indexOf("gr-x")).matchAll(/%">([^<]+)<\/span>/g)].map((m) => m[1]).slice(0, 3), ["oct.", "nov.", "déc."]);
 });

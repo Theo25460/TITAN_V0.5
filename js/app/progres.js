@@ -45,6 +45,7 @@
     sur10: (v) => texte("ressenti.valeur", { n: F().number(v), nom: UI.ressenti(v) }),
     seances: (v) => T("seances", { n: v }),
     series: (v) => T("series", { n: v }),
+    charge: (v) => T("charge10", { n: F().number(v) }),
   };
   const valeur = (mesure, v) => (VALEUR[mesure] || ((x) => F().number(x)))(v);
   /** « 18 km, contre 13 » : l'unité ne se répète pas. Une durée garde les siennes. */
@@ -52,6 +53,10 @@
   const minuscule = (nom) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1));
   /** « de course à pied », « d’escalade ». */
   const de = (nom) => (/^[aeiouyâéèêîôûh]/i.test(nom) ? `d’${minuscule(nom)}` : `de ${minuscule(nom)}`);
+
+  /** « Course », « Muscu » : le nom court des grands chiffres et des étiquettes. Deux sports au même nom court gardent leur nom entier. */
+  const nomCourt = (id) => root.TITAN_TEXTES.nouvelle.courts[id] || S().label(id);
+  const nommer = (lignes) => { const noms = lignes.map((l) => nomCourt(l.sport)); return lignes.map((l, k) => ({ ...l, nom: noms.indexOf(noms[k]) === noms.lastIndexOf(noms[k]) ? noms[k] : l.nom })); };
 
   /* ---------- La phrase d'une courbe ---------- */
   const VERBES = { running: "cours", trail: "cours", cycling: "roules", walking: "marches", hiking: "marches" };
@@ -70,9 +75,9 @@
       return { titre: T("moyenne", { valeur: valeur(r.mesure, r.moyenne || 0), par }), detail: "" };
     }
     if (r.id === "regularite") return { titre: T("regularite", { actives: r.actives, unites: T(`unites.${r.pas}`, { n: r.actives }).replace(/^\d+ /, ""), sur: r.sur }), detail: "" };
-    if (r.id === "temps") return { titre: T("tempsParSport", { nom: r.parts[0].nom, part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
+    if (r.id === "temps") return { titre: T("tempsParSport", { nom: nommer(r.parts)[0].nom, part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
     if (r.id === "programme") {
-      const l = f.sport ? r.autre || r.lignes[0] : r.lignes.reduce((a, b) => (b.actives > a.actives ? b : a));
+      const lignes = nommer(r.lignes), l = !f.sport ? lignes.reduce((a, b) => (b.actives > a.actives ? b : a)) : r.autre ? lignes.find((x) => x.sport === r.autre.sport) || r.autre : lignes[0];
       return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: l.nom, actives: l.actives, sur: l.sur }), detail: T("detailProgramme") };
     }
     const dernier = ecrit(r.valeurs.at(-1), r.textes.at(-1));
@@ -100,32 +105,85 @@
     const long = debuts.length > 12;
     return troisAuPlus(debuts.map((d, index) => ({ index, texte: f.pas === "annee" ? String(d.getFullYear()) : moisCourt(d, long) })));
   }
+  /** Sous une ligne, dont les points ne sont pas réguliers : des jours, puis des mois, puis des mois et leur année. */
+  function reperesDates(dates) {
+    const jours = dates.length ? (dates.at(-1).getTime() - dates[0].getTime()) / 86400000 : 0;
+    if (jours > 300) return troisAuPlus(dates.map((d, index) => ({ index, texte: moisCourt(d, true) })));
+    const mois = dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, texte: moisCourt(d) }]));
+    return mois.length > 2 ? troisAuPlus(mois) : [0, dates.length - 1].filter((i, k, tous) => tous.indexOf(i) === k).map((index) => ({ index, texte: jourMois(dates[index]) }));
+  }
   const libelle = (d, pas) => (pas === "semaine" ? T("semaineDu", { jour: jourMois(d) }) : pas === "mois" ? d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : String(d.getFullYear()));
   const libelles = (f) => f.tranches.map((t) => libelle(t.debut, f.pas));
 
   /* ---------- Les courbes ---------- */
-  function dessin(r, f) {
-    const { titre, detail } = phrase(r, f), commun = { phrase: titre, detail, reperes: reperes(f), libelles: libelles(f), famille: f.famille || "" };
+  const ecrisLigne = (r) => (v) => { const k = r.valeurs.indexOf(v); return r.textes[k] || (r.mesure === "sur10" ? F().number(v, 1) : valeur(r.mesure, v)); };
+  const libelleDate = (d, par) => (par === "seance" ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : libelle(d, par));
+  const jourDe = (cle) => new Date(`${cle}T12:00:00`);
+  function dessin(r, f, { tableau: avecTableau = true } = {}) {
+    const { titre, detail } = phrase(r, f), commun = { phrase: titre, detail, reperes: reperes(f), libelles: libelles(f), famille: f.famille || "", tableau: avecTableau };
     if (r.forme === "barres") return UI.barres({ ...commun, valeurs: r.valeurs, moyenne: r.moyenne, format: (v) => valeur(r.mesure, v) });
     if (r.forme === "crete") return UI.crete({ ...commun, nom: titre, minutes: r.valeurs, format: (v) => valeur("min", v) });
-    if (r.forme === "parts") return UI.parts({ phrase: titre, detail, lignes: r.parts.slice(0, 4).map((p) => ({ nom: p.nom, famille: p.famille, valeur: p.minutes, texte: valeur("min", p.minutes) })) });
+    if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, valeur: p.minutes, texte: valeur("min", p.minutes) })) });
     if (r.forme === "programme") {
-      const debuts = r.debuts.map((k) => new Date(`${k}T12:00:00`));
-      return UI.programme({ phrase: titre, detail, lignes: r.lignes, reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
+      const debuts = r.debuts.map(jourDe);
+      return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l) => ({ ...l, dit: `${T("unites.semaine", { n: l.actives })} sur ${l.sur}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
     }
-    const dates = r.dates, long = dates.length && dates.at(-1).getTime() - dates[0].getTime() > 300 * 86400000;
-    const marques = troisAuPlus(dates.map((d, index) => ({ index, texte: long ? moisCourt(d, true) : jourMois(d) }))).filter((m, k, tous) => dates.length > 4 || k === 0 || k === tous.length - 1);
-    return UI.ligne({ ...commun, reperes: marques, libelles: dates.map((d) => (r.par === "seance" ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : libelle(d, r.par))), valeurs: r.valeurs, inverse: r.inverse,
-      format: (v) => { const k = r.valeurs.indexOf(v); return r.textes[k] || (r.mesure === "sur10" ? F().number(v, 1) : valeur(r.mesure, v)); } });
+    const dates = r.dates;
+    return UI.ligne({ ...commun, reperes: reperesDates(dates), libelles: dates.map((d) => libelleDate(d, r.par)), valeurs: r.valeurs, inverse: r.inverse, format: ecrisLigne(r), court: (v) => ecrisLigne(r)(v).replace(/ (\/km|\/100 m|km\/h)$/, "") });
   }
   /** Chaque réponse et le bouton qui ouvre ses valeurs (ACS-02). */
-  const reponse = (r, f) => `<section class="reponse" data-reponse-id="${esc(r.id)}">${dessin(r, f)}${UI.boutonIcone({ icone: "chevron", nom: T("valeurs", { phrase: phrase(r, f).titre }), attrs: { "data-valeurs": r.id } })}</section>`;
-  const courbes = (f) => f.reponses.map((r) => reponse(r, f)).join("");
+  const reponse = (r, f, options) => `<section class="reponse" data-reponse-id="${esc(r.id)}">${dessin(r, f, options)}${UI.boutonIcone({ icone: "chevron", nom: T("valeurs", { phrase: phrase(r, f).titre }), attrs: { "data-valeurs": r.id } })}</section>`;
+  const courbes = (f, options) => f.reponses.map((r) => reponse(r, f, options)).join("");
+
+  const lignesValeurs = (titre, rangs, colonne = T("periode")) => `<table class="valeurs"><caption class="hors-ecran">${ecrire(titre)}</caption><thead class="hors-ecran"><tr><th scope="col">${ecrire(colonne)}</th><th scope="col">${ecrire(texte("commun.valeur"))}</th></tr></thead><tbody>${rangs.map(([a, b]) => `<tr><th scope="row">${ecrire(a)}</th><td class="n">${ecrire(b)}</td></tr>`).join("")}</tbody></table>`;
+  /** Les valeurs d'une courbe, la plus récente en haut. */
+  function tableau(r, f) {
+    const { titre } = phrase(r, f), colonne = r.forme === "parts" || r.forme === "programme" ? texte("commun.sport") : T("periode");
+    let rangs;
+    if (r.forme === "parts") rangs = r.parts.map((p) => [p.nom, valeur("min", p.minutes)]);
+    else if (r.forme === "programme") rangs = r.lignes.map((l) => [l.nom, `${T("unites.semaine", { n: l.actives })} sur ${l.sur}`]);
+    else if (r.forme === "ligne") { const ecrit = ecrisLigne(r); rangs = r.dates.map((d, k) => [libelleDate(d, r.par), ecrit(r.valeurs[k])]).reverse(); }
+    else { const noms = libelles(f), mesureDe = r.forme === "crete" ? "min" : r.mesure; rangs = noms.map((nom, k) => [nom, r.valeurs[k] > 0 ? valeur(mesureDe, r.valeurs[k]) : T("rien")]).reverse(); }
+    return lignesValeurs(titre, rangs, colonne);
+  }
+
+  /* ---------- Les totaux : quatre chiffres, au choix ---------- */
+  const TOTAUX = {
+    seances: (t) => [t.seances, F().number(t.seances)],
+    temps: (t) => [t.minutes, valeur("min", t.minutes)],
+    jours: (t) => [t.jours, F().number(t.jours)],
+    distance: (t) => [t.km + t.metres / 1000, valeur("km", t.km + t.metres / 1000)],
+    denivele: (t) => [t.denivele, valeur("m", t.denivele)],
+    longue: (t) => [t.plusLongue, valeur("km", t.plusLongue)],
+    souleve: (t) => [t.volume, valeur("kg", t.volume)],
+    series: (t) => [t.series, F().number(t.series)],
+    sports: (t) => [t.sports, F().number(t.sports)],
+  };
+  const DE_BASE = ["seances", "temps", "distance", "souleve", "series", "jours", "sports"];
+  const cleTotaux = (compte) => `titan_progres_totaux_v1:${compte || "appareil"}`;
+  const ANCIENS = { sessions: "seances", time: "temps", weeks: "jours" };
+  const lire = (cle) => { try { return JSON.parse(root.localStorage.getItem(cle) || "null"); } catch { return null; } };
+  const totauxValides = (xs) => { const bons = Array.isArray(xs) ? [...new Set(xs)].filter((x) => Object.hasOwn(TOTAUX, x)).slice(0, 4) : []; return bons.length ? bons : null; };
+  /** Le choix gardé, sinon les « trois indicateurs » que la personne avait choisis dans son Profil, sinon rien. */
+  const lireTotaux = (compte) => totauxValides(lire(cleTotaux(compte))) || totauxValides((lire(`titan_profile_metrics_v13_${compte}`) || []).map?.((x) => ANCIENS[x]));
+  const garderTotaux = (compte, xs) => { try { root.localStorage.setItem(cleTotaux(compte), JSON.stringify(totauxValides(xs) || [])); } catch { /* sans stockage, le choix vaut pour cette page */ } };
+  /** Sans choix : les quatre premiers qui ont une valeur. Un zéro n'apparaît que si la personne l'a demandé. */
+  const totauxChoisis = (f, choix) => (choix?.length ? choix : DE_BASE.filter((id) => (id !== "sports" || !f.sport) && TOTAUX[id](f.totaux)[0] > 0).slice(0, 4));
+  const totaux = (f, ids) => `<dl class="totaux">${ids.map((id) => { const [n, ecrit] = TOTAUX[id](f.totaux), [, chiffres, unite] = /^(.*\d)(?: (\D+))?$/.exec(ecrit) || [null, ecrit, ""]; return `<div data-total="${id}"><dd>${UI.chiffre({ valeur: chiffres, unite: unite || "", taille: "rangee" })}</dd><dt class="t-secondaire">${ecrire(T(`total.${id}`, { n }))}</dt></div>`; }).join("")}</dl>`;
+
+  /* ---------- Les autres mesures ---------- */
+  const adresseMesure = (id) => `/stats?mesure=${id}`;
+  /** Une ligne par mesure qui a une valeur sur la période. plus : des lignes déjà prêtes (les pas, l'analyse par discipline). */
+  function autresMesures(logs, { sport, periode, now, plus = [] }) {
+    const ids = R().mesures(logs, { sport, periode, now });
+    const ligne = (id, chiffre, icone) => UI.rangee({ visuel: icone ? UI.sport({ icone }) : "", titre: T(`mesure.${id}`), complement: chiffre, href: adresseMesure(id), chevron: true, attrs: { "data-mesure": id } });
+    return [...ids.map((id) => { const m = R().mesure(logs, id, { sport, periode, now }); return ligne(id, valeur(m.mesure, m.valeurs.reduce((a, b) => a + b, 0)), ""); }), ...plus.map((p) => ligne(p.id, p.valeur || "", ""))].join("");
+  }
 
   /* ---------- Trop peu de séances ---------- */
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
   function vide(f) {
-    const nom = f.sport ? ` ${de(S().label(f.sport))}` : "";
+    const nom = f.sport ? ` ${de(nomCourt(f.sport))}` : "";
     const image = `<p class="t-legende">${ecrire(T("exemple"))}</p>${UI.crete({ nom: T("exemple"), minutes: EXEMPLE })}`;
     if (!f.manque) return UI.vide({ image, phrase: T("periodeVide", { sport: nom, periode: T(`surPeriode.${f.periode}`) }), bouton: { libelle: T("voirTout"), genre: "second", attrs: { "data-periode": "tout" } } });
     const faites = f.seances ? `<h2 class="t-section">${ecrire(T("dejaNotees", { seances: T("seances", { n: f.seances }), duree: valeur("min", f.totaux.minutes) }))}</h2>` : "";
@@ -133,11 +191,11 @@
   }
 
   /* ---------- Les étiquettes et leurs feuilles ---------- */
-  const nomSport = (id) => (id ? S().label(id) : T("tousSports"));
+  const nomSport = (id) => (id ? nomCourt(id) : T("tousSports"));
   const etiquettes = ({ sport, periode }, { periode: avecPeriode = true } = {}) =>
     `<div class="puces">${UI.filtre({ libelle: nomSport(sport), actif: Boolean(sport), icone: sport ? S().iconOf(sport) : "", choix: true, attrs: { "data-filtre": "sport" } })}${avecPeriode ? UI.filtre({ libelle: T(`periodes.${periode}`), choix: true, attrs: { "data-filtre": "periode" } }) : ""}</div>`;
 
-  const api = { lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, dessin, courbes, vide, etiquettes, nomSport, de, minuscule };
+  const api = { TOTAUX: Object.keys(TOTAUX), lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, dessin, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, totaux, autresMesures, adresseMesure };
   root.TitanProgres = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

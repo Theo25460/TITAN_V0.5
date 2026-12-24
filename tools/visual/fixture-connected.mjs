@@ -94,7 +94,7 @@ export function installConnected(fx) {
       C.fromCalls.push(table);
       const known = Object.prototype.hasOwnProperty.call(tables, table);
       if (!known && !fx.offlineTables.includes(table)) w.__unmockedFrom.add(table);
-      const q = { rows: known ? tables[table]() : null, filters: [], range: null, limit: null, one: false, write: false, head: false };
+      const q = { rows: known ? tables[table]() : null, filters: [], tris: [], range: null, limit: null, one: false, write: false, head: false };
       const b = {
         select(_cols, opts) { if (opts && opts.head) q.head = true; return b; },
         eq(col, val) { q.filters.push(r => !(col in r) || String(r[col]) === String(val)); return b; },
@@ -105,7 +105,14 @@ export function installConnected(fx) {
         lte(col, val) { q.filters.push(r => !(col in r) || String(r[col]) <= String(val)); return b; },
         gt(col, val) { q.filters.push(r => !(col in r) || String(r[col]) > String(val)); return b; },
         lt(col, val) { q.filters.push(r => !(col in r) || String(r[col]) < String(val)); return b; },
-        order(col, opts) { if (q.rows && q.rows.length && col in q.rows[0]) { const dir = opts && opts.ascending === false ? -1 : 1; q.rows = q.rows.slice().sort((x, y) => (String(x[col]) < String(y[col]) ? -dir : String(x[col]) > String(y[col]) ? dir : 0)); } return b; },
+// Comme PostgREST : le premier tri commande, les suivants départagent.
+        order(col, opts) { if (q.rows && q.rows.length && col in q.rows[0]) q.tris.push([col, opts && opts.ascending === false ? -1 : 1]); return b; },
+        // La seule forme que l'application emploie ici : la suite d'une page (js/core/history-window.js, keyFilter).
+        or(expression) {
+          const cle = /^(\w+)\.lt\."([^"]*)",and\(\1\.eq\."\2",(\w+)\.lt\.([^)]*)\)$/.exec(String(expression));
+          if (cle) { const [, a, va, c, vc] = cle; q.filters.push(r => String(r[a]) < va || (String(r[a]) === va && String(r[c]) < vc)); }
+          return b;
+        },
         range(from, to) { q.range = [from, to]; return b; },
         limit(n) { q.limit = n; return b; },
         single() { q.one = true; return b; },
@@ -118,6 +125,7 @@ export function installConnected(fx) {
           else {
             let rows = q.rows.filter(r => q.filters.every(f => f(r)));
             const count = rows.length;
+            if (q.tris.length) rows = rows.slice().sort((x, y) => { for (const [col, dir] of q.tris) { const a = String(x[col]), c = String(y[col]); if (a !== c) return a < c ? -dir : dir; } return 0; });
             if (q.range) rows = rows.slice(q.range[0], q.range[1] + 1);
             if (q.limit != null) rows = rows.slice(0, q.limit);
             out = { data: q.head ? null : q.one ? (rows[0] ?? null) : rows, error: null, count, status: 200, statusText: "OK" };
@@ -125,7 +133,7 @@ export function installConnected(fx) {
           return Promise.resolve(out).then(resolve, reject);
         },
       };
-      for (const m of ["or", "not", "filter", "match", "like", "ilike", "contains", "containedBy", "overlaps", "textSearch", "abortSignal", "returns", "throwOnError", "setHeader", "csv", "explain", "rollback", "overrideTypes"]) b[m] = () => b;
+      for (const m of ["not", "filter", "match", "like", "ilike", "contains", "containedBy", "overlaps", "textSearch", "abortSignal", "returns", "throwOnError", "setHeader", "csv", "explain", "rollback", "overrideTypes"]) b[m] = () => b;
       b.catch = fn => b.then(undefined, fn); b.finally = fn => b.then(v => (fn(), v), e => { fn(); throw e; });
       return b;
     };

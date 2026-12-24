@@ -19,7 +19,7 @@ mkdirSync(`${out}/web`, { recursive: true });
 
 const APP = [
   ["qg", "/aujourdhui"], ["seance", "/training"], ["live", "/seance-live"], ["sortie-gps", "/sortie"], ["prevoir", "/prevoir"],
-  ["progres", "/stats"], ["journal", "/journal"], ["records", "/records"], ["objectifs", "/objectifs"], ["carriere", "/carriere"],
+  ["progres", "/stats"], ["journal", "/journal"], ["records", "/records"], ["objectifs", "/objectifs"], ["carriere", "/stats?periode=tout"],
   ["aventure", "/adventure"], ["profil", "/profile"], ["communaute", "/social"], ["defi", "/defi"], ["coaching", "/coaching"],
   ["athlete", "/athlete"], ["atelier-boutique", "/boutique"], ["assistance", "/service"], ["titan-plus", "/titan-plus"],
   ["onboarding", "/onboarding"], ["login", "/login"], ["recours", "/recours"],

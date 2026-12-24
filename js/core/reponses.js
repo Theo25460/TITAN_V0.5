@@ -301,7 +301,7 @@
   /** Les mesures qui ont au moins une valeur sur la période. */
   const mesures = (logs, options) => Object.keys(MESURES).filter((id) => mesure(logs, id, options).valeurs.some((v) => v > 0));
 
-  const api = { PERIODES, SEUIL, construire, sports, records, seance, mesure, mesures };
+  const api = { PERIODES, SEUIL, MESURES: Object.keys(MESURES), construire, sports, records, seance, mesure, mesures };
   /** @type {any} */ (root).TitanReponses = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

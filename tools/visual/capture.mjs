@@ -29,7 +29,7 @@ import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
 
 export const PAGES = {
   // application
-  qg: "/aujourdhui", seance: "/training", journal: "/journal", progres: "/stats", records: "/records", carriere: "/carriere",
+  qg: "/aujourdhui", seance: "/training", journal: "/journal", progres: "/stats", records: "/records", carriere: "/stats?periode=tout",
   aventure: "/adventure", communaute: "/social", profil: "/profile", reglages: "/reglages", notifications: "/notifications", atelier: "/boutique", plus: "/titan-plus", coaching: "/coaching",
   objectifs: "/objectifs", prevoir: "/prevoir", service: "/service", recours: "/recours", defi: "/defi", athlete: "/athlete",
   // entry

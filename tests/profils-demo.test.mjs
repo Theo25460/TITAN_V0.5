@@ -83,3 +83,17 @@ test("les dates suivent le jour du test, jamais une date écrite", () => {
 test("aucune adresse réelle : les données sont inventées", () => {
   for (const nom of PROFILS) for (const m of JSON.stringify(construire(nom)).matchAll(/[\w.+-]+@([\w.-]+)/g)) assert.match(m[1], /example\.(test|com|org)$/, nom);
 });
+
+test("le serveur simulé pagine un long carnet comme le vrai : la plus récente d'abord, chaque séance une fois", async () => {
+  const { installConnected } = await import("../tools/visual/fixture-connected.mjs");
+  const { createRequire } = await import("node:module");
+  const H = createRequire(import.meta.url)("../js/core/history-window.js");
+  const donnees = profil("avance"), client = { auth: {} };
+  globalThis.window = { titanClient: client, addEventListener() {}, fetch: async () => {}, setTimeout, location: { href: "http://127.0.0.1/" } };
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+  try { installConnected(donnees); } catch { /* la page elle-même n'existe pas ici : seul le client compte */ }
+  const { rows, total } = await H.readAll(client, donnees.owner, { pageSize: 250 });
+  assert.equal(total, donnees.history.length);
+  assert.equal(new Set(rows.map((r) => r.id)).size, donnees.history.length);
+  assert.deepEqual(rows.map((r) => r.date), rows.map((r) => r.date).sort().reverse());
+});

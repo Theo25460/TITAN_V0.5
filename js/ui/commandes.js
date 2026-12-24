@@ -22,9 +22,12 @@
   const interrupteur = ({ visuel = "", libelle, detail = "", coche = false, inactif = false, attrs = {} }) =>
     `<label class="lig inter">${visuel}<span class="c"><span class="t-ligne">${ecrire(libelle)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}</span><input type="checkbox" role="switch" switch${coche ? " checked" : ""}${inactif ? " disabled" : ""}${attributs(attrs)}></label>`;
 
-  /** Un choix court et exclusif, de deux à sept réponses toutes visibles. L'écran reçoit « titan:choix » avec la réponse. */
-  const choix = ({ nom, options, actif, attrs = {} }) =>
-    `<div class="choix" role="radiogroup" aria-label="${esc(nom)}"${attributs(attrs)}>${options.map((o, i) => `<button type="button" role="radio" data-choix="${esc(o.id)}" aria-checked="${o.id === actif}" tabindex="${o.id === actif || (i === 0 && !options.some((x) => x.id === actif)) ? 0 : -1}">${ecrire(o.libelle)}</button>`).join("")}</div>`;
+  /** Un choix exclusif. En ligne, de deux à sept réponses courtes ; liste : une rangée par réponse, avec son icône et une coche.
+      L'écran reçoit « titan:choix » avec la réponse. */
+  const choix = ({ nom, options, actif, liste = false, attrs = {} }) => {
+    const connu = options.some((x) => x.id === actif);
+    return `<div class="choix${liste ? " liste" : ""}" role="radiogroup" aria-label="${esc(nom)}"${attributs(attrs)}>${options.map((o, i) => `<button type="button" role="radio" data-choix="${esc(o.id)}" aria-checked="${o.id === actif}" tabindex="${o.id === actif || (i === 0 && !connu) ? 0 : -1}">${liste ? `${o.visuel || ""}<span class="t-ligne">${ecrire(o.libelle)}</span>${icone("check")}` : ecrire(o.libelle)}</button>`).join("")}</div>`;
+  };
 
   /** Le champ mesure : un grand chiffre souligné, l'unité à droite, le clavier des nombres. gris : la dernière fois, une suggestion.
       taille « texte » : un nom, une date ou une heure, écrits comme du texte. */

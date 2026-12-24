@@ -1,0 +1,47 @@
+/* TITAN · Progrès (HUMAN DESIGN III, lot L3) : Séances, Statistiques, Records et leurs pages.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+.pg-main > header { display: flex; flex-wrap: wrap; align-items: center; }
+.pg-main > header > h1 { flex: 1; }
+.pg-outils { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 999.98px) { .pg-outils { margin-inline-end: calc(var(--outils) - var(--m-marge)); } }
+.pg-main .puces { margin-block: 12px 0; }
+
+/* ---------- Une réponse : la phrase, la courbe, le bouton qui ouvre ses valeurs ---------- */
+.reponse { position: relative; margin-top: var(--m-section); }
+.reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
+.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 20px; }
+.reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
+.valeurs { width: 100%; border-collapse: collapse; }
+.valeurs :is(th, td) { min-height: 44px; padding-block: 12px; border-bottom: 1px solid var(--trait); text-align: start; font-weight: 500; }
+.valeurs td { text-align: end; }
+
+/* ---------- Totaux et suite ---------- */
+.pg-totaux { margin-top: var(--m-section); }
+.pg-totaux { display: flex; align-items: flex-start; }
+.pg-totaux > .ib { margin: -8px -10px 0 0; color: var(--encre-2); }
+.totaux { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 16px 8px; margin: 0; }
+.totaux > div { display: flex; flex-direction: column; }
+.totaux dd { margin: 0; white-space: nowrap; }
+@media (max-width: 379.98px) { .totaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vide:not(:first-child) { margin-top: 20px; }
+.pg-suite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: var(--m-section); }
+.pg-suite > :last-child { grid-column: 1 / -1; }
+.repere-plus { font-size: var(--t-12); font-weight: 700; color: var(--encre-2); }
+
+@media (min-width: 1000px) {
+  .pg-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  .pg-courbes > .reponse:first-child { grid-column: 1 / -1; }
+  .pg-courbes > .reponse:first-child .gr-dessin { height: var(--m-graphique-large); }
+  .pg-suite { display: flex; }
+}
+
+/* ---------- La page d'une mesure ---------- */
+.pg-main[data-vue="mesure"] > header > .asc-subnav, .pg-main:not([data-vue="mesure"]) .pg-retour { display: none; }
+.pg-moment { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 14px; border-top: 1px solid var(--trait); }
+
+/* ---------- Partager une période ---------- */
+.pg-periode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 12px; }
+.pg-periode > h3 { flex: 1; text-align: center; }
+.pg-periode > h3::first-letter { text-transform: uppercase; }
+.pg-periode > .ib:first-child .t-icon { transform: scaleX(-1); }

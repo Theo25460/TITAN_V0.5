@@ -23,7 +23,7 @@ const pages = {};
 for (const p of [...APP, ...PUBLIC]) {
   const r = await get(`/${p}`);
   pages[p] = r;
-  if (r.status === 200) ok(`/${p} → 200`); else if (r.status === 404 && p === "carriere") warn(`/carriere → 404 (page de la branche V1.2, pas encore publiée sur le Web)`); else fail(`/${p} → ${r.status}${r.location ? " " + r.location : ""}${r.error ? " " + r.error : ""}`);
+  if (r.status === 200) ok(`/${p} → 200`); else if (p === "carriere" && r.status === 301) ok("/carriere → Statistiques, depuis le début"); else fail(`/${p} → ${r.status}${r.location ? " " + r.location : ""}${r.error ? " " + r.error : ""}`);
 }
 for (const p of PUBLIC) {
   const t = pages[p]?.text || "";
