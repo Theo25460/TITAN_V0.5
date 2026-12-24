@@ -72,10 +72,12 @@ export function Disciplines({ logs, now = new Date() }: { logs: TrainingLog[]; n
 export function CompareScreen() {
   useLocale();
   const { active } = useLogs();
+  // Chaque bloc se tait quand il n'a rien ; tous muets, l'écran le dit.
+  const rien = useMemo(() => !Progression.periods(active, { now: new Date(), days: 28 }).current.sessions && !Progression.disciplines(active, { now: new Date(), weeks: 12 }).some((r) => r.trend) && !selfVsLastYear(active), [active]);
   return (
     <Screen padded={false}>
       <View style={{ paddingHorizontal: layout.margin, paddingTop: 8 }}>
-        {active.length ? null : <Txt>{t("progres.momentsVide")}</Txt>}
+        {rien ? <Txt>{t(active.length ? "progres.tropRecent" : "progres.momentsVide")}</Txt> : null}
         <Periodes logs={active} />
         <Disciplines logs={active} />
         <AnDernier logs={active} />

@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
+import { Reponses } from "../src/core/reponses";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
 const mockState: { logs: TrainingLog[]; isLoading: boolean } = { logs: [], isLoading: false };
@@ -17,9 +18,11 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("../src/data/career", () => ({ useCareer: () => ({ career: jest.requireActual("../src/core").CareerRules.build(mockState.logs, { range: "all" }), loading: false, stepsLoading: false, error: null }) }));
 jest.mock("../src/data/hooks", () => {
   const actual = jest.requireActual("../src/data/hooks"), { Progress } = jest.requireActual("../src/core");
+  // Comme le vrai useLogs : le même tableau tant que le carnet ne change pas.
+  const vus = new WeakMap(), actives = (l: object) => { if (!vus.has(l)) vus.set(l, Progress.activeLogs(l)); return vus.get(l); };
   return {
     ...actual,
-    useLogs: () => ({ data: mockState.isLoading ? undefined : mockState.logs, isLoading: mockState.isLoading, isRefetching: false, isFetching: false, error: null, refetch: jest.fn(), logs: mockState.logs, active: Progress.activeLogs(mockState.logs), archived: [], pending: [], confirmed: mockState.logs, coverage: null }),
+    useLogs: () => ({ data: mockState.isLoading ? undefined : mockState.logs, isLoading: mockState.isLoading, isRefetching: false, isFetching: false, error: null, refetch: jest.fn(), logs: mockState.logs, active: actives(mockState.logs), archived: [], pending: [], confirmed: mockState.logs, coverage: null }),
     usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [], favoriteSports: [], schedule: {}, onboardedAt: "x", notifications: {}, routines: [] }),
   };
 });
@@ -146,6 +149,39 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
   expect(screen.queryAllByTestId(/^total-/)).toHaveLength(0);
   expect(screen.queryByTestId("progres-partager")).toBeNull();
+  // Le reste de Progrès s'ouvre dès la première séance.
+  for (const x of ["mesure-pas", "mesure-comparer", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
+});
+
+test("un filtre trop étroit ne ferme pas les autres mesures", async () => {
+  choisirFiltre("owner-a", { sport: "muscu_gym", periode: "4s" });
+  mockState.logs = [...REGULIER().filter((l) => l.sport === "running"), muscu(200)];
+  await ouvrir(ProgressScreen);
+  expect(screen.getByTestId("progres-vide")).toBeTruthy();
+  expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
+});
+
+test("ouvrir une feuille ne refait pas les calculs des autres mesures", async () => {
+  await ouvrir(ProgressScreen);
+  const calculs = jest.spyOn(Reponses, "mesure");
+  fireEvent.press(screen.getByTestId("progres-partager"));
+  expect(calculs).not.toHaveBeenCalled();
+  calculs.mockRestore();
+});
+
+test("la charge se compare aux semaines du sport choisi", async () => {
+  // La course continue, le trail s'est arrêté il y a dix jours : sa charge de la semaine est nulle.
+  const trail = [10, 11, 12, 13, 17, 18].map((r) => ({ ...course(r), sport: "trail" }) as TrainingLog);
+  mockState.logs = [course(0), ...REGULIER(), ...trail];
+  const phrase = async (sport: string) => { choisirFiltre("owner-a", { sport, periode: "3m" }); await ouvrir(MeasureScreen, { id: "charge" }); const vu = /(\d+) % de ta charge habituelle/.exec(textes())?.[1]; screen.unmount(); return vu; };
+  expect(await phrase("trail")).toBe("0");
+  expect(await phrase("running")).toMatch(/^[1-9]/);
+});
+
+test("Comparer sans rien à comparer le dit", async () => {
+  mockState.logs = [40, 41, 43].map((r) => log({ id: `y${r}`, sport: "yoga", unit: "min", val: 40, date: jour(r), details: { duration: 40 } }));
+  await ouvrir(CompareScreen);
+  expect(textes()).toContain("Encore quelques semaines avant de pouvoir comparer.");
 });
 
 test("un journal vide garde le même exemple, sans chiffre inventé ; une période vide propose tout l'historique", async () => {

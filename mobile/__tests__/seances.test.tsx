@@ -71,14 +71,14 @@ test("PRO-36 : une seule rangée d'outils ; les mois et leur total ; une rangée
   expect(textes()).toMatch(/Novembre\s+3 séances, 2 h 30/);
   expect(textes()).toMatch(/Octobre\s+1 séance, 1 h 30/);
   expect(rangees()).toEqual([
-    "Course à pied, record, Aujourd’hui, 45 min, 8,2 km, 5:30 /km",
+    "Course à pied, Aujourd’hui, 45 min, 8,2 km, 5:30 /km", // une première distance n'est pas un record
     "Yoga, Hier, 40 min",
     "Musculation en salle, record, Mardi 3, 1 h 05, 1,2 t, 3 séries",
     "Escalade bloc, record, Mercredi 28, 1 h 30, 6C, 5 réussies",
   ]);
   expect(textes()).not.toMatch(/XP|journal|Archives|Mes parcours/i);
   // Le signe d'un record n'est pas qu'une couleur : il a une forme, et un mot pour l'oreille.
-  expect(screen.getAllByTestId("row-mark")).toHaveLength(3);
+  expect(screen.getAllByTestId("row-mark")).toHaveLength(2);
 });
 
 test("le signe d'un record reste au jour où la marque est tombée, pas à la dernière séance qui l'égale", async () => {
@@ -154,6 +154,21 @@ test("toutes les séances archivées : le menu reste, avec les archives et les p
   fireEvent.press(screen.getByTestId("seances-menu"));
   fireEvent.press(screen.getByTestId("journal-archives"));
   expect(n.navigate).toHaveBeenCalledWith("Journal", { archived: true });
+  // Un carnet archivé n'est pas un carnet neuf.
+  expect(textes()).toContain("Toutes tes séances sont archivées.");
+  expect(textes()).not.toContain("Ta première séance");
+});
+
+test("une semaine sans séance le dit, sans parler de première séance", async () => {
+  await show(nav(), { weekStart: new Date(2026, 0, 5).getTime() });
+  expect(textes()).toContain("Aucune séance sur cette période.");
+  expect(textes()).not.toContain("Ta première séance");
+});
+
+test("« Semaine du 1er juin »", async () => {
+  const navigation = nav();
+  await show(navigation, { weekStart: new Date(2026, 5, 1).getTime() });
+  expect(navigation.setOptions).toHaveBeenLastCalledWith({ title: "Semaine du 1er juin" });
 });
 
 test("les archives ont leur page et leur titre ; le retour ramène aux séances", async () => {
@@ -198,7 +213,7 @@ test("le calendrier : un mois, l'icône du sport dans la case, des zones de 48 p
 });
 
 test("rien encore : une phrase et un bouton ; un sport sans séance propose tous les sports", async () => {
-  mockState.logs = [];
+  mockState.logs = []; mockState.archived = [];
   const navigation = nav();
   await show(navigation);
   expect(textes()).toContain("Ta première séance s’écrira ici.");

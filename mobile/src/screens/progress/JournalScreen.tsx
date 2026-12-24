@@ -20,7 +20,7 @@ import { correspond, jourSeance, mesureSeance } from "../../lib/ligneSeance";
 import { matchBadge, type MatchBadge } from "../../lib/matchBadge";
 import { useOnline } from "../../lib/network";
 import { useFiltre } from "../../lib/progresFiltre";
-import { deSport } from "../../lib/progresPhrases";
+import { deSport, premier } from "../../lib/progresPhrases";
 import { seancesRecord } from "../../lib/recordPhrases";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, spaceOfRoute } from "../../theme/space";
@@ -76,7 +76,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   const liens = useQuery({ ...matchesQuery(owner), enabled: !!owner && online });
   const rangsLiens = Array.isArray(liens.data) ? liens.data : null;
 
-  const titre = weekStart != null ? t("progres.semaineTitre", { jour: formatDate(new Date(weekStart), { day: "numeric", month: "long" }) }) : archived ? t("progres.archives") : t("common.tab.sessions");
+  const titre = weekStart != null ? t("progres.semaineTitre", { jour: premier(formatDate(new Date(weekStart), { day: "numeric", month: "long" })) }) : archived ? t("progres.archives") : t("common.tab.sessions");
   useLayoutEffect(() => { if (!tab) navigation.setOptions({ title: titre }); }, [navigation, tab, titre]);
   const ouvrir = (id: string) => { setFeuille(null); navigation.navigate("SessionDetail", { id }); };
   const aller = (faire: () => void) => { setFeuille(null); faire(); };
@@ -135,9 +135,10 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
           renderItem={({ item, index, section }) => <Rangee log={item} record={records.has(item.id)} lien={matchBadge(item.id, rangsLiens)} last={index === section.data.length - 1} onOpen={ouvrir} />}
           ListEmptyComponent={
             <View style={styles.vide}>
-              <Txt>{recherche && source.length ? (sport ? t("progres.aucunResultatSport", { sport: deSport(sport) }) : t("progres.aucunResultat")) : archived ? t("progres.sansArchives") : sport ? t("progres.sansSeancesSport", { sport: deSport(sport) }) : t("progres.sansSeances")}</Txt>
-              {archived || (recherche && !sport) ? null : sport
+              <Txt testID="seances-vide">{recherche && source.length ? (sport ? t("progres.aucunResultatSport", { sport: deSport(sport) }) : t("progres.aucunResultat")) : archived ? t("progres.sansArchives") : sport ? t("progres.sansSeancesSport", { sport: deSport(sport) }) : weekStart != null ? t("progres.sansSeance") : q.archived.length ? t("progres.toutArchive") : t("progres.sansSeances")}</Txt>
+              {archived || (weekStart != null && !sport) || (recherche && !sport) ? null : sport
                 ? <Button kind="secondary" label={t("progres.tousSports")} onPress={() => changer(null)} testID="seances-tous" />
+                : q.archived.length ? <Button kind="secondary" label={t("progres.voirArchives")} onPress={() => navigation.navigate("Journal", { archived: true })} testID="seances-archives" />
                 : <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="seances-noter" />}
             </View>
           }

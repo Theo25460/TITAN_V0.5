@@ -32,6 +32,7 @@ export function MeasureScreen({ route }: { route: RouteProp<RootParams, "Measure
   useLayoutEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
   const m = useMemo(() => Reponses.mesure(active, id, { ...filtre, now: new Date() }), [active, id, filtre]);
   const sports = useMemo(() => Reponses.sports(active), [active]);
+  const duSport = useMemo(() => (filtre.sport ? active.filter((l) => l.sport === filtre.sport) : active), [active, filtre.sport]);
   const vide = !m || !m.valeurs.some((v) => v > 0);
   return (
     <Screen padded={false}>
@@ -42,7 +43,7 @@ export function MeasureScreen({ route }: { route: RouteProp<RootParams, "Measure
       <View style={styles.corps}>
         {vide ? <Txt>{t("progres.mesureVide", { periode: t(`progres.surPeriode.${filtre.periode}` as MessageKey) })}</Txt> : (
           <>
-            <Bars sentence={phraseMesure(m)} detail={id === "charge" ? habitude(active) : undefined} values={m.valeurs} labels={libelles(m)} marks={reperes(m)} average={m.moyenne ?? undefined} family={filtre.sport ? Sports.familyOf(filtre.sport) : undefined} format={(v) => ecrireValeur(m.mesure, v)} />
+            <Bars sentence={phraseMesure(m)} detail={id === "charge" ? habitude(duSport) : undefined} values={m.valeurs} labels={libelles(m)} marks={reperes(m)} average={m.moyenne ?? undefined} family={filtre.sport ? Sports.familyOf(filtre.sport) : undefined} format={(v) => ecrireValeur(m.mesure, v)} />
             <Valeurs titre={titre} lignes={tableau(m, m).reverse()} />
           </>
         )}

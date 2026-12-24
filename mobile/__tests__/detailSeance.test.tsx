@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Linking, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Alert } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
@@ -226,6 +227,12 @@ test("deux sources à départager se voient sur la fiche, sans règle ni recouvr
   fireEvent.press(screen.getByTestId("detail-verifier"));
   await waitFor(() => expect(screen.getByTestId("match-card")).toBeTruthy());
   expect(textes()).not.toMatch(/Règle|Recouvrement|serveur/i);
+  // Un iPhone ne montre qu'une fenêtre à la fois : la feuille se ferme avant la question.
+  const question = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  fireEvent.press(screen.getByTestId("match-distinct"));
+  expect(screen.queryByTestId("match-card")).toBeNull();
+  await waitFor(() => expect(question).toHaveBeenCalledTimes(1));
+  question.mockRestore();
 });
 
 test("une séance pas encore envoyée : son état et l'action, ni correction ni archive, aucun « + »", async () => {

@@ -13,6 +13,7 @@ import { hasMessage, t, useLocale } from "../i18n";
 import { useOnline } from "../lib/network";
 import { colors } from "../theme/tokens";
 import { Button } from "../ui/Button";
+import { sheetsClosed } from "../ui/modalTurn";
 import { Txt } from "../ui/Txt";
 import { Alert } from "./Dialog";
 import { useToast } from "./Toast";
@@ -36,7 +37,7 @@ export function useMatches(log: TrainingLog): SessionMatchRow[] {
   return enabled && Array.isArray(q.data) ? q.data : [];
 }
 
-export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[] }) {
+export function MatchCard({ log, logs, onAsk }: { log: TrainingLog; logs: TrainingLog[]; /** Ferme la feuille qui porte la carte : la question et le message qui suit sont d'autres fenêtres. */ onAsk?: () => void }) {
   useLocale();
   const owner = useOwner();
   const online = useOnline();
@@ -46,8 +47,10 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
   const rows = useMatches(log);
   if (!rows.length) return null;
 
-  function decide(row: SessionMatchRow, decision: MatchDecision) {
+  async function decide(row: SessionMatchRow, decision: MatchDecision) {
     const c = confirmText(decision);
+    // Un iPhone n'ouvre pas une fenêtre par-dessus une autre : la feuille part d'abord.
+    if (onAsk) { onAsk(); await sheetsClosed(); }
     Alert.alert(c.title, t("community.match.confirmText", { text: c.text }), [
       { text: t("common.cancel"), style: "cancel" },
       {
@@ -73,7 +76,7 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
   return (
     <View style={{ gap: 32 }}>
       {rows.map((row) => (
-        <MatchView key={`${row.source}:${row.external_id}`} view={SessionMatch.describe(row, log, logs)} limit={Ledger.sourceLimit(row.source)} busy={busy} online={online} onDecide={(d) => decide(row, d)} />
+        <MatchView key={`${row.source}:${row.external_id}`} view={SessionMatch.describe(row, log, logs)} limit={Ledger.sourceLimit(row.source)} busy={busy} online={online} onDecide={(d) => { void decide(row, d); }} />
       ))}
     </View>
   );

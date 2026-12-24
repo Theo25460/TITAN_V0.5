@@ -6,7 +6,9 @@ import { rankName } from "./adventureAccess";
 import type { TrainingLog } from "../core/types";
 import type { ShareCardData } from "../components/ShareCard";
 import { formatDate, getLocale, t } from "../i18n";
-import { recordLabel } from "./recordBook";
+import { premier } from "./progresPhrases";
+import { ecrireMarque, nomMarque } from "./recordPhrases";
+import { Reponses, type RecordLu } from "../core/reponses";
 
 /** Une année, un mois, ou la semaine qui commence à `week`. */
 export type RetroPeriod = { year: number; month?: number | null; week?: undefined } | { week: number; year?: undefined; month?: undefined };
@@ -30,7 +32,7 @@ export function retroMonth(now = new Date()): { year: number; month: number } | 
   return { year: prev.getFullYear(), month: prev.getMonth() };
 }
 
-const dayAndMonth = (d: Date) => formatDate(d, { day: "numeric", month: "long" });
+const dayAndMonth = (d: Date) => premier(formatDate(d, { day: "numeric", month: "long" }));
 
 export function periodBounds(p: RetroPeriod): { from: Date; to: Date; label: string; previous: RetroPeriod; previousLabel: string } {
   if (p.week !== undefined) {
@@ -57,9 +59,19 @@ const inPeriod = (logs: TrainingLog[], p: RetroPeriod) => {
   });
 };
 
-/** A short, honest comparison with the period before (« +18 % d'effort que l'an dernier »), or null without history. */
+/** The records that fell during the period, as the journal stood when it ended: beaten since, they still belong to it. The marks that beat
+    another one first, then the most recent. The rule is the one of the trophy in the list of sessions. */
+export function recordsOf(logs: TrainingLog[], p: RetroPeriod): RecordLu[] {
+  const { from, to } = periodBounds(p), end = new Date(Math.min(Date.now(), to.getTime() - 1));
+  return Reponses.sports(logs, end).flatMap(({ sport }) => Reponses.marques(logs, { sport, now: end })).filter((r) => r.date! >= from)
+    .sort((a, b) => Number(!!b.avant) - Number(!!a.avant) || b.date!.getTime() - a.date!.getTime());
+}
+
+/** A short, honest comparison with the period before (« +18 % d'effort que l'an dernier »), or null without history. A week or a month
+    still running is not compared: a few days against a whole period would always read as a drop. */
 export function compareWithPrevious(logs: TrainingLog[], p: RetroPeriod): string | null {
-  const { previous, previousLabel } = periodBounds(p);
+  const { to, previous, previousLabel } = periodBounds(p);
+  if ((p.week !== undefined || p.month != null) && to.getTime() > Date.now()) return null;
   const now = periodBounds(p).to.getTime() - 1;
   const cur = CareerRules.build(inPeriod(logs, p), { now, range: "all" });
   const before = CareerRules.build(inPeriod(logs, previous), { now: periodBounds(previous).to.getTime() - 1, range: "all" });
@@ -111,12 +123,12 @@ export function buildRetro(logs: TrainingLog[], { cadence, rank, ...period }: Re
       icon: "calendar",
     });
   }
-  if (career.records.length) {
-    const r = career.records[0];
+  const records = recordsOf(logs, period), r = records[0];
+  if (r) {
     cards.push({
-      eyebrow: t(isWeek ? "progress.retro.recordsWeek" : isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: career.records.length }),
-      title: `${Sports.label(r.sport)} · ${recordLabel({ id: r.id, kind: r.kind, label: r.label })}`,
-      value: `${typeof r.value === "number" ? Format.number(r.value) : r.value}${r.unit ? ` ${r.unit === "rép." ? t("progress.figure.repsUnit") : r.unit}` : ""}`,
+      eyebrow: t(isWeek ? "progress.retro.recordsWeek" : isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: records.length }),
+      title: `${Sports.label(r.sport)} · ${nomMarque(r)}`,
+      value: ecrireMarque(r, r.valeur!),
       icon: "trophy",
       record: true,
     });

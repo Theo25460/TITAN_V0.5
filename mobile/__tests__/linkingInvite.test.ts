@@ -28,7 +28,7 @@ test.each([
 });
 
 test("existing titan:// routes keep working", () => {
-  expect(leaf(stateOf("/journal"))?.name).toBe("Journal");
+  expect(leaf(stateOf("/journal"))).toMatchObject({ name: "Progress", params: { tab: "sessions" } });
   expect(leaf(stateOf("/aventure#sentiers"))?.name).toBe("Sentiers");
 });
 

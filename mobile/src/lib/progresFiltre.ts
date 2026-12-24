@@ -30,9 +30,9 @@ export function lireFiltre(owner: string): Promise<Filtre> {
   if (e.lu) return Promise.resolve(e.filtre);
   return (e.lecture ??= readJSON<Partial<Filtre> | null>(filtreKey(owner), null).then((garde) => {
     e.lu = true;
-    const avant = e.filtre;
-    e.filtre = valide({ ...garde, ...e.choix });
-    if (avant.sport !== e.filtre.sport || avant.periode !== e.filtre.periode) dire();
+    // Le même choix garde le même objet : ce qui se calcule à partir du filtre ne se refait pas.
+    const lu = valide({ ...garde, ...e.choix });
+    if (lu.sport !== e.filtre.sport || lu.periode !== e.filtre.periode) { e.filtre = lu; dire(); }
     return e.filtre;
   }));
 }

@@ -240,6 +240,15 @@ describe("with account data", () => {
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Events");
     expect(screen.queryByTestId("qg-community")).toBeNull();
   });
+  test("Accueil : Planning s'ouvre même sans séance", () => {
+    const logs = mockState.logs;
+    mockState.logs = [];
+    try {
+      show(<S.Home />);
+      fireEvent.press(screen.getByTestId("qg-plan"));
+      expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan");
+    } finally { mockState.logs = logs; }
+  });
   test("QG ouvre les séances en attente et propose une action locale hors ligne", async () => {
     const online = jest.spyOn(network, "useOnline").mockReturnValue(false);
     await loadQueue("owner-a");

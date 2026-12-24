@@ -59,9 +59,9 @@ export function ProgressScreen() {
               <>
                 <View style={styles.reponses}>{faits.reponses.map((r) => <View key={r.id} testID={`reponse-${r.id}`}><Reponse r={r} f={faits} onValeurs={() => setOuverte(r)} /></View>)}</View>
                 <Totaux f={faits} />
-                <AutresMesures faits={faits} logs={q.active} />
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
+            {q.active.length ? <AutresMesures faits={faits} logs={q.active} /> : null}
             {pleine ? <View style={styles.pub}><AdBanner placement="stats" /></View> : null}
           </View>
         </>}
@@ -92,18 +92,17 @@ function Totaux({ f }: { f: Faits }) {
 
 function AutresMesures({ faits, logs }: { faits: Faits; logs: Parameters<typeof Reponses.mesures>[0] }) {
   const navigation = useNavigation();
-  const options = { sport: faits.sport, periode: faits.periode };
-  const dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
+  // Une somme par mesure et par tranche : calculée une fois, pas à chaque feuille qui s'ouvre.
+  const mesures = useMemo(() => {
+    const options = { sport: faits.sport, periode: faits.periode }, dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
+    return Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => { const m = Reponses.mesure(logs, id, options)!; return { id, mesure: m.mesure, total: m.valeurs.reduce((a, b) => a + b, 0) }; });
+  }, [logs, faits]);
   // i18n-dynamic: "progres.mesure."
   const nom = (id: string) => t(`progres.mesure.${id}` as MessageKey);
   return (
     <Section title={t("progres.autres")}>
       <View>
-        {Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => {
-          const m = Reponses.mesure(logs, id, options)!;
-          const total = m.valeurs.reduce((a, b) => a + b, 0);
-          return <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(m.mesure, total)} onPress={() => navigation.navigate("Measure", { id })} testID={`mesure-${id}`} />;
-        })}
+        {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => navigation.navigate("Measure", { id })} testID={`mesure-${id}`} />)}
         <ListRow title={nom("pas")} onPress={() => navigation.navigate("Steps")} testID="mesure-pas" />
         <ListRow title={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
         <ListRow title={nom("discipline")} onPress={() => navigation.navigate("Discipline")} testID="mesure-discipline" />

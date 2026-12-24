@@ -199,7 +199,7 @@ export function SourcesScreen() {
     if (a.id === "open_settings" || a.id === "update") return hc.openSettings();
     if (a.id === "authorize") return navigation.navigate("HealthConnect");
     if (a.id === "connect_garmin" || a.id === "finish_garmin") return navigation.navigate("Garmin");
-    if (a.id === "review") return navigation.navigate("Journal");
+    if (a.id === "review") return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } });
     if (a.id === "resume_batch" || a.id === "open_import") return navigation.navigate("HistoryImport");
     return undefined;
   };

@@ -61,7 +61,7 @@ test("a session known to be absent leads to the journal and to its archives", ()
   expect(screen.getByText("Séance introuvable")).toBeTruthy();
   expect(screen.getByText(/reste dans les archives/)).toBeTruthy();
   fireEvent.press(screen.getByText("Voir mes séances"));
-  expect(nav.replace).toHaveBeenLastCalledWith("Journal");
+  expect(nav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "sessions" } });
   fireEvent.press(screen.getByTestId("detail-missing-archives"));
   expect(nav.replace).toHaveBeenLastCalledWith("Journal", { archived: true });
 });

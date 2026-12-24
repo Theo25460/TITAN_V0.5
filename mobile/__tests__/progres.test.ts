@@ -188,7 +188,7 @@ test("une seule semaine s'accorde au singulier, dans les trois langues", () => {
   const f = faits([course(1, 8, 44), course(8, 8, 44), course(9, 8, 44), yoga(2)], { sport: "running", periode: "4s" });
   expect(phrases(f).at(-1)).toBe("Yoga aussi : 1 semaine sur 4");
   setLocaleForTests("en"); expect(phrases(f).at(-1)).toBe("Yoga too: 1 week out of 4");
-  setLocaleForTests("de"); expect(phrases(f).at(-1)).toBe("Auch Yoga: 1 von 4 Wochen");
+  setLocaleForTests("de"); expect(phrases(f).at(-1)).toBe("Auch Yoga: 1 Woche von 4");
 });
 
 test("« de » ou « d’ » : une voyelle ou un h muet, jamais un y ni un h aspiré", () => {

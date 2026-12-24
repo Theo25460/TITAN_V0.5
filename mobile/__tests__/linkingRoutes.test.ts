@@ -2,8 +2,12 @@
    with the five new tabs, and an opened link always has a way back. */
 import { linking } from "../src/navigation/linking";
 import { liveUrl } from "../src/lib/liveCompanion";
+import { Linking } from "react-native";
 import fs from "node:fs";
 import path from "node:path";
+
+let mockTapped: object | null = null;
+jest.mock("expo-notifications", () => ({ getLastNotificationResponse: () => mockTapped, addNotificationResponseReceivedListener: jest.fn() }));
 
 type Route = { name: string; params?: Record<string, unknown>; state?: { routes: Route[] } };
 const stateOf = (url: string) => linking.getStateFromPath!(url.replace("titan://", "/").replace("https://titan-app.fr", ""), linking.config as never) as unknown as { routes: Route[] } | undefined;
@@ -29,7 +33,8 @@ test.each([
   ["titan://defi?t=abc", "Tabs/Community", { defi: "abc" }],
   ["titan://profil", "Profile", undefined],
   ["titan://notifications", "Inbox", undefined],
-  ["titan://journal", "Journal", undefined],
+  // « Mes séances », par un appui long sur l'icône : la vue Séances de Progrès, avec son menu et son filtre.
+  ["titan://journal", "Tabs/Progress", { tab: "sessions" }],
   ["titan://sentiers", "Sentiers", undefined],
   ["titan://objectifs", "Goals", undefined],
   ["titan://plan", "Plan", undefined],
@@ -71,4 +76,13 @@ test("no link of the application is left out of the list above", () => {
 test("a link that opens the application on a screen of the stack keeps Accueil under it: back never leaves the application by surprise", () => {
   for (const url of ["titan://profil", "titan://notifications", "titan://plan", "titan://journal"]) expect(stateOf(url)!.routes.map((r) => r.name)[0]).toBe("Tabs");
   expect(stateOf("titan://seance")!.routes).toHaveLength(1);
+});
+
+test("the Monday recap opens Planning, where the recap is; the one an older version scheduled too", async () => {
+  jest.spyOn(Linking, "getInitialURL").mockResolvedValue(null);
+  const from = (url: string) => { mockTapped = { notification: { request: { content: { data: { url } } } } }; return linking.getInitialURL!(); };
+  expect(await from("titan://progres")).toBe("titan://plan");
+  expect(await from("titan://plan")).toBe("titan://plan");
+  expect(await from("titan://seance")).toBe("titan://seance");
+  expect(fs.readFileSync(path.join(__dirname, "../src/lib/reminders.ts"), "utf8")).toMatch(/recapText\(week, weekTarget\), data: \{ url: "titan:\/\/plan" \}/);
 });

@@ -65,7 +65,7 @@ export function SessionDetailScreen(props: Props) {
             <View style={{ gap: 12, alignItems: "flex-start" }}>
               <Txt as="screen" accessibilityRole="header">{t("session.detail.notFound")}</Txt>
               <Txt>{t("session.detail.notFoundText")}</Txt>
-              <Button label={t("session.detail.openJournal")} onPress={() => navigation.replace("Journal")} />
+              <Button label={t("session.detail.openJournal")} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
               <Button kind="text" label={t("session.detail.seeArchives")} onPress={() => navigation.replace("Journal", { archived: true })} testID="detail-missing-archives" />
             </View>
           )}
@@ -229,7 +229,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
       <LocalSheet visible={feuille === "comparables"} onClose={() => setFeuille(null)} tall title={t("progres.fiche.comparables")}>
         {comparables.map((c, k) => { const m = mesureSeance(c.log); return <ListRow key={c.id} title={jourLong(new Date(c.date))} detail={m.duree || undefined} value={m.valeur} under={m.sous} last={k === comparables.length - 1} onPress={aller(() => navigation.push("SessionDetail", { id: c.log.id }))} testID={`comparable-${k + 1}`} />; })}
       </LocalSheet>
-      <LocalSheet visible={feuille === "sources"} onClose={() => setFeuille(null)} tall title={t("community.match.title")}><MatchCard log={log} logs={logs} /></LocalSheet>
+      <LocalSheet visible={feuille === "sources"} onClose={() => setFeuille(null)} tall title={t("community.match.title")}><MatchCard log={log} logs={logs} onAsk={() => setFeuille(null)} /></LocalSheet>
       <LocalSheet visible={feuille === "modifications"} onClose={() => setFeuille(null)} tall title={t("common.changes.title")}><ChangesCard log={log} /></LocalSheet>
     </Cadre>
   );
