@@ -9,6 +9,8 @@
 /* ---------- La page : une image, une colonne ---------- */
 /* L'image : le voile du fond la relie au formulaire et porte le nom. */
 .auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 72px), url(/assets/renaissance/valley-xs.webp) center 30% / cover no-repeat var(--creux); }
+/* La question sur la mesure d'audience est affichée : l'image rend la place pour que le bouton principal reste en vue (ENT-04). */
+.titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); }
 .auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .titan .auth-image .bt { margin-inline-end: -16px; color: var(--encre); }
 .auth-card { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 440px; margin-inline: auto; padding: 4px var(--m-marge) max(8px, env(safe-area-inset-bottom, 0px)); }
