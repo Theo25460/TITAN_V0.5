@@ -65,7 +65,7 @@
       const o = origine(poseDe(semaine, identite(lundi, remplace), days[remplace]));
       if (!une) delete o.une;
       ecrire(remplace, valeur, o);
-      if (remplace === i) effacer(remplace); else occ[identite(lundi, remplace)] = { kind: "move", at, day: jour };
+      if (remplace === i) effacer(remplace); else occ[identite(lundi, remplace)] = { kind: "move", at, day: jour, ...(o.ne ? { pour: o.ne } : {}) };
       return { schedule: suite, id: identite(lundi, remplace) };
     }
     let place = i;
@@ -82,7 +82,7 @@
       }
     }
     ecrire(place, valeur, nouvelle(place));
-    if (place === i) effacer(place); else occ[identite(lundi, place)] = { kind: "move", at, day: jour };
+    if (place === i) effacer(place); else occ[identite(lundi, place)] = { kind: "move", at, day: jour, pour: at };
     return { schedule: suite, id: identite(lundi, place) };
   }
 

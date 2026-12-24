@@ -117,10 +117,12 @@
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   const stampOf = (v) => String(v?.at || "");
   const later = (x, y) => (!x ? y : !y ? x : stampOf(y) > stampOf(x) ? y : x);
-  /** The decision that concerns the session of this place: one taken before that session was put there spoke of another one. */
+  /** The decision that concerns the session of this place. pour: the session it was taken for (its ne); without it, one taken before the
+      session was put there spoke of another one. */
   function decisionOf(rec, id) {
     const d = isObj(rec?.occ) ? rec.occ[id] : null, p = isObj(rec?.poses) ? rec.poses[id] : null;
-    return d && d.kind !== "reset" && !(p?.ne && stampOf(d) < p.ne) ? d : null;
+    if (!d || d.kind === "reset") return null;
+    return p?.ne && (d.pour ? d.pour !== p.ne : stampOf(d) < p.ne) ? null : d;
   }
   /** The days of a week with the sessions put by hand since `since` (when the programme read here was written). */
   function withPoses(r, rec, week, since) {
@@ -255,7 +257,8 @@
     }
     const next = clone(schedule);
     next.weeks = next.weeks && typeof next.weeks === "object" && !Array.isArray(next.weeks) ? next.weeks : {};
-    const rec = record(next, week) || {};
+    const rec = record(next, week) || {}, put = rec.poses?.[occurrenceId];
+    if (put?.ne && sameDays(normDay(put), ref.days[Number(m[2])])) entry.pour = put.ne;
     next.weeks[week] = {
       v: VERSION,
       ref: storedDays(rec.ref?.days) && ref.source === "week" ? rec.ref : { days: ref.days, at, source: ref.source, ...(ref.block ? { block: ref.block } : {}) },
@@ -323,7 +326,9 @@
     for (const i of PLACES) {
       const id = `${week}/${i}`, p = x?.poses?.[id], q = y?.poses?.[id];
       if (!p || !q || !p.ne || !q.ne || p.ne === q.ne) continue;
-      const kept = later(p, q), [lost, side] = kept === p ? [q, y] : [p, x], own = decisionOf(side, id);
+      const kept = later(p, q), [lost, side, mine] = kept === p ? [q, y, x] : [p, x, y], own = decisionOf(side, id);
+      // The decision kept is the one of the session that stays, even when the other session's is more recent.
+      if (rec.occ?.[id]?.pour && rec.occ[id].pour !== kept.ne) rec.occ = { ...rec.occ, [id]: clone(mine.occ?.[id] || { kind: "reset", at: kept.at }) };
       if (!lost.une || !lost.sport || own?.kind === "skip" || (kept.sur || []).includes(lost.ne)) continue;
       const place = freePlace(reference(out, week).days, rec, week);
       if (place < 0) continue;
@@ -335,7 +340,7 @@
   function putPose(rec, week, place, pose, day) {
     const id = `${week}/${place}`;
     rec.poses = { ...(rec.poses || {}), [id]: pose };
-    if (day !== addDays(week, place)) rec.occ = { ...(rec.occ || {}), [id]: { kind: "move", at: pose.at, day } };
+    if (day !== addDays(week, place)) rec.occ = { ...(rec.occ || {}), [id]: { kind: "move", at: pose.at, day, ...(pose.ne ? { pour: pose.ne } : {}) } };
     else if (rec.occ?.[id]) rec.occ = { ...rec.occ, [id]: { kind: "reset", at: pose.at } };
   }
 
@@ -362,6 +367,8 @@
       const blk = blockAt(after, week), days = base1.map((d, i) => changed.find((m) => m.i === i)?.pose || d).map(normDay);
       const rec = { v: VERSION, ref: null, occ: { ...clone(old.occ), ...Object.fromEntries(others(base1)) }, poses: {} };
       for (const m of changed) rec.poses[m.id] = { ...m.pose, at };
+      // A decision taken for a session put by hand leaves with it.
+      for (const [id, d] of Object.entries(rec.occ)) if (d.pour && !rec.poses[id]) rec.occ[id] = { kind: "reset", at };
       for (const m of once) {
         const day = decisionOf(old, m.id)?.day || addDays(week, m.i);
         // The programme's session comes first in its place; the decision taken for the one planned once leaves with it.

@@ -10,7 +10,7 @@ import { carnetLocal, feuille, fermee, focus, images, jusqua, plat, poser, texte
 const require = createRequire(import.meta.url);
 for (const m of ["format.js", "../training-store.js", "sports-catalog.js", "sports.js"]) require(`../../js/core/${m}`);
 globalThis.TitanSports.ensure();
-const W = require("../../js/core/week-plan.js");
+const W = require("../../js/core/week-plan.js"), B = require("../../js/core/training-block.js");
 const lire = (nom) => JSON.parse(readFileSync(new URL(`../fixtures/${nom}`, import.meta.url), "utf8"));
 const SEMAINE = lire("week-plan-v172.json"), BILAN = lire("week-review-v173.json");
 const { ouvrir } = carnetLocal();
@@ -202,6 +202,79 @@ test("retirer une séance de chaque semaine demande laquelle : cette fois, ou to
     await fermee(page);
     assert.match(await jusqua(jour(page, "2026-11-26"), /Repos/), /Repos/);
     assert.equal(W.reference(await planning(page), "2026-11-30", { current: "2026-11-16" }).days[3]?.sport ?? null, null);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("chaque semaine, un jour déjà pris : la séance habituelle est nommée ; la remplacer, ou prévoir une seule fois", async () => {
+  const { page, context, erreurs } = await semaine(seances("gym-thu"));
+  try {
+    const sports = async (k) => W.week(await planning(page), [], { week: W.weekOf(k), today: "2026-11-21", zone: null }).days.find((d) => d.date === k).planned.map((o) => o.actual?.sport || o.sport).sort();
+    const remplir = async () => {
+      await jour(page, "2026-11-27").locator("[data-prevoir]").tap();
+      const d = feuille(page);
+      await d.locator("#pv-jour").fill("2026-11-26");
+      await d.getByRole("radio", { name: "Natation", exact: true }).tap();
+      await d.getByRole("switch", { name: /chaque semaine/i }).tap();
+      await d.locator("[data-poser]").tap();
+    };
+    await page.locator('.pl-fleches [data-sens="1"]').tap();
+    const avant = JSON.stringify(await planning(page));
+    await remplir();
+    await page.getByRole("heading", { name: /Chaque jeudi, c’est déjà/ }).waitFor();
+    assert.equal(JSON.stringify(await planning(page)), avant, "rien ne s'écrit avant la réponse");
+    await page.getByRole("radio", { name: "Prévoir une seule fois" }).tap();
+    await fermee(page);
+    assert.deepEqual(await sports("2026-11-26"), ["muscu_gym", "swimming"]);
+    assert.deepEqual(await sports("2026-12-03"), ["muscu_gym"]);
+    await remplir();
+    await page.getByRole("radio", { name: "Remplacer chaque jeudi" }).tap();
+    await fermee(page);
+    assert.deepEqual(await sports("2026-12-03"), ["swimming"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("une semaine de programme ne propose pas « Répéter chaque semaine » ; ailleurs, la phrase prévient", async () => {
+  const days = [null, { sport: "running", minutes: 40, note: "" }, null, null, null, null, null];
+  const { schedule } = B.create({}, { title: "Tenir", start: "2026-11-23", weeks: [0, 1, 2].map(() => ({ days })), intent: "" }, { today: "2026-11-21", at: "2026-11-21T09:00:00.000Z", logs: [], pauses: [], zone: "Europe/Paris" });
+  const { page, context, erreurs } = await semaine([], { schedule });
+  try {
+    const repeter = () => feuille(page).getByRole("switch", { name: /chaque semaine/i });
+    await jour(page, "2026-11-22").locator("[data-prevoir]").tap();
+    assert.equal(await repeter().count(), 1);
+    // Le jour choisi entre dans le programme : la question s'en va ; il en sort : elle revient.
+    await feuille(page).locator("#pv-jour").fill("2026-11-26");
+    assert.equal(await repeter().count(), 0);
+    await feuille(page).locator("#pv-jour").fill("2026-11-22");
+    await repeter().tap();
+    await feuille(page).locator("[data-poser]").tap();
+    await fermee(page);
+    assert.match(await jusqua(page.locator(".messages"), /programme/), /Prévue chaque dimanche, sauf pendant ton programme/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Annuler », juste après : la séance retirée, ignorée ou reliée retrouve ce qu'elle avait", async () => {
+  const { page, context, erreurs } = await semaine(seances("ride-thu"));
+  try {
+    const annuler = async () => { await page.locator(".messages").getByRole("button", { name: "Annuler" }).tap(); await page.waitForFunction(() => document.querySelector('[data-manquee="2026-11-16/1"]')); };
+    await page.locator('[data-manquee="2026-11-16/1"]').tap();
+    await feuille(page).locator("[data-ignorer]").tap();
+    await fermee(page);
+    await annuler();
+    await page.locator('[data-manquee="2026-11-16/1"]').tap();
+    await feuille(page).locator('[data-relier="ride-thu"]').tap();
+    await fermee(page);
+    await annuler();
+    await page.locator('.pl-fleches [data-sens="1"]').tap();
+    await jour(page, "2026-11-24").locator("[data-seance]").tap();
+    await feuille(page).locator("[data-retirer]").tap();
+    await page.getByRole("radio", { name: "Cette fois seulement" }).tap();
+    await fermee(page);
+    assert.match(await jusqua(jour(page, "2026-11-24"), /Repos/), /Repos/);
+    await page.locator(".messages").getByRole("button", { name: "Annuler" }).last().tap();
+    assert.match(await jusqua(jour(page, "2026-11-24"), /Footing/), /Footing/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

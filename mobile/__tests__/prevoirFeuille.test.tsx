@@ -126,7 +126,7 @@ test("chaque semaine, un jour déjà pris : la séance habituelle est nommée ; 
   const remplir = async () => { await toucher("planning-ajouter"); await toucher("ajouter-seance"); await toucher("pv-jour"); await toucher("picker-day-25"); await toucher("picker-ok"); await toucher("pv-chaque"); await toucher("pv-poser"); };
   await remplir();
   expect(textes()).toMatch(/Chaque vendredi, c’est déjà natation/);
-  expect(ecrits()).toHaveLength(0);
+  expect(ecrits).toHaveLength(0);
   await toucher("pv-place-une", 1500);
   expect(lire("2026-12-25").map((p) => p.sport).sort()).toEqual(["running", "swimming"]);
   expect(lire("2027-01-01").map((p) => p.sport)).toEqual(["swimming"]);
