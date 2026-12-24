@@ -82,16 +82,16 @@ async function fromMap(client: QueryClient, world: string) {
 }
 beforeEach(() => { Object.assign(mockServer, { owner: "owner-a", facts: [], missing: false, days: 0, rows: {}, calls: [] }); mockOnline = true; resetQuestContract(); });
 
-test("l’atelier oublié, both routes of the Vallée: from the map, a wrong mark corrected, a manner, the next encounter", async () => {
+test("l’atelier oublié, both routes of the vallée: from the map, a wrong mark corrected, a manner, the next encounter", async () => {
   for (const [route, outcome, clue, wrong, mark, manner, scene] of [
     ["ruines", "serment_restitue", "symbole-cerf", "roue", "cerf", "cle", /La porte s’ouvre/],
-    ["corniche", "passage_rouvert", "cairn-fendu", "cerf", "cairn", "motifs", /La Forge lit désormais la langue des passeurs/]] as const) {
+    ["corniche", "passage_rouvert", "cairn-fendu", "cerf", "cairn", "motifs", /La forge lit désormais la langue des passeurs/]] as const) {
     Object.assign(mockServer, { facts: [`aube:${route}:${outcome}`, `aube:${route}:${outcome}:access`], rows: {}, calls: [], days: 0 });
     const phone = device();
-    expect(await fromMap(phone, "aube")).toMatch(/Carnet d’indices\. 1 indice\(s\) · 1 piste\(s\)\. Piste vers la Forge des Titans : L’atelier oublié \(indice trouvé\)/);
+    expect(await fromMap(phone, "aube")).toMatch(/Carnet d’indices\. 1 indice\(s\) · 1 piste\(s\)\. Piste vers les forges d’Obsidienne : L’atelier oublié \(indice trouvé\)/);
     expect(screen.getByTestId(`quest-clue-${clue}-state`).props.children).toBe("trouvé");
-    expect(text(`quest-clue-${clue}`)).toMatch(new RegExp(`Origine : la Vallée de l’Aube · voie ${route === "ruines" ? "des ruines" : "de la corniche"}`));
-    expect(text(`quest-clue-${clue}`)).toMatch(/Destination : la Forge des Titans · L’atelier oublié/);
+    expect(text(`quest-clue-${clue}`)).toMatch(new RegExp(`Origine : la vallée de l’Aube · voie ${route === "ruines" ? "des ruines" : "de la corniche"}`));
+    expect(text(`quest-clue-${clue}`)).toMatch(/Destination : les forges d’Obsidienne · L’atelier oublié/);
     expect(screen.getByTestId("quest-feux-cote-opens")).toBeTruthy();
     await press("quest-atelier-oublie-start");
     await press(`quest-atelier-oublie-mark-${wrong}`);
@@ -120,7 +120,7 @@ test("l’atelier oublié, both routes of the Vallée: from the map, a wrong mar
 test("les feux de la côte, both routes of the Marées; a second device choosing later keeps the first manner", async () => {
   for (const [route, outcome, mark, manner, other] of [["carte", "chenal_ouvert", "phare", "lanterne", "livre"], ["gardienne", "large_franchi", "etoile", "livre", "lanterne"]] as const) {
     Object.assign(mockServer, { facts: [`marees:${route}:${outcome}`], rows: {}, calls: [], days: 0 });
-    expect(await fromMap(device(), "aurores")).toMatch(/Piste depuis les Îles des Marées : Les feux de la côte/);
+    expect(await fromMap(device(), "aurores")).toMatch(/Piste depuis l’archipel des Marées : Les feux de la côte/);
     await press("quest-feux-cote-start");
     await press(`quest-feux-cote-mark-${mark}`);
     fireEvent.press(screen.getByTestId(`quest-feux-cote-select-${other}`));

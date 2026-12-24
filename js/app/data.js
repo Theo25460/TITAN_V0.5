@@ -364,6 +364,7 @@
     if (isGuest(id)) throw new Error("ACCOUNT_REQUIRED");
     const list = await guestCandidates();
     const done = importedIds();
+    if (list.length) await window.TitanDepart?.avant(id); // D3 : le départ passe avant la reprise des séances
     let queued = 0; // B3: the toast tells what really joined the queue, never a session skipped for want of an event id
     for (const l of list) {
       const eventId = l.client_event_id || l.details?.client_event_id || l.id;

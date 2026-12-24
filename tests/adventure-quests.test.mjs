@@ -132,7 +132,7 @@ test('notebook: each clue with its origin, state and destination; the locked cha
  assert.equal(n.clues.length,1);
  const c=n.clues[0];
  assert.equal(c.name,'Le symbole du cerf');assert.equal(c.stateLabel,'trouvé');
- assert.match(c.origin,/Vallée de l’Aube · voie des ruines/);assert.match(c.destination,/la Forge des Titans · L’atelier oublié/);
+ assert.match(c.origin,/vallée de l’Aube · voie des ruines/);assert.match(c.destination,/les forges d’Obsidienne · L’atelier oublié/);
  assert.equal(c.href,'/adventure?world=forge#quete-atelier-oublie');
  const locked=n.chains.find(x=>x.id==='feux-cote');
  assert.equal(locked.state,'locked');assert.equal(locked.opens.length,2);
@@ -193,7 +193,7 @@ test('map: the notebook is one tap away on every world; a chain shows on its two
  assert.equal(aube.label,'Carnet d’indices');assert.equal(aube.count,'1 indice(s) · 1 piste(s)');
  assert.deepEqual(aube.here.map(x=>[x.id,x.direction]),[['atelier-oublie','from']]);
  assert.deepEqual(forge.here.map(x=>[x.id,x.direction]),[['atelier-oublie','to']]);
- assert.match(aube.here[0].label,/Piste vers la Forge des Titans : L’atelier oublié/);
+ assert.match(aube.here[0].label,/Piste vers les forges d’Obsidienne : L’atelier oublié/);
  assert.deepEqual(marees.here.map(x=>[x.id,x.state]),[['feux-cote','locked']]);
  assert.equal(Q.mapEntries({chains:[],clues:[]},'aube').here.length,0);
 });
