@@ -24,7 +24,7 @@ export function useAujourdhui(): string {
 }
 
 export type Lue = { vue: WeekPlanView; s: SemaineLue };
-/** Écrit, puis dit `texte`. Rend la phrase du refus, vide quand c'est enregistré : une feuille ouverte la montre elle-même. */
+/** Écrit, puis dit `texte` ; vide, le changement se voit déjà à l'écran. Rend la phrase du refus, vide quand c'est enregistré : une feuille ouverte la montre elle-même. */
 export type Ecrire = (quoi: { schedule?: Schedule; cadencePauses?: string[] }, texte: string, action?: Message["action"]) => Promise<string>;
 
 export function usePlanning() {
@@ -41,7 +41,8 @@ export function usePlanning() {
     if (!enLigne) return t("progress.week.offline");
     try {
       const recu = await mutateAsync({ prefs: quoi });
-      message({ text: (recu as { scheduleMerged?: boolean }).scheduleMerged ? t("progress.week.mergedOther") : texte, action });
+      const dit = (recu as { scheduleMerged?: boolean }).scheduleMerged ? t("progress.week.mergedOther") : texte;
+      if (dit) message({ text: dit, action });
       return "";
     } catch (e) { return errorMessage(e); }
   }, [enLigne, mutateAsync, message]);

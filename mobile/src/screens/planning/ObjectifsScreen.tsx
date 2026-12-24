@@ -12,12 +12,12 @@ import { Format, HistoryWindow, Insights, Sports, WeekPlan } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
 import type { Goal } from "../../core/types";
 import { useGoals, useSaveGoal } from "../../data/hooks";
-import { formatDate, getLocale, t, useLocale } from "../../i18n";
+import { t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { reste, resteConcret, valeur } from "../../lib/objectifPhrases";
 import { modeles, type Modele } from "../../lib/objectifsRegles";
-import { dateDe } from "../../lib/prevoir";
+import { jourMois } from "../../lib/prevoir";
 import type { RootParams } from "../../navigation/types";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
@@ -34,8 +34,6 @@ import { Prevoir, type DemandePrevoir } from "./Prevoir";
 const LIMITE = 50, DERNIERES = 5;
 type Props = NativeStackScreenProps<RootParams, "Goals">;
 type Lu = { objectif: Goal; etat: EtatObjectif };
-/** « 24 décembre », « 1er janvier ». */
-const jour = (k: string) => { const dit = formatDate(dateDe(k), { day: "numeric", month: "long" }); return getLocale() === "fr" ? dit.replace(/^1 /, "1er ") : dit; };
 
 export function ObjectifsScreen({ navigation, route }: Props) {
   useLocale();
@@ -108,7 +106,7 @@ function Page({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parame
   const dire = (v: number) => valeur(g.metric, v), court = (v: number) => (g.metric === "minutes" ? (v > 0 ? Format.duration(v) : "0") : Format.number(v, v < 10 ? 1 : 0));
   const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible) : dire(e.cible);
   const unite = t("objectifs.sur", { unite: g.metric === "distance" ? coupe?.[2] ?? "km" : "", cible }).trim();
-  const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jour(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jour(g.start_date) }) : resteConcret(e);
+  const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jourMois(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : resteConcret(e);
   const liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), montrees = toutes ? liste : liste.slice(0, DERNIERES), sans = p.sources.length - p.contributors.length;
   return (
     <>
@@ -117,7 +115,7 @@ function Page({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parame
         <Progress value={e.valeur} max={e.cible} label={g.title} />
         <Txt testID="objectif-phrase">{phrase}</Txt>
       </View>
-      {c ? <CourbeObjectif phrase={phraseCourbe(c, e.valeur, e.etat === "encours", g.metric === "distance", dire)} c={c} famille={g.sport ? Sports.familyOf(g.sport) : ""} dire={dire} court={court} nomJour={jour} /> : null}
+      {c ? <CourbeObjectif phrase={phraseCourbe(c, e.valeur, e.etat === "encours", g.metric === "distance", dire)} c={c} famille={g.sport ? Sports.familyOf(g.sport) : ""} dire={dire} court={court} nomJour={jourMois} /> : null}
       {liste.length ? (
         <Section title={t("objectifs.comptees")} first>
           <View>{montrees.map((l, i) => <RangeeSeance key={l.id} log={l} last={i === montrees.length - 1} onOpen={() => onSeance(WeekPlan.sessionId(l))} />)}</View>
@@ -132,7 +130,7 @@ function Page({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parame
 /* ---------- La liste ---------- */
 function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => void }) {
   const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible) : valeur(e.mesure, e.cible), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
-  const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jour(g.start_date) }) : t("objectifs.compte", { fait, cible });
+  const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : t("objectifs.compte", { fait, cible });
   return (
     <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${phrase}`} style={[styles.rangee, !last && styles.trait]} testID={`objectif-${g.id}`}>
       <View style={{ flex: 1, gap: 6 }}><Txt as="row">{g.title}</Txt><Progress value={e.valeur} max={e.cible} label={g.title} /><Txt as="secondary">{phrase}</Txt></View>

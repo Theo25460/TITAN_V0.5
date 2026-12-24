@@ -106,7 +106,7 @@ export default defineMessages({
     "planning.partielle": "Les séances de cette semaine arrivent.",
   },
   en: {
-    "planning.titre": "Planning",
+    "planning.titre": "Planner",
     "planning.semaine": "{du} to {au}",
     "planning.avant": "Previous week",
     "planning.apres": "Next week",

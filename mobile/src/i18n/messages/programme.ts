@@ -145,6 +145,7 @@ export default defineMessages({
     "programme.erreurs.ETAPES": "Un programme a 8 étapes au plus.",
     "programme.erreurs.ETAPE_FINIE": "Cette étape est déjà passée ou atteinte.",
     "programme.erreurs.NON": "Ce changement n’est pas possible.",
+    "programme.liste": "{debut} et {fin}",
   },
   en: {
     "programme.nouveau": "New programme",
@@ -236,7 +237,7 @@ export default defineMessages({
     "programme.note": "Noted",
     "programme.deuxAppareils": "Changed on two devices. Check the weeks.",
     "programme.comparer": "Compare two versions",
-    "programme.comparerDetail": "Without changing your planning.",
+    "programme.comparerDetail": "Without changing your planner.",
     "programme.menu": "Other actions",
     "programme.decaler": "Move the rest",
     "programme.decalerTitre": "Move by how much?",
@@ -288,6 +289,7 @@ export default defineMessages({
     "programme.erreurs.ETAPES": "A programme has 8 steps at most.",
     "programme.erreurs.ETAPE_FINIE": "This step is already past or reached.",
     "programme.erreurs.NON": "This change is not possible.",
+    "programme.liste": "{debut} and {fin}",
   },
   de: {
     "programme.nouveau": "Neues Programm",
@@ -431,5 +433,6 @@ export default defineMessages({
     "programme.erreurs.ETAPES": "Ein Programm hat höchstens 8 Etappen.",
     "programme.erreurs.ETAPE_FINIE": "Diese Etappe ist schon vorbei oder erreicht.",
     "programme.erreurs.NON": "Diese Änderung ist nicht möglich.",
+    "programme.liste": "{debut} und {fin}",
   },
 });

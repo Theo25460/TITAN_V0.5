@@ -45,6 +45,12 @@ test.each([
   ["titan://sentiers", "Sentiers", undefined],
   ["titan://objectifs", "Goals", undefined],
   ["titan://plan", "Plan", undefined],
+  // L4 : l'objectif, la feuille « Prévoir » et le programme qu'un lien nomme.
+  ["titan://objectifs?objectif=g1", "Goals", { objectif: "g1" }],
+  ["titan://plan?ouvrir=prevoir", "Plan", { ouvrir: "prevoir" }],
+  ["titan://programmes", "Programmes", undefined],
+  ["titan://programme/nouveau", "ProgrammeNouveau", undefined],
+  ["titan://programme/b1", "Programme", { id: "b1" }],
   ["titan://evenements", "Events", undefined],
   ["titan://retro", "Retro", undefined],
   ["titan://capsules", "Capsules", undefined],

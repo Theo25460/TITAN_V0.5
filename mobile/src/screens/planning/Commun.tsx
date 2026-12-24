@@ -13,8 +13,8 @@ import { getLocale, t, useLocale } from "../../i18n";
 import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
 import { colors, familyColors, fonts, layout, radius } from "../../theme/tokens";
-import { IconButton, TARGET } from "../../ui/Button";
-import { SearchField } from "../../ui/Controls";
+import { Button, IconButton, TARGET } from "../../ui/Button";
+import { Chip, SearchField } from "../../ui/Controls";
 import { ListRow, ScreenHead, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { fits, LARGE, Txt } from "../../ui/Txt";
@@ -50,6 +50,36 @@ export function Choisir({ visible, titre, options, actif, onChoisir, onClose, te
   return (
     <LocalSheet visible={visible} onClose={onClose} title={titre}>
       <View accessibilityRole={actif === undefined ? undefined : "radiogroup"}>{options.map((x, i) => <ListRow key={x.id} title={x.libelle} detail={x.detail} danger={x.danger} selected={actif === undefined ? undefined : x.id === actif} chevron={false} last={i === options.length - 1} onPress={() => { onClose(); onChoisir(x.id); }} testID={`${testID}-${x.id}`} />)}</View>
+    </LocalSheet>
+  );
+}
+
+/** Des réponses courtes, côte à côte : une durée, un nombre de fois, une semaine. */
+export const Puces = ({ nom, options, actif, onChange, testID }: { nom: string; options: { id: string; libelle: string }[]; actif: string; onChange: (id: string) => void; testID: string }) => (
+  <View accessibilityLabel={nom} style={styles.puces} testID={testID}>{options.map((x) => <Chip key={x.id} label={x.libelle} selected={x.id === actif} onPress={() => onChange(x.id)} testID={`${testID}-${x.id}`} />)}</View>
+);
+
+export type DemandeConfirmer = { titre: string; phrase?: string; /** Ce que le geste va changer, une phrase par ligne. */ lignes?: string[]; oui: string; danger?: boolean; /** Rend la phrase d'un refus, vide quand c'est fait. */ faire: () => Promise<string> };
+/** Dit ce qu'un geste va faire avant de l'écrire. « Annuler » n'écrit rien ; un refus se lit ici, sans rien fermer. */
+export function Confirmer({ demande, occupe, onClose }: { demande: DemandeConfirmer | null; occupe: boolean; onClose: () => void }) {
+  const d = useDemande(demande);
+  return d ? <Confirmation key={d.numero} visible={Boolean(demande)} d={d.quoi} occupe={occupe} onClose={onClose} /> : null;
+}
+function Confirmation({ visible, d, occupe, onClose }: { visible: boolean; d: DemandeConfirmer; occupe: boolean; onClose: () => void }) {
+  const [refus, setRefus] = useState("");
+  const oui = async () => { const phrase = await d.faire(); if (phrase) setRefus(phrase); else onClose(); };
+  return (
+    <LocalSheet visible={visible} onClose={onClose} title={d.titre} footer={
+      <View style={{ gap: 4 }}>
+        <Button label={d.oui} kind={d.danger ? "danger" : "primary"} loading={occupe} onPress={oui} testID="confirmer-oui" />
+        <Button label={t("common.cancel")} kind="text" onPress={onClose} testID="confirmer-non" />
+      </View>
+    }>
+      <View style={{ gap: 8 }} testID="confirmer">
+        {d.phrase ? <Txt>{d.phrase}</Txt> : null}
+        {d.lignes?.map((x) => <Txt key={x}>{x}</Txt>)}
+        <Erreur testID="confirmer-erreur">{refus}</Erreur>
+      </View>
     </LocalSheet>
   );
 }
@@ -128,4 +158,5 @@ const styles = StyleSheet.create({
   carre: { width: 64, height: 56, borderRadius: radius.r2, borderWidth: 2, borderColor: colors.bg2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center" },
   choisi: { borderColor: colors.tx },
   plein: { fontFamily: fonts.textBold },
+  puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
 });
