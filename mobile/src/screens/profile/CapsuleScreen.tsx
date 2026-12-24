@@ -47,6 +47,7 @@ async function notifyOn(deliverOn: string) {
 }
 
 /** The month lived when the letter was written, then the one of today: two sentences, no judgement. */
+// i18n-dynamic: "adventure.letters."
 const month = (key: "then" | "now", p: api.Practice) => t(`adventure.letters.${key}`, { days: t("adventure.letters.days", { count: p.days }), time: Format.duration(p.minutes) });
 const DELAYS = [3, 6, 12] as const, LENGTH = 500;
 

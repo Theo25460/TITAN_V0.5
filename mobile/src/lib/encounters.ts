@@ -35,10 +35,10 @@ export const modulesFor = (world: string) => campaigns.forWorld(world, { branche
 
 /** Why the server said no, in one sentence. */
 export function encounterError(error: unknown): string {
-  const message = (error as Error)?.message, locale = moduleLocale();
+  const message = (error as Error)?.message, locale = moduleLocale(), passed = "pilot.legacy";
   if (message === "INVALID_ANSWER") return campaigns.errorText(message, locale);
   if (message === "CAMPAIGN_NOT_STARTED") return t("adventure.meet.notStarted");
-  if (message === "BRANCH_INCOMPATIBLE") return branches.t("pilot.legacy", {}, locale);
+  if (message === "BRANCH_INCOMPATIBLE") return branches.t(passed, {}, locale);
   if (message === "RPG_OFFLINE") return branches.offlineText(locale);
   return guardians.errorText(message, locale) || t("adventure.meet.error");
 }

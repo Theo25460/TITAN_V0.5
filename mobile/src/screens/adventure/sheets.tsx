@@ -27,6 +27,7 @@ type Shut = { onClose: () => void };
 export const AdventureSheet = (props: Parameters<typeof LocalSheet>[0]) => <SpaceProvider space="aventure"><LocalSheet {...props} /></SpaceProvider>;
 
 /* ---------- The worlds ---------- */
+// i18n-dynamic: "adventure.worlds."
 export function WorldsSheet({ snapshot, here, onChoose, onClose }: Shut & { snapshot: AdventureSnapshot; here: string; onChoose: (id: string) => void }) {
   const seen = Codex.worlds.map(localWorld).map((world) => {
     const part = snapshot.campaigns.find((c) => c.id === world.id), chapter = part?.chapter ?? 0;

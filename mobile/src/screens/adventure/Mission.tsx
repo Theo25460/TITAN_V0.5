@@ -11,6 +11,7 @@ import { Progress } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 
 // i18n-dynamic: "adventure.mission."
+// i18n-dynamic: "adventure.next."
 /** The one sentence of a running mission, in the language of the app. */
 export function missionSentence(m: Extract<MissionState, { phrase: string }>): string {
   const { b, n = 0 } = m.valeurs;
