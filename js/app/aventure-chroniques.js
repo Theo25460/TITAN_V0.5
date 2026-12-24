@@ -49,13 +49,16 @@
  const sel=world=>selection.get(world)||{};
  function actionHtml(world,r){
   const a=r.action;if(!a)return '';
+  // Un seul compteur, comme partout : ce qui manque le plus pour la suite.
+  const partie=payload?.arcs?.find(x=>x.world===world)?.runs?.find(x=>x.run===r.run),cible=partie?.steps?.find(x=>x.kind===partie.state);
+  if(cible)a.manque=root.TitanRpgPanel.reste({effort:partie.effortSince,days:partie.daysSince,effortTarget:cible.effortTarget,daysTarget:cible.daysTarget});
   if(a.kind==='choose'){
-   if(!a.confirm)return `<p class="t-ligne">${ecrire(a.title)}</p><div class="cr-reponses" role="group" aria-label="${esc(a.title)}">${a.routes.map(x=>reponse(x.label,x.reveals,{'data-chronicle-action':'select','data-chronicle-route':x.id})).join('')}</div>`;
+   if(!a.confirm)return `<p class="t-ligne">${ecrire(a.title)}</p><div class="cr-reponses" role="group" aria-label="${esc(a.title)}">${a.routes.map(x=>reponse(x.label,x.played?`${x.reveals} (${x.tag})`:x.reveals,{'data-chronicle-action':'select','data-chronicle-route':x.id})).join('')}</div>`;
    const x=a.routes.find(y=>y.id===a.confirm.id);
-   return `<div class="cr-bloc" data-confirmer role="group" aria-labelledby="chronique-confirm-${esc(world)}"><h4 class="t-section" id="chronique-confirm-${esc(world)}">${ecrire(a.confirm.title)}</h4><div class="cr-reponse"><span class="t-ligne">${ecrire(x?.label)}</span><span class="t-secondaire">${ecrire(x?.reveals)}</span></div><p class="t-texte">${ecrire(a.confirm.body)}</p>
+   return `<div class="cr-bloc" data-confirmer role="group" aria-labelledby="chronique-confirm-${esc(world)}"><h3 class="t-section" id="chronique-confirm-${esc(world)}">${ecrire(a.confirm.title)}</h3><div class="cr-reponse"><span class="t-ligne">${ecrire(x?.label)}</span><span class="t-secondaire">${ecrire(x?.reveals)}</span></div><p class="t-texte">${ecrire(a.confirm.body)}</p>
     ${bt(a.confirm.label,{'data-chronicle-action':'choose','data-chronicle-route':a.confirm.id})}${bt(a.confirm.back,{'data-chronicle-action':'back'},{genre:'texte'})}</div>`;
   }
-  const suite=(x,act,attrs={})=>`${x.ready?'':`<p class="t-secondaire" data-chronicle-progress>${ecrire(x.progress)}</p>`}${bt(x.label,{'data-chronicle-action':act,...attrs},{inactif:!x.ready})}${x.ready?'':bt(C().t('refresh'),{'data-chronicle-action':'sync'},{genre:'texte'})}`;
+  const suite=(x,act,attrs={})=>`${x.ready?'':`<p class="t-secondaire" data-chronicle-progress>${ecrire(x.manque)}</p>`}${bt(x.label,{'data-chronicle-action':act,...attrs},{inactif:!x.ready})}${x.ready?'':bt(C().t('refresh'),{'data-chronicle-action':'sync'},{genre:'texte'})}`;
   if(a.kind==='advance')return `<div class="cr-bloc" data-chronicle-step="${esc(a.step)}" data-etape><p class="t-ligne">${ecrire(a.name)}</p><p class="t-texte">${ecrire(a.teaser)}</p>${suite(a,'advance',{'data-chronicle-step':a.step})}</div>`;
   if(a.kind==='resolve')return `<div class="cr-bloc" data-chronicle-step="resolve" data-etape><p class="t-ligne">${ecrire(a.name)}</p><p class="t-texte cr-retour" data-chronicle-feedback="right">${ecrire(a.feedback.text)}</p>${suite(a,'resolve')}</div>`;
   if(a.kind==='solve'){
@@ -71,7 +74,7 @@
  function runHtml(world,r,last){
   const open=r.active||opened.has(`${world}:${r.run}`)||(last&&!opened.has(`${world}:closed:${r.run}`)),id=`partie-${world}-${r.run}`;
   const entries=r.entries.length?`<ol class="cr-recits">${r.entries.map(e=>`<li data-chronicle-entry="${esc(e.kind)}"><time class="t-secondaire" datetime="${esc(e.at)}">${ecrire(e.date)}</time><p class="t-ligne">${ecrire(e.title)}</p>${e.text?`<p class="t-texte">${ecrire(e.text)}</p>`:''}</li>`).join('')}</ol>`:`<p class="t-secondaire">${ecrire(r.empty)}</p>`;
-  const abandon=r.abandon?(abandoning.has(world)?`<div class="cr-bloc" data-confirmer role="group" aria-labelledby="chronique-abandon-${esc(world)}"><h4 class="t-section" id="chronique-abandon-${esc(world)}">${ecrire(r.abandon.title)}</h4><p class="t-texte">${ecrire(r.abandon.body)}</p>
+  const abandon=r.abandon?(abandoning.has(world)?`<div class="cr-bloc" data-confirmer role="group" aria-labelledby="chronique-abandon-${esc(world)}"><h3 class="t-section" id="chronique-abandon-${esc(world)}">${ecrire(r.abandon.title)}</h3><p class="t-texte">${ecrire(r.abandon.body)}</p>
     ${bt(r.abandon.confirm,{'data-chronicle-action':'abandon','data-chronicle-run':r.run},{genre:'danger'})}${bt(r.abandon.back,{'data-chronicle-action':'keep'},{genre:'texte'})}</div>`
     :bt(r.abandon.label,{'data-chronicle-action':'ask-abandon'},{genre:'texte'})):'';
   return `<div class="cr-partie" id="${esc(id)}" data-chronicle-run="${r.run}" data-chronicle-kind="${esc(r.kind)}" data-chronicle-state="${esc(r.active?'active':r.state)}">
@@ -85,7 +88,7 @@
   return `<div class="cr-bloc">${tete}<p class="t-section">${ecrire(v.arcTitle)}</p><p class="t-texte" data-chronicle-active>${ecrire(v.active)}</p>
    ${v.discovered.length?`<ul data-decouvertes aria-label="${esc(v.discoveredTitle)}">${v.discovered.map(d=>`<li class="t-secondaire" data-chronicle-discovered="${esc(d.route)}" data-scene="${d.scene}" data-outcome="${d.outcome}">${ecrire(d.text)}</li>`).join('')}</ul>`:''}
    <div>${v.runs.map((r,i)=>runHtml(world,r,i===v.runs.length-1)).join('')}</div>
-   ${v.start?bt(v.start.label,{'data-chronicle-action':'start'},{genre:'second'}):v.locked?`<p class="t-secondaire" data-chronicle-locked>${ecrire(v.locked)}</p>`:''}
+   ${v.start?`<p class="t-secondaire" data-chronicle-regle>${ecrire(C().t('rules'))}</p>${bt(v.start.label,{'data-chronicle-action':'start'},{genre:'second'})}`:v.locked?`<p class="t-secondaire" data-chronicle-locked>${ecrire(v.locked)}</p>`:''}
    ${n?`<p class="t-texte cr-retour" data-chronicle-notice>${ecrire(n)}</p>`:''}<p role="status" class="hors-ecran" data-chronicle-status></p></div>`;
  }
  function paint(){

@@ -181,8 +181,10 @@
     for (const [cle, lire] of [[`${compte()}:${w.id}`, () => root.TitanRpgPanel?.charger?.(w.id)], [compte(), () => root.TitanQuestPanel?.load?.().then(suivre, () => {})]]) if (!lues.has(cle)) { lues.add(cle); void lire(); }
   }
 
+  let recherche = "";
   function dessiner() {
     if (!page) return;
+    recherche = location.search;
     const s = releve(), nom = pageDe(location.hash), hote = montrerPage(nom), attend = !s && A()?.status !== "error";
     page.querySelector("#aventure").setAttribute("aria-busy", String(attend));
     if (s && A().status === "ready") rencontres(s, montre(s));
@@ -290,9 +292,9 @@
     ouvrir("mondes", { titre: T("changer"), faire: lignes });
   }
 
-  function balise(n) {
-    const s = releve(), w = montre(s), ch = w.chapters[n - 1], p = partie(s, w.id), allumee = p.chapter > n;
-    if (!ch) return;
+  function baliseHtml(w, n) {
+    const s = releve(), ch = w.chapters[n - 1], p = partie(s, w.id), allumee = p.chapter > n;
+    if (!s) return "";
     const recu = (s.rewards || []).find((r) => r.world === w.id && r.chapter === n);
     const ids = (allumee ? recu?.source_ids : p.evidence?.source_ids) || [];
     const logs = [...(root.state?.history || []), ...(root.state?.archivedHistory || [])];
@@ -303,13 +305,14 @@
     const m = allumee ? null : K.mission({ monde: w, p, acces: "open", lancee: true });
     // Le gardien a deux conditions : la carte montre la plus en retard, la feuille dit les deux, chacune sur sa ligne.
     const deux = m && Number(p.effort_target) > 0 ? rangee({ titre: T("feuilleBalise.jours"), complement: T("mission.avance", { n: Math.min(p.evidence.days, p.target), de: p.target }) }) + rangee({ titre: T("feuilleBalise.effort"), complement: T("mission.avanceEffort", { n: F().number(Math.min(p.evidence.effort || 0, p.effort_target)), de: F().number(p.effort_target) }) }) : "";
-    ouvrir("balise", {
-      titre: T("feuilleBalise.titre", { n }),
-      faire: () => `${ch.boss ? `<img src="/assets/renaissance/guardian-${w.id}.webp" alt="" width="640" height="640" decoding="async">` : ""}<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
-        ${deux ? `<div>${deux}</div>` : ""}<p class="t-texte">${ecrire(ch.story)}</p>
-        ${seances ? `<h3 class="t-section">${ecrire(T(`feuilleBalise.${allumee ? "seances" : "encours"}`, { n: ids.length }))}</h3><div>${seances}</div>` : ""}
-        ${allumee ? "" : eclats(p)}<h3 class="t-section">${ecrire(T("feuilleBalise.conseil"))}</h3><p class="t-secondaire">${ecrire(ch.practice)}</p>`,
-    });
+    return `${ch.boss ? `<img src="/assets/renaissance/guardian-${w.id}.webp" alt="" width="640" height="640" decoding="async">` : ""}<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
+      ${deux ? `<div data-conditions>${deux}</div>` : ""}<p class="t-texte">${ecrire(ch.story)}</p>
+      ${seances ? `<h3 class="t-section">${ecrire(T(`feuilleBalise.${allumee ? "seances" : "encours"}`, { n: ids.length }))}</h3><div>${seances}</div>` : ""}
+      ${allumee ? "" : eclats(p)}<h3 class="t-section">${ecrire(T("feuilleBalise.conseil"))}</h3><p class="t-secondaire">${ecrire(ch.practice)}</p>`;
+  }
+  function balise(n) {
+    const w = montre(releve());
+    if (w.chapters[n - 1]) ouvrir("balise", { titre: T("feuilleBalise.titre", { n }), faire: () => baliseHtml(w, n) });
   }
   /** Les trois éclats facultatifs de la balise en cours (js/core/campaign-quests.js) : ils se gardent tout seuls avec elle. */
   function eclats(p) {
@@ -421,7 +424,7 @@
       A().refresh?.();
       dessiner();
       depuisAdresse();
-    } else dessiner();
+    } else { dessiner(); rafraichir("balise"); }
     void partir();
   }
   let prevu = false;
@@ -439,13 +442,16 @@
     rafraichir("sentiers");
     if (e.detail?.lieu) UI.message({ texte: T("lieux.nouveau", { nom: e.detail.lieu.name }) });
   });
-  root.addEventListener("hashchange", () => {
+  const arriver = () => {
     if (!demarre) return;
     if (/^#(quetes|sentiers|insignes|distinctions|saison|faction)$/.test(location.hash) && !feuille) { depuisAdresse(); return; }
     pas = clique ? pas + 1 : Math.max(0, pas - 1);
     clique = false;
     dessiner();
-  });
+  };
+  root.addEventListener("hashchange", arriver);
+  // Quand le retour change aussi le monde de l'adresse, le navigateur ne prévient que par popstate.
+  root.addEventListener("popstate", () => { if (location.search !== recherche) arriver(); });
   // Un autre compte arrive : la carte, la feuille et tout ce qui attendait une réponse disparaissent avec le premier.
   root.addEventListener("titan:account-changing", () => {
     feuille?.d.close();

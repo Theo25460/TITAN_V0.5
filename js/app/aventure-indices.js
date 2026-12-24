@@ -63,7 +63,7 @@
   if(v.encounter){
    const e=v.encounter;
    body+=`<p class="t-secondaire" data-quest-chosen>${ecrire(v.chosen)}</p><div class="cr-bloc" data-quest-encounter="${esc(v.manner)}"><p class="t-ligne">${ecrire(e.name)}</p><p class="t-texte">${ecrire(e.ready?e.story:e.teaser)}</p>
-   ${v.state==='resolved'?'':`${e.ready?'':`<p class="t-secondaire" data-quest-progress>${ecrire(e.progress)}</p>`}${bt(a?.label,{'data-quest-action':'resolve','data-quest-id':v.id},{inactif:!a?.ready})}`}</div>`;
+   ${v.state==='resolved'?'':`${e.ready?'':`<p class="t-secondaire" data-quest-progress>${ecrire(e.waiting)}</p>`}${bt(a?.label,{'data-quest-action':'resolve','data-quest-id':v.id},{inactif:!a?.ready})}`}</div>`;
   }
   if(v.outcome)body+=`<div data-quest-outcome="${esc(v.outcome.id)}"><p class="t-ligne">${ecrire(v.outcome.name)}</p><p class="t-texte">${ecrire(v.outcome.text)}</p></div>`;
   const n=notice.get(v.id);

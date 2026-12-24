@@ -144,17 +144,19 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-main > .asc-page-head.fille .cr-nom > h1 { padding: 0; font-size: var(--t-20); line-height: 1.3; }
 .cr-carnet { display: grid; gap: 28px; margin-top: 12px; }
 .cr-carnet > div:empty { display: none; }
-.titan .cr-grade { display: flex; align-items: center; gap: 20px; width: 100%; }
+.titan .cr-grade { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; width: 100%; }
 .cr-grade > img { flex: none; width: 92px; height: 92px; }
-.cr-grade > .c { flex: 1; display: grid; gap: 4px; }
+.cr-grade > .c { flex: 1 1 9rem; min-width: 0; display: grid; gap: 4px; }
+/* Texte agrandi : un mot long se coupe plutôt que d'élargir la page. */
+.cr-carnet :is(.t-titre, .t-section, .t-etiquette) { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .cr-grade .bar { margin-top: 8px; }
 .titan .cr-recit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px 12px; width: 100%; }
 .cr-ronds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
 .cr-ronds > i { display: grid; place-items: center; aspect-ratio: 1; max-width: 44px; border-radius: 50%; background: var(--creux); color: var(--sur-espace); }
 .cr-ronds > .fait { background: var(--espace); }
 .cr-ronds .i { width: 55%; height: 55%; stroke-width: 2.6; }
-.cr-visages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30%, 150px), 1fr)); gap: 20px 12px; margin-top: -12px; }
-.titan .cr-visage { display: grid; gap: 10px; align-content: start; }
+.cr-visages { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.2rem, min(30%, 150px)), 1fr)); gap: 20px 12px; margin-top: -12px; }
+.titan .cr-visage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .cr-visage > img { width: 100%; height: auto; aspect-ratio: .82; object-fit: cover; border-radius: var(--r-moyen); }
 .titan :is(.cr-grade, .cr-recit, .cr-visage):focus-visible { outline: 3px solid var(--espace); outline-offset: 4px; border-radius: var(--r-petit); }
 .cr-carnet .lig .sp, .cr-feuille .lig .sp { color: var(--encre); }
@@ -217,7 +219,7 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-scene { display: grid; gap: 10px; }
 .cr-scene-cadre { display: block; height: 220px; overflow: hidden; border-radius: var(--r-moyen); background: var(--creux); }
 .cr-scene-cadre > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
-@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="reduced"]) .cr-scene-cadre > img { transition: transform .7s cubic-bezier(.2, .8, .2, 1), filter .7s; } }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="reduced"]) .cr-scene-cadre > img { transition: transform .9s cubic-bezier(.2, .8, .2, 1), filter .9s; } }
 .cr-scene[data-pose="far"] img { transform: scale(.86); filter: brightness(.6); }
 .cr-scene:is([data-pose="watching"], [data-pose="answered"]) img { transform: scale(1.08); }
 .cr-scene[data-pose="aside"] img { transform: translateX(12%) scale(1.04); }

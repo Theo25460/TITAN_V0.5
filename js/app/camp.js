@@ -42,21 +42,30 @@
   }
   async function loadWorld() {
     if (!window.titanClient || !owner() || String(owner()).startsWith("guest_")) { worldError = "compte"; render(); return; }
-    void loadConsequences().then(() => { render(); });
+    const id = owner();
+    void loadConsequences().then(() => { if (owner() === id) render(); });
+    let recu = null, echec = null;
     try {
       const { data, error } = await window.titanClient.rpc("titan_live_world_v1");
       if (error) throw error;
-      world = data; worldError = null;
-    } catch (e) { worldError = e?.message || "erreur"; }
+      recu = data;
+    } catch (e) { echec = e?.message || "erreur"; }
+    // La réponse demandée pour un autre compte ne se montre jamais.
+    if (owner() !== id || window.titanAccountTransition?.active) return;
+    if (recu) world = recu;
+    worldError = echec;
     render();
   }
   async function buildOne(id) {
+    const compte = owner(), parti = () => owner() !== compte || Boolean(window.titanAccountTransition?.active);
     try {
       const { data, error } = await window.titanClient.rpc("titan_live_build_v1", { p_building: id });
+      if (parti()) return;
       if (error) throw error;
       world = data;
       UI().message({ texte: T("bati", { nom: T(`batiments.${id}.nom`) }) });
     } catch (e) {
+      if (parti()) return;
       UI().message({ texte: T(/LIVE_NOT_ENOUGH/.test(e?.message || "") ? "pasAssez" : "echec") });
     }
     render();

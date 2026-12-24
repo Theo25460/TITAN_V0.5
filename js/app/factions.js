@@ -73,7 +73,8 @@
   /** La feuille d'une faction : la sienne, ses chiffres, puis les deux autres. Sans faction, le Carnet n'en parle pas. */
   function html() {
     const f = mienne(), { ecrire, bouton, rangee } = UI();
-    if (!f) return `<p class="t-texte" role="status" data-faction-notice>${ecrire(notice || T("erreurs.muet"))}</p>`;
+    // Faction quittée : la feuille n'a plus rien à dire et se ferme (js/app/aventure-carnet.js).
+    if (!f) return data && !notice ? "" : `<p class="t-texte" role="status" data-faction-notice>${ecrire(notice || T("erreurs.muet"))}</p>`;
     const libre = !data.canChangeAt || new Date(data.canChangeAt).getTime() <= Date.now() + 1000;
     const inactif = busy || !libre;
     return `<div class="cr-feuille" data-faction="${UI().esc(f.key)}" data-mine="true"><p class="t-titre">${ecrire(f.name)}</p><p class="t-texte">${ecrire(f.motto)}</p><p class="t-secondaire">${ecrire(chiffres(f))}</p>

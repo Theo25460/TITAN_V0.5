@@ -63,26 +63,35 @@
  const bt=(libelle,attrs,{genre='principal',inactif=false}={})=>UI().bouton({libelle,genre,inactif,attrs});
  const etape=(titre,texte)=>`<h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2>${texte?`<p class="t-texte">${ecrire(texte)}</p>`:''}`;
  const ligne=(texte,attrs='')=>texte?`<p class="t-secondaire"${attrs}>${ecrire(texte)}</p>`:'';
+ /** Une seule consigne : la balise à allumer d'abord, sinon ce qui est le plus en retard, jours de sport ou effort. */
+ const reste=({effort=0,effortTarget=0,days=0,daysTarget=0,chapter=0,chapterTarget=0})=>{
+  if(Number(chapter)<Number(chapterTarget))return T('balise',{n:Number(chapterTarget)});
+  const j=Math.max(0,daysTarget-days),e=Math.max(0,effortTarget-effort);
+  return !j&&!e?'':j>0&&j/daysTarget>=(effortTarget?e/effortTarget:0)?T('jours',{n:j}):T('effort',{n:e});
+ };
  /** Une réponse à choisir : toute la carte se touche. */
  const reponse=({titre,texte,attrs,choisie=false,inerte=false})=>{const dedans=`<span class="t-ligne">${ecrire(titre)}</span><span class="t-secondaire">${ecrire(texte)}</span>`,a=UI().attributs(attrs);
   return inerte?`<div class="cr-reponse"${a}>${dedans}</div>`:`<button type="button" class="cr-reponse${choisie?' choisie':''}"${a}>${dedans}</button>`;};
- function branchHtml(world,v,first){
+ /** L'indice trouvé en chemin : il sert à répondre au gardien, il reste donc sous les yeux jusque-là. */
+ const indice=v=>v?.clue?`<div data-branch-clue="${esc(v.clue.id)}" data-clue-state="${esc(v.clue.state)}">${ligne(v.clue.label)}<p class="t-ligne">${ecrire(v.clue.name)}</p><p class="t-texte">${ecrire(v.clue.text)}</p></div>`:'';
+ function branchHtml(world,v,first,s){
   if(!v)return '';
+  const attente=v.ready?'':ligne(reste({...first,effort:s.effort,days:s.days}),' data-branch-attente');
   if(v.state==='legacy'||v.state==='unknown')return `<section class="cr-bloc" data-branch-state="${esc(v.state)}">${etape(v.title,v.text)}</section>`;
   const Bw=B(world),cfg=Bw.contract(v.pilot,v.version),atChoice=first?.ordinal===cfg.choiceOrdinal;
   const routes=inerte=>`<div class="cr-reponses">${v.routes.map(r=>reponse({titre:r.label,texte:r.reveals,inerte,attrs:inerte?{'data-branch-route':r.id}:{'data-rpg-action':'select','data-branch-route':r.id}})).join('')}</div>`;
   if(v.state==='available')return atChoice?`<section class="cr-bloc" data-branch-state="available">${etape(v.title,v.intro)}${routes(true)}${bt(v.enter,{'data-rpg-action':'enter'})}</section>`:'';
   if(v.state==='entered'){
    const chosen=v.routes.find(r=>r.id===selection.get(world));
-   if(!chosen)return `<section class="cr-bloc" data-branch-state="entered">${etape(v.title,v.intro)}${routes(false)}${v.ready?'':ligne(v.notReady,' data-branch-attente')}</section>`;
-   return `<section class="cr-bloc" data-branch-state="entered"><div class="cr-bloc" data-confirmer role="group" aria-labelledby="branch-confirm-title"><h2 class="t-section" id="branch-confirm-title">${ecrire(Bw.t('pilot.confirmTitle',{route:chosen.name}))}</h2>${reponse({titre:chosen.label,texte:chosen.reveals,inerte:true,attrs:{'data-branch-route':chosen.id}})}<p class="t-texte">${ecrire(Bw.t('pilot.confirmBody'))}</p>${v.ready?'':ligne(v.notReady,' data-branch-attente')}
+   if(!chosen)return `<section class="cr-bloc" data-branch-state="entered">${etape(v.title,v.intro)}${routes(false)}${attente}</section>`;
+   return `<section class="cr-bloc" data-branch-state="entered"><div class="cr-bloc" data-confirmer role="group" aria-labelledby="branch-confirm-title"><h2 class="t-section" id="branch-confirm-title">${ecrire(Bw.t('pilot.confirmTitle',{route:chosen.name}))}</h2>${reponse({titre:chosen.label,texte:chosen.reveals,inerte:true,attrs:{'data-branch-route':chosen.id}})}<p class="t-texte">${ecrire(Bw.t('pilot.confirmBody'))}</p>${attente}
     ${bt(Bw.t('pilot.confirm',{route:chosen.name}),{'data-rpg-action':'confirm','data-branch-route':chosen.id},{inactif:!v.ready})}${bt(Bw.t('pilot.back'),{'data-rpg-action':'back'},{genre:'texte'})}</div></section>`;
   }
   // confirmed
   const step=v.current&&first?.ordinal===v.current.ordinal?v.current:null;
-  const clue=v.clue?`<div data-branch-clue="${esc(v.clue.id)}" data-clue-state="${esc(v.clue.state)}">${ligne(v.clue.label)}<p class="t-ligne">${ecrire(v.clue.name)}</p><p class="t-texte">${ecrire(v.clue.text)}</p></div>`:'';
+  const clue=indice(v);
   if(!step&&!clue)return `<section class="cr-bloc" data-branch-state="confirmed" data-branch-followed="${esc(v.route)}">${ligne(v.followed)}</section>`;
-  return `<section class="cr-bloc" data-branch-state="confirmed" data-branch-followed="${esc(v.route)}">${step?`<div class="cr-bloc" data-branch-step="${step.ordinal}">${etape(step.name,step.story)}${step.ready?'':ligne(step.progress,' data-branch-progress')}${bt(step.action,{'data-rpg-action':'claim','data-rpg-ordinal':step.ordinal},{inactif:!step.ready})}</div>`:''}${clue}${ligne(v.followed)}</section>`;
+  return `<section class="cr-bloc" data-branch-state="confirmed" data-branch-followed="${esc(v.route)}">${step?`<div class="cr-bloc" data-branch-step="${step.ordinal}">${etape(step.name,step.story)}${step.ready?'':ligne(reste(step),' data-branch-progress')}${bt(step.action,{'data-rpg-action':'claim','data-rpg-ordinal':step.ordinal},{inactif:!step.ready})}</div>`:''}${clue}${ligne(v.followed)}</section>`;
  }
  /* La scène d'un gardien : son portrait bouge quand le serveur confirme une étape ; la légende dit la même chose à qui ne voit pas
     l'image ou coupe les mouvements. */
@@ -91,17 +100,21 @@
  const resultat=gv=>gv.outcome?`<div data-guardian-outcome="${esc(gv.outcome.id)}"><p class="t-ligne">${ecrire(gv.outcome.name.charAt(0).toLocaleUpperCase('fr-FR')+gv.outcome.name.slice(1))}</p><p class="t-texte">${ecrire(gv.outcome.text)}</p></div>`:'';
  const retour=gv=>gv.feedback?`<p class="t-texte cr-retour" data-guardian-feedback="${gv.feedback.correct?'right':'wrong'}"${gv.feedback.slot?` data-feedback-slot="${esc(gv.feedback.slot)}"`:''}>${ecrire(gv.feedback.text)}</p>`:'';
  /** La seule consigne : ce qui ouvre la suite, dit une fois. */
- const consigne=gv=>gv.state==='resolved'?'':`${ligne(gv.resume.next,` data-guardian-next${gv.threshold?' data-guardian-threshold':''}`)}${ligne(gv.resume.corrected,' data-guardian-corrected')}`;
- const gardien=(world,gv,geste)=>`<section class="cr-bloc" data-guardian-state="${esc(gv.state)}" data-guardian-route="${esc(gv.route)}"${gv.primitive?` data-mechanic="${esc(gv.primitive)}"`:''} aria-labelledby="guardian-title">${scene(world,gv.scene)}<h2 class="t-section" id="guardian-title">${ecrire(gv.title)}</h2>${phases(gv)}<p class="t-texte">${ecrire(gv.text)}</p>${retour(gv)}${consigne(gv)}<div data-guardian-feedback-live role="status" class="hors-ecran"></div>${geste}${resultat(gv)}</section>`;
+ const consigne=(world,gv)=>{
+  if(gv.state==='resolved')return '';
+  const seuil=cache.get(world)?.guardian?.threshold,manque=seuil&&seuil.ready!==true&&['observe','waiting'].includes(gv.state)?reste(seuil):'';
+  return `${ligne(manque||gv.resume.next,` data-guardian-next${gv.threshold?' data-guardian-threshold':''}`)}${ligne(gv.resume.corrected,' data-guardian-corrected')}`;
+ };
+ const gardien=(world,gv,geste,trouve='')=>`<section class="cr-bloc" data-guardian-state="${esc(gv.state)}" data-guardian-route="${esc(gv.route)}"${gv.primitive?` data-mechanic="${esc(gv.primitive)}"`:''} aria-labelledby="guardian-title">${scene(world,gv.scene)}<h2 class="t-section" id="guardian-title">${ecrire(gv.title)}</h2>${phases(gv)}<p class="t-texte">${ecrire(gv.text)}</p>${retour(gv)}${consigne(world,gv)}${trouve}<div data-guardian-feedback-live role="status" class="hors-ecran"></div>${geste}${resultat(gv)}</section>`;
  const simple=(gv)=>`<section class="cr-bloc" data-guardian-state="${esc(gv.state)}">${etape(gv.title,gv.text)}</section>`;
- function guardianHtml(gv){
+ function guardianHtml(gv,trouve){
   if(!gv)return '';
   if(gv.state==='legacy'||gv.state==='unknown')return simple(gv);
   const a=gv.action;let act='';
   if(a?.kind==='claim')act=bt(a.label,{'data-rpg-action':'claim','data-rpg-ordinal':a.ordinal},{inactif:!a.ready});
   if(a?.kind==='prepare')act=`<div class="cr-reponses" role="group" aria-label="${esc(T('signes'))}">${a.signs.map(x=>reponse({titre:x.label,texte:x.text,choisie:x.chosen,attrs:{'data-rpg-action':'prepare','data-guardian-sign':x.id}})).join('')}</div>`;
   if(a?.kind==='resolve')act=bt(a.label,{'data-rpg-action':'resolve'},{inactif:!a.ready});
-  return gardien('aube',gv,act);
+  return gardien('aube',gv,act,trouve);
  }
  /* V1.5.3: the guardian of the Marées, the Forge or the Aurores, with the world's mechanic. Same structure as the Veilleur. */
  function boardAnswer(host,w){
@@ -122,7 +135,7 @@
    input.closest('label').querySelector('[data-used]').textContent=used?` (${a.usedLabel})`:'';
   }));
  }
- function campaignGuardianHtml(world,gv){
+ function campaignGuardianHtml(world,gv,trouve){
   if(!gv)return '';
   if(gv.state==='legacy'||gv.state==='unknown')return simple(gv);
   const a=gv.action;let act='';
@@ -134,7 +147,7 @@
     <p class="t-secondaire" data-mech-board aria-live="polite">${ecrire(T('reponse'))} <span>${ecrire(boardText(a,list))}</span></p>${bt(a.submit,{'data-rpg-action':'solve'})}</div>`;
   }
   if(a?.kind==='resolve')act=bt(a.label,{'data-rpg-action':'resolve'},{inactif:!a.ready});
-  return gardien(world,gv,act);
+  return gardien(world,gv,act,trouve);
  }
  /** Le modèle commun à la page et au Carnet : l'étape en cours et si elle est prête. */
  function modele(world,s){
@@ -154,15 +167,15 @@
   const {v,gv,first,model,inBranch,inGuardian}=modele(world,s),rewards=s.rewards||[];
   let actuel='';
   if(model&&!inBranch&&!inGuardian){
-   const jours=Math.max(0,first.daysTarget-s.days),effort=Math.max(0,first.effortTarget-s.effort),combat=['monster','miniboss'].includes(model.kind),fait=Math.min(s.target,Math.max(0,s.effort-(first.ordinal-1)*s.target));
-   // Une seule consigne : la balise à allumer d'abord, sinon ce qui est le plus en retard.
-   const reste=first.ready?'':model.chapter>s.chapter?T('balise',{n:model.chapter}):jours>0&&jours/first.daysTarget>=effort/first.effortTarget?T('jours',{n:jours}):T('effort',{n:effort});
+   const combat=['monster','miniboss'].includes(model.kind),fait=Math.min(s.target,Math.max(0,s.effort-(first.ordinal-1)*s.target));
+   const manque=first.ready?'':reste({...first,effort:s.effort,days:s.days,chapter:s.chapter,chapterTarget:model.chapter});
    const gestes=model.kind==='choice'?`<div class="cr-reponses">${model.choices.map((c,i)=>bt(c,{'data-rpg-action':'claim','data-rpg-ordinal':model.ordinal,'data-rpg-choice':i},{genre:'second',inactif:!first.ready})).join('')}</div>`
     :bt(T(combat?'degager':model.kind==='treasure'?'recueillir':'poursuivre'),{'data-rpg-action':'claim','data-rpg-ordinal':model.ordinal},{inactif:!first.ready});
-   actuel=`<section class="cr-bloc" data-rencontre="${esc(model.kind)}" data-ordinal="${model.ordinal}">${etape(model.name,model.story)}${combat?UI().barre({valeur:fait,max:s.target,nom:T('avance'),ton:'espace'}):''}${ligne(reste,' data-rpg-reste')}${gestes}</section>`;
+   actuel=`<section class="cr-bloc" data-rencontre="${esc(model.kind)}" data-ordinal="${model.ordinal}">${etape(model.name,model.story)}${combat?UI().barre({valeur:fait,max:s.target,nom:T('avance'),ton:'espace'}):''}${ligne(manque,' data-rpg-reste')}${gestes}</section>`;
   }else if(!model)actuel=`<section class="cr-bloc">${etape(T('finiTitre'),T('fini'))}</section>`;
-  const branch=v&&(inBranch||['confirmed','legacy','unknown'].includes(v.state))?branchHtml(world,v,first):'';
-  const guardian=gv&&(inGuardian||['resolved','legacy','unknown'].includes(gv.state))?(world==='aube'?guardianHtml(gv):campaignGuardianHtml(world,gv)):'';
+  const branch=v&&(inBranch||['confirmed','legacy','unknown'].includes(v.state))?branchHtml(world,v,first,s):'';
+  const trouve=inGuardian&&['observe','prepare'].includes(gv.state)?indice(v):'';
+  const guardian=gv&&(inGuardian||['resolved','legacy','unknown'].includes(gv.state))?(world==='aube'?guardianHtml(gv,trouve):campaignGuardianHtml(world,gv,trouve)):'';
   // L'étape à faire passe devant ; ce qui est déjà réglé se range derrière elle.
   const ordre=inGuardian?guardian:inBranch?branch:actuel+guardian+(guardian?'':branch);
   return `${ordre}<div>${UI().rangee({visuel:`<span class="sp">${UI().icone('route')}</span>`,titre:T('chemin'),complement:T('sur',{n:rewards.length,de:s.milestones.length}),action:true,attrs:{'data-rpg-chemin':true}})}</div>${bt(T('actualiser'),{'data-rpg-action':'sync'},{genre:'texte'})}`;
@@ -170,13 +183,14 @@
  /** Les dix-huit étapes, les créatures croisées et les titres par famille : en lecture, dans une feuille. */
  function chemin(world){
   const s=cache.get(world);if(!s?.active)return;
-  const {nodes,first}=modele(world,s),rewards=s.rewards||[],r=UI().rangee;
+  const {nodes,first,v,gv}=modele(world,s),rewards=s.rewards||[],r=UI().rangee;
   const arcs=[1,2,3].map(arc=>`<h3 class="t-section">${ecrire(nodes[(arc-1)*6].arcName)}</h3><ol>${nodes.filter(n=>n.arc===arc).map(n=>{
     const fait=s.milestones.find(p=>p.ordinal===n.ordinal)?.earned,recu=rewards.find(x=>x.ordinal===n.ordinal),ici=first?.ordinal===n.ordinal;
-    return `<li data-jalon="${n.ordinal}" data-etat="${fait?'fait':ici?'ici':'suite'}"${ici?' aria-current="step"':''}>${r({visuel:`<span class="cr-numero${fait?' fait':ici?' ici':''}">${fait?UI().icone('check'):n.ordinal}</span>`,titre:n.name,detail:fait&&recu?.choice!=null&&n.endings[recu.choice]?n.endings[recu.choice]:T(fait?'etat.done':ici?'etat.active':'etat.waiting')})}</li>`;
+    return `<li data-jalon="${n.ordinal}" data-etat="${fait?'fait':ici?'ici':'suite'}"${ici?' aria-current="step"':''}>${r({visuel:`<span class="cr-numero${fait?' fait':ici?' ici':''}">${fait?UI().icone('check'):n.ordinal}</span>`,titre:n.name,detail:fait&&recu?.choice!=null&&n.endings[recu.choice]?[n.endings[recu.choice],...(v?.route&&n.choices.length===v.routes.length?v.closed:[])].join('. '):T(fait?'etat.done':ici?'etat.active':'etat.waiting')})}</li>`;
    }).join('')}</ol>`).join('');
   const betes=rewards.map(x=>nodes.find(n=>n.ordinal===x.ordinal)).filter(n=>['monster','miniboss'].includes(n?.kind)),familles=s.familyTitles||[];
-  const d=UI().feuille({titre:T('chemin'),espace:'aventure',contenu:`<div class="cr-feuille">${arcs}${betes.length?`<h3 class="t-section">${ecrire(T('creatures'))}</h3><div data-bestiaire>${betes.map(n=>r({titre:n.name,detail:n.story})).join('')}</div>`:''}${familles.length?`<h3 class="t-section">${ecrire(T('titres'))}</h3><div data-titres-famille>${familles.map(f=>r({titre:root.TitanAdventureRpg.familyTitle(f.family)})).join('')}</div>`:''}</div>`});
+  const acquis=gv?.resume?.acquired?.length?`<h3 class="t-section">${ecrire(gv.resume.acquiredTitle)}</h3><ul class="cr-acquis" data-guardian-resume>${[...gv.resume.acquired,gv.outcome?.decisive,gv.outcome?.decision].filter(Boolean).map(x=>`<li class="t-texte">${ecrire(x)}</li>`).join('')}</ul>`:'';
+  const d=UI().feuille({titre:T('chemin'),espace:'aventure',contenu:`<div class="cr-feuille">${acquis}${arcs}${betes.length?`<h3 class="t-section">${ecrire(T('creatures'))}</h3><div data-bestiaire>${betes.map(n=>r({titre:n.name,detail:n.story})).join('')}</div>`:''}${familles.length?`<h3 class="t-section">${ecrire(T('titres'))}</h3><div data-titres-famille>${familles.map(f=>r({titre:root.TitanAdventureRpg.familyTitle(f.family)})).join('')}</div>`:''}</div>`});
   d.classList.add('titan');d.dataset.feuille='chemin';root.addEventListener('titan:account-changing',()=>d.close(),{once:true});
  }
  function paint(host,world){
@@ -233,7 +247,7 @@
     notice.set(w,act==='confirm'?B(w)?.conflict(route,data)||'':'');paint(host,w);
     // Announce the result of an interpretation or of the resolution, then keep focus on the encounter.
     if(act==='prepare'||act==='solve'||act==='resolve'||(act==='claim'&&host.querySelector('[data-guardian-state]'))){
-     const live=host.querySelector('[data-guardian-feedback-live]'),text=host.querySelector('[data-guardian-feedback]')?.textContent||host.querySelector('[data-guardian-outcome] p')?.textContent||host.querySelector('[data-guardian-caption]')?.textContent||'';
+     const live=host.querySelector('[data-guardian-feedback-live]'),text=(act==='resolve'&&host.querySelector('[data-guardian-outcome] p')?.textContent)||host.querySelector('[data-guardian-feedback]')?.textContent||host.querySelector('[data-guardian-caption]')?.textContent||'';
      if(live)live.textContent=text;host.querySelector('#guardian-title')?.setAttribute('tabindex','-1');host.querySelector('#guardian-title')?.focus();
     }
    }
@@ -253,5 +267,5 @@
    try{await call(w);if(notice.get(w)===message({message:'RPG_OFFLINE'},w))notice.delete(w);paint(host,w);}catch{}
   }
  }
- root.TitanRpgPanel={mount,reset,resume,charger,pret,bilan};root.addEventListener('titan:account-changing',reset);root.addEventListener('online',resume);
+ root.TitanRpgPanel={mount,reset,resume,charger,pret,bilan,reste};root.addEventListener('titan:account-changing',reset);root.addEventListener('online',resume);
 })(window);

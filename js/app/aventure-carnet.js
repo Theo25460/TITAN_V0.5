@@ -143,6 +143,7 @@
     if (!feuille?.d.open) return;
     const html = feuille.contenu();
     if (html === feuille.html) return;
+    if (!html) { feuille.d.close(); return; }
     feuille.html = html;
     const corps = feuille.d.querySelector(".cr-feuille"), dedans = corps.contains(document.activeElement);
     corps.innerHTML = html;
