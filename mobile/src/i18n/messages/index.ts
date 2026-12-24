@@ -1,11 +1,16 @@
 /* Registry of the message domains. Adding a domain: create its file with defineMessages and list it here. */
+import accueil from "./accueil";
 import adventure from "./adventure";
 import auth from "./auth";
 import common from "./common";
+import comparer from "./comparer";
 import entry from "./entry";
 import community from "./community";
 import home from "./home";
 import live from "./live";
+import objectifs from "./objectifs";
+import planning from "./planning";
+import programme from "./programme";
 import progres from "./progres";
 import progress from "./progress";
 import session from "./session";
@@ -13,9 +18,9 @@ import settings from "./settings";
 import ui from "./ui";
 import type { Catalog, Plural } from "../define";
 
-export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres };
+export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer };
 
-type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr;
+type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr;
 export type MessageKey = keyof FR & string;
 /** Keys whose message has plural forms: they need a {count}. */
 export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];

@@ -64,6 +64,10 @@
   "ratio": 1.75
  },
  {
+  "key": "comparer.annuler",
+  "ratio": 1.75
+ },
+ {
   "key": "settings.history.plan.link",
   "ratio": 1.73
  },
@@ -108,6 +112,10 @@
   "ratio": 1.67
  },
  {
+  "key": "accueil.nonFelicite",
+  "ratio": 1.67
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.map.clue",
   "ratio": 1.65
  },
@@ -137,6 +145,10 @@
  },
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
+  "ratio": 1.61
+ },
+ {
+  "key": "comparer.annulerTitre",
   "ratio": 1.61
  },
  {
