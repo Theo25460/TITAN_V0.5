@@ -212,3 +212,23 @@ test("preview, classification, a budget stop, a resume after reload, the per-row
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("a file chosen while the list of past imports is still arriving is read, not lost", async () => {
+  cloud = cloudState();
+  const { page, context, errors } = await device();
+  try {
+    let send;
+    const late = new Promise((resolve) => { send = resolve; });
+    await context.route("**/rest/v1/rpc/titan_import_batches_v1", async (route) => { await late; return json(route, []); });
+    await signIn(page);
+    await page.locator("dialog[open] [data-source-import]").click();
+    await sheet(page).locator("[data-mig-step=pick]").waitFor();
+    // The phone's file picker is open when the answer lands.
+    const [picker] = await Promise.all([page.waitForEvent("filechooser"), sheet(page).locator(".mig-file").click()]);
+    send();
+    await sheet(page).getByText("Aucun import pour le moment.").waitFor();
+    await picker.setFiles({ name: "historique.csv", mimeType: "text/csv", buffer: Buffer.from(FILE, "utf8") });
+    await sheet(page).locator("[data-mig-step=preview]").waitFor({ timeout: 5000 });
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
