@@ -172,7 +172,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} vues d’analyse privées`), name);
   assert.ok(page("titan-plus.html").includes(`Retrouve ${views} vues privées`) && page("titan-plus.html").includes(`Nomme jusqu’à ${views} vues`));
 
-  const routines = seance.match(/const limit = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
+  const routines = seance.match(/const limite = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
   assert.ok(routines, "the routine limit moved in js/app/seance.js");
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
@@ -244,15 +244,18 @@ test("advertising: the Android release being shipped shows no ad, and no public 
 
 test("TITAN LIVE is off by default and never presented as available to everyone", () => {
   // Defaults in the code: off unless the server answers true for this account.
-  assert.match(read("js/app/live.js"), /enabled\?\.\("screens\.live", false\) === true/);
-  assert.match(seance, /enabled\?\.\("screens\.live", false\) === true/);
+  assert.match(read("js/app/camp.js"), /enabled\?\.\("screens\.live", false\) === true/);
+  assert.match(seance, /const drapeau = \(nom\) => window\.titanFlags\?\.enabled\?\.\(nom, false\) === true;/);
+  assert.match(seance, /const avecDirect = \(\) => drapeau\("screens\.live"\);/);
   assert.match(read("mobile/src/data/live.ts"), /enabled: flags\?\.flags\?\.\["screens\.live"\] === true/);
   assert.match(sql("20261117090000_live_rpg_v1.sql"), /->>'screens\.live'\)::boolean,false\)/, "the settlement itself refuses when the flag is absent");
   for (const f of MIGRATIONS) assert.doesNotMatch(sql(f), /insert into private\.titan_feature_flags[^;]*'screens\.live'/, `${f} switches TITAN LIVE on for everyone`);
-  // The page exists for the accounts that have it, out of the index and of the sitemap, and says « Bientôt disponible » to the others.
+  // The page exists for the accounts that have it, out of the index and of the sitemap; the others are sent to the session page,
+  // with no message (HUMAN DESIGN III § 4, « Fonctions derrière un drapeau »; both states: tests/e2e/en-direct.e2e.mjs).
   assert.match(read("seance-live.html"), /<meta name="robots" content="noindex,nofollow" \/>/);
   assert.doesNotMatch(readFileSync(join(output, "sitemap.xml"), "utf8"), /seance-live/);
-  assert.match(read("js/app/live.js"), /if \(!flagOn\(\)\) \{[\s\S]{0,400}Bientôt disponible/);
+  assert.doesNotMatch(read("js/app/camp.js") + read("js/app/en-direct.js") + seance, /Bientôt disponible/);
+  assert.match(seance, /modes: S\.replaces \|\| S\.gpx \|\| !avecDirect\(\) \? null/);
   // No public page, offer text or tour step promises it. Pages about data may name it, with its condition.
   const promise = /TITAN LIVE|séance en direct|Vivre la séance|Camp de base/i;
   for (const [name, text] of Object.entries(PAGES)) if (!LEGAL_DATA_PAGES.includes(name)) assert.doesNotMatch(text, promise, `${name} presents TITAN LIVE while screens.live is off by default`);

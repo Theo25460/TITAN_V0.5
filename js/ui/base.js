@@ -11,7 +11,8 @@
       @param {unknown} t */
   const insecables = (t) => String(t ?? "")
     .replace(/(\d) (?=(?:km|m|kg|t|h|min|s|XP|bpm|W|%|\/km|\/h)(?![\p{L}\d]))/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0")
-    .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0");
+    .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0")
+    .replace(/(\d|\b1er) (?=(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/gu, "$1\u00a0");
   /** Un texte affiché. Une valeur saisie, un identifiant, une adresse ou un texte pour lecteur d'écran passent par esc() seul. @param {unknown} t */
   const ecrire = (t) => esc(insecables(t));
   /** @param {string} cle @param {Record<string, string | number>} [valeurs] */
@@ -25,13 +26,14 @@
   /** Une icône accompagne un mot ou nomme un sport : elle est toujours muette, le nom est écrit à côté ou dans le bouton. */
   const icone = (nom, classe = "") => root.titanIcon(nom, `i ${classe}`.trim());
 
-  /** Le bouton. genre : « principal » (un par écran), « second », « texte », « danger ». seance : citron, il note ou démarre une séance. */
-  function bouton({ libelle, genre = "principal", seance = false, icone: nom = "", href = "", petit = false, inactif = false, attrs = {} }) {
+  /** Le bouton. genre : « principal » (un par écran), « second », « texte », « danger ». seance : citron, il note ou démarre une séance.
+      envoi : c'est lui que la touche Entrée d'un formulaire actionne. */
+  function bouton({ libelle, genre = "principal", seance = false, icone: nom = "", href = "", petit = false, inactif = false, envoi = false, attrs = {} }) {
     const classe = ["bt", { principal: "j", second: "c", texte: "t", danger: "d" }[genre] || "j", seance && genre === "principal" ? "s" : "", petit ? "p44" : ""].filter(Boolean).join(" ");
     const dedans = `${nom ? icone(nom) : ""}<span>${ecrire(libelle)}</span>`;
     return href
       ? `<a class="${classe}" href="${esc(href)}"${attributs(attrs)}>${dedans}</a>`
-      : `<button type="button" class="${classe}"${inactif ? " disabled" : ""}${attributs(attrs)}>${dedans}</button>`;
+      : `<button type="${envoi ? "submit" : "button"}" class="${classe}"${inactif ? " disabled" : ""}${attributs(attrs)}>${dedans}</button>`;
   }
 
   /** Une icône seule remplace un mot connu : son nom est obligatoire (DES-11). */
@@ -70,7 +72,7 @@
 
   /** Le bandeau d'état : hors ligne ou envoi en attente, une ligne sous l'en-tête. */
   const bandeau = ({ texte: phrase, action = "", ton = "attente", attrs = {} }) =>
-    `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau": true } }) : ""}</div>`;
+    `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau-action": true } }) : ""}</div>`;
 
   /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton. image : du HTML déjà dessiné par un composant. */
   const vide = ({ image = "", phrase, bouton: b = null }) =>

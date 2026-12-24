@@ -39,7 +39,7 @@ test("the player's own words find the function (accents and case ignored)", () =
 
 test("Atelier and LIVE are spelled out in full in the directory", () => {
   assert.equal(D.ENTRIES.find((e) => e.id === "atelier").label, "Atelier — Personnalisation");
-  assert.equal(D.ENTRIES.find((e) => e.id === "live").label, "LIVE — Séance en direct");
+  assert.equal(D.ENTRIES.find((e) => e.id === "live").label, "Séance en direct");
 });
 
 test("a function behind a closed flag is not listed; the same function appears once its flag is on", () => {

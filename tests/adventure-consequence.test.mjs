@@ -83,7 +83,7 @@ test('the Camp shows one card per linked access, nothing for an account without 
 });
 
 test('one return point: only the Camp links to the access, and the access never touches the economy or LIVE',()=>{
- const live=readFileSync(ROOT+'js/app/live.js','utf8'),panel=readFileSync(ROOT+'js/app/aventure-retour.js','utf8');
+ const live=readFileSync(ROOT+'js/app/camp.js','utf8'),panel=readFileSync(ROOT+'js/app/aventure-retour.js','utf8');
  assert.match(live,/TitanConsequencePanel\?\.campHtml\(consequences\)/);
  const linkers=['js/app/qg.js','js/app/journal.js','js/app/carriere.js','js/app/aventure-rpg.js','js/app/communaute.js'].filter(f=>/consequence/i.test(readFileSync(ROOT+f,'utf8')));
  assert.deepEqual(linkers,[],'no second return point on the website');

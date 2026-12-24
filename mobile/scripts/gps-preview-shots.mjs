@@ -79,8 +79,8 @@ const SHOTS = [
   { name: "android-arret", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "dash", tail: "stop" }) },
   { name: "android-hors-parcours", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "mixed", tail: "off" }) },
   { name: "android-seance-structuree", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "dash", follow: false, plan: { steps: plan, cursor: { index: 1, fromS: 900, fromM: 5400, laps: [{ index: 0, kind: "warmup", label: "Échauffement", seconds: 900, metres: 5400, manual: false }] }, alerts: true } }) },
-  { name: "android-retour-depart", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "mixed", follow: false }), clicks: ["Plus", "Retour au départ"] },
-  { name: "android-reglages", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "dash" }), clicks: ["Plus", "Réglages"] },
+  { name: "android-retour-depart", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "mixed", follow: false }), clicks: ["#gps-more", "#gps-more-back"] },
+  { name: "android-reglages", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "dash" }), clicks: ["#gps-more", "#gps-more-settings"] },
   { name: "android-bilan", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, status: "ended", share: 0.999, view: "dash" }), long: true },
   { name: "android-mes-parcours", hash: "Routes", store: () => seed({ now: NOW }), strip: true },
   { name: "android-planification", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true },
@@ -92,6 +92,8 @@ for (const shot of SHOTS) {
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, locale: "fr-FR", timezoneId: "Europe/Paris" });
   const page = await context.newPage();
   await page.clock.install({ time: NOW });
+  // Nothing outside this machine (CLAUDE.md): neither the real server nor a map server.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   page.on("pageerror", (e) => errors.push(`${shot.name}: ${e.message}`));
   const store = shot.store();
   if (shot.strip) { delete store[`titan.gps.v1:${OWNER}`]; delete store["titan.gps.active.v1"]; }
@@ -100,7 +102,7 @@ for (const shot of SHOTS) {
   await page.waitForSelector("body[data-preview-ready]", { timeout: 30000 }).catch(() => errors.push(`${shot.name}: not ready`));
   await page.clock.runFor(2500);
   for (const text of shot.clicks || []) {
-    await page.getByText(text, { exact: true }).first().click({ timeout: 5000 }).catch((e) => errors.push(`${shot.name}: ${text}: ${e.message.split("\n")[0]}`));
+    await (text.startsWith("#") ? page.getByTestId(text.slice(1)) : page.getByText(text, { exact: true })).first().click({ timeout: 5000 }).catch((e) => errors.push(`${shot.name}: ${text}: ${e.message.split("\n")[0]}`));
     await page.clock.runFor(1500);
   }
   await page.screenshot({ path: join(out, `${shot.name}.png`) });

@@ -85,11 +85,15 @@ appId: fr.titanapp.app
 - tapOn:
     id: "duration-m"
 - inputText: "55"
+# Every digit typed is there: the field once lost the first one on Android (« 55 » became « 5 »).
+- assertVisible:
+    id: "duration-m"
+    text: "55"
 - takeScreenshot: 05-saisie-seance
 - tapOn:
     id: "session-save"
 - extendedWaitUntil:
-    visible: ".*(TITAN a confirmé|Récompense en vérification).*"
+    visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
 - takeScreenshot: 06-resultat-serveur
 - tapOn:

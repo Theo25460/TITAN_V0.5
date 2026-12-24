@@ -122,3 +122,22 @@ test("Lot A (review): saving another sport while a recording waits still resets 
   expect(await AsyncStorage.getItem(ownerKey("draft-timer", "e"))).toBeNull();
   expect(JSON.parse((await AsyncStorage.getItem(ownerKey("draft", "e")))!)).toMatchObject({ draft: { gpsRouteId: "route-a" } });
 });
+
+test("a session saved before the phone has written the last edit leaves no draft behind", async () => {
+  await loadDrafts("f");
+  await saveDraft("f", { ...freshDraft("running"), distance: "5" });
+  const submitted = { ...freshDraft("running"), distance: "5", durM: "30" };
+  void saveDraft("f", submitted); // the last keystroke: « Enregistrer » is pressed while it is still being written
+  await draftCleanup("f", submitted)();
+  expect(await AsyncStorage.getItem(ownerKey("draft", "f"))).toBeNull();
+});
+
+test("an edit written after the session left is another draft: it stays", async () => {
+  await loadDrafts("g");
+  const submitted = { ...freshDraft("running"), durM: "30" };
+  void saveDraft("g", submitted);
+  const clear = draftCleanup("g", submitted);
+  void saveDraft("g", { ...freshDraft("yoga"), durM: "20" });
+  await clear();
+  expect(JSON.parse((await AsyncStorage.getItem(ownerKey("draft", "g")))!)).toMatchObject({ draft: { sport: "yoga" } });
+});

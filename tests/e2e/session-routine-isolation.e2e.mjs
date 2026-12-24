@@ -27,7 +27,7 @@ before(async () => {
 
 after(async () => { await browser?.close(); server?.kill(); });
 
-for (const [mode, title, action] of [["load", "Charger une routine", "[data-r]"], ["save", "Mémoriser la routine", "#routine-save"]]) {
+for (const [mode, title, action] of [["load", "Mes routines", "[data-r]"], ["save", "Garder comme routine", "[data-garder] button"]]) {
   test(`session routine ${mode}: account change closes the sheet and rejects its old handler`, async () => {
     const context = await browser.newContext({ serviceWorkers: "block" });
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
@@ -45,7 +45,8 @@ for (const [mode, title, action] of [["load", "Charger une routine", "[data-r]"]
         };
         const fixture = (name) => ({ name, kind: "weighted", sets: [{ weight: "40", reps: "8" }] });
         const ownerDraft = (name) => ({ sport: "muscu_gym", exercises: [fixture(name)], updatedAt: Date.now() });
-        localStorage.setItem(`titan_seance_draft_v3:${a}`, JSON.stringify(ownerDraft("Exercice du compte A")));
+        // « Mes routines » se propose tant qu'aucun exercice n'est choisi ; « Garder comme routine » dès qu'une série est remplie.
+        localStorage.setItem(`titan_seance_draft_v3:${a}`, JSON.stringify(mode === "load" ? { ...ownerDraft(""), exercises: [], durM: "25" } : ownerDraft("Exercice du compte A")));
         localStorage.setItem(`titan_seance_draft_v3:${b}`, JSON.stringify(ownerDraft("Exercice du compte B")));
         window.routineSwitch(a, [{ id: "a-routine", label: "Routine du compte A", exercises: [fixture("Exercice du compte A")] }]);
         document.querySelector(`[data-act="${mode}-routine"]`).click();

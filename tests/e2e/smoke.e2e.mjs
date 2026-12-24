@@ -2865,14 +2865,15 @@ async function sessionSavePage({ width = 360 } = {}) {
   await page.locator('[data-act="save"]').waitFor();
   await page.locator('[data-k="distance"]').fill("10");
   await page.locator('[data-k="durM"]').fill("52");
+  await page.locator('[data-ajouter="note"]').click();
   await page.locator('[data-k="note"]').fill("Repère de séance conservé");
-  await page.locator('[data-rpe="6"]').click();
+  await page.locator('[data-rpe]').fill("6");
   return fixture;
 }
 
 async function releaseSession(page, index = 0) {
   await page.evaluate(index => window.sessionCalls[index].release(), index);
-  await page.locator("dialog.asc-sheet[open]").waitFor();
+  await page.locator('[data-test="resultat"][open]').waitFor();
 }
 
 async function holdSessionGpx(page) {
@@ -2894,16 +2895,18 @@ test("session save: repeated activations create one durable record and one compl
     for (let i = 0; i < 3; i++) button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
-  assert.equal(await page.locator("dialog.asc-sheet[open]").count(), 0, "no celebration before durable storage");
+  assert.equal(await page.locator('[data-test="resultat"]').count(), 0, "no celebration before durable storage");
   await releaseSession(page);
   assert.equal(await page.evaluate(() => window.state.history.length), 1);
   assert.equal(await page.evaluate(async () => (await window.TitanQueue.readHistory(window.state.user.id)).length), 1);
   assert.equal(await page.evaluate(() => window.sessionEvents.length), 1);
   assert.deepEqual(await page.evaluate(() => window.sessionAnalytics.map(e => e.name)), ["first_session"]);
-  assert.match(await page.locator("dialog.asc-sheet[open]").innerText(), /10 km/);
-  await page.locator('[data-moment="done"]').click();
+  assert.match(await page.locator('[data-test="resultat"][open]').innerText(), /10\s*km/);
+  await page.goBack();
+  await page.locator('[data-test="resultat"]').waitFor({ state: "detached" });
+  await page.locator('[data-tous]').click();
   await page.locator('#sport-q').fill("course");
-  await page.locator('#sport-results [data-sport="running"]').click();
+  await page.locator('[data-resultats] [data-sport="running"]').click();
   await page.locator('[data-k="distance"]').fill("2");
   await page.locator('[data-act="save"]').click();
   await releaseSession(page, 1);
@@ -2912,14 +2915,14 @@ test("session save: repeated activations create one durable record and one compl
   assert.deepEqual(errors, []);
 });
 
-test("session save: the chrono cannot rebuild an enabled save button while storage is pending", async t => {
+test("session save: no other gesture can rebuild an enabled save button while storage is pending", async t => {
   const { page, context, errors } = await sessionSavePage();
   t.after(() => context.close());
   await page.locator('[data-act="save"]').click();
-  assert.equal(await page.locator('[data-act="chrono"]').isDisabled(), true);
+  assert.equal(await page.locator('[data-act="quand"]').isDisabled(), true);
   assert.equal(await page.locator('[data-act="back"]').isDisabled(), true);
   await page.evaluate(() => {
-    for (const act of ["chrono", "back", "save"]) document.querySelector(`[data-act="${act}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    for (const act of ["quand", "changer", "back", "save"]) document.querySelector(`[data-act="${act}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     window.dispatchEvent(new CustomEvent("titan:history-updated"));
   });
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
@@ -2937,7 +2940,9 @@ test("session save: pending fields and synthetic edits cannot change the submitt
   await page.evaluate(() => {
     const input = document.querySelector('[data-k="distance"]');
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    document.querySelector('[data-rpe="10"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const ressenti = document.querySelector("[data-rpe]");
+    ressenti.value = "10";
+    ressenti.dispatchEvent(new Event("input", { bubbles: true }));
     window.sessionCalls[0].fail(Error("Stockage temporairement indisponible"));
   });
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
@@ -2952,11 +2957,12 @@ test("session save: pending status is visible outside busy controls on mobile an
     const { page, context, errors } = await sessionSavePage({ width });
     t.after(() => context.close());
     await page.locator('[data-act="save"]').click();
-    assert.equal(await page.locator('.seance-form').getAttribute("aria-busy"), "true");
-    const status = page.locator('#seance-status');
-    assert.equal(await status.textContent(), "Enregistrement…");
+    assert.ok(await page.locator('[data-saisie] [aria-busy="true"]').count() >= 1);
+    const bouton = page.locator('[data-act="save"]'), status = page.locator('#seance-status');
+    assert.equal(await bouton.innerText(), "Enregistrement…", "seen on the button itself");
+    assert.equal(await status.textContent(), "Enregistrement…", "and read by a screen reader");
     assert.equal(await status.evaluate(el => !!el.closest('[aria-busy="true"]')), false);
-    const box = await status.boundingBox();
+    const box = await bouton.boundingBox();
     assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(errors, []);
@@ -2969,7 +2975,7 @@ test("session save: storage rejection retains the draft and timer and restores a
   await page.evaluate(() => {
     localStorage.setItem(`titan_seance_timer_v3:${window.state.user.id}`, JSON.stringify({ elapsed: 65000, started: null }));
     document.querySelector('[data-k="durS"]').disabled = true;
-    document.querySelector('.seance-form').setAttribute("aria-busy", "false");
+    document.querySelector("[data-saisie] .principales").setAttribute("aria-busy", "false");
   });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.note === "Repère de séance conservé");
   await page.locator('[data-act="save"]').click();
@@ -2978,11 +2984,11 @@ test("session save: storage rejection retains the draft and timer and restores a
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
   assert.equal(await page.locator('[data-k="note"]').inputValue(), "Repère de séance conservé");
   assert.equal(await page.locator('[data-k="durS"]').isDisabled(), true, "preserve preexisting disabled state");
-  assert.equal(await page.locator('.seance-form').getAttribute("aria-busy"), "false");
+  assert.equal(await page.locator("[data-saisie] .principales").getAttribute("aria-busy"), "false");
   assert.equal(await page.locator('[data-act="save"]').evaluate(el => el === document.activeElement), true);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_timer_v3:${window.state.user.id}`)).elapsed), 65000);
   assert.equal(await page.evaluate(() => window.state.history.length), 0);
-  assert.equal(await page.locator('dialog.asc-sheet[open]').count(), 0);
+  assert.equal(await page.locator('[data-test="resultat"]').count(), 0);
   await page.locator('[data-act="save"]').click();
   assert.equal(await page.locator('#seance-status').textContent(), "Enregistrement…");
   await releaseSession(page, 1);
@@ -3009,7 +3015,7 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
   await page.locator('[data-act="save"]').click();
   await page.evaluate(() => window.sessionCalls[0].release());
   await page.waitForFunction(() => !document.querySelector('[data-act="save"]').disabled);
-  assert.equal(await page.locator('#seance-status').textContent(), "Séance non enregistrée.");
+  assert.equal(await page.locator('#seance-status').textContent(), "Séance non enregistrée. Réessaie.");
   assert.equal(await page.locator('#seance-status').getAttribute("data-kind"), "err");
   assert.equal(await page.locator('[data-act="save"]').evaluate(el => el === document.activeElement), true);
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
@@ -3017,7 +3023,7 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`)).note), "Repère de séance conservé");
   assert.equal(await page.evaluate(() => window.state.history.length), 0);
   assert.equal(await page.evaluate(async () => (await window.TitanQueue.readHistory(window.state.user.id)).length), 0);
-  assert.equal(await page.locator('dialog.asc-sheet[open]').count(), 0);
+  assert.equal(await page.locator('[data-test="resultat"]').count(), 0);
   assert.deepEqual(errors, []);
   await page.locator('[data-act="save"]').click();
   await releaseSession(page, 1);
@@ -3029,12 +3035,12 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
 test("session save: the GPX upload label exposes and restores its disabled state", async t => {
   const { page, context, errors } = await sessionSavePage();
   t.after(() => context.close());
-  await page.locator('label[data-intent="gpx"]').evaluate(el => el.setAttribute('aria-disabled', 'false'));
+  await page.locator('label:has([data-gpx])').evaluate(el => el.setAttribute('aria-disabled', 'false'));
   await page.locator('[data-act="save"]').click();
-  assert.equal(await page.locator('label[data-intent="gpx"]').getAttribute('aria-disabled'), 'true');
+  assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'true');
   await page.evaluate(() => window.sessionCalls[0].fail(Error('Stockage temporairement indisponible')));
   await page.locator('#seance-status').filter({ hasText: 'Stockage temporairement' }).waitFor();
-  assert.equal(await page.locator('label[data-intent="gpx"]').getAttribute('aria-disabled'), 'false');
+  assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'false');
   assert.deepEqual(errors, []);
 });
 
@@ -3071,7 +3077,7 @@ test("session save: a refused GPX file read reports an error and retains editabl
   t.after(() => context.close());
   await holdSessionGpx(page);
   await page.evaluate(() => window.failSessionGpx());
-  await page.getByText("Lecture du fichier interrompue", { exact: true }).waitFor({ timeout: 2000 });
+  await page.getByText(/Ce fichier n’a pas pu\s+être\s+lu\./).waitFor({ timeout: 2000 });
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
   assert.equal(await page.locator('[data-act="save"]').isEnabled(), true);
   assert.deepEqual(errors, []);
@@ -3084,8 +3090,8 @@ test("session save: a newer GPX selection wins and its real measures can be reco
   await page.evaluate(() => { window.oldSessionGpx = window.releaseSessionGpx; });
   await holdSessionGpx(page);
   await page.evaluate(() => window.releaseSessionGpx());
-  await page.getByText(/Trace importée :/).waitFor();
-  assert.equal(await page.locator('[data-k="distance"]').inputValue(), "1.11");
+  await page.locator("[data-gpx-summary]").waitFor();
+  assert.equal(await page.locator('[data-k="distance"]').inputValue(), "1,11");
   await page.locator('[data-k="distance"]').fill("5");
   await page.evaluate(() => window.oldSessionGpx());
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "5");
@@ -3100,15 +3106,16 @@ test("session save: a newer GPX selection wins and its real measures can be reco
 test("guest: record a run, then find it in the journal and the week", async () => {
   const { page, errors } = await newPage();
   await page.goto(BASE + "/training", { waitUntil: "load" });
+  await page.locator('[data-tous]').click();
   await page.fill("#sport-q", "course");
-  await page.click('#sport-results [data-sport="running"]');
+  await page.click('[data-resultats] [data-sport="running"]');
   await page.fill('[data-k="distance"]', "10");
   await page.fill('[data-k="durM"]', "52");
-  await page.click('[data-rpe="6"]');
+  await page.locator("[data-rpe]").fill("6");
   await page.click('[data-act="save"]');
-  await page.waitForSelector("dialog.asc-sheet[open]", { timeout: 5000 });
-  const moment = await page.locator("dialog.asc-sheet[open]").innerText();
-  assert.match(moment, /10 km/);
+  await page.waitForSelector('[data-test="resultat"][open]', { timeout: 5000 });
+  const moment = await page.locator('[data-test="resultat"][open]').innerText();
+  assert.match(moment, /10\s*km/);
   await page.goto(BASE + "/journal", { waitUntil: "load" });
   await page.waitForTimeout(500);
   assert.match(await page.locator("#journal").innerText(), /Course à pied/);
@@ -6525,7 +6532,7 @@ test("adventure confirmation: late old cloud data cannot extinguish the earned m
   await page.evaluate(() => { window.captureAdventureRead = true; window.adventureReading = window.TitanAdventure.refresh({ force: true }); });
   await page.waitForFunction(() => window.adventureReadRequest);
   await page.evaluate(() => window.adventureActionRequest.respond(window.adventureCharacter(2, 2)));
-  await page.locator("[data-close-celebrate]").click();
+  await page.locator('[data-test="balise"] [data-continuer]').click();
   await page.locator(".av-node.is-earned").waitFor();
   await page.evaluate(async () => { window.adventureReadRequest.respond(window.adventureCharacter()); await window.adventureReading; });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -6543,7 +6550,7 @@ test("adventure confirmation: a late read error does not label the confirmed bad
   await page.evaluate(() => { window.captureAdventureRead = true; window.adventureReading = window.TitanAdventure.refresh({ force: true }); });
   await page.waitForFunction(() => window.adventureReadRequest);
   await page.evaluate(() => window.adventureActionRequest.respond(window.adventureCharacter(2, 2)));
-  await page.locator("[data-close-celebrate]").click();
+  await page.locator('[data-test="balise"] [data-continuer]').click();
   await page.evaluate(async () => { window.adventureReadRequest.respond({ message: "Synthetic read failure" }, 500); await window.adventureReading; });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.equal(await page.locator("#aventure").getByText("Dernière progression connue", { exact: false }).count(), 0);

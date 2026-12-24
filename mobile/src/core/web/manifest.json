@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "d91ece0558fbb5b88de19778a4bd3bc6d98c28be",
+  "sha": "d2f6f75e72f1f383a7ace5c79bf93d1fdb7c827c",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "ca5cf255a3a5875201b9683d1104da12981326a3070e8308ea27298f727fb38e",
@@ -39,7 +39,7 @@
     "club-agenda.js": "d7c1a2b5f1e10e539eef2d8dc7c10868e9397dafe19688ddc0d55cf5289aa193",
     "social-digest.js": "a1bd1069b55a439f74c5d189d3291db077b06d6564e3a4f56914e58716e92da3",
     "sync-state.js": "65ce3c28f3fdf8c621c154d2d8a088b5edfdbb558bc313224a28caba2b0c5b03",
-    "session-match.js": "c0ad7afbafc7ee8a3f30ebe9f2738e0e5a53d02180ed953f16b0d9eae86f0907",
+    "session-match.js": "6ca09ed941f7cf35337f04cbf7d2a2deecb8187f6364607fc3ad262b312229ef",
     "history-ledger.js": "0d0e5bfe36cf92f6470ddb56b1c5622654a4af32519c6fbd8019a700ae2b9f4b",
     "history-migration.js": "01432de7bff138ef4683b0b3455ae2af37fd3aa97c9faa70f8fa82dc78147eb6",
     "history-window.js": "515d55701a101c48f344a167493cf4dce50adc4a8c3715fdb285490760eac019",
@@ -53,12 +53,12 @@
     "gps-session.js": "618426f272835edf69d47c07c12d27f01296e8f71e17461adddd8f655f37c40a",
     "source-center.js": "a4c5e3c7bb9b3b12d2e3b38001bee84f2c55e089018aa57f8badf45d0d7affc0",
     "coach-followup.js": "f50d93682d5acfacebf0dae681e502821f31cc9f7a2667d65b1320242659d78b",
-    "coach-feedback.js": "1e4791655e9c98f7a5106a8a57160ce889df86138a6719054c46aaa6f7ff42d3",
+    "coach-feedback.js": "fa37f18870514d021b7a8c57f260641830fd72455fc1537881f8afae1bd9ae8d",
     "coach-program.js": "8a736022af6623154a4b465a6b90fc4324e7e05ebc30b62c3ea07016c325529b",
     "coach-cycle.js": "29b4dd569bfc91007fe981e7927b60b70985951c81372f874561cd550593914a",
     "club-season.js": "569dfacd46bee72e8a9ecc3f29800bd74dde87e7fba41f5cb7d06b20e883f5dc",
     "club-match.js": "5fbb4feda108a977baeed7636d2c96139d55fd11307d8fa772f8538d08a37c0b",
     "share-story.js": "6648ca39006a11ca232771f249075d9cb632d03777edb5bdbd9f66d38460d254",
-    "directory.js": "92bc6710d3372c437c8b37baaf28a1b55709db438eafd22b18e1863a2d4a9477"
+    "directory.js": "7f7747c6203ee4fadc4c6403ace597446d451e8912314082fa23dfbc4ae47cd5"
   }
 }

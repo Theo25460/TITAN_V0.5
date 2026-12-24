@@ -33,6 +33,7 @@
   let owner = null, booted = null, generation = 0;
   let screen = "loading"; // loading | gate | othertab | resume | prepare | live | bilan
   let rec = null, prefs = null, draft = null;
+  let demande = null; // le sport déjà choisi dans « Nouvelle séance » : il ne se redemande pas
   let geo = "idle", perm = "unknown"; // perm: unknown | prompt | granted | denied | unsupported
   let watchId = null, tick = null, wake = null, wakeState = "idle";
   let hiddenAt = null, notice = null, startError = "";
@@ -422,12 +423,12 @@
     const row = (key, ic, title, sub) => `<button type="button" class="asc-row gps-row" data-open="${key}"><span class="asc-row-icon">${icon(ic)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(title)}</span><span class="asc-row-sub" data-row-sub="${key}">${esc(sub)}</span></span>${icon("chevron")}</button>`;
     return `<div class="gps-prep" data-gps-state="prepare">
       <div class="gps-prep-main">
-        <p class="asc-note warn gps-limits" data-limits>${icon("alert")}<span><strong>Garde cette page ouverte et l’écran allumé.</strong> ${esc(LIMITS)} Ce temps-là est compté « sans position », jamais inventé. Pour une longue sortie, l’application Android enregistre écran éteint.</span></p>
-        <div class="gps-sports" role="group" aria-label="Sport de la sortie">
+        <p class="asc-note warn gps-limits" data-limits>${icon("alert")}<span><strong>Garde cette page ouverte et l’écran allumé.</strong> Écran éteint, la trace s’interrompt.</span></p>
+        ${demande ? "" : `<div class="gps-sports" role="group" aria-label="Sport de la sortie">
           <div class="gps-sport-chips">${list.first.map((id) => `<button type="button" class="gps-sport" data-sport="${esc(id)}" aria-pressed="${id === draft.sport}">${icon(SP().iconOf(id))}<span>${esc(SP().label(id))}</span></button>`).join("")}</div>
           ${list.rest.length ? `<label class="asc-field gps-sport-more"><span>Autre sport d’extérieur</span><select data-sport-more><option value="">Choisir…</option>${list.rest.map((id) => `<option value="${esc(id)}"${id === draft.sport ? " selected" : ""}>${esc(SP().label(id))}</option>`).join("")}</select></label>` : ""}
         </div>
-        <p class="asc-small asc-muted">Seuls les sports d’extérieur mesurés à la distance sont proposés ici. Pour un autre sport, passe par <a href="/training">Enregistrer</a>.</p>
+        <p class="asc-small asc-muted">Seuls les sports d’extérieur mesurés à la distance sont proposés ici. Pour un autre sport, passe par <a href="/training">Enregistrer</a>.</p>`}
         <div class="asc-list gps-rows">
           ${row("route", "route", "Parcours à suivre", follow ? `${follow.route.name || "Parcours sans nom"} · ${kmText(follow.route.distanceM)}` : "Aucun : sortie libre")}
           ${row("goal", "target", "Objectif", draft.goal ? goalText(draft.goal) : planned ? `Aucun · ${planned.label}` : "Aucun")}
@@ -1129,7 +1130,8 @@
     SP().ensure();
     prefs = loadPrefs();
     const asked = new URLSearchParams(location.search).get("sport");
-    draft = { sport: E().isGpsSport(asked) ? asked : prefs.sport, goal: null, steps: [], planForm: null, follow: readFollow() };
+    demande = E().isGpsSport(asked) ? asked : null;
+    draft = { sport: demande || prefs.sport, goal: null, steps: [], planForm: null, follow: readFollow() };
     readPermission().then(() => { if (run === generation && screen === "prepare") render(); });
     let stored = await store.read(id);
     if (run !== generation) return;
@@ -1149,8 +1151,17 @@
     }
     rec = null;
     store.unmark(id); // no usable recording on this device: the QG must not announce one
+    aborder();
+  }
+  /** Rien n'est en cours : la préparation, ou tout de suite la sortie quand « Démarrer » vient d'être touché dans « En direct » (SEA-20). */
+  function aborder() {
     screen = flagOn() ? "prepare" : "gate";
     render();
+    if (screen !== "prepare" || !demande) return;
+    document.querySelector(".fille h1").textContent = SP().label(demande);
+    let depart = null;
+    try { depart = JSON.parse(sessionStorage.getItem("titan_sortie_depart") || "null"); sessionStorage.removeItem("titan_sortie_depart"); } catch { /* sans ce repère, « Démarrer » reste à toucher */ }
+    if (depart?.compte === owner && depart.sport === demande && Math.abs(now() - depart.at) < 15000) start();
   }
   function teardown() {
     generation++; booted = null;
@@ -1174,7 +1185,7 @@
     root.addEventListener("change", (e) => { if (e.target.matches("[data-keep-trace]")) keepTrace = e.target.checked; });
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", () => { if (rec && rec.status !== "ended") persist(true); });
-    window.addEventListener("titan:flags-updated", () => { if (screen === "gate" || screen === "prepare") { screen = flagOn() ? "prepare" : "gate"; render(); } });
+    window.addEventListener("titan:flags-updated", () => { if (screen === "gate" || screen === "prepare") aborder(); });
     window.addEventListener("titan:account-changing", teardown);
     window.addEventListener("titan:account-changed", () => boot());
     window.addEventListener("titan:history-updated", () => { if (!booted) boot(); else if (screen === "bilan") watchConfirmation(); else if (screen === "prepare" && !document.querySelector("dialog[open]")) render(); });

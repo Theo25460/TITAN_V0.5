@@ -88,7 +88,7 @@ test('QG resumes the actual guest form with its saved measurements', async () =>
   await page.goto(BASE+'/aujourdhui');
   await page.getByText('Mode découverte',{exact:true}).first().waitFor();
   await page.getByRole('link',{name:'Reprendre le brouillon'}).click();
-  await page.getByText(/Brouillon repris/).waitFor();
+  await page.getByText(/Séance commencée/).waitFor();
   assert.equal(await page.locator('[data-k="durM"]').inputValue(),'25');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}

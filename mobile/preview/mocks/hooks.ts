@@ -8,11 +8,11 @@ export * from "../../src/data/hooks";
 
 const { empty, loading, fresh } = previewState;
 const noop = () => {};
-const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading });
+const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading, isFetchedAfterMount: !loading, isFetching: false });
 const mutation = () => ({ mutate: noop, mutateAsync: async () => ({}), isPending: false, reset: noop });
 
 const list = empty || loading ? [] : logs;
-const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : profile.game_state?.user?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
+const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : (profile.game_state?.user as { onboardedAt?: string } | undefined)?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
 
 export const useProfile = () => q(empty ? emptyProfile : profile);
 export const usePrefs = () => actual.prefsOf(empty ? emptyProfile : profile);
@@ -25,6 +25,7 @@ export const useSocial = () => q(empty ? { ...social, friends: [], requests_in: 
 export const useCardSettings = () => q({ enabled: true, slug: "camille-7k2", show: { name: true, level: true, totals: false, sports: true, titles: true } });
 export const useSavePrefs = mutation;
 export const useSaveGoal = mutation;
-export const useRecordSession = mutation;
+/** A session « saved » in the preview opens the result of the fixtures. */
+export const useRecordSession = () => ({ ...mutation(), mutateAsync: async () => ({ details: { client_event_id: "record" } }) });
 export const useUpdateSession = mutation;
 export const useAdventureAction = mutation;

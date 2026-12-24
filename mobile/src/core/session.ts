@@ -8,8 +8,9 @@ import { formatNumber, getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { sanitizeLiveJournal, type LiveJournal } from "./liveJournal";
 
-export type SetDraft = { weight: string; reps: string; rir: string; seconds: string };
-export type ExerciseDraft = { name: string; variant: string; kind: "weighted" | "bodyweight" | "hold"; sets: SetDraft[] };
+/** `done` and `rest` stay on this phone (L2): a set that was ticked, the rest chosen for an exercise. exerciseDraftPayload never sends them. */
+export type SetDraft = { weight: string; reps: string; rir: string; seconds: string; done?: boolean };
+export type ExerciseDraft = { name: string; variant: string; kind: "weighted" | "bodyweight" | "hold"; sets: SetDraft[]; rest?: number };
 export type ClimbingDraft = { discipline: "Bloc" | "Voie"; location: "Salle" | "Extérieur"; system: string; belay: string; attempts: string; successes: string; best: string };
 
 type AnalysedGpx = Extract<GpxResult, { ok: true }>;
@@ -454,6 +455,7 @@ export function sanitizeExercises(exercises: unknown): Exercise[] {
     .filter((ex) => ex.name && (ex.sets || 0) > 0 && (ex.kind === "hold" ? (ex.holdSeconds || 0) > 0 : (ex.reps || 0) > 0));
 }
 
+const GRADES_TEXT = 160;
 function sanitizeExtras(extras: unknown, sport: string, plus = false): Record<string, unknown> {
   const raw = (extras && typeof extras === "object" ? extras : {}) as Record<string, unknown>;
   const clean: Record<string, unknown> = sanitizeMetrics(sport, raw, plus);
@@ -468,6 +470,9 @@ function sanitizeExtras(extras: unknown, sport: string, plus = false): Record<st
       const grade = String(raw[key] || "").trim().slice(0, 6);
       if (/^(V(B|\d{1,2})|[1-9][abc]?\+?)$/i.test(grade)) clean[key] = grade;
     }
+    // L2: how many of each grade, in words (« 6A ×4, 6B ×3 »), as the website writes it. The total and the best keep their own fields.
+    const grades = String(raw.grades || "").replace(/\s+/g, " ").trim().slice(0, GRADES_TEXT);
+    if (grades) clean.grades = grades;
   }
   if (Sports.formOf(sport) === "swim" && ["25", "50", "open"].includes(String(raw.pool))) clean.pool = String(raw.pool);
   // A session recorded by its duration alone says so (same as the website's sanitizer, js/titan_features.js): its distance is unknown, not 0 km.

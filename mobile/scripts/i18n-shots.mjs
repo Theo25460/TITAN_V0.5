@@ -23,7 +23,7 @@ try {
 // support and account deletion.
 export const SCREENS = [
   "Welcome", "Login", "Signup", "Forgot", "Onboarding&state=new",
-  "QG", "QG&state=empty", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record",
+  "QG", "QG&state=empty", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record",
   "SessionResult?eventId=levelup", "SessionDetail?id=p0000000-0000-4000-8000-000000000001", "Pending",
   "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Adventure", "World?id=aube", "Community", "Inbox", "Profile",
   "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Privacy", "Notifications", "Help", "DeleteAccount",

@@ -13,7 +13,9 @@
     const d = document.createElement("dialog"), id = `feuille-${++serie}`;
     d.className = `feuille${large ? " large" : ""}`;
     d.setAttribute("aria-labelledby", id);
-    d.setAttribute("closedby", "any");
+    // Toucher à côté ferme, à partir du premier appui sur la feuille : ouverte par un appui long, elle ne se ferme pas quand le doigt se lève.
+    d.setAttribute("closedby", "closerequest");
+    d.addEventListener("pointerdown", () => d.setAttribute("closedby", "any"), { once: true, capture: true });
     if (espace) d.dataset.space = espace;
     d.innerHTML = `<div class="feuille-tete"><h2 class="t-section" id="${id}" tabindex="-1" autofocus>${ecrire(titre)}</h2>${UI.boutonIcone({ icone: "close", nom: texte("commun.fermer"), attrs: { "data-fermer": true } })}</div><div class="feuille-corps"></div>${pied ? '<div class="feuille-pied"></div>' : ""}`;
     const poser = (ou, quoi) => { if (quoi instanceof Node) ou.append(quoi); else ou.innerHTML = quoi; };
@@ -69,5 +71,23 @@
     return { fermer };
   }
 
-  Object.assign(UI, { feuille, message });
+  /** Une question : une phrase, un bouton qui nomme l'action, un autre qui laisse tout en place. La réponse : true, false, ou null si
+      la personne ferme sans répondre. */
+  function demander({ titre, phrase = "", details = "", oui, non = texte("commun.annuler"), danger = false, espace = "" }) {
+    return new Promise((repondre) => {
+      let reponse = null;
+      const d = feuille({
+        titre, espace, contenu: `${phrase ? `<p class="t-texte">${ecrire(phrase)}</p>` : ""}${details}`,
+        pied: `<div class="question">${UI.bouton({ libelle: oui, genre: danger ? "danger" : "principal", attrs: { "data-reponse": "oui" } })}${UI.bouton({ libelle: non, genre: "second", attrs: { "data-reponse": "non" } })}</div>`,
+        surFermeture: () => repondre(reponse),
+      });
+      d.classList.add("titan");
+      d.addEventListener("click", (e) => {
+        const b = e.target instanceof Element ? e.target.closest("[data-reponse]") : null;
+        if (b instanceof HTMLElement) { reponse = b.dataset.reponse === "oui"; d.close(); }
+      });
+    });
+  }
+
+  Object.assign(UI, { feuille, message, demander });
 })(window);

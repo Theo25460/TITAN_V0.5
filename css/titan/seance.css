@@ -1,0 +1,242 @@
+/* TITAN · La séance (HUMAN DESIGN III, lot L2) : Nouvelle séance, saisie, en direct, Terminer, résultat, balise allumée.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). Citron = ce qui note ou démarre une séance, rien d'autre. */
+
+/* Une feuille posée sur une page qui garde encore l'ancienne interface : elle a la classe « titan », sans la hauteur d'une page. */
+.titan.feuille { min-height: 0; background: var(--fond-feuille); }
+/* La recherche des sports prend tout l'écran du téléphone. */
+.feuille.pleine { height: 100dvh; max-height: 100dvh; border-top: 0; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
+.feuille.pleine::before { display: none; }
+@media (min-width: 700px) { .feuille.pleine { height: min(92dvh, 860px); max-height: min(92dvh, 860px); padding-top: 0; border: 1px solid var(--trait); border-radius: var(--r-grand); } }
+
+/* ---------- Nouvelle séance ---------- */
+.nouvelle-attente { margin-bottom: 12px; }
+.refaire { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 10px; margin-inline: calc(var(--m-marge) * -1); padding-inline: var(--m-marge); overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--m-marge); scroll-snap-type: x proximity; scrollbar-width: none; }
+.refaire::-webkit-scrollbar { display: none; }
+.refaire > li { scroll-snap-align: start; }
+.titan .refaire a { display: grid; align-content: space-between; gap: 14px; height: 100%; min-height: 104px; padding: 14px; background: var(--creux); border-radius: var(--r-moyen); }
+/* La page /training garde une feuille plus ancienne qui souligne les liens d'un texte. */
+.titan :is(.refaire, .grille4, .sports) a { color: var(--encre); text-decoration: none; }
+.titan .refaire a:active, .titan .grille4 a:active .sp { background: var(--creux-2); }
+.refaire a > span:last-child { display: grid; }
+.refaire .t-ligne { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refaire + h3 + .grille4 { margin-top: 26px; }
+.grille4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 6px; }
+.titan .grille4 a { display: grid; justify-items: center; align-content: start; gap: 7px; text-align: center; overflow-wrap: anywhere; }
+.grille4 .sp.cadre { width: 64px; height: 56px; }
+.grille4 .t-etiquette { line-height: 1.2; }
+.grille4 + .duo { margin-top: 24px; }
+label.bt { cursor: pointer; position: relative; }
+label.bt:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
+.feuille .bt.c { background: var(--creux); }
+
+/* Tous les sports : le champ reste en vue, la liste défile dessous. */
+.recherche { position: sticky; top: 56px; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: var(--m-bouton); padding-inline: 14px; background: var(--creux); border-radius: var(--r-moyen); color: var(--encre-2); }
+.titan .recherche input { flex: 1; min-height: var(--m-bouton); border: 0; background: none; color: var(--encre); font-size: var(--t-16); outline: none; }
+.recherche:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
+.sports { margin-top: 12px; }
+.sports > section { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+.sports .lettre { padding-top: 16px; color: var(--encre-2); }
+.sports li + li .lig { border-top: 1px solid var(--trait); }
+.titan .sports .lig { min-height: 56px; padding-block: 8px; }
+
+/* Une question : le premier bouton nomme l'action, le second laisse tout en place. */
+.question { display: grid; gap: 10px; }
+.ecarts { margin-top: 12px; }
+
+/* ---------- La saisie ----------
+   Aucune barre pendant une saisie : le bouton d'enregistrement prend sa place (SEA-04). */
+.nouvelle-page { max-width: 640px; }
+.nouvelle-page > * + :is(p, label, .lig) { margin-top: 16px; }
+body[data-en-seance] { --outils: 0px; }
+body[data-en-seance] .asc-topbar { display: none; }
+body[data-en-seance] .asc-page-head.fille { flex-wrap: nowrap; max-width: 560px; margin-bottom: 8px; }
+body[data-en-seance] .asc-page-head.fille > h1 { flex: 1; min-width: 0; }
+/* Le mot « Changer » s'arrête au bord de la colonne, comme les chevrons ; la cible garde sa largeur. */
+body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline-end: -16px; }
+.saisie { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
+.saisie > .quand { margin-block: -12px; }
+.titan .saisie .lig { min-height: 56px; padding-block: 6px; }
+.saisie .bandeau { border-radius: var(--r-moyen); padding-inline-start: 14px; }
+.principales { display: grid; gap: 20px; }
+.titan .champ input::placeholder { color: var(--encre-2); opacity: .55; }
+.duree { gap: 12px; }
+.duree label { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.titan .duree input { flex: none; width: 2.4ch; min-width: 1ch; field-sizing: content; }
+@supports (field-sizing: content) { .titan .duree input { width: auto; } }
+.titan .duree label[hidden] { display: flex; visibility: hidden; }
+.temps { display: flex; align-items: start; gap: 16px; }
+.temps > .champ-mesure { flex: 1; }
+.allure { display: grid; gap: 2px; min-width: 76px; text-align: end; }
+.allure > .t-chiffre-rangee { padding-top: 22px; white-space: nowrap; }
+.champ-choix { display: grid; gap: 6px; }
+.mesures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+.mesures > .large { grid-column: 1 / -1; }
+.titan .note { width: 100%; min-height: 72px; padding: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); resize: vertical; field-sizing: content; }
+label.puce { cursor: pointer; }
+label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
+.erreur-saisie, .titan [data-etat][data-kind="warn"] { color: var(--erreur); }
+.saisie > div > .erreur-saisie, .principales .erreur-saisie { margin-top: 6px; }
+.fichier { outline: none; }
+.fichier .trace { height: 150px; background: var(--creux); border-radius: var(--r-moyen); }
+:is(.fichier, .resultat) .trace svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--espace); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.saisie-pied { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 8px; margin: auto calc(-1 * var(--marge)) 0; padding: 12px var(--marge) calc(12px + var(--safe-b)); background: var(--fond); border-top: 1px solid var(--trait); transform: translateY(calc(-1 * var(--clavier, 0px))); }
+.saisie-pied [role="status"]:empty, .saisie-pied [data-repos]:empty { display: none; }
+#seance-status[data-kind="err"], #seance-status[data-kind="warn"] { color: var(--erreur); }
+#seance-status[data-kind="envoi"] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 699.98px) {
+  body[data-en-seance] { --tabbar: 0px; }
+  body[data-en-seance] .asc-tabbar { display: none; }
+  body[data-en-seance] .asc-main { padding-bottom: 0; }
+  .saisie { min-height: calc(100dvh - var(--safe-t) - var(--topbar) - 8px); }
+  /* Le champ ouvert reste au-dessus du bouton fixé. */
+  html:has(body[data-en-seance]) { scroll-padding: 16px 0 112px; }
+}
+@media (min-width: 700px) {
+  .principales { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  /* L'erreur prend la ligne d'en dessous : la durée reste à côté de la distance. */
+  .principales > .erreur-saisie { grid-column: 1 / -1; order: 1; margin-top: -12px; }
+  .saisie-pied { position: static; margin: 0; padding: 0; border: 0; }
+}
+
+/* ---------- Les exercices ---------- */
+.ex > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-inline-end: -10px; }
+.ex + .ex { margin-top: 8px; }
+.ex.plie + .ex.plie { margin-top: 0; border-top: 1px solid var(--trait); }
+.ex > .bt { margin-top: 8px; }
+.titan .ex.plie .c .t-ligne { font-size: var(--t-20); font-weight: 750; font-stretch: 84%; line-height: 1.2; }
+.titan .serie .v { height: 48px; }
+.titan .serie .der { width: 100%; min-height: var(--m-cible); text-align: start; }
+.titan .serie .v::placeholder { color: var(--encre-2); opacity: .55; }
+.repos { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.saisie-pied:has(.repos) { padding-top: 0; }
+.repos { margin-inline: calc(-1 * var(--marge)); padding: 8px var(--marge); background: var(--creux); }
+.repos > span { flex: 1; display: grid; gap: 2px; }
+.repos [role="timer"] { color: var(--encre); }
+.titan .repos .bt.c { background: var(--creux-2); }
+@media (min-width: 700px) { .saisie-pied .repos { margin-inline: 0; padding-inline: 14px; border-radius: var(--r-moyen); } }
+.titan .repos .bt { width: auto; padding-inline: 14px; }
+.reglages-seance { display: grid; gap: 20px; }
+.series-options { display: grid; gap: 12px; }
+.series-options > li { display: flex; align-items: end; gap: 12px; }
+.series-options > li > :first-child { flex: 1; }
+.titan .mots .choix button { font-size: var(--t-16); }
+.quand-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px; margin-top: 20px; }
+
+/* ---------- L'escalade : un compteur par cotation ---------- */
+.cotations > li { display: grid; grid-template-columns: 1fr 48px 44px 48px; align-items: center; min-height: 56px; }
+.cotations > li + li { border-top: 1px solid var(--trait); }
+.cotations output { text-align: center; }
+.titan .cotations .ib { width: 48px; height: 48px; background: var(--creux); }
+.cotations-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+
+/* ---------- En direct ----------
+   Plein écran, aucune barre à aucune taille : le temps au centre, quatre mesures au plus dessous, trois boutons en bas. */
+body[data-en-direct] { --rail: 0px; --topbar: 0px; --tabbar: 0px; --outils: 0px; }
+body[data-en-direct] :is(.asc-topbar, .asc-tabbar, .asc-rail) { display: none; }
+body[data-en-direct] .asc-main { padding-bottom: 0; }
+.direct, .direct-avant { display: flex; flex-direction: column; max-width: 560px; }
+.direct { min-height: calc(100dvh - var(--safe-t) - var(--haut)); margin-inline: auto; padding-bottom: calc(20px + var(--safe-b)); }
+.direct-avant { min-height: calc(100dvh - var(--safe-t) - var(--topbar) - 8px); }
+@media (min-width: 700px) { .direct-avant { min-height: min(100dvh - var(--safe-t) - var(--haut) - 140px, 640px); } }
+.direct-tete { display: flex; align-items: center; gap: 10px; min-height: 60px; }
+.direct-tete > h1 { flex: 1; min-width: 0; outline: none; color: var(--encre-2); }
+.titan .direct-tete .sp { width: 28px; background: none; }
+.direct-centre { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding-block: 20px; }
+.t-tres-grand-chiffre.long { font-size: var(--t-72); }
+.en-pause [data-temps], .eteint { color: var(--encre-2); }
+.eteint { opacity: .55; }
+.mesures-direct { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+.mesures-direct:empty, .direct-objectif:empty { display: none; }
+.titan .mesure-direct { display: grid; gap: 4px; align-content: start; min-height: var(--m-cible); text-align: start; }
+.mesure-direct.large { grid-column: 1 / -1; }
+.titan button.mesure-direct { padding: 12px 14px; margin: -12px 0; background: var(--creux); border-radius: var(--r-moyen); }
+.titan button.mesure-direct:active { background: var(--creux-2); }
+.mesure-direct .t-secondaire { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-objectif { display: grid; gap: 8px; }
+.direct-note { padding-bottom: 14px; }
+.direct-pied { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.titan .direct-pied .bt { min-height: 64px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.direct-pied .bt:first-child { grid-column: 1 / -1; }
+.titan .direct-pied .bt.c { background: var(--creux); }
+/* Le bouton se remplit pendant les 600 ms de l'appui. */
+.titan .direct-pied .arreter { position: relative; overflow: hidden; }
+.direct-pied .arreter > * { position: relative; }
+.direct-pied .arreter::before { content: ""; position: absolute; inset: 0; background: var(--erreur-douce); transform: scaleX(0); transform-origin: left; }
+.direct-pied .arreter.tenu::before { transform: scaleX(1); transition: transform 600ms linear; }
+.direct-depart { display: flex; align-items: center; gap: 10px; }
+.direct-depart > .bt { flex: 1; }
+.titan .direct-depart .ib { width: 52px; height: 52px; background: var(--creux); }
+.absence { display: grid; gap: 12px; padding: 14px; background: var(--creux); border-radius: var(--r-moyen); }
+
+/* Terminer : le temps en grand, ce que l'appareil n'a pas mesuré, le ressenti. */
+.saisie.terminer { min-height: 0; max-width: none; }
+.temps-fait { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.temps-fait > div { display: grid; gap: 2px; }
+.terminer-pied { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 10px; margin-inline: calc(-1 * var(--m-marge)); padding: 12px var(--m-marge); background: var(--fond-feuille); border-top: 1px solid var(--trait); }
+.titan .comme-avant { margin-top: 10px; }
+.comme-avant[hidden] { display: none; }
+.terminer-pied [role="status"]:empty { display: none; }
+.titan .feuille .bt.c, .titan.feuille .bt.c { background: var(--creux); }
+
+/* Le Camp de base : son titre passe sous la cloche et le portrait, comme les autres titres de page. */
+.live-campv > .live-stage:first-child > .live-stage-copy { padding-inline-end: var(--outils); }
+
+/* ---------- Le résultat ----------
+   Tout l'écran sur téléphone, un panneau au-delà. Le corps défile si le texte est agrandi ; « Terminer » reste en vue. */
+dialog.resultat, dialog.balise { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
+dialog.resultat[open] { display: flex; flex-direction: column; animation: monter var(--d-geste) cubic-bezier(.2, .7, .2, 1); }
+dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
+.resultat-corps { flex: 1; min-height: 0; overflow-y: auto; padding: env(safe-area-inset-top, 0px) var(--m-marge) 20px; }
+.resultat-tete { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 72px; margin-bottom: 12px; }
+.resultat-tete.avec-trace { display: block; margin-inline: calc(var(--m-marge) * -1); }
+.resultat-tete .trace { height: min(30dvh, 250px); background: var(--creux); }
+.titan .resultat-tete .ib { background: var(--creux); }
+.titan .resultat-tete.avec-trace .ib { position: absolute; top: 12px; right: 12px; background: var(--fond); }
+#resultat-titre { outline: none; }
+.resultat-mesure { display: grid; gap: 4px; margin-top: 6px; }
+.resultat-mesures { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 18px; }
+.resultat-mesures > div { display: flex; flex-direction: column-reverse; }
+.resultat-mesures dd { margin: 0; }
+.resultat-phrase { margin-top: 22px; text-wrap: pretty; }
+.resultat [data-zone="suite"] { display: grid; gap: 14px; margin-top: 18px; }
+.resultat .lig { min-height: 60px; }
+.resultat .lig + .lig { border-top: 1px solid var(--trait); }
+.resultat-compte { display: grid; gap: 12px; }
+.resultat-pied { padding: 12px var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
+.resultat-pied .bt[aria-busy="true"] { opacity: .7; }
+@media (min-width: 700px) {
+  dialog.resultat, dialog.balise { inset: 0; width: 480px; height: fit-content; max-height: min(92dvh, 760px); margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); overflow: hidden; }
+  .resultat-corps { padding-inline: var(--m-marge-large); }
+  .resultat-tete.avec-trace { margin-inline: calc(var(--m-marge-large) * -1); }
+  .resultat-pied { padding-inline: var(--m-marge-large); }
+}
+
+/* ---------- La balise s'allume : le seul moment mis en scène ---------- */
+dialog.balise[open] { display: grid; grid-template-rows: 1fr auto; overflow-y: auto; }
+.balise-paysage { position: relative; min-height: 220px; overflow: hidden; }
+.balise-paysage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.balise-paysage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, var(--fond)); }
+.balise-signe { position: absolute; z-index: 1; top: 50%; left: 50%; width: min(220px, 56%); translate: -50% -50%; }
+.balise-signe .halo { fill: var(--ambre); opacity: .28; }
+.balise-signe .halo.loin { opacity: .16; }
+.balise-signe .coeur { fill: var(--ambre); }
+.balise-signe path { fill: none; stroke: var(--sur-ambre); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.balise-texte { display: grid; gap: 10px; padding: 0 var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
+.balise-texte > .bt { margin-top: 14px; }
+#balise-titre { outline: none; }
+.balise-signe :is(.halo, .coeur) { transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .balise-signe :is(.coeur, path) { animation: allumer 500ms cubic-bezier(.2, .7, .2, 1) both; }
+  :root:not([data-motion="reduced"]) .balise-signe .halo { animation: rayonner 800ms cubic-bezier(.2, .7, .2, 1) 250ms both; }
+  :root:not([data-motion="reduced"]) .balise-signe .halo.loin { animation-delay: 400ms; }
+}
+@keyframes allumer { from { opacity: .2; transform: scale(.9); } }
+@keyframes rayonner { from { opacity: 0; transform: scale(.6); } }
+@media (min-width: 700px) {
+  dialog.balise[open] { grid-template-rows: 300px auto; }
+  .balise-paysage::after { background: linear-gradient(transparent 45%, var(--fond-feuille)); }
+  .balise-texte { padding: 0 var(--m-marge-large) 24px; }
+}
+@media (prefers-reduced-motion: reduce) { dialog.resultat[open] { animation: none; } }
+[data-motion="reduced"] dialog.resultat[open] { animation: none; }

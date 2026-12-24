@@ -378,6 +378,7 @@
           <section class="av-panel av-chroniques" id="chroniques" data-chronicle-host aria-label="Chroniques" hidden></section>
           <section class="av-panel av-indices" id="indices" data-quest-host aria-label="Carnet d’indices"></section>
           ${carnetHtml(world, p)}
+          ${window.titanFlags?.enabled?.("screens.live", false) === true ? `<a class="asc-note" href="/seance-live?vue=camp">${icon("flag")}<span>Camp de base : ce que tes séances en direct rebâtissent.</span></a>` : ""}
           ${questSouvenirsHtml(world, s)}
           <details class="asc-note av-rules"><summary>Les règles de l’aventure</summary>
             <p>Une étape commence quand tu démarres la campagne ou allumes la balise précédente. Une séance compte si elle a été enregistrée après ce départ, une seule fois par jour, quel que soit son volume. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>
@@ -440,29 +441,9 @@
     }
   }
 
-  /* A beacon was lit: the sheet opens on the painting of the world, with the trail of its nine beacons under it — those already
-     lit, the one that just lit, the ones ahead. The guardian keeps its portrait. Everything shown is what the server confirmed. */
+  /* The same moment as after a session (js/app/balise.js): it only shows what the server confirmed. */
   function celebrate(world, index) {
-    const ch = world.chapters[index - 1];
-    const body = document.createElement("div");
-    body.className = "asc-stack av-celebrate";
-    const trail = world.chapters.map((c) => `<li class="${c.index < index ? "is-lit" : c.index === index ? "is-lit is-new" : ""}${c.boss ? " is-boss" : ""}">${c.index === index ? `<span>${c.index}</span>` : ""}</li>`).join("");
-    body.innerHTML = `<figure class="av-celebrate-art" style="--world:${world.color}">
-        <img src="/assets/renaissance/${ch.boss ? `guardian-${world.id}` : `${world.image}-small`}.webp" alt="${ch.boss ? esc(world.guardian) : ""}" width="${ch.boss ? 640 : 800}" height="${ch.boss ? 640 : 450}" decoding="async"${ch.boss ? ' class="is-guardian"' : ""}>
-        <ol class="av-celebrate-trail" aria-label="Balise ${index} sur 9">${trail}</ol>
-      </figure>
-      <div class="av-celebrate-prize">${ch.boss
-        ? `<span class="sig-object av-obj" style="--obj:92px" aria-hidden="true"><img src="/assets/objects/sceau-exploration-256.webp" alt="" width="256" height="256" decoding="async"></span>`
-        : badgeObject(world, ch, true, 84)}
-        <div><p class="asc-eyebrow am">${ch.boss ? "Monde accompli · insigne obtenu" : "Insigne obtenu"}</p><p class="av-celebrate-title">${esc(ch.title)}</p>
-        ${ch.boss ? state("is-owned", "check", "Carnet scellé · 9/9") : state("is-owned", "check", `Balise ${index} sur 9`)}</div></div>
-      <p class="av-celebrate-story">${esc(ch.boss ? world.ending : ch.story)}</p>
-      ${!ch.boss ? `<p class="asc-small asc-muted">Prochaine étape : <strong>${esc(world.chapters[index]?.name || "")}</strong>.</p>` : ""}
-      <button type="button" class="asc-btn asc-btn-primary" data-close-celebrate>Continuer</button>`;
-    const d = window.titanShell.sheet({ title: ch.boss ? world.guardian : `Balise ${index} allumée`, eyebrow: world.name, body });
-    d.classList.add("av-celebrate-sheet");
-    d.dataset.space = "aventure";
-    body.querySelector("[data-close-celebrate]").addEventListener("click", () => d.close());
+    window.TitanBalise?.montrer({ monde: world.id, index });
   }
   // The capture bench and the journeys open this moment without playing a whole chapter.
   window.TitanAdventureMoment = { celebrate: (worldId, index) => { const w = C().worlds.find((x) => x.id === worldId); if (w && w.chapters[index - 1]) celebrate(w, index); } };

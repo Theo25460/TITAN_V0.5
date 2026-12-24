@@ -10,8 +10,9 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
-| L2 Séance | En cours | | `design/hd3-l2-seance` |
-| L3 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+| L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
+| L3 Progrès | En cours | | `design/hd3-l3-progres` |
+| L4 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
 
 ## Décisions du propriétaire
 
@@ -83,10 +84,67 @@ ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `
 - **Une visite dure trente minutes** : ouvrir une nouvelle puis revenir montre encore les autres.
 - **Application, un lien ou la visite guidée s'ouvre par-dessus** ce qui est en cours : le retour y ramène, une saisie n'est pas perdue.
 - **Application** : `webHub.ts` garde `/profile#compte`. L'adresse marche sur le site d'aujourd'hui comme sur celui de `design/hd3`.
-- **`RecordScreen.tsx`** lit encore `screens.nav_b1` pour la feuille d'un sport : à reprendre en L2.
 
 - **Le point de la cloche sur l'Accueil** : il s'allume avec ce que l'appareil a déjà lu (Communauté, Aventure). La lecture de l'Accueil
   arrive avec l'Accueil lui-même (section 5 de la mission, une seule lecture de `titan_social_overview` partagée).
+
+## L2, site : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Nouvelle séance | `js/app/nouvelle-seance.js` : la feuille ouverte par le bouton central, sur toutes les pages connectées ; la même vue dans `/training` |
+| Saisie | `js/app/seance.js` (données, brouillon, contrôles, envoi) et `js/app/seance-vues.js` (ce qui se dessine), `css/titan/seance.css` |
+| En direct | `js/app/en-direct.js`, une vue de la saisie. `/seance-live` ne sert qu'à retrouver une séance en cours. Les moteurs n'ont pas changé |
+| Avec GPS | `/sortie` et `js/app/sortie.js`, ouverts par le même « Démarrer » quand `screens.gps` est ouvert (fermé en production) |
+| Résultat | `js/app/moment.js` ; la balise qui s'allume dans `js/app/balise.js`, chargé seulement quand il sert |
+| Camp de base | `js/app/camp.js`, repris tel quel de l'ancien `live.js`, à `/seance-live?vue=camp`. Il part dans le Carnet en L6 |
+
+Essais : `saisie`, `en-direct`, `resultat`, `seance-b2`, `activity-hub`, `gpx-analysis`, `sport-measures`, `session-match`, `v131-web-ux`,
+`one-seance-progres` (navigateur) ; `nouvelle-seance`, `seance-vues`, `en-direct`, `resultat` (unitaires). Les gestes communs sont dans
+`tests/e2e/_seance.mjs`. `live-web.e2e.mjs` est retiré avec l'écran qu'il suivait (préparation, vue aventure, rapport) ; ce qu'il protégeait
+est dans `en-direct.e2e.mjs`.
+
+## Choix faits en L2, site et application
+
+- **Rien ne se remplit seul.** La mission demande une distance « préremplie avec la dernière fois » dans « Terminer ». Avec un autre temps,
+  elle donnerait un faux record. Elle est donc proposée en gris, et reprise d'un toucher.
+- **Une mesure hors limite le dit** sous son champ. Le site la ramenait à la limite sans prévenir (dénivelé, charge, mesures du sport).
+- **Un brouillon ne s'efface plus** en touchant la flèche de retour : il attend en tête de « Nouvelle séance ».
+- **L'XP d'une séance non confirmée** s'écrit « 312 XP à confirmer », jamais avec un « + ».
+- **La balise gagnée se valide seule**, par l'appel qui existait déjà. Si le serveur ne répond pas, rien n'est fêté et l'Aventure garde le bouton.
+- **« Séance à reprendre »** : une sortie GPS n'enregistre plus hors de sa page sur le site. Elle n'est jamais dite « en cours » ailleurs.
+- **Publicité (D8)** : mêmes emplacements. Le plein écran de « Terminer » ne se montrait déjà pas après un record ; il ne se montre pas non
+  plus juste après une balise allumée, pour ne pas enchaîner deux écrans.
+- **Missions du mode en direct.** Avant, trois missions au plus étaient proposées pendant l'effort ; les réussir donnait 5 éclats chacune et 10 de
+  plus, pour les deux premières séances en direct du jour. L'écran calme de la mission n'en propose plus : une séance part « sans objectif ni
+  parcours, soit exactement la valeur par défaut d'aujourd'hui ». Le règlement du serveur, l'XP et les essences ne changent pas. À revoir en
+  L6 si le propriétaire veut garder ce gain, sur l'écran du résultat.
+- **Une réussite d'escalade notée sans cotation** a sa ligne, « Sans cotation », et reste dans le total.
+- **`/onboarding`** ouvre `/training` : le sport se choisit d'abord, « En direct » ensuite. Le reste de l'écran est en L4.
+
+## L2, application Android et iPhone : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Nouvelle séance | `screens/session/NewSession.tsx` (feuille native, route `NewSession`), `AllSportsScreen.tsx` (les 260 sports), `lib/tiles.ts` |
+| Saisie | `screens/session/SessionFormScreen.tsx`, `ExerciseEditor.tsx`, `ClimbingEditor.tsx`, `lib/entry.ts`, `lib/grades.ts` |
+| En direct | `screens/live/*` : un seul écran d'effort, `useOuting.ts` (GPS ou chronomètre), `Finish.tsx` (« Terminer »), `lib/directDraft.ts` |
+| Résultat | `screens/session/SessionResultScreen.tsx`, `lib/result.ts`, `components/RouteTrace.tsx`, `components/BeaconMoment.tsx` |
+| Feuilles sur iPhone | `ui/modalTurn.ts` : une feuille attend la fermeture de la précédente |
+| Aperçu de tous les résultats | `preview/ResultCases.ts`, `#SessionResult?eventId=record`, `route`, `beacon`, `pending`, `guest`, `refused`… |
+
+Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecordScreen`, `result`, `sessionAdventureImpact`, `beaconMoment`, `beaconClaim`,
+`sheetTurn`, `rootNavigation`.
+
+## Choix faits en L2, application
+
+- **Un seul écran d'effort** remplace les trois vues. La carte est une option ; elle s'ouvre d'office pour suivre un parcours ou revenir au départ.
+- **Rien ne se remplit seul** : la dernière fois est en gris ou à un toucher, dans la saisie comme dans « Terminer ».
+- **Balise allumée** : le nom du monde est sous le titre. Aucune étiquette au-dessus d'un titre (DES-09).
+- **Visiteur** : son compte de découverte est connu du serveur. « 312 XP, Sur cet appareil » tant que la séance attend, puis « +312 XP ».
+- **Un changement de compte ferme tout** : la pile repart de l'Accueil (`RootNavigator.tsx`).
+- **Retirés du résultat** : la semaine en barres, la maîtrise, les crédits, le bloc d'aventure, le règlement affiché, « Et maintenant ».
+- **Course à pied** : pas de bouton « + Dénivelé », le contrat de ce sport n'en a pas.
 
 ## À faire le jour de la publication
 
@@ -98,6 +156,8 @@ ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `
 | Écart | Raison |
 |---|---|
 | Points sur les courbes | Demandés par le texte de la mission |
+| L2 : pas d'image d'insigne sur la balise allumée, le mot « Insigne gagné » seul | Les insignes se dessinent en L6 |
+| L2 : l'icône du sport à la place du tracé quand la séance n'a pas de parcours | La maquette montre une course avec tracé |
 | Aucun autre écart connu sur la page de démonstration | Comparée à saisie, muscu, accueil-long et stats-long |
 
 ## Défauts trouvés en chemin
@@ -129,6 +189,12 @@ ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `
 | L1, trouvé par les deux relectures : vingt et un défauts, dont le lien du mot de passe depuis Réglages (il ne s'ouvrait que dans le navigateur qui l'avait demandé), la question de fréquentation sous une feuille (impossible d'y répondre), et un lien qui fermait une saisie dans l'application | Corrigés, avec un essai vu en échec d'abord. L'invitation après un partage, sur iPhone, attend un essai sur un vrai téléphone |
 | `smoke.e2e.mjs` (« cache confirmation ») échouait par moments : le navigateur annonce la fermeture d'une fenêtre un instant après, et l'essai la rouvrait avant | Essai corrigé, cause prouvée : 0 fenêtre dans la même tâche, 1 après 50 ms |
 | `run-emulator.sh` installait TITAN avant que le téléphone virtuel ait fini de redémarrer | Le script attend le vrai redémarrage |
+| L2, trouvé par les essais : « Recommencer » disparaissait d'un brouillon retrouvé ; une correction déjà commencée reposait une question ; une page pouvait rester « en chargement » ; « Terminer » se refermait quand le doigt se levait (Chrome 141) | Corrigés, avec un essai chacun |
+| L2, trouvé par la relecture : une séance en direct oubliée depuis plus de deux jours bloquait « Démarrer » ; « Terminer » refermée pendant l'envoi perdait le résultat et le règlement ; ce qui y était tapé ne se gardait pas ; « Retirer les non cochées » vidait l'écran avant l'enregistrement ; une réussite d'escalade sans cotation s'effaçait ; quatre défauts plus petits | Corrigés, avec un essai vu en échec d'abord. Le défaut d'escalade l'est aussi dans l'application |
+| L2, trouvé par le parcours sur émulateur : dans l'application, le brouillon restait sur l'Accueil après « Ce sont deux séances », ou si l'on enregistrait avant que la dernière frappe soit écrite | Défaut déjà présent dans l'application publiée ; corrigé dans `drafts.ts` et `SessionFormScreen.tsx`, essais ajoutés |
+| L2, trouvé par le parcours sur émulateur : sur Android, taper « 20 » dans la durée donnait « 0 ». Le champ sélectionnait encore son texte après le premier chiffre | Défaut du nouveau champ, jamais publié ; corrigé dans `Controls.tsx`. Deux essais ajoutés, et le parcours relit maintenant la durée tapée |
+| L2, trouvé en vérifiant les chiffres du rapport : `pnpm test` suit une liste écrite à la main dans `package.json`, et quatre fichiers d'essais n'y étaient pas. Ils passaient ici et ne tournaient pas sur GitHub | Liste complétée ; `tests/essais-listes.test.mjs` échoue dès qu'un fichier d'essais manque |
+| Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
@@ -207,6 +273,27 @@ Images avant et après : `captures/l1/`. Celles de l'application viennent d'un r
 - NAV-07 : une personne à qui l'on demande « tes statistiques de course » y arrive en deux touchers, sans hésiter.
 
 La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`), à décider en L10.
+
+## Preuves de L2
+
+Version `9dda92ea`, sur GitHub, le 24/12/2026. L'envoi suivant n'ajoute que quatre fichiers à la liste de `pnpm test`, un contrôle de cette
+liste et ce document.
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires : site, puis application | 1 582 sur 1 582 et 2 064 sur 2 064 |
+| Parcours navigateur, Chrome 141 | 1 525 sur 1 525 |
+| Moteur de Safari | 66 sur 66, puis 48 sur 48 en imitant l'iPhone |
+| Retour sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
+| Application Android sur émulateur, avec une copie locale du serveur | 5 parcours sur 5 |
+| Application iPhone sur simulateur | Lancement réussi |
+| Base : migrations et essais SQL sur une copie vide | Réussi, aucune migration ajoutée |
+| Bouclier SEO | P0 0, P1 0 |
+
+Images avant et après : `captures/l2/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
+
+**À faire sur de vrais téléphones, avant la publication** : le GPS, la voix, le service Android pendant une sortie, le clavier, l'enchaînement
+des feuilles sur iPhone.
 
 ## Reste à faire
 

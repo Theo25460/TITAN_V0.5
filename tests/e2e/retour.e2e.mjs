@@ -638,9 +638,9 @@ test("une séance enregistrée depuis le choix du sport : le résultat reste aff
     await page.locator('[data-k="distance"]').fill("5");
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     await page.waitForTimeout(800);
-    assert.equal(await page.locator("dialog.moment-sheet[open]").count(), 1, "le recul de la page n'a pas emporté le résultat");
+    assert.equal(await page.locator('[data-test="resultat"][open]').count(), 1, "le recul de la page n'a pas emporté le résultat");
     await page.goBack();
     await ferme(page);
     await calme(page);

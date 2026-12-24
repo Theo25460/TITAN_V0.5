@@ -37,7 +37,7 @@ for (let week = 11; week >= 0; week -= 1) {
   const light = week === 5;
   const km = 6 + (11 - week) * 0.45;
   list.push(session(base + 1, "running", Math.round(km * 10) / 10, "km", Math.round(km * 5.6), { bio: { rpe: 6 } }));
-  if (!light) list.push(session(base + 3, "muscu_gym", 2400 + (11 - week) * 120, "kg", 50, { exercises: [{ name: "Squat", kind: "weighted", setRows: [{ weight: 80 + (11 - week) * 2, reps: 5, rir: 2 }], sets: 3, reps: 5, totalReps: 15, volume: 1500, weight: 80 + (11 - week) * 2 }] }));
+  if (!light) list.push(session(base + 3, "muscu_gym", 2400 + (11 - week) * 120, "kg", 50, { exercises: [{ name: "Tractions", kind: "weighted", setRows: [10, 9, 8, 7].map((reps) => ({ weight: 0, reps, rir: 2 })) }, { name: "Squat", kind: "weighted", setRows: [{ weight: 80 + (11 - week) * 2, reps: 5, rir: 2 }], sets: 3, reps: 5, totalReps: 15, volume: 1500, weight: 80 + (11 - week) * 2 }] }));
   if (!light && week % 2 === 0) list.push(session(base + 5, "bouldering", 90, "min", 90, { extras: { grade_system: "Fontainebleau bloc", max_done: week < 4 ? "6b" : "6a+", successful_routes: 6 } }));
   if (week % 3 === 1) list.push(session(base + 6, "swimming", 1500, "m", 38));
   if (week < 4) list.push(session(base + 4, "running", 12 + (3 - week), "km", 64 + (3 - week) * 5, { note: "Sortie longue" }));
@@ -48,7 +48,13 @@ export const logs = list;
 export { archived, social };
 /* One account, the same figures on every screen: level 7 and 2 380 credits on the QG, the profile, the career and the Atelier. */
 const LEVEL = 7, CREDITS = 2380;
-export const profile = { ...baseProfile, username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS };
+// One strength routine, as the website keeps it: the form opens on it with #SessionForm?sport=muscu_gym&routine=haut.
+const gymRoutines = [{ id: "haut", label: "Haut du corps", exercises: [
+  { name: "Squat", kind: "weighted", setRows: Array.from({ length: 4 }, () => ({ weight: "", reps: "" })) },
+  { name: "Tractions", kind: "weighted", setRows: Array.from({ length: 4 }, () => ({ weight: "", reps: "" })) },
+  { name: "Rowing barre", kind: "weighted", setRows: Array.from({ length: 3 }, () => ({ weight: "", reps: "" })) },
+] }];
+export const profile = { ...baseProfile, username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
 export const adventure = {
   ...baseAdventure, level: LEVEL, xp: 1850, next_level_xp: 6275, credits: CREDITS,
   // The archipelago is at chapter 9: its first eight beacons are lit (the test fixture only lights the valley's).

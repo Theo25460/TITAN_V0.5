@@ -15,7 +15,7 @@ import { buildConnectedData, connectedScript, installConnected } from "../../too
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // Explicit sideways carousels and tables: they scroll inside their own frame and nowhere else.
-const CAROUSELS = ["av-worlds", "cm-rope", "jr-fams", "da-series", "pv-week", "rt-table-wrap", "compare-table-wrap", "co-analysis-table", "co-cy-scroll", "co-people", "gps-table", "pf-jump"];
+const CAROUSELS = ["refaire", "av-worlds", "cm-rope", "jr-fams", "da-series", "pv-week", "rt-table-wrap", "compare-table-wrap", "co-analysis-table", "co-cy-scroll", "co-people", "gps-table", "pf-jump"];
 const APP = ["/aujourdhui", "/training", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/adventure", "/social", "/coaching", "/profile", "/boutique"];
 const PUBLIC = ["/", "/fonctionnalites", "/tarifs", "/login"];
 const PHONES = [320, 390, 430];

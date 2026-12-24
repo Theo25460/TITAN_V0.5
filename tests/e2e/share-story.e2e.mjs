@@ -72,7 +72,7 @@ test("the moment after a session offers « Partager »: the preview is a 1080 ×
   const { context, page, errors } = await journal();
   await page.evaluate(() => window.storyEvents.splice(0));
   await page.evaluate((log) => window.TitanMoment.open(log), LOG);
-  await page.locator("dialog[open] [data-moment='story']").click();
+  await page.locator('[data-test="resultat"][open] [data-resultat="partager"]').click();
   await sheet(page).waitFor();
   await painted(page);
   assert.equal(await page.locator("dialog[open] [data-option='name']").count(), 0, "a discovery account has no name to offer");
@@ -179,7 +179,7 @@ test("a session's route arrives after the preview opens, is drawn by default, an
     window.TitanRoutes = { ...(window.TitanRoutes || {}), shapeForSession: async (log) => { window.routeAsked.push(log.client_event_id); return { segs: [[[0, 0], [900, 60], [950, 1300], [2200, 1250], [2300, 2100], [3100, 2350], [3300, 900]]] }; } };
   });
   await page.evaluate((log) => window.TitanMoment.open(log), LOG);
-  await page.locator("dialog[open] [data-moment='story']").click();
+  await page.locator('[data-test="resultat"][open] [data-resultat="partager"]').click();
   await sheet(page).waitFor();
   await page.locator("dialog[open] [data-option='route']").waitFor();
   assert.equal(await page.locator("dialog[open] [data-option='route']").isChecked(), true, "the route is shown by default");

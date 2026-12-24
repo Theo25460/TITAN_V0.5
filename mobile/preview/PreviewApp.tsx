@@ -1,5 +1,6 @@
 /* Preview only (TITAN_PREVIEW=1, web): the real navigator and screens on fixtures, opened on the screen named in the URL. */
 import "./boot";
+import "./ResultCases";
 import { createNavigationContainerRef, DarkTheme, NavigationContainer, type Theme } from "@react-navigation/native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
@@ -14,21 +15,14 @@ import { PickerHost } from "../src/components/Picker";
 import { ToastProvider } from "../src/components/Toast";
 import { RootNavigator } from "../src/navigation/RootNavigator";
 import { colors, fonts } from "../src/theme/tokens";
-import { rememberReceipt } from "../src/data/receipts";
 import { _setPedometerForTests, createPedometer } from "../src/lib/pedometer";
 import { localDay } from "../src/lib/steps";
+import { flagsKey } from "../src/data/flags";
 import { keys } from "../src/data/hooks";
-import { adventure, logs, profile, social } from "./fixtures";
+import { loadLive, refreshLiveFlag } from "../src/data/live";
+import { queryClient } from "../src/data/queryClient";
+import { adventure, profile, social } from "./fixtures";
 import { previewState } from "./state";
-
-// #SessionResult?eventId=record (or =levelup): the longest run, with the server receipt it would get.
-if (previewState.route === "SessionResult" && ["record", "levelup", "held"].includes(previewState.params.eventId)) {
-  const run = logs.filter((l) => l.sport === "running").sort((a, b) => Number(b.val) - Number(a.val))[0];
-  const up = previewState.params.eventId === "levelup";
-  const held = previewState.params.eventId === "held";
-  rememberReceipt("owner-a", run.client_event_id ?? run.id, { log_id: run.id, xp: run.xp, credits: Math.floor(run.xp / 10), credits_after: 2380, xp_after: up ? 240 : 1850, level_after: up ? 8 : 7, level_bonus: 0, leveled_up: up ? 1 : 0, requested_xp: run.xp, requested_credits: Math.floor(run.xp / 10), weekly_xp_remaining: 4000, weekly_credits_remaining: 400, server_version: "preview", ...(held ? { reward_held: true, held_xp: run.xp, held_credits: Math.floor(run.xp / 10), release_at: new Date(Date.now() + 6 * 3600000).toISOString() } : {}) });
-  previewState.params.eventId = run.client_event_id ?? run.id;
-}
 
 // #QG&state=steps: TITAN's own step counter switched on, with a simulated sensor that keeps walking, so the live card and the steps screen can be reviewed.
 if (typeof window !== "undefined" && window.location.hash.includes("state=steps")) {
@@ -53,6 +47,11 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
     { check: async () => true, request: async () => "granted" },
   ));
 }
+
+// « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true } });
+void refreshLiveFlag("owner-a");
+void loadLive("owner-a");
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();

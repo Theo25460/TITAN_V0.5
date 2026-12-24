@@ -122,7 +122,7 @@ test("sport intent: someone who already recorded a session goes straight to that
     await page.locator('[data-k="distance"]').fill("5");
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     await page.goto(BASE + "/onboarding?sport=cycling");
     await page.waitForURL("**/training?sport=cycling");
     await page.goto(BASE + "/onboarding?cap=1");
@@ -141,7 +141,7 @@ test("account offer: the QG of discovery asks for an account with a return to th
     await page.locator('[data-k="distance"]').fill("5");
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     await page.goto(BASE + "/aujourdhui");
     assert.equal(await page.locator('.qg-guest a[href^="/login"]').first().getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
     await page.goto(BASE + "/reglages#compte");

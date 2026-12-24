@@ -153,7 +153,7 @@
         <a class="asc-btn asc-btn-ghost asc-btn-sm ob-all" href="/training" data-intent="done">Parcourir les 260 sports</a>
       </section>
       <ul class="asc-list ob-intents">
-        ${row(live ? "/seance-live" : "/training", "start", "play", "Démarrer une séance", live ? "TITAN LIVE : chrono et expédition, tu vérifies à la fin." : "Choisis ton sport, puis lance le chrono du formulaire.")}
+        ${row("/training", "start", "play", "Démarrer une séance", live ? "Choisis ton sport, puis En direct." : "Choisis ton sport, puis note ta séance.")}
         ${row(hub ? "/training?mode=import" : "/journal", "import", "upload", "Importer des séances", hub ? "Un fichier GPX ou une séance de ta montre." : "Ton historique (export TITAN, CSV, Strava) : en bas du journal.")}
       </ul>
       ${!guest() && guestWaiting ? `<p class="asc-note" data-guest-waiting>${icon("upload")}<span>${guestWaiting} séance${guestWaiting > 1 ? "s" : ""} de découverte sur cet appareil. <a href="/aujourdhui">Les ajouter à mon compte depuis l’Accueil</a> : rien n’est ajouté sans ton accord.</span></p>` : ""}
@@ -537,7 +537,7 @@
       }
     });
   }
-  // The doors of the first screen follow the server's flags (TITAN LIVE, import) once they arrive.
+  // The doors of the first screen follow the server's flags (En direct, import) once they arrive.
   window.addEventListener("titan:flags-updated", () => { if (root && mode === "start" && !operation && current() && !root.contains(document.activeElement)) render(); });
   window.addEventListener("titan:history-updated", () => setTimeout(start, 0));
   window.addEventListener("titan:account-changing", start);

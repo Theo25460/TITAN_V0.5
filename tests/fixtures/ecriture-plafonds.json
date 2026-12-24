@@ -131,10 +131,6 @@
   "longues": 10,
   "choix": 4
  },
- "js/app/live.js": {
-  "bannies": 11,
-  "longues": 9
- },
  "js/app/matches.js": {
   "longues": 2,
   "volets": 1
@@ -143,9 +139,6 @@
   "longues": 11,
   "volets": 1,
   "choix": 6
- },
- "js/app/moment.js": {
-  "longues": 8
  },
  "js/app/objectif-mondial.js": {
   "longues": 1
@@ -156,7 +149,6 @@
   "choix": 1
  },
  "js/app/onboarding.js": {
-  "bannies": 1,
   "longues": 8
  },
  "js/app/pantheon.js": {
@@ -212,12 +204,6 @@
  "js/app/saison.js": {
   "longues": 1,
   "volets": 1
- },
- "js/app/seance.js": {
-  "bannies": 1,
-  "longues": 15,
-  "volets": 1,
-  "choix": 3
  },
  "js/app/semaine.js": {
   "bannies": 1,
@@ -388,7 +374,6 @@
   "longues": 12
  },
  "js/core/session-match.js": {
-  "bannies": 1,
   "longues": 9
  },
  "js/core/share-story.js": {
@@ -438,16 +423,15 @@
   "longues": 25
  },
  "mobile/src/i18n/messages/live.ts": {
-  "bannies": 16,
-  "longues": 129
+  "bannies": 11,
+  "longues": 101
  },
  "mobile/src/i18n/messages/progress.ts": {
   "bannies": 20,
   "longues": 72
  },
  "mobile/src/i18n/messages/session.ts": {
-  "bannies": 7,
-  "longues": 34
+  "longues": 15
  },
  "mobile/src/i18n/messages/settings.ts": {
   "bannies": 2,

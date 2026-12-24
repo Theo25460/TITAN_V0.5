@@ -393,6 +393,14 @@ jobs:
           ls demonstration/*.png > /dev/null 2>&1 || exit 0
           python3 -m pip install --quiet pillow
           python3 ../mobile/e2e/captures-dans-le-journal.py demonstration
+      # Same reason: the screen on which a journey stopped, and the two before it.
+      - name: Écrans d'un parcours en échec
+        if: failure()
+        working-directory: e2e-out
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 ../mobile/e2e/ecrans-en-echec.py echec
+          python3 ../mobile/e2e/captures-dans-le-journal.py echec
       - name: Vérifications côté serveur (séances, XP, aventure, isolation)
         if: always()
         # bash (not the default sh -e) adds pipefail: a failed check must fail the step despite tee.

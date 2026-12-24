@@ -1,169 +1,101 @@
-import { DateTimePickerAndroid } from "../../components/Picker";
-import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
-import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system/legacy";
+/* L2: writing a session down. The sport, what was done last time in grey, one button. Everything typed is kept on the phone at each
+   keystroke; a bound is only said once it is passed, under its field. « En direct » is the other view of the same screen. */
 import { usePreventRemove } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system/legacy";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimensions, View } from "react-native";
 import { Alert } from "../../components/Dialog";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
-import { Field } from "../../components/Field";
-import { Icon } from "../../components/Icon";
-import { Tap } from "../../components/Pressable";
-import { RpeSelector } from "../../components/RpeSelector";
 import { Screen } from "../../components/Screen";
-import { Section } from "../../components/Section";
-import { Segmented } from "../../components/Segmented";
-import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { EffortRules, Format, Gpx, SessionMatch, Sports } from "../../core";
-import { applyGpxImport, BELAYS, buildSession, climbLabel, draftDuration, freshDraft, GRADE_LADDER, GRADE_SYSTEMS, lastPerformance, noteLimit, num, removeGpxImport, rpeText, type SessionDraft } from "../../core/session";
-import type { MatchFacts, MatchResult } from "../../core";
-import { formatNumber, getLocale, getLocaleTag, hasMessage, t } from "../../i18n";
-import type { MessageKey } from "../../i18n/messages";
+import { EffortRules, Format, GpsEngine, Gpx, Sports } from "../../core";
+import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type SessionDraft } from "../../core/session";
+import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
+import { hasMessage, t } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
 import { useOwner } from "../../data/auth";
 import { discardDraft, draftCleanup, elapsedMs, saveDraft, setStopwatch, useDrafts } from "../../data/drafts";
-import { useLogs, useProfile, useRecordSession } from "../../data/hooks";
+import { useLogs, usePrefs, useProfile, useRecordSession } from "../../data/hooks";
+import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useQueue } from "../../data/queue";
+import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
+import { duplicateText, twinOf } from "../../lib/duplicate";
+import { blankDraft, changeSport, lastDraft, prefillFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
 import { shareTextFile } from "../../lib/exportFile";
+import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
 import { haptic } from "../../lib/haptics";
+import { useGpsRecording } from "../../lib/useGpsRecording";
 import type { RootParams } from "../../navigation/types";
-import { colors, familyColors, space, spaces, TOUCH } from "../../theme/tokens";
-import { GPS_SPORTS } from "../../lib/gpsTrack";
-import { storedUnitLabel } from "../../core/sportMetrics";
-import { ExerciseEditor } from "./ExerciseEditor";
-import { SportMetricsEditor } from "./SportMetricsEditor";
-
-const pad = (n: number) => String(n).padStart(2, "0");
+import { SpaceProvider } from "../../theme/space";
+import { colors } from "../../theme/tokens";
+import { Button, ButtonRow } from "../../ui/Button";
+import { Chip, DurationField, EffortSlider, FieldRow, MeasureField, Segmented, TextField } from "../../ui/Controls";
+import { Block, ListRow } from "../../ui/Rows";
+import { sheetsClosed } from "../../ui/modalTurn";
+import { LocalSheet } from "../../ui/Sheet";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
+import { ClimbingEditor } from "./ClimbingEditor";
+import { ExerciseEditor, isFilled } from "./ExerciseEditor";
+import { GpxPreview } from "./GpxPreview";
+import { RestBar, useRest } from "./RestBar";
+import { MetricControl } from "./SportMetricsEditor";
+import { WhenRow } from "./WhenRow";
 
 /** SIM-09: the website's words for a file TITAN does not read. E4.1: the check lives in src/lib/gpxFile.ts, shared with the route
     library; the screen shows gpxRefusal(name), in the app language, with the refused extension. */
 export { GPX_FORMAT, refusedFormat } from "../../lib/gpxFile";
 export const gpxFormatMessage = (name?: string | null) => gpxRefusal(name);
-
-/** SIM-09: what was read in the file, before the session is saved: the sport it fills, the date, the duration and the distance.
-    A value the file does not hold is a dash, never a guess: a GPX without times gets no duration.
-    B2 C2-10: date, duration and distance are those kept from the file when it was imported (draft.gpx), never the fields the athlete
-    may have corrected since; the kind of file is said as on the website (seance.js gpxImportHtml) when the parser gave it. A draft
-    stored before the read distance was kept has only the Distance field: that line then says « Distance saisie », not « lu ». */
-export const gpxKindLabel = (gpx: Pick<NonNullable<SessionDraft["gpx"]>, "kind" | "routeType">) =>
-  gpx.kind === "recorded" ? t("session.gpx.kindRecorded") : gpx.kind === "route" ? (gpx.routeType === "planned_route" ? t("session.gpx.kindPlanned") : t("session.gpx.kindUntimed")) : gpx.kind === "incomplete" ? t("session.gpx.kindIncomplete") : null;
-function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNullable<SessionDraft["gpx"]>; distance: string }) {
-  const start = gpx.start ? new Date(gpx.start) : null;
-  const date = start && !Number.isNaN(start.getTime()) ? `${Format.longDate(start)} · ${pad(start.getHours())}:${pad(start.getMinutes())}` : "—";
-  const moving = gpx.movingMinutes && gpx.movingMinutes > 0 ? gpx.movingMinutes : null;
-  const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
-  const duration = moving ? (total ? t("session.gpx.movingTotal", { moving: Format.duration(moving), total: Format.duration(total) }) : t("session.gpx.moving", { moving: Format.duration(moving) })) : "—";
-  const read = typeof gpx.fileKm === "number" && Number.isFinite(gpx.fileKm) ? gpx.fileKm : null;
-  const kind = gpxKindLabel(gpx);
-  const typed = !("fileKm" in gpx);
-  const rows: [string, string, string][] = [
-    ["sport", t("session.gpx.sport"), Sports.label(sport)],
-    ...(kind ? [["kind", t("session.gpx.file"), kind] as [string, string, string]] : []),
-    ["date", t("session.gpx.date"), date],
-    ["duration", t("session.gpx.duration"), duration],
-    !typed ? ["distance", t("session.gpx.distance"), read !== null ? Format.distance(read) : "—"] : ["distance", t("session.gpx.typedDistance"), distance.trim() ? `${distance.trim()} km` : "—"],
-  ];
-  return (
-    <Card tone="flat" testID="gpx-preview" style={{ gap: space.s1 }}>
-      <T variant="eyebrow">{t("session.gpx.eyebrow")}</T>
-      {rows.map(([key, label, value]) => (
-        <View key={key} style={styles.row} accessible accessibilityLabel={t("session.gpx.a11y", { label, value: value === "—" ? (key === "distance" && typed ? t("session.gpx.notTyped") : t("session.gpx.notInFile")) : value })} testID={`gpx-preview-${key}`}>
-          <T variant="small" tone="muted" style={{ width: 72 }}>{label}</T>
-          <T variant="small" style={{ flex: 1 }}>{value}</T>
-        </View>
-      ))}
-    </Card>
-  );
-}
-
-/** The words of « same session? » (src/core/web/session-match.js, French). French keeps the module's own sentences and values;
-    English and German are rebuilt from its identifiers (sources, reason ids, divergent fields) and the facts it compared. */
-// i18n-dynamic: "session.dup."
-function duplicateText(match: MatchResult, twin: TrainingLog): { title: string; message: string } {
-  const fr = getLocale() === "fr";
-  const when = new Date(twin.date).toLocaleString(fr ? "fr-FR" : getLocaleTag(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-  const file = !!match.rule?.startsWith("Même fichier");
-  const title = file ? t("session.dup.fileTitle") : match.verdict === "ambiguous" ? t("session.dup.ambiguousTitle") : t("session.dup.title");
-  const known = (key: string) => (hasMessage(key) ? t(key as MessageKey) : null);
-  const source = (id: string) => (fr ? SessionMatch.SOURCES[id] || "Saisie manuelle" : known(`session.dup.source.${id}`) ?? t("session.dup.source.manual"));
-  const tag = getLocaleTag();
-  const value = (field: string, f: MatchFacts) => {
-    if (field === "sport") return Sports.label(f.sport);
-    if (field === "start") return Number.isFinite(f.start) ? `${new Date(f.start).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short" })} · ${new Date(f.start).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" })}` : "—";
-    if (field === "duration") return f.minutes ? Format.duration(f.minutes) : "—";
-    return f.km ? Format.distance(f.km) : "—";
-  };
-  const diffs = match.divergences
-    .map((d) => t("session.dup.diff", { label: fr ? d.label : known(`session.dup.field.${d.field}`) ?? d.label, logged: fr ? d.b : value(d.field, match.b), here: fr ? d.a : value(d.field, match.a) }))
-    .join("\n");
-  const reasons = match.reasons.map((r) => (fr ? SessionMatch.REASONS[r] : known(`session.dup.reason.${r}`) ?? SessionMatch.REASONS[r])).join(" ");
-  const rule = file ? t("session.dup.sameFile") : fr ? match.rule : t("session.dup.rule");
-  const head = t("session.dup.head", { sport: Sports.label(twin.sport), when, logged: source(match.b.source), here: source(match.a.source) });
-  return { title, message: [head, rule, reasons, diffs, t("session.dup.footer")].filter(Boolean).join("\n") };
-}
-
-/** Pre-fill from an earlier session (duplicate), like the website's "Refaire cette séance". */
-function prefillFrom(log: TrainingLog, base: SessionDraft): SessionDraft {
-  const d = { ...base };
-  const det = log.details || {};
-  if (log.unit === "km") d.distance = String(log.val);
-  if (log.unit === "m" && Sports.formOf(log.sport) === "swim") d.meters = String(log.val);
-  const dur = Number(det.duration || det.val2) || 0;
-  if (dur > 0) {
-    d.durH = dur >= 60 ? String(Math.floor(dur / 60)) : "";
-    d.durM = String(Math.floor(dur % 60));
-    const sec = Math.round((dur - Math.floor(dur)) * 60);
-    d.durS = sec ? String(sec) : "";
-  }
-  if (det.elevation) d.elevation = String(det.elevation);
-  if (det.bio?.rpe) d.rpe = Number(det.bio.rpe);
-  if (Array.isArray(det.exercises) && det.exercises.length)
-    d.exercises = det.exercises.map((e) => ({
-      name: e.name,
-      variant: e.variant || "",
-      kind: e.kind || "weighted",
-      sets: (e.setRows?.length ? e.setRows : [{ weight: e.weight || 0, reps: e.reps || 0, rir: null }]).map((s) => ({ weight: s.weight ? String(s.weight) : "", reps: s.reps ? String(s.reps) : "", rir: s.rir === null || s.rir === undefined ? "" : String(s.rir), seconds: s.seconds ? String(s.seconds) : "" })),
-    }));
-  const x = (det.extras || {}) as Record<string, unknown>;
-  d.extras = { ...x };
-  if (x.pool) d.pool = String(x.pool);
-  if (x.climbing_discipline) d.climbing = { ...d.climbing, discipline: x.climbing_discipline === "Voie" ? "Voie" : "Bloc", location: x.location === "Extérieur" ? "Extérieur" : "Salle", system: String(x.grade_system || d.climbing.system), belay: String(x.belay || ""), attempts: x.attempts == null ? "" : String(x.attempts), successes: x.successful_routes == null ? "" : String(x.successful_routes), best: String(x.max_done || "") };
-  return d;
-}
+export { gpxKindLabel } from "./GpxPreview";
 
 function correctionOf(log: TrainingLog): Partial<SessionDraft> {
   const d = new Date(log.date);
   if (Number.isNaN(d.getTime())) return {};
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return { when: "other", date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, note: String(log.details?.note || "") };
+  return { when: "other", date: localDateKey(d), time: Format.time(d), note: String(log.details?.note || "") };
 }
 
-export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<RootParams, "SessionForm">) {
+type Props = NativeStackScreenProps<RootParams, "SessionForm">;
+/** Another sport is another form: it starts again from what that sport did last time. */
+export function SessionFormScreen(props: Props) {
+  return <SessionForm key={props.route.params.sport} {...props} />;
+}
+
+type Add = { id: string; label: string; /** On its button. */ short?: string; number?: boolean; filled: boolean; render: () => ReactNode };
+/** Buttons shown at once, before « Autre ». */
+const ADDS = 4;
+
+function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, quickMinutes, replaces, importGpx: wantsImport, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, quickMinutes, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
+  const { routines } = usePrefs();
   const queue = useQueue();
-  const sportLogs = useMemo(() => logs.filter((log) => log.sport === sport), [logs, sport]);
-  const suggestions = useMemo(() => {
-    const names = new Set<string>();
-    for (const log of sportLogs) {
-      for (const exercise of log.details?.exercises ?? []) {
-        names.add(exercise.name);
-        if (names.size === 8) return [...names];
-      }
-    }
-    return [...names];
-  }, [sportLogs]);
   const profile = useProfile().data;
+  const plus = !!profile?.is_elite;
   const record = useRecordSession();
   const toast = useToast();
+  const form = Sports.formOf(sport);
+  const sportLogs = useMemo(() => logs.filter((log) => log.sport === sport), [logs, sport]);
+  const last = sportLogs[0] ?? null;
+  const before = useMemo(() => lastDraft(last), [last]);
+  const suggestions = useMemo(() => [...new Set(sportLogs.flatMap((log) => (log.details?.exercises ?? []).map((e) => e.name)))].slice(0, 12), [sportLogs]);
+  const routine = routineId ? routines.find((r) => r.id === routineId) ?? null : null;
+
   const scroll = useRef<ScrollView>(null);
+  const places = useRef<Record<string, number>>({});
+  const place = (id: string) => (e: LayoutChangeEvent) => { places.current[id] = e.nativeEvent.layout.y; };
+  const inputs = useRef<Record<string, TextInput | null>>({});
+  const wanted = useRef<{ id: string; wait: number } | null>(null);
+  const input = (id: string) => (node: TextInput | null) => {
+    inputs.current[id] = node;
+    if (!node || wanted.current?.id !== id) return;
+    const { wait } = wanted.current;
+    wanted.current = null;
+    setTimeout(() => inputs.current[id]?.focus(), wait);
+  };
   const [errors, setErrors] = useState<{ field: string | null; message: string } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [gpxOriginal, setGpxOriginal] = useState<{ owner: string; sport: string; name: string; text: string } | null>(null);
@@ -183,13 +115,22 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
 
   // The GPS recording this form shows, when it was opened from the stored draft: only that form may edit (or clear) the recording.
   const editing = useRef<string | undefined>(undefined);
+  // What opened the form asks for a content of its own: the stored draft does not take its place.
+  const asked = !!duplicateOf || !!routine || !!from;
+  const carried = useRef(false);
   const [draft, setDraftState] = useState<SessionDraft>(() => {
     const stored = drafts.stored?.draft;
-    if (stored && stored.sport === sport && !duplicateOf) {
+    if (stored && stored.sport === sport && !asked) {
       editing.current = stored.gpsRouteId;
       return stored;
     }
-    const base = freshDraft(sport);
+    const base = blankDraft(sport, last);
+    // « Changer » : what was typed for the first sport and still means something for this one.
+    if (from && stored?.sport === from) {
+      carried.current = !stored.gpsRouteId;
+      return changeSport(stored, sport, last);
+    }
+    if (routine) return { ...base, exercises: routine.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, weight: typed(s.weight) })) })) };
     const source = duplicateOf ? logs.find((l) => l.id === duplicateOf || l.client_event_id === duplicateOf) : null;
     // H5: « Juste 10 minutes » opens the form with the duration already filled; the player only confirms.
     if (!source && quickMinutes && quickMinutes > 0 && quickMinutes <= 60) return { ...base, durM: String(Math.round(quickMinutes)) };
@@ -201,14 +142,22 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
   const dirty = useRef(false);
   const saved = useRef(false);
   const saving = useRef(false);
+  // A form that cannot be kept as the draft (a GPS recording waits in it) says so before it is left.
+  const [unkept, setUnkept] = useState(false);
   useEffect(() => {
     const stored = drafts.stored?.draft;
-    if (!dirty.current && !duplicateOf && stored?.sport === sport && stored !== draftRef.current) {
+    if (!dirty.current && !asked && stored?.sport === sport && stored !== draftRef.current) {
       editing.current = stored.gpsRouteId;
       draftRef.current = stored;
       setDraftState(stored);
+      setMode("done");
     }
-  }, [drafts.stored, duplicateOf, sport]);
+  }, [drafts.stored, asked, sport]);
+  const keep = (next: SessionDraft) => {
+    void saveDraft(owner, next, { editing: editing.current }).then((kept) => { if (mounted.current && draftRef.current === next) setUnkept(!kept); }, () => {
+      if (mounted.current && draftRef.current === next && !saved.current) toast({ kind: "warn", title: t("session.form.draftNotSaved") });
+    });
+  };
   const setDraft = (patch: Partial<SessionDraft> | ((d: SessionDraft) => SessionDraft)) => {
     if (saving.current || saved.current) return;
     dirty.current = true;
@@ -216,83 +165,78 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     const next = typeof patch === "function" ? patch(draftRef.current) : { ...draftRef.current, ...patch };
     draftRef.current = next;
     setDraftState(next);
-    void saveDraft(owner, next, { editing: editing.current }).catch(() => {
-      if (mounted.current && draftRef.current === next && !saved.current) toast({ kind: "warn", title: t("session.form.draftNotSaved") });
-    });
+    keep(next);
   };
+  // The draft follows the sport it was changed to at once: the first sport does not stay behind as a session to finish.
+  useEffect(() => {
+    if (!carried.current) return;
+    carried.current = false;
+    dirty.current = true;
+    keep(draftRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* ---------------- live, or already done ---------------- */
+  const liveEnabled = useLiveFlag();
+  const savedLive = useSavedLive();
+  const outing = useGpsRecording()?.rec ?? null;
+  const [settings, setSettings] = useState<DirectSettings>(follow ? { ...DEFAULT_DIRECT, follow } : DEFAULT_DIRECT);
+  useEffect(() => { if (follow) setSettings((s) => ({ ...s, follow })); }, [follow]);
+  // The view of the last session of this sport, until the athlete (or what opened the form) says otherwise.
+  const [chosen, setMode] = useState<"done" | "live" | null>(() => {
+    const stored = drafts.stored?.draft.sport;
+    if (follow) return "live";
+    if (duplicateOf || routine || quickMinutes || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
+    return askedMode ?? null;
+  });
+  const blocked = directBlocked(outing, liveEnabled ? savedLive : null);
+  const timer = drafts.timer;
+  const running = !!timer.started;
+  const mode = chosen ?? (wasLive(last) && !running ? "live" : "done");
+  const live = mode === "live";
+  function startLive() {
+    if (liveEnabled) return navigation.replace("LiveSession", { sport, start: settings });
+    if (GpsEngine.isGpsSport(sport)) return navigation.replace("GpsRecord", { sport, start: settings });
+    // Neither a live session nor a GPS for this sport: the stopwatch of the form.
+    setStopwatch(owner, { elapsed: timer.elapsed, started: Date.now() });
+    setMode("done");
+  }
+  const openWaiting = () => (outing ? navigation.replace("GpsRecord", { sport: outing.sport }) : navigation.replace("LiveSession", { sport: savedLive!.sport }));
 
   // A finished GPS recording this form did not open (another sport, a session to redo, a form typed before it was recorded) is
   // pinned: this form is not kept as the draft. A clean form of the same sport is not concerned: it adopts the recording above.
   const waiting = drafts.stored?.draft;
   const correcting = draft.replaces ? queue.items.find((i) => i.key === draft.replaces && i.status === "error") ?? null : null;
-  const pinnedRecording = waiting?.gpsRouteId && waiting.gpsRouteId !== editing.current && (waiting.sport !== sport || !!duplicateOf || dirty.current) ? waiting : null;
-  const form = Sports.formOf(sport);
-  const fam = Sports.familyOf(sport);
-  const timer = drafts.timer;
-  const running = !!timer.started;
+  const pinnedRecording = waiting?.gpsRouteId && waiting.gpsRouteId !== editing.current && (waiting.sport !== sport || asked || dirty.current) ? waiting : null;
+  const title = routine?.label ?? Sports.label(sport);
   useEffect(() => {
-    navigation.setOptions({ title: Sports.label(sport) });
-  }, [navigation, sport]);
+    navigation.setOptions({ title, headerRight: replaces ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={() => navigation.navigate("AllSports", { change: sport })} testID="change-sport" /></SpaceProvider> });
+  }, [navigation, title, sport, replaces]);
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
   }, [running]);
 
-  // Android back: leaving keeps the draft on the device; say so instead of losing the input silently.
-  usePreventRemove(dirty.current, ({ data }) => {
+  // The draft is on the phone: leaving asks nothing. Only a form that has none asks before it is lost.
+  usePreventRemove(unkept && !saved.current, ({ data }) => {
     if (saved.current) return navigation.dispatch(data.action);
-    Alert.alert(t("session.form.leaveTitle"), t("session.form.leaveText"), [
+    Alert.alert(t("entry.form.leaveTitle"), t("entry.form.leaveText"), [
       { text: t("session.form.keepTyping"), style: "cancel" },
-      { text: t("session.form.leave"), onPress: () => navigation.dispatch(data.action) },
+      { text: t("session.form.leave"), style: "destructive", onPress: () => navigation.dispatch(data.action) },
     ]);
   });
 
-  const build = useMemo(() => buildSession(draft), [draft]);
-  const preview = useMemo(() => {
-    if (!build.val) return null;
-    return EffortRules.effort({ sport, profile: Sports.profileOf(sport), unit: build.unit, val: build.val, details: build.details });
-  }, [build, sport]);
-  const historical = build.at ? EffortRules.isHistorical(build.at.getTime()) : false;
-  const dur = draftDuration(draft);
-  const km = num(draft.distance);
+  const at = useMemo(() => buildSession(draft).at, [draft]);
+  const historical = at ? EffortRules.isHistorical(at.getTime()) : false;
 
   // `now` ticks every second while the stopwatch runs, so this value refreshes.
   const ms = now >= 0 ? elapsedMs(timer) : 0;
-  const clock = (() => {
-    const s = Math.floor(ms / 1000);
-    return `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:` : ""}${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
-  })();
 
   function useStopwatch() {
     const total = Math.round(ms / 1000);
     setDraft({ durH: total >= 3600 ? String(Math.floor(total / 3600)) : "", durM: String(Math.floor((total % 3600) / 60)), durS: String(total % 60), gpxDurationEdited: true });
     haptic("success");
-  }
-
-  function pickDate() {
-    const current = new Date(`${draft.date}T${draft.time || "12:00"}:00`);
-    DateTimePickerAndroid.open({
-      value: Number.isNaN(current.getTime()) ? new Date() : current,
-      mode: "date",
-      maximumDate: new Date(),
-      onChange: (e, d) => {
-        if (e.type === "set" && d) setDraft({ date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` });
-      },
-    });
-  }
-  function pickTime() {
-    const [h, m] = (draft.time || "12:00").split(":").map(Number);
-    const value = new Date();
-    value.setHours(h || 0, m || 0, 0, 0);
-    DateTimePickerAndroid.open({
-      value,
-      mode: "time",
-      is24Hour: true,
-      onChange: (e, d) => {
-        if (e.type === "set" && d) setDraft({ time: `${pad(d.getHours())}:${pad(d.getMinutes())}` });
-      },
-    });
   }
 
   async function importGpx() {
@@ -337,7 +281,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     }
   }
 
-  // B2 (R-5): opened from « Importer un fichier GPX » (Séance, sheet of a sport), the file chooser opens at once, once.
+  // B2 (R-5): opened from « Importer » (Nouvelle séance), the file chooser opens at once, once.
   // C2-16: like the chrono below, only once the stored draft is read (cold start): the restored draft is adopted first, and the file
   // is then applied over it, instead of the two overwriting each other.
   const askedImport = useRef(false);
@@ -348,8 +292,7 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     void importGpx();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsImport, form, drafts.ready]);
-  // « Démarrer en direct · chrono, sans GPS » (sheet of a sport): once the stored stopwatch is read, it runs. B2 C2-11: as the form's
-  // own Démarrer / Reprendre button (and the website's chrono intent), a stopped stopwatch that holds time resumes from that time,
+  // `chrono`: once the stored stopwatch is read, it runs. B2 C2-11: as the form's own Démarrer / Reprendre button (and the website's chrono intent), a stopped stopwatch that holds time resumes from that time,
   // never from zero; a running one is left running. Only « Remettre à zéro » clears it.
   const startedChrono = useRef(false);
   useEffect(() => {
@@ -374,31 +317,43 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     }
   }
 
+  /** The sentence goes under the field at fault, which takes the focus. */
+  function refuse(error: { field: string | null; message: string }) {
+    setErrors(error);
+    setMode("done");
+    haptic("error");
+    const id = fieldOf(error.field);
+    if (id && inputs.current[id]) inputs.current[id]!.focus();
+    else scroll.current?.scrollTo({ y: Math.max(0, (places.current[id === "date" || id === "time" ? "when" : "measures"] ?? 0) - 16), animated: true });
+  }
+
   const duplicateAccepted = useRef<string | null>(null);
+  const untickedKept = useRef(false);
   async function save() {
     if (saving.current || saved.current) return;
     const submitted = draftRef.current;
     const b = buildSession(submitted);
-    if (b.errors.length) {
-      setErrors(b.errors[0]);
-      haptic("error");
-      scroll.current?.scrollTo({ y: 0, animated: true });
+    if (b.errors.length) return refuse(b.errors[0]!);
+    // Some sets are ticked and others are not: were those done? With no tick at all, everything counts.
+    const sets = submitted.exercises.flatMap((e) => e.sets.filter((s) => isFilled(e.kind, s)));
+    const left = sets.filter((s) => !s.done).length;
+    if (left && left < sets.length && !untickedKept.current) {
+      Alert.alert(t("entry.sets.uncheckedTitle", { count: left }), t("entry.sets.uncheckedText"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("entry.sets.uncheckedKeep"), onPress: () => { untickedKept.current = true; void save(); } },
+        { text: t("entry.sets.uncheckedRemove"), onPress: () => { setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length) })); void save(); } },
+      ]);
       return;
     }
     // The same effort already in the journal (watch or Health Connect import, a GPX imported again, a session typed again): ask once,
     // never merge. Same rules and words as the website (src/core/web/session-match.js): both sources, their times, the diverging fields.
     // « Ce sont deux séances » is the athlete's decision: it is saved with the session (details.match.distinct_from).
-    const details = b.details as { performedAt?: string; duration?: number; hasGpx?: boolean; gpxStats?: unknown; gpxFingerprint?: string; extras?: Record<string, unknown> };
     // The refused session this form corrects is not a twin of its own correction.
     const replacedId = submitted.replaces ? queue.items.find((i) => i.key === submitted.replaces)?.payload.details.client_event_id : null;
     const pool = replacedId ? logs.filter((l) => (l.client_event_id || l.id) !== replacedId) : logs;
-    const match = details.performedAt
-      ? SessionMatch.classify({ sport, unit: b.unit, val: b.val, date: details.performedAt, details: { duration: details.duration, hasGpx: details.hasGpx, gpxStats: details.gpxStats, gpxFingerprint: details.gpxFingerprint, extras: details.extras } } as never, pool)
-      : null;
-    const twin = (match?.b.raw as TrainingLog | undefined) ?? null;
-    const twinId = twin ? String(twin.client_event_id || twin.id) : null;
-    if (twin && match && duplicateAccepted.current !== twinId) {
-      const { title, message } = duplicateText(match, twin);
+    const twin = twinOf(sport, b, pool);
+    if (twin && duplicateAccepted.current !== twin.id) {
+      const { title, message } = duplicateText(twin.match, twin.twin);
       Alert.alert(
         title,
         message,
@@ -407,9 +362,11 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
           {
             text: t("session.dup.distinct"),
             onPress: () => {
-              duplicateAccepted.current = twinId;
-              const ids = [twinId!, twin.id].filter(Boolean).map(String);
+              duplicateAccepted.current = twin.id;
+              const ids = [twin.id, twin.twin.id].filter(Boolean).map(String);
               draftRef.current = { ...draftRef.current, distinctFrom: [...new Set([...(draftRef.current.distinctFrom || []), ...ids])] };
+              // The answer is part of the draft: the cleanup after the save recognises it, and a save that fails does not ask again.
+              keep(draftRef.current);
               void save();
             },
           },
@@ -430,276 +387,201 @@ export function SessionFormScreen({ navigation, route }: NativeStackScreenProps<
     } catch (e) {
       if (!mounted.current || gpxScope.current.owner !== owner || gpxScope.current.sport !== sport) return;
       const err = e as Error & { field?: string };
-      setErrors({ field: err.field ?? null, message: err.message || t("session.form.notSavedError") });
+      refuse({ field: err.field ?? null, message: err.message || t("session.form.notSavedError") });
       toast({ kind: "err", title: t("session.form.notSavedTitle"), message: t("session.form.notSavedText") });
     } finally {
       saving.current = false;
     }
   }
 
-  const fieldError = (f: string) => (errors?.field === f ? errors.message : null);
-  const durationBlock = (label = t("session.form.duration"), optional = false) => (
-    <View style={{ gap: 6 }}>
-      <T variant="caption" tone="muted">
-        {optional ? t("session.form.optional", { label }) : label}
-      </T>
-      <View style={styles.row}>
-        <Field compact value={draft.durH} onChangeText={(durH) => setDraft({ durH, gpxDurationEdited: true })} keyboardType="number-pad" suffix="h" placeholder="0" accessibilityLabel={t("session.form.hours")} testID="duration-h" />
-        <Field compact value={draft.durM} onChangeText={(durM) => setDraft({ durM, gpxDurationEdited: true })} keyboardType="number-pad" suffix="min" placeholder="45" accessibilityLabel={t("session.form.minutes")} error={fieldError("duration") ? " " : null} testID="duration-m" />
-        <Field compact value={draft.durS} onChangeText={(durS) => setDraft({ durS, gpxDurationEdited: true })} keyboardType="number-pad" suffix="s" placeholder="0" accessibilityLabel={t("session.form.seconds")} />
-      </View>
-      {fieldError("duration") ? (
-        <T variant="caption" tone="err">
-          {fieldError("duration")}
-        </T>
-      ) : null}
-    </View>
+  const rest = useRest();
+  const fields = entryMetricFields(sport, plus, draft.extras ?? {}).filter((f) => metricVisible(f, draft.extras ?? {}));
+  const usual = useMemo(() => [...usedLastTime(last, plus), ...(form === "practice" ? ["match_result"] : [])], [last, plus, form]);
+  const [added, setAdded] = useState<string[]>([]);
+  const { fontScale, width } = useWindowDimensions();
+  const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
+  const extras = draft.extras ?? {};
+  const time = { h: draft.durH, m: draft.durM, s: draft.durS };
+  const lastTime = before && draftDuration(before) ? { h: before.durH, m: before.durM.padStart(before.durH ? 2 : 1, "0"), s: before.durS.padStart(2, "0") } : null;
+  const setTime = (patch: Partial<typeof time>) => setDraft({ ...("h" in patch ? { durH: patch.h } : {}), ...("m" in patch ? { durM: patch.m } : {}), ...("s" in patch ? { durS: patch.s } : {}), gpxDurationEdited: true });
+  const timed = form === "distance" || form === "swim";
+  // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
+  const reveal = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (places.current.when ?? 0) + 14), animated: true }), 120);
+  const duration = (size: "mid" | "big" = "mid") => (
+    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
   );
+
+  /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */
+  const adds: Add[] = [
+    ...(form === "strength" || form === "bodyweight" ? [{ id: "duration", label: t("entry.add.duration"), filled: !!draftDuration(draft), render: () => duration() }] : []),
+    ...(form === "climbing" ? [{ id: "attempts", label: t("entry.add.attempts"), number: true, filled: !!draft.climbing.attempts, render: () => <MeasureField testID="climb-attempts" keyboardType="number-pad" inputRef={input("attempts")} label={t("entry.add.attempts")} placeholder={before?.climbing.attempts} value={draft.climbing.attempts} error={fault("attempts")} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} /> }] : []),
+    ...(form === "distance" && Sports.hasElevation(sport) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder={before?.elevation} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
+    ...fields.map((f): Add => ({
+      id: f.id, label: metricLabel(f), short: shortLabel(f.id), number: f.type === "number", filled: extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "",
+      render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: { ...d.extras, [f.id]: v } }))} />,
+    })),
+    { id: "note", label: t("entry.add.note"), filled: !!draft.note, render: () => <TextField testID="session-note" multiline inputRef={input("note")} label={t("entry.add.note")} placeholder={t("entry.add.notePlaceholder")} value={draft.note} maxLength={noteLimit(plus)} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(plus)) })} /> },
+  ];
+  const open = adds.filter((a) => a.filled || usual.includes(a.id) || added.includes(a.id));
+  const closed = adds.filter((a) => !open.includes(a));
+  const noteClosed = closed.some((a) => a.id === "note");
+  const measures = closed.filter((a) => a.id !== "note");
+  const offered = [...measures.slice(0, noteClosed ? ADDS - 1 : ADDS), ...closed.filter((a) => a.id === "note")];
+  const others = closed.filter((a) => !offered.includes(a));
+  const file = form === "distance" && !draft.gpx;
+  const [listing, setListing] = useState(false);
+  const add = (id: string, fromList = false) => {
+    wanted.current = { id, wait: fromList ? 350 : 50 };
+    setAdded([...added, id]);
+    setListing(false);
+  };
+  // Two numbers side by side, anything else on its own line.
+  const lines: Add[][] = [];
+  for (const a of open) {
+    const row = lines.at(-1);
+    if (a.number && row?.length === 1 && row[0]!.number) row.push(a);
+    else lines.push([a]);
+  }
+
+  const km = num(draft.distance), minutes = draftDuration(draft);
+  const lastKm = num(before?.distance), lastMinutes = before ? draftDuration(before) : null;
+  const pace = Sports.paceMode(sport) === "pace";
+  const speedOf = (d: number, m: number) => (pace ? Format.pace(d, m) : Format.speed(d, m)).replace(/\s*(\/km|min\/km|km\/h)$/, "");
+  const computed = km && minutes ? speedOf(km, minutes) : null;
+  const lastSpeed = lastKm && lastMinutes ? speedOf(lastKm, lastMinutes) : null;
+  // The duration (three numbers) and the pace share a line when there is room for both.
+  const beside = fontScale <= LARGE && width >= 345 * Math.max(1, fontScale);
+  const time3 = `${Math.floor(ms / 3600000) ? `${Math.floor(ms / 3600000)}:` : ""}${String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+  const unseen = errors && !["distance", "meters", "value", "duration", "date", "time", "exercises", "best"].includes(fieldOf(errors.field) ?? "") && !open.some((a) => a.id === fieldOf(errors.field)) ? errors.message : null;
 
   return (
     <Screen
       ref={scroll}
       keyboard
-      footer={
-        <View style={{ gap: 6 }}>
-          {errors ? (
-            <T variant="small" tone="err" accessibilityRole="alert" accessibilityLiveRegion="assertive" numberOfLines={2}>
-              {errors.message}
-            </T>
-          ) : null}
-          <Button label={record.isPending ? t("session.form.saving") : t("session.form.save")} icon="check" loading={record.isPending} onPress={save} testID="session-save" />
-        </View>
-      }
+      contentContainerStyle={{ gap: 20, paddingTop: 8 }}
+      footer={live
+        ? <DirectButton sport={sport} blocked={blocked} settings={settings} onSettings={setSettings} onStart={startLive} onOpenWaiting={openWaiting} onRoutes={() => navigation.navigate("Routes")} />
+        : (
+          <View style={{ gap: 8 }}>
+            {unseen ? <Txt as="secondary" tone="error" accessibilityRole="alert" accessibilityLiveRegion="assertive">{unseen}</Txt> : null}
+            <RestBar rest={rest} />
+            <Button session label={record.isPending ? t("session.form.saving") : t("session.form.save")} loading={record.isPending} onPress={save} testID="session-save" />
+          </View>
+        )}
     >
-      {/* The kind of session keeps its line; the links sit beside it when there is room and under it, on the right, otherwise. */}
-      <View style={styles.sportHead}>
-        <View style={styles.sportKind}>
-          <View style={[styles.famDot, { backgroundColor: familyColors[fam] }]} />
-          <T variant="caption" tone="muted" style={styles.sportLabel}>
-            {Sports.FAMILY_LABEL[fam]} · {Sports.FORMS[form].label}
-          </T>
-        </View>
-        <View style={styles.sportLinks}>
-          {GPS_SPORTS.has(sport) ? (
-            <Tap onPress={() => navigation.navigate("GpsRecord", { sport })} accessibilityLabel={t("session.form.gpsA11y")} testID="gps-open" style={styles.change}>
-              <T variant="caption" tone="accent">
-                {t("session.form.gps")}
-              </T>
-            </Tap>
-          ) : null}
-          <Tap onPress={() => navigation.goBack()} accessibilityLabel={t("session.form.changeSportA11y")} style={styles.change}>
-            <T variant="caption" tone="accent">
-              {t("session.form.changeSport")}
-            </T>
-          </Tap>
-        </View>
-      </View>
-
+      {correcting ? <View testID="correction-notice"><Block><Txt>{correcting.reason ? t("entry.form.correctingWhy", { reason: correcting.reason }) : t("entry.form.correcting")}</Txt></Block></View> : null}
       {/* A finished GPS recording opened by another form is kept on the phone until it is sent or given up: say so, never overwrite it. */}
-      {correcting ? (
-        <Card tone="flat" style={{ gap: 4 }} testID="correction-notice">
-          <T variant="bodyStrong" tone="err">{t("session.form.correctionTitle")}</T>
-          <T variant="small">{correcting.reason ? t("session.form.correctionReason", { reason: correcting.reason }) : t("session.form.correctionText")}</T>
-        </Card>
-      ) : null}
       {pinnedRecording ? (
-        <Card style={{ gap: 8 }} testID="pinned-recording">
-          <T variant="small">{t("session.form.pinned", { sport: getLocale() === "de" ? Sports.label(pinnedRecording.sport) : Sports.label(pinnedRecording.sport).toLowerCase() })}</T>
-          <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <Button small kind="secondary" label={t("session.form.pinnedOpen")} style={{ flex: 1 }} onPress={() => navigation.replace("SessionForm", { sport: pinnedRecording.sport })} />
-            <Button small kind="ghost" label={t("session.form.pinnedDiscard")} style={{ flex: 1 }} onPress={() => Alert.alert(t("session.form.discardTitle"), t("session.form.discardText"), [
-              { text: t("session.syncCard.keep"), style: "cancel" },
-              { text: t("session.form.discard"), style: "destructive", onPress: () => void discardDraft(owner) },
-            ])} />
-          </View>
-        </Card>
-      ) : null}
-
-      <Section title={t("session.form.when")}>
-        <Segmented
-          value={draft.when}
-          onChange={(when) => setDraft({ when })}
-          options={[
-            { value: "now", label: t("session.form.now") },
-            { value: "yesterday", label: t("session.form.yesterday") },
-            { value: "other", label: t("session.form.otherDay") },
-          ]}
-          accessibilityLabel={t("session.form.dateA11y")}
-        />
-        {draft.when !== "now" ? (
-          <View style={styles.row}>
-            {draft.when === "other" ? <Button label={new Date(`${draft.date}T12:00:00`).toLocaleDateString(getLocale() === "fr" ? "fr-FR" : getLocaleTag(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })} kind="secondary" icon="calendar" onPress={pickDate} style={{ flex: 1.4 }} /> : null}
-            <Button label={draft.time || "12:00"} kind="secondary" icon="clock" onPress={pickTime} style={{ flex: 1 }} />
-          </View>
-        ) : null}
-        {fieldError("date") || fieldError("time") ? <T variant="caption" tone="err">{fieldError("date") || fieldError("time")}</T> : null}
-        {historical ? (
-          <T variant="caption" tone="warn">
-            {t("session.form.historical")}
-          </T>
-        ) : null}
-      </Section>
-
-      <Section title={t("session.form.measures")}>
-        {form === "distance" ? (
-          <>
-            <Field label={t("session.gpx.distance")} value={draft.distance} onChangeText={(distance) => setDraft({ distance })} keyboardType="decimal-pad" suffix="km" placeholder="10" error={fieldError("distance")} testID="distance" />
-            {durationBlock(t("session.form.duration"), true)}
-            {km && dur ? (
-              <T variant="small" tone="accent">
-                {Sports.paceMode(sport) === "pace" ? t("session.form.pace", { pace: Format.pace(km, dur) }) : t("session.form.speed", { speed: Format.speed(km, dur) })}
-              </T>
-            ) : null}
-            {Sports.hasElevation(sport) ? <Field label={t("session.form.elevation")} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} keyboardType="number-pad" suffix="m" placeholder="0" /> : null}
-            {/* The file import comes after the fields: distance and duration stay above the keyboard while typing. */}
-            <Button small kind="secondary" icon="route" label={gpxBusy ? t("session.form.analysing") : draft.gpx ? t("session.form.gpxImported", { points: draft.gpx.points }) : t("session.sheet.gpx")} loading={gpxBusy} onPress={importGpx} testID="gpx-import" />
-            {draft.gpx ? <>
-              <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
-              {draft.gpx.timing === "missing" ? <T tone="muted">{t("session.form.gpxNoTime")}</T> :
-                draft.gpx.movingMinutes ? <T tone="muted">{t("session.form.gpxMoving", { duration: Format.duration(draft.gpx.movingMinutes) })}</T> :
-                <T tone="muted">{t("session.form.gpxNoDuration")}</T>}
-              {original ? <Button small kind="secondary" icon="share" label={t("session.form.exportGpx")} loading={exportingGpx} onPress={exportGpx} /> :
-                <T variant="caption" tone="muted">{t("session.form.reselectGpx")}</T>}
-              <Button small kind="ghost" label={t("session.form.manual")} onPress={() => {
-                ++gpxRead.current;
-                setGpxOriginal(null);
-                setDraft(removeGpxImport);
-              }} />
-            </> : null}
-          </>
-        ) : form === "swim" ? (
-          <>
-            <Field label={t("session.form.swimDistance")} value={draft.meters} onChangeText={(meters) => setDraft({ meters })} keyboardType="number-pad" suffix="m" placeholder="1500" error={fieldError("meters")} testID="meters" />
-            <Segmented
-              value={draft.pool}
-              onChange={(pool) => setDraft({ pool })}
-              options={[
-                { value: "25", label: t("session.form.pool25") },
-                { value: "50", label: t("session.form.pool50") },
-                { value: "open", label: t("session.form.openWater") },
-              ]}
-              accessibilityLabel={t("session.form.poolA11y")}
-            />
-            {durationBlock(t("session.form.duration"), true)}
-          </>
-        ) : form === "strength" || form === "bodyweight" ? (
-          <>
-            <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={errors?.field === "exercises"} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} />
-            {fieldError("exercises") ? <T variant="caption" tone="err">{fieldError("exercises")}</T> : null}
-            {durationBlock(t("session.form.sessionDuration"), true)}
-          </>
-        ) : form === "climbing" ? (
-          <>
-            <Segmented
-              value={draft.climbing.discipline}
-              onChange={(discipline) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, discipline, system: GRADE_SYSTEMS[discipline][0] } }))}
-              options={[
-                { value: "Bloc", label: climbLabel("Bloc") },
-                { value: "Voie", label: climbLabel("Voie") },
-              ]}
-              accessibilityLabel={t("session.form.discipline")}
-            />
-            <Segmented
-              value={draft.climbing.location}
-              onChange={(location) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, location } }))}
-              options={[
-                { value: "Salle", label: t("session.form.indoors") },
-                { value: "Extérieur", label: t("session.form.outdoors") },
-              ]}
-              accessibilityLabel={t("session.form.place")}
-            />
-            {draft.climbing.discipline === "Bloc" ? (
-              <View style={styles.wrap}>
-                {GRADE_SYSTEMS.Bloc.map((s) => (
-                  <Chip key={s} label={climbLabel(s)} selected={draft.climbing.system === s} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, system: s } }))} />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.wrap}>
-                {BELAYS.map((b) => (
-                  <Chip key={b} label={climbLabel(b)} selected={draft.climbing.belay === b} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, belay: d.climbing.belay === b ? "" : b } }))} />
-                ))}
-              </View>
-            )}
-            <View style={styles.row}>
-              <Field compact label={t("session.form.attempts")} value={draft.climbing.attempts} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} keyboardType="number-pad" placeholder="8" />
-              <Field compact label={t("session.form.successes")} value={draft.climbing.successes} onChangeText={(successes) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, successes } }))} keyboardType="number-pad" placeholder="5" error={fieldError("climbing.successes") ? " " : null} />
-              <Field compact label={t("session.form.bestGrade")} value={draft.climbing.best} onChangeText={(best) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, best } }))} autoCapitalize="none" placeholder={draft.climbing.system === "V-scale bloc" ? "V4" : "6a+"} error={fieldError("climbing.best") ? " " : null} />
-            </View>
-            <T variant="caption" tone="muted">{t("session.form.bestGradeHint")}</T>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} testID="grade-ladder">
-              {(GRADE_LADDER[draft.climbing.system] ?? []).map((g) => (
-                <Chip key={g} label={g} selected={draft.climbing.best.trim().toLowerCase() === g.toLowerCase()} onPress={() => setDraft((d) => ({ ...d, climbing: { ...d.climbing, best: d.climbing.best === g ? "" : g } }))} />
-              ))}
-            </ScrollView>
-            {fieldError("climbing.successes") || fieldError("climbing.best") ? <T variant="caption" tone="err">{fieldError("climbing.successes") || fieldError("climbing.best")}</T> : null}
-            {durationBlock(t("session.form.duration"))}
-          </>
-        ) : (
-          <>
-            {!["min", "h"].includes(Sports.unitOf(sport)) ? (
-              <Field label={t("session.form.valueUnit", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} onChangeText={(value) => setDraft({ value })} keyboardType="decimal-pad" error={fieldError("value")} hint={t("session.form.valueHint")} />
-            ) : null}
-            {durationBlock()}
-          </>
-        )}
-      </Section>
-
-      <SportMetricsEditor sport={sport} values={draft.extras} onChange={(extras) => setDraft({ extras })} plus={profile?.is_elite} error={errors?.field?.startsWith("extras.") ? errors.message : null} />
-
-      <Card tone="flat" style={{ gap: space.s3 }}>
-        <View style={styles.row}>
-          <Icon name="timer" size={22} color={running ? spaces.seance.accent : colors.tx3} />
-          <T variant="num" style={{ flex: 1 }} accessibilityLabel={t("session.form.stopwatchA11y", { clock })}>
-            {clock}
-          </T>
-          <Button small kind={running ? "secondary" : "primary"} label={running ? t("session.form.pause") : ms ? t("session.form.resume") : t("session.form.start")} icon={running ? "pause" : "play"} onPress={() => setStopwatch(owner, running ? { elapsed: elapsedMs(timer), started: null } : { elapsed: timer.elapsed, started: Date.now() })} />
+        <View testID="pinned-recording">
+          <Block>
+            <Txt>{t("entry.form.pinned", { sport: Sports.label(pinnedRecording.sport) })}</Txt>
+            <Txt as="secondary">{t("entry.form.pinnedNote")}</Txt>
+            <ButtonRow buttons={[
+              { kind: "text", label: t("session.form.pinnedOpen"), onPress: () => navigation.replace("SessionForm", { sport: pinnedRecording.sport }) },
+              { kind: "text", label: t("session.form.pinnedDiscard"), onPress: () => Alert.alert(t("session.form.discardTitle"), t("session.form.discardText"), [
+                { text: t("session.syncCard.keep"), style: "cancel" },
+                { text: t("session.form.discard"), style: "destructive", onPress: () => void discardDraft(owner) },
+              ]) },
+            ]} />
+          </Block>
         </View>
-        {ms > 0 ? (
-          <View style={styles.row}>
-            <Button small kind="ghost" label={t("session.form.reset")} onPress={() => setStopwatch(owner, { elapsed: 0, started: null })} style={{ flex: 1 }} />
-            <Button small kind="secondary" label={t("session.form.useAsDuration")} onPress={useStopwatch} style={{ flex: 1.3 }} />
-          </View>
-        ) : (
-          <T variant="caption" tone="faint">
-            {t("session.form.stopwatchNote")}
-          </T>
-        )}
-      </Card>
-
-      <Section title={t("session.form.rpeTitle")}>
-        <RpeSelector value={draft.rpe} onChange={(rpe) => setDraft({ rpe })} />
-        <T variant="caption" tone="faint">
-          {draft.rpe ? `${draft.rpe}/10 · ${rpeText(draft.rpe)}` : t("session.form.rpeHint")}
-        </T>
-      </Section>
-
-      <Field testID="session-note" label={t("session.form.note")} value={draft.note} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(profile?.is_elite)) })} placeholder={t("session.form.notePlaceholder")} multiline style={{ minHeight: 84, textAlignVertical: "top" }} hint={`${draft.note.length}/${noteLimit(profile?.is_elite)}`} />
-
-      {preview ? (
-        <Card tone="accent" style={{ gap: 6 }}>
-          <View style={styles.row}>
-            <Icon name="bolt" size={20} color={colors.cy} />
-            <T variant="bodyStrong" style={{ flex: 1 }}>
-              {historical ? t("session.form.previewHistorical") : `≈ ${Format.number(preview.xp)} XP`}
-            </T>
-          </View>
-          <T variant="caption" tone="muted">
-            {t(preview.estimated ? "session.form.previewEstimated" : "session.form.preview", { minutes: Math.round(preview.counted), intensity: getLocale() === "fr" ? String(preview.intensity).replace(".", ",") : formatNumber(Number(preview.intensity), 2) })}
-          </T>
-        </Card>
       ) : null}
+      {replaces || draft.replaces ? null : <Segmented label={t("entry.form.mode")} testID="mode" value={mode} onChange={setMode} options={[{ value: "done", label: t("entry.form.done") }, { value: "live", label: t("entry.form.live") }]} />}
+
+      {live ? (
+        <>
+          <DirectMeasures sport={sport} />
+          {settings.follow ? <FollowRow id={settings.follow} onRemove={() => setSettings(({ follow: _, ...s }) => s)} onRoutes={() => navigation.navigate("Routes")} /> : null}
+        </>
+      ) : (
+        <>
+          <View onLayout={place("when")} style={{ marginVertical: -12 }}><WhenRow draft={draft} onChange={setDraft} error={fault("date") ?? fault("time")} note={historical ? t("entry.form.historical") : null} /></View>
+
+          {/* The stopwatch of the form: only while it holds a time (it was started here, or before this version). */}
+          {running || ms > 0 ? (
+            <View testID="stopwatch" accessibilityLabel={t("session.form.stopwatchA11y", { clock: time3 })}>
+              <Block>
+                <Txt as="secondary">{t("entry.form.clock")}</Txt>
+                <Figure size="mid" value={time3} />
+                <ButtonRow buttons={[
+                  { kind: "secondary", icon: running ? "pause" : "play", label: running ? t("session.form.pause") : t("session.form.resume"), onPress: () => setStopwatch(owner, running ? { elapsed: elapsedMs(timer), started: null } : { elapsed: timer.elapsed, started: Date.now() }), testID: "stopwatch-toggle" },
+                  { kind: "secondary", label: t("entry.form.clockUse"), onPress: useStopwatch, testID: "stopwatch-use" },
+                ]} />
+                <Button kind="text" label={t("session.form.reset")} onPress={() => setStopwatch(owner, { elapsed: 0, started: null })} testID="stopwatch-reset" />
+              </Block>
+            </View>
+          ) : null}
+
+          <View onLayout={place("measures")} style={{ gap: 16 }}>
+            {form === "distance" ? (
+              <>
+                <MeasureField size="big" inputRef={input("distance")} label={t("session.gpx.distance")} unit="km" value={draft.distance} placeholder={before?.distance || "0"} accessibilityHint={fault("distance") ?? (before?.distance ? t("entry.form.last", { value: `${before.distance} km` }) : undefined)} onChangeText={(distance) => setDraft({ distance })} onFocus={reveal} error={fault("distance")} testID="distance" />
+                <View style={{ flexDirection: beside ? "row" : "column", alignItems: beside ? "flex-start" : "stretch", gap: beside ? 12 : 20 }}>
+                  {duration()}
+                  <View style={{ flex: beside ? 1 : undefined, gap: 2 }} accessible accessibilityLabel={`${t(pace ? "entry.form.pace" : "entry.form.speed")} ${computed ?? (lastSpeed ? t("entry.form.last", { value: lastSpeed }) : "")}`} testID="pace">
+                    <Txt as="secondary">{t(pace ? "entry.form.pace" : "entry.form.speed")}</Txt>
+                    <Txt as="figureMid" color={computed ? colors.tx : colors.tx2} maxFontSizeMultiplier={1.6} style={{ paddingTop: 3 }}>{computed ?? lastSpeed ?? "–"}</Txt>
+                  </View>
+                </View>
+                {draft.gpx ? (
+                  <>
+                    <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
+                    {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
+                    {original ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}
+                    <ButtonRow buttons={[
+                      ...(original ? [{ kind: "text" as const, label: t("session.form.exportGpx"), loading: exportingGpx, onPress: exportGpx }] : []),
+                      { kind: "text", label: t("session.form.manual"), onPress: () => { ++gpxRead.current; setGpxOriginal(null); setDraft(removeGpxImport); } },
+                    ]} />
+                  </>
+                ) : null}
+              </>
+            ) : form === "swim" ? (
+              <>
+                <MeasureField size="big" inputRef={input("meters")} label={t("session.form.swimDistance")} unit="m" keyboardType="number-pad" value={draft.meters} placeholder={before?.meters || "0"} onChangeText={(meters) => setDraft({ meters })} onFocus={reveal} error={fault("meters")} testID="meters" />
+                {duration()}
+                <Segmented label={t("entry.form.pool")} testID="pool" value={draft.pool} onChange={(pool) => setDraft({ pool })} options={[{ value: "25", label: t("entry.form.pool25") }, { value: "50", label: t("entry.form.pool50") }, { value: "open", label: t("entry.form.poolOpen") }]} />
+              </>
+            ) : form === "strength" || form === "bodyweight" ? (
+              <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={fault("exercises")} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} rest={rest} />
+            ) : form === "climbing" ? (
+              <>
+                <ClimbingEditor draft={draft} logs={sportLogs} onChange={setDraft} />
+                {fault("best") ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{fault("best")}</Txt> : null}
+                {duration()}
+              </>
+            ) : (
+              <>
+                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
+                {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
+              </>
+            )}
+          </View>
+
+          <EffortSlider value={draft.rpe} onChange={(rpe) => setDraft({ rpe })} />
+
+          {lines.map((row) => (row.length > 1 ? <FieldRow key={row[0]!.id}>{row.map((a) => <View key={a.id}>{a.render()}</View>)}</FieldRow> : <View key={row[0]!.id}>{row[0]!.render()}</View>))}
+          {offered.length || others.length || file ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }} testID="adds">
+              {offered.map((a) => <Chip key={a.id} icon="plus" label={a.short ?? a.label} onPress={() => add(a.id)} testID={`add-${a.id}`} />)}
+              {others.length || file ? <Chip opens label={gpxBusy ? t("entry.form.reading") : t("entry.add.other")} onPress={() => setListing(true)} testID="add-other" /> : null}
+            </View>
+          ) : null}
+          <LocalSheet visible={listing} onClose={() => setListing(false)} title={t("entry.add.title")}>
+            {others.map((a, i) => <ListRow key={a.id} testID={`add-${a.id}`} title={a.label} chevron={false} last={!file && i === others.length - 1} onPress={() => add(a.id, true)} />)}
+            {file ? <ListRow testID="gpx-import" title={t("entry.form.file")} chevron={false} last onPress={async () => { setListing(false); await sheetsClosed(); return importGpx(); }} /> : null}
+          </LocalSheet>
+        </>
+      )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: space.s2, alignItems: "center" },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  sportHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
-  sportKind: { flexDirection: "row", alignItems: "center", gap: 8, flexGrow: 1, flexShrink: 1, minHeight: 32 },
-  sportLabel: { flexShrink: 1 },
-  sportLinks: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
-  famDot: { width: 10, height: 10, borderRadius: 5 },
-  change: { minHeight: TOUCH, paddingHorizontal: 8, justifyContent: "center" },
-});
+/** « Fréquence cardiaque » is enough on a button. */
+// i18n-dynamic: "entry.add.short."
+const shortLabel = (id: string) => { const key = `entry.add.short.${id}`; return hasMessage(key) ? t(key as MessageKey) : undefined; };
+
+/** The name a refused field has in the form (buildSession speaks of the payload). */
+function fieldOf(field: string | null): string | null {
+  if (field === "climbing.successes") return "attempts";
+  return field?.replace(/^(extras|climbing)\./, "") ?? null;
+}
