@@ -49,6 +49,7 @@ export const total = (c: Challenge) => joined(c).reduce((s, m) => s + (Number(m.
 /** Someone I do not know counts for the server, and I do not see their part: the sum is then a minimum. */
 export const partial = (c: Challenge) => joined(c).some((m) => m.progress === null || m.progress === undefined);
 export const nameOf = (m: { id: string | null; name: string }, owner: string) => (m.id && m.id === owner ? t("community.common.you") : m.id ? m.name : t("community.challenge.someone"));
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const portraitOf = (id: string | null | undefined, friends: readonly Friend[]) => friends.find((f) => f.id === id)?.avatar;
 export const goalOf = (c: { metric: string; target: number; sport: string | null }) =>
   t("community.challenge.goal", { value: c.sport ? t("community.new.ofSport", { value: amount(c.metric, c.target), sport: Sports.label(c.sport).toLowerCase() }) : amount(c.metric, c.target) });

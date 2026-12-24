@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { shouldPersist } from "../src/data/queryClient";
+import { CATALOGS } from "../src/i18n/messages";
 import { social } from "../test-fixtures/data";
 
 jest.setTimeout(30000);
@@ -176,4 +177,13 @@ test("what the phone keeps: the messages of the team never, and nothing about ot
   expect(kept.filter((k) => !before.includes(k)).sort()).toEqual(["common-quest", "world-goal"]);
   // Signing out or changing account empties the memory by this second word (data/auth.tsx, both removeQueries): each one is the owner's.
   for (const q of queries) expect(q.queryKey[1]).toBe("owner-a");
+});
+
+test("COM-02, COM-10: no part of Communauté is called guild, duel or expedition any more, in the three languages", () => {
+  // The archive of the seasons (community.events.*) goes to Aventure with the seasons.
+  const old = /\b(guildes?|guilds?|gilden?|duels?|duelle?|exp[ée]ditions?|expeditionen)\b/i;
+  for (const [locale, words] of Object.entries(CATALOGS)) {
+    const said = Object.entries(words).filter(([key]) => key.startsWith("community.") && !key.startsWith("community.events.")).filter(([, value]) => old.test(typeof value === "string" ? value : Object.values(value as object).join(" ")));
+    expect([locale, said]).toEqual([locale, []]);
+  }
 });

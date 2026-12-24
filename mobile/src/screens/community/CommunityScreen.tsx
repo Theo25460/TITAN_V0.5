@@ -116,7 +116,7 @@ function Together({ owner, expedition, visible, onClose }: { owner: string; expe
 
 // i18n-dynamic: "community.views." (the three views)
 const styles = StyleSheet.create({
-  views: { paddingHorizontal: layout.margin, paddingBottom: 12 },
+  views: { paddingHorizontal: layout.margin, paddingBottom: 12, width: "100%", maxWidth: 720, alignSelf: "center" },
   wait: { paddingHorizontal: layout.margin, paddingTop: 8 },
   shown: { flex: 1 },
   hidden: { display: "none" },

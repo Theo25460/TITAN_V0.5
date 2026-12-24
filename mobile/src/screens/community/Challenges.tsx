@@ -168,7 +168,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 24 },
+  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 20 },
   received: { gap: 8 },
   block: { gap: 12 },
   section: { gap: 4, marginTop: 8 },

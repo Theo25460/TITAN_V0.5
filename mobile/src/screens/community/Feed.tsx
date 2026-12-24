@@ -22,9 +22,9 @@ import { Face, Mark, useLast, useMyFace } from "./parts";
 import type { Person } from "./PersonSheet";
 import { sharedLine, sharedOnes, useShareds, type Expedition } from "./TogetherSheet";
 import { useAct } from "./useAct";
+import { capital } from "./words";
 
 const FIRST = 3, MORE = 6;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** « Hier, 15:28 », then the day alone when it is older than a week. */
 function when(iso: string): string {
   const days = Format.daysSince(iso), day = capital(Format.relativeDay(iso));

@@ -77,7 +77,7 @@ test("counts, never a name; a double tap answers once; full: the waiting list an
   show();
   await open();
   expect(screen.queryByText("Réponses")).toBeNull(); // counts for a member; the list of answers is the organiser's
-  expect(text(`${ID}-header`)).toBe("samedi 28 novembre à 9 h 00, 2 h, Parc de la Tête d’Or");
+  expect(text(`${ID}-header`)).toBe("Samedi 28 novembre à 9 h 00, 2 h, Parc de la Tête d’Or");
   expect(text(`${ID}-counts`)).toBe("2 viennent, 1 peut-être, 1 ne vient pas, 2 places prises sur 3");
   expect(text(`${ID}-place`)).toBe("Le lieu précis est donné à ceux qui viennent, hésitent ou attendent une place.");
   expect(text(`${ID}-status-0`)).toBe("En cas de changement : Si pluie : séance de renfo au gymnase");

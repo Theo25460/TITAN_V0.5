@@ -11,7 +11,7 @@ import { useOwner } from "../../data/auth";
 import { t, useLocale } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
-import { layout } from "../../theme/tokens";
+import { colors, layout } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
 import { Block, Empty, ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
@@ -62,7 +62,12 @@ function Page({ c, owner, invited }: { c: api.Club; owner: string; invited: Para
       ) : null}
       <ClubWeek owner={owner} club={c.id} />
       <Section title={t("community.clubs.news")}>
-        {news.length ? <View>{news.map((a, i) => <ListRow key={a.id} title={a.body} detail={longDay(a.at)} last={i === news.length - 1} control={admin ? undefined : <ClubReportButton clubId={c.id} announcementId={a.id} name={c.name} testID={`club-report-${a.id}`} />} testID={`club-news-${a.id}`} />)}</View> : <Txt>{t("community.clubs.noNews")}</Txt>}
+        {news.length ? <View>{news.map((a, i) => (
+          <View key={a.id} style={[styles.said, i < news.length - 1 && styles.line]} testID={`club-news-${a.id}`}>
+            <View style={styles.told}><Txt as="secondary">{longDay(a.at)}</Txt><Txt selectable>{a.body}</Txt></View>
+            {admin ? null : <ClubReportButton clubId={c.id} announcementId={a.id} name={c.name} testID={`club-report-${a.id}`} />}
+          </View>
+        ))}</View> : <Txt>{t("community.clubs.noNews")}</Txt>}
       </Section>
       <ClubAgendaBlock owner={owner} club={c.id} invited={invited} />
       <ClubSeasonBlock owner={owner} club={c.id} />
@@ -100,4 +105,7 @@ const styles = StyleSheet.create({
   under: { marginTop: 8 },
   code: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
+  said: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  told: { flex: 1, gap: 4 },
+  line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
 });

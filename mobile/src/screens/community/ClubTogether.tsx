@@ -24,14 +24,14 @@ import { plain } from "./CordeeSheets";
 import { Chips, Group, Mark, Notes, useLast } from "./parts";
 import { refusal } from "./reads";
 import { useAct } from "./useAct";
-import { lower } from "./words";
+import { capital, lower } from "./words";
 
 /** The website's shared module says more than its typed wrapper lists (core/clubAgenda.ts). */
 const Agenda = ClubAgenda as typeof ClubAgenda & { code(raw: unknown): string; invite(answer: unknown): string | null };
 /** The code of a meeting's invitation link (/social?rdv=CODE), cleaned as the website does; "" when there is none. */
 export const rdvCode = (raw: unknown) => (typeof raw === "string" ? Agenda.code(raw) : "");
 /** « Samedi 26 décembre à 9 h »: the first words of a heading. */
-const head = (s: string) => { const first = plain(s.split(" · ")[0] ?? ""); return first.charAt(0).toUpperCase() + first.slice(1); };
+const head = (s: string) => capital(plain(s.split(" · ")[0] ?? ""));
 type Ask = { title: string; message: string; confirm: string } | null;
 type Module = { message(e: unknown): string | null };
 
@@ -126,7 +126,7 @@ function Slot({ slot, organizer, busy, line, act }: { slot: ClubAgendaSlot; orga
   return (
     <View style={styles.sheet} testID={id}>
       <View style={styles.lines}>
-        <Txt testID={`${id}-header`}>{plain(ClubAgenda.header(slot))}</Txt>
+        <Txt testID={`${id}-header`}>{capital(plain(ClubAgenda.header(slot)))}</Txt>
         {ClubAgenda.status(slot).map((l, i) => <Txt key={i} testID={`${id}-status-${i}`}>{plain(l)}</Txt>)}
         {slot.phase === "cancelled" ? null : <Txt testID={`${id}-counts`}>{plain(ClubAgenda.counts(slot))}</Txt>}
         {ClubAgenda.place(slot) ? <Txt testID={`${id}-place`}>{plain(ClubAgenda.place(slot))}</Txt> : null}
