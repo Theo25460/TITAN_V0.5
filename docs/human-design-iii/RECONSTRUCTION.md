@@ -11,12 +11,12 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
-| L3 Progrès | PR ouverte, contrôles GitHub en cours | 179 | `design/hd3-l3-progres` |
-| L5 Aventure | En cours, à côté de L3 | | `design/hd3-l5-aventure` |
+| L3 Progrès | Terminé côté code, tous les contrôles verts sauf deux essais iPhone que GitHub n'a pas pu démarrer (voir « Machines Mac ») | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
+| L5 Aventure | Prêt (24/12/2026), à relire puis à fusionner après L7 | | `design/hd3-l5-aventure` |
 | L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
-| L7 Profil, TITAN+ et aide | En cours, à côté de L3 | | `design/hd3-l7-profil` |
-| L9, première partie : connexion, inscription, premier écran, gabarits publics | Dès qu'une place se libère | | |
-| L4 Accueil et planning | Après L3 | | |
+| L7 Profil, TITAN+ et aide | Prêt et relu, suite navigateur complète en cours. Se fusionne après L3 | | `design/hd3-l7-profil` |
+| L9, première partie : connexion, inscription, premier écran, gabarits publics | En cours, parti de L7 | | `design/hd3-l9-entree` |
+| L4 Accueil et planning | Site terminé, application en cours. Se fusionne en dernier de ce groupe | | `design/hd3-l4-accueil` |
 | L8 Coaching | Après L4 | | |
 | L9, seconde partie : vraies captures du produit sur le site public | Après L8 | | |
 | L10 Finitions et publication | En dernier | | |
@@ -30,7 +30,9 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
 | D3 | Oui, l'aventure démarre toute seule | 24/12/2026 |
 | D8 | La publicité garde ses emplacements actuels. Au début de L2, sans réponse : colonne « Sans réponse » appliquée, les emplacements et les règles restaient déjà, dont le plein écran au toucher de « Terminer » sur Android | L2, confirmé le 24/12/2026 |
-| D4 à D6 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+| D4 | Sans réponse au début de L4 : rien n'est effacé, une fonction retirée d'un écran garde ses données et peut revenir | L4 |
+| D5 | Sans réponse au début de L9 : le titre public actuel reste, dans la nouvelle mise en page | L9 |
+| D6 | Sans réponse au début de L7 : l'offre TITAN+ n'est pas affichée sur iPhone, son code et son drapeau restent | L7 |
 
 Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
 ouvrir un drapeau de production, changer la charte.
@@ -49,6 +51,15 @@ L3 se termine pendant que L5, L6 et L7 avancent, puis la première partie de L9 
   `mobile/src/{ui,theme,core,navigation}/*`, ce document.
 - Un seul lot se fusionne à la fois, quand tous ses contrôles sont verts sur sa version finale. Les autres branches reçoivent `design/hd3` après
   chaque fusion. Une seule suite navigateur complète à la fois sur la machine.
+
+Ordre des fusions : L3, L7, L5, L6, L4, puis L8, L9 et L10. Après L5, le bloc provisoire du Profil (« Lettres à moi-même », jalons) se retire :
+l'ordre exact est à la fin de `lots/L7.md`. L6 garde pour la fin le retrait de `#consultations`, `#factions` et `#pantheon` de la Communauté,
+une fois L5 et L7 fusionnés.
+
+**Machines Mac.** Les essais « Safari iOS (simulateur) » et « Simulateur iOS (lancement) » demandent une machine `macos-26`. Le 24/12/2026, GitHub
+n'en a pas trouvé, deux fois de suite (« The job was not acquired by Runner of type hosted », sans aucune étape jouée) : la tâche finit
+« cancelled » après quinze minutes. Ce n'est ni un échec du code ni une preuve. L'étiquette ne change pas ; l'essai se rejoue avec l'envoi suivant,
+et le lot attend qu'il soit vert.
 
 ## L0 : ce qui existe
 
