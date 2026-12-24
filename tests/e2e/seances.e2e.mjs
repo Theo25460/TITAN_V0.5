@@ -511,3 +511,15 @@ test("Ce qui attend un envoi ne se dit qu'une fois : la ligne qui agit remplace 
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
+
+test("Le trophée va au jour où la marque est tombée, comme dans Records, pas à la séance qui l'égale", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: (data) => {
+    const course = (id, recul, km, minutes) => ({ ...ligne(id, "running", recul), unit: "km", val: km, details: { duration: minutes } });
+    data.history = [course("egale", 1, 12, 70), course("battue", 8, 12, 71), course("avant", 20, 9, 55)];
+  } });
+  try {
+    await page.locator('[data-open="egale"]').waitFor();
+    assert.deepEqual(await page.locator("[data-liste] [data-open]").evaluateAll((xs) => xs.filter((x) => x.querySelector("[data-signe], .signe")).map((x) => x.dataset.open)), ["battue"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

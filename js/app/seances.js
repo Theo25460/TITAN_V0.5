@@ -91,7 +91,10 @@
   }
   /** Les séances qui portent une marque encore valable. Lu une fois par changement de l'historique. */
   function records() {
-    if (!signes) signes = new Set((root.TitanInsights?.records?.(root.state?.history || [], "all", Date.now()) || []).filter((r) => r.kind !== "duration").map((r) => K.idOf(r.log)));
+    if (signes) return signes;
+    signes = new Set();
+    const R = root.TitanReponses, siennes = root.state?.history || [];
+    for (const { sport } of R.sports(siennes)) for (const r of R.records(siennes, { sport }).liste) if (r.log && r.kind !== "duration") signes.add(K.idOf(r.log));
     return signes;
   }
   /** Les imports réunis ou à confirmer : une lecture pour toute la liste. */
