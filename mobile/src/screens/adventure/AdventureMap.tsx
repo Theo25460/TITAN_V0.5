@@ -20,7 +20,7 @@ import { localWorlds, worldAccess } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { SpaceProvider } from "../../theme/space";
-import { colors, layout, radius } from "../../theme/tokens";
+import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { LARGE, Txt } from "../../ui/Txt";
@@ -113,7 +113,11 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
 
   /* ---------- The screen ---------- */
   const waits = useReadyEncounter(owner, world.id as AdventureWorld, (part?.chapter ?? 0) > 0);
-  const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= 700, large = fontScale > LARGE;
+  const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= 700;
+  const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0;
+  /** The longest word of the title is never cut: beside the icons at 28, else at 20, else on its own line under them. */
+  const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside;
+  const large = fontScale > LARGE || !room(textStyles.section.fontSize), title = <Title name={name} small={!large && !room(textStyles.screen.fontSize)} count={s ? Carte.allumees(part) : null} />;
   const size = (change: Partial<Frame>) => setFrame((f) => (Object.entries(change).every(([k, v]) => Math.abs(f[k as keyof Frame] - v) < 1) ? f : { ...f, ...change }));
   const session = () => navigation.navigate("NewSession");
   const tools = (
@@ -129,11 +133,11 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
         <View style={[styles.head, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} pointerEvents="box-none" onLayout={(e) => size({ top: e.nativeEvent.layout.height })} testID="adventure-head">
           <View style={[styles.bar, before ? { paddingLeft: 8 } : null]} pointerEvents="box-none">
             {before}
-            {large ? <View style={{ flex: 1 }} /> : <Title name={s ? world.name : t("common.tab.adventure")} count={s ? Carte.allumees(part) : null} />}
+            {large ? <View style={{ flex: 1 }} /> : title}
             {tools}
             {after}
           </View>
-          {large ? <View style={{ paddingLeft: layout.margin, paddingRight: layout.margin }}><Title name={s ? world.name : t("common.tab.adventure")} count={s ? Carte.allumees(part) : null} /></View> : null}
+          {large ? <View style={{ paddingLeft: layout.margin, paddingRight: layout.margin }}>{title}</View> : null}
           <OfflineBanner />
         </View>
         <View style={[styles.mission, wide && styles.aside, { maxHeight: Math.max(0, frame.height - frame.top - 24) }]} onLayout={(e) => size({ bottom: e.nativeEvent.layout.height + 12 })} testID="adventure-main">
@@ -163,9 +167,9 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   );
 }
 
-const Title = ({ name, count }: { name: string; count: number | null }) => (
+const Title = ({ name, small, count }: { name: string; small: boolean; count: number | null }) => (
   <View style={styles.title} pointerEvents="none">
-    <Txt as="screen">{name}</Txt>
+    <Txt as={small ? "section" : "screen"} testID="map-title">{name}</Txt>
     {count === null ? null : <Txt as="label" testID="map-count">{t("adventure.map.count", { count })}</Txt>}
   </View>
 );
@@ -177,6 +181,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
   title: { flex: 1, gap: 2, paddingTop: (TARGET - 31) / 2 },
   mission: { position: "absolute", left: 12, right: 12, bottom: 12, borderRadius: radius.r3, backgroundColor: colors.bg, overflow: "hidden" },
-  aside: { left: undefined, right: 24, bottom: 24, width: 380 },
+  aside: { left: "auto", right: 24, bottom: 24, width: 380 },
   panel: { padding: 20, paddingBottom: 12 },
 });

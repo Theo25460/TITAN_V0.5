@@ -54,7 +54,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
     setOpen({ name: asked.current });
     asked.current = null;
   }, [s, line]);
-  const large = useWindowDimensions().fontScale > LARGE;
+  const { width, fontScale } = useWindowDimensions(), large = fontScale > LARGE, wide = width >= 700;
 
   if (!s) return (
     <Screen onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
@@ -82,7 +82,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
           </View>
         </Tap>
         {ready ? encounters(true) : null}
-        <View style={{ gap: 12 }}>
+        <View style={wide ? styles.faces : { gap: 12 }}>
           {worlds.map((w) => {
             const n = Carte.allumees(partOf(w.id));
             const inside = (
@@ -92,16 +92,16 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
                 <View style={styles.rounds}>{Array.from({ length: 9 }, (_, i) => <View key={i} style={[styles.round, i < n && styles.done]}>{i < n ? <Icon name="ascent" size={14} color={spaces.aventure.ink} strokeWidth={2.2} /> : null}</View>)}</View>
               </>
             );
-            return n ? <Tap key={w.id} onPress={() => setOpen({ name: "tale", world: w.id })} accessibilityLabel={t("adventure.notebook.stories", { world: w.name, count: n })} style={styles.world} testID={`carnet-world-${w.id}`}>{inside}</Tap>
-              : <View key={w.id} accessible accessibilityLabel={`${w.name}, ${t("adventure.notebook.of", { n, total: 9 })}`} style={styles.world} testID={`carnet-world-${w.id}`}>{inside}</View>;
+            return n ? <Tap key={w.id} onPress={() => setOpen({ name: "tale", world: w.id })} accessibilityLabel={t("adventure.notebook.stories", { world: w.name, count: n })} style={[styles.world, wide && styles.half]} testID={`carnet-world-${w.id}`}>{inside}</Tap>
+              : <View key={w.id} accessible accessibilityLabel={`${w.name}, ${t("adventure.notebook.of", { n, total: 9 })}`} style={[styles.world, wide && styles.half]} testID={`carnet-world-${w.id}`}>{inside}</View>;
           })}
         </View>
         {faces.length ? (
           <Section first title={t("adventure.notebook.met")}>
             <View style={styles.faces}>
               {faces.map((f) => (
-                <Tap key={f.id} onPress={() => setOpen({ name: "face", face: f })} accessibilityLabel={f.name} style={[styles.face, large && { width: "47%" }]} testID={`carnet-face-${f.id}`}>
-                  <View style={styles.portrait}><Image source={f.image} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors /></View>
+                <Tap key={f.id} onPress={() => setOpen({ name: "face", face: f })} accessibilityLabel={f.name} style={[styles.face, large ? { width: "47%" } : wide && { width: "15%" }]} testID={`carnet-face-${f.id}`}>
+                  <View style={styles.portrait}><Image source={f.image} style={styles.whole} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors /></View>
                   <Txt as="label">{f.name}</Txt>
                 </Tap>
               ))}
@@ -137,5 +137,8 @@ const styles = StyleSheet.create({
   done: { backgroundColor: spaces.aventure.accent, borderColor: spaces.aventure.accent },
   faces: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   face: { width: "30.5%", gap: 6 },
+  half: { width: "48.9%" },
+  // Written in full: a bundled image carries its own pixel size.
+  whole: { width: "100%", height: "100%" },
   portrait: { width: "100%", aspectRatio: 0.82, borderRadius: radius.r2, backgroundColor: colors.bg2, overflow: "hidden" },
 });

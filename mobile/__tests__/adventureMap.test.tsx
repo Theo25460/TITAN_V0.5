@@ -333,6 +333,24 @@ test("the title, the bell and the portrait stand where they stand on the four ot
   map.unmount(); phone.mockRestore();
 });
 
+test("the name of the world is never cut in the middle of a word: beside the icons, smaller, then on its own line", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
+  for (const [lang, width, fontScale, size, line] of [["fr", 390, 1, 28, "beside"], ["fr", 360, 1, 20, "beside"], ["fr", 320, 1, 28, "under"], ["fr", 390, 1.5, 28, "under"], ["de", 390, 1, 28, "under"], ["de", 834, 1, 28, "beside"]] as const) {
+    setLocaleForTests(lang);
+    phone.mockReturnValue({ width, height: 844, scale: 3, fontScale });
+    mockServer.snapshot = snap([part("aube", 10), part("marees", 10), part("forge", 2)], { selected_world: "forge" });
+    const view = await show();
+    const title = screen.getByTestId("map-title"), icons = screen.getByTestId("map-worlds");
+    expect([lang, width, fontScale, StyleSheet.flatten(title.props.style).fontSize]).toEqual([lang, width, fontScale, size]);
+    let bar = icons.parent; while (bar && StyleSheet.flatten(bar.props.style)?.minHeight !== 56) bar = bar.parent;
+    expect(bar!.findAllByProps({ testID: "map-title" }).length > 0).toBe(line === "beside");
+    // On a tablet the mission leaves the left of the map, where the first beacons are.
+    if (width >= 700) expect(StyleSheet.flatten(screen.getByTestId("adventure-main").props.style)).toMatchObject({ left: "auto", right: 24, width: 380 });
+    view.unmount();
+  }
+  phone.mockRestore();
+});
+
 test("the four worlds have one name in the three languages, everywhere the map says it", async () => {
   const names = { fr: ["La vallée de l’Aube", "L’archipel des Marées", "Les forges d’Obsidienne", "La citadelle des Aurores"], en: ["Valley of Dawn", "Tidal Archipelago", "Obsidian Forges", "Citadel of Auroras"], de: null };
   for (const lang of ["fr", "en", "de"] as const) {

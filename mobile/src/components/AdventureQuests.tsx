@@ -46,7 +46,7 @@ function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (
       {v.state === "locked" ? (
         <View testID={`quest-${v.id}-opens`}>
           <Txt as="secondary">{v.opensTitle}</Txt>
-          {v.opens?.map((o, i) => <ListRow key={o.id} last={i === (v.opens?.length ?? 0) - 1} title={o.name} detail={o.how} />)}
+          {v.opens?.map((o, i) => <ListRow key={o.id} last={i === (v.opens?.length ?? 0) - 1} title={o.name} detail={o.how[0]!.toLocaleUpperCase() + o.how.slice(1)} />)}
         </View>
       ) : v.clue ? <Txt>{v.clue.text}</Txt> : null}
       {fb ? <Reply text={fb.text} right={fb.correct} testID={`quest-${v.id}-feedback-${fb.correct ? "right" : "wrong"}`} /> : null}
