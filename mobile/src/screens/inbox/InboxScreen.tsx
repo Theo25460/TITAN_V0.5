@@ -74,7 +74,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   return (
     <Screen refreshing={social.isRefetching && !busy} onRefresh={() => social.refetch()}>
       {problem ? <Txt tone="attention" accessibilityLiveRegion="polite">{problem}</Txt> : null}
-      {unread ? <View style={styles.unread}><Txt>{t("common.inbox.unread")}</Txt><Button kind="secondary" label={t("common.retry")} onPress={() => void social.refetch()} testID="inbox-retry" /></View> : null}
+      {unread ? <View style={styles.unread}><Txt>{t(items.length ? "common.inbox.partly" : "common.inbox.unread")}</Txt><Button kind="secondary" label={t("common.retry")} onPress={() => void social.refetch()} testID="inbox-retry" /></View> : null}
       {!items.length ? (
         unread ? null : <Txt>{t(social.data ? "common.inbox.empty" : "common.loading")}</Txt>
       ) : (

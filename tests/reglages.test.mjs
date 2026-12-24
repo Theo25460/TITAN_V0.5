@@ -18,7 +18,7 @@ test("quatre groupes, dans l'ordre de la mission, une valeur en face de chaque r
   assert.deepEqual(noms(g), [["sports", "cadence", "sources"], ["animations"], ["importer", "exporter", "confidentialite"],
     ["identite", "motdepasse", "abonnement", "aide", "legal", "deconnexion", "supprimer"]]);
   const v = Object.fromEntries(g.flatMap((x) => x.lignes).map((l) => [l.id, l.valeur]));
-  assert.deepEqual([v.sports, v.cadence, v.sources, v.confidentialite, v.identite, v.abonnement], ["2 sports", "4 jours", "Garmin", "Partagé avec mes amis", "Camille", "Gratuit"]);
+  assert.deepEqual([v.sports, v.cadence, v.sources, v.confidentialite, v.identite, v.abonnement], ["2 sports", "4 jours", "Garmin", "Avec mes amis", "Camille", "Gratuit"]);
 });
 
 test("les envois en attente n'apparaissent que s'il y en a", () => {

@@ -287,13 +287,14 @@
   });
 
   /* ---------- Clavier ----------
-     N ouvre une séance, « / » va à la recherche de la page. Jamais pendant une saisie, dans une feuille, ni avec une autre touche. */
+     N ouvre une séance, « / » va à la recherche de la page. Jamais pendant une saisie, dans une feuille, ni avec une autre touche ;
+     N ne quitte pas non plus une séance commencée. */
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.isComposing || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.body.dataset.shell === "none" || document.body.classList.contains("gps-on") || document.querySelector("dialog[open]")) return;
     if (e.target.closest?.("input, textarea, select, [contenteditable], [role=slider], [role=listbox], [role=grid]")) return;
     if (e.key === "n" || e.key === "N") {
-      if (location.pathname.replace(/\.html$/, "") === "/training") return;
+      if (["/training", "/seance-live", "/sortie"].includes(location.pathname.replace(/\.html$/, ""))) return;
       e.preventDefault();
       location.assign("/training");
     } else if (e.key === "/") {
@@ -439,6 +440,8 @@
   };
   window.showToast = (message, type = "info") => toast({ type, message });
   window.titanSetSyncStatus = function (status = "local", message = "") {
+    // Une copie hors ligne incomplète (pwa.js, sessions.js) n'est pas un changement perdu : rien à dire ici.
+    if (status === "error" && /hors ligne/i.test(message)) return;
     // Jamais le message brut d'une erreur : soit la page est en retard sur un autre appareil, soit l'envoi se refera tout seul.
     explicitSync = status !== "error" ? null : /recharge la page/i.test(message) ? "Modifié sur un autre appareil. Recharge la page." : "Tes derniers changements ne sont pas encore enregistrés";
     refresh();

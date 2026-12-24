@@ -11,6 +11,14 @@
 .rg-groupes .lig:has(.d) .c { flex: 0 1 auto; max-width: 62%; }
 .rg-groupes .lig .d { flex: 1 1 0; text-align: end; }
 .rg-groupes .lig .d > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Sur le plus petit téléphone, la valeur se lit entière sous le nom du réglage. */
+@media (max-width: 359.98px) {
+  .rg-groupes .lig:has(.d) { display: grid; grid-template-columns: auto 1fr auto; row-gap: 2px; }
+  .rg-groupes .lig:has(.d) > * { grid-row: 1 / 3; }
+  .rg-groupes .lig:has(.d) .c { grid-area: 1 / 2; max-width: none; }
+  .rg-groupes .lig .d { grid-area: 2 / 2; align-items: flex-start; text-align: start; }
+  .rg-groupes .lig .d > * { white-space: normal; }
+}
 .titan .rg-groupes .lig[data-danger], .titan .rg-groupes .lig[data-danger] > .i { color: var(--erreur); }
 @media (min-width: 1000px) {
   #reglages { display: grid; grid-template-columns: 240px minmax(0, var(--lecture)); gap: 48px; align-items: start; }

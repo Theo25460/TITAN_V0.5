@@ -160,7 +160,7 @@ test("a working source says « Connecté », shows its conflict, and the withdra
     await page.locator('[data-source="health_connect"][data-source-state="withdrawn"]').waitFor();
     const row = await page.locator('[data-source="health_connect"]').innerText();
     assert.match(row, /Retirée/);
-    assert.match(row, /12\s+séances reçues|Dernière séance/);
+    assert.match(row, /12\s+séances déjà importées restent/);
     assert.equal(await page.locator('[data-source-revoke="health_connect"]').count(), 0);
     await page.locator('[data-source-archive="health_connect"]').click();
     await page.waitForFunction(() => window.calls.length === 2);

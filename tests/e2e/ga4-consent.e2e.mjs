@@ -137,6 +137,10 @@ test("app screens: the floating button never covers the tab bar; the choice reop
     await banner.waitFor();
     const [b, bar] = await Promise.all([banner.boundingBox(), page.locator(".asc-tabbar").boundingBox()]);
     assert.ok(b.y + b.height <= bar.y + 1, "banner above the tab bar");
+    // L1 : la question s'ouvre depuis une feuille ; elle doit pouvoir recevoir la réponse, au doigt comme au clavier.
+    assert.equal(await page.evaluate(() => document.activeElement.closest(".titan-ga4-banner") !== null), true, "the focus is on the question");
+    await banner.getByRole("button", { name: "Accepter" }).click({ timeout: 3000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_ga4_consent_v1")), "granted");
   } finally { await context.close(); }
 });
 

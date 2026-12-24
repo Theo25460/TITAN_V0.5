@@ -76,7 +76,9 @@ test("ce que la Communauté a vu reste sur la cloche des autres pages, pour ce c
 
 test("une séance proposée par le coach s'ajoute ; une mémoire abîmée ne compte pas", () => {
   const { nav, cloche } = boot({ extra: { TitanCommunityPending: () => 1 } });
-  nav.avis({ coach: 2 });
+  nav.avis("u1", { coach: 2 });
   assert.equal(nom(cloche()), "Notifications, 3 en attente");
+  nav.avis("u2", { communaute: 9, coach: 9 });
+  assert.equal(nom(cloche()), "Notifications, 3 en attente", "ce qu'un autre compte a lu reste chez lui");
   for (const v of ["{abîmé", JSON.stringify({ communaute: "9", coach: -4 }), JSON.stringify([5])]) assert.ok(!point(boot({ memoire: { "titan_avis_v1:u1": v } }).cloche()));
 });

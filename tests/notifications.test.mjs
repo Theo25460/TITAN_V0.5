@@ -45,7 +45,9 @@ test("les nouvelles remplacent « Depuis ta dernière visite » : ni suggestion,
 test("le point de la cloche compte ce qui attend une réponse, pas les nouvelles", () => {
   const nouvelles = { cheersReceived: 5, duo: { status: "invited", partner: "Inès" }, cordees: [{ id: "k", route: "aube", status: "active", myStatus: "invited" }] };
   assert.deepEqual(compte({ vue, nouvelles, coach }), { communaute: 4, coach: 2 });
-  assert.deepEqual(compte({ vue: null, nouvelles: null, coach: null }), { coach: 0 }, "une lecture manquée ne vide pas la mémoire de la Communauté");
+  assert.deepEqual(compte({ vue: null, nouvelles: null, coach: null }), {}, "une lecture manquée ne vide pas la mémoire de la cloche");
+  assert.deepEqual(compte({ vue, nouvelles, coach }, ["coach"]), { communaute: 4 }, "un message illisible n'est pas zéro message");
+  assert.deepEqual(compte({ vue, nouvelles: null, coach }, ["nouvelles"]), { coach: 2 }, "une invitation de Cordée ou de Duo a pu manquer");
 });
 
 test("les noms reçus sont du texte ; l'écran n'écrit aucun mot lui-même", () => {

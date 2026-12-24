@@ -86,8 +86,8 @@
     const n = (x) => (Number.isInteger(x) && x > 0 ? Math.min(x, 99) : 0);
     return { communaute: n(v?.communaute), coach: n(v?.coach) };
   }
-  function avis(nouveau) {
-    const id = last && !last.guest ? last.id : null;
+  /** @param id le compte qui a lu : pendant un changement de compte, le dernier dessiné peut être un autre. */
+  function avis(id, nouveau) {
     if (!id) return;
     garderAvis(id, { ...memoireAvis(id), ...nouveau });
     remount();

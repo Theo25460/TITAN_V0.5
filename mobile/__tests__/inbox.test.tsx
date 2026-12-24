@@ -110,13 +110,13 @@ test.each([
   if (cached) qc.setQueryData(keys.social("a"), cached, { updatedAt: Date.now() - 6 * 86_400_000 });
   qc.setQueryData(matchesQuery("a").queryKey, matches as never);
   render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><InboxScreen navigation={{ navigate: mockNavigate }} /></SafeAreaProvider></QueryClientProvider>);
-  expect(await screen.findByText("Tes notifications n’ont pas pu être lues.")).toBeTruthy();
+  expect(await screen.findByText(matches.length ? "Tout n’a pas pu être lu." : "Tes notifications n’ont pas pu être lues.")).toBeTruthy();
   expect(screen.queryByText("Rien ne t’attend pour l’instant.")).toBeNull();
   expect(screen.queryAllByTestId("inbox-matches")).toHaveLength(matches.length);
   mockSocial.mockResolvedValue(social({ requests_in: [request] }));
   await act(async () => { fireEvent.press(screen.getByText("Réessayer")); });
   expect(await screen.findByTestId("inbox-friend-r1")).toBeTruthy();
-  expect(screen.queryByText("Tes notifications n’ont pas pu être lues.")).toBeNull();
+  expect(screen.queryByText(/n’(a|ont) pas pu être lu/)).toBeNull();
 });
 
 test("a challenge opens the challenges, a cheer has no button", async () => {

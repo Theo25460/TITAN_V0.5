@@ -233,7 +233,10 @@
     settingsButton.setAttribute("aria-label", "Gérer les statistiques Google Analytics");
     settingsButton.addEventListener("click", showBanner);
     document.addEventListener("click", event => {
-      if (event.target instanceof Element && event.target.closest("[data-ga4-open]")) showBanner();
+      if (!(event.target instanceof Element) || !event.target.closest("[data-ga4-open]")) return;
+      showBanner();
+      banner.tabIndex = -1; // Asked for by the person: the keyboard and the screen reader go to the question.
+      banner.focus({ preventScroll: true });
     });
     // On pages with a footer the button lives there, in the flow, like any other link: nothing floats over the content.
     const footer = document.querySelector(".pub-footer .pub-wrap") || document.querySelector("body > footer, .pub-footer");

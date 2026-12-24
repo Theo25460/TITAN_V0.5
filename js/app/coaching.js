@@ -20,6 +20,7 @@
   let root = null;
   let snapshot = null;
   let mode = new URLSearchParams(location.search).get("vue") === "coach" ? "coach" : "athlete";
+  let coteDemande = mode; // ce que l'adresse demande, jusqu'à l'arrivée du compte : un visiteur n'a pas d'espace coach
   /* L1 (NAV-14) : un seul mot de chaque côté, le même dans le lien, dans l'onglet et en titre de page. L'adresse suit le côté
      affiché : la colonne marque la bonne entrée, et le retour ou un rechargement rouvrent le même. */
   const COTES = { athlete: "Mon coach", coach: "Espace coach" };
@@ -31,7 +32,7 @@
     document.title = `${COTES[mode]} — TITAN`;
     const url = `${location.pathname}${mode === "coach" ? "?vue=coach" : ""}${location.hash}`;
     if (url !== `${location.pathname}${location.search}${location.hash}`) try { history.replaceState(history.state, "", url); } catch { /* le côté change quand même */ }
-    window.titanShellNav?.avis?.({}); // la colonne se redessine : même compte, autre entrée active
+    window.titanShellNav?.avis?.(owner(), {}); // la colonne se redessine : même compte, autre entrée active
   }
   let selected = "";
   let sessions = null;
@@ -1310,13 +1311,18 @@
     if (e.target.matches("[data-queue-link]") && e.type === "change") { queueLink = e.target.value; loadQueue(); return; }
     if (e.target.matches("[data-calendar-status]")) {calendarStatus=e.target.value;refreshSlot("[data-co-calendar-slot]",calendarHtml());}
   }
+  function rendreCote() {
+    changerCote(coteDemande || mode);
+    coteDemande = "";
+  }
   let booted = false;
   function start() {
     root = document.getElementById("coaching");
     if (!root || !window.state?.user) return;
     if (booted) return;
     booted = true;
-    changerCote(guest() ? "athlete" : mode);
+    if (guest()) changerCote("athlete");
+    else rendreCote();
     SP()?.ensure?.();
     root.addEventListener("click", onClick);
     root.addEventListener("keydown", onTabKey);
@@ -1329,7 +1335,11 @@
   }
   window.addEventListener("titan:account-changing", () => booted && invalidate());
   window.addEventListener("titan:flags-updated", () => {if(booted){refreshAnalysis();refreshWorkspace();loadQueue();loadReview();}});
-  window.addEventListener("titan:account-changed", () => booted && load());
+  window.addEventListener("titan:account-changed", () => {
+    if (!booted) return;
+    if (!guest() && coteDemande) rendreCote();
+    load();
+  });
   window.addEventListener("online", () => booted && load());
   document.addEventListener("visibilitychange", () => {
     if (!booted) return;

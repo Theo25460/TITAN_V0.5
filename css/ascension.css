@@ -1162,6 +1162,7 @@ button.asc-row:hover .asc-row-title {
   gap: var(--s3);
   margin-bottom: var(--s5);
 }
+.asc-sheet-head > .asc-btn-icon { flex: none; }
 @media (min-width: 720px) {
   .asc-sheet {
     margin: auto;

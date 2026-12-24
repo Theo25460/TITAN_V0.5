@@ -61,6 +61,7 @@
   /** Change de page depuis une feuille : elle se ferme d'abord, sinon son retrait de l'historique annule le départ sur iPhone. */
   const partir = (faire) => UI.quitter(faire);
   let hote = null;
+  let demande = ""; // le réglage que l'adresse demande et qui n'a pas encore pu s'ouvrir (voir satisfaire)
   let feuille = null; // { id, corps, dessiner } : la feuille ouverte, redessinée quand ce qu'elle montre change
   let rubrique = "sport";
 
@@ -267,7 +268,8 @@
       return { id: d.source, nom: d.name, etat: d.state, mot: d.label, donne: entree?.consent?.granted === true, recues: d.counts.imported,
         detail: d.lastSuccessText ? `Dernière séance : ${d.lastSuccessText}` : seances(d.counts.imported),
         // Une source qui ne reçoit plus rien dit pourquoi, avec les mots communs au site et à l'application.
-        raison: d.tone === "warn" || d.tone === "err" ? d.detail : "",
+        // Retirée : la même phrase dit aussi que ses séances restent.
+        raison: d.tone === "warn" || d.tone === "err" || d.state === "withdrawn" ? d.detail : "",
         exclues: d.exclusions.length ? `Non reprises : ${d.exclusions.map((x) => `${x.n} ${x.label}`).join(", ")}` : "",
         revoir: revoir ? { libelle: `${revoir.label} (${revoir.n})` } : null, reprendre: reprendre?.label || "" };
     });
@@ -565,8 +567,10 @@
     motDePasseTask = job;
     render();
     try {
-      const { error } = await job.context.client.auth.resetPasswordForEmail(email, { redirectTo: "https://titan-app.fr/update-password" });
-      if (error) throw error;
+      // Le même client que « Mot de passe oublié ? » (auth.js) : le lien s'ouvre dans n'importe quel navigateur, pas seulement ici.
+      const { error } = await root.initTitanRecoveryClient().auth.resetPasswordForEmail(email, { redirectTo: "https://titan-app.fr/update-password" });
+      // Redemandé trop vite : le premier lien est bien parti.
+      if (error && !/security purposes|only request this after/i.test(String(error.message))) throw error;
       if (bitsCurrent(job)) { feuille?.d.close(); dire(t("motDePasseFait")); }
     } catch {
       if (bitsCurrent(job)) dire(t("motDePasseErreur"));
@@ -582,7 +586,12 @@
     const corps = document.createElement("div");
     corps.className = "rg-corps";
     corps.innerHTML = f.dessiner();
-    const d = UI.feuille({ titre: f.titre(), contenu: corps, surFermeture: () => { if (feuille?.corps === corps) feuille = null; hote.querySelector(`[data-reglage="${id}"]`)?.focus({ preventScroll: true }); render(); } });
+    const d = UI.feuille({ titre: f.titre(), contenu: corps, surFermeture: () => {
+      if (feuille?.corps === corps) { if (!feuille.parLeCompte) demande = ""; feuille = null; }
+      // Le clavier revient sur la rangée, sauf si la feuille a laissé la place à une question (fréquentation).
+      if (document.activeElement === document.body) hote.querySelector(`[data-reglage="${id}"]`)?.focus({ preventScroll: true });
+      render();
+    } });
     feuille = { id, d, corps, fixe: f.fixe === true, dessiner: f.dessiner };
     corps.addEventListener("click", onClick);
     corps.addEventListener("change", onChange);
@@ -665,6 +674,9 @@
     }
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
+    demande = "";
+    // La question s'affiche en bas de la page (ga4-consent.js) : sous une feuille ouverte, elle ne pourrait pas recevoir de réponse.
+    if (b.hasAttribute("data-ga4-open")) return feuille?.d.close();
     const reglage = b.dataset.reglage;
     if (reglage === "deconnexion") return signOut();
     if (reglage === "supprimer") return deleteAccount();
@@ -801,10 +813,17 @@
     const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
     if (!groupe) return;
     montrer(groupe);
-    if (!hote.querySelector(`[data-reglage="${id}"]`)) return document.getElementById(groupe)?.scrollIntoView();
+    demande = FEUILLES[id] ? id : "";
+    if (!satisfaire()) document.getElementById(groupe)?.scrollIntoView();
+  }
+  /* Ce que l'adresse demande attend que le compte et la file d'envoi soient lus : la rangée peut arriver après la page, et l'arrivée
+     du compte ferme les feuilles du visiteur. Un geste de la personne met fin à l'attente. */
+  function satisfaire() {
+    if (!demande || feuille || root.titanAccountTransition?.active || !hote.querySelector(`[data-reglage="${demande}"]`)) return false;
     // La feuille ouverte par une adresse laisse derrière elle l'écran Réglages, pas la même adresse.
-    history.replaceState(history.state, "", location.pathname);
-    ouvrir(id);
+    if (location.hash) history.replaceState(history.state, "", location.pathname);
+    ouvrir(demande);
+    return true;
   }
   let pret = false;
   function start() {
@@ -821,7 +840,7 @@
     garminReturn();
     render();
     loadServerBits();
-    if (!pret) { pret = true; suivreAdresse(); }
+    if (!pret) { pret = true; suivreAdresse(); } else satisfaire();
   }
   let queued = false;
   const queue = () => {
@@ -830,7 +849,13 @@
     requestAnimationFrame(() => { queued = false; start(); });
   };
   ["titan:account-changed", "titan:history-updated", "titan:adventure-updated", "titan:pending-changed", "titan:flags-updated", "online", "offline"].forEach((ev) => root.addEventListener(ev, queue));
-  root.addEventListener("titan:account-changing", () => { garminReturnController?.abort(); exportTask = null; resetServerBits(); feuille?.d.close(); render(); });
+  root.addEventListener("titan:account-changing", () => {
+    // Seul un visiteur qui devient son compte garde sa demande ; d'un compte à l'autre, tout se ferme.
+    if (!guest()) demande = "";
+    garminReturnController?.abort(); exportTask = null; resetServerBits();
+    if (feuille) { feuille.parLeCompte = true; feuille.d.close(); }
+    render();
+  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);
 })(typeof window === "undefined" ? globalThis : window);

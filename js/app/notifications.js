@@ -34,14 +34,17 @@
         .map((l) => ({ id: l.id, icone: ICONES[l.kind] || "bell", titre: l.text, action: voir(ailleurs(l.href)) })),
     ];
   }
-  /** Ce qui attend une réponse. Une lecture manquée n'efface pas ce que la cloche savait. */
-  function compte({ vue, nouvelles, coach }) {
-    return { ...(vue ? { communaute: liste(vue.requests_in).length + liste(vue.challenges).filter(attend).length + invites(nouvelles) } : {}), coach: duCoach(coach).length };
+  /** Ce qui attend une réponse. Une lecture manquée (`manques`) n'est pas zéro : la cloche garde ce qu'elle savait. */
+  function compte({ vue, nouvelles, coach }, manques = []) {
+    const lu = (nom) => !manques.includes(nom);
+    return { ...(vue && lu("vue") && lu("nouvelles") ? { communaute: liste(vue.requests_in).length + liste(vue.challenges).filter(attend).length + invites(nouvelles) } : {}),
+      ...(coach && lu("coach") ? { coach: duCoach(coach).length } : {}) };
   }
   if (typeof module !== "undefined") module.exports = { lignes, compte };
   if (typeof document === "undefined") return;
 
-  let hote = null, etat = "attente", donnees = null, vuePour = null, sequence = 0, reponse = null, avecNouvelles = false;
+  const PATIENCE = 12000, VISITE = 30 * 60000;
+  let hote = null, donnees = {}, manques = [], enCours = false, horsLigne = false, vuePour = null, sequence = 0, reponse = null, avecNouvelles = false;
   const nouvellesOuvertes = () => root.titanFlags?.enabled?.("screens.digest", false) === true;
   const contexte = () => ({ owner: root.state?.user?.id || null, client: root.titanClient || null, epoch: root.titanAccountTransition?.epoch });
   const visiteur = () => !contexte().owner || String(contexte().owner).startsWith("guest_");
@@ -58,6 +61,18 @@
   }
   const cleVu = (owner) => `titan_social_seen_v1:${owner}`;
   const vu = (owner) => { try { const v = localStorage.getItem(cleVu(owner)); return v && !Number.isNaN(Date.parse(v)) ? v : null; } catch { return null; } };
+  /* Une visite dure trente minutes : ouvrir une nouvelle puis revenir montre encore les autres. L'onglet retient d'où la visite est partie. */
+  function depuis(owner) {
+    const cle = `titan_social_visite_v1:${owner}`;
+    try {
+      const v = JSON.parse(sessionStorage.getItem(cle) || "null");
+      if (v && Date.now() - v.le < VISITE && v.le <= Date.now()) return v.depuis || null;
+      sessionStorage.setItem(cle, JSON.stringify({ le: Date.now(), depuis: vu(owner) }));
+    } catch { /* mémoire fermée : la date de la dernière visite suffit */ }
+    return vu(owner);
+  }
+  /** Une lecture qui ne répond pas compte comme manquée : elle ne retient pas les autres. */
+  const bornee = (p) => { let m; return Promise.race([p, new Promise((_, non) => { m = setTimeout(() => non(new Error("NOTIFICATIONS_TIMEOUT")), PATIENCE); })]).finally(() => clearTimeout(m)); };
 
   async function lireCoach(job) {
     const portail = (action, donnees = {}) => rpc(job, "titan_coach_portal", { p_action: action, p_data: donnees });
@@ -67,26 +82,39 @@
     const liens = liste(s?.links).filter((l) => l.athlete_id === job.owner && !l.paused).slice(0, 3);
     return { liens: await Promise.all(liens.map(async (l) => {
       const [taches, messages] = await Promise.allSettled([portail("assignments", { link_id: l.id, offset: 0 }), rpc(job, "titan_coach_messages_v1", { p_link: l.id, p_before: null })]);
-      return { ...l, taches: taches.value?.rows, messages: messages.value?.rows };
+      return { ...l, taches: taches.value?.rows, messages: messages.value?.rows, manque: taches.status === "rejected" || messages.status === "rejected" };
     })) };
   }
+  /* Les lignes arrivent toujours par le bas : les personnes et les défis, le coach, puis les nouvelles. Rien ne bouge sous le doigt. */
+  const LECTURES = {
+    vue: (job) => rpc(job, "titan_social_overview"),
+    coach: (job) => lireCoach(job),
+    nouvelles: (job) => (avecNouvelles ? rpc(job, "titan_social_digest_v1", { p_since: depuis(job.owner) }) : Promise.resolve(null)),
+  };
   async function charger() {
     const job = contexte(), n = ++sequence;
     if (!actuel(job)) return dessiner();
-    if (!navigator.onLine) { etat = donnees ? "pret" : "horsLigne"; return dessiner(); }
-    if (!donnees) { etat = "attente"; dessiner(); }
+    horsLigne = !navigator.onLine;
+    if (horsLigne) { enCours = false; if (vuePour !== job.owner) manques = Object.keys(LECTURES); return dessiner(); }
+    enCours = true;
+    manques = [];
     avecNouvelles = nouvellesOuvertes();
-    const [vue, nouvelles, coach] = await Promise.allSettled([rpc(job, "titan_social_overview"), avecNouvelles ? rpc(job, "titan_social_digest_v1", { p_since: vu(job.owner) }) : Promise.resolve(null), lireCoach(job)]);
-    if (n !== sequence || !actuel(job)) return;
-    const lu = (r) => (r.status === "fulfilled" ? r.value : null);
-    donnees = { vue: lu(vue), nouvelles: lu(nouvelles), coach: lu(coach) };
-    etat = donnees.vue ? "pret" : "erreur";
-    vuePour = job.owner;
-    if (donnees.nouvelles) try { localStorage.setItem(cleVu(job.owner), new Date().toISOString()); } catch { /* mémoire fermée : sept jours la prochaine fois */ }
-    annoncer();
+    dessiner();
+    const lectures = Object.entries(LECTURES).map(([nom, lire]) => [nom, bornee(lire(job)).then((valeur) => ({ lu: true, valeur }), () => ({ lu: false }))]);
+    for (const [nom, lecture] of lectures) {
+      const { lu, valeur } = await lecture;
+      if (n !== sequence || !actuel(job)) return;
+      vuePour = job.owner;
+      if (lu) donnees = { ...donnees, [nom]: valeur };
+      if (!lu || (nom === "coach" && valeur.liens.some((l) => l.manque))) manques = [...manques, nom];
+      if (nom === "nouvelles" && valeur) try { localStorage.setItem(cleVu(job.owner), new Date().toISOString()); } catch { /* mémoire fermée : sept jours la prochaine fois */ }
+      dessiner();
+    }
+    enCours = false;
+    annoncer(job.owner);
     dessiner();
   }
-  const annoncer = () => { if (donnees && etat === "pret") root.titanShellNav?.avis?.(compte(donnees)); };
+  const annoncer = (owner) => root.titanShellNav?.avis?.(owner, compte(donnees, manques));
 
   function ligneHtml(l, _, toutes) {
     // Un seul bouton plein par écran : la première réponse attendue.
@@ -101,18 +129,22 @@
   function dessiner() {
     if (!hote) return;
     const reessayer = { libelle: root.titanTexte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } };
-    const l = etat === "pret" && donnees ? lignes(donnees) : [];
+    const l = visiteur() ? [] : lignes(donnees), phrase = t(horsLigne ? "horsLigne" : l.length ? "partie" : "erreur"), manque = !enCours && manques.length > 0;
+    const liste = l.length ? `<ul>${l.map(ligneHtml).join("")}</ul>` : "";
     const html = visiteur() ? vide({ phrase: t("visiteur"), bouton: { libelle: root.titanTexte("reglages.creer"), href: "/login?mode=signup&next=%2Fnotifications" } })
-      : etat === "attente" ? squelette({ forme: "rangees", nombre: 3 })
-      : etat === "horsLigne" || etat === "erreur" ? vide({ phrase: t(etat), bouton: reessayer })
-      : l.length ? `<ul>${l.map(ligneHtml).join("")}</ul>` : vide({ phrase: t("vide"), bouton: { libelle: t("inviter"), genre: "second", href: "/social#inviter" } });
+      : enCours ? liste + squelette({ forme: "rangees", nombre: liste ? 1 : 3 })
+      : manque && liste ? `<div class="nt-manque"><p class="t-secondaire" role="status">${ecrire(phrase)}</p>${bouton({ ...reessayer, petit: true })}</div>${liste}`
+      : manque ? vide({ phrase, bouton: reessayer })
+      : liste || vide({ phrase: t("vide"), bouton: { libelle: t("inviter"), genre: "second", href: "/social#inviter" } });
     if (hote.__html === html) return;
-    const vise = hote.contains(document.activeElement) ? document.activeElement.closest("[data-notification]")?.dataset.notification : null;
+    const dedans = hote.contains(document.activeElement), vise = dedans ? document.activeElement.closest("[data-notification]")?.dataset.notification : null;
     hote.__html = html;
     hote.innerHTML = html;
-    hote.setAttribute("aria-busy", String(etat === "attente" && !visiteur()));
+    hote.setAttribute("aria-busy", String(enCours && !visiteur()));
     // La ligne traitée a disparu : le clavier reste dans la liste, sur l'action suivante.
-    if (vise && document.activeElement === document.body) (hote.querySelector(`[data-notification="${CSS.escape(vise)}"] .bt`) || hote.querySelector(".bt"))?.focus({ preventScroll: true });
+    if (!dedans || document.activeElement !== document.body) return;
+    hote.tabIndex = -1;
+    ((vise && hote.querySelector(`[data-notification="${CSS.escape(vise)}"] .bt`)) || hote.querySelector(".bt") || hote).focus({ preventScroll: true });
   }
 
   async function repondre(b) {
@@ -127,12 +159,12 @@
       UI.message({ texte: geste === "ami" ? t("amiFait", { nom }) : t("defiFait") });
     } catch (e) {
       if (!actuel(job)) return;
-      const perdue = /REQUEST_NOT_FOUND|TRANSITION_INVALID/.test(String(e?.message || ""));
+      const perdue = /REQUEST_NOT_FOUND|CHALLENGE_NOT_FOUND|TRANSITION_INVALID/.test(String(e?.message || ""));
       if (perdue) retirer(geste, cible);
       UI.message({ texte: t(perdue ? "dejaFait" : "echec") });
     } finally {
       reponse = null;
-      annoncer();
+      if (actuel(job)) annoncer(job.owner);
       dessiner();
     }
   }
@@ -150,18 +182,18 @@
       hote.addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (b?.dataset.geste) repondre(b);
-        else if (b?.hasAttribute("data-relire")) { etat = "attente"; dessiner(); charger(); }
+        else if (b?.hasAttribute("data-relire")) charger();
       });
     }
-    if (vuePour && vuePour !== contexte().owner) { donnees = null; vuePour = null; etat = "attente"; }
-    dessiner();
-    if (!donnees) charger();
+    if (vuePour && vuePour !== contexte().owner) oublier();
+    if (!vuePour) charger(); else dessiner();
   }
-  root.addEventListener("titan:account-changing", () => { sequence++; donnees = null; vuePour = null; etat = "attente"; reponse = null; dessiner(); });
+  function oublier() { sequence++; donnees = {}; manques = []; enCours = false; horsLigne = false; vuePour = null; reponse = null; }
+  root.addEventListener("titan:account-changing", () => { oublier(); enCours = true; dessiner(); });
   root.addEventListener("titan:account-changed", start);
   // Le drapeau des nouvelles s'ouvre après la première lecture : une seule relecture. Le réseau revient : on relit ce qui manquait.
   root.addEventListener("titan:flags-updated", () => { if (hote && nouvellesOuvertes() && !avecNouvelles) charger(); });
-  root.addEventListener("online", () => { if (hote && etat !== "pret") charger(); });
+  root.addEventListener("online", () => { if (hote && !enCours && manques.length) charger(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);
 })(typeof window === "undefined" ? globalThis : window);
