@@ -197,7 +197,9 @@
     if (!courant(j)) return;
     fige = false;
     dessiner();
-    C.retours?.direct(); // l'adresse nommait un retour : il s'ouvre, de quelque côté que la page se lise
+    // L'adresse nommait un retour, ou le partage : il s'ouvre, de quelque côté que la page se lise.
+    C.retours?.direct();
+    C.mon?.direct();
   }
   /** Un refus pendant une lecture : la révocation vide l'écran, le reste se dit sans rien effacer. */
   function panneDe(e, j) {

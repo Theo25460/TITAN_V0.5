@@ -182,6 +182,19 @@
     C.periodeDans(d.querySelector("[data-seances-partagees]"), l, { titre: T("partage.exacte") });
   }
   C.gestes["data-voir-partage"] = ouvrirPartage;
+  /** Réglages, Confidentialité mène ici : /coaching#partage=<suivi>. La feuille s'ouvre une fois, puis l'adresse redevient celle de la page. */
+  const PARTAGE = /^#partage=([0-9a-z-]{1,64})$/i;
+  let demande = PARTAGE.exec(location.hash)?.[1] || "";
+  function partageDirect() {
+    if (!demande || C.ici().cote !== "athlete" || !C.instantane()) return;
+    const id = demande;
+    demande = "";
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch { /* l'adresse garde sa fin */ }
+    if (!C.mesLiens("athlete").some((l) => l.id === id)) return;
+    if (C.lien().id !== id) C.choisirCoach(id);
+    ouvrirPartage();
+  }
+  root.addEventListener("hashchange", () => { demande = PARTAGE.exec(location.hash)?.[1] || demande; partageDirect(); });
   C.gestes["data-scope"] = (b) => { const l = C.lien(); b.closest("dialog")?.close(); if (l) reglerPartage(l); };
   C.gestes["data-revoke"] = async (b) => {
     const l = C.lien(), coach = C.ici().cote === "coach";
@@ -229,5 +242,5 @@
     },
     monter() { C.monterProgrammes?.(C.lien()); },
   };
-  C.mon = { ETATS, etatDe, quoi };
+  C.mon = { ETATS, etatDe, quoi, direct: partageDirect };
 }))(window);
