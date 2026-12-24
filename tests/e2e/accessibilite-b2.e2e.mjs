@@ -88,7 +88,8 @@ test("mouse: the public links are at least 24 px high and the footer columns kee
     const nav = await boxes(page, ".pub-nav a");
     const foot = await boxes(page, '.pub-footer nav[aria-label="Produit"] a');
     const mail = await boxes(page, '.help-contact-copy p > a[href^="mailto:"]');
-    assert.ok(nav.length >= 4 && foot.length >= 5 && mail.length === 1);
+    // L9 (PUB-08): a group of the footer has four links.
+    assert.ok(nav.length >= 4 && foot.length === 4 && mail.length === 1);
     assert.deepEqual([...nav, ...foot, ...mail].filter((b) => b.h < 24), []);
     // 22 px of text and 8 px of gap before B2, 24 px and 6 px now: one link every 30 px, as before.
     const pitch = foot.slice(1).map((b, i) => Math.round(b.top - foot[i].top));

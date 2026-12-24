@@ -1329,7 +1329,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            28
+            29
           ],
           "evidence": "literal"
         },
@@ -1783,7 +1783,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            28
+            29
           ],
           "evidence": "literal"
         },
@@ -2068,7 +2068,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            28
+            29
           ],
           "evidence": "literal"
         },
@@ -3891,7 +3891,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            28
+            29
           ],
           "evidence": "literal"
         },
@@ -11591,7 +11591,7 @@
         {
           "source": "niveaux-et-xp.html",
           "lines": [
-            27
+            28
           ],
           "evidence": "literal"
         }
@@ -11780,7 +11780,7 @@
         {
           "source": "debuter-titan.html",
           "lines": [
-            28
+            29
           ],
           "evidence": "literal"
         },
@@ -11857,7 +11857,7 @@
         {
           "source": "aventures-sportives.html",
           "lines": [
-            27
+            28
           ],
           "evidence": "literal"
         },
@@ -11927,7 +11927,7 @@
         {
           "source": "pour-les-coachs.html",
           "lines": [
-            27
+            28
           ],
           "evidence": "literal"
         },
@@ -12009,7 +12009,7 @@
         {
           "source": "comprendre-mes-donnees.html",
           "lines": [
-            27
+            28
           ],
           "evidence": "literal"
         },
@@ -15235,8 +15235,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 45445,
-      "version": "sha256:dc11f36e832c0810757780d09a589fedf145c03ba35582774282340facea80bb",
+      "bytes": 45455,
+      "version": "sha256:760c5e4f506e6e83ce5e332db62991d9dd151dd13349c2ef08b647c6ff8661ef",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15585,8 +15585,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 12348,
-      "version": "sha256:3b0af608599734025d10ef349f7829fe39e7f6c10cd617096d74bf2bf08db488",
+      "bytes": 12528,
+      "version": "sha256:fe2fede7fbae8d1d3bb9e3b697efb1e6dfac143b17c5fabdcb32c3b5381e0844",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -20723,11 +20723,6 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/auth/TourScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "mobile/src/screens/auth/WelcomeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -21094,11 +21089,6 @@
     },
     {
       "source": "mobile/src/screens/settings/GarminScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "source": "mobile/src/screens/settings/GuideScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

@@ -131,7 +131,7 @@ writeFileSync("index.html", home);
 /* =====================================================================
    Guides (one template)
    ===================================================================== */
-function guide({ route, file, title, h1, eyebrow, description, lead, sections, faqItems }) {
+function guide({ route, file, title, h1, eyebrow, description, lead, sections, faqItems, cta = "Noter ma première séance" }) {
   const f = faq(faqItems, "Questions fréquentes");
   const breadcrumb = breadcrumbTrail(route, eyebrow);
   const html = page({
@@ -141,6 +141,7 @@ function guide({ route, file, title, h1, eyebrow, description, lead, sections, f
     schema: [f.schema],
     breadcrumb,
     body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1><p class="pub-lead">${lead}</p>
+      <a class="asc-btn asc-btn-primary" href="/onboarding">${cta}</a>
       <nav class="pub-toc" aria-label="Sur cette page">${sections.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("")}</nav>${ecran(route, { tot: true })}</div></header>
       <div class="pub-wrap"><article class="pub-article">${sections.map(([id, t, body]) => `<section id="${id}"><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}</article></div>
       ${f.html}${finalCta()}`,
@@ -255,6 +256,7 @@ guide({
 
 guide({
   route: "/pour-les-coachs",
+  cta: "Commencer",
   file: "pour-les-coachs.html",
   title: "TITAN pour les coachs : suivi consenti et séances proposées",
   h1: "Un suivi à deux,<br>décidé par le sportif",

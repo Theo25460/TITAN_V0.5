@@ -417,7 +417,7 @@ function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, e
       title,
       description,
       schema: [f.schema],
-      styles: tool ? ["/css/public-calculators.css?v=2"] : extra?.styles || [],
+      styles: tool ? ["/css/public-calculators.css?v=3"] : extra?.styles || [],
       scripts: tool ? [`/js/public-${tool}.js?v=1`] : extra?.scripts || [],
       breadcrumb,
       body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${ecran(route, { tot: true })}</div></header>

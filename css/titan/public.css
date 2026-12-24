@@ -32,14 +32,14 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 /* ---------- Le cadre : en-tête, menu, pied de page ---------- */
 .pub-header { position: sticky; top: 0; z-index: 50; background: var(--fond); }
 .pub-header .pub-wrap { display: flex; align-items: center; gap: 8px; min-height: 64px; }
-.pub .pub-brand { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-cible); margin-inline-end: auto; color: var(--encre); font-size: var(--t-20); font-weight: 800; font-stretch: 118%; }
+.pub .pub-brand { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-cible); margin-inline-end: auto; color: var(--encre); font-size: min(var(--t-20), 6.4vw); font-weight: 800; font-stretch: 118%; }
 .pub-brand svg { width: 28px; height: 28px; color: var(--cyan); }
 .pub-nav { display: none; gap: 28px; }
 .pub-nav a, .pub .pub-header .pub-login { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre); font-size: var(--t-16); font-weight: 600; }
 .pub-nav a[aria-current="page"] { box-shadow: inset 0 -3px var(--cyan); }
 .pub-actions { display: flex; align-items: center; gap: 8px; }
 .pub .pub-header .pub-login { display: none; padding: 0; border: 0; background: none; }
-.pub .pub-header .asc-btn-primary { min-height: var(--m-cible); padding: 4px 16px; border: 0; background: var(--cyan); color: var(--sur-cyan); font-size: var(--t-14); }
+.pub .pub-header .asc-btn-primary { min-height: var(--m-cible); padding: 4px 16px; border: 0; background: var(--cyan); color: var(--sur-cyan); font-size: min(var(--t-14), 4.6vw); }
 .pub-menu { position: relative; }
 /* L'icône est centrée dans sa cible, au doigt comme à la souris (NAV-25). */
 .pub .pub-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; padding: 0; list-style: none; cursor: pointer; }
@@ -54,7 +54,7 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 .pub-menu .pub-langues { margin-top: 4px; border-top: 1px solid var(--trait); }
 .pub-footer { margin-top: var(--m-section); padding-block: 20px max(12px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--trait); }
 .pub-footer .pub-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
-.pub-footer-cols { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+.pub-footer-cols { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 4px 24px; }
 .pub-footer .pub-foot-title { margin: 0; color: var(--encre); font-family: var(--police); font-size: var(--t-14); line-height: 1.43; font-weight: 650; font-stretch: 100%; }
 .pub-footer nav:not(.pub-langues) { display: grid; }
 .pub-footer nav:not(.pub-langues) a { display: flex; align-items: center; min-height: 44px; color: var(--encre-2); font-size: var(--t-14); }
@@ -75,8 +75,10 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 
 /* ---------- Textes et boutons ---------- */
 .pub :is(h1, h2, h3) { font-family: var(--police); font-weight: 800; font-stretch: 84%; text-wrap: balance; overflow-wrap: break-word; }
-.pub h1 { font-size: var(--t-44); line-height: 1.023; }
-.pub h2 { font-size: var(--t-28); line-height: 1.107; }
+/* Le grand texte (200 %) grandit jusqu'à ce que le mot le plus long tienne encore sur la ligne d'un téléphone. */
+.pub h1 { font-size: min(var(--t-44), 17vw); line-height: 1.023; }
+:is(.pub-guide, .pub-legal) h1 { font-size: min(var(--t-28), 12vw); line-height: 1.107; }
+.pub h2 { font-size: min(var(--t-28), 12vw); line-height: 1.107; }
 .pub h3 { font-size: var(--t-20); line-height: 1.2; font-weight: 750; }
 .pub-lead { max-width: 60ch; color: var(--encre-2); line-height: 1.5; }
 .pub-fine { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
@@ -208,7 +210,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
   .pub-chapitre .pub-wrap > img { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 1; }
 }
 /* La liste des sports : la recherche et le premier sport avant tout. */
-.pub-catalogue .pub-page-head { padding-block: 0 4px; }
+.pub-catalogue .pub-page-head { padding-block: 16px 4px; }
 .pub-catalogue .pub-page-head .pub-wrap { justify-items: stretch; gap: 8px; }
 #catalog-search { max-width: 36rem; }
 #catalog-search label { display: block; margin-bottom: 4px; font-size: var(--t-14); font-weight: 650; }
@@ -221,7 +223,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-catalogue .catalog-family [data-family-toggle] { flex: none; min-height: var(--m-cible); padding-inline: 0; color: var(--cyan); }
 .catalog-family .pub-lead { margin-top: 10px; }
 .catalog-family .pub-link { margin-inline-end: 24px; }
-.catalog-filtered :is(.pub-toc, .catalog-family .pub-lead, .catalog-family .pub-link) { display: none; }
+.catalog-filtered .catalog-family :is(.pub-lead, .pub-link) { display: none; }
 @media (min-width: 980px) {
   .pub-final:has(.pub-ecran) { grid-template-columns: minmax(0, 1fr) 440px; column-gap: 72px; }
   .pub-final > * { grid-column: 1; }
@@ -236,7 +238,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .m1-choices legend { margin-bottom: 6px; padding: 0; font-size: var(--t-14); font-weight: 650; }
 .m1-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(30%, 6.4rem), 1fr)); gap: 8px; }
 /* Les boutons natifs restent dans la page et au clavier ; seul leur aspect est remplacé par le nom à côté. */
-.m1-in { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.m1-in { position: absolute; width: 24px; height: 24px; margin: 0; opacity: 0; pointer-events: none; }
 .m1-chip { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--m-cible); padding: 4px 6px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); font-size: var(--t-14); line-height: 1.2; font-weight: 650; text-align: center; cursor: pointer; }
 .m1-chip .t-icon { display: none; }
 .m1-sport .pub-fine { margin-top: 8px; }
@@ -296,7 +298,9 @@ a.pub-card:hover h3 { color: var(--cyan); }
 @media (min-width: 720px) { .help-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Gabarit 3 · Texte légal : le texte, et à côté les documents et l'écran où cela se règle ---------- */
-.pub-legal .pub-page-head { padding-block: 8px; }
+.pub-legal .pub-page-head { padding-block: 16px 8px; }
+/* Un calcul s'aligne sur l'en-tête et le pied de la page. */
+.pub-wrap.st { max-width: 1200px; }
 .pub-doc { max-width: 68ch; color: var(--encre-2); line-height: 1.6; overflow-wrap: break-word; }
 .pub-doc :is(h2, h3) { color: var(--encre); }
 .pub-doc :is(p, ul, ol, .pub-table, .pub-grid) { margin: 0 0 14px; }

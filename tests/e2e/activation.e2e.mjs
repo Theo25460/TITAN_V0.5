@@ -35,6 +35,9 @@ for(const width of [360,1280]){
    await page.goto(BASE+'/');
    const offers=page.locator('#offres');
    assert.doesNotMatch(await offers.textContent(),/ouvre plus de monde/);
+   // L9 (PUB-03): the offers are folded under their own question, one touch away.
+   assert.equal(await offers.locator('[data-availability="now"]').isVisible(),false);
+   await offers.locator('summary').click();
    await offers.locator('[data-availability="now"]').waitFor();
    assert.match(await offers.locator('[data-availability="now"]').textContent(),/journal|Journal/);
    // The Android offer is available, with no checkout on the web.

@@ -227,7 +227,7 @@ test("the four worlds are one link away from the home page, without JavaScript, 
       assert.equal(await link.count(), 1);
       if (javaScriptEnabled) assert.equal(scenes.size, 0, "the home page asks for none of the four illustrations");
       await link.click();
-      assert.equal(new URL(page.url()).pathname, "/aventures-sportives");
+      await page.waitForURL(BASE + "/aventures-sportives");
       const images = page.locator(".pub-world img");
       assert.equal(await images.count(), 4);
       assert.deepEqual(await images.evaluateAll((l) => l.map((i) => i.loading)), Array(4).fill("lazy"));

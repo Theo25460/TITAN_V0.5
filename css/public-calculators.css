@@ -13,6 +13,8 @@
 .load-tool .pub-cta { margin-top:.75rem; }
 /* Keep the action beside the grade result, ahead of the longer explanation on small screens. */
 @media(max-width:959px) {
-  .pub-page-head .pub-wrap:has(.quick-grade) .pub-lead { order:1; }
+  .pub-page-head .quick-grade { display:contents; }
+  .pub-page-head .pub-wrap:has(.quick-grade) :is(.pub-lead, .pub-ecran, .quick-grade .pub-link) { order:1; }
+  .pub-page-head .quick-grade :is(select, .pub-link) { justify-self:start; }
   .pub-page-head .pub-wrap:has(.quick-grade) { gap:10px; }
 }

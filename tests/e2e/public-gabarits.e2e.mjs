@@ -75,6 +75,28 @@ for (const taille of TAILLES) {
   });
 }
 
+for (const taille of [[360, 640], [390, 844]]) {
+  test(`PUB-04 : en grand texte (200 %), rien ne déborde et aucun titre ni bouton n'est coupé, à ${taille.join(" × ")}`, async (t) => {
+    for (const chemin of PAGES) {
+      const { page, context } = await ouvrir(chemin, taille);
+      t.after(() => context.close());
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      const coupes = await page.evaluate((w) => {
+        const trop = [];
+        for (const e of document.querySelectorAll(".pub-header a, .pub-header summary, main :is(h1, h2, h3, a, button, summary, label, p, li), .pub-footer a")) {
+          if (!e.checkVisibility() || e.closest(".pub-table, .pub-table-wrap, [role=region]")) continue;
+          const plage = document.createRange(); plage.selectNodeContents(e);
+          const droite = Math.max(...[...plage.getClientRects()].map((r) => r.right), 0);
+          if (droite > w + 1) trop.push(`${e.tagName} « ${e.textContent.trim().slice(0, 40)} » ${Math.round(droite)}`);
+        }
+        return { page: document.documentElement.scrollWidth, trop: trop.slice(0, 6) };
+      }, taille[0]);
+      assert.deepEqual(coupes, { page: taille[0], trop: [] }, chemin);
+      await context.close();
+    }
+  });
+}
+
 test("PUB-02 : « Noter ma première séance » est citron et mène au premier écran, Google Play vient en second", async (t) => {
   const { page, context } = await ouvrir("/");
   t.after(() => context.close());
@@ -111,7 +133,7 @@ test("PUB-08 : le pied de page a quatre groupes de quatre liens, et rien d'autre
     const { page, context } = await ouvrir(chemin);
     t.after(() => context.close());
     const groupes = await page.locator(".pub-footer nav:not(.pub-langues)").evaluateAll((n) => n.map((x) => [x.getAttribute("aria-label"), [...x.querySelectorAll("a")].map((a) => a.getAttribute("href"))]));
-    assert.deepEqual(groupes.map((g) => g[0]), ["Produit", "Par sport", "Comprendre", "Aide"], chemin);
+    assert.deepEqual(groupes.map((g) => g[0]), ["Produit", "Par sport", "Comprendre", "Confiance"], chemin);
     for (const [nom, liens] of groupes) assert.equal(liens.length, 4, `${chemin}, ${nom}`);
     assert.equal(new Set(groupes.flatMap((g) => g[1])).size, 16, "seize destinations différentes");
     for (const lien of await page.locator(".pub-footer nav a").all()) assert.ok((await lien.boundingBox()).height >= 44, `${chemin} : ${await lien.innerText()}`);
