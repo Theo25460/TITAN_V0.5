@@ -5,9 +5,8 @@
 .cm-main > header > h1 { flex: 1 0 auto; white-space: nowrap; }
 .cm-main > header.fille > h1 { display: block; flex: 1 1 0; min-height: 0; overflow: hidden; text-overflow: ellipsis; }
 .cm-main > header.fille > .ib { margin-inline: -10px -6px; }
-.cm-main > header > .cm-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
-.cm-main > header > .cm-outils:not(:empty) { margin-inline-start: auto; }
-.cm-main > header:has(> .cm-outils:not(:empty)) > h1 { padding-inline-end: 0; }
+.cm-main > header > .cm-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; margin-inline-start: auto; }
+.cm-main > header:has(> .cm-outils) > h1 { padding-inline-end: 0; }
 /* Dès la tablette, les trois vues suivent le titre ; les actions restent au bout. */
 @media (min-width: 700px) {
   .cm-main > header > h1 { flex: 0 1 auto; }
