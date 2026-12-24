@@ -24,7 +24,7 @@ type Ctx = {
   now?: Date;
 };
 
-const sportLower = (id: string) => {
+export const sportLower = (id: string) => {
   const label = Sports.label(id);
   // English keeps capitals on proper sport names only after the article; German nouns keep their capital.
   return getLocale() === "de" ? label : label.toLowerCase();

@@ -253,7 +253,7 @@ function Cell({ measure: m, room }: { measure: Measure; room: number }) {
   return (
     <View style={styles.cell} accessible accessibilityRole="text" accessibilityLabel={said(m)} testID={m.testID}>
       <Txt as="figureMid" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={scale}>{m.value}{m.unit ? <Txt as="secondary" maxFontSizeMultiplier={scale}>{`\u00a0${m.unit}`}</Txt> : null}</Txt>
-      <Txt as="secondary" numberOfLines={1} maxFontSizeMultiplier={1.6}>{m.label}</Txt>
+      <Txt as="secondary" numberOfLines={2} maxFontSizeMultiplier={1.6}>{m.label}</Txt>
     </View>
   );
 }

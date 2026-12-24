@@ -114,6 +114,16 @@ export async function flushSettlements(owner: string) {
   return results;
 }
 
+/** After a session made « En direct » is saved: its journal is settled once the server has confirmed the session. Offline or held, it stays
+    in the outbox and is settled later. Nothing is said here: what the world received is read in the adventure. */
+export function useLiveSettlement(owner: string, eventId: string, journal: boolean, confirmed: boolean) {
+  useEffect(() => {
+    if (!journal) return;
+    const queued = queueSettlement(owner, eventId);
+    if (confirmed) void queued.then(() => settleLive(owner, eventId)).then(() => flushSettlements(owner)).catch(() => {});
+  }, [owner, eventId, journal, confirmed]);
+}
+
 /* ---------------- flag and world ---------------- */
 export const liveKeys = { world: (o: string) => ["live-world", o] as const };
 

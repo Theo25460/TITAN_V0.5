@@ -1,99 +1,264 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-let mockFresh=true, mockStatus='confirmed', mockHeld=false, mockSource='session-1', mockActive=true, mockHasLog=true;
-jest.mock('../src/data/auth',()=>({useOwner:()=> 'owner-a',useAuth:()=>({isDiscovery:false})}));
-jest.mock('../src/data/api',()=>({momentShare:jest.fn()}));
-jest.mock('../src/data/queue',()=>({useQueue:()=>({items:[]})}));
-jest.mock('../src/data/receipts',()=>({useReceipt:()=>mockStatus==='confirmed'?{log_id:'session-1',xp:0,credits:0,reward_held:mockHeld}:undefined}));
-const mockAd={shown:false,calls:[] as unknown[]};
-const mockReview=jest.fn(async()=>true);
-jest.mock('../src/ads/useSessionInterstitial',()=>({useSessionInterstitial:()=>async(opts:unknown)=>{mockAd.calls.push(opts);return mockAd.shown;}}));
-jest.mock('../src/lib/review',()=>({maybeAskForReview:(...a:unknown[])=>mockReview(...(a as []))}));
-jest.mock('../src/components/Toast',()=>({useToast:()=>jest.fn()}));
-jest.mock('../src/lib/haptics',()=>({haptic:jest.fn()}));
-jest.mock('../src/screens/community/EventsScreen',()=>({useEvents:()=>({data:undefined})}));
-jest.mock('../src/lib/network',()=>({useOnline:()=>true}));
-jest.mock('../src/data/hooks',()=>({
- useSocial:()=>({data:undefined}),usePrefs:()=>({weeklyGoalSessions:3,cadencePauses:[]}),useProfile:()=>({data:{level:1,xp:0}}),
- useLogs:()=>{const log={id:'session-1',client_event_id:'event-1',sport:'yoga',date:new Date().toISOString().slice(0,10),duration:30,xp:0,syncStatus:mockStatus,details:{duration:30}};const logs=mockHasLog?[log]:[];return {logs,active:logs};},
- useAdventure:()=>({data:{owner:'owner-a',selected_world:'aube',level:1,xp:0,campaigns:mockActive?[{id:'aube',chapter:2,target:2,evidence:{days:1,source_ids:[mockSource]}}]:[]},isFetchedAfterMount:mockFresh,isFetching:false,isError:false})
+/* The result of a session (L2, SEA-21 to SEA-25): the sport first, only what the server confirmed, one filled button, and the beacon that
+   lights up once, after « Terminer ». */
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+type Send = { action: string; params: Record<string, unknown> };
+const mockState = {
+  fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null as null | Record<string, unknown>, details: {} as Record<string, unknown>,
+  claim: jest.fn(async (_: Send) => ({})), reduced: false,
+};
+jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ isDiscovery: mockState.discovery }) }));
+const mockShare = jest.fn(async (_: unknown) => ({}));
+jest.mock("../src/data/api", () => ({ momentShare: (x: unknown) => mockShare(x), routeForEvent: jest.fn(async () => null), routeGet: jest.fn(async () => null) }));
+jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "owner-a", items: mockState.item ? [mockState.item] : [] }) }));
+jest.mock("../src/data/receipts", () => ({ useReceipt: () => (mockState.status === "confirmed" ? { log_id: "session-1", xp: mockState.held ? 0 : 312, requested_xp: 312, level_after: 14, xp_after: 4797, credits: 31, reward_held: mockState.held, held_xp: 312 } : undefined) }));
+const mockSettle = jest.fn();
+jest.mock("../src/data/live", () => ({ useLiveSettlement: (...a: unknown[]) => mockSettle(...a) }));
+const mockAd = { shown: false, calls: [] as unknown[] };
+const mockReview = jest.fn(async () => true);
+jest.mock("../src/ads/useSessionInterstitial", () => ({ useSessionInterstitial: () => async (opts: unknown) => { mockAd.calls.push(opts); return mockAd.shown; } }));
+jest.mock("../src/lib/review", () => ({ maybeAskForReview: (...a: unknown[]) => mockReview(...(a as [])) }));
+jest.mock("../src/components/Toast", () => ({ useToast: () => jest.fn() }));
+jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
+jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mockState.reduced, reducedMotion: () => mockState.reduced }));
+jest.mock("../src/lib/community", () => ({ readAutoShare: async () => false }));
+jest.mock("../src/lib/network", () => ({ useOnline: () => mockState.online }));
+jest.mock("../src/data/hooks", () => ({
+  usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [] }), useProfile: () => ({ data: { level: 1, xp: 0 } }),
+  useAdventureAction: () => ({ mutateAsync: (x: Send) => mockState.claim(x) }),
+  useLogs: () => { const log = { id: "session-1", client_event_id: "event-1", sport: "yoga", unit: "min", val: 30, date: new Date().toISOString(), xp: 0, syncStatus: mockState.status, details: { duration: 30, ...mockState.details } }; const logs = mockState.hasLog ? [log] : []; return { logs, active: logs }; },
+  useAdventure: () => ({ data: { owner: "owner-a", selected_world: "aube", level: 1, xp: 0, campaigns: mockState.active ? [{ id: "aube", chapter: 2, target: 2, evidence: { days: mockState.days, source_ids: [mockState.source] } }] : [] }, isFetchedAfterMount: mockState.fresh, isFetching: false, isError: false }),
 }));
-import { SessionResultScreen } from '../src/screens/session/SessionResultScreen';
-const nav={navigate:jest.fn(),replace:jest.fn()} as never;
-function show(params: Record<string, unknown> = {}){return render(<SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,bottom:0,left:0,right:0}}}><SessionResultScreen navigation={nav} route={{params:{eventId:'event-1', ...params}} as never}/></SafeAreaProvider>);}
-beforeEach(()=>{mockAd.shown=false;mockAd.calls=[];mockFresh=true;mockStatus='confirmed';mockHeld=false;mockSource='session-1';mockActive=true;mockHasLog=true;jest.clearAllMocks();});
-test('only fresh attributed evidence describes a confirmed chapter contribution',()=>{show();expect(screen.getByText(/Cette séance compte dans le chapitre 2 : 1\/2/)).toBeTruthy();expect(screen.getByLabelText('Avancée du chapitre confirmée')).toBeTruthy();expect(screen.getByText('Ta semaine')).toBeTruthy();expect(screen.getByText(/Encore 2 jours actifs pour tenir ta semaine/)).toBeTruthy();});
-test('the week is visible at the moment of reward, without unfolding anything (AUD-17)',()=>{show();expect(screen.getByText('Ta semaine')).toBeTruthy();expect(screen.getByText('1/3 jours actifs')).toBeTruthy();expect(screen.queryByLabelText('Mes repères sportifs')).toBeNull();});
-test.each(['pending','held','cached'])('%s awaits confirmation without a chapter claim',mode=>{mockStatus=mode==='pending'?'pending':'confirmed';mockHeld=mode==='held';mockFresh=mode!=='cached';show();expect(screen.getByText(/attend.*confirmation|attend.*vérification/i)).toBeTruthy();expect(screen.queryByLabelText('Avancée du chapitre confirmée')).toBeNull();});
-test('unrelated evidence cannot be attributed to this session',()=>{mockSource='another-session';show();expect(screen.getByText(/n’attribue pas de nouvelle avancée/)).toBeTruthy();expect(screen.queryByLabelText('Avancée du chapitre confirmée')).toBeNull();});
-test('no active world has an explicit next action',()=>{mockActive=false;show();expect(screen.getByText(/Aucun monde actif/)).toBeTruthy();fireEvent.press(screen.getByText('Découvrir les mondes'));expect((nav as any).navigate).toHaveBeenCalledWith('Tabs',{screen:'Adventure'});});
-
-test('the locally stored effort remains visible before the journal refreshes', () => {
-  mockHasLog = false;
-  mockStatus = 'pending';
-  show({ stored: { owner: 'owner-a', payload: { sport: 'yoga', category: 'training', val: 30, unit: 'min', date: new Date().toISOString(), details: { duration: 30, client_event_id: 'event-1' } } } });
-  expect(screen.getByText('30 min')).toBeTruthy();
-  expect(screen.getByText('Confirmation en attente')).toBeTruthy();
-  expect(screen.queryByText('TITAN a confirmé')).toBeNull();
-  fireEvent.press(screen.getByText('Voir les envois en attente'));
-  expect((nav as any).replace).toHaveBeenCalledWith('Pending');
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { SessionResultScreen } = require("../src/screens/session/SessionResultScreen");
+/* eslint-enable @typescript-eslint/no-require-imports */
+const nav = { navigate: jest.fn(), replace: jest.fn() };
+const refused = { key: "owner-a:event-1", ownerId: "owner-a", status: "error", code: "INVALID_SESSION_VALUE", reason: "Distance trop grande", payload: { sport: "yoga", category: "training", val: 30, unit: "min", date: new Date().toISOString(), details: { duration: 30, client_event_id: "event-1" } } };
+const show = (params: Record<string, unknown> = {}) => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider>);
+const press = (id: string) => act(async () => { fireEvent.press(screen.getByTestId(id)); });
+beforeEach(() => {
+  Object.assign(mockAd, { shown: false, calls: [] });
+  Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, reduced: false });
+  mockState.claim = jest.fn(async (_: Send) => ({}));
+  jest.clearAllMocks();
 });
 
-describe('result screen: effort → result → reward → next step (V1.3.1)', () => {
-  const { resultNextStep } = require('../src/screens/session/SessionResultScreen');
-  const week = { paused: false, remaining: 2 };
-  const chapter = { number: 2, worldName: 'La vallée de l’Aube', ready: false, objectives: [{ id: 'days', remaining: 1 }, { id: 'effort', remaining: 45 }] };
+test("SEA-21: the first figure read is a measure of the sport, before any XP", () => {
+  show();
+  const said = screen.getAllByText(/\d/).map((n) => String([n.props.children].flat(3).join("")));
+  expect(screen.getByLabelText("Durée, 30 min")).toBe(screen.getByTestId("result-measure"));
+  expect(said.findIndex((x) => /30/.test(x))).toBeLessThan(said.findIndex((x) => /312/.test(x)));
+  expect(within(screen.getByTestId("result-xp")).getByText("+312 XP")).toBeTruthy();
+  expect(within(screen.getByTestId("result-xp")).getByText(/^Niveau 14, encore/)).toBeTruthy();
+});
 
-  test('a held reward never borrows the "TITAN a confirmé" label, and says nothing is left to do', () => {
-    mockHeld = true;
-    show();
-    expect(screen.queryByText('TITAN a confirmé')).toBeNull();
-    expect(screen.getByText('Séance enregistrée · récompense en attente')).toBeTruthy();
-    expect(within(screen.getByTestId('result-next')).getByText(/la récompense arrive d’elle-même/)).toBeTruthy();
+test("SEA-23, SEA-24: one filled button, « Terminer », and the share as an icon with a name", async () => {
+  show();
+  expect(screen.getByTestId("result-done")).toBeTruthy();
+  expect(screen.getByLabelText("Partager")).toBe(screen.getByTestId("result-share"));
+  await press("result-share");
+  expect(screen.getByTestId("share-friends")).toBeTruthy();
+  await press("share-image");
+  expect(nav.navigate).toHaveBeenCalledWith("ShareStory", expect.objectContaining({ kind: "session" }));
+});
+
+test("showing the session to friends keeps its call, only once the server confirmed it", async () => {
+  show();
+  await press("result-share");
+  await press("share-friends");
+  expect(mockShare).toHaveBeenCalledWith(expect.objectContaining({ kind: "session", sport: "yoga", logId: "session-1", visibility: "friends" }));
+});
+
+test("a session not confirmed is shared as an image only", async () => {
+  mockState.status = "pending";
+  show();
+  await press("result-share");
+  expect(screen.queryByTestId("share-friends")).toBeNull();
+  expect(nav.navigate).toHaveBeenCalledWith("ShareStory", expect.anything());
+});
+
+test("only fresh attributed evidence says that the beacon moved", () => {
+  show();
+  const row = within(screen.getByTestId("result-beacon"));
+  expect(row.getByText("Balise 2")).toBeTruthy();
+  expect(row.getByText(/1\sjour sur 2/)).toBeTruthy();
+});
+
+test.each(["pending", "held", "cached"])("%s: nothing is said of the beacon before the confirmation", (mode) => {
+  mockState.status = mode === "pending" ? "pending" : "confirmed";
+  mockState.held = mode === "held";
+  mockState.fresh = mode !== "cached";
+  mockState.days = 2;
+  show();
+  expect(screen.queryByTestId("result-beacon")).toBeNull();
+  expect(mockState.claim).not.toHaveBeenCalled();
+});
+
+test("another session's evidence, or no world begun: no line at all, never a reproach", () => {
+  mockState.source = "another-session";
+  const view = show();
+  expect(screen.queryByTestId("result-beacon")).toBeNull();
+  view.unmount();
+  mockState.active = false;
+  show();
+  expect(screen.queryByTestId("result-beacon")).toBeNull();
+});
+
+test("the session just stored on the phone is shown before the journal is read again; what waits stays one touch away", async () => {
+  mockState.hasLog = false;
+  mockState.status = "pending";
+  show({ stored: { owner: "owner-a", payload: { sport: "yoga", category: "training", val: 30, unit: "min", date: new Date().toISOString(), details: { duration: 30, client_event_id: "event-1" } } } });
+  expect(screen.getByLabelText("Durée, 30 min")).toBeTruthy();
+  expect(screen.getByText("XP à confirmer")).toBeTruthy();
+  await press("result-xp");
+  expect(nav.navigate).toHaveBeenCalledWith("Pending");
+});
+
+test("a pending session announces no XP: neither an amount nor a « + »", () => {
+  mockState.status = "pending";
+  show();
+  expect(within(screen.getByTestId("result-xp")).queryByText(/\d|\+/)).toBeNull();
+});
+
+test("offline: the same screen, and the XP is counted later", () => {
+  mockState.status = "pending";
+  mockState.online = false;
+  show();
+  expect(screen.getByText("XP comptée à la prochaine connexion")).toBeTruthy();
+  expect(screen.getByTestId("result-measure")).toBeTruthy();
+});
+
+test("a held reward is said as such, without a « + »", () => {
+  mockState.held = true;
+  show();
+  expect(screen.getByText(/^312\sXP en vérification$/)).toBeTruthy();
+  expect(screen.queryByText(/\+/)).toBeNull();
+});
+
+test("refused by the server: the reason, « Corriger », and no XP, no sharing", async () => {
+  Object.assign(mockState, { status: "error", hasLog: false, item: refused });
+  show();
+  expect(screen.getByText(/Le serveur a refusé cette séance\. Motif\s: Distance trop grande/)).toBeTruthy();
+  expect(screen.queryByTestId("result-xp")).toBeNull();
+  expect(screen.queryByTestId("result-share")).toBeNull();
+  await press("result-correct");
+  expect(nav.navigate).toHaveBeenCalledWith("SessionForm", { sport: "yoga", duplicateOf: "event-1", replaces: "owner-a:event-1" });
+});
+
+test("a visitor reads one line and one button to create the account", async () => {
+  mockState.discovery = true;
+  show();
+  expect(screen.getByText("Crée ton compte pour garder cette séance.")).toBeTruthy();
+  await press("result-create");
+  expect(nav.navigate).toHaveBeenCalledWith("SaveAccount");
+});
+
+test("no game word, no week, no advice: 45 words at most", () => {
+  show();
+  const words = screen.getAllByText(/./).flatMap((n) => String([n.props.children].flat(3).filter((x) => typeof x === "string").join(" ")).split(/\s+/)).filter(Boolean);
+  expect(words.length).toBeLessThanOrEqual(45);
+  expect(screen.queryByText(/chapitre|TITAN LIVE|synchronis|crédits|Et maintenant/i)).toBeNull();
+});
+
+test("a session made « En direct » is still settled by the server, without a word here", () => {
+  mockState.details = { live: { voie: "x" } };
+  show();
+  expect(mockSettle).toHaveBeenLastCalledWith("owner-a", "event-1", true, true);
+});
+
+describe("the beacon that lights up", () => {
+  test("everything is there: the existing call is made once, then the moment follows « Terminer », once", async () => {
+    mockState.days = 2;
+    const view = show();
+    await waitFor(() => expect(within(screen.getByTestId("result-beacon")).getByText("Balise 2 allumée")).toBeTruthy());
+    view.rerender(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1" } } as never} /></SafeAreaProvider>);
+    expect(mockState.claim.mock.calls).toEqual([[{ action: "claim", params: { world: "aube", chapter: 2 } }]]);
+    expect(screen.queryByTestId("beacon-moment")).toBeNull();
+    await press("result-done");
+    expect(screen.getByTestId("beacon-moment")).toBeTruthy();
+    expect(within(screen.getByTestId("beacon-moment")).getByText("Balise 2 allumée")).toBeTruthy();
+    expect(screen.getByText(/^Insigne gagné\s: /)).toBeTruthy();
+    expect(nav.navigate).not.toHaveBeenCalled();
+    await press("beacon-continue");
+    expect(screen.queryByTestId("beacon-moment")).toBeNull();
+    expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" });
+    // One overlay at most: the moment is a celebration, no full-screen advertisement follows it.
+    expect(mockAd.calls).toEqual([{ celebrate: true }]);
   });
-  test('a pending session announces no XP and no chapter progress', () => {
-    mockStatus = 'pending';
+
+  test("seen first by « Voir », it is not shown again by « Terminer »", async () => {
+    mockState.days = 2;
     show();
-    expect(screen.queryByText('TITAN a confirmé')).toBeNull();
-    expect(screen.getByText('Confirmation en attente')).toBeTruthy();
-    const next = within(screen.getByTestId('result-next'));
-    expect(next.getByText(/part toute seule/)).toBeTruthy();
-    expect(next.queryByText(/balise/)).toBeNull();
+    await waitFor(() => expect(screen.getByText("Voir")).toBeTruthy());
+    await press("result-beacon");
+    expect(screen.getByTestId("beacon-moment")).toBeTruthy();
+    await press("beacon-continue");
+    expect(nav.navigate).not.toHaveBeenCalled();
+    await press("result-done");
+    expect(screen.queryByTestId("beacon-moment")).toBeNull();
+    expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" });
   });
-  test('a confirmed session ends on one next step taken from the fresh chapter evidence', () => {
+
+  test("« Terminer » leaves the answer a moment, never more than 2.5 s", async () => {
+    mockState.days = 2;
+    let answer!: (v: object) => void;
+    mockState.claim = jest.fn((_: Send) => new Promise<object>((r) => { answer = r; }));
     show();
-    expect(screen.getByText('TITAN a confirmé')).toBeTruthy();
-    expect(within(screen.getByTestId('result-next')).getByText(/Encore 1 jour actif pour allumer la balise du chapitre 2/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByTestId("result-done")); });
+    expect(screen.getByTestId("result-done").props.accessibilityState).toMatchObject({ busy: true });
+    expect(nav.navigate).not.toHaveBeenCalled();
+    await act(async () => { answer({}); });
+    await waitFor(() => expect(screen.getByTestId("beacon-moment")).toBeTruthy());
   });
-  test('the next step is honest for every state', () => {
-    const base = { status: 'confirmed' as const, held: false, historical: false, chapterKnown: true, chapter, week };
-    expect(resultNextStep(base)).toBe('Encore 1 jour actif et 45 min d’effort pour allumer la balise du chapitre 2. Un seul jour actif compte par jour, quel que soit le sport.');
-    expect(resultNextStep({ ...base, chapter: { ...chapter, ready: true } })).toMatch(/La balise du chapitre 2 est prête : va l’allumer dans La vallée de l’Aube/);
-    expect(resultNextStep({ ...base, chapter: null })).toMatch(/Choisis un monde/);
-    // A stale or foreign snapshot never speaks of the chapter: the week is the fallback.
-    expect(resultNextStep({ ...base, chapterKnown: false })).toBe('Encore 2 jours actifs pour tenir ta semaine.');
-    expect(resultNextStep({ ...base, chapterKnown: false, week: { paused: false, remaining: 0 } })).toMatch(/Semaine tenue/);
-    expect(resultNextStep({ ...base, status: 'error' })).toMatch(/envois en attente/);
-    expect(resultNextStep({ ...base, status: 'pending' })).not.toMatch(/balise|chapitre/);
-    expect(resultNextStep({ ...base, held: true })).not.toMatch(/balise|chapitre/);
-    expect(resultNextStep({ ...base, historical: true })).toMatch(/30 jours/);
+
+  test("no answer: the athlete leaves without waiting for it", async () => {
+    mockState.days = 2;
+    mockState.claim = jest.fn((_: Send) => new Promise<object>(() => {}));
+    show();
+    await act(async () => { fireEvent.press(screen.getByTestId("result-done")); });
+    await waitFor(() => expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" }), { timeout: 4000 });
+    expect(screen.queryByTestId("beacon-moment")).toBeNull();
+  });
+
+  test("the server refuses: no moment, the beacon stays to be lit in its world", async () => {
+    mockState.days = 2;
+    mockState.claim = jest.fn(async (_: Send) => { throw new Error("ADVENTURE_CONFLICT"); });
+    show();
+    await waitFor(() => expect(screen.getByText("À allumer")).toBeTruthy());
+    await press("result-beacon");
+    expect(nav.navigate).toHaveBeenCalledWith("World", { id: "aube" });
+    await press("result-done");
+    expect(screen.queryByTestId("beacon-moment")).toBeNull();
+  });
+
+  test("offline: nothing is asked, the beacon waits", () => {
+    Object.assign(mockState, { days: 2, online: false });
+    show();
+    expect(mockState.claim).not.toHaveBeenCalled();
+    expect(screen.getByText("À allumer")).toBeTruthy();
+  });
+
+  test("a historical session lights nothing", () => {
+    Object.assign(mockState, { days: 2, details: { historical: true } });
+    show();
+    expect(mockState.claim).not.toHaveBeenCalled();
+    expect(screen.getByText("Sans XP")).toBeTruthy();
   });
 });
 
-describe('« Terminer »: one overlay at most (V2.0 ads)', () => {
-  const { act } = require('@testing-library/react-native');
-  test('an interstitial handed to the system means no Play rating request on the same tap; navigation is immediate', async () => {
+describe("« Terminer »: one overlay at most (V2.0 ads)", () => {
+  test("an interstitial handed to the system means no Play rating request on the same tap; navigation is immediate", async () => {
     mockAd.shown = true;
     show();
-    await act(async () => { fireEvent.press(screen.getByTestId('result-done')); });
-    expect((nav as any).navigate).toHaveBeenCalledWith('Tabs', { screen: 'QG' });
+    await press("result-done");
+    expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "QG" });
     expect(mockAd.calls).toEqual([{ celebrate: false }]);
     expect(mockReview).not.toHaveBeenCalled();
   });
-  test('no interstitial: the rating request keeps its own rules', async () => {
-    mockAd.shown = false;
+  test("no interstitial: the rating request keeps its own rules", async () => {
     show();
-    await act(async () => { fireEvent.press(screen.getByTestId('result-done')); });
+    await press("result-done");
     expect(mockReview).toHaveBeenCalledTimes(1);
   });
 });

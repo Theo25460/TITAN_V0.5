@@ -141,6 +141,15 @@ export const GpsText = {
   },
 };
 
+/** The words under a figure and on its chip, the same everywhere (the engine's own labels are made for a table). */
+export function measureWord(k: keyof typeof GpsSession.FIELDS, pace: boolean): string {
+  const plain: Partial<Record<typeof k, string>> = {
+    avgMoving: t(pace ? "live.go.avgPace" : "live.go.avgSpeed"), avgOverall: t("live.go.withStops"), moving: t("live.go.moving"), elapsed: t("live.go.totalTime"),
+    stopped: t("live.go.stopped"), ascent: t("live.go.climb"), remaining: t("live.go.left"),
+  };
+  return plain[k] ?? GpsText.fieldLabel(k, pace);
+}
+
 /** The state of the signal in a few words; a screen reader gets the engine's full sentence (GpsText.signal). */
 export const signalShort = (s: GpsSignal) =>
   s.state === "searching" ? t("live.gps.chip.searching") : s.state === "lost" ? t("live.gps.chip.lost") : s.state === "weak" ? t("live.gps.chip.weak", { acc: s.accuracyM ?? "–" }) : s.state === "fair" ? t("live.gps.chip.fair", { acc: s.accuracyM ?? "–" }) : s.accuracyM === null ? "GPS" : `GPS ± ${s.accuracyM} m`;

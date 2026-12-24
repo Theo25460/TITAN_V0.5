@@ -17,7 +17,10 @@ import { colors, fonts } from "../src/theme/tokens";
 import { rememberReceipt } from "../src/data/receipts";
 import { _setPedometerForTests, createPedometer } from "../src/lib/pedometer";
 import { localDay } from "../src/lib/steps";
+import { flagsKey } from "../src/data/flags";
 import { keys } from "../src/data/hooks";
+import { loadLive, refreshLiveFlag } from "../src/data/live";
+import { queryClient } from "../src/data/queryClient";
 import { adventure, logs, profile, social } from "./fixtures";
 import { previewState } from "./state";
 
@@ -53,6 +56,11 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
     { check: async () => true, request: async () => "granted" },
   ));
 }
+
+// « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true } });
+void refreshLiveFlag("owner-a");
+void loadLive("owner-a");
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();

@@ -27,6 +27,7 @@ jest.mock("../src/data/hooks", () => ({
   usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [] }),
   useSocial: () => ({ data: undefined }),
   useAdventure: () => ({ data: { owner: "owner-a", selected_world: null, level: 1, xp: 0, campaigns: [] }, isFetchedAfterMount: true, isFetching: false, isError: false }),
+  useAdventureAction: () => ({ mutateAsync: jest.fn(async () => ({})) }),
   useRecordSession: () => ({ mutate: jest.fn(), mutateAsync: jest.fn(async () => ({})), isPending: false }),
   syncNow: jest.fn(async () => undefined),
 }));
@@ -107,12 +108,12 @@ describe.each(["en", "de"] as const)("session domain in %s", (locale) => {
     mockLog.current = locale === "en" ? yoga : run;
     wrap(<SessionResultScreen navigation={nav} route={{ key: "r", name: "SessionResult", params: { eventId: "event-1" } }} />);
     await act(async () => {});
-    expect(screen.getByText(t("session.result.confirmedBy"))).toBeTruthy();
-    expect(screen.getByText(t("session.result.whatNext"))).toBeTruthy();
-    expect(screen.getByText(t("session.result.impact.noWorld"))).toBeTruthy();
-    if (locale === "en") expect(screen.getByText("1 h 35 min")).toBeTruthy();
-    else expect(screen.getByText("12,3 km")).toBeTruthy();
-    noFrench(["TITAN a confirmé", "Et maintenant", "Ta semaine", "Terminer", "Séance enregistrée", "Aucun monde actif", "jours actifs"]);
+    const measure = screen.getByTestId("result-measure").props.accessibilityLabel as string;
+    expect(measure).toBe(locale === "en" ? "Duration, 1 h 35 min" : "Distanz, 12,3 km");
+    expect(screen.getByText(t("entry.result.done"))).toBeTruthy();
+    expect(screen.getByText(t("entry.result.noXp"))).toBeTruthy();
+    expect(screen.getByLabelText(t("entry.result.share"))).toBeTruthy();
+    noFrench(["Terminer", "Sans XP", "Partager", "Durée", "Allure", "Ta plus longue", "Semaine tenue", "Dénivelé"]);
   });
 
   test("the items waiting to be sent are in the app language", async () => {

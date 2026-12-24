@@ -227,13 +227,13 @@ test("« Abandonner » names the session before throwing it away, and « Garder 
   show("yoga");
   await stopHeld();
   fireEvent.press(screen.getByTestId("end-abandon"));
-  expect(await screen.findByText("Abandonner cette séance de Yoga ?")).toBeTruthy();
+  expect(await screen.findByText("Abandonner cette séance de yoga ?")).toBeTruthy();
   expect(screen.getByText(/^25:0\d et tout ce que TITAN a noté/)).toBeTruthy();
   fireEvent.press(screen.getByText("Garder la séance"));
-  await waitFor(() => expect(screen.queryByText("Abandonner cette séance de Yoga ?")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Abandonner cette séance de yoga ?")).toBeNull());
   expect(kept()!.sport).toBe("yoga");
   await waitFor(() => {
-    if (!screen.queryByText("Abandonner cette séance de Yoga ?")) fireEvent.press(screen.getByTestId("end-abandon"));
+    if (!screen.queryByText("Abandonner cette séance de yoga ?")) fireEvent.press(screen.getByTestId("end-abandon"));
     expect(screen.getByText("Oui, abandonner")).toBeTruthy();
   });
   await act(async () => { fireEvent.press(screen.getByText("Oui, abandonner")); });

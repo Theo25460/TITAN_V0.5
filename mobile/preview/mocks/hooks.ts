@@ -25,6 +25,7 @@ export const useSocial = () => q(empty ? { ...social, friends: [], requests_in: 
 export const useCardSettings = () => q({ enabled: true, slug: "camille-7k2", show: { name: true, level: true, totals: false, sports: true, titles: true } });
 export const useSavePrefs = mutation;
 export const useSaveGoal = mutation;
-export const useRecordSession = mutation;
+/** A session « saved » in the preview opens the result of the fixtures. */
+export const useRecordSession = () => ({ ...mutation(), mutateAsync: async () => ({ details: { client_event_id: "record" } }) });
 export const useUpdateSession = mutation;
 export const useAdventureAction = mutation;

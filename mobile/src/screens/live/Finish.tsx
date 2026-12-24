@@ -1,5 +1,6 @@
 /* « Terminer » (L2): the session is stopped, one screen, one touch to keep it. What the phone could not measure is asked for here, filled
    with the last time; the effort is one gesture. Nothing is released before the session is written in the outbox of this phone. */
+import { sportLower } from "../../lib/actionText";
 import { useEffect, useRef, useState } from "react";
 import { type TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -171,7 +172,7 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
 
   /** A whole session never vanishes on one touch (AUD-07). */
   async function abandon() {
-    const sure = await ask(t("live.end.abandonTitle", { sport: Sports.label(sport) }), t("live.end.abandonText", { time: chrono(seconds) }), { confirmLabel: t("live.end.abandonConfirm"), cancelLabel: t("live.end.abandonCancel") });
+    const sure = await ask(t("live.end.abandonTitle", { sport: sportLower(sport) }), t("live.end.abandonText", { time: chrono(seconds) }), { confirmLabel: t("live.end.abandonConfirm"), cancelLabel: t("live.end.abandonCancel") });
     if (!sure || !mounted.current) return;
     await drop();
   }

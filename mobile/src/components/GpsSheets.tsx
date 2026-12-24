@@ -6,7 +6,7 @@ import { View } from "react-native";
 import { GpsEngine, GpsNav, GpsSession, type GpsAnalysis, type GpsFieldKey, type GpsGoal, type GpsStep, type GpsStepInput } from "../core";
 import { getLocale, t } from "../i18n";
 import { extraFields, fieldsFor, type GpsPrefs } from "../lib/gpsPrefs";
-import { GpsText } from "./GpsDashboard";
+import { GpsText, measureWord } from "./GpsDashboard";
 import { backtrackOf, type Recording } from "../lib/gpsRecorder";
 import { PLACE_KINDS, type PlaceKind } from "../lib/places";
 import { tilesConfigured } from "../lib/tiles";
@@ -300,7 +300,7 @@ export function GpsSettingsSheet({ visible, onClose, sport, prefs, onPrefs, base
   const own = fieldsFor(prefs, sport);
   // Beside the distance and the duration, three figures at most (SEA-17).
   const { fixed, picked, offered } = extraFields(prefs, sport);
-  const label = (k: GpsFieldKey) => GpsText.fieldLabel(k, lay.pace);
+  const label = (k: GpsFieldKey) => measureWord(k, lay.pace);
   const toggle = (k: GpsFieldKey) => {
     const cur = picked;
     const next = cur.includes(k) ? cur.filter((x) => x !== k) : cur.length < 3 - fixed.length ? [...cur, k] : cur;

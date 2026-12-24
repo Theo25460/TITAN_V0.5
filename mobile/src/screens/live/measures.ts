@@ -1,6 +1,6 @@
 /* What a session in progress shows (L2, SEA-17): one figure that counts, four others at most, in the words of the sport. Read from the GPS
    engine and from the live engine as they are; nothing is computed on the side except the seconds between two laps. */
-import { GpsText } from "../../components/GpsDashboard";
+import { GpsText, measureWord } from "../../components/GpsDashboard";
 import { GpsEngine, GpsSession, type GpsAnalysis, type GpsCell, type GpsFieldKey } from "../../core";
 import { LiveVoies, type LiveState, type LiveView } from "../../core/live";
 import { formatNumber, getLocale, t } from "../../i18n";
@@ -21,14 +21,9 @@ export function outingMeasures(rec: Recording, a: GpsAnalysis, prefs: GpsPrefs, 
     altitudeM: running && rec.live && now - rec.live.t <= 20000 ? rec.live.alt ?? null : null,
     remainingM: leading?.state.joined ? leading.state.remainingM ?? null : null, now,
   };
-  // Plain words under a figure (the engine's own labels are made for a table).
-  const words: Partial<Record<GpsFieldKey, string>> = {
-    avgMoving: lay.pace ? t("live.go.avgPace") : t("live.go.avgSpeed"), avgOverall: t("live.go.withStops"), moving: t("live.go.moving"), elapsed: t("live.go.totalTime"),
-    stopped: t("live.go.stopped"), ascent: t("live.go.climb"), remaining: t("live.go.left"),
-  };
   const cell = (k: GpsFieldKey): Measure => {
     const c: GpsCell = GpsText.cell(GpsSession.cell(k, a, ctx, lay.pace), lay.pace);
-    return { key: k, label: words[k] ?? c.short, value: c.value, unit: c.unit || undefined, note: c.note ?? undefined, testID: `gps-cell-${k}` };
+    return { key: k, label: measureWord(k, lay.pace), value: c.value, unit: c.value === "–" ? undefined : c.unit || undefined, note: c.note ?? undefined, testID: `gps-cell-${k}` };
   };
   return {
     main: { ...cell("distance"), testID: "gps-main-distance" },

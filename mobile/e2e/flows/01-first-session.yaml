@@ -89,7 +89,7 @@ appId: fr.titanapp.app
 - tapOn:
     id: "session-save"
 - extendedWaitUntil:
-    visible: ".*(TITAN a confirmé|Récompense en vérification).*"
+    visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
 - takeScreenshot: 06-resultat-serveur
 - tapOn:

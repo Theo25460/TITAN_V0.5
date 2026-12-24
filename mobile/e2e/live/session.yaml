@@ -9,56 +9,67 @@ appId: fr.titanapp.app
     timeout: 30000
 - tapOn:
     id: "tab-record"
-- scrollUntilVisible:
-    element: "Vivre en direct"
-    direction: DOWN
-- tapOn: "Vivre en direct"
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "record-choose-sport"
-    direction: UP
+    timeout: 20000
 - tapOn:
     id: "record-choose-sport"
-- scrollUntilVisible:
-    element:
+- extendedWaitUntil:
+    visible:
       id: "sport-search"
-    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "sport-search"
 - inputText: "padel"
 - tapOn:
     id: "sport-result-padel"
-- takeScreenshot: live-preparation
+- extendedWaitUntil:
+    visible:
+      id: "mode-live"
+    timeout: 20000
+- tapOn:
+    id: "mode-live"
+- takeScreenshot: live-depart
 - tapOn:
     id: "live-start"
-- scrollUntilVisible:
-    element:
-      id: "live-point-won"
-    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: "live-toggle"
+    timeout: 20000
+- tapOn:
+    id: "live-score"
 - tapOn:
     id: "live-point-won"
+- back
 - tapOn:
-    id: "live-pause"
+    id: "live-toggle"
 - assertVisible: "Reprendre"
 - tapOn:
-    id: "live-pause"
-- scrollUntilVisible:
-    element: "Vue aventure"
-    direction: UP
-- tapOn: "Vue aventure"
-- takeScreenshot: live-aventure
-- tapOn:
+    id: "live-toggle"
+- takeScreenshot: live-effort
+- longPressOn:
     id: "live-finish"
+- extendedWaitUntil:
+    visible:
+      id: "live-end"
+    timeout: 20000
+- runFlow:
+    when:
+        visible:
+          id: "end-keep"
+    commands:
+      - tapOn:
+          id: "end-keep"
+- takeScreenshot: live-terminer
 - tapOn:
-    id: "live-keep"
-- tapOn:
-    id: "session-save"
+    id: "end-save"
 - runFlow:
     when:
       visible: '.*(déjà dans ton journal|Même séance \? À vérifier).*'
     commands:
       - tapOn: "Ce sont deux séances"
 - extendedWaitUntil:
-    visible: ".*(TITAN a confirmé|Récompense en vérification).*"
+    visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
-- takeScreenshot: live-bilan-serveur
+- takeScreenshot: live-resultat-serveur

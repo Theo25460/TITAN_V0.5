@@ -10,6 +10,7 @@ appId: fr.titanapp.app
     id: "tab-record"
 - assertVisible:
     id: "record-choose-sport"
+- back
 - tapOn:
     id: "tab-adventure"
 - tapOn:

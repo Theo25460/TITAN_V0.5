@@ -81,7 +81,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
         {children}
         {scrollsWithContent ? <View style={{ paddingTop: space.s2 }}>{footer}</View> : null}
       </ScrollView>
-      {footer && !scrollsWithContent ? <View onLayout={(e) => setFooterHeight(Math.max(84, Math.round(e.nativeEvent.layout.height - insets.bottom)))} style={[floating ? styles.footer : styles.footerInline, { paddingBottom: typing ? space.s2 : insets.bottom + space.s3 }, typing && { paddingTop: space.s2 }]}><View style={styles.readableWidth}>{footer}</View></View> : null}
+      {footer && !scrollsWithContent ? <View onLayout={(e) => setFooterHeight(Math.max(84, Math.round(e.nativeEvent.layout.height - insets.bottom)))} style={[floating ? styles.footer : styles.footerInline, { paddingBottom: typing ? space.s2 : insets.bottom + space.s3 }, typing && { paddingTop: space.s2 }]}><View style={[styles.readableWidth, padded && styles.footerWidth]}>{footer}</View></View> : null}
     </View>
   );
   if (!keyboard) return <SpaceProvider space={theme}>{body}</SpaceProvider>;
@@ -99,6 +99,8 @@ const styles = StyleSheet.create({
   // A readable maximum width prevents giant forms and cards on tablets and unfolded phones.
   // It remains 100% on compact devices and in Android split-screen mode.
   readableWidth: { width: "100%", maxWidth: 720, alignSelf: "center" },
+  // The footer keeps its side space outside: its button is as wide as what scrolls above it.
+  footerWidth: { maxWidth: 720 - 2 * space.s5 },
   padded: { paddingHorizontal: space.s5, paddingTop: space.s4, gap: space.s5 },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
   footerInline: { paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
