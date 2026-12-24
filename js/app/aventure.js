@@ -20,7 +20,7 @@
   const pageDe = (hash) => PAGES.find(([, re]) => re.test(hash))?.[0] || "carte";
   /** pas : les pages ouvertes depuis la carte ; clique : la prochaine vient d'un lien d'ici, pas du retour du téléphone. */
   let page = null, entete = null, vue = "", pas = 0, clique = false;
-  let choisi = new URLSearchParams(location.search).get("world");
+  let choisi = new URLSearchParams(location.search).get("world"), dessinee = "";
 
   /** Le relevé du compte ouvert. Pendant un changement de compte, rien : jamais la carte d'un autre. */
   const releve = () => { const s = A()?.snapshot; return s && s.owner === compte() && !enPassage() ? s : null; };
@@ -48,7 +48,7 @@
     return `<ol class="cr-balises" aria-label="${esc(T("balises"))}">${K.balises(p).map((etat, i) => {
       const n = i + 1, nom = esc(T(`etats.${etat}`, { n, nom: w.chapters[i].name })), classe = `cr-balise${n === 9 ? " fin" : ""}`;
       return `<li style="${place(K.BALISES[i])}">${etat === "suite"
-        ? `<span class="${classe}" data-etat="suite"><b aria-hidden="true">${n}</b><span class="hors-ecran">${nom}</span></span>`
+        ? `<span class="${classe}" data-etat="suite" role="img" aria-label="${nom}"><b aria-hidden="true">${n}</b></span>`
         : `<button type="button" class="${classe}" data-etat="${etat}" data-balise="${n}" aria-label="${nom}">${etat === "allumee" ? icone("check") : `<b>${n}</b>`}</button>`}</li>`;
     }).join("")}</ol>`;
   }
@@ -86,7 +86,7 @@
   /** La place de la mission change la hauteur du monde : on recadre, sauf si la personne a déjà déplacé la carte. */
   function ajuster(carte, mission) {
     if (!mission.offsetHeight) return;
-    page.style.setProperty("--mission-h", `${mission.offsetHeight}px`);
+    document.body.style.setProperty("--mission-h", `${mission.offsetHeight}px`);
     if (!touchee) centrer(carte);
   }
   /** À la souris, la carte se tire. Un clic au bout d'un déplacement n'ouvre rien. */
@@ -109,6 +109,7 @@
   /* ---------- La mission ---------- */
   /** Ce qui part au serveur, et ce qu'il a refusé : une seule demande à la fois, une seule tentative d'elle-même par balise. */
   let envoi = "", refus = null, tentees = new Set(), depart = "";
+  const REFUS = { LOCAL_STORAGE_UNAVAILABLE: "appareil", ADVENTURE_CONFLICT: "ailleurs", TITAN_PLUS_REQUIRED: "ferme", AUTH_REQUIRED: "compte", QUEST_INCOMPLETE: "pasFini", GUARDIAN_EFFORT_INCOMPLETE: "gardien" };
   const cleDe = (p) => `${compte()}:${p.id}:${p.chapter}`;
   const avancement = (m) => (m.segments
     ? `<div class="cr-segments" role="img" aria-label="${esc(T("mission.avance", { n: m.segments.fait, de: m.segments.total }))}">${Array.from({ length: m.segments.total }, (_, i) => `<i${i < m.segments.fait ? ' class="fait"' : ""}></i>`).join("")}</div>`
@@ -198,6 +199,7 @@
       poser(mission, attend ? UI.squelette({ nombre: 2 }) : `<p class="t-texte" role="alert">${ecrire(T("absente"))}</p>${bouton({ libelle: UI.texte("commun.reessayer"), attrs: { "data-relire": true } })}`);
       return;
     }
+    dessinee = compte();
     const p = partie(s, w.id), n = K.allumees(p), point = Boolean(root.TitanCarnet?.pret?.());
     titre(w.name, T("compte", { n }), boutonIcone({ icone: "map", nom: T("changer"), attrs: { "data-ouvrir": "mondes" } }) + boutonIcone({ icone: "journal", nom: T(point ? "carnetPoint" : "carnet"), href: "#carnet", point, attrs: { "data-vers": "carnet" } }));
     carte.setAttribute("aria-label", T("carte", { nom: w.name }));
@@ -228,7 +230,7 @@
       return compte() === id;
     } catch (e) {
       if (compte() !== id) return false;
-      refus = { cle: cleDe(p), phrase: A().message(e) };
+      refus = { cle: cleDe(p), phrase: T(`refus.${REFUS[e?.message] || "autre"}`) };
       if (e?.message === "ADVENTURE_CONFLICT") await A().refresh({ force: true });
       return false;
     } finally { envoi = ""; dessiner(); }
@@ -447,7 +449,10 @@
   // Un autre compte arrive : la carte, la feuille et tout ce qui attendait une réponse disparaissent avec le premier.
   root.addEventListener("titan:account-changing", () => {
     feuille?.d.close();
-    envoi = ""; refus = null; depart = ""; tentees = new Set(); choisi = null; centree = ""; lues.clear();
+    envoi = ""; refus = null; depart = ""; tentees = new Set(); centree = ""; lues.clear();
+    // Au premier chargement aucun compte n'a encore de carte : le monde nommé par l'adresse attend le sien.
+    if (dessinee) choisi = null;
+    dessinee = "";
     dessiner();
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(demarrer, 0));

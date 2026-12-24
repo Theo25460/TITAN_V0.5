@@ -875,6 +875,15 @@ direct: {
         histoires: "Rejouer une histoire",
         partie: "Partie {n}",
       },
+      refus: {
+        appareil: "Cet appareil n’a plus de place. Libères-en, puis réessaie.",
+        ailleurs: "Ta progression a changé ailleurs. Réessaie.",
+        ferme: "Ce monde est fermé pour le moment.",
+        compte: "Reconnecte-toi, puis réessaie.",
+        pasFini: "La mission n’est pas encore finie.",
+        gardien: "Le gardien attend encore un peu d’effort.",
+        autre: "Rien n’est perdu. Réessaie dans un instant.",
+      },
       camp: {
         titre: "Camp de base",
         debut: "Le camp sous la neige",

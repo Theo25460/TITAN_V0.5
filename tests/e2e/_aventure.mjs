@@ -31,7 +31,7 @@ export function demarrer() {
 function installerServeur({ depart, cibles }) {
   const C = window.__connected, CLE = "__serveur_aventure", fx = C.fx;
   const lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
-  if (!lire()) ecrire({ snapshot: fx.rpc.titan_adventure_snapshot, logs: [], modes: depart.modes || {}, recus: {} });
+  if (!lire()) ecrire({ snapshot: fx.rpc.titan_adventure_snapshot, quetes: fx.rpc.titan_periodic_quests_v1, logs: [], modes: depart.modes || {}, recus: {} });
   // Deux onglets écrivent au même endroit : on n'écrit que ce qui change, et chaque onglet note ses appels dans sa propre liste.
   const maj = (f) => { const s = lire(), avant = JSON.stringify(s), r = f(s); if (JSON.stringify(s) !== avant) ecrire(s); return r; };
   const LISTE = "__appels:", onglet = LISTE + Math.random().toString(36).slice(2);
@@ -51,6 +51,13 @@ function installerServeur({ depart, cibles }) {
   // Les séances envoyées restent dans l'historique relu à la page suivante.
   fx.history.unshift(...lire().logs.map(l => ({ category: "training", unit: "km", xp: 50, credits: 5, revision: 1, archived_at: null, ...l })));
   const RPC = {
+    titan_periodic_quests_v1: (s) => s.quetes,
+    titan_periodic_quest_claim_v1: (s, p) => {
+      const q = s.quetes[p.p_scope];
+      if (!q.complete) throw { message: "QUEST_INCOMPLETE" };
+      if (!q.claimed) { q.claimed = true; s.quetes.souvenirs[p.p_scope === "week" ? "weeks" : "months"] += 1; }
+      return s.quetes;
+    },
     titan_adventure_snapshot: (s) => compter(s),
     titan_adventure_action: (s, p) => {
       const a = compter(s), c = a.campaigns.find(x => x.id === p.p_world);
@@ -87,7 +94,7 @@ function installerServeur({ depart, cibles }) {
     oublier: () => listes().forEach(k => localStorage.removeItem(k)),
   };
   async function repondre(nom, p) {
-    const court = nom === "titan_adventure_action" ? p.p_action : { titan_adventure_snapshot: "snapshot", titan_submit_training_session: "seance" }[nom];
+    const court = nom === "titan_adventure_action" ? p.p_action : { titan_adventure_snapshot: "snapshot", titan_submit_training_session: "seance", titan_periodic_quests_v1: "quetes", titan_periodic_quest_claim_v1: `prise ${p.p_scope}` }[nom];
     localStorage.setItem(onglet, JSON.stringify([...JSON.parse(localStorage.getItem(onglet) || "[]"), { t: performance.timeOrigin + performance.now(), nom: court }]));
     const mode = lire().modes[court];
     if (mode === "muet") return new Promise(() => {});
@@ -95,6 +102,13 @@ function installerServeur({ depart, cibles }) {
     if (mode === "echec") throw new TypeError("Failed to fetch");
     try { return { data: maj(s => structuredClone(RPC[nom](s, p))), error: null }; } catch (e) { if (e instanceof Error) throw e; return { data: null, error: { code: "P0001", ...e } }; }
   }
+  // Certains modules passent par le client du compte, d'autres écrivent leur requête : les deux arrivent au même serveur.
+  const client = window.titanClient || window.initTitanSupabaseClient(), direct = client.rpc.bind(client);
+  client.rpc = (nom, p) => {
+    if (!RPC[nom]) return direct(nom, p);
+    const r = repondre(nom, p || {}), q = { setHeader: () => q, abortSignal: () => q, then: (oui, non) => r.then(oui, non), catch: (non) => r.catch(non) };
+    return q;
+  };
   const avant = window.fetch;
   window.fetch = async (input, init) => {
     const nom = /\/rest\/v1\/rpc\/(\w+)$/.exec(String(input?.url || input))?.[1];
@@ -146,3 +160,14 @@ export async function noter(page, { distance = "8,2", minutes = "44", hier = fal
 }
 export const plat = (t) => t.replace(/\s+/g, " ").trim();
 export const feuille = (page) => page.locator("dialog[open]").last();
+/** Mots, écrans et commandes visibles du contenu principal, comptés comme l'audit (docs/human-design-iii/outils/relever.mjs). */
+export { releve } from "./_progres.mjs";
+/** L'aventure est lue et dessinée. */
+export const posee = (page) => page.waitForFunction(() => document.querySelector("#aventure")?.getAttribute("aria-busy") === "false" && !["attente"].includes(document.querySelector("[data-mission]")?.dataset.mission));
+/** Une feuille est fermée et l'historique est revenu à la page. */
+export const refermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+export const changerDeCompte = (page, id) => page.evaluate((id) => {
+  window.titanAccountTransition = { active: true, owner: id, epoch: (window.titanAccountTransition?.epoch || 0) + 1 };
+  window.dispatchEvent(new CustomEvent("titan:account-changing"));
+  window.state.user.id = id;
+}, id);

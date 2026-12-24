@@ -2,7 +2,10 @@
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). La géométrie de la carte vient de js/app/aventure-carte.js. */
 
 /* ---------- La carte occupe l'écran : la page elle-même ne défile pas ---------- */
-.cr-main { --mission-h: 224px; position: relative; }
+.cr-main { position: relative; }
+/* Un message passe au-dessus de la mission : il ne couvre jamais son bouton. */
+body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(safe-area-inset-bottom, 0px) + var(--mission-h, 224px)); }
+@media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(44px + var(--mission-h, 224px)); justify-items: end; padding-inline-end: 32px; } }
 .cr-main[data-vue="carte"] { display: flex; flex-direction: column; height: calc(100dvh - var(--tabbar) - var(--safe-b)); padding: 0; overflow: hidden; }
 .cr-main[data-vue="carte"] > #aventure { position: absolute; inset: 0; }
 .cr-main[data-vue="carte"] > :is(.asc-page-head, .coq-bandeau) { position: relative; z-index: 2; }
@@ -30,11 +33,11 @@
 /* ---------- Le monde : une peinture que l'on déplace du doigt ou à la souris ---------- */
 .cr-page { height: 100%; }
 .cr-page[hidden] { display: none; }
-.cr-carte { position: absolute; inset: 0; container-type: size; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; background: var(--fond); scroll-padding: 120px 24px calc(var(--mission-h) + 40px); }
+.cr-carte { position: absolute; inset: 0; container-type: size; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; background: var(--fond); scroll-padding: 120px 24px calc(var(--mission-h, 224px) + 40px); }
 .asc .cr-carte::-webkit-scrollbar { display: none; }
 .cr-carte.tire { cursor: grabbing; user-select: none; }
 .cr-carte.tire * { pointer-events: none; }
-.cr-plan { --ex: 1; --ey: 1; --h: max(100cqh, 56.25cqw, calc(520px * var(--ey) + var(--mission-h) + 64px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
+.cr-plan { --ex: 1; --ey: 1; --h: max(100cqh, 56.25cqw, calc(520px * var(--ey) + var(--mission-h, 224px) + 64px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
 .cr-fond { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
 .cr-sentier { position: absolute; top: 0; left: var(--centre, 56%); width: min(100cqw, 460px); height: calc(760px * var(--ey)); translate: -50% 0; }
 [data-monde="aube"] .cr-sentier { --centre: 60%; }
