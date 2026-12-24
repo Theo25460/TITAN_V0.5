@@ -133,12 +133,12 @@ test("refusée par le serveur : la raison, et « Corriger » rouvre la saisie re
     await aller("/training?sport=running");
     await noter(page);
     await agir(page, "corriger").waitFor();
-    assert.match(await ecran(page).innerText(), /Le serveur a refusé cette séance/);
+    assert.match(await ecran(page).innerText(), /Cette séance a été refusée/);
     assert.equal(await ecran(page).locator("[data-xp]").count(), 0);
     await agir(page, "corriger").click();
     await page.locator('[data-k="distance"]').waitFor();
     await page.waitForFunction(() => document.querySelector('[data-k="distance"]')?.value === "8,2");
-    assert.match(await page.locator("#seance").innerText(), /Le serveur a refusé cette séance/);
+    assert.match(await page.locator("#seance").innerText(), /Cette séance a été refusée/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

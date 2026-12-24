@@ -143,7 +143,7 @@ test("one gravel session through offline, restart, lost receipt, refusal and cor
     window.dispatchEvent(new Event("titan:account-changed"));
   }, { owner: OWNER, handoff });
   await page.locator("[data-correction]").waitFor();
-  assert.match(await page.locator("[data-correction]").textContent(), /Le\s+serveur a refusé cette séance/);
+  assert.match(await page.locator("[data-correction]").textContent(), /Cette séance a été refusée/);
   assert.equal(await page.locator("dialog[open]").count(), 0, "une correction déjà commencée se reprend sans question");
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "4200");
   assert.equal(await page.locator('[data-k="note"]').inputValue(), "Virgule oubliée");
