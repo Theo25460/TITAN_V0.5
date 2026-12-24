@@ -53,6 +53,7 @@
       garder: "Garder cet objectif",
       dater: "Choisir une date",
       plusTard: "Plus tard",
+      nom: "Choisir ton nom",
     },
     nouvelle: {
       titre: "Nouvelle séance",

@@ -137,6 +137,24 @@ test("SEA-24 : un seul bouton plein, le partage en icône, le compte en une lign
   assert.doesNotMatch(plat(M.ecran(M.modele({ ...log, syncStatus: "confirmed" }, { logs: [log], compte: "moi", maintenant: MAINTENANT }))), /compte/i);
 });
 
+test("ENT-02 : « Choisir ton nom » en dernière ligne, tant que le nom est celui posé par défaut ; jamais pour un visiteur ni sur un refus", () => {
+  const log = course("2026-12-23", 8.2, 45), etat = globalThis.state;
+  const ecran = (nom, { compte = "moi", refus = null, l = log } = {}) => { globalThis.state = { user: { id: compte, name: nom } }; return M.ecran(M.modele(l, { logs: [l], compte, refus, partage: true, maintenant: MAINTENANT })); };
+  try {
+    for (const nom of ["Athlète", "Agent"]) {
+      const html = ecran(nom);
+      assert.match(plat(html), /Choisir ton nom/, nom);
+      assert.match(html, /<a class="lig" href="\/reglages#identite"[^>]*data-resultat="nom"/);
+      assert.equal((html.match(/class="bt j/g) || []).length, 1, "« Terminer » reste le seul bouton plein");
+      const place = (motif) => html.search(motif);
+      assert.ok(place(/data-zone="phrase"/) < place(/data-xp=/) && place(/data-xp=/) < place(/data-resultat="nom"/), "après la phrase et l'XP");
+    }
+    assert.doesNotMatch(plat(ecran("Camille")), /Choisir ton nom/, "un nom choisi");
+    for (const nom of ["Athlète", "Agent"]) assert.doesNotMatch(plat(ecran(nom, { compte: "guest_1", l: { ...log, syncStatus: "local" } })), /Choisir ton nom/, "un visiteur crée d'abord son compte");
+    assert.doesNotMatch(plat(ecran("Athlète", { l: { ...log, syncStatus: "error" }, refus: { motif: "", corrigible: true } })), /Choisir ton nom/, "un refus passe avant");
+  } finally { globalThis.state = etat; }
+});
+
 test("La balise : seulement si cette séance l'a fait avancer", () => {
   const log = course("2026-12-23", 8.2, 45);
   const photo = (c) => ({ owner: "moi", selected_world: "marees", campaigns: [{ id: "marees", chapter: 4, target: 3, evidence: { days: 2, effort: 0, source_ids: [log.id] }, ...c }] });
