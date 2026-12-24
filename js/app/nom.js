@@ -20,26 +20,25 @@
 
   function question(c) {
     const UI = root.TitanUI, t = UI.texte;
+    const champ = (valeur = "", erreur = "") => UI.champ({ id: "nom-champ", libelle: t("reglages.identiteNom"), valeur, erreur, taille: "texte", clavier: "text", attrs: { name: "nom", maxlength: 24 } });
     return new Promise((repondre) => {
       let reponse = false;
       const change = () => { reponse = false; d.close(); };
       const d = UI.feuille({
         titre: t("entree.nom"),
-        contenu: `<form class="reglages-seance" id="nom-choisi" novalidate>${UI.champ({ id: "nom-champ", libelle: t("reglages.identiteNom"), taille: "texte", clavier: "text", attrs: { name: "nom", maxlength: 24, autocomplete: "nickname", "aria-describedby": "nom-erreur" } })}<p class="t-secondaire e" id="nom-erreur" role="alert"></p></form>`,
+        contenu: `<form class="reglages-seance" id="nom-choisi" novalidate>${champ()}</form>`,
         pied: `<div class="question">${UI.bouton({ libelle: t("entree.nomGarder"), envoi: true, attrs: { form: "nom-choisi" } })}${UI.bouton({ libelle: t("entree.plusTard"), genre: "second", attrs: { "data-nom-plus-tard": true } })}</div>`,
         surFermeture: () => { root.removeEventListener("titan:account-changing", change); ouverte = null; repondre(reponse && compte() === c); },
       });
       root.addEventListener("titan:account-changing", change);
       const finir = () => { retenir(c); reponse = true; d.removeAttribute("aria-busy"); d.close(); };
-      const champ = /** @type {HTMLInputElement} */ (d.querySelector("#nom-champ"));
+      const ecrit = () => /** @type {HTMLInputElement} */ (d.querySelector("#nom-champ"));
       d.querySelector("[data-nom-plus-tard]").addEventListener("click", finir);
       d.querySelector("form").addEventListener("submit", async (e) => {
         e.preventDefault();
         if (d.getAttribute("aria-busy") === "true") return;
-        const nom = root.titanCleanProfileName?.(champ.value) || "", court = nom.length < 2;
-        d.querySelector("#nom-erreur").textContent = court ? t("reglages.identiteCourt") : "";
-        champ.toggleAttribute("aria-invalid", court);
-        if (court) return champ.focus();
+        const nom = root.titanCleanProfileName?.(ecrit().value) || "";
+        if (nom.length < 2) { d.querySelector("form").innerHTML = champ(ecrit().value, t("reglages.identiteCourt")); const c = ecrit(); c.focus(); return c.setSelectionRange(c.value.length, c.value.length); }
         d.setAttribute("aria-busy", "true");
         d.querySelectorAll("button, input").forEach((b) => { b.disabled = true; });
         root.state.user.name = nom;
