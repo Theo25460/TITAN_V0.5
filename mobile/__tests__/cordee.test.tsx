@@ -71,7 +71,7 @@ test("a running cordée says the common goal, my part, the group and what is unl
   expect(await screen.findByText("Objectif commun : 30 longueurs ensemble, soit 10 par membre encordé.", undefined, slow)).toBeTruthy();
   expect(screen.getByTestId("cordee-mine-k1").props.children).toMatch(/Ta part : 4 longueurs sur 10/);
   expect(screen.getByText(/La cordée : 29 \/ 30 \(dont 4 grâce à la variété des sports\)/)).toBeTruthy();
-  expect(screen.getByText(/Débloqué : Le gué des premiers pas · La terrasse des bergers · Le col des Sentinelles/)).toBeTruthy();
+  expect(screen.getByText(/Débloqué : Le gué des premiers pas, La terrasse des bergers, Le col des Sentinelles/)).toBeTruthy();
   expect(screen.getByText("Membre de la cordée")).toBeTruthy();
 });
 

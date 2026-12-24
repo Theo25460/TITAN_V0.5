@@ -81,7 +81,7 @@ test("I open the passage with my confirmed session; afterwards I am never offere
   expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Passage fermé : personne ne l’a encore ouvert.");
   fireEvent.press(screen.getByTestId("cordee-relay-transmit-k1"));
   await waitFor(() => expect(relayCalls()).toEqual([["titan_cordee_relay_v1", { p_id: "k1", p_action: "transmit" }]]), slow);
-  await waitFor(() => expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toBe("Tu as ouvert le passage (Souffle)."), slow);
+  await waitFor(() => expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toBe("Tu as ouvert le passage (Endurance)."), slow);
   expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/À un autre membre de jouer/);
   expect(screen.queryByTestId("cordee-relay-confirm-k1")).toBeNull();
   expect(screen.queryByTestId("cordee-relay-transmit-k1")).toBeNull();
@@ -92,11 +92,11 @@ test("a friend opened the passage: a double tap confirms once; then the relay is
   state.cordees = [{ ...CORDEE, relay: { step: "sentinelle", status: "opened", active: true, can: "confirm", hint: "confirm", opener: LEA, receiver: null } }];
   state.relay = () => new Promise((r) => setTimeout(() => r({ data: { step: "sentinelle", status: "confirmed", active: true, can: null, hint: "done", changed: true, opener: LEA, receiver: { name: "Moi", me: true, family: "endurance" } }, error: null }), 200));
   panel();
-  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Passage ouvert par Léa (Prisme). Le relais attend un autre membre.");
+  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Passage ouvert par Léa (Technique). Le relais attend un autre membre.");
   const button = screen.getByTestId("cordee-relay-confirm-k1");
   fireEvent.press(button);
   fireEvent.press(button);
-  await waitFor(() => expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toMatch(/^Relais passé : Léa \(Prisme\) → toi \(Souffle\)/), slow);
+  await waitFor(() => expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toMatch(/^Relais passé : Léa \(Technique\) → toi \(Endurance\)/), slow);
   expect(relayCalls()).toHaveLength(1);
   expect(await screen.findByText("Relais reçu", undefined, slow)).toBeTruthy();
 });
@@ -118,7 +118,7 @@ test("a refused session keeps the passage open and says why; a repeated validati
 test("a third member sees what is open and how to contribute; a nameless member has no family", async () => {
   state.cordees = [{ ...CORDEE, mine: false, relay: { step: "sentinelle", status: "confirmed", active: true, can: null, hint: "done", opener: LEA, receiver: { name: "Membre de la cordée", me: false, family: null } } }];
   panel();
-  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Relais passé : Léa (Prisme) → Membre de la cordée. La Sentinelle laisse passer la cordée.");
+  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Relais passé : Léa (Technique) → Membre de la cordée. La Sentinelle laisse passer la cordée.");
   expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/^À ton tour de faire avancer la cordée/);
   expect(screen.queryByTestId("cordee-relay-confirm-k1")).toBeNull();
   // Another route: no relay step at all.

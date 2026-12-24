@@ -103,7 +103,7 @@ test("our cordée is over: its story stays readable; I propose a route at the su
   panel();
   await screen.findByTestId("cordee-story-k1", undefined, slow);
   expect(screen.getByTestId("cordee-story-k1-0").props.children).toBe("La cordée se forme à 4 sur « Les crêtes de l’Aube ».");
-  expect(screen.getByTestId("cordee-story-k1-1").props.children).toBe("Léa (Prisme) ouvre le passage de la Sentinelle.");
+  expect(screen.getByTestId("cordee-story-k1-1").props.children).toBe("Léa (Technique) ouvre le passage de la Sentinelle.");
   expect(screen.getByTestId("cordee-suite-hint-k1").props.children).toMatch(/seuls ceux qui acceptent repartent, avec des compteurs à zéro/);
   fireEvent.press(screen.getByTestId("cordee-suite-propose-k1"));
   expect(await screen.findByText("Régulière · conseillée", undefined, slow)).toBeTruthy();
@@ -113,7 +113,7 @@ test("our cordée is over: its story stays readable; I propose a route at the su
   fireEvent.press(screen.getByTestId("cordee-suite-submit-k1"));
   await waitFor(() => expect(suiteCalls()).toEqual([["titan_cordee_suite_v1", { p_from: "k1", p_action: "propose", p_suite: null, p_route: "forge", p_pace: "reguliere", p_days: 21 }]]), slow);
   await waitFor(() => expect(screen.getByTestId("cordee-proposal-mine-p9").props.children).toBe("Tu as accepté en proposant."), slow);
-  expect(screen.getByTestId("cordee-proposal-counts-p9").props.children).toBe("1 sur 4 a accepté · 3 n’ont pas encore répondu");
+  expect(screen.getByTestId("cordee-proposal-counts-p9").props.children).toBe("1 sur 4 a accepté, 3 n’ont pas encore répondu");
   expect(screen.getByTestId("cordee-proposal-withdraw-p9")).toBeTruthy();
 });
 
@@ -124,7 +124,7 @@ test("a proposal waits for me: a double tap accepts once, the group sets off and
     { ...CORDEE, id: "n1", route: "marees", status: "active", summitedAt: null, endsAt: "2099-12-01T00:00:00Z", earned: false, total: 0, target: 10, share: 5, longueurs: 0, variety: 0, percent: 0, camps: 0, joined: 2,
       story: null, suite: null, follows: { id: "k1", route: "aube", pace: "soutenue", summited: true, endedAt: "2026-11-15T08:00:00Z", proposedBy: LEA, group: 4, camps: 4, total: 40, target: 40 } }] }, error: null }), 200));
   panel();
-  expect((await screen.findByTestId("cordee-proposal-counts-p1", undefined, slow)).props.children).toBe("1 sur 4 a accepté · 1 a décliné · 2 n’ont pas encore répondu");
+  expect((await screen.findByTestId("cordee-proposal-counts-p1", undefined, slow)).props.children).toBe("1 sur 4 a accepté, 1 a décliné, 2 n’ont pas encore répondu");
   expect(screen.getByTestId("cordee-proposal-accepted-p1").props.children).toBe("A accepté : Léa.");
   const button = screen.getByTestId("cordee-proposal-accept-p1");
   fireEvent.press(button);
@@ -156,5 +156,5 @@ test("the flag closed: the story stays, only my own proposal can be withdrawn; a
   expect(screen.queryByTestId("cordee-proposal-p4")).toBeNull();
   expect(screen.queryByTestId("cordee-suite-propose-k1")).toBeNull();
   expect(screen.queryByTestId("cordee-suite-hint-k1")).toBeNull();
-  expect(screen.getByTestId("cordee-proposal-counts-p3").props.children).toBe("1 sur 4 a accepté · 2 ont décliné · 1 n’a pas encore répondu");
+  expect(screen.getByTestId("cordee-proposal-counts-p3").props.children).toBe("1 sur 4 a accepté, 2 ont décliné, 1 n’a pas encore répondu");
 });

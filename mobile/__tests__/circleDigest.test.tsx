@@ -33,8 +33,8 @@ const show = () => render(<QueryClientProvider client={new QueryClient({ default
 test("the summit, the friends' Moment and the encouragements, from the last visit of the QG", async () => {
   show();
   expect(await screen.findByText("Sommet atteint : Les crêtes de l’Aube. Le titre « Brin de l’Aube » t’attend.", undefined, slow)).toBeTruthy();
-  expect(screen.getByText("Léa a partagé 1 Moment, dont « Premier 10 km ».")).toBeTruthy();
-  expect(screen.getByText("2 encouragements reçus sur tes Moments.")).toBeTruthy();
+  expect(screen.getByText("Léa a partagé 1 nouvelle, dont « Premier 10 km ».")).toBeTruthy();
+  expect(screen.getByText("2 bravos reçus dans le Fil.")).toBeTruthy();
   expect(mockRpc).toHaveBeenCalledWith("titan_social_digest_v1", { p_since: "2026-11-13T12:00:00.000Z" });
 });
 

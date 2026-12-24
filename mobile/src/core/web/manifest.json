@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "d468f54371ae89f57f7c3aacd5f43269ef25350e",
+  "sha": "deeac00cd8c40babb3852a67e830569aa87a80fa",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "ca5cf255a3a5875201b9683d1104da12981326a3070e8308ea27298f727fb38e",
@@ -36,9 +36,9 @@
     "program-grid.js": "0d032a355db6cae62ca41160d70c0518d88ac30897c240d899efa1ceb5ff8db3",
     "reponses.js": "70eaf69247ce5ea5cd99c5ab2add0e229b37971a6ac2839aa96431ce48289cec",
     "periodic-quests.js": "fb9abcdcdc3f1fdd668f9f015cd54da5a25036098948cf9557a0826c63dd6c51",
-    "cordee.js": "4a9fc4370f13406d39b381e9214fe0664f77ff6085b89084cda3bfc3b737b9a0",
+    "cordee.js": "e722e44aa7ab7d3f8c58995a78f5e97a2d113274ddfcaf6fa8140d9b272dfbd9",
     "club-agenda.js": "d7c1a2b5f1e10e539eef2d8dc7c10868e9397dafe19688ddc0d55cf5289aa193",
-    "social-digest.js": "a1bd1069b55a439f74c5d189d3291db077b06d6564e3a4f56914e58716e92da3",
+    "social-digest.js": "c47b92ee52f376cd52f8190383ef02fe4d0d88b30d83e420a6cdd0b201bfac32",
     "sync-state.js": "2142996a6a5307b47ef6f5c2fb22c2aff756b9136caec0a11e32cfa9c54c6634",
     "session-match.js": "6ca09ed941f7cf35337f04cbf7d2a2deecb8187f6364607fc3ad262b312229ef",
     "history-ledger.js": "0d0e5bfe36cf92f6470ddb56b1c5622654a4af32519c6fbd8019a700ae2b9f4b",
