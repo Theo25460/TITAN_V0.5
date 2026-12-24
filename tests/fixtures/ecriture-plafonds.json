@@ -93,12 +93,6 @@
  "js/app/defi.js": {
   "longues": 7
  },
- "js/app/discipline-analysis-view.js": {
-  "bannies": 1,
-  "longues": 2,
-  "volets": 2,
-  "choix": 1
- },
  "js/app/duels.js": {
   "longues": 3
  },
@@ -177,11 +171,6 @@
   "longues": 1,
   "volets": 1
  },
- "js/app/semaine.js": {
-  "bannies": 1,
-  "longues": 9,
-  "volets": 4
- },
  "js/app/sessions.js": {
   "bannies": 1,
   "longues": 3
@@ -209,13 +198,12 @@
   "longues": 3
  },
  "js/app/training-block-view.js": {
-  "bannies": 2,
   "longues": 9,
   "volets": 3,
   "choix": 6
  },
  "js/app/week-plan-view.js": {
-  "bannies": 2,
+  "bannies": 1,
   "longues": 3,
   "volets": 3
  },
@@ -364,11 +352,10 @@
   "longues": 8
  },
  "js/core/week-plan.js": {
-  "bannies": 10,
+  "bannies": 1,
   "longues": 4
  },
  "js/core/week-review.js": {
-  "bannies": 5,
   "longues": 11
  },
  "mobile/src/i18n/messages/adventure.ts": {
@@ -395,8 +382,8 @@
   "longues": 101
  },
  "mobile/src/i18n/messages/progress.ts": {
-  "bannies": 18,
-  "longues": 45
+  "bannies": 1,
+  "longues": 43
  },
  "mobile/src/i18n/messages/session.ts": {
   "longues": 13

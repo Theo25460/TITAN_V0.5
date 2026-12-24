@@ -794,51 +794,7 @@
 .wk-main {
   --content: 1200px;
 }
-/* The week of the recap: what it says on the left, its programme and its minutes per day on the right. On the ground, no card. */
-.wk-hero {
-  display: grid;
-  gap: var(--s6);
-  min-width: 0;
-}
-.wk-hero-copy,
-.wk-hero-figure {
-  display: grid;
-  gap: var(--s3);
-  align-content: start;
-  min-width: 0;
-}
-.wk-hero-figure .asc-btn {
-  justify-self: start;
-}
-.wk-hero-copy > .asc-btn {
-  justify-self: start;
-  margin-left: calc(-1 * var(--s3));
-}
-.wk-nav {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  align-items: center;
-  gap: var(--s1) var(--s2);
-  margin: 0 0 var(--s2) calc(-1 * var(--s3));
-}
-.wk-nav > div {
-  grid-column: 3;
-  grid-row: 1;
-  min-width: 0;
-}
-.wk-nav > #wk-next {
-  grid-column: 2;
-  grid-row: 1;
-}
-.wk-nav .asc-eyebrow {
-  font-size: 15px;
-}
-.wk-title {
-  font-size: clamp(30px, 7vw, 48px);
-  font-stretch: var(--w-title);
-  line-height: 1;
-  max-width: 20ch;
-}
+
 .wk-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -866,19 +822,7 @@
   line-height: 1;
   white-space: nowrap;
 }
-/* The three large figures of the week keep their size and wrap as whole figures: « 27,1 km » beside « 2 h 24 » does not fit a
-   third of a 320 px screen, and a figure is never cut or pushed off the page. */
-.wk-hero .wk-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s4) var(--s6);
-}
-.wk-hero .wk-stats > div {
-  flex: 0 0 auto;
-}
-.wk-hero .wk-stats dd {
-  line-height: 0.92;
-}
+
 .wk-stats dd small {
   font-size: 0.5em;
   font-weight: 700;
@@ -910,43 +854,7 @@
   min-height: 0;
   background: var(--space);
 }
-/* The same seven columns under the programme: the minutes of each day line up with its cells. */
-.wk-hero-figure .wk-days {
-  margin-left: calc(47% + var(--s3));
-}
-.wk-cols {
-  display: grid;
-  min-width: 0;
-}
-.wk-cols > * {
-  min-width: 0;
-}
-.wk-program-wide {
-  display: none;
-}
-@media (min-width: 720px) {
-  .wk-hero-figure .wk-days {
-    margin-left: calc(230px + var(--s4));
-  }
-}
-@media (min-width: 1100px) {
-  .wk-hero {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    column-gap: var(--s9);
-    align-items: start;
-  }
-  .wk-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--s9);
-    align-items: start;
-  }
-  .wk-program-wide {
-    display: revert;
-  }
-  .wk-program-narrow {
-    display: none;
-  }
-}
+
 .wk-bar > span[data-on="true"] {
   min-height: 6px;
 }
@@ -958,169 +866,16 @@
 .wk-day.is-today .wk-day-l {
   color: var(--space);
 }
-.wk-day.is-future .wk-bar {
-  background: transparent;
-  border: 1px dashed var(--line-2);
-}
 .asc-row-icon.am {
   color: var(--am);
 }
 .asc-row-icon[data-family] {
   color: var(--fam-color);
 }
-/* The answers side by side: each one under its hairline, no card. */
-.wk-questions {
-  display: grid;
-  gap: 0 var(--s8);
-}
-@media (min-width: 1000px) {
-  .wk-questions {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (min-width: 1280px) {
-  .wk-questions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.wk-q {
-  display: grid;
-  gap: var(--s3);
-  align-content: start;
-  padding: var(--s4) 0 var(--s6);
-  border-top: 1px solid var(--line-2);
-  min-width: 0;
-}
-.wk-questions > .wk-q:first-child,
-.asc-section-head + .wk-questions > .wk-q:nth-child(-n + 1) {
-  border-top: 0;
-  padding-top: 0;
-}
-@media (min-width: 860px) {
-  .asc-section-head + .wk-questions > .wk-q:nth-child(-n + 2) {
-    border-top: 0;
-    padding-top: 0;
-  }
-}
-@media (min-width: 1280px) {
-  .asc-section-head + .wk-questions > .wk-q:nth-child(-n + 3) {
-    border-top: 0;
-    padding-top: 0;
-  }
-}
-.wk-q h3 {
-  font-size: 19px;
-  font-stretch: var(--w-title);
-}
-.wk-answer {
-  color: var(--tx-2);
-  line-height: 1.5;
-}
-.wk-answer strong {
-  color: var(--tx);
-}
-.wk-basis {
-  margin-top: auto;
-}
-.wk-chart {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
-  align-items: end;
-  height: 110px;
-}
-.wk-col {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100%;
-  gap: 4px;
-}
-.wk-col-bar {
-  align-self: end;
-  height: var(--h);
-  min-height: 2px;
-  border-radius: 2px;
-  background: var(--bg-4);
-}
-.wk-col.is-last .wk-col-bar {
-  background: var(--space);
-}
-.wk-col-l {
-  font-size: 11px;
-  color: var(--tx-3);
-  text-align: center;
-  white-space: nowrap;
-  min-height: 13px;
-}
-.wk-values {
-  font-variant-numeric: tabular-nums;
-}
-/* V1.7.5 — Analyse avancée par discipline (js/app/discipline-analysis-view.js) */
-.da {
-  display: grid;
-  gap: var(--s3);
-  min-width: 0;
-}
-/* V2.0 (A2): a grid item keeps its content's width by default; the comparison table and the long select options made the section
-   784 px wide on a 320 px phone. The table already scrolls inside .compare-table-wrap. */
-.da > * {
-  min-width: 0;
-}
-/* The session-by-session series carries one dated column per session: on a phone it scrolls inside its own frame, like the table. */
-.da-series {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-.da-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--s2) var(--s3);
-}
-.da-field select {
-  /* WebKit can include the full option width in the page scroll area. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
-  min-width: 0;
-}
-.da-table td small,
-.da-table th small,
-.da-rule small {
-  display: block;
-}
-.da-table tr[data-status="absent"] td[data-side="absent"] strong {
-  color: var(--tx-3);
-}
-.da-rule summary,
-.da-criteria summary {
-  font-size: 12px;
-  color: var(--tx-3);
-  cursor: pointer;
-}
-.da-status,
-.da-note {
-  color: var(--tx-2);
-}
-.da-series .wk-col:not(.is-ref) .wk-col-bar {
-  background: var(--space);
-}
-.da-series .wk-col.is-ref .wk-col-bar {
-  background: var(--line-2);
-}
-.da-series .wk-col.is-gap .wk-col-bar {
-  background: transparent;
-  border: 1px dashed var(--line-2);
-  height: 25%;
-}
-.da-reading h4 {
-  font-size: 15px;
-}
-.da-reading ul {
-  display: grid;
-  gap: 4px;
-  padding-left: 1.1em;
-}
+
+
+
+
 .wk-stack {
   display: flex;
   height: 14px;
@@ -1153,63 +908,6 @@
   border-radius: 2px;
   background: var(--fam-color, var(--cy));
 }
-.wk-top {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-}
-.wk-top li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line-2);
-}
-.wk-grades {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wk-grades li {
-  display: grid;
-  justify-items: center;
-  padding: var(--s2) var(--s3);
-  border-radius: var(--r2);
-  background: var(--bg-3);
-  border: 0;
-}
-.wk-grades strong {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure); font-variant-numeric: tabular-nums; font-weight: 700;
-  font-size: 20px;
-}
-.wk-gauge {
-  position: relative;
-  height: 12px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--bg-3), var(--bg-4));
-}
-.wk-gauge span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--p);
-  border-radius: 999px;
-  background: var(--cy);
-}
-.wk-gauge i {
-  position: absolute;
-  left: var(--p);
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  background: var(--tx-2);
-}
 
 /* ---------- Records ---------- */
 .rc-recent {
@@ -1225,24 +923,6 @@
   .rc-recent-list {
     grid-template-columns: repeat(3, 1fr);
   }
-}
-.rc-recent-item {
-  display: grid;
-  gap: 2px;
-  justify-items: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--tx);
-  text-align: left;
-}
-.rc-recent-item strong {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure); font-variant-numeric: tabular-nums;
-  font-weight: 300;
-  font-size: clamp(36px, 8vw, 52px);
-  line-height: 1;
-  color: var(--am);
 }
 .rc-filter {
   margin-bottom: var(--s5);
@@ -4061,21 +3741,11 @@
 .ap-main .asc-section {
   margin-top: var(--s6);
 }
-.wk-card {
-  justify-self: start;
-}
 
 #compare-sport-results { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 #compare-status { margin: 16px 0; }
-.compare-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 16px 0; }
-.compare-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.compare-table th, .compare-table td { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; vertical-align: top; }
-.compare-table small { display: block; font-size: .78rem; font-weight: 400; line-height: 1.4; margin-top: 5px; color: var(--tx-2); }
 #report-status { margin: 16px 0; }
 #report-sport-search { display: block; width: 100%; margin-top: 8px; }
-@media (max-width: 540px) {
-  .compare-table th, .compare-table td { padding: 10px 5px; font-size: .85rem; }
-}
 
 #views-draft-form { margin: 16px 0; padding: 16px; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; padding-left: 0; padding-right: 0; }
 #views-draft-form input { width: 100%; }

@@ -67,6 +67,13 @@ test("endurance : les sorties longues de gravel face à la période d'avant, au 
   expect(rangee("analysis-row-speed")).not.toContain("avant");
 });
 
+test("rien de mesuré avant : la ligne ne dit pas « avant — »", () => {
+  const sans = H.map((l) => { const { elevation: _e, gpxStats: _g, ...details } = (l.details ?? {}) as Record<string, unknown>; return { ...l, details } as TrainingLog; });
+  render(<Discipline logs={sans} blocs={blocks()} now={NOW} onOpen={() => undefined} />);
+  choisir("analysis-weeks", "6");
+  expect(rangee("analysis-row-elevation")).toBe("Dénivelé positif par km — mesuré 0 fois sur 5");
+});
+
 test("endurance : un historique trop court donne les valeurs de sa seule course, sans comparaison ; ce qui n'est pas mesuré le dit", () => {
   render(<Discipline logs={H} now={NOW} onOpen={() => undefined} />);
   choisir("analysis-weeks", "6");

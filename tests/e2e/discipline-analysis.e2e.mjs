@@ -1,9 +1,8 @@
-// V1.7.5 — Analyse avancée par discipline, on the real Progrès › Semaine page: the three depth views (endurance on a comparable
-// route, force per exercise and variant, escalade per grade scale) side by side with the period before, a real V1.7.4 training
-// block and one session; missing values shown missing; history too short. History and block: the shared test set of Web and
-// Android (tests/fixtures/discipline-analysis-v175.json); every reading must equal the shared expected output. Discovery account,
-// local only, nothing is sent. Screenshots go to $DISCIPLINE_ANALYSIS_SHOTS when set.
+// Analyse par discipline sur le Web (/stats?mesure=discipline, HUMAN DESIGN III, lot L3) : le jeu d'essai commun au site et à Android
+// (tests/fixtures/discipline-analysis-v175.json) donne les valeurs attendues ; l'écran les montre comme l'application : la mesure, sa
+// valeur, celle d'avant, puis les séances dont elle vient. Compte découverte, aucun appel au vrai serveur.
 import assert from "node:assert/strict";
+import { plat } from "./_seance.mjs";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -29,155 +28,124 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-async function open(hash = "") {
-  const context = await browser.newContext({ viewport: { width: 390, height: 2200 }, timezoneId: "UTC", serviceWorkers: "block" });
+async function open(adresse = "/stats?mesure=discipline") {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "UTC", serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   await page.clock.setFixedTime(new Date(FIXTURE.now));
-  await page.goto(BASE + "/stats" + hash);
-  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id && window.TitanDisciplineAnalysisView && window.TitanData?.blocks);
+  await page.goto(BASE + adresse);
+  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id && window.TitanDiscipline && window.TitanData?.blocks);
   await page.evaluate(({ h, s }) => { window.state.history = h; window.state.user.schedule = s; window.dispatchEvent(new Event("titan:history-updated")); }, { h: FIXTURE.history, s: FIXTURE.schedule });
-  await page.locator("#da-title").waitFor();
-  if (!hash) {
-    assert.equal(await page.locator("[data-analysis]").count(), 0);
-    await page.locator("#wk-to-analysis").click();
-  }
-  await page.locator("[data-analysis]").waitFor();
-  await page.selectOption("[data-analysis-weeks]", String(FIXTURE.weeks));
+  await page.locator("[data-analyse] [data-mesure]").first().waitFor();
   return { context, page, errors };
 }
-const section = (page) => page.locator("[data-analysis]");
-const reading = (page) => page.locator("[data-analysis-reading] li").evaluateAll((els) => els.map((e) => e.textContent));
-const cell = (page, metric, n) => page.locator(`[data-analysis-table] tr[data-metric="${metric}"] td`).nth(n).textContent();
-const shot = (page, name) => (SHOTS ? section(page).screenshot({ path: `${SHOTS}/${name}.png` }) : null);
+/** Le réglage s'ouvre par son étiquette ; la feuille se ferme sur le choix et le focus revient à l'étiquette. */
+async function choisir(page, quoi, id) {
+  await page.locator(`[data-reglage="${quoi}"]`).click();
+  const option = page.locator(`dialog[open] [data-choix="${id}"]`), nom = await option.locator(".t-ligne").innerText();
+  await option.click();
+  await page.waitForFunction(({ q, n }) => !document.querySelector("dialog[open]") && document.activeElement?.dataset.reglage === q && document.activeElement.innerText.trim() === n, { q: quoi, n: nom });
+}
+const ligne = async (page, id) => plat(await page.locator(`[data-mesure="${id}"]`).innerText()).replace(/\s+/g, " ").trim();
+const vue = (i) => EXPECTED.cases[i].view;
+const attendu = (i, id, cote) => plat(vue(i).rows.find((r) => r.id === id)[cote].display);
+/** Aucune règle, aucune source, aucun verdict : des nombres et des séances. */
+const SANS_METHODE = /Règle|Source|médiane|verdict|retrait|insuffisant|limites|référence/;
 
-test("endurance — long gravel outings: side by side with the period before, a real training block and one outing", async () => {
+test("endurance : la période d'avant, un bloc, une sortie ; un trou reste « non mesurée » ; une séance s'ouvre", async () => {
   const { context, page, errors } = await open();
   try {
-    const s = section(page);
+    const s = page.locator("[data-analyse]");
     assert.equal(await s.getAttribute("data-discipline"), "endurance");
-    assert.equal(await page.locator("[data-analysis-sport]").inputValue(), "gravel");
-    assert.equal(await page.locator("[data-analysis-group]").inputValue(), "endurance:g-c3");
-    assert.equal(await s.getAttribute("data-signature"), expected(0).view.signature);
-    assert.deepEqual(await reading(page), expected(0).reading);
-    assert.match(await cell(page, "speed", 0), /^20,9 km\/h3\/4 séances · durée non saisie sur 1 séance$/);
-    assert.match(await cell(page, "speed", 1), /^19,6 km\/h3\/3 séances$/);
-    assert.equal(await cell(page, "speed", 2), "en progrès");
-    assert.equal(await page.locator('tr[data-metric="hold"]').getAttribute("data-status"), "partial");
-    // The outing without duration is a gap in the series, never filled in.
-    assert.equal(await page.locator('[data-point="g-c4"]').getAttribute("class"), "wk-col is-gap");
-    assert.match(await page.locator(".da-series .wk-values").textContent(), /7 nov\. : non mesurée/);
-    // Every source session opens in the journal.
-    assert.equal(await page.locator('tr[data-metric="speed"] [data-analysis-source="g-c1"]').getAttribute("href"), "/journal?session=g-c1");
-    await shot(page, "web-endurance-period");
-
-    await page.selectOption("[data-analysis-reference]", "block:blk-base");
-    assert.deepEqual(await reading(page), expected(1).reading);
-    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-analysis-reference")), true, "the focus stays on the control");
-    assert.equal(await cell(page, "hold", 2), "sans verdict");
-    await shot(page, "web-endurance-block");
-
-    await page.selectOption("[data-analysis-reference]", "session:g-r2");
-    assert.deepEqual(await reading(page), expected(2).reading);
-    await page.selectOption("[data-analysis-reference]", "session:g-road");
-    assert.deepEqual(await reading(page), expected(3).reading);
-    assert.equal(await page.locator("[data-analysis-reference-note]").textContent(), "La sortie du 10 nov. est sur un autre parcours (Route) : elle n’est pas comparable à ce groupe.");
+    await choisir(page, "semaines", "6");
+    assert.equal(await s.getAttribute("data-signature"), vue(0).signature);
+    assert.match(plat(await page.locator('[data-reglage="groupe"]').innerText()), /Gravel · ≈ 78 km · Chemin roulant/);
+    assert.equal(await ligne(page, "speed"), "Vitesse moyenne avant 19,6 km/h, en progrès, mesuré 3 fois sur 4 20,9 km/h");
+    assert.match(plat(await page.locator('[data-seance="g-c4"]').innerText()), /7 novembre\s+non mesurée/);
+    assert.equal(await page.locator('[data-seance="g-c1"]').getAttribute("href"), "/journal?session=g-c1");
+    assert.doesNotMatch(plat(await s.innerText()), SANS_METHODE);
+    assert.equal(await s.locator("select, details").count(), 0);
+    // La feuille montre la valeur de chaque séance à choisir.
+    await page.locator('[data-reglage="reference"]').click();
+    assert.match(plat(await page.locator('dialog[open] [data-choix="session:g-r2"]').innerText()), /\d+,\d km\/h/);
+    await page.locator("dialog[open] [data-fermer]").click();
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await choisir(page, "reference", "block:blk-base");
+    assert.ok((await ligne(page, "speed")).includes(`avant ${attendu(1, "speed", "reference")}`));
+    await choisir(page, "reference", "period");
+    await choisir(page, "reference", "session:g-r2");
+    assert.ok((await ligne(page, "speed")).includes(`avant ${attendu(2, "speed", "reference")}`));
+    // Rien de mesuré avant : on ne dit pas « avant — ».
+    await choisir(page, "reference", "period");
+    await page.evaluate(() => { for (const l of window.state.history) { delete l.details?.elevation; delete l.details?.gpxStats; } window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.waitForFunction(() => /mesuré 0 fois/.test(document.querySelector('[data-mesure="elevation"]').textContent.replace(/\s+/g, " ")));
+    assert.equal(await ligne(page, "elevation"), "Dénivelé positif par km mesuré 0 fois sur 5 —");
+    await choisir(page, "reference", "none");
+    assert.doesNotMatch(await ligne(page, "speed"), /avant/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("endurance — a history too short says its limit and shows only the values measured", async () => {
+test("endurance : un historique trop court donne sa seule course, sans comparer ; ce qui n'est pas mesuré le dit", async () => {
   const { context, page, errors } = await open();
   try {
-    await page.selectOption("[data-analysis-sport]", "running");
-    assert.equal(await section(page).getAttribute("data-status"), "insufficient");
-    assert.deepEqual(await reading(page), expected(5).reading);
-    assert.equal(await page.locator("[data-analysis-status-text]").textContent(), "Données insuffisantes pour une tendance");
-    for (const m of ["hold", "regularity", "elevation", "avg_hr"]) {
-      assert.equal(await page.locator(`tr[data-metric="${m}"]`).getAttribute("data-status"), "absent", m);
-      assert.match(await cell(page, m, 0), /^—0\/1 séance · /, m);
-    }
-    await shot(page, "web-endurance-short");
+    await choisir(page, "semaines", "6");
+    await choisir(page, "sport", "running");
+    assert.equal(await ligne(page, "hold"), "Tenue de l’effort mesuré 0 fois sur 1 —");
+    const dit = plat(await page.locator("[data-analyse]").innerText());
+    assert.doesNotMatch(dit, /en progrès|stable/);
+    assert.doesNotMatch(dit, SANS_METHODE);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("force — Squat (Barre) side by side, and a Squat (Front) session is not merged", async () => {
+test("force et escalade : variantes et échelles restent à part, niveaux en Fontainebleau, aucun en YDS", async () => {
   const { context, page, errors } = await open();
   try {
-    await page.click('[data-analysis-discipline="strength"]');
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-analysis-discipline")), "strength");
-    await page.selectOption("[data-analysis-weeks]", String(FIXTURE.weeks));
-    assert.equal(await page.locator("[data-analysis-group]").inputValue(), "strength:muscu_gym|squat|barre|");
-    assert.deepEqual(await reading(page), expected(6).reading);
-    assert.match(await cell(page, "reference_set", 0), /^102,5 kg × 5/);
-    assert.match(await cell(page, "reference_set", 1), /^95 kg × 5/);
-    await shot(page, "web-strength-period");
-    await page.selectOption("[data-analysis-reference]", "session:s-front");
-    assert.deepEqual(await reading(page), expected(7).reading);
-    assert.match(await page.locator("[data-analysis-reference-note]").textContent(), /deux variantes ne sont jamais fusionnées/);
-    await shot(page, "web-strength-variant");
+    await choisir(page, "discipline", "strength");
+    await choisir(page, "semaines", "6");
+    assert.ok((await ligne(page, "reference_set")).startsWith("Série de référence"));
+    assert.ok((await ligne(page, "reference_set")).endsWith(attendu(6, "reference_set", "current")));
+    await page.locator('[data-reglage="groupe"]').click();
+    assert.equal(await page.locator('dialog[open] [data-choix="strength:muscu_gym|squat|front|"]').count(), 1, "le squat avant est une autre variante");
+    await page.locator("dialog[open] [data-fermer]").click();
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await choisir(page, "discipline", "climbing");
+    assert.deepEqual(await page.locator("[data-niveau]").evaluateAll((els) => els.map((e) => e.dataset.niveau)), vue(10).levels.current.map((l) => l.grade));
+    assert.match(plat(await page.locator('[data-niveau="7A"]').innerText()), /0 réussie, 1 tentée/);
+    await choisir(page, "groupe", "climbing:bouldering|YDS|bloc");
+    assert.equal(await page.locator("[data-niveau]").count(), 0);
+    assert.equal(await page.locator('[data-mesure="best_done"]').count(), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("escalade — attempts, successes and levels in Fontainebleau bloc; YDS shows only what is established", async () => {
-  const { context, page, errors } = await open();
+test("les anciennes adresses ouvrent la page ; une mise à jour garde les réglages et le focus ; aucun défaut d'accessibilité", async () => {
+  const { context, page, errors } = await open("/stats#analyse-discipline");
   try {
-    await page.click('[data-analysis-discipline="climbing"]');
-    await page.selectOption("[data-analysis-weeks]", String(FIXTURE.weeks));
-    assert.deepEqual(await reading(page), expected(10).reading);
-    const levels = await page.locator("[data-levels] tbody tr").evaluateAll((rows) => rows.map((r) => r.getAttribute("data-level")));
-    assert.deepEqual(levels, ["7A", "6C", "6B+", "6B", "6A+", "6A"]);
-    assert.match(await cell(page, "success_rate", 0), /^61 % \(27\/44\)2\/3 séances · essais ou réussites non saisis sur 1 séance$/);
-    await shot(page, "web-climbing-period");
-    await page.selectOption("[data-analysis-reference]", "session:c-vscale");
-    assert.deepEqual(await reading(page), expected(11).reading);
-    await page.selectOption("[data-analysis-reference]", "period");
-    await page.selectOption("[data-analysis-group]", "climbing:bouldering|YDS|bloc");
-    assert.deepEqual(await reading(page), expected(12).reading);
-    assert.equal(await page.locator("[data-levels]").count(), 0);
-    assert.equal(await page.locator('tr[data-metric="best_done"]').count(), 0);
-    await shot(page, "web-climbing-yds");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("accessibility: no WCAG 2.0/2.1 A or AA violation found by axe-core in the three filled views", async () => {
-  const { context, page, errors } = await open();
-  try {
+    assert.equal(new URL(page.url()).search, "?mesure=discipline");
+    await choisir(page, "semaines", "26");
+    await page.evaluate(() => { window.dispatchEvent(new Event("titan:history-updated")); return new Promise((fin) => requestAnimationFrame(() => requestAnimationFrame(() => fin()))); });
+    assert.match(await page.locator('[data-reglage="semaines"]').innerText(), /26\s+semaines/);
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.reglage), "semaines");
     await page.evaluate(AXE);
     for (const d of ["endurance", "strength", "climbing"]) {
-      await page.click(`[data-analysis-discipline="${d}"]`);
-      const violations = await page.evaluate(async () => (await axe.run(document.querySelector("[data-analysis]"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((v) => `${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes[0].target.join(" ")}`));
-      assert.deepEqual(violations, [], d);
+      if (d !== "endurance") await choisir(page, "discipline", d);
+      const defauts = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map((v) => `${v.id} : ${v.nodes[0].target}`));
+      assert.deepEqual(defauts, [], d);
     }
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("discipline report: legacy hash opens after history arrives and a refresh keeps the selected period", async () => {
-  const {context, page, errors} = await open("#analyse-discipline");
+test("sans séance mesurée, une phrase et rien d'inventé", async () => {
+  const { context, page, errors } = await open();
   try {
-    const weeks = page.locator("[data-analysis-weeks]");
-    await weeks.selectOption("26");
-    await weeks.focus();
-    await page.evaluate(() => {
-      window.dispatchEvent(new Event("titan:history-updated"));
-      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(()=>resolve())));
-    });
-    assert.equal(await weeks.inputValue(), "26");
-    assert.ok(await page.evaluate(() => document.activeElement === document.querySelector("[data-analysis-weeks]")));
-    await page.locator("#da-title").press("Enter");
-    await page.evaluate(() => {
-      window.dispatchEvent(new Event("titan:history-updated"));
-      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(()=>resolve())));
-    });
-    assert.equal(await section(page).count(), 0);
-    await page.locator("#da-title").press("Enter");
-    await section(page).waitFor();
-    assert.equal(await weeks.inputValue(), "26");
+    await page.evaluate(() => { window.state.history = window.state.history.filter((l) => l.sport === "yoga").concat({ id: "y", sport: "yoga", date: "2026-11-18T12:00:00Z", val: 40, unit: "min", details: { duration: 40 } }); window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.locator("[data-analyse-vide]").waitFor();
+    assert.equal(await page.locator("[data-mesure]").count(), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

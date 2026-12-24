@@ -26,7 +26,7 @@
       L'écran reçoit « titan:choix » avec la réponse. */
   const choix = ({ nom, options, actif, liste = false, attrs = {} }) => {
     const connu = options.some((x) => x.id === actif);
-    return `<div class="choix${liste ? " liste" : ""}" role="radiogroup" aria-label="${esc(nom)}"${attributs(attrs)}>${options.map((o, i) => `<button type="button" role="radio" data-choix="${esc(o.id)}" aria-checked="${o.id === actif}" tabindex="${o.id === actif || (i === 0 && !connu) ? 0 : -1}">${liste ? `${o.visuel || ""}<span class="t-ligne">${ecrire(o.libelle)}</span>${icone("check")}` : ecrire(o.libelle)}</button>`).join("")}</div>`;
+    return `<div class="choix${liste ? " liste" : ""}" role="radiogroup" aria-label="${esc(nom)}"${attributs(attrs)}>${options.map((o, i) => `<button type="button" role="radio" data-choix="${esc(o.id)}" aria-checked="${o.id === actif}" tabindex="${o.id === actif || (i === 0 && !connu) ? 0 : -1}">${liste ? `${o.visuel || ""}<span class="t-ligne">${ecrire(o.libelle)}</span>${o.note ? `<span class="t-secondaire">${ecrire(o.note)}</span>` : ""}${icone("check")}` : ecrire(o.libelle)}</button>`).join("")}</div>`;
   };
 
   /** Le champ mesure : un grand chiffre souligné, l'unité à droite, le clavier des nombres. gris : la dernière fois, une suggestion.

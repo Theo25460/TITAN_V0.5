@@ -56,7 +56,7 @@
   function rendre() {
     if (!zone || !root.state?.user) return;
     lire();
-    const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
+    const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
     zone.innerHTML = mesure ? pageMesure() : ecran();
     zone.setAttribute("aria-busy", "false");
     if (garde) zone.querySelector(garde)?.focus({ preventScroll: true });
@@ -82,7 +82,7 @@
   }
 
   function autres() {
-    const plus = [{ id: "pas" }, ...(root.TitanDisciplineAnalysisView ? [{ id: "discipline" }] : []), { id: "moments" }];
+    const plus = [{ id: "pas" }, ...(root.TitanDiscipline ? [{ id: "discipline" }] : []), { id: "moments" }];
     UI.feuille({ titre: T("autres"), contenu: `<nav aria-label="${esc(T("autres"))}">${V.autresMesures(logs(), { ...filtre, now: new Date(), plus })}</nav>` });
   }
 
@@ -98,7 +98,7 @@
   }
   function pageMesure() {
     if (mesure === "pas") return pagePas();
-    if (mesure === "discipline") return root.TitanDisciplineAnalysisView?.html() || UI.vide({ phrase: T("momentsVide") });
+    if (mesure === "discipline") return V.couverture() + (root.TitanDiscipline?.html() || UI.vide({ phrase: T("momentsVide") }));
     if (mesure === "moments") return pageMoments();
     const m = R.mesure(logs(), mesure, { ...filtre, now: new Date() }), f = { ...filtre, ...m, famille: filtre.sport ? SP().familyOf(filtre.sport) : null, forme: null };
     const corps = m.valeurs.some((v) => v > 0) ? `${V.dessin(m, f, { tableau: false })}${V.tableau(m, f)}` : UI.vide({ phrase: T("mesureVide", { periode: T(`surPeriode.${filtre.periode}`) }) });
@@ -201,7 +201,7 @@
       parti = true;
       SP().ensure();
       tete();
-      root.TitanDisciplineAnalysisView?.bind(zone, rendre);
+      root.TitanDiscipline?.bind(zone, rendre);
       page.addEventListener("click", (e) => {
         const b = e.target instanceof Element ? e.target.closest("[data-filtre], [data-valeurs], [data-choisir-totaux], [data-autres], [data-comparer], [data-bilan], [data-partager], [data-periode]") : null;
         if (!(b instanceof HTMLElement)) return;

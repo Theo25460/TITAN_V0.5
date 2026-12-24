@@ -46,7 +46,7 @@ export function localDisplay(display: string): string {
 
 function Mesure({ r, comparee, last }: { r: AnalysisRow; comparee: boolean; last: boolean }) {
   const detail = [
-    comparee && r.reference ? t("progres.contre", { valeur: localDisplay(r.reference.display) }) : "",
+    comparee && r.reference?.measured ? t("progres.contre", { valeur: localDisplay(r.reference.display) }) : "",
     comparee ? sensDit(r.direction) : "",
     r.current.measured < r.current.total ? t("progres.mesureSur", { n: r.current.measured, sur: r.current.total }) : "",
   ].filter(Boolean).join(", ");
