@@ -1204,7 +1204,6 @@ direct: {
           compte: "Le compte a changé. Rouvre cette page.",
         },
       },
-      collection: { titre: "Ma collection", seances: { un: "{n} séance", plusieurs: "{n} séances" }, tenues: { un: "{n} semaine tenue", plusieurs: "{n} semaines tenues" } },
       visite: {
         titre: "Carte publique — TITAN",
         onglet: "carte publique TITAN",

@@ -30,7 +30,6 @@ import { Empty, ListRow, Progress, Section, Sport, Table } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
-import { ProfileCollection } from "./ProfileCollection";
 import { Trio } from "./Vitrine";
 
 const VITRINE = 3;
@@ -135,7 +134,6 @@ export function ProfileScreen() {
             <ListRow visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
             {offre ? <ListRow visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
           </View>
-          <ProfileCollection />
         </View>
       </Screen>
 
