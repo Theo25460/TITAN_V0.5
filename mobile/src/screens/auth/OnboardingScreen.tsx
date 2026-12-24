@@ -6,12 +6,10 @@ import { useRef } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Screen } from "../../components/Screen";
-import { useToast } from "../../components/Toast";
 import { Sports } from "../../core";
 import { useOwner } from "../../data/auth";
 import { usePrefs, useSavePrefs } from "../../data/hooks";
 import { t } from "../../i18n";
-import { errorMessage } from "../../lib/errors";
 import { putOff } from "../../lib/premierEcran";
 import { shortSport } from "../../lib/repeat";
 import type { RootParams } from "../../navigation/types";
@@ -21,6 +19,8 @@ import { SportGrid } from "../../ui/Tiles";
 import { Txt } from "../../ui/Txt";
 
 export const NINE = 9;
+/** The door never waits longer than on the website (js/app/onboarding.js). */
+const PATIENCE = 2500;
 type Door = { [K in "SessionForm" | "AllSports" | "HistoryImport"]: { name: K; params?: RootParams[K] } }["SessionForm" | "AllSports" | "HistoryImport"];
 
 export function OnboardingScreen() {
@@ -28,27 +28,27 @@ export function OnboardingScreen() {
   const owner = useOwner();
   const prefs = usePrefs();
   const save = useSavePrefs();
-  const toast = useToast();
   const navigation = useNavigation();
   const saving = useRef(false);
   const nine = [...new Set([...prefs.favoriteSports, ...Sports.POPULAR])].filter((id) => Sports.conf(id)).slice(0, NINE);
 
   /** The first run is marked done, then the door opens over Accueil; two quick touches open one. As on the website, the sport chosen joins
-      the favourites (none dropped, five at most) and the rhythm is kept as it is. */
+      the favourites (none dropped, five at most) and the rhythm is kept as it is. A session is written without network, so a save that
+      fails or drags on never holds the door: the phone remembers that the question was asked, and the first confirmed session tells the
+      account (lib/premierEcran.ts). */
   async function go(door: Door) {
     if (saving.current) return;
     saving.current = true;
-    try {
-      const kept = prefs.favoriteSports.slice(0, 5);
-      const sport = door.name === "SessionForm" ? door.params?.sport : undefined;
-      const favoriteSports = sport && !kept.includes(sport) && kept.length < 5 ? [...kept, sport] : kept;
-      await save.mutateAsync({ prefs: { favoriteSports, weeklyGoalSessions: prefs.weeklyGoalSessions, onboardedAt: new Date().toISOString() } });
-      navigation.reset({ index: 1, routes: [{ name: "Tabs" }, door] });
-    } catch (e) {
-      toast({ kind: "err", title: t("auth.onboarding.saveError"), message: errorMessage(e) });
-    } finally {
-      saving.current = false;
-    }
+    const kept = prefs.favoriteSports.slice(0, 5);
+    const sport = door.name === "SessionForm" ? door.params?.sport : undefined;
+    const favoriteSports = sport && !kept.includes(sport) && kept.length < 5 ? [...kept, sport] : kept;
+    const sent = save.mutateAsync({ prefs: { favoriteSports, weeklyGoalSessions: prefs.weeklyGoalSessions, onboardedAt: new Date().toISOString() } });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const answered = await Promise.race([sent.then(() => true, () => false), new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), PATIENCE); })]);
+    clearTimeout(timer);
+    if (!answered) await putOff(owner).catch(() => {});
+    navigation.reset({ index: 1, routes: [{ name: "Tabs" }, door] });
+    saving.current = false;
   }
 
   /** « Plus tard »: kept on this phone for this account, nothing is sent. Accueil opens even if the phone cannot write it down. */

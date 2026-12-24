@@ -127,11 +127,37 @@ test("two quick touches never start two destinations", async () => {
   expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport: "running" } }] });
 });
 
-test("a failed save keeps the person on the screen with a message, nothing opens", async () => {
-  mockSave.mockRejectedValueOnce(new Error("Pas de réseau"));
+// L9 (changed on purpose, « main »): a session is written without network, so a refused save never holds the door closed.
+test.each([
+  ["sport-running", { name: "SessionForm", params: { sport: "running" } }],
+  ["onboarding-search", { name: "AllSports" }],
+  ["onboarding-intent-import", { name: "HistoryImport" }],
+])("without network, %s still opens its door, says no error, and the phone remembers that the question was asked", async (id, door) => {
+  mockSave.mockRejectedValueOnce(new Error("Network offline; preferences preserved"));
+  open();
+  await press(id);
+  expect(mockReset).toHaveBeenCalledTimes(1);
+  expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, door] });
+  expect(await AsyncStorage.getAllKeys()).toEqual([ownerKey("onboarding-later", "owner-a")]);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a server that does not answer holds the door 2.5 s at most, as on the website", async () => {
+  jest.useFakeTimers();
+  try {
+    mockSave.mockReturnValueOnce(new Promise<void>(() => undefined));
+    open();
+    await press("sport-running");
+    await act(async () => { await jest.advanceTimersByTimeAsync(2499); });
+    expect(mockReset).not.toHaveBeenCalled();
+    await act(async () => { await jest.advanceTimersByTimeAsync(1); });
+    expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "SessionForm", params: { sport: "running" } }] });
+    expect(await AsyncStorage.getAllKeys()).toEqual([ownerKey("onboarding-later", "owner-a")]);
+  } finally { jest.useRealTimers(); }
+});
+
+test("an answer that arrives leaves no mark on the phone", async () => {
   open();
   await press("sport-running");
-  expect(mockReset).not.toHaveBeenCalled();
-  expect(screen.getByText("Préférences non enregistrées")).toBeTruthy();
-  expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
+  expect(await AsyncStorage.getAllKeys()).toEqual([]);
 });

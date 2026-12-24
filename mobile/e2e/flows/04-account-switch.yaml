@@ -86,7 +86,7 @@ appId: fr.titanapp.app
     visible:
       id: "onboarding-later"
     timeout: 30000
-- assertVisible: "Par quoi commences-tu ?"
+- assertVisible: "Par quoi commences-tu.*"
 - tapOn:
     id: "onboarding-later"
 - extendedWaitUntil:

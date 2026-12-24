@@ -6,7 +6,8 @@ import { isOnline } from "./network";
 import { ownerKey, readJSON, writeJSON } from "./storage";
 
 /* « Plus tard » sur « Par quoi commences-tu ? » (L9). Remettre à plus tard n'est pas un choix de sport ni de rythme : rien ne part au
-   serveur. Le téléphone retient seulement, pour ce compte, que la question a été posée ; la déconnexion l'efface avec le reste.
+   serveur. Le téléphone retient seulement, pour ce compte, que la question a été posée ; la déconnexion l'efface avec le reste. Il le
+   retient aussi quand la personne a choisi mais que le compte n'a pas pu l'enregistrer, sans réseau par exemple.
    La première séance confirmée répond à la question : `onboardedAt` est alors écrit sur le compte, une fois, et rien d'autre. */
 const key = (owner: string) => ownerKey("onboarding-later", owner);
 export const putOff = (owner: string) => writeJSON(key(owner), true);
@@ -37,11 +38,11 @@ function useAnsweredByASession(owner: string) {
   const profile = useFetched<Profile>(keys.profile(owner));
   const sessions = useFetched<TrainingLog[]>(keys.logs(owner));
   const save = useSavePrefs();
-  const written = useRef(false);
+  const written = useRef<string | null>(null);
   const due = !!profile && !prefsOf(profile).onboardedAt && !!sessions?.some((l) => !l.syncStatus || l.syncStatus === "confirmed");
   useEffect(() => {
-    if (!due || written.current || !isOnline()) return;
-    written.current = true;
+    if (!due || written.current === owner || !isOnline()) return;
+    written.current = owner;
     void save.mutateAsync({ prefs: { onboardedAt: new Date().toISOString() } }).catch(() => undefined);
-  }, [due, save]);
+  }, [due, owner, save]);
 }

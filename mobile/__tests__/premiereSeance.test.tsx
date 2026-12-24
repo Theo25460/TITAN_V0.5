@@ -3,7 +3,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createNavigationContainerRef, getActionFromState as defaultAction, NavigationContainer } from "@react-navigation/native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 jest.setTimeout(60000);
@@ -12,6 +13,7 @@ let mockAuth: Auth;
 let mockUser: Record<string, unknown> = {};
 let mockRender: () => void = () => undefined;
 const mockSent: unknown[] = [];
+let mockRefused = false;
 const mockRecord = jest.fn(async (d: unknown) => ({ details: { client_event_id: "e1" }, d }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockAuth.owner ?? "a", useAuth: () => mockAuth }));
@@ -31,7 +33,7 @@ jest.mock("../src/data/hooks", () => {
     useProfile: () => ({ data: { game_state: { user: mockUser } } }),
     usePrefs: () => actual.prefsOf({ game_state: { user: mockUser } }),
     useLogs: () => ({ logs: [], active: [], confirmed: [] }),
-    useSavePrefs: () => ({ isPending: false, mutateAsync: async (v: { prefs: object }) => { mockSent.push(v); mockUser = { ...mockUser, ...v.prefs }; } }),
+    useSavePrefs: () => ({ isPending: false, mutateAsync: async (v: { prefs: object }) => { mockSent.push(v); if (mockRefused) throw new Error("PROFILE_VERSION_CONFLICT"); mockUser = { ...mockUser, ...v.prefs }; } }),
     useRecordSession: () => ({ mutateAsync: mockRecord, isPending: false }),
   };
 });
@@ -49,6 +51,7 @@ const { RootNavigator } = require("../src/navigation/RootNavigator");
 const { linking } = require("../src/navigation/linking");
 const { ToastProvider } = require("../src/components/Toast");
 const drafts = require("../src/data/drafts");
+const { usePutOff } = require("../src/lib/premierEcran");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -84,7 +87,7 @@ const stack = () => nav.getRootState()!.routes.map((r) => r.name);
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  touches = 0; mockUser = {}; mockSent.length = 0;
+  touches = 0; mockUser = {}; mockSent.length = 0; mockRefused = false;
   mockAuth = { status: "signedIn", owner: "a", notice: null, clearNotice: jest.fn(), startDiscovery: async () => { mockAuth = { ...mockAuth, status: "signedIn", owner: "a" }; mockRender(); } };
   client = new QueryClient({ defaultOptions: { queries: { enabled: false, gcTime: Infinity } } });
   await AsyncStorage.clear();
@@ -133,6 +136,30 @@ describe("« Plus tard »", () => {
   });
 });
 
+describe("without network, right after the account is created", () => {
+  test("« Course » opens the form, the session is written, and the question does not come back at the next opening", async () => {
+    mockRefused = true;
+    const view = await openApp();
+    await writeTheSession();
+    expect(mockRecord.mock.calls[0]![0]).toMatchObject({ sport: "running" });
+    expect(touches).toBe(4);
+    expect(mockUser.onboardedAt).toBeUndefined();
+    view.unmount();
+    await openApp();
+    expect(screen.queryByTestId("onboarding-later")).toBeNull();
+    expect(screen.getByTestId("screen-home")).toBeTruthy();
+  });
+
+  test("the account is told once the network is back and that session is confirmed", async () => {
+    mockRefused = true;
+    await openApp();
+    await writeTheSession();
+    mockRefused = false; mockSent.length = 0;
+    await act(async () => { client.setQueryData(["profile", "a"], { id: "a", game_state: { user: mockUser } }); client.setQueryData(["logs", "a"], [{ id: "l1", sport: "running", syncStatus: "confirmed" }]); });
+    expect(mockSent).toEqual([{ prefs: { onboardedAt: expect.any(String) } }]);
+  });
+});
+
 describe("the first confirmed session answers the question for good", () => {
   const profile = () => ({ id: "a", game_state: { user: mockUser } });
   const log = (syncStatus?: string) => ({ id: "l1", sport: "running", syncStatus });
@@ -145,6 +172,46 @@ describe("the first confirmed session answers the question for good", () => {
     expect(mockSent).toEqual([{ prefs: { onboardedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) } }]);
     await act(async () => { client.setQueryData(["logs", "a"], [log("confirmed"), { ...log("confirmed"), id: "l2" }]); });
     expect(mockSent).toHaveLength(1);
+  });
+
+  test("a refused write is not repeated in a loop: it is tried again the next time the application opens", async () => {
+    client.setQueryData(["profile", "a"], profile());
+    client.setQueryData(["logs", "a"], [log("confirmed")]);
+    mockRefused = true;
+    const view = await openApp();
+    await act(async () => { client.setQueryData(["logs", "a"], [log("confirmed"), { ...log("confirmed"), id: "l2" }]); });
+    expect(mockSent).toHaveLength(1);
+    view.unmount();
+    mockRefused = false;
+    await openApp();
+    expect(mockSent).toHaveLength(2);
+    expect(mockUser.onboardedAt).toEqual(expect.any(String));
+  });
+
+  test("the sessions of one account never answer for another on the same phone", async () => {
+    client.setQueryData(["profile", "b"], { ...profile(), id: "b" });
+    client.setQueryData(["logs", "a"], [log("confirmed")]);
+    mockAuth = { ...mockAuth, owner: "b" };
+    await openApp();
+    expect(mockSent).toEqual([]);
+    expect(screen.getByTestId("onboarding-later")).toBeTruthy();
+    await act(async () => { client.setQueryData(["logs", "b"], [log("confirmed")]); });
+    expect(mockSent).toHaveLength(1);
+  });
+
+  test("two accounts one after the other without closing the application: each is written once", async () => {
+    for (const id of ["a", "b"]) { client.setQueryData(["profile", id], { ...profile(), id }); client.setQueryData(["logs", id], [log("confirmed")]); }
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const hook = renderHook(({ owner }: { owner: string }) => usePutOff(owner), { wrapper, initialProps: { owner: "a" } });
+    await act(async () => {});
+    expect(mockSent).toHaveLength(1);
+    mockAuth = { ...mockAuth, owner: "b" };
+    hook.rerender({ owner: "b" });
+    await act(async () => {});
+    expect(mockSent).toHaveLength(2);
+    hook.rerender({ owner: "b" });
+    await act(async () => {});
+    expect(mockSent).toHaveLength(2);
   });
 
   test("a session still waiting on the phone, or an account that already answered: nothing is written", async () => {

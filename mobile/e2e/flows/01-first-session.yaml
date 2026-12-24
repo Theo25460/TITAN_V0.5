@@ -32,7 +32,7 @@ appId: fr.titanapp.app
     visible:
       id: "sport-running"
     timeout: 30000
-- assertVisible: "Par quoi commences-tu ?"
+- assertVisible: "Par quoi commences-tu.*"
 - assertVisible:
     id: "onboarding-search"
 - assertVisible:
