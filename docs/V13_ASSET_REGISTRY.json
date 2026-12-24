@@ -4555,8 +4555,8 @@
         {
           "source": "css/titan/entree.css",
           "lines": [
-            64,
-            70
+            66,
+            72
           ],
           "evidence": "literal"
         },
@@ -15901,8 +15901,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 21423,
-      "version": "sha256:860e6c27d987d27e11274868f9b878cbe0c22c3622ad0bcf75c89303bc073c64",
+      "bytes": 23562,
+      "version": "sha256:b755b6421b292bca45116e36c12022171cb14ccc7a5751b5936bae6de8274632",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

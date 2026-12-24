@@ -45,6 +45,7 @@
       preparation: "Préparation en cours…",
       changement: "Changement de compte en cours…",
       rate: "La préparation n’a pas abouti. Réessaie.",
+      confirmee: "Ton adresse est confirmée. Connecte-toi.",
       lienExpire: "Ce lien a expiré ou a déjà servi. Connecte-toi pour renvoyer le lien.",
       lienRefuse: "Ce lien ne fonctionne pas. Connecte-toi, ou crée ton compte à nouveau.",
       objectif: "Un objectif pour la suite ?",

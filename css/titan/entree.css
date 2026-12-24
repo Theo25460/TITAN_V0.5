@@ -13,6 +13,7 @@
 .titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); }
 .auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .titan .auth-image .bt { margin-inline-end: -16px; color: var(--encre); }
+.entree h1 { font-size: min(var(--t-28), 11vw); overflow-wrap: break-word; }
 .auth-card { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 440px; margin-inline: auto; padding: 4px var(--m-marge) max(8px, env(safe-area-inset-bottom, 0px)); }
 #auth { display: grid; gap: 12px; }
 #auth form, .auth-sent, .auth-form { display: grid; gap: 12px; }
@@ -39,7 +40,8 @@
 .auth-msg[data-kind="ok"] { color: var(--ok); }
 .auth-msg:empty, .auth-msg[hidden] { display: none; }
 .auth-note { padding: 12px 14px; border-radius: var(--r-moyen); background: var(--creux); }
-.titan .auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+div.auth-note { display: grid; gap: 12px; }
+.titan p.auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .auth-liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .titan .auth-liens .bt { width: auto; padding-inline: 0; font-size: var(--t-14); }
 .auth-legal { display: flex; flex-wrap: wrap; gap: 0 20px; }

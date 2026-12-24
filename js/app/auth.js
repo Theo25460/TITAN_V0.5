@@ -345,7 +345,8 @@
     // Only the place of the button changes: what is being typed stays.
     const place = $(".auth-google");
     if (googleOn) place?.removeAttribute("data-attente");
-    else if (place && !place.contains(document.activeElement)) place.remove();
+    // Une personne écrit : la place vide reste jusqu'au prochain écran, pour que rien ne bouge sous son doigt.
+    else if (place && !$("#auth-form")?.contains(document.activeElement)) place.remove();
   }
 
   async function guest(button) {

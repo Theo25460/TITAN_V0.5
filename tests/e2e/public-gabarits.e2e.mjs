@@ -60,7 +60,7 @@ test("PUB-03 : les textes utiles aux recherches restent dans la page, repliés, 
   }
 });
 
-const PAGES = ["/", "/fonctionnalites", "/sports", "/journal-course-a-pied", "/debuter-titan", "/legal_privacy", "/en/", "/de/hilfe", "/calcul-allure-course", "/outils-sport", "/changelog", "/titan-plus", "/service"];
+const PAGES = ["/", "/fonctionnalites", "/sports", "/journal-course-a-pied", "/debuter-titan", "/legal_privacy", "/en/", "/de/", "/de/hilfe", "/calcul-allure-course", "/outils-sport", "/changelog", "/titan-plus", "/service"];
 for (const taille of TAILLES) {
   test(`PUB-02 : un seul bouton plein dans le contenu d'un écran, rien ne déborde, à ${taille.join(" × ")}`, async (t) => {
     for (const chemin of PAGES) {
@@ -75,7 +75,7 @@ for (const taille of TAILLES) {
   });
 }
 
-for (const taille of [[360, 640], [390, 844]]) {
+for (const taille of [[320, 640], [360, 640], [390, 844]]) {
   test(`PUB-04 : en grand texte (200 %), rien ne déborde et aucun titre ni bouton n'est coupé, à ${taille.join(" × ")}`, async (t) => {
     for (const chemin of PAGES) {
       const { page, context } = await ouvrir(chemin, taille);

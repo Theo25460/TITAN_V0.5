@@ -86,6 +86,138 @@ test("ENT-03 : « ?again » ouvre le premier écran, même avec une séance ; un
   assert.deepEqual(errors, []);
 });
 
+/* ---------- Le lien de confirmation (ENT-02) : ouvert sur un autre appareil, ce qui est toujours le cas d'une inscription faite dans l'application ---------- */
+const CONFIRMEE = "Ton adresse est confirmée. Connecte-toi.";
+/** Tout ce que l'écran a dit pendant la visite, même un instant. */
+const ecouter = (page) => page.addInitScript(() => {
+  window.dits = [];
+  new MutationObserver(() => { for (const e of document.querySelectorAll(".ob-link-notice")) if (!window.dits.includes(e.textContent)) window.dits.push(e.textContent); }).observe(document, { childList: true, subtree: true });
+});
+/** Le code reçu ne s'échange que sur l'appareil qui a gardé la clé de l'inscription. */
+const cleGardee = (page) => page.addInitScript(() => { if (location.search.includes("code=")) localStorage.setItem("titan_supabase_auth_v1-code-verifier", JSON.stringify("synthetic-verifier")); });
+const ENTETES = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+
+for (const cas of ["sans la clé de l'inscription", "avec un code déjà échangé"]) {
+  test(`ENT-02 : lien de confirmation ouvert ${cas} : une phrase, « Se connecter », et l'adresse nettoyée`, async (t) => {
+    const { page, context, errors } = await ouvrir(360, 640);
+    t.after(() => context.close());
+    if (cas.startsWith("avec")) {
+      await cleGardee(page);
+      await context.route("**/auth/v1/token?*", (r) => r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: ENTETES })
+        : r.fulfill({ status: 404, headers: ENTETES, contentType: "application/json", body: JSON.stringify({ code: 404, error_code: "flow_state_not_found", msg: "invalid flow state" }) }));
+    }
+    await page.goto(BASE + "/onboarding?code=synthetic-code&sport=cycling", { waitUntil: "load" });
+    const avis = page.locator(".ob-link-notice");
+    await avis.waitFor();
+    assert.equal(await avis.locator("p").innerText(), CONFIRMEE);
+    assert.equal(await avis.getAttribute("role"), "status");
+    const porte = page.getByRole("link", { name: "Se connecter" });
+    assert.equal(await porte.count(), 1, "une seule porte vers la connexion");
+    assert.equal(await porte.getAttribute("href"), "/login?next=" + encodeURIComponent("/onboarding?sport=cycling"));
+    const [bouton, titre] = await Promise.all([porte.boundingBox(), page.locator("h1").boundingBox()]);
+    assert.ok(bouton.height >= 44 && bouton.y < titre.y, "en tête de l'écran");
+    assert.equal(new URL(page.url()).search, "?sport=cycling", "le code quitte l'adresse, le reste demeure");
+    assert.equal(await page.locator(".entree-sports a").count(), 9, "l'essai sans compte reste possible");
+    assert.equal(await debord(page), 0);
+    await page.reload({ waitUntil: "load" });
+    await page.locator(".entree-sports a").first().waitFor();
+    await page.waitForTimeout(600);
+    assert.equal(await avis.count(), 0, "dit une seule fois");
+    assert.deepEqual(errors, []);
+  });
+}
+
+test("ENT-02 : lien de confirmation : une personne qui avait déjà essayé TITAN ici sans compte lit aussi le message", async (t) => {
+  const { page, context, errors } = await ouvrir();
+  t.after(() => context.close());
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.locator(".ob-start").waitFor();
+  await page.evaluate(() => { window.state.user.onboardedAt = "2026-12-01T08:00:00.000Z"; window.state.user.onboardingComplete = true; return window.saveState(); });
+  await page.goto(BASE + "/onboarding?code=synthetic-code", { waitUntil: "load" });
+  await page.locator(".ob-link-notice").waitFor();
+  assert.equal(await page.locator(".ob-link-notice p").innerText(), CONFIRMEE);
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.waitForURL("**/aujourdhui"); // sans lien, rien ne change : l'écran est passé
+  assert.deepEqual(errors, []);
+});
+
+test("ENT-02 : lien de confirmation, la session s'ouvre : aucun message, le code quitte l'adresse", async (t) => {
+  const { page, context, errors } = await ouvrir();
+  t.after(() => context.close());
+  await ecouter(page); await cleGardee(page);
+  const user = { id: "00000000-0000-4000-8000-000000000903", aud: "authenticated", role: "authenticated", email: "fixture@example.test", app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T08:00:00Z" };
+  await context.route("**/auth/v1/token?*", async (r) => {
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: ENTETES });
+    await new Promise((ok) => setTimeout(ok, 700)); // un réseau lent : l'écran s'affiche avant la réponse
+    return r.fulfill({ status: 200, headers: ENTETES, contentType: "application/json", body: JSON.stringify({ access_token: "synthetic.synthetic.synthetic", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "synthetic", user }) });
+  });
+  await page.goto(BASE + "/onboarding?code=synthetic-code", { waitUntil: "load" });
+  assert.equal(await page.evaluate(async () => (await window.titanClient.auth.getSession()).data.session?.user?.id), user.id);
+  await page.waitForTimeout(800);
+  assert.deepEqual(await page.evaluate(() => window.dits), []);
+  assert.equal(new URL(page.url()).searchParams.has("code"), false);
+  assert.deepEqual(errors, []);
+});
+
+for (const suite of ["", "&code=synthetic-code"]) {
+  test(`ENT-02 : un lien de confirmation expiré${suite ? ", même avec un code," : ""} dit qu'il a expiré, jamais que l'adresse est confirmée`, async (t) => {
+    const { page, context, errors } = await ouvrir();
+    t.after(() => context.close());
+    await ecouter(page);
+    await page.goto(BASE + "/onboarding?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired" + suite, { waitUntil: "load" });
+    await page.getByText("Ce lien a expiré ou a déjà servi.").waitFor();
+    await page.waitForTimeout(600);
+    assert.equal((await page.evaluate(() => window.dits)).filter((x) => x.includes("confirmée")).length, 0);
+    assert.equal(new URL(page.url()).search, "");
+    assert.deepEqual(errors, []);
+  });
+}
+
+/* ---------- Retour arrière : la page gardée en mémoire par le navigateur redevient utilisable ---------- */
+test("ENT-03 : revenu par le bouton Retour, le premier écran rend ses sports au doigt", async (t) => {
+  // Playwright coupe ce cache ; un vrai navigateur ne le fait pas.
+  const vrai = await chromium.launch({ ignoreDefaultArgs: ["--disable-back-forward-cache"] });
+  t.after(() => vrai.close());
+  const context = await vrai.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  const page = await context.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(e.message)); page.setDefaultTimeout(8000);
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.locator(".entree-sports a").first().waitFor();
+  await page.evaluate(() => { window.memoire = "la même page"; window.addEventListener("pageshow", (e) => { window.persisted = e.persisted; }); });
+  for (const sport of ["running", "cycling"]) {
+    await page.locator(`.entree-sports a[data-sport="${sport}"]`).click();
+    await page.waitForURL(`**/training?sport=${sport}`);
+    await page.evaluate(() => history.back());
+    await page.waitForURL("**/onboarding", { waitUntil: "commit" });
+    await page.waitForFunction(() => window.persisted !== undefined);
+    assert.deepEqual(await page.evaluate(() => [window.memoire, window.persisted]), ["la même page", true], "la page vient du cache de retour");
+    await page.waitForFunction(() => !document.querySelector(".entree-etat"));
+    assert.equal(await page.locator('#onboarding [aria-disabled="true"], #onboarding [tabindex="-1"]:not(h1), #onboarding :disabled').count(), 0);
+    assert.equal(await page.locator("#onboarding").getAttribute("aria-busy"), null);
+    await page.evaluate(() => { delete window.persisted; });
+  }
+  await page.locator("[data-chercher]").click();
+  await page.getByRole("dialog").waitFor();
+  assert.deepEqual(errors, []);
+});
+
+for (const width of [320, 390]) {
+  test(`ENT-06 : « Par quoi commences-tu ? » reste entier au texte à 200 %, à ${width} px`, async (t) => {
+    const { page, context } = await ouvrir(width);
+    t.after(() => context.close());
+    for (const chemin of ["/onboarding", "/onboarding?cap=1"]) {
+      await page.goto(BASE + chemin, { waitUntil: "load" });
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      const h1 = page.getByRole("heading", { level: 1 });
+      await h1.waitFor();
+      const droite = await h1.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.max(...[...r.getClientRects()].map((b) => b.right)); });
+      assert.ok(droite <= width - 16, `${chemin} : le titre finit à ${droite}`);
+      assert.equal(await debord(page), 0, chemin);
+    }
+  });
+}
+
 /* ---------- La préparation : le script est posé après coup, la sauvegarde est simulée ---------- */
 async function preparer({ ecran = "cap", mode = "pending", width = 360, clock = false } = {}) {
   const f = await ouvrir(width), { page } = f;

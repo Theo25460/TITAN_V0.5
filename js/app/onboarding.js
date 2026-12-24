@@ -31,6 +31,8 @@
   let mode = null;
   let capSport = null;
   let linkNotice = null;
+  // Le lien de confirmation a été ouvert là où personne n'est connecté : l'adresse est confirmée, il reste à se connecter.
+  let confirmee = false;
   // M1: discovery sessions this device kept before the account existed (js/app/data.js guestCandidates): a new account is told
   // where to add them (the QG's explicit button), since a confirmation e-mail brings it here and not back to the QG.
   let guestWaiting = 0;
@@ -75,17 +77,39 @@
   }
   const intentHref = (id) => `/training?sport=${encodeURIComponent(id)}`;
 
+  /** Retire ces clés de l'adresse, et le fragment ; le reste demeure. */
+  function nettoyer(cles) {
+    try {
+      const q = new URLSearchParams(location.search);
+      cles.forEach((k) => q.delete(k));
+      const reste = q.toString();
+      history.replaceState(null, "", `${location.pathname}${reste ? `?${reste}` : ""}`);
+    } catch { /* l'adresse reste telle quelle */ }
+  }
+
+  /**
+   * Le serveur ajoute « code » à l'adresse après avoir confirmé l'e-mail (l'inscription est la seule à revenir ici). Le code n'ouvre la
+   * session que dans le navigateur de l'inscription, jamais pour un compte créé dans l'application. getSession attend l'échange que la
+   * bibliothèque a déjà lancé ; aucun appel de plus ne part.
+   */
+  async function lireConfirmation() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has("code") || q.has("error")) return;
+    let ouverte = null;
+    try { ouverte = (await (await window.waitForTitanSupabase?.(10000))?.auth.getSession())?.data?.session; } catch { /* pas de session */ }
+    if (new URLSearchParams(location.search).has("code")) nettoyer(["code"]);
+    if (ouverte) return;
+    confirmee = true; // dit seulement à une personne sans compte : render() le vérifie
+    if (root && current() && !operation) render();
+  }
+
   /** What a confirmation link put in the address when it could not be used (expired, already used, refused); the address is cleaned. */
   function readLinkError() {
     const q = new URLSearchParams(location.search);
     const h = new URLSearchParams(location.hash.replace(/^#/, ""));
     const raw = [q.get("error"), q.get("error_code"), q.get("error_description"), h.get("error"), h.get("error_code"), h.get("error_description")].filter(Boolean).join(" ");
     if (!raw) return null;
-    try {
-      ["error", "error_code", "error_description"].forEach((k) => q.delete(k));
-      const rest = q.toString();
-      history.replaceState(null, "", `${location.pathname}${rest ? `?${rest}` : ""}`);
-    } catch {}
+    nettoyer(["error", "error_code", "error_description", "code"]);
     return t(/expired|invalid|otp/i.test(raw) ? "lienExpire" : "lienRefuse");
   }
 
@@ -122,13 +146,15 @@
     const porte = document.querySelector("[data-connexion]");
     if (!porte) return;
     const wanted = intentSport();
-    porte.hidden = !guest();
+    porte.hidden = !guest() || confirmee;
     porte.setAttribute("href", `/login${wanted ? `?next=${encodeURIComponent(intentHref(wanted))}` : ""}`);
   }
 
   function render() {
     if (!root) return;
-    const notice = linkNotice ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>` : "";
+    if (!guest()) confirmee = false;
+    const notice = confirmee ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t("confirmee"))}</p>${UI.bouton({ libelle: t("connexion"), href: `/login?next=${encodeURIComponent(location.pathname + location.search)}` })}</div>`
+      : linkNotice ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>` : "";
     root.innerHTML = `${notice}<div class="ob-${mode}">${mode === "cap" ? capView() : startView()}</div>`;
     tete();
   }
@@ -231,7 +257,15 @@
     try { location.replace(href); }
     catch (error) { pendingRedirect = null; throw error; }
   }
-  window.addEventListener("pageshow", event => { if (event.persisted) pendingRedirect = null; });
+  // Le bouton Retour rend la page telle qu'elle était, préparation comprise : elle s'annule et les liens répondent de nouveau.
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    pendingRedirect = null;
+    const task = operation;
+    if (!task) return;
+    clearTimeout(task.timer); task.cancel(); restore(task);
+    if (operation) start(); // le compte a changé entre-temps
+  });
 
   function start() {
     root = document.getElementById("onboarding");
@@ -252,14 +286,16 @@
     SP().ensure(); // the catalogue tells a real session from a damaged one below
     // An expired or refused confirmation link lands here: say what happened and what to do, once, then clean the address.
     linkNotice = readLinkError() || linkNotice;
+    // Someone who already tried TITAN here without an account still reads what the link did.
+    const lien = guest() && Boolean(linkNotice || confirmee || params.has("code"));
     // Already set up (e.g. "Commencer" clicked again from the public site): straight to the QG. An account marked by the first screen
     // of this device, whose optional heading is not answered yet, keeps this page as before (first screen, or the heading after a session).
     const startedHere = Boolean(window.state.user.onboardedAt) && !window.state.user.onboardingComplete && capStillOffered(window.state.user.id);
-    if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !startedHere && !params.has("again") && !params.has("cap")) {
+    if ((window.state.user.onboardedAt || window.state.user.onboardingComplete) && !startedHere && !lien && !params.has("again") && !params.has("cap")) {
       forgetDraft(window.state.user.id); return redirectOnce(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
     }
     // A first session already made and « Plus tard » already said on this device: the heading is not offered again by itself.
-    if (!params.has("again") && !params.has("cap") && !linkNotice && sessions().length && saidLater(window.state.user.id)) {
+    if (!params.has("again") && !params.has("cap") && !linkNotice && !lien && sessions().length && saidLater(window.state.user.id)) {
       return redirectOnce(intentSport() ? intentHref(intentSport()) : "/aujourdhui");
     }
     root.dataset.ready = "1";
@@ -271,7 +307,7 @@
     picked = Array.isArray(u.favoriteSports) ? u.favoriteSports.filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 5) : [];
     target = Math.min(7, Math.max(1, parseInt(u.weeklyGoalSessions, 10) || 3));
     // M1: someone who came to record a given sport and already has a session goes to that form; the optional objective stays offered.
-    if (intentSport() && !params.has("again") && !params.has("cap") && sessions().length) return redirectOnce(intentHref(intentSport()));
+    if (intentSport() && !lien && !params.has("again") && !params.has("cap") && sessions().length) return redirectOnce(intentHref(intentSport()));
     // « ?again » opens the first screen; « ?cap », or a first session already made, the optional objective.
     mode = params.has("again") ? "start" : params.has("cap") || sessions().length ? "cap" : "start";
     capSport = sessions()[0]?.sport || picked[0] || null;
@@ -341,6 +377,7 @@
   window.addEventListener("titan:history-updated", () => setTimeout(start, 0));
   window.addEventListener("titan:account-changing", start);
   window.addEventListener("titan:account-changed", start);
+  void lireConfirmation();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);
 })();

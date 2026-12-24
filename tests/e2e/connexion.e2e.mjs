@@ -95,11 +95,11 @@ async function releaseAuth(page, index, response) {
 /** Les mots affichés : le lien d'évitement, hors de l'écran tant que le clavier ne l'atteint pas, n'en fait pas partie. */
 const mots = (page) => page.evaluate(() => ([...document.body.children].filter((e) => !e.matches(".evite") && e.checkVisibility()).map((e) => e.innerText || "").join("\n").match(/[\p{L}\p{N}][\p{L}\p{N}’'\-+.@]*/gu) || []));
 /** Le serveur simulé ouvre Google, après une attente si on la demande. Aucun appel ne quitte la machine. */
-const ouvrirGoogle = (context, attente = 0) => context.route(/\/rest\/v1\/rpc\/titan_feature_flags_v1/, async (r) => {
+const ouvrirGoogle = (context, attente = 0, ouvert = true) => context.route(/\/rest\/v1\/rpc\/titan_feature_flags_v1/, async (r) => {
   const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
   if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers });
   if (attente) await new Promise((ok) => setTimeout(ok, attente));
-  return r.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify({ flags: { "auth.google": true } }) }).catch(() => {});
+  return r.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify({ flags: { "auth.google": ouvert } }) }).catch(() => {});
 });
 
 for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1440, 900]]) {
@@ -140,6 +140,24 @@ test("ENT-01 : la réponse tardive du serveur sur Google garde la saisie, le foc
   assert.deepEqual(await page.locator('[name="email"]').boundingBox(), avant, "le formulaire n'a pas bougé");
   assert.deepEqual([await page.locator('[name="email"]').inputValue(), await page.locator('[name="password"]').inputValue()], ["fixture@example.test", "synthetic"]);
   assert.equal(await page.evaluate(() => document.activeElement?.name), "password");
+  assert.deepEqual(errors, []);
+});
+
+test("ENT-01 : Google fermé, dit tardivement : le formulaire ne bouge pas pendant la saisie", async (t) => {
+  const { page, context, errors } = await newPage(390);
+  t.after(() => context.close());
+  await ouvrirGoogle(context, 900, false);
+  await page.goto(BASE + "/login", { waitUntil: "load" });
+  await page.locator('[name="email"]').fill("fixture@example.test");
+  const avant = await page.locator('[name="email"]').boundingBox();
+  await page.waitForResponse(/titan_feature_flags_v1/);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.locator('[name="email"]').boundingBox(), avant, "le formulaire n'a pas bougé");
+  assert.equal(await page.locator("[data-google]").isVisible(), false);
+  // L'écran suivant n'a plus de place vide.
+  await page.locator('[data-mode="signup"]').click();
+  assert.equal(await page.locator(".auth-google").count(), 0);
+  assert.equal(await page.locator('[name="email"]').inputValue(), "fixture@example.test");
   assert.deepEqual(errors, []);
 });
 
