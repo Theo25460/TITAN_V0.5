@@ -40,12 +40,10 @@
   const comparables = (l) => (l.archived_at ? [] : root.TitanProgression?.comparables?.(l, logs())?.retained || []);
   function records(l) {
     if (l.archived_at || !gardee(l)) return [];
-    // Un record qui s'écrit comme l'ancien (11,31 km après 11,30) ne s'annonce pas : la même règle qu'à la fin d'une séance.
-    const dite = (r, v) => F().recordValue(r.unit, v), battus = root.TitanMoment.records(l, logs()).filter((r) => !r.previous || dite(r, r.value) !== dite(r, r.previous.value));
-    if (!battus.length) return [];
-    const pages = new Set(root.TitanReponses.records(logs(), { sport: l.sport }).liste.map((r) => r.id));
-    return battus.map((r) => ({ nom: r.label, detail: r.previous ? D("avant", { valeur: dite(r, r.previous.value) }) : D("premier"), valeur: dite(r, r.value),
-      href: pages.has(r.id) ? `/records?sport=${encodeURIComponent(l.sport)}&record=${encodeURIComponent(r.id)}` : "" }));
+    // La même règle que le signe de la liste. Trois au plus.
+    const dite = (r, v) => F().recordValue(r.unite, v), id = K.idOf(l);
+    return root.TitanReponses.marques(logs(), { sport: l.sport }).filter((r) => K.idOf(r.log) === id).slice(0, 3).map((r) => ({ nom: r.nom, detail: r.avant ? D("avant", { valeur: dite(r, r.avant.valeur) }) : D("premier"), valeur: dite(r, r.valeur),
+      href: `/records?sport=${encodeURIComponent(l.sport)}&record=${encodeURIComponent(r.id)}` }));
   }
   const partageable = (l) => !l.archived_at && l.syncStatus !== "error" && envoi(l).state !== "refused" && Boolean(root.TitanStory);
   /** Pas encore dans le compte : ce qui se passe, et l'action qui aide. Rien pour une séance arrivée, ni pour un visiteur. */

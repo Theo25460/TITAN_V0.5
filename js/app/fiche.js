@@ -20,7 +20,7 @@
     if (Number.isNaN(d.getTime())) return T("sansDate");
     const recul = Math.round((F().startOfDay(now).getTime() - F().startOfDay(d).getTime()) / 86400000);
     if (recul === 0) return T("aujourdhui");
-    return recul === 1 ? T("hier") : majuscule(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" }));
+    return recul === 1 ? T("hier") : majuscule(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })).replace(/ 1$/, " 1er");
   }
   /** Ce que la séance vaut en un nombre, ce qui le précise, et sa durée. Une durée qui est la mesure ne se répète pas. */
   function mesure(log) {

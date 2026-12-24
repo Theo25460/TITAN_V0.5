@@ -94,7 +94,7 @@
     if (signes) return signes;
     signes = new Set();
     const R = root.TitanReponses, siennes = root.state?.history || [];
-    for (const { sport } of R.sports(siennes)) for (const r of R.records(siennes, { sport }).liste) if (r.log && r.kind !== "duration") signes.add(K.idOf(r.log));
+    for (const { sport } of R.sports(siennes)) for (const r of R.marques(siennes, { sport })) signes.add(K.idOf(r.log));
     return signes;
   }
   /** Les imports réunis ou à confirmer : une lecture pour toute la liste. */

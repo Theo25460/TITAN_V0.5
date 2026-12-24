@@ -52,7 +52,8 @@
   const sansRepeter = (avant, recent) => { const u = / (km|m|kg|t|reps|\/km|\/100 m|km\/h)$/.exec(recent)?.[0]; return u && avant.endsWith(u) ? avant.slice(0, -u.length) : avant; };
   const minuscule = (nom) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1));
   /** « de course à pied », « d’escalade ». */
-  const de = (nom) => (/^[aeiouyâéèêîôûh]/i.test(nom) ? `d’${minuscule(nom)}` : `de ${minuscule(nom)}`);
+  /** Une voyelle ou un h muet. Le y de yoga et le h de handball ne s'élident pas ; un seul sport a un h muet. */
+  const de = (nom) => (/^(?:[aeiouâéèêîôûœ]|halt)/i.test(nom) ? `d’${minuscule(nom)}` : `de ${minuscule(nom)}`);
 
   /** « Course », « Muscu » : le nom court des grands chiffres et des étiquettes. Deux sports au même nom court gardent leur nom entier. */
   const nomCourt = (id) => root.TITAN_TEXTES.nouvelle.courts[id] || S().label(id);
@@ -67,22 +68,27 @@
   }
   const comparer = (t, ecrit) => { const recent = ecrit(t.recent, t.recentTexte); return { recent, avant: sansRepeter(ecrit(t.avant, t.avantTexte), recent) }; };
 
+  /** Deux nombres qui s'écrivent pareil ne sont ni une hausse ni une baisse. */
+  const sensDit = (t, ecrit) => (ecrit(t.recent, t.recentTexte) === ecrit(t.avant, t.avantTexte) ? "pareil" : t.sens);
+  /** Une moyenne attend une première semaine (ou un mois, ou une année) entière. D'ici là, le total de celle en cours. */
+  const moyenneOuTotal = (r, pas) => (r.moyenne === null ? T(`enCours.${pas}`, { valeur: valeur(r.mesure, r.valeurs.at(-1)) }) : T("moyenne", { valeur: valeur(r.mesure, r.moyenne), par: T(`par.${pas}`) }));
+
   /** @returns {{ titre: string, detail: string }} la réponse, et la mesure dont elle parle */
   function phrase(r, f) {
     const ecrit = (v, t) => t || valeur(r.mesure, v), par = T(`par.${f.pas}`);
     if (r.forme === "barres") {
-      if (r.tendance) return { titre: T(r.tendance.sens, { verbe: verbe(r, f), par, ...comparer(r.tendance, ecrit) }), detail: "" };
-      return { titre: T("moyenne", { valeur: valeur(r.mesure, r.moyenne || 0), par }), detail: "" };
+      if (r.tendance) return { titre: T(sensDit(r.tendance, ecrit), { verbe: verbe(r, f), par, ...comparer(r.tendance, ecrit) }), detail: "" };
+      return { titre: moyenneOuTotal(r, f.pas), detail: "" };
     }
     if (r.id === "regularite") return { titre: T("regularite", { actives: r.actives, unites: T(`unites.${r.pas}`, { n: r.actives }).replace(/^\d+ /, ""), sur: r.sur }), detail: "" };
     if (r.id === "temps") return { titre: T("tempsParSport", { nom: nommer(r.parts)[0].nom, part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
     if (r.id === "programme") {
       const lignes = nommer(r.lignes), l = !f.sport ? lignes.reduce((a, b) => (b.actives > a.actives ? b : a)) : r.autre ? lignes.find((x) => x.sport === r.autre.sport) || r.autre : lignes[0];
-      return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: l.nom, actives: l.actives, sur: l.sur }) };
+      return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: l.nom, semaines: T("unites.semaine", { n: l.actives }), sur: l.sur }) };
     }
     const dernier = ecrit(r.valeurs.at(-1), r.textes.at(-1));
     if (r.id === "ressenti") return { titre: T("ressenti", { valeur: valeur("sur10", root.TitanQuestions.median(r.valeurs)) }), detail: "" };
-    const sens = r.tendance?.sens || "seule", dit = r.tendance ? comparer(r.tendance, ecrit) : { recent: dernier };
+    const sens = r.tendance ? sensDit(r.tendance, ecrit) : "seule", dit = r.tendance ? comparer(r.tendance, ecrit) : { recent: dernier };
     if (r.id === "allure") {
       const nage = r.mesure === "min/100 m", unite = nage ? "m" : "km", genre = r.mesure === "km/h" ? "Vitesse" : "Allure", du = Math.round(r.de), au = Math.round(r.a);
       return { titre: T(`${genre.toLowerCase()}.${sens}`, dit), detail: T(`detail${genre}.${du === au ? "egale" : "entre"}`, { de: du, a: au, unite }) };
@@ -209,7 +215,7 @@
   const proche = (d, now) => now.getTime() - d.getTime() < 45 * JOUR;
   const moisLong = (d, now) => d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
   const jourAnnee = (d, now) => (d.getFullYear() === now.getFullYear() ? jourMois(d) : premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })));
-  const jourLong = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const jourLong = (d) => premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }));
   /** Un mois abrégé finit déjà par un point : la phrase n'en ajoute pas un second. */
   const situer = (cle, d, now, v) => (proche(d, now) ? T(`marque.${cle}Jour`, { ...v, jour: jourMois(d) }) : T(`marque.${cle}`, { ...v, moment: moisLong(d, now) })).replace(/\.\.$/, ".");
   /** « 14 oct., −18 s depuis juin ». */

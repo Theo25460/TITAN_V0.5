@@ -12,7 +12,7 @@
   const DISCIPLINES = ["endurance", "strength", "climbing"], SEMAINES = ["6", "12", "26"];
   const reglage = { discipline: "endurance", sport: "", groupe: "", semaines: "12", reference: "period" };
 
-  const jour = (quand, now) => { const d = new Date(quand); return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }); };
+  const jour = (quand, now) => { const d = new Date(quand); return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).replace(/^1(?=\s)/, "1er"); };
   const blocs = () => (D()?.blocks?.() || []).filter((b) => b.start && b.end && b.state !== "removed");
   function referenceDe(id, connus) {
     if (id === "none") return null;

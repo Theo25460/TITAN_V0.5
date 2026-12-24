@@ -80,10 +80,43 @@ test("musculation : la charge de l'exercice le plus fait, puis le volume", () =>
 });
 
 test("escalade : la meilleure cotation, dans une seule échelle", () => {
-  const bloc = (recul, max, system = "Fontainebleau bloc") => ({ id: `b${n++}`, sport: "bouldering", unit: "min", val: 90, date: jour(recul), details: { duration: 90, extras: { max_done: max, grade_system: system, climbing_discipline: "Bloc" } } });
   const c = de(lire([bloc(1, "6C"), bloc(8, "6B"), bloc(15, "6B"), bloc(16, "V4", "V-scale bloc"), bloc(40, "6A")], { sport: "bouldering" }), "cotation");
   assert.equal(c.textes.at(-1), "6C");
   assert.ok(!c.textes.includes("V4"));
+});
+
+test("musculation : la tendance est celle de l'exercice nommé, jamais celle d'un autre", () => {
+  const exo = (recul, name, kg) => ({ id: `x${n++}`, sport: "muscu_gym", unit: "kg", val: 1, date: jour(recul), details: { duration: 60, exercises: [{ name, setRows: [{ weight: kg, reps: 5 }] }] } });
+  // Depuis le début, le développé couché est l'exercice le plus fait ; sur les douze derniers mois, ce sont les squats.
+  const anciens = Array.from({ length: 14 }, (_, k) => exo(380 + k * 7, "Développé couché", 60)), recents = [2, 30, 200, 300].map((r, k) => exo(r, "Développé couché", k < 2 ? 70 : 65));
+  const squats = Array.from({ length: 10 }, (_, k) => exo(3 + k * 34, "Squat", k < 5 ? 134 : 124));
+  const c = de(lire([...anciens, ...recents, ...squats], { sport: "muscu_gym", periode: "tout" }), "charge");
+  assert.equal(c.nom, "Développé couché");
+  assert.deepEqual([c.tendance.recent, c.tendance.avant], [70, 65]);
+});
+
+const bloc = (recul, max, system = "Fontainebleau bloc") => ({ id: `b${n++}`, sport: "bouldering", unit: "min", val: 90, date: jour(recul), details: { duration: 90, extras: { max_done: max, grade_system: system, climbing_discipline: "Bloc" } } });
+test("escalade : la meilleure cotation est la plus haute de la période, même si la dernière est plus basse", () => {
+  const lue = (...logs) => de(lire(logs, { sport: "bouldering" }), "cotation").tendance;
+  const redescendue = lue(bloc(1, "6A"), bloc(50, "7A"), bloc(70, "6A"));
+  assert.deepEqual([redescendue.sens, redescendue.recentTexte], ["pareil", "7A"]);
+  const pic = lue(bloc(1, "6B"), bloc(50, "7C"), bloc(70, "6A"));
+  assert.deepEqual([pic.sens, pic.recentTexte], ["pareil", "7C"]);
+  // Une cotation jamais atteinte, dans la seconde moitié de la période : elle monte, contre la meilleure d'avant.
+  const montee = lue(bloc(1, "6B"), bloc(10, "7A"), bloc(60, "6A"), bloc(70, "6B"));
+  assert.deepEqual([montee.sens, montee.recentTexte, montee.avantTexte], ["mieux", "7A", "6B"]);
+});
+
+test("une première semaine : pas de moyenne inventée, et rien qui ressemble à zéro", () => {
+  const v = de(lire([course(0, 5, 30), course(1, 6, 33), course(2, 7, 40)], { sport: "running" }), "volume");
+  assert.equal(v.moyenne, null);
+  assert.equal(v.valeurs.at(-1), 18, "le total de la semaine en cours est là");
+});
+
+test("deux moyennes qui s'arrondissent au même kilomètre gardent leur décimale", () => {
+  const logs = semaines(12, (r, k) => course(r, k < 5 ? 5.4 : 4.6, 30));
+  const { tendance } = de(lire(logs, { sport: "running" }), "volume");
+  assert.deepEqual([tendance.sens, tendance.recent, tendance.avant], ["plus", 5.4, 4.6]);
 });
 
 test("tous les sports : régularité, temps par sport, programme", () => {
@@ -130,7 +163,7 @@ test("le module ne modifie pas le carnet et rend le même résultat deux fois", 
 
 /* ---------- Records ---------- */
 const recordsDe = (logs, sport = "running") => R.records(logs, { sport, now: MAINTENANT });
-const bloc = (recul, max) => ({ id: `b${n++}`, sport: "bouldering", unit: "min", val: 90, date: jour(recul), details: { duration: 90, extras: { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau bloc", attempts: 10, successful_routes: 6, max_done: max } } });
+const reussite = (recul, max) => ({ id: `b${n++}`, sport: "bouldering", unit: "min", val: 90, date: jour(recul), details: { duration: 90, extras: { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau bloc", attempts: 10, successful_routes: 6, max_done: max } } });
 
 test("PRO-25 : chaque record porte sa valeur, celle d'avant et le gain, toujours strictement positif", () => {
   const r = recordsDe([course(200, 5, 27), course(120, 5, 26), course(60, 5, 26), course(30, 5, 26.5), course(10, 5, 25.5), course(5, 14.2, 80), course(2, 15.8, 90)]);
@@ -159,6 +192,23 @@ test("PRO-24 et PRO-11 : le dernier record est le plus récent qui en bat un aut
   assert.equal(durees.dernier, null);
 });
 
+test("PRO-11 : un progrès qui s'écrit comme l'ancien n'est pas un nouveau record, donc jamais « −0 s »", () => {
+  const cinq = recordsDe([course(40, 5, 25), course(20, 5, 24.7), course(5, 5, 24.698)]).liste.find((r) => r.km === 5);
+  assert.deepEqual([cinq.valeur, cinq.suite.length, cinq.date.getTime()], [24.698, 2, new Date(jour(20)).getTime()]);
+  assert.equal(Math.round(cinq.gain * 60), 18);
+  const loin = recordsDe([course(40, 9, 50), course(20, 11.3, 66), course(5, 11.31, 66)]).liste.find((r) => r.kind === "distance");
+  assert.deepEqual([loin.suite.length, loin.date.getTime()], [2, new Date(jour(20)).getTime()]);
+});
+
+test("le signe d'une rangée et la fiche suivent la même règle : ni une première distance, ni la durée", () => {
+  const ids = (logs, sport = "running") => R.marques(logs, { sport, now: MAINTENANT }).map((r) => r.id);
+  assert.deepEqual(ids([course(9, 8, 50)]), [], "une première séance n'a rien battu");
+  assert.deepEqual(ids([course(20, 8, 50), course(9, 8, 75)]), [], "la durée ne se fête pas");
+  assert.deepEqual(ids([course(20, 8, 50), course(9, 9, 55)]), ["distance:running"]);
+  assert.deepEqual(ids([course(20, 5, 26)]), ["time:running:5"], "un premier temps sur une distance reste une marque");
+  assert.deepEqual(ids([muscu(3, 80)], "muscu_gym").length, 1);
+});
+
 test("PRO-26 : un coureur voit 5 km et 10 km en premier, même sans les avoir courus", () => {
   const r = recordsDe([course(20, 5, 26), course(9, 1, 4.5), course(3, 15.8, 90)]);
   assert.deepEqual(r.liste.map((x) => [x.id, x.valeur === null]), [["time:running:5", false], ["time:running:10", true], ["time:running:1", false], ["distance:running", false], ["duration:running", false]]);
@@ -172,7 +222,7 @@ test("records de force et d'escalade : le gain d'une charge est un nombre, une c
   const squat = f.liste.find((x) => x.kind === "strength");
   assert.deepEqual([squat.nom, squat.valeur, squat.gain], ["Squat", 82.5, 2.5]);
   assert.equal(f.dernier.id, squat.id);
-  const g = recordsDe([bloc(40, "6B"), bloc(20, "6A+"), bloc(5, "6C")], "bouldering").liste.find((x) => x.kind === "climbing");
+  const g = recordsDe([reussite(40, "6B"), reussite(20, "6A+"), reussite(5, "6C")], "bouldering").liste.find((x) => x.kind === "climbing");
   assert.deepEqual([g.valeur, g.avant.valeur, g.gain], ["6C", "6B", null]);
   assert.deepEqual(g.suite.map((s) => s.valeur), ["6B", "6C"]);
 });
@@ -213,9 +263,9 @@ test("force et escalade : la charge gagnée sur la séance d'avant, la cotation 
   const f = face(muscu(1, 82.5), [muscu(8, 80)]);
   assert.deepEqual([f.id, f.nom, f.ecart, f.unite], ["charge", "Squat", 2.5, "kg"]);
   assert.equal(face(muscu(1, 75), [muscu(8, 80)]), null);
-  const g = face(bloc(1, "6C"), [bloc(9, "6B"), bloc(16, "6A")]);
+  const g = face(reussite(1, "6C"), [reussite(9, "6B"), reussite(16, "6A")]);
   assert.deepEqual([g.id, g.valeur, g.avant], ["cotation", "6C", "6B"]);
-  assert.equal(face(bloc(1, "6A"), [bloc(9, "6B"), bloc(16, "6A")]), null);
+  assert.equal(face(reussite(1, "6A"), [reussite(9, "6B"), reussite(16, "6A")]), null);
 });
 
 /* ---------- Les autres mesures ---------- */

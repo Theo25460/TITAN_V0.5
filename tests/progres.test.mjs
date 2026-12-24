@@ -51,6 +51,24 @@ test("sans comparaison possible, la phrase donne la moyenne ou la dernière vale
   assert.equal(phrases(faits(REGULIER, { sport: "running", periode: "1a" }))[0].includes("par mois"), true);
 });
 
+test("la première semaine donne son total, jamais « 0 km en moyenne »", () => {
+  const f = (periode) => phrases(faits([course(0, 5, 30), course(1, 6, 33), course(2, 7, 40)], { sport: "running", periode }))[0];
+  assert.equal(f("3m"), "18 km cette semaine");
+  assert.equal(f("1a"), "18 km ce mois-ci");
+});
+
+test("deux nombres qui s'écrivent pareil ne sont pas une hausse", () => {
+  const f = { pas: "semaine", sport: "running", famille: "endurance", forme: "distance" };
+  const dit = (recent, avant, mesure = "km") => plat(V.phrase({ id: "volume", forme: "barres", mesure, valeurs: [], moyenne: recent, tendance: { sens: "plus", recent, avant } }, f).titre);
+  assert.equal(dit(5.4, 4.6), "Tu cours plus : 5,4 km par semaine, contre 4,6 avant");
+  assert.equal(dit(5, 5), "Toujours 5 km par semaine");
+});
+
+test("une seule semaine s'accorde au singulier", () => {
+  const f = faits([course(1, 8, 44), course(8, 8, 44), course(9, 8, 44), muscu(2, 100)], { sport: "running", periode: "4s" });
+  assert.equal(phrases(f).at(-1), "Muscu aussi : 1 semaine sur 4");
+});
+
 test("tous les sports : la régularité, le temps par sport, puis le programme", () => {
   const f = faits([...REGULIER, ...semaines(6, (r) => yoga(r + 3))], {});
   assert.equal(phrases(f)[0], "Tu as bougé 12 semaines sur 12");
@@ -209,4 +227,14 @@ test("PRO-24 : le dernier record dit quand, ce qu'il est, et ce qu'il a battu, e
 test("le premier du mois s'écrit « 1er »", () => {
   const now = new Date(2026, 5, 24, 20), f = TitanReponses.construire([course(0, 8, 45)].map((l) => ({ ...l, date: new Date(2026, 5, 23, 12).toISOString() })), { now, sport: "running", periode: "4s" });
   assert.deepEqual(V.reperes(f).map((r) => r.texte), ["1er juin", "22 juin"]);
+  assert.match(V.marque.jourLong(new Date(2026, 5, 1, 12)), /^1er juin 2026$/);
+  assert.match(V.marque.jourLong(new Date(2026, 5, 11, 12)), /^11 juin 2026$/);
+  require("../js/app/moment.js"); require("../js/app/fiche.js");
+  assert.deepEqual([1, 21].map((j) => TitanFiche.jour(new Date(2026, 5, j, 12), new Date(2026, 5, 28))), ["Lundi 1er", "Dimanche 21"]);
+});
+
+test("« de » ou « d’ » : une voyelle ou un h muet, jamais un y ni un h aspiré", () => {
+  const dit = (nom) => V.de(nom);
+  for (const nom of ["Yoga", "HIIT", "Hyrox", "Handball", "Hockey sur glace", "Handbike", "Hip-hop", "Hapkido", "Highland games", "Hurling", "Course à pied"]) assert.match(dit(nom), /^de /, nom);
+  for (const nom of ["Escalade", "Aviron", "Haltérophilie", "Équitation", "Ultimate"]) assert.match(dit(nom), /^d’/, nom);
 });
