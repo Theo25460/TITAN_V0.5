@@ -829,6 +829,8 @@ export default defineMessages({
     "settings.healthDetect.eyebrow": { one: "Séance détectée", other: "Séances détectées" },
     "settings.healthDetect.many": "{count} séances de ta montre ou de ton téléphone",
     "settings.healthDetect.add": "Ajoute-les à ton journal en un geste : elles comptent comme les autres, une seule fois.",
+    "settings.feedback.seance": "Séance jointe : {seance}",
+    "settings.feedback.seanceLigne": "Séance : {seance}, référence {reference}",
   },
   en: {
     "settings.main.haptics": "Haptic feedback",
@@ -1655,6 +1657,8 @@ export default defineMessages({
     "settings.healthDetect.eyebrow": { one: "Session detected", other: "Sessions detected" },
     "settings.healthDetect.many": "{count} sessions from your watch or phone",
     "settings.healthDetect.add": "Add them to your log in one tap: they count like the others, only once.",
+    "settings.feedback.seance": "Session attached: {seance}",
+    "settings.feedback.seanceLigne": "Session: {seance}, reference {reference}",
   },
   de: {
     "settings.main.haptics": "Haptisches Feedback",
@@ -2481,5 +2485,7 @@ export default defineMessages({
     "settings.healthDetect.eyebrow": { one: "Einheit erkannt", other: "Einheiten erkannt" },
     "settings.healthDetect.many": "{count} Einheiten von deiner Uhr oder deinem Handy",
     "settings.healthDetect.add": "Füg sie mit einem Tipp deinem Trainingstagebuch hinzu: Sie zählen wie die anderen, nur einmal.",
+    "settings.feedback.seance": "Angehängte Einheit: {seance}",
+    "settings.feedback.seanceLigne": "Einheit: {seance}, Referenz {reference}",
   },
 });

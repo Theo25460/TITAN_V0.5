@@ -104,7 +104,8 @@ export type RootParams = {
   Sources: undefined;
   WebHub: undefined;
   Garmin: undefined;
-  Feedback: undefined;
+  /** `seance` : la séance dont on signale une anomalie ; sa référence part dans le message, jamais à l'écran. */
+  Feedback: { seance?: { id: string; sport: string; date: string } } | undefined;
   Legal: undefined;
   About: undefined;
   /** B2: « Toutes les fonctions », the directory with synonyms. */

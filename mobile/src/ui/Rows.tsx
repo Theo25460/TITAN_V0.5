@@ -89,6 +89,21 @@ export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record";
   );
 }
 
+/** Un petit tableau à lire : la première colonne nomme la ligne, les autres sont alignées à droite. Une ligne se lit d'un trait. */
+export function Table({ head, rows, testID }: { head: string[]; rows: string[][]; testID?: string }) {
+  const cell = (text: string, k: number, as: "legend" | "label" | "secondary") => <Txt key={k} as={as} style={[styles.cell, k > 0 && styles.right]}>{text}</Txt>;
+  return (
+    <View accessibilityRole="list">
+      <View style={styles.tableRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{head.map((h, k) => cell(h, k, "legend"))}</View>
+      {rows.map((r, i) => (
+        <View key={i} accessible accessibilityLabel={r.map((v, k) => (v ? `${head[k]} ${v}` : "")).filter(Boolean).join(", ")} style={styles.tableRow} testID={testID ? `${testID}-${i + 1}` : undefined}>
+          {r.map((v, k) => cell(v, k, k ? "label" : "secondary"))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Progress, 8 points high. Cyan for the level and a goal, the colour of the space for a mission or a challenge, grey for others. */
 export function Progress({ value, max, label, tone = "progress" }: { value: number; max: number; label: string; tone?: "progress" | "space" | "other" }) {
   const space = useSpace();
@@ -137,6 +152,9 @@ const styles = StyleSheet.create({
   figures: { alignItems: "flex-end", gap: 2, maxWidth: "45%" },
   section: { marginTop: layout.section, gap: layout.titleGap },
   block: { borderRadius: radius.r3, padding: 20, gap: 4 },
+  tableRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
+  cell: { flex: 1 },
+  right: { textAlign: "right" },
   track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
   fill: { height: "100%", borderRadius: layout.bar / 2 },
   banner: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: TARGET, paddingLeft: layout.margin, paddingRight: 8, backgroundColor: colors.bg2 },

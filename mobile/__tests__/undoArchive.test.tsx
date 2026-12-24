@@ -33,6 +33,7 @@ test("archiving a session happens at once and can be undone from the toast with 
     </SafeAreaProvider>
     </QueryClientProvider>,
   );
+  fireEvent.press(screen.getByTestId("detail-menu"));
   fireEvent.press(screen.getByRole("button", { name: "Archiver" }));
   await waitFor(() => expect(screen.getByText("Séance archivée")).toBeTruthy());
   // No confirmation dialog: the patch went out immediately, and the screen went back to the journal.

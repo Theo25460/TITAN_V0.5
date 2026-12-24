@@ -245,7 +245,34 @@ export function Parts({ sentence, detail, action, rows }: Title & { rows: { name
   );
 }
 
+export type KilometreRow = { n: number; nom: string; dit: string; temps: string; vitesse: number; rapide: boolean };
+/** « Kilomètre par kilomètre » : un point par kilomètre, plus à droite quand il est plus rapide, et son temps écrit. Le plus rapide est blanc, et dit. */
+export function Kilometres({ rows, family }: { rows: KilometreRow[]; family?: string }) {
+  const { fontScale } = useWindowDimensions();
+  const vitesses = rows.map((r) => r.vitesse), bas = Math.min(...vitesses), haut = Math.max(...vitesses);
+  const nom = Math.max(20, Math.max(...rows.map((r) => r.nom.length)) * 8) * Math.min(fontScale, 2);
+  return (
+    <View accessibilityRole="list">
+      {rows.map((r) => {
+        const x = haut > bas ? r1(Math.min(1, (r.vitesse - bas) / (haut - bas)) * 100) : 50;
+        return (
+          <View key={r.n} accessible accessibilityLabel={r.dit} style={styles.kilometre} testID={`km-${r.n}`}>
+            <Txt as="secondary" style={{ minWidth: nom }}>{r.nom}</Txt>
+            <View style={styles.piste}><View testID="km-point" style={[styles.point, { left: `${x}%`, backgroundColor: r.rapide ? colors.tx : tint(family) }]} /></View>
+            <Txt as="label" style={styles.temps}>{r.temps}</Txt>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const POINT = 14;
 const styles = StyleSheet.create({
+  kilometre: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
+  piste: { flex: 1, height: 2, marginRight: POINT, backgroundColor: colors.line2 },
+  point: { position: "absolute", top: (2 - POINT) / 2, width: POINT, height: POINT, borderRadius: POINT / 2 },
+  temps: { minWidth: 44, textAlign: "right" },
   heading: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   part: { flexDirection: "row", alignItems: "center", gap: 12 },
   partValue: { minWidth: 64, textAlign: "right" },

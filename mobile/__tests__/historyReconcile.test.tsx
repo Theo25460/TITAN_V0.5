@@ -2,7 +2,7 @@
    tests/fixtures/history-reconcile.json gives the same expected controls after every mutation with the Android copy of the modules and
    the Android split (src/data/history.ts, used by useLogs); the records view, the weekly recap and the journal week use the same counted
    set as the website; the sheet shows what changed and the source limit, worded like the website. */
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { render, screen, waitFor, within } from "@testing-library/react-native";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -89,24 +89,24 @@ test("the CSV rows are the website's: state and reference, the archives labelled
 const RUN = "00000000-0000-4000-8000-000000000001";
 const run1 = { id: RUN, client_event_id: RUN, user_id: "owner-a", sport: "running", category: "cardio", unit: "km", val: 10, xp: 60, revision: 3, date: "2026-11-20T06:30:00.000Z", syncStatus: "confirmed", details: { duration: 50 } } as TrainingLog;
 
-test("the sheet lists what changed, newest first, with the reference, in the website's words", async () => {
+test("the sheet lists what changed, newest first, in the website's words, without an identifier (PRO-23)", async () => {
   mockChanges.mockResolvedValue([
     { revision: 3, at: "2026-11-23T10:00:00.000Z", changes: [{ field: "archived", before: true, after: false, unit: "" }] },
     { revision: 2, at: "2026-11-22T10:00:00.000Z", changes: [{ field: "val", before: 10.4, after: 10, unit: "km" }, { field: "duration", before: 52, after: 50, unit: "min" }] },
   ]);
   show(<ChangesCard log={run1} />);
   await waitFor(() => expect(screen.getAllByTestId("changes-entry")).toHaveLength(2));
-  const lines = screen.getAllByTestId("changes-entry").map((n) => String(n.props.children.flat?.().join?.("") ?? n.props.children));
+  const lines = screen.getAllByTestId("changes-entry").map((n) => within(n).queryAllByText(/./).map((x) => [x.props.children].flat(9).join("")).join(" | ").replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, ""));
   expect(lines[0]).toMatch(/Restaurée/);
-  expect(lines[1]).toMatch(/Distance : 10,4 → 10 km · Durée : 52 → 50 min/);
-  expect(screen.getByText(/Référence 00000000/)).toBeTruthy();
+  expect(lines[1]).toMatch(/Distance : 10,4 → 10 km, Durée : 52 → 50 min/);
+  expect(screen.queryByText(/Référence|00000000/)).toBeNull();
   expect(mockChanges).toHaveBeenCalledWith("owner-a", RUN);
 });
 
 test("a session never corrected shows no block and makes no call", () => {
   mockChanges.mockClear();
   show(<ChangesCard log={{ ...run1, revision: 1 }} />);
-  expect(screen.queryByTestId("changes-card")).toBeNull();
+  expect(screen.queryByTestId("changes-entry")).toBeNull();
   expect(mockChanges).not.toHaveBeenCalled();
 });
 

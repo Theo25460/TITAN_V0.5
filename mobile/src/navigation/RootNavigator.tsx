@@ -162,7 +162,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="AllSports" component={AllSportsScreen} options={{ title: t("entry.new.allA11y") }} />
       <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: t("common.nav.session") }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
-      <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t("common.nav.session") }} />
+      <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ShareStory" component={ShareStoryScreen} options={{ title: t("common.nav.share"), presentation: "modal" }} />
       <Stack.Screen name="SessionEdit" component={SessionEditScreen} options={{ title: t("common.nav.sessionEdit"), presentation: "modal" }} />
       <Stack.Screen name="Pending" component={PendingScreen} options={{ title: t("common.nav.pending") }} />
