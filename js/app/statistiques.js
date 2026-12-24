@@ -269,6 +269,8 @@
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
   const reprendrePas = () => { if (pas.etat === "erreur") pas = { ...SANS_PAS }; plusTard(); };
   for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
+  // Les pas ne dépendent pas des séances : ils se lisent dès que le compte est là, même si les séances tardent ou n'arrivent jamais.
+  if (mesure === "pas") root.addEventListener("titan:account-changed", () => { attend = false; plusTard(); });
   root.addEventListener("titan:history-updated", () => { attend = false; panne = false; plusTard(); });
   root.addEventListener("titan:history-error", () => { attend = false; panne = true; plusTard(); });
   root.addEventListener("online", reprendrePas);

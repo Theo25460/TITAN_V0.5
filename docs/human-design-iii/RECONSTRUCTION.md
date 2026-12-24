@@ -11,7 +11,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
-| L3 Progrès | En cours | | `design/hd3-l3-progres` |
+| L3 Progrès | PR ouverte, contrôles GitHub en cours | 179 | `design/hd3-l3-progres` |
 | L5 Aventure | En cours, à côté de L3 | | `design/hd3-l5-aventure` |
 | L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
 | L7 Profil, TITAN+ et aide | En cours, à côté de L3 | | `design/hd3-l7-profil` |
@@ -223,6 +223,8 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 
 - Ajouter `reglages` et `notifications` à la liste `APP` de `tools/audit-live.mjs`. Ce contrôle interroge le **site en ligne** et se lance dès
   qu'une PR touche ce fichier : avant la publication, il échoue forcément, puisque ces deux pages n'existent pas encore sur titan-app.fr.
+- Dans le même fichier, `/carriere` ne répond plus 200 mais 301 vers les Statistiques : remplacer le cas 404 par ce cas. Essayé en L3, puis
+  retiré pour la même raison.
 
 ## Écarts avec les maquettes
 
@@ -267,6 +269,11 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | L2, trouvé par le parcours sur émulateur : dans l'application, le brouillon restait sur l'Accueil après « Ce sont deux séances », ou si l'on enregistrait avant que la dernière frappe soit écrite | Défaut déjà présent dans l'application publiée ; corrigé dans `drafts.ts` et `SessionFormScreen.tsx`, essais ajoutés |
 | L2, trouvé par le parcours sur émulateur : sur Android, taper « 20 » dans la durée donnait « 0 ». Le champ sélectionnait encore son texte après le premier chiffre | Défaut du nouveau champ, jamais publié ; corrigé dans `Controls.tsx`. Deux essais ajoutés, et le parcours relit maintenant la durée tapée |
 | L2, trouvé en vérifiant les chiffres du rapport : `pnpm test` suit une liste écrite à la main dans `package.json`, et quatre fichiers d'essais n'y étaient pas. Ils passaient ici et ne tournaient pas sur GitHub | Liste complétée ; `tests/essais-listes.test.mjs` échoue dès qu'un fichier d'essais manque |
+| L3, trouvé par les deux relectures, site : le total des pas d'un compte pouvait s'afficher pour un autre ; une feuille restait ouverte et des chiffres restaient affichés pendant un changement de compte ; une correction acceptait « 5O » à la place de 50 ; un lien vers le bilan du mois ouvrait une feuille vide avant l'arrivée des séances ; `/stats` ne disait ni l'attente ni l'échec ; le clavier ne changeait pas la période à partager ; la régularité comptait des semaines d'avant la première séance ; sept défauts plus petits | Corrigés, avec quatorze essais vus en échec sur l'ancien code |
+| L3, trouvé par les relectures, application : une question s'ouvrait par-dessus une feuille (iPhone la perd) ; les records d'un bilan annuel ne regardaient que l'année ; un rappel et une notification ouvraient l'ancien écran ; Séances et Comparer restaient blancs sans rien à montrer ; huit défauts plus petits | Corrigés, avec un essai chacun |
+| L3, trouvé par la suite complète : la page « Pas » attendait les séances, alors qu'elle n'en a pas besoin. Si elles n'arrivaient jamais, elle restait vide | Corrigé : elle se dessine dès que le compte est là. L'essai existait (`steps-card`) et l'a vu |
+| L3 : le temps total des Statistiques comptait des durées estimées sans le dire | La phrase le dit : « 2 séances, 1 h estimées, faute de durée notée ». Le calcul n'a pas changé |
+| L3 : l'ancienne page Records datait un record du **dernier** jour où il était égalé | Elle le date du jour où il est tombé. Les valeurs ne changent pas |
 | Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
@@ -367,6 +374,20 @@ Images avant et après : `captures/l2/`. Celles de l'application viennent d'un r
 
 **À faire sur de vrais téléphones, avant la publication** : le GPS, la voix, le service Android pendant une sortie, le clavier, l'enchaînement
 des feuilles sur iPhone.
+
+## Preuves de L3
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires : site, puis application | 1 641 sur 1 641 et 2 165 sur 2 165 |
+| Parcours navigateur, Chrome 141 | 1 470 sur 1 471 ; l'échec était un vrai défaut, corrigé (ligne suivante), puis les deux fichiers concernés rejoués : 26 sur 26. La suite entière est rejouée par GitHub sur la version finale |
+| Requêtes au serveur, six pages | Autant qu'à la fin de L2, une de moins sur Statistiques |
+| Carnet de 10 000 séances, réseau faible (`bench-web.mjs`) | La première ligne arrive en 2 s ; une vieille séance s'ouvre en 0,4 s |
+| Bouclier SEO, audit, types | Verts, P0 0, P1 0 |
+| Moteur de Safari, la liste après un retour | Un échec sur GitHub : l'essai mesurait la place avant que l'outil fasse défiler la page (le bandeau de consentement couvrait la ligne). Rejoué hors ligne avec WebKitGTK : 511 px avant, 511 px après. L'essai mesure maintenant la place au moment du toucher |
+| Règles de style retirées après la suite complète | Trente écrans comparés au pixel, avant et après : aucune différence |
+
+Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
 
 ## Reste à faire
 
