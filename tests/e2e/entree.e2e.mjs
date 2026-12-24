@@ -32,7 +32,7 @@ async function ouvrir(width = 390, height = width > 900 ? 900 : 844) {
 // La largeur demandée, pas innerWidth : un téléphone élargit sa page quand elle déborde, et l’écart serait alors nul.
 const debord = (page) => page.evaluate((w) => document.documentElement.scrollWidth - w, page.viewportSize().width);
 
-for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1440, 900]]) {
+for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], [834, 1194], [1000, 800], [1440, 900]]) {
   test(`ENT-03 : neuf sports, une recherche, Importer, aucun paragraphe, à ${width} × ${height}`, async (t) => {
     const { page, context, errors } = await ouvrir(width, height);
     t.after(() => context.close());
@@ -47,7 +47,13 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], 
     assert.ok(dernier.y + dernier.height <= height, "les neuf sports sont sur le premier écran");
     if (width >= 360) assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), "tout tient sur un écran");
     assert.equal(await debord(page), 0);
-    assert.equal(await page.getByRole("link", { name: "Se connecter" }).getAttribute("href"), "/login");
+    const connexion = page.getByRole("link", { name: "Se connecter" });
+    assert.equal(await connexion.getAttribute("href"), "/login");
+    // En haut à droite de la page, au niveau de la marque ; sur ordinateur dans la colonne du contenu, jamais sur le paysage.
+    const [porte, marque, image] = await Promise.all([connexion, page.locator(".marque"), page.locator(".auth-image")].map((l) => l.boundingBox()));
+    assert.ok(Math.abs((porte.y + porte.height / 2) - (marque.y + marque.height / 2)) <= 1, "au même niveau que la marque");
+    assert.ok(width - (porte.x + porte.width) <= 40, `à droite de la page, ${width - (porte.x + porte.width)} px`);
+    if (width >= 1000) assert.ok(porte.x >= image.x + image.width, "dans la colonne du contenu");
     assert.equal(await page.locator("[data-customize], [data-next], [data-analytics], [role=progressbar], [role=radio]").count(), 0, "aucun réglage avant la séance");
     assert.deepEqual(errors, []);
   });
