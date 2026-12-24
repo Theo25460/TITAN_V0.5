@@ -16,6 +16,8 @@
 .pl-barre :is(h2, p) { margin: 0; }
 .pl-barre h2:focus:not(:focus-visible) { outline: 0; }
 .pl-barre > .bt { width: auto; }
+/* Écran étroit ou grand texte : « Aujourd’hui » passe sous la date, qui garde sa place. */
+@media (max-width: 22.4em) { .pl-barre { flex-wrap: wrap; } .pl-barre > .c { min-width: min-content; } .pl-barre > [data-ici] { order: 1; margin-inline-start: -12px; } }
 .pl-fleches, .pl-outils { display: flex; align-items: center; }
 .pl-fleches .ib + .ib { margin-inline-end: -10px; }
 .pl-outils { gap: 12px; margin-inline-start: auto; padding-inline-end: var(--outils); }

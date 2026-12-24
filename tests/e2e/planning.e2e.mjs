@@ -55,6 +55,17 @@ test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » 
     await page.locator("[data-prevoir]").first().tap();
     await feuille(page).waitFor();
     assert.equal(await large(), 0);
+    await page.keyboard.press("Escape");
+    await fermee(page);
+    // Une autre semaine, puis un autre mois : la date garde sa place à côté de « Aujourd'hui » et des flèches.
+    for (const vue of ["semaine", "mois"]) {
+      if (vue === "mois") await page.locator('[data-vers="mois"]').first().tap();
+      await page.locator('.pl-fleches [data-sens="1"]').tap();
+      const libre = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("#pl-titre")); const d = [...r.getClientRects()]; return [...document.querySelectorAll(".pl-barre button")].every((b) => { const x = b.getBoundingClientRect(); return d.every((l) => l.right <= x.left || l.left >= x.right || l.bottom <= x.top || l.top >= x.bottom); }); });
+      assert.equal(await page.locator("[data-ici]").count(), 1);
+      assert.equal(libre, true, `${vue} : la date et les boutons ne se touchent pas`);
+      assert.equal(await large(), 0);
+    }
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
