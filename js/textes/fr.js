@@ -815,6 +815,7 @@ direct: {
       avenir: "Commence le {jour}.",
       archive: "Archivé.",
       disparu: "Cet objectif n’existe plus.",
+      panne: "Impossible de charger tes objectifs.",
       compte: "{fait} sur {cible}",
       avance: "{ecart} d’avance sur un rythme régulier",
       dedans: "Dans le rythme",

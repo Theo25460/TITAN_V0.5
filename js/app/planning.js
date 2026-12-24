@@ -78,12 +78,14 @@
   const signe = (nom) => `<span class="sp">${UI.icone(nom)}</span>`;
   /** Le carnet n'est pas arrivé et cet appareil n'en a aucune copie. relit : la nouvelle lecture est partie. */
   const panneHtml = (relit) => (relit ? UI.squelette({ nombre: 1 }) : `<div role="status">${UI.vide({ phrase: texte("accueil.panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } } })}</div>`);
-  /** objectifs : en cours, l'échéance la plus proche d'abord ; mene : où mènent les séances déjà prévues ; perdu : sans le carnet, aucun nombre. */
-  function basHtml({ objectifs = [], programme = null, modeles = "", perdu = false }) {
+  /** objectifs : en cours, l'échéance la plus proche d'abord ; mene : où mènent les séances déjà prévues ; perdu : sans le carnet, aucun nombre ;
+      illisibles : les objectifs ne se sont pas lus, ce qui n'est pas « aucun objectif ». */
+  function basHtml({ objectifs = [], programme = null, modeles = "", perdu = false, illisibles = false }) {
     const o = objectifs[0], rangs = [];
     if (o) rangs.push(UI.rangee({ visuel: signe("target"), titre: o.objectif.title, detail: perdu ? "" : o.mene ? T("objectifMene", { n: o.mene.seances, valeur: O().valeur(o.etat.mesure, o.mene.valeur) }) : O().reste(o.etat), href: `/objectifs?objectif=${encodeURIComponent(o.objectif.id)}`, attrs: { "data-objectif": o.objectif.id } }));
     if (objectifs.length > 1) rangs.push(UI.rangee({ visuel: signe("flag"), titre: T("tousObjectifs", { n: objectifs.length - 1 }), href: "/objectifs", attrs: { "data-objectifs": true } }));
-    if (!o && !modeles) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), detail: T("nouvelObjectifDetail"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
+    if (illisibles) rangs.push(UI.rangee({ visuel: signe("target"), titre: texte("objectifs.panne"), detail: texte("commun.reessayer"), action: true, attrs: { "data-relire-objectifs": true } }));
+    else if (!o && !modeles) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), detail: T("nouvelObjectifDetail"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
     if (programme) {
       const p = programme, ici = p.state === "active" && p.currentIndex >= 0, n = ici ? (p.weeks[p.currentIndex].days || []).filter(Boolean).length : 0;
       rangs.push(UI.rangee({ visuel: signe("route"), titre: ici ? T("programme", { nom: p.title, n: p.currentIndex + 1, de: p.weeks.length }) : p.title, detail: ici ? (n ? T("programmeSeances", { n }) : "") : T("programmeAvenir", { jour: V().jourLong(p.start) }), href: `/prevoir?programme=${encodeURIComponent(p.id)}`, attrs: { "data-programme": p.id } }));
@@ -106,7 +108,7 @@
   const zone = document.getElementById("prevoir"), outils = document.querySelector("[data-outils]");
   if (!zone) return;
   const grand = matchMedia("(min-width: 1100px)"), LOIN = 25;
-  let contexte = null, objectifs = [], sequence = 0, attendu = false, vus = "", panne = "";
+  let contexte = null, objectifs = [], illisibles = false, sequence = 0, attendu = false, vus = "", panne = "";
   const lireAdresse = () => {
     const q = new URLSearchParams(location.search), n = Math.trunc(Number(q.get("semaine"))) || 0, m = q.get("mois") || "";
     return { programme: q.get("programme") || q.get("comparer") || (q.has("programmes") ? "tous" : ""), vue: q.get("vue") === "mois" || q.get("vue") === "semaine" ? q.get("vue") : q.has("semaine") ? "semaine" : "", recul: Math.max(-LOIN, Math.min(LOIN, n)), mois: /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : "" };
@@ -117,7 +119,7 @@
 
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D()?.owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
-    sequence++; contexte = null; objectifs = []; panne = "";
+    sequence++; contexte = null; objectifs = []; illisibles = false; panne = "";
     zone.innerHTML = UI.squelette({ nombre: 7 });
     if (outils) outils.innerHTML = "";
     zone.removeAttribute("data-pret");
@@ -182,13 +184,13 @@
       UI.poser(partie("lundi"), haut);
       UI.poser(partie("barre"), barreHtml(nomMois(cle, today), compteMois(m), { ici: cle === today.slice(0, 7), noms: [T("moisAvant"), T("moisApres")] }));
       UI.poser(partie("jours"), moisHtml({ ...m, semaines: m.semaines.map(connus) }, { today, large: grand.matches }));
-      UI.poser(partie("bas"), basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu }));
+      UI.poser(partie("bas"), basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
     } else {
       const k = lundi(), { vue: v, s } = ou.recul ? lireSemaine(k) : cetteSemaine, rien = !perdu && !ou.recul && !s.prevues && !s.faites && !programme, jours = perdu ? connus(s.jours.filter((j) => !j.passe)) : s.jours;
       UI.poser(partie("lundi"), haut || (ou.recul ? "" : lundiHtml(semaineDerniere(today))));
       UI.poser(partie("barre"), barreHtml(nomSemaine(k), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")] }));
       UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${!perdu && partielle(k) ? `<p class="t-secondaire" role="status" data-partielle>${ecrire(T("partielle"))}</p>` : ""}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
-      UI.poser(partie("bas"), `${root.TitanBilanSemaine?.choixHtml(k) || ""}${root.TitanComparer?.suiviHtml(D().scenarioFollowUp(k)) || ""}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favorites, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
+      UI.poser(partie("bas"), `${root.TitanBilanSemaine?.choixHtml(k) || ""}${root.TitanComparer?.suiviHtml(D().scenarioFollowUp(k)) || ""}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favorites, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }
     zone.setAttribute("aria-busy", "false");
   }
@@ -219,13 +221,13 @@
     attendu = true;
     requestAnimationFrame(() => { attendu = false; dessiner(); });
   }
-  async function lireObjectifs() {
+  async function lireObjectifs(force = illisibles) {
     const c = adopter(), n = ++sequence;
     if (!c) return;
-    let lus = [];
-    try { lus = await D().goals(); } catch { /* sans réponse, aucun objectif ne se montre */ }
+    let lus = [], rate = false;
+    try { lus = await D().goals({ force }); rate = D().goalsFailed?.() === true; } catch { rate = true; }
     if (!courant(c) || n !== sequence) return;
-    objectifs = Array.isArray(lus) ? lus : [];
+    illisibles = rate; objectifs = Array.isArray(lus) ? lus : [];
     redessiner();
   }
   async function relire() {
@@ -280,11 +282,12 @@
   }
 
   const clic = (e) => {
-    const b = e.target instanceof Element ? e.target.closest("[data-relire], [data-prevoir], [data-seance], [data-manquee], [data-sens], [data-ici], [data-vers], [data-ajouter], [data-demarrer], [data-pause], [data-lundi], [data-choix-bilan]") : null;
+    const b = e.target instanceof Element ? e.target.closest("[data-relire], [data-relire-objectifs], [data-prevoir], [data-seance], [data-manquee], [data-sens], [data-ici], [data-vers], [data-ajouter], [data-demarrer], [data-pause], [data-lundi], [data-choix-bilan]") : null;
     if (!(b instanceof HTMLElement) || !courant(contexte)) return;
     const d = b.dataset;
     if (d.demarrer) { if (!e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) V().confier(d, contexte.compte); return; }
     if ("relire" in d) return void relire();
+    if ("relireObjectifs" in d) return void lireObjectifs(true).then(revenir("[data-relire-objectifs], [data-objectif], [data-nouvel-objectif]"));
     if ("prevoir" in d) return void V().ouvrir({ jour: d.prevoir || jourLibre(), surFin: revenir(`[data-prevoir="${d.prevoir}"], [data-jour="${d.prevoir}"] button`) });
     if (d.seance || d.manquee) return ouvrirSeance(d.seance || d.manquee);
     if (d.sens) {

@@ -97,11 +97,11 @@
   if (!zone) return;
   const q = new URLSearchParams(location.search);
   let ou = { id: q.get("objectif") || "", archives: q.has("archives"), toutes: false }, aCreer = q.has("nouveau");
-  let contexte = null, goals = null, sequence = 0, attendu = false, feuille = null, vus = "";
+  let contexte = null, goals = null, panne = false, sequence = 0, attendu = false, feuille = null, vus = "";
   const compte = () => D()?.owner(), visiteur = () => String(compte() || "").startsWith("guest_");
   const courant = (c) => Boolean(c) && contexte === c && c.compte === compte() && c.data === D() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
-    contexte = null; sequence++; goals = null;
+    contexte = null; sequence++; goals = null; panne = false;
     zone.setAttribute("aria-busy", "true");
     zone.innerHTML = UI.squelette({ nombre: 3 });
     if (outils) outils.innerHTML = "";
@@ -121,15 +121,28 @@
   async function lire(force = false, c = contexte) {
     if (!courant(c)) return;
     const n = ++sequence;
-    let lus;
-    try { lus = await c.data.goals({ force }); } catch { lus = []; }
+    let lus, rate = false;
+    try { lus = await c.data.goals({ force }); rate = c.data.goalsFailed?.() === true; } catch { rate = true; }
     if (!courant(c) || n !== sequence) return;
-    goals = Array.isArray(lus) ? lus : [];
+    // Une lecture refusée, sans copie ici, n'est pas une liste vide : ni propositions de débutant, ni « n'existe plus ».
+    panne = rate; goals = rate ? null : Array.isArray(lus) ? lus : [];
     dessiner();
+  }
+  async function relire() {
+    const c = contexte;
+    zone.setAttribute("aria-busy", "true");
+    UI.poser(zone, UI.squelette({ nombre: 3 }));
+    await lire(true, c);
+    if (courant(c) && document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire-objectifs]") || h1)?.focus({ preventScroll: true });
   }
 
   function dessiner() {
-    if (!courant(contexte) || !goals) return;
+    if (!courant(contexte)) return;
+    if (panne) {
+      UI.poser(zone, `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire-objectifs": true } } })}</div>`);
+      return zone.setAttribute("aria-busy", "false");
+    }
+    if (!goals) return;
     const logs = root.state?.history || [], g = ou.id ? goals.find((x) => x.id === ou.id) : null;
     if (ou.id && !g) { aller("/objectifs", { id: "", archives: false }); UI.message({ texte: T("disparu") }); }
     const titre = g ? g.title : T(ou.archives ? "archives" : "titre");
@@ -278,7 +291,9 @@
   h1?.setAttribute("tabindex", "-1");
   const clic = (e) => {
     const b = e.target instanceof Element ? e.target.closest("button") : null;
-    if (!b || !courant(contexte) || !goals) return;
+    if (!b || !courant(contexte)) return;
+    if ("relireObjectifs" in b.dataset) return void relire();
+    if (!goals) return;
     const g = goals.find((x) => x.id === ou.id), d = b.dataset;
     if ("nouveau" in d) return editer();
     if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favorites })[Number(d.modele)]);
