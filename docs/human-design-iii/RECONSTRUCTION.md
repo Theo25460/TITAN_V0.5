@@ -11,8 +11,15 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
-| L3 Progrès | En cours | | `design/hd3-l3-progres` |
-| L4 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+| L3 Progrès | Terminé côté code, tous les contrôles verts sauf deux essais iPhone que GitHub n'a pas pu démarrer (voir « Machines Mac ») | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
+| L5 Aventure | Prêt (24/12/2026), à relire puis à fusionner après L7 | | `design/hd3-l5-aventure` |
+| L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
+| L7 Profil, TITAN+ et aide | Prêt et relu, suite navigateur complète en cours. Se fusionne après L3 | | `design/hd3-l7-profil` |
+| L9, première partie : connexion, inscription, premier écran, gabarits publics | En cours, parti de L7 | | `design/hd3-l9-entree` |
+| L4 Accueil et planning | Site terminé, application en cours. Se fusionne en dernier de ce groupe | | `design/hd3-l4-accueil` |
+| L8 Coaching | Après L4 | | |
+| L9, seconde partie : vraies captures du produit sur le site public | Après L8 | | |
+| L10 Finitions et publication | En dernier | | |
 
 ## Décisions du propriétaire
 
@@ -21,11 +28,38 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | D1 | On garde la charte : fond noir, couleurs, Archivo, logo, paysages | 23/12/2026 |
 | D2 | Cinq entrées : Accueil, Progrès, Séance, Aventure, Communauté, partout | 23/12/2026 |
 | D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
-| D8 | Sans réponse au début de L2. Colonne « Sans réponse » appliquée : les emplacements et les règles de publicité restent, dont le plein écran au toucher de « Terminer » sur Android | L2 |
-| D3 à D6 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+| D3 | Oui, l'aventure démarre toute seule | 24/12/2026 |
+| D8 | La publicité garde ses emplacements actuels. Au début de L2, sans réponse : colonne « Sans réponse » appliquée, les emplacements et les règles restaient déjà, dont le plein écran au toucher de « Terminer » sur Android | L2, confirmé le 24/12/2026 |
+| D4 | Sans réponse au début de L4 : rien n'est effacé, une fonction retirée d'un écran garde ses données et peut revenir | L4 |
+| D5 | Sans réponse au début de L9 : le titre public actuel reste, dans la nouvelle mise en page | L9 |
+| D6 | Sans réponse au début de L7 : l'offre TITAN+ n'est pas affichée sur iPhone, son code et son drapeau restent | L7 |
 
 Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
 ouvrir un drapeau de production, changer la charte.
+
+## Travail en parallèle (demande du propriétaire, 24/12/2026)
+
+L3 se termine pendant que L5, L6 et L7 avancent, puis la première partie de L9 dès qu'une place se libère. Trois agents codent au plus.
+
+- Un lot, une branche, une copie du dépôt, une PR vers `design/hd3`. Les branches partent de `design/hd3-l3-progres` ; leur PR s'ouvre quand
+  L3 est fusionné, pour ne montrer que leur lot.
+- Chaque lot tient son propre journal, `docs/human-design-iii/lots/L5.md`, `L6.md`, `L7.md` : ce qui est fait, les choix, ce qui reste. Il se
+  lit avant de reprendre un lot interrompu. Son contenu rejoint ce document à la fusion.
+- Fichiers communs, changés par la session principale ou avec son accord : `js/textes/fr.js` hors du bloc réservé au lot, `js/ui/*`,
+  `css/titan/{jetons,composants,coquille}.css`, `design/jetons.json`, `package.json` et ses listes de tests, `tests/fixtures/ecriture-plafonds.json`,
+  `js/core/*`, `js/app/shell*.js`, `js/app/data.js`, `sw.js`, `netlify.toml`, `tools/seo/*`, `tools/visual/{fixture-connected,profils}.mjs`,
+  `mobile/src/{ui,theme,core,navigation}/*`, ce document.
+- Un seul lot se fusionne à la fois, quand tous ses contrôles sont verts sur sa version finale. Les autres branches reçoivent `design/hd3` après
+  chaque fusion. Une seule suite navigateur complète à la fois sur la machine.
+
+Ordre des fusions : L3, L7, L5, L6, L4, puis L8, L9 et L10. Après L5, le bloc provisoire du Profil (« Lettres à moi-même », jalons) se retire :
+l'ordre exact est à la fin de `lots/L7.md`. L6 garde pour la fin le retrait de `#consultations`, `#factions` et `#pantheon` de la Communauté,
+une fois L5 et L7 fusionnés.
+
+**Machines Mac.** Les essais « Safari iOS (simulateur) » et « Simulateur iOS (lancement) » demandent une machine `macos-26`. Le 24/12/2026, GitHub
+n'en a pas trouvé, deux fois de suite (« The job was not acquired by Runner of type hosted », sans aucune étape jouée) : la tâche finit
+« cancelled » après quinze minutes. Ce n'est ni un échec du code ni une preuve. L'étiquette ne change pas ; l'essai se rejoue avec l'envoi suivant,
+et le lot attend qu'il soit vert.
 
 ## L0 : ce qui existe
 
@@ -146,10 +180,62 @@ Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecord
 - **Retirés du résultat** : la semaine en barres, la maîtrise, les crédits, le bloc d'aventure, le règlement affiché, « Et maintenant ».
 - **Course à pied** : pas de bouton « + Dénivelé », le contrat de ce sport n'en a pas.
 
+## L3, site : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Les réponses, communes au site et à l'application | `js/core/reponses.js` : choisit les courbes selon le sport et la période, sans aucune formule nouvelle. Copie contrôlée dans `mobile/src/core/web/` |
+| Ce que les trois vues partagent (filtre gardé, phrases, courbes, totaux) | `js/app/progres.js`, `css/titan/progres.css`, textes `progres` de `js/textes/fr.js` |
+| Séances | `/journal` : `js/app/seances.js` (liste, recherche, archives, période), `calendrier.js` |
+| Détail d'une séance | `/journal?session=…` : `js/app/detail-seance.js`, `fiche.js` ; la correction dans `corriger-seance.js`. À droite de la liste dès 1 100 px, en page ailleurs |
+| Statistiques | `/stats` : `js/app/statistiques.js` ; une page par mesure à `/stats?mesure=…` ; « Comparer », « Bilan » et « Mes vues » dans `analyses.js` et `vues.js` |
+| Analyse par discipline | `/stats?mesure=discipline` : `js/app/discipline.js` |
+| Records | `/records` : `js/app/records.js`, une page par record |
+| Prévu, réalisé, bilan de la semaine, blocs | `/prevoir`, repris tels quels. Leur nouvelle forme arrive avec le Planning, en L4 |
+| « Comment sont calculés les chiffres » | `/comprendre-mes-donnees`, ouverte depuis l'Aide |
+
+Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `discipline-analysis`, `month-report`, `week-focus` (navigateur) ;
+`reponses`, `progres`, `textes-cles` (unitaires). Les gestes communs sont dans `tests/e2e/_progres.mjs`.
+
+## Choix faits en L3, site et application
+
+- **Une seule page d'aide pour la méthode.** `/comprendre-mes-donnees` existait déjà et expliquait la moitié des calculs. Elle reçoit les règles
+  retirées des écrans ; aucune adresse n'est ajoutée ni changée.
+- **« Contre N avant »** garde la règle gratuite d'aujourd'hui : quatre semaines entières contre les quatre d'avant, en 3 et 6 mois seulement.
+  Ailleurs, la phrase donne une moyenne.
+- **La semaine prévue et son bilan quittent Statistiques pour `/prevoir`.** Rien n'est retiré.
+- **La quête de la semaine et le chapitre du monde quittent Progrès** (PRO-10). Ils restent dans l'Aventure.
+- **`/carriere` mène à `/stats?periode=tout`.** L'échelle des rangs n'était que là : elle revient avec le Profil et le Carnet (L6, L8).
+- **Le détail d'une séance ouvre le support** avec le sport, la date et la référence déjà écrits. L'écran, lui, ne montre plus aucune référence.
+- **Archiver est immédiat**, « Annuler » est dans le message.
+- **Le filtre de sport** ne s'applique ni aux Archives ni à une période ouverte par un lien.
+- **Sur grand écran, `/journal` ouvre la dernière séance à droite** : la page demande donc son tracé et ses sources en arrivant.
+
+**Essais retirés, et où est passé ce qu'ils protégeaient** : `comparison-recovery-focus`, `report-recovery-focus`, `report-pagination` → `analyses` ;
+`views-recovery-focus`, `views-validation` → `vues` ; `records-detail-context` → `records` et `fiche-seance` ; `journal-calendar-filters` →
+`seances` ; 34 essais de `smoke`, 15 de `b2-journal-progres-compte` et 4 de `one-seance-progres` → les nouveaux fichiers ci-dessus.
+
+## L3, application Android et iPhone : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Trois vues gardées en mémoire | `screens/progress/ProgressTab.tsx` ; le filtre commun dans `lib/progresFiltre.ts` et `Filtres.tsx` |
+| Séances et calendrier | `JournalScreen.tsx`, `Calendrier.tsx`, `lib/ligneSeance.ts` |
+| Détail | `screens/session/SessionDetailScreen.tsx`, `lib/detailSeance.ts` |
+| Statistiques | `ProgressScreen.tsx`, `Reponse.tsx`, `lib/progresPhrases.ts` ; une page par mesure dans `MeasureScreen.tsx` ; `CompareScreen.tsx`, `DisciplineScreen.tsx`, `MomentsScreen.tsx` |
+| Records | `RecordsScreen.tsx`, `RecordPageScreen.tsx`, `lib/recordPhrases.ts` |
+| Pas : les sources | `screens/settings/CompteurPas.tsx`, dans Réglages |
+
+- **« Comparer » est gratuit dans l'application**, comme avant ce lot. Il fait partie de TITAN+ sur le site, comme avant aussi.
+- **Records montre un sport à la fois.** L'XP n'est plus sur les lignes de Séances, ni les crédits dans le détail.
+- **Statistiques fait 1,8 écran**, pour un plafond de 2,5 dans l'application (PRO-09) et de 1,5 visé partout.
+
 ## À faire le jour de la publication
 
 - Ajouter `reglages` et `notifications` à la liste `APP` de `tools/audit-live.mjs`. Ce contrôle interroge le **site en ligne** et se lance dès
   qu'une PR touche ce fichier : avant la publication, il échoue forcément, puisque ces deux pages n'existent pas encore sur titan-app.fr.
+- Dans le même fichier, `/carriere` ne répond plus 200 mais 301 vers les Statistiques : remplacer le cas 404 par ce cas. Essayé en L3, puis
+  retiré pour la même raison.
 
 ## Écarts avec les maquettes
 
@@ -194,6 +280,11 @@ Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecord
 | L2, trouvé par le parcours sur émulateur : dans l'application, le brouillon restait sur l'Accueil après « Ce sont deux séances », ou si l'on enregistrait avant que la dernière frappe soit écrite | Défaut déjà présent dans l'application publiée ; corrigé dans `drafts.ts` et `SessionFormScreen.tsx`, essais ajoutés |
 | L2, trouvé par le parcours sur émulateur : sur Android, taper « 20 » dans la durée donnait « 0 ». Le champ sélectionnait encore son texte après le premier chiffre | Défaut du nouveau champ, jamais publié ; corrigé dans `Controls.tsx`. Deux essais ajoutés, et le parcours relit maintenant la durée tapée |
 | L2, trouvé en vérifiant les chiffres du rapport : `pnpm test` suit une liste écrite à la main dans `package.json`, et quatre fichiers d'essais n'y étaient pas. Ils passaient ici et ne tournaient pas sur GitHub | Liste complétée ; `tests/essais-listes.test.mjs` échoue dès qu'un fichier d'essais manque |
+| L3, trouvé par les deux relectures, site : le total des pas d'un compte pouvait s'afficher pour un autre ; une feuille restait ouverte et des chiffres restaient affichés pendant un changement de compte ; une correction acceptait « 5O » à la place de 50 ; un lien vers le bilan du mois ouvrait une feuille vide avant l'arrivée des séances ; `/stats` ne disait ni l'attente ni l'échec ; le clavier ne changeait pas la période à partager ; la régularité comptait des semaines d'avant la première séance ; sept défauts plus petits | Corrigés, avec quatorze essais vus en échec sur l'ancien code |
+| L3, trouvé par les relectures, application : une question s'ouvrait par-dessus une feuille (iPhone la perd) ; les records d'un bilan annuel ne regardaient que l'année ; un rappel et une notification ouvraient l'ancien écran ; Séances et Comparer restaient blancs sans rien à montrer ; huit défauts plus petits | Corrigés, avec un essai chacun |
+| L3, trouvé par la suite complète : la page « Pas » attendait les séances, alors qu'elle n'en a pas besoin. Si elles n'arrivaient jamais, elle restait vide | Corrigé : elle se dessine dès que le compte est là. L'essai existait (`steps-card`) et l'a vu |
+| L3 : le temps total des Statistiques comptait des durées estimées sans le dire | La phrase le dit : « 2 séances, 1 h estimées, faute de durée notée ». Le calcul n'a pas changé |
+| L3 : l'ancienne page Records datait un record du **dernier** jour où il était égalé | Elle le date du jour où il est tombé. Les valeurs ne changent pas |
 | Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
@@ -294,6 +385,20 @@ Images avant et après : `captures/l2/`. Celles de l'application viennent d'un r
 
 **À faire sur de vrais téléphones, avant la publication** : le GPS, la voix, le service Android pendant une sortie, le clavier, l'enchaînement
 des feuilles sur iPhone.
+
+## Preuves de L3
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires : site, puis application | 1 641 sur 1 641 et 2 165 sur 2 165 |
+| Parcours navigateur, Chrome 141 | 1 470 sur 1 471 ; l'échec était un vrai défaut, corrigé (ligne suivante), puis les deux fichiers concernés rejoués : 26 sur 26. La suite entière est rejouée par GitHub sur la version finale |
+| Requêtes au serveur, six pages | Autant qu'à la fin de L2, une de moins sur Statistiques |
+| Carnet de 10 000 séances, réseau faible (`bench-web.mjs`) | La première ligne arrive en 2 s ; une vieille séance s'ouvre en 0,4 s |
+| Bouclier SEO, audit, types | Verts, P0 0, P1 0 |
+| Moteur de Safari, la liste après un retour | Un échec sur GitHub : l'essai mesurait la place avant que l'outil fasse défiler la page (le bandeau de consentement couvrait la ligne). Rejoué hors ligne avec WebKitGTK : 511 px avant, 511 px après. L'essai mesure maintenant la place au moment du toucher |
+| Règles de style retirées après la suite complète | Trente écrans comparés au pixel, avant et après : aucune différence |
+
+Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
 
 ## Reste à faire
 

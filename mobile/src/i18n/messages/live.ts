@@ -536,7 +536,6 @@ const camp = defineMessages({
     "live.trail.a11yFree": "{label} : le sentier avance avec ta pratique",
     "live.trail.echo": " · Écho : {echo}",
     "live.trail.free": "Le sentier avance avec ta pratique.",
-    "live.space.figure": "{label} : {value}",
   },
   en: {
     "live.camp.built": "The camp grows",
@@ -569,7 +568,6 @@ const camp = defineMessages({
     "live.trail.a11yFree": "{label}: the trail moves on with your practice",
     "live.trail.echo": " · Echo: {echo}",
     "live.trail.free": "The trail moves on with your practice.",
-    "live.space.figure": "{label}: {value}",
   },
   de: {
     "live.camp.built": "Das Lager wächst",
@@ -602,7 +600,6 @@ const camp = defineMessages({
     "live.trail.a11yFree": "{label}: Der Pfad wächst mit deinem Training",
     "live.trail.echo": " · Echo: {echo}",
     "live.trail.free": "Der Pfad wächst mit deinem Training.",
-    "live.space.figure": "{label}: {value}",
   },
 });
 
@@ -2616,7 +2613,6 @@ const routes = defineMessages({
     "live.routes.followNow": "Suivre maintenant",
     "live.routes.importNote": "Le fichier reste sur ton téléphone et, si tu l’enregistres, sur ton compte, en privé. Suivre un tracé est une indication : il ne dit rien de l’état des chemins.",
     "live.routes.trackOf": "Trace de {distance}",
-    "live.routes.open": "Voir le parcours",
     "live.routes.tooShort": "Parcours trop court",
     "live.routes.tooShortText": "Impossible de masquer le début et la fin d’un parcours aussi court sans révéler d’où tu pars. Il reste privé.",
     "live.routes.shareFailed": "Partage impossible",
@@ -2783,7 +2779,6 @@ const routes = defineMessages({
     "live.routes.followNow": "Follow now",
     "live.routes.importNote": "The file stays on your phone and, if you save it, on your account, privately. Following a line is only a guide: it says nothing about the state of the paths.",
     "live.routes.trackOf": "Track of {distance}",
-    "live.routes.open": "View the route",
     "live.routes.tooShort": "Route too short",
     "live.routes.tooShortText": "A route this short can’t have its start and end hidden without revealing where you set off from. It stays private.",
     "live.routes.shareFailed": "Couldn’t share",
@@ -2950,7 +2945,6 @@ const routes = defineMessages({
     "live.routes.followNow": "Jetzt folgen",
     "live.routes.importNote": "Die Datei bleibt auf deinem Handy und, wenn du sie speicherst, privat in deinem Konto. Einer Linie zu folgen ist nur eine Orientierung: Über den Zustand der Wege sagt sie nichts.",
     "live.routes.trackOf": "Spur über {distance}",
-    "live.routes.open": "Strecke ansehen",
     "live.routes.tooShort": "Strecke zu kurz",
     "live.routes.tooShortText": "Bei einer so kurzen Strecke lassen sich Anfang und Ende nicht ausblenden, ohne zu verraten, wo du startest. Sie bleibt privat.",
     "live.routes.shareFailed": "Teilen nicht möglich",

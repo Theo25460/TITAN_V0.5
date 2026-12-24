@@ -56,9 +56,10 @@
 
   /** Zéro est une valeur ; un texte vide, null et undefined n'en sont pas. @param {unknown} v */
   const presente = (v) => v !== null && v !== undefined && v !== "";
-  /** La rangée : un visuel, un nom, un détail (deux informations au plus), une valeur ou un chevron. Toute la rangée se touche. */
-  function rangee({ visuel = "", titre, detail = "", valeur = "", unite = "", complement = "", href = "", action = false, chevron = Boolean(href || action), attrs = {} }) {
-    const dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}</span>${presente(valeur) || complement ? `<span class="d">${presente(valeur) ? chiffre({ valeur, unite }) : ""}${complement ? `<span class="t-secondaire">${ecrire(complement)}</span>` : ""}</span>` : ""}${chevron ? icone("chevron", "fin") : ""}`;
+  /** La rangée : un visuel, un nom, un détail (deux informations au plus), une valeur ou un chevron. Toute la rangée se touche.
+      signe : une icône après le nom et ce qu'elle dit. alerte : ce qui attend la personne, sur sa propre ligne. */
+  function rangee({ visuel = "", titre, detail = "", signe = null, alerte = "", valeur = "", unite = "", complement = "", href = "", action = false, chevron = Boolean(href || action), attrs = {} }) {
+    const dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(titre)}${signe ? `<span class="signe" data-signe>${icone(signe.icone)}<span class="hors-ecran">, ${esc(signe.dit)}</span></span>` : ""}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}${alerte ? `<span class="t-secondaire alerte" data-alerte>${ecrire(alerte)}</span>` : ""}</span>${presente(valeur) || complement ? `<span class="d">${presente(valeur) ? chiffre({ valeur, unite }) : ""}${complement ? `<span class="t-secondaire">${ecrire(complement)}</span>` : ""}</span>` : ""}${chevron ? icone("chevron", "fin") : ""}`;
     if (href) return `<a class="lig" href="${esc(href)}"${attributs(attrs)}>${dedans}</a>`;
     return action ? `<button type="button" class="lig"${attributs(attrs)}>${dedans}</button>` : `<div class="lig"${attributs(attrs)}>${dedans}</div>`;
   }
@@ -76,7 +77,7 @@
 
   /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton. image : du HTML déjà dessiné par un composant. */
   const vide = ({ image = "", phrase, bouton: b = null }) =>
-    `<div class="vide">${image ? `<div class="vide-image" aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>`;
+    `<div class="vide">${image ? `<div class="vide-image" inert aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>`;
 
   /** Le squelette : les formes du contenu, sans texte. La feuille de style ne le montre qu'après 300 ms. */
   function squelette({ forme = "rangees", nombre = 3 } = {}) {

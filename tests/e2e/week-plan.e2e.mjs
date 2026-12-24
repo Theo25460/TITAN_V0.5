@@ -48,7 +48,7 @@ const until = async (loc, re) => { for (let i = 0; i < 50; i++) { if (re.test(aw
 test("the scenario of the brief: a run planned Tuesday, a ride on Thursday; the athlete ties it, it counts once and keeps its measures", async () => {
   const { context, page, errors } = await open("/prevoir", logs("ride-thu"));
   try {
-    assert.match(await flat(row(page, "2026-11-16/1")), /Course à pied · mar\. 17 · 45 min Non faite/);
+    assert.match(await flat(row(page, "2026-11-16/1")), /Course à pied · mar\. 17 · 45 min Pas de séance notée/);
     assert.match(await flat(row(page, "2026-11-16/3")), /Une autre séance ce jour-là : remplacement ou séance en plus \?/);
     const before = await page.evaluate(() => JSON.stringify(window.state.history));
     const d = await adjust(page, "2026-11-16/1");
@@ -166,22 +166,35 @@ test("remote modification: a decision made on the phone arrives with the profile
   } finally { await context.close(); }
 });
 
-test("Progrès › Semaine: the bilan of this week and of a past week, with its own reference and a pause kept", async () => {
-  const { context, page, errors } = await open("/stats", logs("gym-thu", "run-prev", "swim-prev"));
+test("Planning: this week and a past week, with its own reference, a pause kept, the address and the keyboard", async () => {
+  const { context, page, errors } = await open("/prevoir", logs("gym-thu", "run-prev", "swim-prev"));
   try {
-    assert.match(await flat(section(page).locator("[data-week-bilan]")), /Au départ : 3 séances prévues\..*Résultat : 1\/3 faite, 1 non faite, 1 à venir\. Écarts : 1\./);
+    assert.match(await flat(section(page).locator("[data-week-bilan]")), /Au départ : 3 séances prévues\..*1 séance faite sur 3 prévues, 1 à venir\./);
+    assert.equal(await page.locator('[data-semaine="apres"]').count(), 0, "nothing after the week in progress");
     // The week before: its reference is reconstituted (before tracking), the run done is tied, the swim is outside the plan.
-    await page.locator("#wk-previous").click();
+    await page.locator('[data-semaine="avant"]').press("Enter");
     await page.locator('[data-week-plan="2026-11-09"]').waitFor();
     const past = page.locator('[data-week-plan="2026-11-09"]');
     assert.match(await flat(past), /Prévu et réalisé cette semaine-là/);
     assert.match(await flat(past), /programme reconstitué/);
+    // The week shown is named, takes the focus, and stays after a reload; the days of this week are not mixed with it.
+    assert.equal(await page.evaluate(() => document.activeElement.textContent.replace(/\s+/g, " ")), "9 au 15 novembre");
+    assert.equal(await page.locator(".pv-week").count(), 0);
+    assert.equal(new URL(page.url()).search, "?semaine=1");
     assert.deepEqual(await past.locator("[data-extra]").evaluateAll((els) => els.map((e) => e.dataset.extra)), ["swim-prev"]);
     if (SHOTS) await past.screenshot({ path: `${SHOTS}/web-past-week.png` });
     // A paused week counts no gap for what was not done.
     await page.evaluate(() => { window.state.user.cadencePauses = ["2026-11-09"]; window.dispatchEvent(new Event("titan:history-updated")); });
     await page.waitForFunction(() => /0 écart/.test(document.querySelector('[data-week-plan="2026-11-09"] [data-week-gaps]')?.textContent || ""));
-    assert.match(await flat(past), /semaine en pause, sans écart/);
+    assert.match(await flat(past), /semaine en pause\./);
+    await page.locator('[data-semaine="apres"]').press("Enter");
+    await page.locator(".pv-week").waitFor();
+    assert.equal(new URL(page.url()).search, "");
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), "Cette semaine");
+    // 26 weeks are kept: an address further back stops at the last one.
+    await page.goto(BASE + "/prevoir?semaine=999");
+    await page.locator('[data-semaine="apres"]').waitFor();
+    assert.equal(await page.locator('[data-semaine="avant"]').count(), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

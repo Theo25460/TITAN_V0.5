@@ -71,7 +71,6 @@ test("month prompt: the link opens the previous month", async () => {
       window.state.history = [{ id: "o1", sport: "running", date: "2026-10-05T12:00:00Z", val: 10, unit: "km", details: { duration: 60 } }];
       window.dispatchEvent(new Event("titan:history-updated"));
     });
-    await page.locator("#wk-month-title").waitFor();
-    assert.match(await page.locator("#wk-month-title").textContent(), /octobre 2026/);
+    assert.match(await page.locator("dialog[open] h3").textContent(), /octobre 2026/i);
   } finally { await context.close(); }
 });

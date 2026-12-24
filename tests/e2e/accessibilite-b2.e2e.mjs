@@ -50,20 +50,20 @@ test("phone: the bell, the portrait and the « Pourquoi … ? » of the QG are 4
   } finally { await context.close(); }
 });
 
-test("phone: the journal's view switch, period and family selects are 44 px targets", async () => {
+test("téléphone : les outils, le filtre et les lignes de Séances font 44 px", async () => {
   const { page, context, errors } = await open("/journal", 390);
   try {
-    await page.locator(".jr-view button").first().waitFor();
-    await page.locator(".jr-welcome").waitFor();
-    assert.equal(await page.locator(".jr-refine").isVisible(), false);
+    await page.locator("[data-vide] a").waitFor();
+    assert.deepEqual(small(await boxes(page, "[data-vide] a, [data-outil]"), 44), []);
     await page.evaluate(() => {
       window.state.history = [{ id:"recent", user_id:window.state.user.id, sport:"running", unit:"km", val:4,
         date:new Date().toISOString(), details:{ duration:24 } }];
       window.dispatchEvent(new Event("titan:history-updated"));
     });
-    await page.locator(".jr-summary").waitFor();
-    const all = [...await boxes(page, ".jr-view button"), ...await boxes(page, "select.jr-select")];
-    assert.equal(all.length, 4, JSON.stringify(all));
+    await page.locator("[data-liste] [data-open]").waitFor();
+    // Le filtre du sport est dessiné à 40 px et se touche sur 46 : seances.e2e.mjs le mesure au doigt.
+    const all = await boxes(page, "[data-outil], [data-liste] [data-open]");
+    assert.ok(all.length >= 3, JSON.stringify(all));
     assert.deepEqual(small(all, 44), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

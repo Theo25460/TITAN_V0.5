@@ -57,9 +57,10 @@ test("the same effort under a neighbouring sport id is recognised before a new e
 test("the web journal and records no longer recompute every record on every keystroke or prefix (source contract)", () => {
   const records = readFileSync(new URL("../js/app/records.js", import.meta.url), "utf8");
   assert.ok(!/records\(prefix/.test(records), "records.js recomputes records on every prefix");
-  const journal = readFileSync(new URL("../js/app/journal.js", import.meta.url), "utf8");
-  assert.match(journal, /recordCache/);
-  assert.match(journal, /details\?\.bio\?\.rpe/, "the Ressenti column reads bio.rpe");
+  const liste = readFileSync(new URL("../js/app/seances.js", import.meta.url), "utf8");
+  assert.match(liste, /if \(signes\) return signes;/, "the list computes the records once per history change");
+  const fiche = readFileSync(new URL("../js/app/fiche.js", import.meta.url), "utf8");
+  assert.match(fiche, /Number\(d\.bio\?\.rpe\)/, "the Ressenti figure reads bio.rpe");
 });
 
 test("the queue treats a rate limit as temporary and never shows a raw server code (source contract)", () => {

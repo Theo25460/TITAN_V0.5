@@ -52,7 +52,7 @@ test("TITAN+ has one canonical Android subscription page and every old pricing r
   for (const from of ["/tarifs", "/tarifs.html", "/titan-plus.html"]) {
     assert.match(toml, new RegExp(`from = "${from.replace(".", "\\.")}"\\nto = "/titan-plus"\\nstatus = 301`), `${from} redirects to /titan-plus`);
   }
-  const readme = [...pages, "js/app/atelier.js", "js/app/rapports.js", "js/app/analyses.js", "tools/lib/public-template.mjs", "tools/build-public-site.mjs"];
+  const readme = [...pages, "js/app/atelier.js", "js/app/vues.js", "js/app/analyses.js", "tools/lib/public-template.mjs", "tools/build-public-site.mjs"];
   for (const file of readme) assert.ok(!/["'(=]\/tarifs\b/.test(readFileSync(new URL(file, root), "utf8")), `${file} still links to /tarifs`);
 });
 

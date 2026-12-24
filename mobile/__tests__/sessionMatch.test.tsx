@@ -88,7 +88,7 @@ describe("Sources card", () => {
     qc.setQueryData(matchesQuery("owner-a").queryKey, [link({ needs_review: true }), other]);
     show(<MatchCard log={ride} logs={[ride]} />, qc);
     const card = within(await screen.findByTestId("match-card"));
-    expect(card.getByTestId("match-title").props.children).toBe("À vérifier : même séance ?");
+    expect(card.getByTestId("match-title")).toHaveTextContent(/^À vérifier\s: même séance\s\?$/);
     expect(card.getByText("Les durées diffèrent nettement.")).toBeTruthy();
     fireEvent.press(card.getByTestId("match-distinct"));
     expect(alert.mock.calls[0][0]).toBe("Séparer en deux séances ?");

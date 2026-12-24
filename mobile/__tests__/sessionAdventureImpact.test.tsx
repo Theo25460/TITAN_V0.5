@@ -147,7 +147,7 @@ test("a held reward is said as such, without a « + »", () => {
 test("refused by the server: the reason, « Corriger », and no XP, no sharing", async () => {
   Object.assign(mockState, { status: "error", hasLog: false, item: refused });
   show();
-  expect(screen.getByText(/Le serveur a refusé cette séance\. Motif\s: Distance trop grande/)).toBeTruthy();
+  expect(screen.getByText(/Cette séance a été refusée\. Motif\s: Distance trop grande/)).toBeTruthy();
   expect(screen.queryByTestId("result-xp")).toBeNull();
   expect(screen.queryByTestId("result-share")).toBeNull();
   await press("result-correct");

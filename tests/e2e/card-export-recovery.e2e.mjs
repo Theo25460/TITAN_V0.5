@@ -40,7 +40,8 @@ async function cardPage(width = 360, mode = "normal") {
     window.state.history = [{ id: "image-run", sport: "running", date: "2026-10-15T12:00:00Z", val: 10, unit: "km", details: { duration: 60 } }];
     window.dispatchEvent(new Event("titan:history-updated"));
   });
-  await page.locator("[data-week-card]").click();
+  await page.locator("[data-partager]").click();
+  await page.locator("dialog[open] [data-image]").click();
   const dialog = page.getByRole("dialog", { name: "Image à partager", exact: true });
   await page.waitForFunction(() => document.querySelector(".cd-preview img")?.src.startsWith("data:image/png"));
   await page.evaluate(mode => {

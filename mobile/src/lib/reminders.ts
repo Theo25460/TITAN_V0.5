@@ -111,7 +111,7 @@ export async function applyReminders(s: ReminderSettings, { activeDays = new Set
   await ensureChannels();
   if (s.weeklyRecap)
     await Notifications.scheduleNotificationAsync({
-      content: { ...recapText(week, weekTarget), data: { url: "titan://progres" }, color: ACCENT },
+      content: { ...recapText(week, weekTarget), data: { url: "titan://plan" }, color: ACCENT },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: nextMonday(now), channelId: CHANNELS.recap.id },
     });
   for (const at of planTrainingReminders(s, now, activeDays)) {

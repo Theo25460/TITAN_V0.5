@@ -1,6 +1,6 @@
-/* V1.7.6 — Scénarios multisports in Séance › Prévoir: two private variants of a few weeks compared side by side on what the plan
+/* V1.7.6 — Scénarios multisports in Planning: two private variants of a few weeks compared side by side on what the plan
    gives (time per sport, free days, overlaps, milestones that move), the athlete's availability for a week (reduced or a pause), and
-   the chosen variant applied from an explicit Monday through a preview, then undone. In Progrès › Semaine: the decision read again at
+   the chosen variant applied from an explicit Monday through a preview, then undone. On the week shown: the decision read again at
    the bilan. Rules and words: js/core/block-scenario.js (same module on Android). A draft never changes the active programme; applying
    and undoing go through a preview, and « Annuler » writes nothing. A session is never changed here. */
 (function () {
@@ -37,7 +37,7 @@
   const errorText = (e) => ERRORS[e?.message] || "Ce changement n’est pas possible pour ce scénario.";
   const letter = (k) => BS().LETTER[k];
 
-  /* ---------- Séance › Prévoir: the comparisons ---------- */
+  /* ---------- Planning: the comparisons ---------- */
 
   function table(c, w) {
     const th = (t, k) => `<th scope="col"${k ? ` data-col="${k}"` : ""}>${esc(t)}</th>`;
@@ -103,7 +103,7 @@
     </article>`;
   }
 
-  /** The section of Séance › Prévoir. */
+  /** The section of Planning. */
   function html() {
     if (!BS() || !D().scenarios) return "";
     const list = D().scenarios();
@@ -308,7 +308,7 @@
     });
   }
 
-  /* ---------- Progrès › Semaine: the decision read again at the bilan ---------- */
+  /* ---------- The week shown: the decision read again at the bilan ---------- */
   function contextHtml(day) {
     if (!BS() || !D().scenarioFollowUp) return "";
     const f = D().scenarioFollowUp(day);

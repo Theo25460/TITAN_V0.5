@@ -1,0 +1,81 @@
+// Outils communs aux parcours de Progrès (L3) : comptes de démonstration, réseau coupé, relevé de l'écran.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { after, before } from "node:test";
+import { chromium } from "playwright";
+import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
+import { profil } from "../../tools/visual/profils.mjs";
+const ROOT = new URL("../..", import.meta.url).pathname;
+export const etat = { base: "" };
+let server, browser;
+
+/** À appeler une fois en tête de fichier : le site construit, servi en local, et un navigateur. */
+export function demarrer() {
+  before(async () => {
+    const port = await new Promise(resolve => { const probe = createServer(); probe.listen(0, () => { const p = probe.address().port; probe.close(() => resolve(p)); }); });
+    etat.base = `http://127.0.0.1:${port}`;
+    server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
+    let ready = false;
+    for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(etat.base + "/")).ok; } catch {} if (!ready) await new Promise(r => setTimeout(r, 100)); }
+    assert.ok(ready);
+    browser = await chromium.launch();
+  });
+  after(async () => { await browser?.close(); server?.kill(); });
+}
+
+export const pret = async (page) => {
+  await page.waitForFunction(() => window.titanCloudHistoryLoadedAt, null, { timeout: 8000 });
+  await page.locator("#contenu [aria-busy=false]").first().waitFor();
+};
+
+/** nom : un profil de démonstration, ou null pour une personne sans compte. */
+export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700, acceptDownloads: true });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
+  if (nom) {
+    const data = profil(nom, { flags: "production" });
+    changer?.(data);
+    const script = connectedScript(data);
+    await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+  }
+  const page = await context.newPage(), erreurs = [];
+  page.on("pageerror", e => erreurs.push(e.message));
+  const aller = async (ou) => { await page.goto(etat.base + ou, { waitUntil: "load" }); if (nom) await pret(page); else await page.locator("#contenu [aria-busy=false]").first().waitFor(); };
+  await aller(chemin);
+  return { page, context, aller, erreurs };
+}
+
+export const plat = (t) => t.replace(/\s+/g, " ").trim();
+export const feuille = (page) => page.locator("dialog[open]").last();
+/** La feuille est partie et la page a reçu la réponse. « [open] » ne suffit pas : l'attribut tombe un instant avant l'événement « close »,
+    et c'est lui qui retire la feuille puis redessine l'écran, d'un seul coup. */
+export const rangee = (page) => page.locator("dialog.feuille").waitFor({ state: "detached" });
+
+/** Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal. */
+export const releve = (page, racine = "main") => page.evaluate((racine) => {
+  const main = document.querySelector(racine), vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== "hidden" && c.display !== "none" && +c.opacity > 0.05; };
+  const commandes = [...main.querySelectorAll("a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab]")].filter(vu);
+  return { mots: (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: commandes.length,
+    petites: commandes.filter((e) => { const r = e.getBoundingClientRect(), autour = -2 * (parseFloat(getComputedStyle(e, "::after").top) || 0) * Number(e.classList.contains("puce")); return r.height + autour < 44 || r.width < 44; }).map((e) => e.outerHTML.slice(0, 90)), large: document.documentElement.scrollWidth - innerWidth };
+}, racine);
+
+/** Le serveur simulé, tenu en main : ses appels sont notés, une réponse peut attendre, échouer ou être changée. */
+export const tenirServeur = (page, motif) => page.evaluate((motif) => {
+  const vrai = window.titanClient.rpc.bind(window.titanClient), re = new RegExp(motif);
+  const srv = window.srv = { appels: [], tenir: false, sorties: [], erreur: null, perdre: false, changer: null };
+  window.titanClient.rpc = (nom, p) => {
+    if (!re.test(nom)) return vrai(nom, p);
+    srv.appels.push([nom, structuredClone(p)]);
+    const { erreur, perdre, changer } = srv;
+    const repondre = async () => {
+      if (erreur) return { data: null, error: erreur };
+      const r = await vrai(nom, p);
+      if (perdre) return { data: null, error: { message: "TypeError: Failed to fetch" } };
+      if (changer) r.data = changer(r.data, nom);
+      return r;
+    };
+    return srv.tenir ? new Promise(ok => srv.sorties.push(() => ok(repondre()))) : repondre();
+  };
+}, motif);

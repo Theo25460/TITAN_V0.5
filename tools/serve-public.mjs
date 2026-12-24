@@ -29,6 +29,8 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml', // sans ce type, le navigateur refuse de la dessiner
+  '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
   '.xml': 'application/xml; charset=utf-8'
@@ -46,7 +48,12 @@ function publicPath(urlPath) {
   return target;
 }
 
+// Les anciennes adresses de l'application, comme netlify.toml les redirige.
+const REDIRECTIONS = { '/carriere': '/stats?periode=tout', '/carriere.html': '/stats?periode=tout' };
+
 const server = createServer((req, res) => {
+  const ailleurs = REDIRECTIONS[(req.url || '/').split('?')[0]];
+  if (ailleurs) { res.writeHead(301, { Location: ailleurs }); return res.end(); }
   const target = publicPath(req.url);
   const type = types[extname(target).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, { 'Content-Type': type });

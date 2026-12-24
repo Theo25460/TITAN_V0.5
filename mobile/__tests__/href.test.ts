@@ -28,3 +28,13 @@ test("the website's /reglages and /notifications open the same screens here (L1)
     expect(n.navigate).toHaveBeenLastCalledWith(screen);
   }
 });
+
+test("L3, PRO-12, PRO-30 : un lien vers les séances ou les statistiques d'un sport ouvre la vue avec ce sport ; Carrière est « Depuis le début »", () => {
+  const n = nav();
+  navigateHref(n, "/journal?sport=yoga");
+  expect(n.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "sessions", sport: "yoga" } });
+  navigateHref(n, "/stats?sport=running&periode=1a");
+  expect(n.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "stats", sport: "running", periode: "1a" } });
+  navigateHref(n, "/carriere");
+  expect(n.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
+});

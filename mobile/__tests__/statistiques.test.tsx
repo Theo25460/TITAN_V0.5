@@ -1,0 +1,226 @@
+/* L3, Progrès, Statistiques : deux étiquettes, trois réponses au plus, quatre totaux, le reste à un toucher (PRO-09, 10, 12, 13, 14, 15,
+   30, 31, 32, 37, ACS-02, NAV-23). Les vrais écrans et les vraies règles, sur des séances inventées. */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { TrainingLog } from "../src/core/types";
+import { setLocaleForTests } from "../src/i18n";
+import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
+import { Reponses } from "../src/core/reponses";
+
+const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
+const mockState: { logs: TrainingLog[]; isLoading: boolean } = { logs: [], isLoading: false };
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
+jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
+jest.mock("../src/data/career", () => ({ useCareer: () => ({ career: jest.requireActual("../src/core").CareerRules.build(mockState.logs, { range: "all" }), loading: false, stepsLoading: false, error: null }) }));
+jest.mock("../src/data/hooks", () => {
+  const actual = jest.requireActual("../src/data/hooks"), { Progress } = jest.requireActual("../src/core");
+  // Comme le vrai useLogs : le même tableau tant que le carnet ne change pas.
+  const vus = new WeakMap(), actives = (l: object) => { if (!vus.has(l)) vus.set(l, Progress.activeLogs(l)); return vus.get(l); };
+  return {
+    ...actual,
+    useLogs: () => ({ data: mockState.isLoading ? undefined : mockState.logs, isLoading: mockState.isLoading, isRefetching: false, isFetching: false, error: null, refetch: jest.fn(), logs: mockState.logs, active: actives(mockState.logs), archived: [], pending: [], confirmed: mockState.logs, coverage: null }),
+    usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [], favoriteSports: [], schedule: {}, onboardedAt: "x", notifications: {}, routines: [] }),
+  };
+});
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { ProgressScreen } = require("../src/screens/progress/ProgressScreen");
+const { MeasureScreen } = require("../src/screens/progress/MeasureScreen");
+const { CompareScreen } = require("../src/screens/progress/CompareScreen");
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
+const jour = (recul: number) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - recul); return d.toISOString(); };
+let n = 0;
+const log = (l: object) => ({ user_id: "owner-a", archived_at: null, revision: 1, xp: 300, ...l }) as unknown as TrainingLog;
+const course = (recul: number, km = 8, min = 44) => log({ id: `c${++n}`, sport: "running", unit: "km", val: km, date: jour(recul), details: { duration: min, bio: { rpe: 6 } } });
+const muscu = (recul: number, kg = 60) => log({ id: `m${++n}`, sport: "muscu_gym", unit: "kg", val: kg, date: jour(recul), details: { duration: 60, exercises: [{ name: "Squat", kind: "weighted", setRows: [{ weight: kg, reps: 5 }] }] } });
+const REGULIER = () => Array.from({ length: 11 }, (_, k) => [course(k * 7 + 1, k < 5 ? 10 : 6, k < 5 ? 53 : 34), course(k * 7 + 3), muscu(k * 7 + 2, 80 - k)]).flat();
+const plat = (s: string) => s.replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");
+const mots = (s: string) => (plat(s).match(/[\p{L}\p{N}]+(?:[’',.:/][\p{L}\p{N}]+)*/gu) || []).length;
+const textes = () => { const out: string[] = []; const lire = (x: unknown) => { if (typeof x === "string") out.push(x); else if (Array.isArray(x)) x.forEach(lire); else if (x && typeof x === "object") lire((x as { children?: unknown }).children); }; lire(screen.toJSON()); return plat(out.join(" ")); };
+const ouvrir = async (Ecran: React.ComponentType<object>, params?: object) => {
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SafeAreaProvider initialMetrics={metrics}><Ecran {...{ navigation: mockNav, route: { key: "x", name: "x", params } }} /></SafeAreaProvider></QueryClientProvider>);
+  await act(async () => {});
+};
+
+beforeEach(async () => { setLocaleForTests("fr"); jest.clearAllMocks(); oublierFiltres(); await AsyncStorage.clear(); mockState.isLoading = false; mockState.logs = REGULIER(); });
+
+test("PRO-13, PRO-14 : trois réponses au plus, chacune une phrase courte et une courbe ; quatre totaux", async () => {
+  await ouvrir(ProgressScreen);
+  const courbes = screen.getAllByTestId(/^reponse-/);
+  expect(courbes.length).toBeGreaterThan(0);
+  expect(courbes.length).toBeLessThanOrEqual(3);
+  for (const c of screen.getAllByTestId("chart")) expect(mots(String(c.props.accessibilityLabel))).toBeLessThanOrEqual(12);
+  expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
+  expect(plat(String(screen.getByTestId("total-seances").props.accessibilityLabel))).toBe("33 séances");
+});
+
+test("NAV-23, PRO-10, PRO-31, PRO-32 : ni sous-onglet, ni aventure, ni méthode, ni maîtrise", async () => {
+  await ouvrir(ProgressScreen);
+  expect(screen.queryAllByRole("tab")).toHaveLength(0);
+  expect(textes()).not.toMatch(/Maîtrise|DNA|Carrière|Tendances|chapitre|Méthode|médiane|\{|\}/i);
+});
+
+test("PRO-12 : le sport et la période s'ouvrent dans une feuille et restent choisis", async () => {
+  await ouvrir(ProgressScreen);
+  fireEvent.press(screen.getByTestId("progres-sport"));
+  expect(screen.getAllByRole("radio").map((r) => plat(String(r.props.accessibilityLabel)).split(",")[0])).toEqual(["Tous les sports", "Course à pied", "Musculation en salle"]);
+  fireEvent.press(screen.getByTestId("progres-sport-running"));
+  expect(screen.getByTestId("progres-sport")).toHaveProp("accessibilityLabel", "Course à pied");
+  expect(textes()).toMatch(/Tu cours plus : \d+/);
+  expect(plat(String(screen.getByTestId("total-distance").props.accessibilityLabel))).toMatch(/^\d+ km de distance$/);
+  fireEvent.press(screen.getByTestId("progres-periode"));
+  expect(screen.getAllByRole("radio")).toHaveLength(5);
+  fireEvent.press(screen.getByTestId("progres-periode-tout"));
+  await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem("titan.progress-filter.v1:owner-a"))!)).toEqual({ sport: "running", periode: "tout" }));
+  screen.unmount();
+  await ouvrir(ProgressScreen);
+  expect(screen.getByTestId("progres-periode")).toHaveProp("accessibilityLabel", "Depuis le début");
+});
+
+test("ACS-02 : chaque courbe ouvre ses valeurs en tableau", async () => {
+  choisirFiltre("owner-a", { sport: "running" });
+  await ouvrir(ProgressScreen);
+  for (const id of ["volume", "allure", "programme"]) {
+    fireEvent.press(screen.getByTestId(`valeurs-${id}`));
+    const lignes = within(screen.getByTestId("valeurs")).getAllByTestId("row-names");
+    expect(lignes.length).toBeGreaterThan(10);
+    fireEvent.press(screen.getByTestId("sheet-close"));
+  }
+  expect(String(screen.getByTestId("valeurs-volume").props.accessibilityLabel)).toMatch(/^Voir les valeurs : Tu cours plus/);
+});
+
+test("PRO-15 : une seule icône Partager, qui propose la semaine, le mois ou l'année", async () => {
+  await ouvrir(ProgressScreen);
+  expect(screen.getAllByLabelText(/^Partager/)).toHaveLength(1);
+  fireEvent.press(screen.getByTestId("progres-partager"));
+  fireEvent.press(screen.getByTestId("partager-semaine"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Retro", expect.objectContaining({ week: expect.any(Number) }));
+  fireEvent.press(screen.getByTestId("progres-partager"));
+  fireEvent.press(screen.getByTestId("partager-mois"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Retro", { year: new Date().getFullYear(), month: new Date().getMonth() });
+  fireEvent.press(screen.getByTestId("progres-partager"));
+  fireEvent.press(screen.getByTestId("partager-annee"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Retro", { year: new Date().getFullYear() });
+});
+
+test("PRO-37 et les autres mesures : une rangée vers une page chacune, les pas compris", async () => {
+  await ouvrir(ProgressScreen);
+  fireEvent.press(screen.getByTestId("mesure-pas"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
+  fireEvent.press(screen.getByTestId("mesure-charge"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Measure", { id: "charge" });
+  fireEvent.press(screen.getByTestId("mesure-comparer"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Compare");
+  fireEvent.press(screen.getByTestId("mesure-moments"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Moments");
+});
+
+test("la page d'une mesure : sa courbe, son tableau, le même filtre", async () => {
+  choisirFiltre("owner-a", { sport: "running", periode: "3m" });
+  await ouvrir(MeasureScreen, { id: "distance" });
+  expect(mockNav.setOptions).toHaveBeenCalledWith({ title: "Distance" });
+  expect(screen.getByTestId("progres-sport")).toHaveProp("accessibilityLabel", "Course à pied");
+  expect(screen.getAllByTestId("chart")).toHaveLength(1);
+  expect(within(screen.getByTestId("valeurs")).getAllByTestId("row-names").length).toBeGreaterThan(10);
+  screen.unmount();
+  await ouvrir(MeasureScreen, { id: "inconnue" });
+  expect(screen.getAllByTestId("chart")).toHaveLength(1);
+});
+
+test("Comparer : les quatre dernières semaines, l'an dernier et les disciplines, sans jugement ni règle affichée", async () => {
+  await ouvrir(CompareScreen);
+  expect(screen.getByTestId("progression-periods")).toBeTruthy();
+  expect(screen.getByTestId("progression-disciplines")).toBeTruthy();
+  expect(textes()).not.toMatch(/retrait|médiane|seuil|Méthode|ressenti déclaré/i);
+});
+
+test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", async () => {
+  mockState.logs = [course(1, 5, 30), course(4, 9, 85)];
+  await ouvrir(ProgressScreen);
+  expect(screen.getByText("Exemple")).toBeTruthy();
+  expect(textes()).toContain("2 séances, 1 h 55");
+  expect(textes()).toContain("Encore une séance pour ta première courbe");
+  fireEvent.press(screen.getByTestId("progres-noter"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
+  expect(screen.queryAllByTestId(/^total-/)).toHaveLength(0);
+  expect(screen.queryByTestId("progres-partager")).toBeNull();
+  // Le reste de Progrès s'ouvre dès la première séance.
+  for (const x of ["mesure-pas", "mesure-comparer", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
+});
+
+test("une durée estimée se dit, comme sur le site", async () => {
+  const sansDuree = (r: number) => ({ ...course(r), id: `sd${r}`, details: {} }) as TrainingLog;
+  mockState.logs = [sansDuree(1), sansDuree(2)];
+  await ouvrir(ProgressScreen);
+  expect(textes()).toMatch(/2 séances, (.+?) \1 estimées, faute de durée notée/);
+  screen.unmount();
+  mockState.logs = [sansDuree(1), sansDuree(2), course(3), course(4)];
+  await ouvrir(ProgressScreen);
+  expect(textes()).toMatch(/estimées, faute de durée notée/);
+  screen.unmount();
+  await ouvrir(MeasureScreen, { id: "temps" });
+  expect(textes()).toMatch(/estimées, faute de durée notée/);
+  screen.unmount();
+  mockState.logs = REGULIER();
+  await ouvrir(ProgressScreen);
+  expect(textes()).not.toMatch(/estimée/);
+});
+
+test("un filtre trop étroit ne ferme pas les autres mesures", async () => {
+  choisirFiltre("owner-a", { sport: "muscu_gym", periode: "4s" });
+  mockState.logs = [...REGULIER().filter((l) => l.sport === "running"), muscu(200)];
+  await ouvrir(ProgressScreen);
+  expect(screen.getByTestId("progres-vide")).toBeTruthy();
+  expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
+});
+
+test("ouvrir une feuille ne refait pas les calculs des autres mesures", async () => {
+  await ouvrir(ProgressScreen);
+  const calculs = jest.spyOn(Reponses, "mesure");
+  fireEvent.press(screen.getByTestId("progres-partager"));
+  expect(calculs).not.toHaveBeenCalled();
+  calculs.mockRestore();
+});
+
+test("la charge se compare aux semaines du sport choisi", async () => {
+  // La course continue, le trail s'est arrêté il y a dix jours : sa charge de la semaine est nulle.
+  const trail = [10, 11, 12, 13, 17, 18].map((r) => ({ ...course(r), sport: "trail" }) as TrainingLog);
+  mockState.logs = [course(0), ...REGULIER(), ...trail];
+  const phrase = async (sport: string) => { choisirFiltre("owner-a", { sport, periode: "3m" }); await ouvrir(MeasureScreen, { id: "charge" }); const vu = /(\d+) % de ta charge habituelle/.exec(textes())?.[1]; screen.unmount(); return vu; };
+  expect(await phrase("trail")).toBe("0");
+  expect(await phrase("running")).toMatch(/^[1-9]/);
+});
+
+test("Comparer sans rien à comparer le dit", async () => {
+  mockState.logs = [40, 41, 43].map((r) => log({ id: `y${r}`, sport: "yoga", unit: "min", val: 40, date: jour(r), details: { duration: 40 } }));
+  await ouvrir(CompareScreen);
+  expect(textes()).toContain("Encore quelques semaines avant de pouvoir comparer.");
+});
+
+test("un journal vide garde le même exemple, sans chiffre inventé ; une période vide propose tout l'historique", async () => {
+  mockState.logs = [];
+  await ouvrir(ProgressScreen);
+  expect(textes()).toContain("Encore 3 séances pour ta première courbe");
+  expect(textes()).not.toMatch(/0 séance/);
+  screen.unmount();
+  mockState.logs = Array.from({ length: 6 }, (_, k) => course(200 + k * 7));
+  choisirFiltre("owner-a", { periode: "4s" });
+  await ouvrir(ProgressScreen);
+  fireEvent.press(screen.getByTestId("progres-tout"));
+  expect(screen.getByTestId("progres-periode")).toHaveProp("accessibilityLabel", "Depuis le début");
+  expect(screen.getAllByTestId("chart").length).toBeGreaterThan(0);
+});
+
+test("trois langues : aucune accolade, aucun mot français resté", async () => {
+  for (const langue of ["en", "de"] as const) {
+    setLocaleForTests(langue);
+    await ouvrir(ProgressScreen);
+    expect(textes()).not.toMatch(/[{}]|séance|semaine|Autres|undefined|NaN/);
+    screen.unmount();
+  }
+});

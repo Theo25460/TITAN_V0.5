@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { StoryRequest } from "../core/shareStory";
+import type { MesureId, Periode } from "../core/reponses";
 import type { TrainingPayload } from "../core/types";
 import type { DirectSettings } from "../lib/direct";
 
@@ -12,7 +13,8 @@ export type CommunityParams = { ami?: string; guilde?: string; invitation?: stri
 /** The five tabs, in the order of the bar. */
 export type TabParams = {
   QG: undefined;
-  Progress: { tab?: ProgressView } | undefined;
+  /** `sport` et `periode` : un lien choisit le filtre, qui reste ensuite celui de la personne (lib/progresFiltre.ts). */
+  Progress: { tab?: ProgressView; sport?: string; periode?: Periode } | undefined;
   Record: undefined;
   Adventure: undefined;
   Community: CommunityParams | undefined;
@@ -64,14 +66,23 @@ export type RootParams = {
   SessionEdit: { id: string };
   Journal: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
   Records: undefined;
+  /** L'histoire d'un record : un sport, et l'identifiant que lui donnent les règles. */
+  RecordPage: { sport: string; id: string };
+  /** L'ancienne page Carrière : Statistiques, depuis le début. */
   Career: undefined;
+  /** Une autre mesure de Progrès, en courbe et en tableau. */
+  Measure: { id: MesureId };
+  Compare: undefined;
+  Discipline: undefined;
+  Moments: undefined;
   Goals: undefined;
   Plan: undefined;
   World: { id: string; focus?: "retour" | "indices" | "chroniques" };
   Sentiers: undefined;
   Atelier: undefined;
   Events: undefined;
-  Retro: { year?: number; month?: number } | undefined;
+  /** `week` : le début d'une semaine. */
+  Retro: { year?: number; month?: number; week?: number } | undefined;
   SaveAccount: undefined;
   Capsules: undefined;
   HistoryImport: undefined;
@@ -93,7 +104,8 @@ export type RootParams = {
   Sources: undefined;
   WebHub: undefined;
   Garmin: undefined;
-  Feedback: undefined;
+  /** `seance` : la séance dont on signale une anomalie ; sa référence part dans le message, jamais à l'écran. */
+  Feedback: { seance?: { id: string; sport: string; date: string } } | undefined;
   Legal: undefined;
   About: undefined;
   /** B2: « Toutes les fonctions », the directory with synonyms. */

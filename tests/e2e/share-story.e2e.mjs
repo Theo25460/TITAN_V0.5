@@ -148,23 +148,11 @@ test("the preview stays inside a small phone and keeps the invitation separate f
   await context.close();
 });
 
-test("the journal sheet of a session offers « Partager », which opens the same preview", async () => {
+test("la page d'une séance propose « Partager », qui ouvre le même aperçu", async () => {
   const { context, page, errors } = await journal();
-  await page.evaluate((log) => {
-    window.state.history.push({ ...log, user_id: undefined });
-    const probe = document.createElement("button");
-    probe.type = "button";
-    probe.dataset.open = log.id;
-    probe.id = "story-probe";
-    probe.textContent = "Ouvrir";
-    document.getElementById("journal").append(probe);
-    // The probe stands in for a journal row (the list itself is covered by the journal tests); the bottom bar may cover it, so it is
-    // activated directly — in the same task as its insertion: the journal may redraw its list in between (CI, A3) and drop it.
-    probe.click();
-  }, LOG);
-  const detail = page.locator("dialog[open] .jr-detail");
-  await detail.waitFor();
-  await detail.getByRole("button", { name: "Partager", exact: true }).click();
+  await page.evaluate((log) => { window.state.history.push({ ...log, user_id: undefined, client_event_id: log.id }); window.dispatchEvent(new Event("titan:history-updated")); }, LOG);
+  await page.locator(`[data-liste] [data-open="${LOG.id}"]`).click();
+  await page.locator('[data-fiche][data-pret="true"] [data-action="partager"], [data-action="partager"]').first().click();
   await sheet(page).waitFor();
   await painted(page);
   assert.equal(await page.evaluate(() => window.storyEvents.filter(([n]) => n === "share_preview_opened").length), 1);

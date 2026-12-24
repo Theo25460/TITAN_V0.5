@@ -235,7 +235,7 @@ export function HomeScreen() {
                 online={online}
                 grid={grid}
                 previous={previousGrid}
-                onWeek={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })}
+                onWeek={() => navigation.navigate("Plan")}
                 onChapter={() => (chapter && world ? navigation.navigate("World", { id: world.id }) : navigation.navigate("Tabs", { screen: "Adventure" }))}
               />
             </Reveal>
@@ -245,6 +245,8 @@ export function HomeScreen() {
 
         {/* The one place the tab bar does not reach. It stays reachable while the page loads. */}
         <View style={styles.doors}>
+          {/* The week card opens Planning; it needs a first session. Until then, a plain row. */}
+          {active.length ? null : <Access icon="calendar" label={t("common.nav.plan")} hint={t("home.qg.planHint")} onPress={() => navigation.navigate("Plan")} testID="qg-plan" />}
           {/* E4.1 (REPO-B1-19): one door to the events — the teaser when there is something to say, the plain row otherwise. */}
           {eventsTeaser ? <EventsTeaser onPress={() => navigation.navigate("Events")} />
             : <Access last icon="flag" label={t("home.qg.events")} hint={t("home.qg.eventsHint")} onPress={() => navigation.navigate("Events")} testID="qg-events" />}

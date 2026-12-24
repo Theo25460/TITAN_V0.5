@@ -247,9 +247,9 @@ test("undo on Thursday 26 November: the plan before comes back, week by week, an
   } finally { await context.close(); }
 });
 
-test("the next bilan: Progrès › Semaine of the week of 30 November reads the decision and what was done", async () => {
+test("the next bilan: Planning, the week of 30 November reads the decision and what was done", async () => {
   const res = state("6 —");
-  const { context, page, errors } = await open("/stats", { now: "2026-12-06T17:00:00.000Z", history: res.journal, schedule: res.schedule });
+  const { context, page, errors } = await open("/prevoir", { now: "2026-12-06T17:00:00.000Z", history: res.journal, schedule: res.schedule });
   try {
     const ctx = page.locator('[data-scenario-context="velo-badminton"]');
     await ctx.waitFor();

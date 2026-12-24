@@ -207,3 +207,13 @@ test("un squelette n'a pas de texte visible, et le dit une fois aux lecteurs d'�
   assert.equal(compte(html, /class="sq-rangee"/g), 3);
   assert.match(html, /class="hors-ecran" role="status">Chargement</);
 });
+
+test("les parts : une barre par sport, depuis zéro, son nom et sa valeur écrits, un tableau pour le reste", () => {
+  const html = UI.parts({ phrase: "Course en tête : 50 % de ton temps", lignes: [{ nom: "Course", famille: "endurance", valeur: 120, texte: "2 h" }, { nom: "Yoga <b>", famille: "mobilite", valeur: 30, texte: "30 min" }] });
+  assert.match(html, /<h2 class="t-section">Course en tête/);
+  assert.deepEqual([...html.matchAll(/width:([\d.]+)%/g)].map((m) => m[1]), ["100", "25"]);
+  assert.match(html, /data-famille="mobilite"/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.equal((html.match(/<tr>/g) || []).length, 3);
+  assert.match(html, /<caption>Course en tête : 50 % de ton temps<\/caption>/);
+});

@@ -6,6 +6,8 @@ import { parseCallback } from "../lib/googleAuth";
 
 const urlOf = (r: Notifications.NotificationResponse | null) => {
   const url = r?.notification.request.content.data?.url;
+  // The Monday recap is in Planning since L3. A phone still holds the one its previous version scheduled.
+  if (url === "titan://progres") return "titan://plan";
   return typeof url === "string" && url.startsWith("titan://") ? url : null;
 };
 
@@ -40,7 +42,9 @@ export const linking: LinkingOptions<RootParams> = {
   getStateFromPath(path, options) {
     // A live notification posted by an older version carries no sport: the record tab, where the live session is one tap away.
     if (/^\/?seance-live\/?(?:[?#].*)?$/.test(path)) return getStateFromPath("/seance", options);
-    // The weekly recap and the launcher shortcut have always opened the statistics of the week.
+    // The launcher shortcut « Séances »: the view of the Progrès tab, with its menu and the sport already chosen.
+    if (/^\/?journal\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=sessions", options);
+    // The launcher shortcut « Progrès » has always opened the statistics.
     if (/^\/?progres\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=stats", options);
     const isSentiers = /^\/?aventure\/?(?:\?[^#]*)?#sentiers$/.test(path);
     if (isSentiers) return getStateFromPath("/sentiers", options);

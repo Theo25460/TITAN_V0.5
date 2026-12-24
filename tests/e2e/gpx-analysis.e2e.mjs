@@ -103,8 +103,9 @@ test('timed GPX shows local route, elevation profile and kilometre splits then s
   assert.equal(log.details.gpxStats.verified,false);
   await page.goto(BASE+'/journal',{waitUntil:'load'});
   await page.locator(`[data-open="${log.id}"]`).click();
-  assert.ok(await page.locator('dialog[open] [data-gpx-profile] polyline').count()>0,'profile survives reload and Journal readback');
-  assert.equal(await page.locator('dialog[open] [data-gpx-route]').count(),0);
+  await page.locator('[data-fiche][data-pret="true"]').waitFor();
+  assert.ok(await page.locator('[data-fiche] svg[data-gpx-profile] > *').count()>0,'profile survives reload and Journal readback');
+  assert.equal(await page.locator('[data-gpx-route]').count(),0);
  }finally{await context.close();}
 });
 
@@ -211,8 +212,9 @@ test('terrain preview switches accessible speed and slope colours and persists o
   await page.goto(BASE+'/journal',{waitUntil:'load'});
   await page.evaluate(()=>{const before=window.titanFlags.enabled;window.titanFlags.enabled=(key,fallback)=>key==='screens.gpxterrain'||before(key,fallback);window.dispatchEvent(new Event('titan:flags-updated'));});
   await page.locator(`[data-open="${log.id}"]`).click();
-  assert.match(await page.locator('dialog[open] [data-gpx-climb]').innerText(),/100/);
-  assert.equal(await page.locator('dialog[open] [data-gpx-route]').count(),0);
+  await page.locator('[data-fiche][data-pret="true"]').waitFor();
+  assert.match(await page.locator('[data-fiche] [data-gpx-climb]').innerText(),/100/);
+  assert.equal(await page.locator('[data-gpx-route]').count(),0);
  }finally{await context.close();}
 });
 

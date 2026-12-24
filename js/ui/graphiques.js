@@ -22,8 +22,9 @@
   }
 
   const titre = (phrase, niveau) => (phrase ? `<h${niveau} class="t-section">${ecrire(phrase)}</h${niveau}>` : "");
-  /** Les valeurs, une ligne par période. La bulle du graphique lit les mêmes cellules. */
-  const tableau = (nom, libelles, valeurs) => `<div class="hors-ecran"><table><caption>${esc(nom)}</caption><thead><tr><th scope="col">${esc(texte("commun.periode"))}</th><th scope="col">${esc(texte("commun.valeur"))}</th></tr></thead><tbody>${libelles.map((l, k) => `<tr><th scope="row">${esc(l)}</th><td>${esc(valeurs[k])}</td></tr>`).join("")}</tbody></table></div>`;
+  /** Les valeurs, une ligne par période (ou par sport). La bulle du graphique lit les mêmes cellules.
+      tableau: false, dans chaque graphique : la page ouvre elle-même ce tableau d'un toucher, un lecteur d'écran ne l'entend pas deux fois. */
+  const tableau = (nom, libelles, valeurs, lu = true, colonne = texte("commun.periode")) => `<div class="hors-ecran"${lu ? "" : " hidden"}><table><caption>${esc(nom)}</caption><thead><tr><th scope="col">${esc(colonne)}</th><th scope="col">${esc(texte("commun.valeur"))}</th></tr></thead><tbody>${libelles.map((l, k) => `<tr><th scope="row">${esc(l)}</th><td>${esc(valeurs[k])}</td></tr>`).join("")}</tbody></table></div>`;
   /** Un curseur invisible posé sur le dessin : le doigt, la souris, les flèches et un lecteur d'écran lisent la même valeur. */
   const lecture = (nom, libelles, valeurs) => {
     const n = libelles.length;
@@ -33,12 +34,12 @@
   /** Trois repères au plus sous le dessin, centrés sur leur période sans sortir du cadre. */
   const axe = (reperes, position) => (reperes?.length ? `<div class="gr-x t-legende" aria-hidden="true">${reperes.slice(0, 3).map(({ index, texte: t }) => { const x = r1(position(index)); return `<span class="${x < 8 ? "debut" : x > 92 ? "fin" : ""}" style="left:${x}%">${ecrire(t)}</span>`; }).join("")}</div>` : "");
   const legendes = (libelles, n) => Array.from({ length: n }, (_, k) => String(libelles?.[k] ?? k + 1));
-  const cadre = ({ forme, phrase, nom, niveau, detail = "", dessin, reperes, position, libelles, valeurs, attrs = "" }) =>
-    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs)}</figure>`;
+  const cadre = ({ forme, phrase, nom, niveau, detail = "", dessin, reperes, position, libelles, valeurs, lu, attrs = "" }) =>
+    `<figure class="gr gr-${forme}" data-graphique data-positions="${libelles.map((_, k) => r1(position(k))).join(" ")}"${attrs}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="gr-cadre"><div class="gr-dessin">${dessin}</div>${lecture(phrase || nom, libelles, valeurs)}</div>${axe(reperes, position)}${tableau(phrase || nom, libelles, valeurs, lu)}</figure>`;
 
   /** La crête : une montagne par semaine, sa hauteur est le temps passé. La semaine en cours prend la couleur de l'espace.
       Base de 1,75 fois l'intervalle, contour de 2 px couleur du fond, hauteur = minutes ÷ (maximum × 1,04). */
-  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false }) {
+  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true }) {
     const v = (minutes || []).map((m) => Math.max(0, nb(m))), n = v.length, BASE = 1.75, L = 1000, H = 100;
     const pas = L / Math.max(1, n - 1 + BASE), max = Math.max(0, ...v) * 1.04;
     const montagne = (m, k) => {
@@ -48,38 +49,52 @@
     };
     const dessin = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${v.map(montagne).join("")}</svg>`;
     const lib = legendes(libelles, n);
-    return cadre({ forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position: (k) => ((k + BASE / 2) * pas) / (L / 100), libelles: lib, valeurs: v.map((m) => format(m)) });
+    return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position: (k) => ((k + BASE / 2) * pas) / (L / 100), libelles: lib, valeurs: v.map((m) => format(m)) });
   }
 
   /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. enCours : la dernière période est pleine. */
-  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, niveau = 2 }) {
+  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, niveau = 2, tableau: lu = true }) {
     const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length;
     const dire = format || ((x) => `${nombre(x)}${unite ? ` ${unite}` : ""}`);
     const haut = sommet(Math.max(0, ...v, nb(moyenne)), v.every(Number.isInteger));
     const part = (x) => r1((x / haut) * 100);
     const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${enCours && k === n - 1 ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
-    return cadre({ forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
+    return cadre({ lu, forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
-  /** La ligne : une mesure dans le temps, premier et dernier points étiquetés. inverse : moins, c'est mieux (une allure) ; ça monte.
+  /** La ligne : une mesure dans le temps, premier et dernier points étiquetés (court : leur écriture, si elle est plus brève). inverse : moins, c'est mieux (une allure) ; ça monte.
       Une mesure absente (null) n'est pas un zéro : elle n'a pas de point et se lit « Aucune mesure ». */
-  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, inverse = false, niveau = 2 }) {
+  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, niveau = 2, tableau: lu = true }) {
     const v = (valeurs || []).map((m) => (m === null || m === undefined || m === "" || !Number.isFinite(Number(m)) ? null : Number(m))), n = v.length;
     const points = v.flatMap((m, k) => (m === null ? [] : [{ m, k }])), mesures = points.map((p) => p.m), premier = points[0], dernier = points[points.length - 1];
-    const bas = Math.min(...mesures), haut = Math.max(...mesures), marge = (haut - bas) * 0.18 || 1;
+    const bas = Math.min(...mesures), haut = Math.max(...mesures), marge = (haut - bas) * 0.26 || 1; // la place d'une valeur écrite sous le point le plus bas
     const y = (x) => { const p = (x - bas + marge) / (haut - bas + 2 * marge); return r1((inverse ? p : 1 - p) * 100); };
     const x = (k) => (n > 1 ? (k / (n - 1)) * 100 : 100);
-    const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/></svg>${points.map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(format(dernier.m))}</span>${points.length > 1 ? `<span class="gr-debut" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(format(premier.m))}</span>` : ""}` : "";
-    return cadre({ forme: "ligne", phrase, niveau, detail, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
+    const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/></svg>${points.map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(court(dernier.m))}</span>${points.length > 1 ? `<span class="gr-debut" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(court(premier.m))}</span>` : ""}` : "";
+    return cadre({ lu, forme: "ligne", phrase, niveau, detail, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
   /** Le programme : une ligne par sport, une colonne par semaine, quatre forces de couleur. Une seule fois, dans les Statistiques. */
-  function programme({ phrase, lignes, libelles, valeurs = null, reperes = [], niveau = 2 }) {
+  function programme({ phrase, detail = "", lignes, libelles, valeurs = null, reperes = [], niveau = 2, tableau: lu = true }) {
     const force = (f) => Math.min(4, Math.max(0, Math.round(nb(f))));
     const n = libelles?.length || Math.max(0, ...lignes.map((l) => l.forces.length));
-    const grille = `<div class="prog" aria-hidden="true">${lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><div data-famille="${UI.famille(l.famille)}">${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
+    const grille = `<div class="prog"${lu ? ' aria-hidden="true"' : ""}>${lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><div data-famille="${UI.famille(l.famille)}"${lu ? "" : ` role="img" aria-label="${esc(l.dit || "")}"`}>${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
     const lib = legendes(libelles, n);
-    return `<figure class="gr gr-programme">${titre(phrase, niveau)}${grille}<div class="hors-ecran"><table><caption>${esc(phrase)}</caption><thead><tr><th scope="col">${esc(texte("commun.sport"))}</th>${lib.map((l) => `<th scope="col">${esc(l)}</th>`).join("")}</tr></thead><tbody>${lignes.map((l, i) => `<tr><th scope="row">${esc(l.nom)}</th>${l.forces.map((f, k) => `<td>${esc(valeurs?.[i]?.[k] ?? force(f))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
+    return `<figure class="gr gr-programme">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${grille}<div class="hors-ecran"${lu ? "" : " hidden"}><table><caption>${esc(phrase)}</caption><thead><tr><th scope="col">${esc(texte("commun.sport"))}</th>${lib.map((l) => `<th scope="col">${esc(l)}</th>`).join("")}</tr></thead><tbody>${lignes.map((l, i) => `<tr><th scope="row">${esc(l.nom)}</th>${l.forces.map((f, k) => `<td>${esc(valeurs?.[i]?.[k] ?? force(f))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
+  }
+
+  /** Les parts : une barre couchée par sport, depuis zéro, la plus longue prend toute la place. Le nom et la valeur sont écrits. */
+  function parts({ phrase, detail = "", lignes, niveau = 2, tableau: lu = true }) {
+    const haut = Math.max(0, ...lignes.map((l) => nb(l.valeur)));
+    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}"><b style="width:${haut ? r1((nb(l.valeur) / haut) * 100) : 0}%"></b></i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
+    return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
+  }
+
+  /** Kilomètre par kilomètre : un point par ligne, plus à droite quand il est plus rapide. Le plus rapide est blanc, et dit.
+      lignes : [{ nom, dit, temps, vitesse, rapide }] */
+  function kilometres({ lignes, famille = "", rapide = "" }) {
+    const v = lignes.map((l) => l.vitesse), bas = Math.min(...v), haut = Math.max(...v);
+    return `<ol class="kilometres"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${lignes.map((l) => `<li data-km${l.rapide ? " data-rapide" : ""}><span class="t-secondaire" aria-hidden="true">${ecrire(l.nom)}</span><span class="piste" aria-hidden="true"><i style="left:${haut > bas ? r1(((l.vitesse - bas) / (haut - bas)) * 100) : 50}%"></i></span><span class="t-etiquette n" aria-hidden="true">${ecrire(l.temps)}</span><span class="hors-ecran">${esc([l.dit, l.temps, l.rapide ? rapide : ""].filter(Boolean).join(", "))}</span></li>`).join("")}</ol>`;
   }
 
   if (typeof document !== "undefined") {
@@ -115,6 +130,6 @@
     document.addEventListener("pointerout", (e) => { if (e.target instanceof Element && e.target.matches(".gr-lecture") && e.pointerType === "mouse" && document.activeElement !== e.target) cacher(e.target.closest("[data-graphique]")); });
   }
 
-  Object.assign(UI, { sommet, crete, barres, ligne, programme });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, ligne, programme };
+  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme, kilometres });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme, kilometres };
 })(typeof window === "undefined" ? globalThis : window);

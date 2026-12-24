@@ -84,7 +84,7 @@ test("Toutes les fonctions: synonyms, honest empty state, three pins at most, ke
 test("a function behind a closed flag is not listed in the directory", async () => {
   const { page, context } = await open("/fonctions", true);
   const titles = await page.$$eval(".fn-link .asc-row-title", e => e.map(x => x.textContent));
-  assert.ok(titles.includes("Journal") && !titles.includes("Séance en direct") && !titles.includes("Sortie GPS"));
+  assert.ok(titles.includes("Séances") && !titles.includes("Séance en direct") && !titles.includes("Sortie GPS"));
   // Critique C-08: the import hub is behind screens.activityhub.
   assert.ok(!titles.includes("Importer une séance (GPX, montre)"));
   await context.close();

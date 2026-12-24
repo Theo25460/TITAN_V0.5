@@ -109,7 +109,7 @@ test('QG links to the refused sessions panel and focuses it on arrival', async (
    window.TitanQueue.list=()=>[{status:'error',reason:'Mesures invalides'}];
    window.dispatchEvent(new Event('titan:pending-changed'));
   });
-  const pending=page.getByRole('region',{name:'Séances en attente d’envoi'});
+  const pending=page.getByRole('region',{name:'Séances à envoyer'});
   await pending.waitFor();
   assert.match(await pending.textContent(),/Mesures invalides/);
   await page.waitForFunction(()=>document.activeElement?.id==='attente');

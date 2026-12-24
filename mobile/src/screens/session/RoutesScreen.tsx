@@ -473,25 +473,6 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
   );
 }
 
-/** The map of the route linked to a session, inside the session detail (nothing at all when the session has no route). */
-export function SessionRoute({ eventId, onOpen }: { eventId: string; onOpen: (id: string) => void }) {
-  const owner = useOwner();
-  const meta = useQuery({ queryKey: [...routeKey(owner), "event", eventId], queryFn: () => api.routeForEvent(owner, eventId), staleTime: 60_000 });
-  const full = useQuery({ queryKey: [...routeKey(owner), meta.data?.id ?? "none"], queryFn: () => api.routeGet(owner, meta.data!.id), enabled: !!meta.data?.id });
-  const [basemap, setBasemap] = useState(false);
-  useEffect(() => {
-    readJSON<boolean>("titan.basemap.v1", false).then(setBasemap);
-  }, []);
-  if (!meta.data || !full.data) return null;
-  return (
-    <View style={{ gap: space.s2 }} testID="session-route">
-      <T variant="eyebrow">{t("live.routes.route")}</T>
-      <RouteMap track={decodeTrack(full.data.track)} basemap={basemap} height={200} accessibilityLabel={t("live.routes.trackOf", { distance: Format.distance(meta.data.distanceM / 1000) })} />
-      <Button small kind="secondary" icon="route" label={t("live.routes.open")} onPress={() => onOpen(meta.data!.id)} testID="session-route-open" />
-    </View>
-  );
-}
-
 type Detail = {
   id: string; /** "phone": read from the copy kept here (the server does not have it, or could not be reached: `stale`) */ source: "server" | "phone"; stale: boolean; pending: boolean;
   sport: string; startedAt: string | null; distanceM: number; durationS: number; ascentM: number | null; name: string; nameOnPhone: boolean; origin: Origin; summary: api.RouteSummary | null;

@@ -120,7 +120,7 @@ test("L'XP n'est gagnée qu'une fois confirmée ; hors ligne, elle est comptée 
 test("Un refus du serveur se dit, avec « Corriger »", () => {
   const log = { ...course("2026-12-23", 8.2, 45), syncStatus: "error" };
   const html = M.ecran(M.modele(log, { logs: [log], compte: "moi", refus: { motif: "", corrigible: true }, maintenant: MAINTENANT }));
-  assert.match(plat(html), /Le serveur a refusé cette séance\./);
+  assert.match(plat(html), /Cette séance a été refusée\./);
   assert.match(html, /data-resultat="corriger"/);
   assert.doesNotMatch(plat(html), /\d XP/);
 });

@@ -280,7 +280,7 @@
     const a = e.target.closest?.("a[data-retour]");
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     let deTitan = false;
-    try { const d = new URL(document.referrer); deTitan = d.origin === location.origin && d.pathname !== location.pathname; } catch { /* pas de page précédente */ }
+    try { const d = new URL(document.referrer); deTitan = d.origin === location.origin && d.pathname + d.search !== location.pathname + location.search; } catch { /* pas de page précédente */ }
     if (!deTitan || history.length < 2) return;
     e.preventDefault();
     if (window.TitanUI?.reculer) window.TitanUI.reculer(); else history.back();
@@ -299,9 +299,11 @@
       if (window.TitanNouvelle) window.TitanNouvelle.ouvrir(); else location.assign("/training");
     } else if (e.key === "/") {
       const champ = [...document.querySelectorAll('main input[type="search"]')].find((c) => !c.disabled && c.getClientRects().length);
-      if (!champ) return;
+      // Une page dont la recherche est fermée a son icône ; le raccourci l'ouvre, sans y écrire sa propre touche.
+      const icone = champ ? null : document.querySelector('main [data-outil="chercher"]');
+      if (!champ && !icone) return;
       e.preventDefault();
-      champ.focus();
+      if (champ) champ.focus(); else icone.click();
     }
   });
 

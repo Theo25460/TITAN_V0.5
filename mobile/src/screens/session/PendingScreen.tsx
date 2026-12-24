@@ -62,7 +62,7 @@ export function PendingScreen() {
                 </View>
               </View>
               <T variant="small" tone={view.tone}>{view.label}</T>
-              {view.facts.filter((f) => f.id !== "ref").map((f) => <T key={f.id} variant="caption" tone={(f.id === "reason" || f.id === "refusalReason") && i.status === "error" ? "err" : "muted"}>{t("session.pending.fact", { label: f.label, value: f.value })}</T>)}
+              {view.facts.map((f) => <T key={f.id} variant="caption" tone={(f.id === "reason" || f.id === "refusalReason") && i.status === "error" ? "err" : "muted"}>{t("session.pending.fact", { label: f.label, value: f.value })}</T>)}
               {canCorrect ? <Button small kind="primary" icon="edit" label={t("session.pending.correct")} onPress={() => navigation.navigate("SessionForm", { sport: i.payload.sport, duplicateOf: i.payload.details.client_event_id!, replaces: i.key })} testID="pending-correct" /> : null}
               <View style={{ flexDirection: "row", gap: space.s2 }}>
                 {i.status === "error" && !canCorrect ? <Button small kind="secondary" label={t("common.retry")} style={{ flex: 1 }} onPress={() => retryItem(owner, i.key).then(() => syncNow(qc, owner))} /> : null}

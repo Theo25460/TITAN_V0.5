@@ -1,6 +1,7 @@
 /* V11-79: the in-app feedback (a problem or an idea) is written here and sent by the user from their own mail app. Nothing is sent by TITAN,
    no ticket is created and nothing is confirmed on the user's behalf: the user reads the message, then sends it. Technical details
    (app, system version and phone model) are added only when the user ticks the box, and they never include the account, the e-mail or any session.
+   L3: from a session's own page the message names that session, with its reference; the screen says it is joined, without the reference (PRO-23).
    C2: the subject and the labels follow the app language and name the real system (Android or iOS, P2-3). */
 import { t } from "../i18n";
 import { SUPPORT_EMAIL } from "./config";
@@ -24,9 +25,9 @@ export function problemWith(text: string): string | null {
   return null;
 }
 
-export function composeMail(kind: FeedbackKind, text: string, info: TechnicalInfo | null, platform: PlatformName = "Android"): { to: string; subject: string; body: string; url: string } {
+export function composeMail(kind: FeedbackKind, text: string, info: TechnicalInfo | null, platform: PlatformName = "Android", seance = ""): { to: string; subject: string; body: string; url: string } {
   const subject = kind === "problem" ? t("settings.feedback.subjectProblem", { platform }) : t("settings.feedback.subjectIdea", { platform });
-  const body = [clean(text).slice(0, FEEDBACK_MAX), info ? t("settings.feedback.infoBlock", { app: info.app, platform, system: info.android, device: info.device }) : ""].join("");
+  const body = [clean(text).slice(0, FEEDBACK_MAX), seance ? `\n\n${seance}` : "", info ? t("settings.feedback.infoBlock", { app: info.app, platform, system: info.android, device: info.device }) : ""].join("");
   const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return { to: SUPPORT_EMAIL, subject, body, url };
 }

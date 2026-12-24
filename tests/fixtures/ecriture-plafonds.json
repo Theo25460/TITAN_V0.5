@@ -1,10 +1,4 @@
 {
- "js/app/analyses.js": {
-  "bannies": 4,
-  "longues": 4,
-  "volets": 3,
-  "choix": 1
- },
  "js/app/assistance.js": {
   "longues": 4,
   "choix": 1
@@ -43,9 +37,6 @@
  },
  "js/app/card.js": {
   "longues": 1
- },
- "js/app/carriere.js": {
-  "longues": 8
  },
  "js/app/classement.js": {
   "longues": 4,
@@ -102,12 +93,6 @@
  "js/app/defi.js": {
   "longues": 7
  },
- "js/app/discipline-analysis-view.js": {
-  "bannies": 1,
-  "longues": 2,
-  "volets": 2,
-  "choix": 1
- },
  "js/app/duels.js": {
   "longues": 3
  },
@@ -115,13 +100,7 @@
   "longues": 2
  },
  "js/app/hints.js": {
-  "longues": 3
- },
- "js/app/journal.js": {
-  "bannies": 3,
-  "longues": 17,
-  "volets": 2,
-  "choix": 3
+  "longues": 2
  },
  "js/app/journey.js": {
   "volets": 2
@@ -130,10 +109,6 @@
   "bannies": 1,
   "longues": 10,
   "choix": 4
- },
- "js/app/matches.js": {
-  "longues": 2,
-  "volets": 1
  },
  "js/app/migration.js": {
   "longues": 11,
@@ -155,7 +130,7 @@
   "longues": 3
  },
  "js/app/parcours.js": {
-  "longues": 28,
+  "longues": 27,
   "choix": 2
  },
  "js/app/pas.js": {
@@ -185,15 +160,6 @@
  "js/app/quetes-periodiques.js": {
   "longues": 1
  },
- "js/app/rapports.js": {
-  "bannies": 3,
-  "longues": 2,
-  "volets": 3,
-  "choix": 1
- },
- "js/app/records.js": {
-  "longues": 2
- },
  "js/app/recours.js": {
   "bannies": 1,
   "longues": 4
@@ -204,11 +170,6 @@
  "js/app/saison.js": {
   "longues": 1,
   "volets": 1
- },
- "js/app/semaine.js": {
-  "bannies": 1,
-  "longues": 9,
-  "volets": 4
  },
  "js/app/sessions.js": {
   "bannies": 1,
@@ -237,17 +198,12 @@
   "longues": 3
  },
  "js/app/training-block-view.js": {
-  "bannies": 2,
   "longues": 9,
   "volets": 3,
   "choix": 6
  },
- "js/app/vues.js": {
-  "longues": 3,
-  "volets": 1
- },
  "js/app/week-plan-view.js": {
-  "bannies": 2,
+  "bannies": 1,
   "longues": 3,
   "volets": 3
  },
@@ -390,17 +346,16 @@
   "longues": 1
  },
  "js/core/sync-state.js": {
-  "longues": 3
+  "longues": 1
  },
  "js/core/training-block.js": {
   "longues": 8
  },
  "js/core/week-plan.js": {
-  "bannies": 10,
+  "bannies": 1,
   "longues": 4
  },
  "js/core/week-review.js": {
-  "bannies": 5,
   "longues": 11
  },
  "mobile/src/i18n/messages/adventure.ts": {
@@ -427,15 +382,15 @@
   "longues": 101
  },
  "mobile/src/i18n/messages/progress.ts": {
-  "bannies": 20,
-  "longues": 72
+  "bannies": 1,
+  "longues": 43
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 15
+  "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
   "bannies": 2,
-  "longues": 105
+  "longues": 104
  },
  "social.html": {
   "volets": 5

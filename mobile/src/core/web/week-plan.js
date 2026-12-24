@@ -22,7 +22,7 @@
    - A session is tied to an occurrence when it is clear: same sport, same (effective) day, and exactly as many such sessions as such
      occurrences. Two eligible sessions for one occurrence, or a session of another sport on that day, is a question for the athlete.
    - Each occurrence counts at most once in the gaps between planned and done: as planned (no gap), moved, replaced, skipped or
-     missed. A session tied to an occurrence is never counted again as « hors programme ». Its real measures are the journal's.
+     missed. A session tied to an occurrence is never counted again as « en plus ». Its real measures are the journal's.
    - A paused week (cadence pause) shows what was planned and what was done, and counts no gap for what was not done. */
 (function (root) {
   "use strict";
@@ -35,7 +35,7 @@
   const RULES = Object.freeze({
     reference: "Semaine type en vigueur le lundi ; une modification en cours de semaine s’applique le lundi suivant.",
     link: "Même sport, même jour, une seule séance par occurrence : sinon TITAN te demande de choisir.",
-    gap: "Chaque occurrence compte au plus une fois dans les écarts.",
+    gap: "Chaque séance prévue compte une seule fois.",
     pause: "Une semaine en pause ne compte aucun écart pour ce qui n’a pas été fait.",
   });
 
@@ -444,29 +444,28 @@
       status = o.gap === "replaced" ? `Remplacée par ${label(o.actual.sport)} ${dayName(o.actual.day)} (${how})` : o.gap === "moved" ? `Déplacée ${dayName(o.actual.day)}, faite (${how})` : `Faite (${how})`;
     } else if (o.status === "skipped") status = "Écartée";
     else if (o.status === "ask") status = o.otherSport ? "Une autre séance ce jour-là : remplacement ou séance en plus ?" : `${o.candidates.length} séances possibles : laquelle correspond ?`;
-    else if (o.status === "paused") status = "Semaine en pause : non faite, sans écart";
-    else if (o.status === "missed") status = o.decision?.kind === "move" ? `Déplacée ${dayName(o.effective.day)}, non faite` : o.decision?.kind === "replace" ? `Remplacée par ${label(o.effective.sport)}, non faite` : "Non faite";
+    else if (o.status === "paused") status = "Semaine en pause";
+    else if (o.status === "missed") status = o.decision?.kind === "move" ? `Déplacée ${dayName(o.effective.day)}, pas de séance notée` : o.decision?.kind === "replace" ? `Remplacée par ${label(o.effective.sport)}, pas de séance notée` : "Pas de séance notée";
     else {
       const when = o.status === "today" ? "aujourd’hui" : dayName(o.effective.day);
       status = o.decision?.kind === "move" ? `Déplacée ${when}` : o.decision?.kind === "replace" ? `Remplacée par ${label(o.effective.sport)} ${when}` : o.status === "today" ? "Prévue aujourd’hui" : "À venir";
     }
-    return { plan, status, notice, gap: o.gap === "moved" ? "Déplacée" : o.gap === "replaced" ? "Remplacée" : o.gap === "skipped" ? "Écartée" : o.gap === "missed" ? "Non faite" : null };
+    return { plan, status, notice, gap: o.gap === "moved" ? "Déplacée" : o.gap === "replaced" ? "Remplacée" : o.gap === "skipped" ? "Écartée" : o.gap === "missed" ? "Pas de séance notée" : null };
   }
 
   /** The week's bilan in one sentence: the start, the changes, the result. */
   function summarize(v) {
     const s = v.summary;
-    if (!s.planned) return { start: "Rien n’était prévu cette semaine.", changes: "", result: s.extra ? `${s.extra} séance${s.extra > 1 ? "s" : ""} hors programme.` : "" };
+    if (!s.planned) return { start: "Rien n’était prévu cette semaine.", changes: "", result: s.extra ? `${s.extra} séance${s.extra > 1 ? "s" : ""} en plus.` : "" };
     const p = (n, one, many) => `${n} ${n > 1 ? many : one}`;
     const start = `Au départ : ${p(s.planned, "séance prévue", "séances prévues")}${v.reference.source === "reconstructed" ? " (programme reconstitué : la semaine est antérieure au suivi)" : ""}.`;
     const ch = [s.moved && p(s.moved, "déplacée", "déplacées"), s.replaced && p(s.replaced, "remplacée", "remplacées"), s.skipped && p(s.skipped, "écartée", "écartées")].filter(Boolean);
     const changes = ch.length ? `Changements : ${ch.join(", ")}.` : "Aucun changement de programme.";
-    const parts = [`${s.done}/${s.planned} faite${s.done > 1 ? "s" : ""}`];
-    if (s.missed) parts.push(p(s.missed, "non faite", "non faites"));
-    if (s.toDecide) parts.push(p(s.toDecide, "à trancher", "à trancher"));
+    const parts = [`${p(s.done, "séance faite", "séances faites")} sur ${p(s.planned, "prévue", "prévues")}`];
+    if (s.toDecide) parts.push(p(s.toDecide, "à confirmer", "à confirmer"));
     if (s.upcoming) parts.push(p(s.upcoming, "à venir", "à venir"));
-    if (s.extra) parts.push(p(s.extra, "séance hors programme", "séances hors programme"));
-    const result = `Résultat : ${parts.join(", ")}${v.paused ? " · semaine en pause, sans écart pour ce qui n’a pas été fait" : ""}. Écarts : ${s.gaps}.`;
+    if (s.extra) parts.push(p(s.extra, "en plus", "en plus"));
+    const result = `${parts.join(", ")}${v.paused ? " · semaine en pause" : ""}.`;
     return { start, changes, result };
   }
 

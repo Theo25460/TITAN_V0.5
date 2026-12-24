@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { AdVisible } from "../../components/AdBanner";
 import { useOwner } from "../../data/auth";
 import { t, useLocale } from "../../i18n";
+import { choisirFiltre } from "../../lib/progresFiltre";
 import { ownerKey, readJSON, writeJSON } from "../../lib/storage";
 import { TabFrame } from "../../navigation/TabTop";
 import type { ProgressView, TabParams } from "../../navigation/types";
@@ -27,6 +28,7 @@ export function ProgressTab({ navigation, route }: BottomTabScreenProps<TabParam
   useLocale();
   const owner = useOwner();
   const asked = isView(route.params?.tab) ? route.params.tab : null;
+  const { sport, periode } = route.params ?? {};
   const [view, setView] = useState<ProgressView | null>(asked);
   const opened = useRef(new Set<ProgressView>());
 
@@ -40,8 +42,9 @@ export function ProgressTab({ navigation, route }: BottomTabScreenProps<TabParam
   useEffect(() => {
     if (!asked) return;
     setView(asked);
-    navigation.setParams({ tab: undefined });
-  }, [asked, navigation]);
+    if (sport || periode) choisirFiltre(owner, { ...(sport ? { sport } : {}), ...(periode ? { periode } : {}) });
+    navigation.setParams({ tab: undefined, sport: undefined, periode: undefined });
+  }, [asked, sport, periode, owner, navigation]);
 
   const choose = (v: ProgressView) => {
     setView(v);

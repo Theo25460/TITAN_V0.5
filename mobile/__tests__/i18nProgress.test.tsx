@@ -1,6 +1,6 @@
 /* C2 i18n — the Progress domain in English and German: Journal, Progress (weekly recap) and Records render in the chosen
    language, with the calendar and numbers of that language, and without the French texts of the screens. Synthetic data only. */
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { setLocaleForTests } from "../src/i18n";
 import { REFERENCE_NOW } from "../test-fixtures/data";
@@ -36,7 +36,9 @@ jest.mock("../src/data/hooks", () => {
 const { JournalScreen } = require("../src/screens/progress/JournalScreen");
 const { ProgressScreen } = require("../src/screens/progress/ProgressScreen");
 const { RecordsScreen } = require("../src/screens/progress/RecordsScreen");
-const { localDisplay } = require("../src/components/DisciplineAnalysisCard");
+const { localDisplay } = require("../src/screens/progress/DisciplineScreen");
+const { MomentsScreen } = require("../src/screens/progress/MomentsScreen");
+const { WeekRecap } = require("../src/components/WeekRecap");
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
@@ -54,11 +56,20 @@ const show = (el: ReactElement) =>
   );
 const journal = () => show(<JournalScreen navigation={mockNav} route={{ key: "j", name: "Journal", params: {} }} />);
 
-/** French texts of these screens that must never remain once English or German is chosen. */
-const FRENCH = [/Cette semaine/, /séances?\b/, /Voir toutes les séances/, /Plus longue distance/, /Tous les sports/, /Tendances/, /Ma semaine, mon chapitre/, /Pas encore de record/, /octobre/];
-const noFrench = () => {
-  for (const re of FRENCH) expect(screen.queryAllByText(re)).toHaveLength(0);
+/** Every word on screen, written or read aloud, without the non-breaking spaces. */
+const words = () => {
+  const read = (n: unknown): string => {
+    if (typeof n === "string") return n;
+    if (Array.isArray(n)) return n.map(read).join(" ");
+    if (!n || typeof n !== "object") return "";
+    const { props, children } = n as { props?: { accessibilityLabel?: string }; children?: unknown };
+    return `${props?.accessibilityLabel ?? ""} ${read(children)}`;
+  };
+  return read(screen.toJSON()).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "").replace(/ +/g, " ");
 };
+/** French words of these screens that must never remain once English or German is chosen. */
+const FRENCH = /Cette semaine|séances?\b|Plus longue|Tous (les|tes) sports|semaines?\b|par (semaine|mois|an)\b|Autres mesures|Encore|octobre|Depuis|chapitre|[«»]/;
+const noFrench = () => { expect(words()).not.toMatch(FRENCH); expect(words()).not.toMatch(/[{}]|undefined|NaN/); };
 
 beforeAll(() => {
   jest.useFakeTimers({ now: REFERENCE_NOW, doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "requestAnimationFrame", "cancelAnimationFrame", "requestIdleCallback", "cancelIdleCallback", "performance", "hrtime"] });
@@ -66,55 +77,22 @@ beforeAll(() => {
 afterAll(() => jest.useRealTimers());
 afterEach(() => setLocaleForTests("fr"));
 
-describe("English", () => {
-  beforeEach(() => setLocaleForTests("en"));
-
-  test("Journal: English labels and an English calendar month", () => {
-    journal();
-    expect(screen.getAllByText("All sports").length).toBeGreaterThan(0);
-    // The month sections follow the English calendar (« October 2026 », never « octobre 2026 »).
-    expect(screen.getAllByText(/October 2026/).length).toBeGreaterThan(0);
-    noFrench();
-  });
-
-  test("Progress: the weekly recap is in English", () => {
-    show(<ProgressScreen />);
-    expect(screen.getAllByText("This week").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/\bsessions?\b/).length).toBeGreaterThan(0);
-    noFrench();
-  });
-
-  test("Records: English record names", () => {
-    show(<RecordsScreen />);
-    expect(screen.getByText("Longest distance")).toBeTruthy();
-    noFrench();
-  });
-});
-
-describe("German", () => {
-  beforeEach(() => setLocaleForTests("de"));
-
-  test("Journal: German labels and a German calendar month", () => {
-    journal();
-    expect(screen.getAllByText("Alle Sportarten").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Oktober 2026/).length).toBeGreaterThan(0);
-    noFrench();
-  });
-
-  test("Progress: the weekly recap is in German, with « Einheit » for a session", () => {
-    show(<ProgressScreen />);
-    expect(screen.getAllByText("Diese Woche").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Einheit(en)?\b/).length).toBeGreaterThan(0);
-    noFrench();
-    // « Tes questions » in German. The analysis readings further down stay the website module's French (reported, not checked here).
-    fireEvent.press(screen.getByText("Trends"));
-    expect(screen.getByText("Wohin geht meine Zeit?")).toBeTruthy();
-    expect(screen.queryByText(/Où va mon temps/)).toBeNull();
-  });
-
-  test("Records: German record names", () => {
-    show(<RecordsScreen />);
-    expect(screen.getByText("Längste Distanz")).toBeTruthy();
+const SCREENS = {
+  en: { sessions: /All sports.*October/, stats: /You were active \d+ weeks? out of 7.*Totals.*Other measures/, records: /Longest distance/, moments: /On foot/, recap: /This week.*\bsessions?\b/ },
+  de: { sessions: /Alle Sportarten.*Oktober/, stats: /von 7.*Weitere Werte/, records: /Längste Distanz/, moments: /Zu Fuß/, recap: /Diese Woche.*Einheit(en)?\b/ },
+} as const;
+describe.each(["en", "de"] as const)("Progrès in %s", (lang) => {
+  beforeEach(() => setLocaleForTests(lang));
+  test.each([
+    ["sessions", () => journal()],
+    ["stats", () => show(<ProgressScreen />)],
+    ["records", () => show(<RecordsScreen />)],
+    ["moments", () => show(<MomentsScreen />)],
+    ["recap", () => show(<WeekRecap />)],
+  ] as const)("%s: its own words, no French left", async (id, open) => {
+    open();
+    await act(async () => {});
+    expect(words()).toMatch(SCREENS[lang][id]);
     noFrench();
   });
 });

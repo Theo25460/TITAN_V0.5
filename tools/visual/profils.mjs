@@ -65,6 +65,7 @@ function longueHistoire(d) {
 
 function abonnement(d, now) {
   const fin = new Date(now.getTime() + 20 * JOUR).toISOString(), s = d.rpc.titan_get_progression_snapshot[0];
+  d.analyses = true;
   d.profile.is_elite = s.is_elite = true; d.profile.elite_ends_at = fin;
   d.rpc.titan_atelier.plus = { active: true, status: "active", renews_at: fin, ends_at: null };
   for (const i of d.rpc.titan_atelier.items) if (i.unlock === "plus") i.owned = true;

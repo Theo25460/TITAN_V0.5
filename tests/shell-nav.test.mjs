@@ -92,7 +92,7 @@ test("sur le Profil, la roue des réglages prend la place du portrait", () => {
 
 test("l'entrée active : la page elle-même, ou la partie où elle se range", () => {
   const cas = [
-    ["/journal", "progres", "", "/journal", "page"], ["/stats", "progres", "", "/journal", "true"], ["/records", "progres", "", "/journal", "true"], ["/carriere", "progres", "", "/journal", "true"],
+    ["/journal", "progres", "", "/journal", "page"], ["/stats", "progres", "", "/journal", "true"], ["/records", "progres", "", "/journal", "true"],
     ["/aujourdhui", "qg", "", "/aujourdhui", "page"], ["/prevoir", "progres", "planning", "/aujourdhui", "true"], ["/objectifs", "progres", "planning", "/aujourdhui", "true"],
     ["/training", "seance", "", "/training", "page"], ["/social", "communaute", "", "/social", "page"], ["/defi", "communaute", "", "/social", "true"], ["/adventure", "aventure", "", "/adventure", "page"],
   ];

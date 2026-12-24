@@ -38,6 +38,13 @@
           "evidence": "literal"
         },
         {
+          "source": "css/titan/progres.css",
+          "lines": [
+            150
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "js/app/story.js",
           "lines": [
             162,
@@ -64,6 +71,7 @@
         "sourceEvidence": [
           "css/public.css",
           "css/signature.css",
+          "css/titan/progres.css",
           "js/app/story.js"
         ]
       },
@@ -265,15 +273,7 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/records.js",
-          "lines": [
-            87
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 26090,
@@ -289,13 +289,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/records.js"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -312,15 +310,7 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/records.js",
-          "lines": [
-            87
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 74324,
@@ -336,13 +326,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/records.js"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -400,7 +388,7 @@
         {
           "source": "js/app/atelier.js",
           "lines": [
-            484
+            483
           ],
           "evidence": "literal"
         },
@@ -408,8 +396,7 @@
           "source": "js/app/aventure.js",
           "lines": [
             117,
-            296,
-            455
+            296
           ],
           "evidence": "literal"
         }
@@ -645,13 +632,6 @@
             28
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -671,8 +651,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/crest.js",
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -759,13 +738,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            34
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -785,8 +757,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/crest.js",
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -873,13 +844,6 @@
             31
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            36
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -899,8 +863,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/crest.js",
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -1093,13 +1056,6 @@
             30
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            35
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "web",
@@ -1119,8 +1075,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/crest.js",
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -1433,8 +1388,8 @@
         {
           "source": "css/one-communaute.css",
           "lines": [
-            909,
-            917
+            906,
+            914
           ],
           "evidence": "literal"
         },
@@ -1791,7 +1746,7 @@
         {
           "source": "css/one-profil-atelier.css",
           "lines": [
-            809
+            750
           ],
           "evidence": "literal"
         },
@@ -1911,9 +1866,9 @@
         {
           "source": "css/one-profil-atelier.css",
           "lines": [
-            825,
-            957,
-            980
+            766,
+            886,
+            900
           ],
           "evidence": "literal"
         },
@@ -3947,7 +3902,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            28
+            32
           ],
           "evidence": "literal"
         },
@@ -3989,7 +3944,7 @@
         {
           "source": "css/ascension-app.css",
           "lines": [
-            2925
+            1480
           ],
           "evidence": "literal"
         },
@@ -4194,16 +4149,9 @@
           "evidence": "literal"
         },
         {
-          "source": "css/ascension-app.css",
-          "lines": [
-            1029
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/one-entree.css",
           "lines": [
-            105
+            98
           ],
           "evidence": "literal"
         },
@@ -4274,7 +4222,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/ascension-app.css",
           "css/one-entree.css",
           "css/public.css",
           "js/app/atelier.js",
@@ -4310,14 +4257,14 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            28
+            32
           ],
           "evidence": "literal"
         },
         {
           "source": "css/one-entree.css",
           "lines": [
-            113
+            106
           ],
           "evidence": "literal"
         },
@@ -4539,13 +4486,6 @@
           "evidence": "literal"
         },
         {
-          "source": "carriere.html",
-          "lines": [
-            13
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "changelog.html",
           "lines": [
             15
@@ -4749,6 +4689,13 @@
           "evidence": "literal"
         },
         {
+          "source": "notifications.html",
+          "lines": [
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "objectifs.html",
           "lines": [
             13
@@ -4813,6 +4760,13 @@
         },
         {
           "source": "recours.html",
+          "lines": [
+            13
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "reglages.html",
           "lines": [
             13
           ],
@@ -4979,7 +4933,6 @@
           "calcul-temps-triathlon.html",
           "calcul-volume-musculation.html",
           "carnet-musculation.html",
-          "carriere.html",
           "changelog.html",
           "coaching.html",
           "comparer-chronos.html",
@@ -5009,6 +4962,7 @@
           "modele-carnet-entrainement.html",
           "motivation-sport.html",
           "niveaux-et-xp.html",
+          "notifications.html",
           "objectifs.html",
           "onboarding.html",
           "outils-sport.html",
@@ -5019,6 +4973,7 @@
           "progression-sportive.html",
           "records.html",
           "recours.html",
+          "reglages.html",
           "regles-communaute.html",
           "seance-live.html",
           "service.html",
@@ -5536,13 +5491,6 @@
           "evidence": "literal"
         },
         {
-          "source": "carriere.html",
-          "lines": [
-            11
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "changelog.html",
           "lines": [
             14
@@ -5725,6 +5673,13 @@
           "evidence": "literal"
         },
         {
+          "source": "notifications.html",
+          "lines": [
+            11
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "objectifs.html",
           "lines": [
             11
@@ -5789,6 +5744,13 @@
         },
         {
           "source": "recours.html",
+          "lines": [
+            11
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "reglages.html",
           "lines": [
             11
           ],
@@ -5963,7 +5925,6 @@
           "calcul-temps-triathlon.html",
           "calcul-volume-musculation.html",
           "carnet-musculation.html",
-          "carriere.html",
           "changelog.html",
           "coaching.html",
           "comparer-chronos.html",
@@ -5990,6 +5951,7 @@
           "motivation-sport.html",
           "network-error.html",
           "niveaux-et-xp.html",
+          "notifications.html",
           "objectifs.html",
           "onboarding.html",
           "outils-sport.html",
@@ -6000,6 +5962,7 @@
           "progression-sportive.html",
           "records.html",
           "recours.html",
+          "reglages.html",
           "regles-communaute.html",
           "seance-live.html",
           "service.html",
@@ -12481,6 +12444,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "mobile/src/components/RouteTrace.tsx",
+          "lines": [
+            12
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/components/StoryCard.tsx",
           "lines": [
             14
@@ -12504,6 +12474,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "mobile/src/components/RouteTrace.tsx",
           "mobile/src/components/StoryCard.tsx"
         ]
       },
@@ -13134,13 +13105,6 @@
             28
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            33
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "native",
@@ -13159,8 +13123,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -13236,13 +13199,6 @@
             29
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            34
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "native",
@@ -13261,8 +13217,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -13338,13 +13293,6 @@
             31
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            36
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "native",
@@ -13363,8 +13311,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -13534,13 +13481,6 @@
             30
           ],
           "evidence": "literal"
-        },
-        {
-          "source": "onboarding.html",
-          "lines": [
-            35
-          ],
-          "evidence": "literal"
         }
       ],
       "platform": "native",
@@ -13559,8 +13499,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "mobile/src/core/images.ts",
-          "onboarding.html"
+          "mobile/src/core/images.ts"
         ]
       },
       "rpgUsage": true,
@@ -13853,7 +13792,7 @@
         {
           "source": "css/one-profil-atelier.css",
           "lines": [
-            809
+            750
           ],
           "evidence": "literal"
         },
@@ -14473,7 +14412,7 @@
         {
           "source": "aujourdhui.html",
           "lines": [
-            28
+            32
           ],
           "evidence": "literal"
         },
@@ -14515,7 +14454,7 @@
         {
           "source": "css/ascension-app.css",
           "lines": [
-            2925
+            1480
           ],
           "evidence": "literal"
         },
@@ -14990,7 +14929,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97377,
-      "version": "sha256:942e383c11053576dc5633ce81cd18611facf000f4aa57db8a27ef4d52d881c7",
+      "version": "sha256:3a79ab614109b32349f015e6e0c5b2e0ad7b814f08dd77fc133ea35074d042cb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15024,8 +14963,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 35930,
-      "version": "sha256:9d5311d47b8c5a15db87b383488d5b6034c80706b6e3191bfe0987c311fe5d3a",
+      "bytes": 35897,
+      "version": "sha256:f0ba8ffb8fdbfd77e47fab58a4d11316d279259977bbefced6db767cda44ff8f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15042,8 +14981,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 23846,
-      "version": "sha256:8340877947dca466cd659afeb2f7a81b97517cbf928a1c0635bfab0d88915713",
+      "bytes": 23460,
+      "version": "sha256:f33467be095013bc0c920a91e6f6612d8dcdb3ff13f7d9a828644896f504e177",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15096,8 +15035,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 107445,
-      "version": "sha256:ace80b986191cd541003d3413040466c787420ddba8595e9838c473002eb06d1",
+      "bytes": 53696,
+      "version": "sha256:4651c209911b1444083205803f82d52d6472c56bb2fbfd2b270dd5915ebc2159",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15134,8 +15073,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 51890,
-      "version": "sha256:5c27911460a0b8bc19b9b6ee17e52120832591d9d76391995f98f6891eea7791",
+      "bytes": 49978,
+      "version": "sha256:8bd613c0888907c6084b1633d6455fed8e379c1703e4799b4d065ddd77f9cb68",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15153,8 +15092,8 @@
       ],
       "source": "js/app/journey.js",
       "description": "Trail and discovery views",
-      "bytes": 14222,
-      "version": "sha256:a29a061e9b4e6fe87cbe13184b098e603a330ee66f60cf853500681472bcd09f",
+      "bytes": 14223,
+      "version": "sha256:f3431d6b600ac44241c94cdad44896853b18715a9382106c451bbcda74c4d54f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15243,8 +15182,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 65894,
-      "version": "sha256:92a8f1b7c393f4b6a6724c027ed3db247ef3602b3503738dbbce313a57854b0a",
+      "bytes": 65737,
+      "version": "sha256:df81d1268d188232beb57d44fe0aea878d131ea0a4bc6c76639299deeca7441f",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15260,8 +15199,8 @@
       ],
       "source": "mobile/src/screens/session/GpsRecordScreen.tsx",
       "description": "Native GPS recording",
-      "bytes": 32202,
-      "version": "sha256:ad9df22702c96c42faf5decfb253df02d0110f4b54bc72d56b535279f65177d2",
+      "bytes": 746,
+      "version": "sha256:9cae7721dbc1f20f92792ce41488033ab6463a416473f2c9ef2452cfb120652a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15278,8 +15217,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 19978,
-      "version": "sha256:2e853b8e58ccbcc9cffa65a3c45650175aea552c2a3a3de4b981e89ca03c4ffb",
+      "bytes": 12348,
+      "version": "sha256:3b0af608599734025d10ef349f7829fe39e7f6c10cd617096d74bf2bf08db488",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -19801,11 +19740,6 @@
       "capture": null
     },
     {
-      "source": "carriere.html",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "changelog.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -19946,6 +19880,11 @@
       "capture": null
     },
     {
+      "source": "js/app/balise.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/binome.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -19956,12 +19895,17 @@
       "capture": null
     },
     {
-      "source": "js/app/card.js",
+      "source": "js/app/calendrier.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
-      "source": "js/app/carriere.js",
+      "source": "js/app/camp.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/card.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20021,6 +19965,11 @@
       "capture": null
     },
     {
+      "source": "js/app/corriger-seance.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/crest.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20036,7 +19985,12 @@
       "capture": null
     },
     {
-      "source": "js/app/discipline-analysis-view.js",
+      "source": "js/app/detail-seance.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/discipline.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20046,7 +20000,17 @@
       "capture": null
     },
     {
+      "source": "js/app/en-direct.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/factions.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/fiche.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20066,22 +20030,12 @@
       "capture": null
     },
     {
-      "source": "js/app/journal.js",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "js/app/journey.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "js/app/lieux.js",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "source": "js/app/live.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20097,6 +20051,16 @@
     },
     {
       "source": "js/app/moment.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/notifications.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/nouvelle-seance.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20141,12 +20105,22 @@
       "capture": null
     },
     {
+      "source": "js/app/profil-adresses.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/profil.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "js/app/program.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/progres.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20166,11 +20140,6 @@
       "capture": null
     },
     {
-      "source": "js/app/rapports.js",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "js/app/records.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20181,12 +20150,12 @@
       "capture": null
     },
     {
-      "source": "js/app/rendez-vous.js",
+      "source": "js/app/reglages.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
-      "source": "js/app/retour.js",
+      "source": "js/app/rendez-vous.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20196,12 +20165,17 @@
       "capture": null
     },
     {
+      "source": "js/app/seance-vues.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/seance.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
-      "source": "js/app/semaine.js",
+      "source": "js/app/seances.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20247,6 +20221,11 @@
     },
     {
       "source": "js/app/sport-icons.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/statistiques.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20426,6 +20405,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/MyCoachScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/home/HomeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20436,17 +20420,42 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/inbox/InboxScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/live/CampScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
-      "source": "mobile/src/screens/live/LivePanels.tsx",
+      "source": "mobile/src/screens/live/Controls.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/live/DirectStart.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/live/EffortScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/live/Finish.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "mobile/src/screens/live/LiveSessionScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/live/LogSheets.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20471,7 +20480,27 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/progress/Calendrier.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/progress/CareerScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/CompareScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/DisciplineScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/Filtres.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20486,6 +20515,16 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/progress/MeasureScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/MomentsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/progress/PlanScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20496,7 +20535,12 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/progress/Questions.tsx",
+      "source": "mobile/src/screens/progress/ProgressTab.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/RecordPageScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20506,7 +20550,22 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/progress/Reponse.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/progress/RetroScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/AllSportsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/ClimbingEditor.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20517,6 +20576,16 @@
     },
     {
       "source": "mobile/src/screens/session/GpsRecordScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/GpxPreview.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/NewSession.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20532,6 +20601,11 @@
     },
     {
       "source": "mobile/src/screens/session/RecordScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/RestBar.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20571,7 +20645,7 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/session/SportSheet.tsx",
+      "source": "mobile/src/screens/session/WhenRow.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20582,6 +20656,21 @@
     },
     {
       "source": "mobile/src/screens/settings/AccountScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/ChoiceSheets.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/CompteurPas.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/DataExportScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20632,6 +20721,11 @@
     },
     {
       "source": "mobile/src/screens/settings/NotificationsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/PasswordScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20706,6 +20800,11 @@
       "capture": null
     },
     {
+      "source": "notifications.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "objectifs.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20752,6 +20851,11 @@
     },
     {
       "source": "recours.html",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "reglages.html",
       "visualValidation": "pending-human-review",
       "capture": null
     },

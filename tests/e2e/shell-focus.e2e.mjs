@@ -141,7 +141,9 @@ test("shell focus: the mobile portrait and home tab retain focus", async () => {
 test("shell focus: refreshing leaves a Journal search field and its selection usable", async () => {
   const { page, context, errors } = await shellPage(360, "/journal");
   try {
-    const field = page.locator("#jr-q");
+    await page.evaluate(() => { window.state.history = [{ id: "s1", sport: "running", date: new Date().toISOString(), val: 5, unit: "km", details: { duration: 30 } }]; window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.locator('[data-outil="chercher"]').click();
+    const field = page.locator("[data-champ]");
     await field.fill("course");
     for (const event of ["online", "offline", "titan:pending-changed"]) {
       await refresh(page, event); await active(field);

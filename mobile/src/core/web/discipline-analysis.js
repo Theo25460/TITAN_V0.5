@@ -194,7 +194,7 @@
       const kms = members.map((l) => num(l.val));
       groups.push({
         id: `endurance:${key(anchor)}`, discipline: "endurance", sport, anchor: anchor.id, route, routeField: field, anchorKm: km,
-        label: `${S().label(sport)} · ≈ ${fr(km, 0)} km${field ? ` · ${route || `${fieldLabel(sport, field).toLowerCase()} non renseigné`}` : ""}`,
+        label: `${S().label(sport)} · ≈ ${fr(km, 0)} km${field ? ` · ${route || `${fieldLabel(sport, field).toLowerCase()} à préciser`}` : ""}`,
         sessions: members.length, medianKm: round(median(kms), 2), members,
         criteria: [
           `Même sport : ${S().label(sport)}`,

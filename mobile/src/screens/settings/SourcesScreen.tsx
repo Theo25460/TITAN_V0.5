@@ -27,8 +27,9 @@ import { useOnline } from "../../lib/network";
 import { importRead, readForResume, summaryText, type ReadResult, type SyncDeps } from "../../lib/sourceSync";
 import { STEPS_SYNC_SCOPE } from "../../lib/steps";
 import { ownerKey, remove } from "../../lib/storage";
-import { garminStatus, healthConnectStatus, ownCounterStatus, type SourceStatus } from "../../lib/sources";
+import { garminStatus, healthConnectStatus, type SourceStatus } from "../../lib/sources";
 import { colors, space } from "../../theme/tokens";
+import { CompteurPas } from "./CompteurPas";
 
 /** Title and status on one line, the explanation under them: a long name never gets squeezed by the status. */
 function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconName; title: string; status: SourceStatus; onPress: () => void; testID: string; last?: boolean }) {
@@ -129,7 +130,6 @@ export function SourcesScreen() {
   const current = useCallback(() => latest.current === scope && scope.active, [scope]);
   useEffect(() => { scope.active = true; setResume(null); setBusy(false); return () => { scope.active = false; }; }, [scope]);
 
-  const own = ownCounterStatus(steps.own);
   const hcSteps = healthConnectStatus(steps.connected, steps.view.lastUpdate);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["sourceCenter", owner] });
@@ -199,7 +199,7 @@ export function SourcesScreen() {
     if (a.id === "open_settings" || a.id === "update") return hc.openSettings();
     if (a.id === "authorize") return navigation.navigate("HealthConnect");
     if (a.id === "connect_garmin" || a.id === "finish_garmin") return navigation.navigate("Garmin");
-    if (a.id === "review") return navigation.navigate("Journal");
+    if (a.id === "review") return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } });
     if (a.id === "resume_batch" || a.id === "open_import") return navigation.navigate("HistoryImport");
     return undefined;
   };
@@ -233,10 +233,13 @@ export function SourcesScreen() {
           <T variant="small" tone="muted" style={{ padding: space.s4 }} testID="source-steps-ios">{t("settings.sources.stepsIos")}</T>
         </Group>
       ) : (
+        <>
         <Group title={t("settings.sources.steps")}>
-          <SourceRow icon="run" title={t("settings.sources.ownCounter")} status={own} onPress={() => navigation.navigate("Steps")} testID="source-own" last={Platform.OS === "ios"} />
+          <CompteurPas s={steps} last={Platform.OS === "ios"} />
           {Platform.OS === "ios" ? null : <SourceRow icon="heart" title={t("settings.sources.healthConnect")} status={hcSteps} onPress={() => navigation.navigate("HealthConnect")} testID="source-hc" last />}
         </Group>
+        <T variant="small" tone="muted" testID="source-steps-note">{t("settings.steps.honestText")}</T>
+        </>
       )}
       {data ? (
         <View style={{ gap: space.s3 }} testID="source-center">

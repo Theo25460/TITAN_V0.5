@@ -1,5 +1,5 @@
-/* V1.7.2 — Planifié et réalisé: the week as planned on its Monday, the athlete's decisions and the sessions really done, in Séance ›
-   Prévoir (this week) and in Progrès › Semaine (any week kept). Rules and words: js/core/week-plan.js (same module on Android).
+/* V1.7.2 — Planifié et réalisé: the week as planned on its Monday, the athlete's decisions and the sessions really done, in
+   Planning (the week shown, any week kept). Rules and words: js/core/week-plan.js (same module on Android).
    Every change is an explicit action of the athlete; a session is never changed here — it is only tied to an occurrence. */
 (function () {
   "use strict";
@@ -81,7 +81,7 @@
       <div class="asc-section-head"><h2 id="wp-title-${esc(v.week)}">${esc(title)}</h2><span class="asc-small asc-muted" data-week-gaps>${v.summary.gaps} écart${v.summary.gaps > 1 ? "s" : ""}</span></div>
       <div class="wp-bilan" data-week-bilan><p class="asc-small">${esc(b.start)}</p>${b.changes ? `<p class="asc-small">${esc(b.changes)}</p>` : ""}${b.result ? `<p class="asc-small"><strong>${esc(b.result)}</strong></p>` : ""}</div>
       ${v.occurrences.length ? `<div class="asc-list">${v.occurrences.map((o) => occurrenceRow(o, v)).join("")}</div>` : ""}
-      ${extra.length ? `<h3 class="asc-small asc-muted wp-extra-title">Hors programme</h3><ul class="wp-extra" data-week-extra>${extra.map((e) => `<li data-extra="${esc(e.id)}">${sessionLine(e.id)}</li>`).join("")}</ul>` : ""}
+      ${extra.length ? `<h3 class="asc-small asc-muted wp-extra-title">En plus</h3><ul class="wp-extra" data-week-extra>${extra.map((e) => `<li data-extra="${esc(e.id)}">${sessionLine(e.id)}</li>`).join("")}</ul>` : ""}
       ${partialNote(v)}<p class="asc-small asc-faint">${esc(referenceNote(v))} ${esc(WP().RULES.gap)} Les mesures affichées sont celles du journal.</p>
     </section>`;
   }

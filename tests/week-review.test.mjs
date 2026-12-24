@@ -124,7 +124,7 @@ test("two consecutive weeks: the second bilan tells the change decided apart fro
   // When the session was done on the old day instead, it is said, and nothing is tied for the athlete.
   const b = run("5b");
   assert.equal(b.view.followUp.state, "missed");
-  assert.match(R.describeFollowUp(b.view.followUp, { label, dayLong }).observed, /n’a pas été faite ; une séance Course à pied hors programme a eu lieu le mardi/);
+  assert.match(R.describeFollowUp(b.view.followUp, { label, dayLong }).observed, /n’a pas été faite ; une séance Course à pied en plus a eu lieu le mardi/);
 });
 
 test("history too short: no suggestion of change, the bilan offers to enrich the history or keep the plan", () => {

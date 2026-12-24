@@ -11,10 +11,11 @@ test("FF-10: no link of the shared core points to the missing #maitrises section
   assert.match(read("js/app/profil.js"), /id="maitrise"|id=\\?"maitrise/);
 });
 
-test("FF-10 / FF-03: the journal reads ?sport= (filter by the sport's name) and ?log= (open that session)", () => {
-  const j = read("js/app/journal.js");
-  assert.match(j, /params\.get\("sport"\)[^\n]*TitanSports\.label/);
-  assert.match(j, /params\.get\("session"\) \|\| params\.get\("log"\)/);
+// The two addresses are also played in a browser: tests/e2e/seances.e2e.mjs (the sport filter, the old links).
+test("FF-10 / FF-03: Séances reads ?sport= (a sport this account knows) and ?log= (open that session)", () => {
+  const j = read("js/app/seances.js");
+  assert.match(j, /connu\(q\.get\("sport"\)\)/);
+  assert.match(j, /q\.get\("session"\) \|\| q\.get\("log"\)/);
 });
 
 test("FF-02: /training?mode=hub (the Android doors) opens the same import hub as ?mode=import", () => {

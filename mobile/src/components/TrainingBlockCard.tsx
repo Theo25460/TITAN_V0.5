@@ -138,7 +138,7 @@ export function TrainingBlockCard({ blocks, context, schedule, logs, today, zone
               <T variant="small" tone={w.state === "current" ? "default" : "muted"}>
                 {w.label} · {dayShort(w.week)}{w.state === "current" ? ` · ${t("progress.block.current")}` : ""}{w.paused ? ` · ${t("progress.block.paused")}` : ""}{w.before ? ` · ${t("progress.block.beforeActivation")}` : ""}
               </T>
-              <T variant="caption" tone="faint">{daysText(w.days, w.minutes)}{w.summary ? ` · ${t("progress.block.weekSummary", { count: w.summary.done, planned: w.summary.planned, gaps: t("progress.review.gaps", { count: w.summary.gaps }) })}` : ""}</T>
+              <T variant="caption" tone="faint">{daysText(w.days, w.minutes)}{w.summary ? ` · ${t("progress.plan.doneOf", { done: t("progress.review.doneSessions", { count: w.summary.done }), planned: t("progress.plan.plannedCount", { count: w.summary.planned }) })}` : ""}</T>
             </View>
           ))}
           <T variant="eyebrow">{t("progress.block.milestones")}</T>

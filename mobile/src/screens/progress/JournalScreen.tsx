@@ -1,149 +1,190 @@
-import { AdBanner } from "../../components/AdBanner";
+/* Progrès, Séances : une rangée d'outils, puis un mois après l'autre, une rangée par séance (PRO-12, PRO-36, ACS-01). La même liste sert à
+   une semaine et aux archives, qui ont leur page. Virtualisée : des milliers de séances restent fluides, et l'écran reste monté sous le
+   détail, qui rend donc la liste à la même place. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, SectionList, View } from "react-native";
-import { Chip } from "../../components/Chip";
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useState } from "react";
+import { RefreshControl, SectionList, StyleSheet, View } from "react-native";
+import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
 import { OfflineBanner } from "../../components/OfflineBanner";
-import { SessionRow } from "../../components/SessionRow";
-import { EmptyState, ErrorState, LoadingCards } from "../../components/States";
-import { T } from "../../components/Text";
+import { ErrorState } from "../../components/States";
 import { Format, Progress, Sports } from "../../core";
-import { recordHolders } from "../../core/moment";
+import { Reponses } from "../../core/reponses";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
+import { describeSync } from "../../data/history";
 import { matchesQuery, useLogs } from "../../data/hooks";
-import { matchBadge } from "../../lib/matchBadge";
-import { useOnline } from "../../lib/network";
 import { formatDate, t, useLocale } from "../../i18n";
+import { correspond, jourSeance, mesureSeance } from "../../lib/ligneSeance";
+import { matchBadge, type MatchBadge } from "../../lib/matchBadge";
+import { useOnline } from "../../lib/network";
+import { useFiltre } from "../../lib/progresFiltre";
+import { deSport, premier } from "../../lib/progresPhrases";
+import { seancesRecord } from "../../lib/recordPhrases";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, spaceOfRoute } from "../../theme/space";
-import { colors, space } from "../../theme/tokens";
+import { colors, layout } from "../../theme/tokens";
+import { Button, IconButton } from "../../ui/Button";
+import { SearchField } from "../../ui/Controls";
+import { ListRow, Sport } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Skeleton } from "../../ui/Skeleton";
+import { Txt } from "../../ui/Txt";
+import { Calendrier } from "./Calendrier";
+import { EtiquetteSport, RangeeFiltres } from "./Filtres";
 
-/** Full journal, virtualised (thousands of sessions stay fluid), grouped by month, filterable by sport. */
-export function JournalScreen({ navigation, route }: NativeStackScreenProps<RootParams, "Journal">) {
+const AUCUNE: TrainingLog[] = [];
+type Mois = { title: string; data: TrainingLog[]; minutes: number };
+const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+
+/** Les séances d'un mois, la plus récente d'abord. Chaque date n'est lue qu'une fois (V1.6.6 : dix mille séances). */
+function parMois(logs: TrainingLog[]): Mois[] {
+  const cetteAnnee = new Date().getFullYear(), groupes = new Map<string, TrainingLog[]>();
+  for (const [quand, l] of logs.map((x) => [Date.parse(x.date), x] as const).sort((a, b) => (b[0] || 0) - (a[0] || 0))) {
+    const d = new Date(quand), nom = Number.isFinite(quand) ? majuscule(formatDate(d, { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })) : t("progres.sansDate");
+    if (!groupes.has(nom)) groupes.set(nom, []);
+    groupes.get(nom)!.push(l);
+  }
+  return [...groupes.entries()].map(([title, data]) => ({ title, data, minutes: data.reduce((n, l) => n + (Number(l.details?.duration || l.details?.val2) || (l.unit === "min" ? Number(l.val) : 0)), 0) }));
+}
+
+export function JournalScreen({ navigation, route, tab = false }: NativeStackScreenProps<RootParams, "Journal"> & { /** La vue Séances de l'onglet ; sinon, la page d'une semaine ou des archives. */ tab?: boolean }) {
   const q = useLogs();
   const locale = useLocale();
-  const [sport, setSport] = useState<string | null>(route.params?.sport ?? null);
-  const [showArchived, setShowArchived] = useState(route.params?.archived === true);
-  const source = showArchived ? q.archived : q.logs;
-  const weekStart = route.params?.weekStart;
-  // The same counted sessions as the weekly recap (V1.6.3 matrix, shared with the website).
-  const periodLogs = useMemo(() => {
-    if (weekStart == null) return source;
-    return Progress.weekLogs(q.active, new Date(weekStart));
-  }, [weekStart, source, q.active]);
-  const sports = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const l of periodLogs) count.set(l.sport, (count.get(l.sport) || 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([s]) => s);
-  }, [periodLogs]);
-  // A record badge follows the records view: counted sessions only, never a refused or archived one (V1.6.3 matrix).
-  const holders = useMemo(() => recordHolders(q.active), [q.active]);
-  // V162-06: the account's recent links, read once for the list (same call and same rule as the website journal). The key starts
-  // like MatchCard's, so a decision taken on a session sheet refreshes the badges too.
   const owner = useOwner();
   const online = useOnline();
-  const matches = useQuery({ ...matchesQuery(owner), enabled: !!owner && online });
-  const matchRows = Array.isArray(matches.data) ? matches.data : null;
-  const sections = useMemo(() => {
-    // V1.6.6: each date parsed once (a sort of 10 000 sessions parsed two dates per comparison, about 280 000 parses).
-    const list = periodLogs.filter((l) => !sport || l.sport === sport).map((l) => [Date.parse(l.date), l] as const).sort((a, b) => (b[0] || 0) - (a[0] || 0)).map((e) => e[1]);
-    const groups = new Map<string, TrainingLog[]>();
-    for (const l of list) {
-      const key = Number.isFinite(Date.parse(l.date)) ? formatDate(l.date, { month: "long", year: "numeric" }) : t("progress.journal.unknownDate");
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(l);
-    }
-    return [...groups.entries()].map(([title, data]) => ({ title, data, minutes: data.reduce((n, l) => n + (Number(l.details?.duration || l.details?.val2) || (l.unit === "min" ? Number(l.val) : 0)), 0) }));
-  }, [periodLogs, sport, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [filtre, choisir] = useFiltre(owner);
+  const { weekStart, archived = false, sport: sportDuLien } = (tab ? undefined : route.params) ?? {};
+  // Une page ouverte par un lien montre tout ce que le lien promet : le filtre de l'onglet n'y cache rien.
+  const [sportIci, setSportIci] = useState<string | null>(sportDuLien ?? null);
+  const sport = tab ? filtre.sport : sportIci;
+  const changer = (s: string | null) => (tab ? choisir({ sport: s }) : setSportIci(s));
+  const [recherche, setRecherche] = useState<string | null>(null);
+  const [feuille, setFeuille] = useState<"calendrier" | "menu" | null>(null);
 
-  // B2 SIM-10: the filters in force, each removable on its own (the week, the sport, the archives), and all at once from two.
-  // The screen stays mounted in the stack, so a session opened and closed brings back these filters and the scroll position.
-  const shown = sections.reduce((n, s) => n + s.data.length, 0);
-  const active: { key: string; label: string; clear: () => void }[] = [];
-  if (weekStart != null) active.push({ key: "week", label: t("progress.journal.clearWeek", { date: Format.longDate(new Date(weekStart).toISOString()) }), clear: () => navigation.setParams({ weekStart: undefined }) });
-  if (sport) active.push({ key: "sport", label: t("progress.journal.clearSport", { sport: Sports.label(sport) }), clear: () => setSport(null) });
-  if (showArchived && weekStart == null) active.push({ key: "archives", label: t("progress.journal.clearArchives"), clear: () => { setShowArchived(false); setSport(null); } });
-  const clearAll = () => { if (weekStart != null) navigation.setParams({ weekStart: undefined }); setSport(null); setShowArchived(false); };
+  // La semaine compte les mêmes séances que son bilan (V1.6.3, partagé avec le site).
+  const source = useMemo(() => (weekStart != null ? Progress.weekLogs(q.active, new Date(weekStart)) : archived ? q.archived : q.logs), [weekStart, archived, q.active, q.archived, q.logs]);
+  const sports = useMemo(() => (tab ? Reponses.sports(q.active) : compter(source)), [tab, q.active, source]);
+  const visibles = useMemo(() => source.filter((l) => (!sport || l.sport === sport) && correspond(l, recherche ?? "")), [source, sport, recherche]);
+  const mois = useMemo(() => parMois(visibles), [visibles, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le signe d'un record suit la vue Records : des séances comptées, jamais une refusée ni une archivée (V1.6.3).
+  // Calculé après la première image : la liste n'attend pas ce petit signe.
+  const comptees = useDeferredValue(q.active, AUCUNE);
+  const records = useMemo(() => seancesRecord(comptees), [comptees]);
+  // V162-06 : les liens récents avec les imports, lus une fois pour toute la liste. La clé commence comme celle du détail d'une séance.
+  const liens = useQuery({ ...matchesQuery(owner), enabled: !!owner && online });
+  const rangsLiens = Array.isArray(liens.data) ? liens.data : null;
 
-  // This screen is a virtualised list, not a <Screen>: it names its space itself (Progrès), so chips, buttons and links are azure.
-  const theme = spaceOfRoute(route.name);
-  if (q.isLoading && !q.data) return <SpaceProvider space={theme}><View style={{ flex: 1, backgroundColor: colors.bg, padding: space.s4 }}><LoadingCards /></View></SpaceProvider>;
-  if (q.error && !q.data) return <SpaceProvider space={theme}><View style={{ flex: 1, backgroundColor: colors.bg, padding: space.s4 }}><ErrorState error={q.error} onRetry={() => q.refetch()} /></View></SpaceProvider>;
+  const titre = weekStart != null ? t("progres.semaineTitre", { jour: premier(formatDate(new Date(weekStart), { day: "numeric", month: "long" })) }) : archived ? t("progres.archives") : t("common.tab.sessions");
+  useLayoutEffect(() => { if (!tab) navigation.setOptions({ title: titre }); }, [navigation, tab, titre]);
+  const ouvrir = (id: string) => { setFeuille(null); navigation.navigate("SessionDetail", { id }); };
+  const aller = (faire: () => void) => { setFeuille(null); faire(); };
 
+  // Une liste virtualisée, pas un <Screen> : elle nomme son espace elle-même (Progrès).
+  const theme = spaceOfRoute("Journal");
+  if (q.isLoading && !q.data) return <SpaceProvider space={theme}><View style={[styles.ecran, styles.marge]}><Skeleton rows={7} /></View></SpaceProvider>;
+  if (q.error && !q.data) return <SpaceProvider space={theme}><View style={styles.ecran}><ErrorState error={q.error} onRetry={() => q.refetch()} /></View></SpaceProvider>;
+
+  const vide = !source.length && !sport;
   return (
     <SpaceProvider space={theme}>
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <OfflineBanner />
-      <SectionList
-        sections={sections}
-        keyExtractor={(l) => l.id}
-        stickySectionHeadersEnabled
-        initialNumToRender={14}
-        windowSize={9}
-        contentContainerStyle={{ paddingHorizontal: space.s5, paddingTop: space.s4, paddingBottom: space.s9, gap: space.s2, width: "100%", maxWidth: 720, alignSelf: "center" }}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} colors={[theme.accent]} progressBackgroundColor={colors.bg3} />}
-        ListHeaderComponent={
-          <View style={{ gap: space.s3, marginBottom: space.s2 }}>
-            {/* V1.6.6: what this phone holds, offline or while the history arrives; a partial copy never reads as complete. */}
-            {!showArchived ? <CoverageNote coverage={q.coverage} loading={q.isFetching} /> : null}
-            {weekStart != null ? (
-              <View style={{ gap: space.s2 }}>
-                <T variant="title">{t("progress.journal.weekOf", { date: Format.longDate(new Date(weekStart).toISOString()) })}</T>
-                <Chip label={t("progress.journal.seeAll")} onPress={() => navigation.setParams({ weekStart: undefined })} />
-              </View>
-            ) : null}
-            {/* The chips slide to the screen edge (a bleed of the page margin), not into a cut at the margin. */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.s5 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.s5 }}>
-              <Chip label={t("progress.journal.allSports")} selected={!sport} onPress={() => setSport(null)} />
-              {sports.map((s) => (
-                <Chip key={s} label={Sports.label(s)} selected={sport === s} onPress={() => setSport(sport === s ? null : s)} />
-              ))}
-            </ScrollView>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {weekStart == null ? <Chip label={t("progress.journal.tabJournal", { count: q.logs.length })} selected={!showArchived} onPress={() => { setShowArchived(false); setSport(null); }} /> : null}
-              {weekStart == null ? <Chip label={t("progress.journal.tabArchives", { count: q.archived.length })} icon="archive" selected={showArchived} onPress={() => { setShowArchived(true); setSport(null); }} /> : null}
-              <Chip label={t("progress.journal.routes")} icon="route" onPress={() => navigation.navigate("Routes")} testID="journal-routes" />
-            </View>
-            {active.length ? (
-              <View style={{ gap: space.s2 }} testID="journal-active-filters">
-                <T variant="caption" tone="faint">
-                  {`${t("progress.journal.activeFilters", { count: active.length })} · ${t("progress.journal.shownSessions", { count: shown })}`}
-                </T>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {active.map((f) => <Chip key={f.key} label={f.label} icon="close" onPress={f.clear} testID={`journal-clear-${f.key}`} wrap />)}
-                  {active.length > 1 ? <Chip label={t("progress.journal.clearAll")} onPress={clearAll} testID="journal-clear-all" wrap /> : null}
+      <View style={styles.ecran}>
+        <OfflineBanner />
+        <SectionList
+          sections={mois}
+          keyExtractor={(l) => l.id}
+          stickySectionHeadersEnabled
+          initialNumToRender={14}
+          windowSize={9}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.liste}
+          refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} colors={[theme.accent]} progressBackgroundColor={colors.bg3} />}
+          ListHeaderComponent={
+            <View style={styles.entete}>
+              {recherche !== null && !vide ? (
+                <View style={styles.recherche} testID="rangee-filtres">
+                  <View style={styles.champ}><SearchField label={t("progres.chercher")} value={recherche} onChangeText={setRecherche} autoFocus testID="seances-recherche" /></View>
+                  <IconButton icon="close" label={t("progres.fermerRecherche")} onPress={() => setRecherche(null)} testID="seances-fermer-recherche" />
                 </View>
+              ) : vide && !tab ? null : (
+                <RangeeFiltres actions={
+                  <>
+                    {vide ? null : <IconButton icon="search" label={t("progres.chercher")} onPress={() => setRecherche("")} testID="seances-chercher" />}
+                    {vide ? null : <IconButton icon="calendar" label={t("progres.calendrier")} onPress={() => setFeuille("calendrier")} testID="seances-calendrier" />}
+                    {/* Même sans séance : les archives et les parcours s'ouvrent d'ici. */}
+                    {tab ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="seances-menu" /> : null}
+                  </>
+                }>
+                  {vide ? null : <EtiquetteSport sports={sports} sport={sport} onChange={changer} />}
+                </RangeeFiltres>
+              )}
+              <View style={styles.notes}>
+                {/* V1.6.6 : ce que ce téléphone a de l'historique ; une copie partielle ne se lit jamais comme complète. */}
+                {archived ? null : <CoverageNote coverage={q.coverage} loading={q.isFetching} />}
+                <AdBanner placement="journal" />
               </View>
-            ) : null}
-            <AdBanner placement="journal" />
-          </View>
-        }
-        renderSectionHeader={({ section }) => (
-          <View style={{ backgroundColor: colors.bg, paddingVertical: space.s2, flexDirection: "row", justifyContent: "space-between" }}>
-            <T variant="eyebrow">{section.title}</T>
-            <T variant="caption" tone="faint">
-              {t("common.sessions", { count: section.data.length })}
-              {section.minutes ? ` · ${Format.duration(section.minutes)}` : ""}
-            </T>
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <View style={{ marginBottom: space.s2 }}>
-            <SessionRow log={item} record={holders.has(item.id)} match={matchBadge(item.id, matchRows)} onPress={() => navigation.navigate("SessionDetail", { id: item.id })} />
-          </View>
-        )}
-        ListEmptyComponent={
-          showArchived ? (
-            <EmptyState icon="archive" title={t("progress.journal.emptyArchived")} />
-          ) : (
-            <EmptyState brand={!sport} icon="journal" title={sport ? t("progress.journal.emptySport") : t("progress.journal.empty")} text={t("progress.journal.emptyText")} action={t("progress.shared.recordSession")} onAction={() => navigation.navigate("Tabs", { screen: "Record" })} />
-          )
-        }
-      />
-    </View>
+            </View>
+          }
+          renderSectionHeader={({ section }) => (
+            <View style={styles.mois}>
+              <Txt as="section" style={styles.nomMois}>{section.title}</Txt>
+              <Txt as="secondary">{[t("common.sessions", { count: section.data.length }), section.minutes ? Format.duration(section.minutes) : ""].filter(Boolean).join(", ")}</Txt>
+            </View>
+          )}
+          renderItem={({ item, index, section }) => <Rangee log={item} record={records.has(item.id)} lien={matchBadge(item.id, rangsLiens)} last={index === section.data.length - 1} onOpen={ouvrir} />}
+          ListEmptyComponent={
+            <View style={styles.vide}>
+              <Txt testID="seances-vide">{recherche && source.length ? (sport ? t("progres.aucunResultatSport", { sport: deSport(sport) }) : t("progres.aucunResultat")) : archived ? t("progres.sansArchives") : sport ? t("progres.sansSeancesSport", { sport: deSport(sport) }) : weekStart != null ? t("progres.sansSeance") : q.archived.length ? t("progres.toutArchive") : t("progres.sansSeances")}</Txt>
+              {archived || (weekStart != null && !sport) || (recherche && !sport) ? null : sport
+                ? <Button kind="secondary" label={t("progres.tousSports")} onPress={() => changer(null)} testID="seances-tous" />
+                : q.archived.length ? <Button kind="secondary" label={t("progres.voirArchives")} onPress={() => navigation.navigate("Journal", { archived: true })} testID="seances-archives" />
+                : <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="seances-noter" />}
+            </View>
+          }
+          ListFooterComponent={weekStart != null ? <View style={styles.pied}><Button kind="text" label={t("progres.toutesLesSeances")} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /></View> : null}
+        />
+        <Calendrier visible={feuille === "calendrier"} onClose={() => setFeuille(null)} logs={visibles} onOpen={ouvrir} />
+        <LocalSheet visible={feuille === "menu"} onClose={() => setFeuille(null)} title={t("common.tab.sessions")}>
+          <ListRow title={t("progres.archives")} note={t("common.sessions", { count: q.archived.length })} onPress={() => aller(() => navigation.navigate("Journal", { archived: true }))} testID="journal-archives" />
+          <ListRow title={t("progres.parcours")} onPress={() => aller(() => navigation.navigate("Routes"))} last testID="journal-routes" />
+        </LocalSheet>
+      </View>
     </SpaceProvider>
   );
 }
+
+function compter(logs: TrainingLog[]) {
+  const n = new Map<string, number>();
+  for (const l of logs) n.set(l.sport, (n.get(l.sport) || 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([sport, seances]) => ({ sport, seances }));
+}
+
+/** Une séance : son sport, son jour, sa mesure. Ce qui attend la personne (envoi, import à confirmer) se dit dessous. */
+const Rangee = memo(function Rangee({ log, record, lien, last, onOpen }: { log: TrainingLog; record: boolean; lien: MatchBadge | null; last: boolean; onOpen: (id: string) => void }) {
+  const m = mesureSeance(log);
+  const envoi = log.syncStatus && log.syncStatus !== "confirmed" ? describeSync({ log, item: { status: log.syncStatus === "error" ? "error" : "pending", attempts: log.syncAttempts, reason: log.syncReason, code: log.syncCode } }).short : "";
+  const alerte = [envoi, lien?.kind === "review" ? lien.label : ""].filter(Boolean).join(", ");
+  return (
+    <ListRow
+      visual={<Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} />}
+      title={Sports.label(log.sport)} mark={record ? { icon: "trophy", label: t("progres.record") } : undefined}
+      detail={[jourSeance(log.date), m.duree, lien && lien.kind !== "review" ? lien.label : ""].filter(Boolean).join(", ")}
+      alert={alerte || undefined} value={m.valeur} under={m.sous} chevron={false} onPress={() => onOpen(log.id)} last={last} testID={`seance-${log.id}`}
+    />
+  );
+});
+
+const styles = StyleSheet.create({
+  ecran: { flex: 1, backgroundColor: colors.bg },
+  marge: { paddingHorizontal: layout.margin },
+  liste: { paddingHorizontal: layout.margin, paddingBottom: 48, width: "100%", maxWidth: 720, alignSelf: "center" },
+  entete: { marginHorizontal: -layout.margin },
+  recherche: { flexDirection: "row", alignItems: "center", paddingLeft: layout.margin, paddingRight: 8 },
+  champ: { flex: 1 },
+  notes: { gap: 12, paddingTop: 8, paddingHorizontal: layout.margin },
+  mois: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 12, paddingTop: 16, paddingBottom: 4, backgroundColor: colors.bg },
+  nomMois: { flexGrow: 1 },
+  vide: { gap: 16, paddingTop: 8 },
+  pied: { alignItems: "flex-start", paddingTop: 8 },
+});

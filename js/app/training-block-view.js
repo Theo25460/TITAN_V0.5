@@ -1,5 +1,5 @@
-/* V1.7.4 — Objectifs et blocs d’entraînement: the blocks in Séance › Prévoir (create from a model, milestones, revise one week, copy a
-   week, shift, duplicate, remove — every change through a preview) and the block of a week in Progrès › Semaine (its source and its
+/* V1.7.4 — Objectifs et blocs d’entraînement: the blocks in Planning (create from a model, milestones, revise one week, copy a
+   week, shift, duplicate, remove — every change through a preview) and the block of the week shown (its source and its
    effect). Rules and words: js/core/training-block.js (same module on Android). Nothing is written until the athlete confirms the
    preview; closing a sheet or « Annuler » writes nothing. A session is never changed here. */
 (function () {
@@ -45,7 +45,7 @@
     return `<a class="asc-small" href="/journal?session=${encodeURIComponent(id)}" data-block-session="${esc(id)}">${esc(label(l.sport))} · ${esc(dayShort(WP().sessionDay(l)))}${m ? ` · ${esc(m)}` : ""}</a>`;
   };
 
-  /* ---------- Séance › Prévoir: the blocks ---------- */
+  /* ---------- Planning: the blocks ---------- */
 
   function milestoneRow(v, m) {
     const w = TB().describeMilestone(m, words);
@@ -69,7 +69,7 @@
     if (w.state === "current") tags.push('<span class="sig-state is-owned">En cours</span>');
     if (w.paused) tags.push(`<span class="sig-state">${icon("moon")} En pause</span>`);
     if (w.before) tags.push('<span class="sig-state is-locked">Avant l’activation</span>');
-    const sub = w.before ? "Le bloc a été créé ensuite : cette semaine a gardé son programme d’origine." : w.summary ? `${w.summary.done}/${w.summary.planned} faite${w.summary.done > 1 ? "s" : ""} · ${w.summary.gaps} écart${w.summary.gaps > 1 ? "s" : ""}${w.summary.extra ? ` · ${w.summary.extra} hors programme` : ""}` : "";
+    const sub = w.before ? "Le bloc a été créé ensuite : cette semaine a gardé son programme d’origine." : w.summary ? `${w.summary.done} séance${w.summary.done > 1 ? "s" : ""} faite${w.summary.done > 1 ? "s" : ""} sur ${w.summary.planned} prévue${w.summary.planned > 1 ? "s" : ""}${w.summary.extra ? ` · ${w.summary.extra} en plus` : ""}` : "";
     return `<li class="tb-week" data-block-week="${w.index}" data-week="${esc(w.week)}" data-state="${esc(w.state)}" data-applied="${w.applied}" data-kind="${esc(w.kind || "plan")}">
       <span class="tb-week-head"><strong data-week-label>${esc(w.label)}</strong><span class="asc-small asc-muted">semaine du ${esc(dayShort(w.week))}</span>${tags.join("")}</span>
       <span class="asc-small" data-week-days>${esc(daysText(w.days, w.minutes))}</span>
@@ -111,7 +111,7 @@
     </article>`;
   }
 
-  /** The section of Séance › Prévoir. */
+  /** The section of Planning. */
   function html() {
     if (!TB() || !D().blocks) return "";
     const list = D().blocks();
@@ -343,7 +343,7 @@
     });
   }
 
-  /* ---------- Progrès › Semaine: the block of the week, the source and the effect of its changes ---------- */
+  /* ---------- The block of the week shown, the source and the effect of its changes ---------- */
   function contextHtml(day) {
     if (!TB() || !D().blockContext) return "";
     const c = D().blockContext(day);

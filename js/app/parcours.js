@@ -387,31 +387,15 @@
   const SP = () => window.TitanSports;
   const sportLabel = (s) => SP()?.label?.(s) || s || "Sport";
   const titleOf = (r) => r.name || `${sportLabel(r.sport)} · ${r.startedAt ? when(r.startedAt) : "sans date"}`;
-  const routeBody = (r, segs) => `<div class="rt-detail">${mapSvg(segs, `Trace de ${km(r.distanceM)}`)}
-    <dl class="moment-metrics"><div><dt>Distance</dt><dd class="asc-num">${esc(km(r.distanceM))}</dd></div><div><dt>Temps actif</dt><dd class="asc-num">${esc(clock(r.durationS))}</dd></div>
-      <div><dt>Dénivelé positif</dt><dd class="asc-num">${r.ascentM === null || r.ascentM === undefined ? "–" : esc(r.ascentM + " m")}</dd></div></dl>
-    <div class="asc-actions"><button type="button" class="asc-btn asc-btn-secondary" data-rt-gpx>${icon("download")} Télécharger en GPX</button>
-      <button type="button" class="asc-btn asc-btn-secondary" data-rt-share>${icon("share")} GPX à partager</button>
-      <button type="button" class="asc-btn asc-btn-ghost" data-rt-del>Supprimer ce parcours</button></div>
-    <p class="asc-small asc-faint">Le GPX à partager n’a ni heure ni altitude, et ses 300 premiers et derniers mètres sont retirés pour ne pas révéler ton point de départ. Rien n’est publié par TITAN. <span data-rt-status role="status"></span></p></div>`;
-
-  function wireDownloads(host, r, segs, status) {
+  function wireDownloads(host, r, segs, status, tropCourt = "Parcours trop court : impossible de masquer le début et la fin sans révéler d’où tu pars. Il reste privé.") {
     const day = new Date(r.startedAt || Date.now()).toISOString().slice(0, 10);
     const label = r.name || `${sportLabel(r.sport)} ${day}`;
     const timed = segs.some((s) => s.some((f) => f.t > 86400000));
     host.querySelector("[data-rt-gpx]")?.addEventListener("click", () => download(`titan-${r.sport}-${day}.gpx`, gpx(segs, label, { time: timed })));
     host.querySelector("[data-rt-share]")?.addEventListener("click", () => {
       const t = trimEnds(segs);
-      if (!t) return status("Parcours trop court : impossible de masquer le début et la fin sans révéler d’où tu pars. Il reste privé.");
+      if (!t) return status(tropCourt);
       download(`titan-parcours-${day}.gpx`, gpx(t, sportLabel(r.sport), { time: false, ele: false }));
-    });
-  }
-  function wire(host, r, segs, ctx, onDeleted) {
-    const status = (t) => { const n = host.querySelector("[data-rt-status]"); if (n) n.textContent = t || ""; };
-    wireDownloads(host, r, segs, status);
-    host.querySelector("[data-rt-del]")?.addEventListener("click", async (e) => {
-      const b = e.currentTarget; b.disabled = true;
-      try { await call(ctx, "titan_route_delete_v1", { p_id: r.id }); onDeleted?.(); } catch (err) { b.disabled = false; if (err.message !== "STALE") status("Suppression impossible pour le moment."); }
     });
   }
 
@@ -435,61 +419,75 @@
     } catch { return null; }
   }
 
-  /** Inside a session's detail: the map of the route linked to it (nothing at all when it has none or the feature is off).
-      Resolves { meta, segs, timed } when a route was drawn, else null: the journal uses it to offer the detail of the GPS bilan. */
-  async function mountForSession(slot, log) {
-    if (!slot || !(enabled() || gpsEnabled()) || !log?.client_event_id) return null;
+  /** Le parcours d'une séance, sans rien dessiner : { meta, segs, timed }, ou null (aucun, drapeau fermé, compte changé, serveur
+      sans la fonction). Un parcours lu pour une séance garde sa copie pour le hors ligne, comme avant. */
+  async function trace(log) {
+    if (!(enabled() || gpsEnabled()) || !log?.client_event_id) return null;
     const ctx = context();
     if (!same(ctx, context())) return null;
     try {
       const meta = await call(ctx, "titan_route_for_event_v1", { p_event_id: log.client_event_id });
       if (!meta) return null;
       const full = gpsEnabled() ? (await versioned(ctx, "titan_route_get_v2", { p_id: meta.id }, "titan_route_get_v1", { p_id: meta.id })).data : await call(ctx, "titan_route_get_v1", { p_id: meta.id });
-      if (!slot.isConnected || !same(ctx, context())) return null;
-      const segs = decode(full.track);
-      if (!segs.length) return null;
-      const r = gpsEnabled() ? normalize({ ...meta, ...full }, localMeta(ctx.owner)) : { ...meta };
-      slot.innerHTML = `<section class="jr-detail-block"><p class="asc-eyebrow">Parcours</p>${routeBody(r, segs)}</section>`;
-      if (gpsEnabled()) {
-        slot.querySelector("[data-rt-del]")?.remove(); // a route is removed from the library, where the question is asked first
-        slot.querySelector(".asc-actions")?.insertAdjacentHTML("afterbegin", `<button type="button" class="asc-btn asc-btn-secondary" data-rt-library>${icon("route")} Ouvrir dans Mes parcours</button>`);
-        slot.querySelector("[data-rt-library]")?.addEventListener("click", () => openLibrary({ routeId: r.id }));
-        keepCopy(ctx.owner, r, full.track);
-      }
-      wire(slot, r, segs, ctx, () => { slot.innerHTML = ""; });
-      return { meta: r, segs, timed: segs.some((s) => s.some((f, i) => i > 0 && f.t > s[0].t)) };
-    } catch { return null; /* a server without the function, or a changed account: no map, no noise */ }
+      const segs = decode(full?.track);
+      if (!same(ctx, context()) || !segs.length) return null;
+      const r = gpsEnabled() && NAV() ? normalize({ ...meta, ...full }, localMeta(ctx.owner)) : { ...meta };
+      if (gpsEnabled() && NAV()) keepCopy(ctx.owner, r, full.track);
+      return { meta: r, segs, timed: segs.some((s) => s.some((f) => f.t > s[0].t)) };
+    } catch { return null; }
+  }
+  /** Le tracé seul : une ligne, son départ, son arrivée. Aucun fond de carte n'est demandé à personne. */
+  function dessin(segs, nom) {
+    const W = 360, H = 220, p = project(segs, W, H, 20), d = p.start;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nom)}" focusable="false">${p.lines.map((l) => `<polyline points="${l.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ")}"/>`).join("")}${d ? `<circle class="depart" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="6"/>` : ""}</svg>`;
   }
 
-  /* The library as it was before V1.7.7 (screens.gps off): a list, a map, two downloads, a deletion. Kept unchanged. */
-  async function openLegacy() {
-    const ctx = context();
-    if (!same(ctx, context())) return;
-    const body = document.createElement("div");
-    body.className = "asc-stack";
-    body.innerHTML = '<div class="asc-skeleton" style="height:120px"></div>';
-    const d = window.titanShell.sheet({ title: "Mes parcours", eyebrow: "GPS", body });
-    const guard = () => { if (!same(ctx, context())) d.close(); };
-    ["titan:account-changing", "titan:account-changed"].forEach((ev) => window.addEventListener(ev, guard));
-    d.addEventListener("close", () => ["titan:account-changing", "titan:account-changed"].forEach((ev) => window.removeEventListener(ev, guard)), { once: true });
-    async function list() {
+  /* « Mes parcours » quand le GPS est fermé (screens.gps) : la liste, puis un parcours, son GPX et sa suppression. */
+  async function openLegacy({ routeId = "" } = {}) {
+    const UI = window.TitanUI, T = (cle, v) => UI.texte(`progres.trajets.${cle}`, v), ctx = context();
+    if (!same(ctx, context())) return null;
+    const corps = document.createElement("div"), d = UI.feuille({ titre: T("titre"), contenu: corps });
+    guardSheet(d, ctx);
+    const ici = () => d.open && same(ctx, context());
+    const rate = (cle) => { if (ici()) corps.innerHTML = `<p class="t-texte" role="alert">${UI.ecrire(T(cle))}</p>`; };
+    const sport = (r) => UI.sport({ icone: SP().iconOf(r.sport), famille: SP().familyOf(r.sport) });
+    const quand = (iso) => { const jour = new Date(iso); return Number.isNaN(jour.getTime()) ? "" : jour.toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(jour.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }); };
+    async function liste() {
+      corps.innerHTML = UI.squelette();
       try {
         const rows = await call(ctx, "titan_routes_v1", { p_limit: 100 });
-        body.innerHTML = `<p class="asc-small asc-muted">Tes traces GPS enregistrées avec l’application Android. Privées : jamais partagées ni publiées.</p>
-          ${rows.length ? `<ul class="rt-list">${rows.map((r) => `<li><button type="button" class="jr-row" data-rt-open="${esc(r.id)}"><strong>${esc(SP()?.label?.(r.sport) || r.sport)}</strong> <span class="asc-small asc-muted">${esc(when(r.startedAt))} · ${esc(km(r.distanceM))} · ${esc(clock(r.durationS))}</span></button></li>`).join("")}</ul>` : '<p class="asc-small asc-muted">Aucun parcours pour le moment. Enregistre une sortie avec le GPS de l’application Android.</p>'}`;
-      } catch (e) { if (e.message !== "STALE") body.innerHTML = '<p class="asc-note err">Les parcours ne sont pas disponibles pour le moment.</p>'; }
+        if (!ici()) return;
+        corps.innerHTML = rows.length ? rows.map((r) => { const [valeur, unite = ""] = km(r.distanceM).split(" "); return UI.rangee({ visuel: sport(r), titre: SP().label(r.sport), detail: [quand(r.startedAt), window.TitanFormat.duration(r.durationS / 60)].filter(Boolean).join(", "), valeur, unite, action: true, attrs: { "data-rt-open": r.id } }); }).join("") : `<p class="t-texte">${UI.ecrire(T("vide"))}</p>`;
+      } catch (e) { if (e.message !== "STALE") rate("panne"); }
     }
-    body.addEventListener("click", async (e) => {
-      const id = e.target.closest("[data-rt-open]")?.dataset.rtOpen;
-      if (!id) { if (e.target.closest("[data-rt-back]")) list(); return; }
+    async function ouvrir(id) {
+      corps.innerHTML = UI.squelette({ forme: "graphique" });
       try {
-        const r = await call(ctx, "titan_route_get_v1", { p_id: id });
-        const segs = decode(r.track);
-        body.innerHTML = `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-rt-back>← Mes parcours</button>${routeBody(r, segs)}`;
-        wire(body, r, segs, ctx, list);
-      } catch (err) { if (err.message !== "STALE") body.insertAdjacentHTML("beforeend", '<p class="asc-note err">Ce parcours n’a pas pu être ouvert.</p>'); }
+        const r = await call(ctx, "titan_route_get_v1", { p_id: id }), segs = decode(r?.track);
+        if (!ici()) return;
+        if (!segs.length) return rate("illisible");
+        const mesure = (nom, ecrit) => { const [, valeur, unite = ""] = /^(.*\d) (\D+)$/.exec(ecrit) || [ecrit, ecrit]; return `<div data-mesure><dd>${UI.chiffre({ valeur, unite })}</dd><dt class="t-secondaire">${UI.ecrire(nom)}</dt></div>`; };
+        corps.innerHTML = `<div class="trace">${dessin(segs, T("dessin", { distance: km(r.distanceM) }))}</div>
+          <h3 class="t-ligne pg-trajet">${UI.ecrire([SP().label(r.sport), quand(r.startedAt)].filter(Boolean).join(", "))}</h3>
+          <dl class="pg-grille">${mesure(T("distance"), km(r.distanceM))}${mesure(T("duree"), window.TitanFormat.clock(r.durationS / 60))}${r.ascentM === null || r.ascentM === undefined ? "" : mesure(T("denivele"), `${r.ascentM} m`)}</dl>
+          <div>${UI.rangee({ visuel: UI.icone("download"), titre: T("gpx"), action: true, chevron: false, attrs: { "data-rt-gpx": true } })}${UI.rangee({ visuel: UI.icone("share"), titre: T("gpxPartage"), detail: T("gpxPartageDetail"), action: true, chevron: false, attrs: { "data-rt-share": true } })}${UI.rangee({ visuel: UI.icone("trash"), titre: T("supprimer"), action: true, chevron: false, attrs: { "data-rt-del": true } })}${UI.rangee({ visuel: UI.icone("route"), titre: T("tous"), action: true, attrs: { "data-rt-back": true } })}</div>
+          <p class="t-secondaire" data-rt-status role="status"></p>`;
+        const dire = (t) => { const n = corps.querySelector("[data-rt-status]"); if (n) n.textContent = t || ""; };
+        wireDownloads(corps, r, segs, dire, T("court"));
+        corps.querySelector("[data-rt-del]").addEventListener("click", async (e) => {
+          const b = e.currentTarget;
+          if (!await UI.demander({ titre: T("supprimerTitre"), phrase: T("supprimerPhrase"), oui: T("supprimerOui"), non: T("garder"), danger: true }) || !ici()) return;
+          b.disabled = true;
+          try { await call(ctx, "titan_route_delete_v1", { p_id: r.id }); if (ici()) { window.dispatchEvent(new CustomEvent("titan:parcours")); await liste(); } } catch (err) { b.disabled = false; if (err.message !== "STALE") dire(T("supprimerRate")); }
+        });
+      } catch (err) { if (err.message !== "STALE") rate("illisible"); }
+    }
+    corps.addEventListener("click", (e) => {
+      const b = e.target instanceof Element ? e.target.closest("[data-rt-open], [data-rt-back]") : null;
+      if (b instanceof HTMLElement) void (b.dataset.rtOpen ? ouvrir(b.dataset.rtOpen) : liste());
     });
-    list();
+    void (routeId ? ouvrir(routeId) : liste());
+    return d;
   }
 
   /* ---- Saving (one path for a file, a planned line and a recording) ---- */
@@ -597,7 +595,7 @@
     const o = options || {};
     if (!enabled() && !gpsEnabled()) return null;
     // Without the flag — or on a page that did not load the GPS modules — the library is the one from before, when it is open at all.
-    if (!gpsEnabled() || !NAV() || !ENG()) return enabled() && window.titanShell?.sheet ? openLegacy() : null;
+    if (!gpsEnabled() || !NAV() || !ENG()) return enabled() && window.TitanUI?.feuille ? openLegacy(o) : null;
     const ctx = context();
     if (!alive(ctx)) return null;
     const guest = isGuest(ctx.owner);
@@ -1001,5 +999,5 @@
   const followRoute = (route, id, say, onFollow) => follow(context(), route, id, say, onFollow);
   const ui = { esc, icon, sheet, confirm, guardSheet, askPosition, mapSvg, routeMap, context, alive, isGuest, online, km, when, stamp, store, sportLabel, gpsSports, lastGpsSport, titleOf };
 
-  Object.assign(root.TitanRoutes, { mountForSession, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
+  Object.assign(root.TitanRoutes, { trace, dessin, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
 })(typeof window !== "undefined" ? window : globalThis);

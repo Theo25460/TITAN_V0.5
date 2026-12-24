@@ -27,6 +27,17 @@ export async function attendre(quoi, lire, attendu, duree = 10000) {
   throw new Error(`${quoi} : vu ${JSON.stringify(vu)}`);
 }
 
+/** Ouvre une adresse. Un appui sur le retour du téléphone peut encore être en route : ce trajet-là finit d'abord, puis l'adresse est redemandée. */
+export async function aller(page, adresse) {
+  for (let essai = 1; ; essai++) {
+    try { return await page.goto(adresse); } catch (erreur) {
+      if (essai === 3 || !/interrupted by another navigation|ERR_ABORTED/.test(erreur.message)) throw erreur;
+      console.log("un retour était encore en route : l'adresse est redemandée");
+      await page.waitForLoadState("load");
+    }
+  }
+}
+
 /** Ce que la page montre, lu d'un coup. Exécuté dans la page. */
 export const ETAT = `(function () {
   return { feuilles: document.querySelectorAll("dialog[open]").length, ecran: !!document.querySelector("[data-ecran-complet]"), adresse: location.href, y: Math.round(scrollY), pret: document.documentElement.dataset.pret === "1" };

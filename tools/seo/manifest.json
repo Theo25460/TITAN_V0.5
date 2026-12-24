@@ -493,10 +493,13 @@
     },
     {
       "path": "/carriere",
-      "group": "app",
-      "variants": [
-        "html"
-      ]
+      "group": "redirect",
+      "location": "/stats?periode=tout"
+    },
+    {
+      "path": "/carriere.html",
+      "group": "redirect",
+      "location": "/stats?periode=tout"
     },
     {
       "path": "/objectifs",
