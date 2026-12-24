@@ -229,7 +229,7 @@ test("quinze secondes sans réponse : on le dit, et rien ne repart sans un touch
     await page.clock.fastForward(14000);
     assert.equal(await feuille(page).getByRole("alert").count(), 0);
     await page.clock.fastForward(1500);
-    await feuille(page).getByText(/trop de temps/).waitFor();
+    await feuille(page).getByText(/tarde trop/).waitFor();
     await page.clock.fastForward(60000);
     assert.equal((await appels(page, "titan_practice_report")).length, 1);
     await page.evaluate(() => { window.srv.sorties[0](); window.srv.tenir = false; });

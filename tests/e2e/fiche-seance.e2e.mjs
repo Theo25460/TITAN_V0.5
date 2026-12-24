@@ -411,8 +411,10 @@ test("Signaler une anomalie ouvre l'assistance avec la séance déjà nommée", 
     await pose(page);
     await page.locator('[data-action="menu"]').click(); await feuille(page).locator('[data-menu="anomalie"]').click();
     await page.waitForURL(/\/service/);
-    const pris = await page.evaluate(() => sessionStorage.getItem("titan_signaler_seance"));
-    assert.match(pris, /Course à pied/);
+    // Le formulaire est ouvert ou fermé selon le réglage du site : la séance est nommée dans l'un comme dans l'autre.
+    await page.waitForFunction(() => /Course à pied/.test(document.querySelector("main textarea")?.value || "")
+      || [...document.querySelectorAll('a[href^="mailto:"]')].some((a) => /Course à pied/.test(decodeURIComponent(a.href))));
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("titan_signaler_seance")), null, "la note est lue une seule fois");
   } finally { await context.close(); }
 });
 
