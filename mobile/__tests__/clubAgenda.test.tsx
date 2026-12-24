@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
-import { Alone } from "../test-fixtures/stack";
+import { Alone, plain } from "../test-fixtures/stack";
 import { ClubAgenda } from "../src/core/clubAgenda";
 
 jest.setTimeout(20000);
@@ -61,7 +61,7 @@ function show() {
 }
 const acts = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_club_agenda_act_v1");
 // The module joins a time with non-breaking spaces; the assertions read them as plain spaces.
-const text = (id: string) => String(screen.getByTestId(id).props.children).replace(/ /g, " ");
+const text = (id: string) => plain(screen.getByTestId(id).props.children);
 const ARGS = { p_club: "k", p_slot: "s1", p_event: null, p_answer: null, p_on: null, p_starts_at: null, p_log: null, p_form: null };
 const ID = "club-agenda-slot-s1";
 /** The line of the meeting, then its sheet. */
@@ -109,7 +109,7 @@ test("a move to confirm and the history; a change of mind keeps the useful infor
   expect(text(`${ID}-status-0`)).toBe("Déplacé : prévu d’abord samedi 28 novembre à 9 h 00.");
   expect(text(`${ID}-status-1`)).toBe("Plan de repli activé : Si pluie : séance de renfo au gymnase");
   expect(text(`${ID}-me`)).toMatch(/une place s’est libérée pour toi\. L’heure ou le plan a changé depuis ta réponse : confirme-la ou change d’avis\.$/);
-  expect(within(screen.getByTestId(`${ID}-history`)).getAllByText(/^[^•]/).map((x) => String(x.props.children).replace(/ /g, " "))).toEqual(["Proposé le 24 novembre.", "Déplacé le 24 novembre : de samedi 28 novembre à 9 h 00 à dimanche 29 novembre à 10 h 00."]);
+  expect(within(screen.getByTestId(`${ID}-history`)).getAllByText(/^[^•]/).map((x) => plain(x.props.children))).toEqual(["Proposé le 24 novembre.", "Déplacé le 24 novembre : de samedi 28 novembre à 9 h 00 à dimanche 29 novembre à 10 h 00."]);
   fireEvent.press(screen.getByTestId(`${ID}-answer-no`));
   await waitFor(() => expect(text(`${ID}-me`)).toBe("Ta réponse : Je ne viens pas."), slow);
   expect(text(`${ID}-status-1`)).toMatch(/^Plan de repli activé/);

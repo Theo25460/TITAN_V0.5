@@ -51,7 +51,7 @@ export const partial = (c: Challenge) => joined(c).some((m) => m.progress === nu
 export const nameOf = (m: { id: string | null; name: string }, owner: string) => (m.id && m.id === owner ? t("community.common.you") : m.id ? m.name : t("community.challenge.someone"));
 export const portraitOf = (id: string | null | undefined, friends: readonly Friend[]) => friends.find((f) => f.id === id)?.avatar;
 export const goalOf = (c: { metric: string; target: number; sport: string | null }) =>
-  t("community.challenge.goal", { value: c.sport ? t("community.challenge.ofSport", { value: amount(c.metric, c.target), sport: Sports.label(c.sport).toLowerCase() }) : amount(c.metric, c.target) });
+  t("community.challenge.goal", { value: c.sport ? t("community.new.ofSport", { value: amount(c.metric, c.target), sport: Sports.label(c.sport).toLowerCase() }) : amount(c.metric, c.target) });
 
 const STEPS = [0.001, 0.15, 0.29, 0.42, 0.58, 0.71, 0.85, 1];
 // i18n-dynamic: "community.part."

@@ -134,6 +134,7 @@ function MySheet({ owner, moment, onClose }: { owner: string; moment: api.Moment
       <View style={styles.sheet} testID="my-share">
         <View style={styles.said}><Txt as="section">{m.title}</Txt>{m.detail ? <Txt>{m.detail}</Txt> : null}</View>
         <Txt as="secondary">{[when(m.created_at), m.cheers ? t("community.shares.received", { count: m.cheers }) : ""].filter(Boolean).join(", ")}</Txt>
+        <Txt as="secondary">{t("community.shares.who")}</Txt>
         <ListRow title={t("community.shares.remove")} danger chevron={false} last onPress={() => { void remove(); }} testID="remove-share" />
       </View>
     </LocalSheet>

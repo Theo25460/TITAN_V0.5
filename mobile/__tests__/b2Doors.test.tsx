@@ -30,6 +30,7 @@ jest.mock("../src/data/hooks", () => {
   return {
     keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] },
     useSocial: () => ({ data: social, refetch: jest.fn() }),
+    useLogs: () => ({ active: [] }),
     useProfile: () => ({ data: profile, isLoading: false, error: null, refetch: jest.fn() }),
     useSavePrefs: () => ({ mutateAsync: jest.fn(), isPending: false }),
   };

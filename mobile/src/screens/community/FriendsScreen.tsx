@@ -190,6 +190,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
       <LocalSheet visible={sheet === "options"} onClose={close} title={t("community.options")}>
         <View>
           <AutoShare key={owner} owner={owner} />
+          <Txt as="secondary" style={styles.said}>{t("community.shares.who")}</Txt>
           <ListRow title={t("community.friends.see")} onPress={then(() => navigation.navigate("Privacy"))} />
           <ListRow title={t("community.blocked.title")} onPress={then(() => setSheet("blocked"))} testID="blocked-open" />
           <ListRow title={t("community.friends.rules")} last onPress={() => { Linking.openURL(COMMUNITY_RULES_URL).catch(() => {}); }} testID="community-rules" />
@@ -210,5 +211,6 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 6 },
   week: { maxWidth: 168 },
   empty: { gap: 16 },
+  said: { paddingVertical: 12 },
   after: { gap: 4, marginTop: 12 },
 });

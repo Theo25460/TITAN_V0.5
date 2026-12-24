@@ -20,6 +20,7 @@ jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => 
 jest.mock("../src/data/hooks", () => ({
   keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] },
   useSocial: () => ({ data: mockSocial(), refetch: jest.fn() }),
+  useLogs: () => ({ active: [] }),
   useSavePrefs: () => ({ mutateAsync: jest.fn() }),
 }));
 

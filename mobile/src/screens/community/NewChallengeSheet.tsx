@@ -32,7 +32,7 @@ const goalFor = (metric: Metric, days: number, people: number) => {
 };
 const read = (text: string) => Number(text.replace(/\s/g, "").replace(",", "."));
 
-/* i18n-dynamic: "community.metric.", "community.most.", "community.sum.", "community.unit.", "community.new." */
+/* i18n-dynamic: "community.metric." i18n-dynamic: "community.most." i18n-dynamic: "community.sum." i18n-dynamic: "community.unit." i18n-dynamic: "community.new." */
 export function challengeName(kind: ChallengeKind, metric: Metric, goal: number, sport: string): string {
   const value = metric === "distance_km" ? t("community.new.ofSport", { value: amount(metric, goal), sport: Sports.label(sport).toLowerCase() }) : amount(metric, goal);
   return (kind === "ensemble" ? t("community.new.nameTogether", { value }) : metric === "distance_km" ? value : t(`community.most.${metric}`)).replace(/\s+/g, " ").slice(0, 60);

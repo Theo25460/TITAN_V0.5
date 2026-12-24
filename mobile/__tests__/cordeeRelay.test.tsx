@@ -14,7 +14,7 @@ import { linking } from "../src/navigation/linking";
 import { parseInvite } from "../src/lib/invite";
 import { ChallengeLinkCard } from "../src/screens/community/ChallengeLinkCard";
 import { CordeeScreen } from "../src/screens/community/CordeeScreen";
-import { Alone } from "../test-fixtures/stack";
+import { Alone, plain } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -79,11 +79,11 @@ test("I open the passage with my confirmed session; afterwards I am never offere
   state.cordees = [{ ...CORDEE, relay: { step: "sentinelle", status: "waiting", active: true, can: "transmit", hint: "transmit", opener: null, receiver: null } }];
   state.relay = () => ({ data: { step: "sentinelle", status: "opened", active: true, can: null, hint: "own", changed: true, opener: { name: "Moi", me: true, family: "endurance" }, receiver: null }, error: null });
   panel();
-  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Passage fermé : personne ne l’a encore ouvert.");
+  expect(plain((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children)).toBe("Passage fermé : personne ne l’a encore ouvert.");
   fireEvent.press(screen.getByTestId("cordee-relay-transmit-k1"));
   await waitFor(() => expect(relayCalls()).toEqual([["titan_cordee_relay_v1", { p_id: "k1", p_action: "transmit" }]]), slow);
-  await waitFor(() => expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toBe("Tu as ouvert le passage (Endurance)."), slow);
-  expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/À un autre membre de jouer/);
+  await waitFor(() => expect(plain(screen.getByTestId("cordee-relay-shared-k1").props.children)).toBe("Tu as ouvert le passage (Endurance)."), slow);
+  expect(plain(screen.getByTestId("cordee-relay-mine-k1").props.children)).toMatch(/À un autre membre de jouer/);
   expect(screen.queryByTestId("cordee-relay-confirm-k1")).toBeNull();
   expect(screen.queryByTestId("cordee-relay-transmit-k1")).toBeNull();
   expect(await screen.findByText(/^Passage ouvert\. /, undefined, slow)).toBeTruthy(); // said once, in a message
@@ -93,11 +93,11 @@ test("a friend opened the passage: a double tap confirms once; then the relay is
   state.cordees = [{ ...CORDEE, relay: { step: "sentinelle", status: "opened", active: true, can: "confirm", hint: "confirm", opener: LEA, receiver: null } }];
   state.relay = () => new Promise((r) => setTimeout(() => r({ data: { step: "sentinelle", status: "confirmed", active: true, can: null, hint: "done", changed: true, opener: LEA, receiver: { name: "Moi", me: true, family: "endurance" } }, error: null }), 200));
   panel();
-  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Passage ouvert par Léa (Technique). Le relais attend un autre membre.");
+  expect(plain((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children)).toBe("Passage ouvert par Léa (Technique). Le relais attend un autre membre.");
   const button = screen.getByTestId("cordee-relay-confirm-k1");
   fireEvent.press(button);
   fireEvent.press(button);
-  await waitFor(() => expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toMatch(/^Relais passé : Léa \(Technique\) → toi \(Endurance\)/), slow);
+  await waitFor(() => expect(plain(screen.getByTestId("cordee-relay-shared-k1").props.children)).toMatch(/^Relais passé : Léa \(Technique\) → toi \(Endurance\)/), slow);
   expect(relayCalls()).toHaveLength(1);
   expect(await screen.findByText(/^Relais reçu/, undefined, slow)).toBeTruthy();
 });
@@ -108,7 +108,7 @@ test("a refused session keeps the passage open and says why; a repeated validati
   panel();
   fireEvent.press(await screen.findByTestId("cordee-relay-confirm-k1", undefined, slow));
   expect(await screen.findByText(Cordee.RELAY_MESSAGES.RELAY_NO_SESSION, undefined, slow)).toBeTruthy();
-  expect(screen.getByTestId("cordee-relay-shared-k1").props.children).toMatch(/^Passage ouvert par Léa/);
+  expect(plain(screen.getByTestId("cordee-relay-shared-k1").props.children)).toMatch(/^Passage ouvert par Léa/);
   state.relay = () => ({ data: { step: "sentinelle", status: "confirmed", active: true, can: null, hint: "done", changed: false, opener: LEA, receiver: { name: "Moi", me: true, family: "endurance" } }, error: null });
   await waitFor(() => expect(screen.getByTestId("cordee-relay-confirm-k1").props.accessibilityState?.disabled).not.toBe(true), slow);
   fireEvent.press(screen.getByTestId("cordee-relay-confirm-k1"));
@@ -119,8 +119,8 @@ test("a refused session keeps the passage open and says why; a repeated validati
 test("a third member sees what is open and how to contribute; a nameless member has no family", async () => {
   state.cordees = [{ ...CORDEE, mine: false, relay: { step: "sentinelle", status: "confirmed", active: true, can: null, hint: "done", opener: LEA, receiver: { name: "Membre de la cordée", me: false, family: null } } }];
   panel();
-  expect((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children).toBe("Relais passé : Léa (Technique) → Membre de la cordée. La Sentinelle laisse passer la cordée.");
-  expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/^À ton tour de faire avancer la cordée/);
+  expect(plain((await screen.findByTestId("cordee-relay-shared-k1", undefined, slow)).props.children)).toBe("Relais passé : Léa (Technique) → Membre de la cordée. La Sentinelle laisse passer la cordée.");
+  expect(plain(screen.getByTestId("cordee-relay-mine-k1").props.children)).toMatch(/^À ton tour de faire avancer la cordée/);
   expect(screen.queryByTestId("cordee-relay-confirm-k1")).toBeNull();
   // Another route: no relay step at all.
 });
@@ -155,7 +155,7 @@ test("the native invitation card presents the cordée without a name and joins o
   const done = jest.fn();
   show(<ChallengeLinkCard owner="owner-a" token={token} onDone={done} />);
   expect(await screen.findByText("Une cordée t’attend", undefined, slow)).toBeTruthy();
-  expect(screen.getByText(/^10 longueurs chacun, allure régulière, jusqu’au 8 décembre\.$/)).toBeTruthy();
+  expect(screen.getByText(/^10 longueurs chacun, allure régulière, jusqu’au mardi 8 décembre\.$/)).toBeTruthy();
   expect(screen.getByText(/se joue à deux, sur deux jours\.$/)).toBeTruthy();
   expect(screen.getByText("2 personnes dans la cordée")).toBeTruthy(); // a number, never a name
   expect(mockRpc.mock.calls.map((c) => c[0])).not.toContain("titan_challenge_link_accept_v1");

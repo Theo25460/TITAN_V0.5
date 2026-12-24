@@ -61,6 +61,7 @@ function show() {
 }
 
 const slow = { timeout: 5000 };
+jest.setTimeout(20000);
 test("invite an eligible friend only after confirmation and cancel the pending invitation", async () => {
   show();
   fireEvent.press(await screen.findByTestId("launch-ensemble", undefined, slow));
@@ -89,7 +90,7 @@ test("accept an invitation and render only confirmed active days, then stop afte
   expect(mockRpc).toHaveBeenCalledWith("titan_buddy_respond_v1", { p_id: "duo-1", p_accept: true });
   fireEvent.press(screen.getByTestId("duo-open"));
   expect((await screen.findByTestId("duo-days", undefined, slow)).props.children).toBe("Toi 0 jour, Alex 1 jour");
-  expect(screen.getAllByRole("progressbar", { name: "Jours actifs à deux" }).at(-1)!.props.accessibilityValue).toEqual({ min: 0, max: 12, now: 1 });
+  expect(screen.getAllByRole("progressbar", { name: "Jours actifs à deux" }).at(-1)!.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 8 });
   expect(screen.getByText("Alex ne voit que ton nombre de jours actifs.")).toBeTruthy();
   fireEvent.press(screen.getByRole("button", { name: "Dire bravo" }));
   expect(await screen.findByRole("button", { name: "Bravo envoyé", disabled: true }, slow)).toBeTruthy();

@@ -2,14 +2,12 @@
    the messages live are in its settings. A message of somebody else can be reported to TITAN and its author blocked (App Store, rule 1.2),
    both behind the server flag guild_report_v1: closed, the iPhone shows no message at all. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type ScrollView, StyleSheet, View } from "react-native";
 import { Alert } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
 import { Format } from "../../core";
-import type * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useSocial } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -75,13 +73,14 @@ function Conversation({ owner, team }: { owner: string; team: string }) {
   const chat = useTeamChat(owner, team, open);
   const blocked = useBlocked(owner, moderation);
   const { act, busy, online } = useAct(owner, reportRefusal);
-  const qc = useQueryClient();
   const list = useRef<ScrollView>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [about, setAbout] = useState<GuildMessage | null>(null);
+  /** Blocked from here: gone at once, whatever the next reading says. */
+  const [gone, setGone] = useState<string[]>([]);
   const [reporting, setReporting] = useState<GuildMessage | null>(null);
-  const messages = (chat.data?.messages ?? []).filter((m) => !moderation || !blocked.has(m.sender_id)).slice(-LAST);
+  const messages = (chat.data?.messages ?? []).filter((m) => !moderation || !(blocked.has(m.sender_id) || gone.includes(m.sender_id))).slice(-LAST);
   if (!open) return <Screen padded={false} space="cercle"><View style={styles.page}><Txt testID="guild-chat-unavailable">{t("community.guildChat.unavailableIos")}</Txt></View></Screen>;
   const send = async () => {
     if (!text.trim() || !chat.data) return;
@@ -92,11 +91,9 @@ function Conversation({ owner, team }: { owner: string; team: string }) {
   };
   const nameOf = (m: GuildMessage) => m.sender_name || t("community.guildChat.someone");
   const after = (next: () => void) => async () => { setAbout(null); await sheetsClosed(); next(); };
-  // Gone at once, whatever the next reading says.
-  const hide = (m: GuildMessage) => qc.setQueryData<api.BlockedAccount[]>(blocksKey(owner), (l) => [...(l ?? []), { id: m.sender_id, name: m.sender_name, at: new Date().toISOString() }]);
   const block = (m: GuildMessage) => Alert.alert(t("community.guildChat.blockTitle", { name: nameOf(m) }), t("community.guildChat.blockText"), [
     { text: t("common.cancel"), style: "cancel" },
-    { text: t("community.guildChat.blockConfirm"), style: "destructive", onPress: () => { void act("block", () => blockGuildAuthor(owner, m.sender_id).then((r) => { hide(m); return r; }), { done: t("community.guildChat.blocked", { name: nameOf(m) }), read: [blocksKey(owner)] }); } },
+    { text: t("community.guildChat.blockConfirm"), style: "destructive", onPress: () => { void act("block", () => blockGuildAuthor(owner, m.sender_id).then((r) => { setGone((l) => [...l, m.sender_id]); return r; }), { done: t("community.guildChat.blocked", { name: nameOf(m) }), read: [blocksKey(owner)] }); } },
   ]);
   const cost = chat.data?.cost ?? 0;
   return (

@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 
 // Under a full parallel run the first render can exceed the 1 s default: give async queries more room.
+jest.setTimeout(20000);
 const slow = { timeout: 5000 };
 import { ToastProvider } from "../src/components/Toast";
 import { friendInviteMessage, friendInviteUrl, guildInviteMessage, isFriendCode, isGuildCode, parseInvite } from "../src/lib/invite";
@@ -26,6 +27,7 @@ jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => 
 jest.mock("../src/data/hooks", () => ({
   keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] },
   useSocial: () => ({ data: mockSocial(), refetch: jest.fn() }),
+  useLogs: () => ({ active: [] }),
   useSavePrefs: () => ({ mutateAsync: (v: unknown) => mockSave(v) }),
 }));
 
@@ -180,9 +182,10 @@ test("« Mon coach » charge le compte à l’ouverture et filtre les liens étr
 });
 
 test("un défi refusé reste ouvert avec l’objectif saisi pour corriger ou réessayer", async () => {
-  mockRpc.mockImplementation((name: string) => ({
-    setHeader: () => Promise.resolve({ data: null, error: name === "titan_challenge_open_create_v1" ? { message: "CHALLENGE_LIMIT" } : null }),
-  }));
+  mockRpc.mockImplementation((name: string) => {
+    const answer = Promise.resolve({ data: null, error: name === "titan_challenge_open_create_v1" ? { message: "CHALLENGE_LIMIT" } : null });
+    return { setHeader: () => answer, then: (yes: (v: unknown) => unknown, no?: (e: unknown) => unknown) => answer.then(yes, no) };
+  });
   show({ vue: "defis" });
   fireEvent.press(await screen.findByTestId("launch-lien", undefined, slow));
   fireEvent.changeText(await screen.findByTestId("challenge-goal", undefined, slow), "450");
@@ -193,6 +196,8 @@ test("un défi refusé reste ouvert avec l’objectif saisi pour corriger ou ré
 });
 
 test("V1.8.1: an opened challenge or cordée link (?defi=…) lands on the challenges with its native card", async () => {
+  const answer = Promise.resolve({ data: { valid: false }, error: null });
+  mockRpc.mockReturnValue({ setHeader: () => answer, then: (yes: (v: unknown) => unknown, no?: (e: unknown) => unknown) => answer.then(yes, no) });
   show({ defi: "ab".repeat(32) });
   // The preview answers nothing valid here: the card says the link is unavailable, on the challenges tab, and nothing is accepted.
   expect(await screen.findByTestId("challenge-link-invalid", undefined, slow)).toBeTruthy();

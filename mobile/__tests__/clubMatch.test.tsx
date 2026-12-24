@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
-import { Alone } from "../test-fixtures/stack";
+import { Alone, plain } from "../test-fixtures/stack";
 import { ClubMatch } from "../src/core/clubMatch";
 
 jest.setTimeout(20000);
@@ -60,7 +60,7 @@ function show() {
 /** The line of the meeting, then its sheet. */
 const open = async () => fireEvent.press(await screen.findByTestId("club-match-open-k", undefined, slow));
 const acts = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_club_match_act_v1");
-const text = (id: string) => String(screen.getByTestId(id).props.children);
+const text = (id: string) => plain(screen.getByTestId(id).props.children);
 const ARGS = { p_club: "k", p_format: null, p_pace: null, p_weeks: null, p_starts_on: null, p_match: null, p_clear: null, p_again: null };
 
 test("the vendored module is the website's, byte for byte", () => {

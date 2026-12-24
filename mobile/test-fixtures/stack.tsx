@@ -3,6 +3,9 @@
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
+/** A text as it is read: the non-breaking spaces and the joiners that keep a figure and its unit together are plain spaces, or nothing. */
+export const plain = (v: unknown): string => (Array.isArray(v) ? v.map(plain).join("") : String(v ?? "")).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");
+
 type Options = { title?: string; headerRight?: (props: object) => ReactNode };
 export function Alone({ screen: Screen, params, navigate = () => {} }: { screen: ComponentType<never>; params?: object; navigate?: (name: string, params?: object) => void }) {
   const [options, setOptions] = useState<Options>({});

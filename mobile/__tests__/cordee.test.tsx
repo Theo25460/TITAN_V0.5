@@ -9,7 +9,7 @@ import { ToastProvider } from "../src/components/Toast";
 import { Cordee } from "../src/core/cordee";
 import { CommunityScreen } from "../src/screens/community/CommunityScreen";
 import { CordeeScreen } from "../src/screens/community/CordeeScreen";
-import { Alone } from "../test-fixtures/stack";
+import { Alone, plain } from "../test-fixtures/stack";
 import { social } from "../test-fixtures/data";
 
 jest.setTimeout(20000);
@@ -79,7 +79,7 @@ test("nothing while the flag is closed", async () => {
 test("a running cordée says the common goal, my part, the group and what is unlocked", async () => {
   page("k1");
   expect(await screen.findByText("Objectif commun : 30 longueurs ensemble, soit 10 par membre encordé.", undefined, slow)).toBeTruthy();
-  expect(screen.getByTestId("cordee-mine-k1").props.children).toMatch(/Ta part : 4 longueurs sur 10/);
+  expect(plain(screen.getByTestId("cordee-mine-k1").props.children)).toMatch(/Ta part : 4 longueurs sur 10/);
   expect(screen.getByText("29 longueurs sur 30")).toBeTruthy();
   // The camps reached, then the summit to reach.
   for (const [name, reached] of [["Le gué des premiers pas", true], ["La terrasse des bergers", true], ["Le col des Sentinelles", true], ["La crête de l’Aube", false]] as const)
@@ -90,7 +90,7 @@ test("a running cordée says the common goal, my part, the group and what is unl
   // The part of the variety of sports is told with the count.
   fireEvent.press(screen.getByTestId("cordee-rules-open"));
   expect(await screen.findByTestId("cordee-variety-k1", undefined, slow)).toBeTruthy();
-  expect(screen.getByTestId("cordee-variety-k1").props.children).toMatch(/4 longueurs/);
+  expect(plain(screen.getByTestId("cordee-variety-k1").props.children)).toMatch(/4 longueurs/);
 });
 
 test("forming a cordée sends the route, the pace, the duration and the friends ticked", async () => {
@@ -101,7 +101,7 @@ test("forming a cordée sends the route, the pace, the duration and the friends 
   fireEvent.press(await screen.findByTestId("cordee-route-forge", undefined, slow));
   fireEvent.press(screen.getByTestId("cordee-pace-douce"));
   fireEvent.press(screen.getByTestId("cordee-days-21"));
-  expect(screen.getByTestId("cordee-preview").props.children).toBe("9 longueurs à trouver chacun.");
+  expect(plain(screen.getByTestId("cordee-preview").props.children)).toBe("9 longueurs à trouver chacun.");
   fireEvent.press(screen.getByTestId("cordee-invite-u-zoe"));
   fireEvent.press(screen.getByTestId("cordee-submit"));
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_cordee_create_v1", { p_route: "forge", p_pace: "douce", p_days: 21, p_invitees: ["u-zoe"] }), slow);

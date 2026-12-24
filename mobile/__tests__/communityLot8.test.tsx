@@ -3,11 +3,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { DialogHost } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { Alone } from "../test-fixtures/stack";
 import { contributions, readAutoShare, writeAutoShare } from "../src/lib/community";
 
 const slow = { timeout: 5000 };
+jest.setTimeout(20000);
 const mockNavigate = jest.fn();
 const mockStore = new Map<string, unknown>();
 const mockRpc = jest.fn();
@@ -33,7 +35,7 @@ const { social } = jest.requireActual("../test-fixtures/data");
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 function wrap(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
-  return render(<QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ui}</ToastProvider></SafeAreaProvider></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ui}<DialogHost /></ToastProvider></SafeAreaProvider></QueryClientProvider>);
 }
 let answers: Record<string, unknown> = {};
 beforeEach(() => {

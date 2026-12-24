@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
-import { Alone } from "../test-fixtures/stack";
+import { Alone, plain } from "../test-fixtures/stack";
 import { linking } from "../src/navigation/linking";
 
 jest.setTimeout(20000);
@@ -74,11 +74,11 @@ test("flags open: the meeting of the link opens by itself on its club's page, fi
 test("a spent or unknown link says so, without a title, a time or a place", async () => {
   invite = { status: "expired" };
   const view = wrap(<CommunityScreen route={{ params: { rdv: "ab12cd" } }} />);
-  expect((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children).toBe("Cette invitation a expiré : le rendez-vous est passé ou la série a été annulée.");
+  expect(plain((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children)).toBe("Cette invitation a expiré : le rendez-vous est passé ou la série a été annulée.");
   view.unmount();
   invite = { status: "unavailable" };
   wrap(<CommunityScreen route={{ params: { rdv: "ab12cd" } }} />);
-  expect((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children).toMatch(/^Ce lien ne mène à aucun rendez-vous de tes clubs/);
+  expect(plain((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children)).toMatch(/^Ce lien ne mène à aucun rendez-vous de tes clubs/);
 });
 
 test("agenda flag closed (the default): the link is not read, nothing is added", async () => {
