@@ -83,17 +83,20 @@ test("Accueil d'un compte réel, drapeaux de production : la semaine, la proposi
   } finally { await context.close(); }
 });
 
-test("Communauté of a signed-in account: the optional panels are folded rows under « Plus loin », and a link opens its row", async () => {
+test("Communauté d'un compte réel : trois vues courtes, rien ne s'empile, et un ancien lien ouvre la sienne", async () => {
   const { page, context, errors } = await open("/social");
   try {
-    const more = page.locator("#communaute-extras");
-    await more.waitFor();
-    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Défis par lien", "Clubs"], "the faction and the Panthéon are lines of the Carnet now (aventure-carnet.e2e.mjs)");
-    assert.equal(await more.locator("details.asc-fold[open]").count(), 0);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 7000, "the page no longer lays every panel out in full");
-    await page.evaluate(() => { location.hash = "#clubs"; });
-    await page.locator("details.asc-fold[data-extra=clubs][open] #clubs").waitFor();
-    assert.ok(await sideways(page) <= 1);
+    const vues = page.getByRole("navigation", { name: "Vues de la Communauté" });
+    await page.locator('#communaute[data-etat="pret"]').waitFor();
+    assert.deepEqual(await vues.getByRole("link").allInnerTexts(), ["Fil", "Défis", "Clubs"]);
+    for (const nom of ["Fil", "Défis", "Clubs"]) {
+      await vues.getByRole("link", { name: nom, exact: true }).click();
+      await vues.locator('a[aria-current="page"]').filter({ hasText: nom }).waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 2000, `${nom} : aucune vue n'étale tout`);
+      assert.ok(await sideways(page) <= 1);
+    }
+    await page.evaluate(() => { location.hash = "#defis"; });
+    await vues.locator('a[aria-current="page"]').filter({ hasText: "Défis" }).waitFor();
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
