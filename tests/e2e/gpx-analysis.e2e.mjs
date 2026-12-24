@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { before, after, test } from 'node:test';
 import { chromium } from 'playwright';
+import { FEUILLE, RESULTAT } from './_seance.mjs';
 const ROOT=new URL('../..',import.meta.url).pathname;
 let server,browser,BASE;
 before(async()=>{
@@ -23,6 +24,11 @@ async function fixture(){
 }
 const time=s=>new Date(Date.UTC(2026,9,29,7,0,s)).toISOString();
 function file(timed=true,altitude=true){let b='<gpx><trk><trkseg>';for(let i=0;i<=20;i++)b+=`<trkpt lat="${45+i*.001}" lon="6">${altitude?`<ele>${1000+i*5}</ele>`:''}${timed?`<time>${time(i*30)}</time>`:''}</trkpt>`;return b+'</trkseg></trk></gpx>';}
+/** Le détail du fichier : une feuille, ouverte par sa ligne. */
+const details=async page=>{await page.locator('[data-act="details-gpx"]').click();await page.locator(FEUILLE).waitFor();};
+const fermer=async page=>{await page.keyboard.press('Escape');await page.locator(FEUILLE).waitFor({state:'detached'});};
+/** Retirer le fichier, puis en choisir un autre. */
+const retirer=async page=>{if(!await page.locator(FEUILLE).count())await details(page);await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();await page.locator('[data-gpx]').waitFor({state:'attached'});};
 const upload=(page,text)=>page.locator('[data-gpx]').setInputFiles({name:'sortie.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(text)});
 
 test('GPX preview runs the parser outside the page thread',async()=>{
@@ -34,7 +40,7 @@ test('GPX preview runs the parser outside the page thread',async()=>{
    window.TitanGpx.analyse=(...args)=>{window.gpxPageAnalyses++;return analyse(...args);};
   });
   await upload(page,file());
-  await page.locator('[data-gpx-preview]').waitFor();
+  await page.locator('[data-gpx-summary]').waitFor();
   assert.equal(await page.evaluate(()=>window.gpxPageAnalyses),0);
  }finally{await context.close();}
 });
@@ -65,27 +71,30 @@ test('the first offline GPX import in the installed PWA can load the worker and 
   assert.equal(cachedParser,true,'the installed worker can resolve the exact parser request from its offline cache');
   await context.setOffline(true);
   await upload(page,file());
-  await page.locator('[data-gpx-preview]').waitFor();
-  assert.equal(await page.locator('[data-gpx-route] polyline').count(),1);
+  await page.locator('[data-gpx-summary]').waitFor();
+  assert.equal(await page.locator('[data-gpx-summary] [data-gpx-route] polyline').count(),1);
  }finally{await context.close();}
 });
 
 test('timed GPX shows local route, elevation profile and kilometre splits then saves only non-location summary',async()=>{
  const {page,context}=await fixture();
  try{
-  await upload(page,file());await page.locator('[data-gpx-preview]').waitFor();
+  await upload(page,file());await page.locator('[data-gpx-summary]').waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'GPX preview fits a 360px phone');
-  assert.equal(await page.locator('[data-gpx-route] polyline').count(),1);
+  assert.equal(await page.locator('[data-gpx-summary] [data-gpx-route] polyline').count(),1);
+  await details(page);
+  assert.equal(await page.locator(`${FEUILLE} [data-gpx-route] polyline`).count(),1);
   assert.ok(await page.locator('[data-gpx-profile] polyline').count()>0);
   assert.equal(await page.locator('[data-gpx-splits] tbody tr').count(),3);
   const requested = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Télécharger le GPX original' }).click();
+  await page.getByRole('button', { name: 'Télécharger' }).click();
   const downloaded = await requested;
   assert.equal(downloaded.suggestedFilename(), 'sortie.gpx');
   assert.equal(readFileSync(await downloaded.path(), 'utf8'), file());
+  await fermer(page);
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('titan_seance_draft_v3:')));
   assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('titan_seance_draft_v3:')).some(k=>localStorage.getItem(k).includes('previewSegments'))),false,'precise preview is not stored in the draft');
-  await page.locator('[data-act="save"]').click();await page.locator('dialog[open]').waitFor();
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
   const log=await page.evaluate(()=>window.state.history.at(-1));
   assert.equal(log.details.gpxStats.analysisVersion,'gpx-v2');
   assert.equal(log.details.gpxStats.source,'gpx_import');
@@ -102,18 +111,21 @@ test('timed GPX shows local route, elevation profile and kilometre splits then s
 test('route without timestamps cannot be saved as an activity; explicit manual return remains available',async()=>{
  const {page,context}=await fixture();
  try{
-  await upload(page,file(false,false));await page.locator('[data-gpx-preview]').waitFor();
-  assert.match(await page.locator('[data-gpx-preview]').innerText(),/Itinéraire sans horodatage/);
-  assert.match(await page.locator('[data-gpx-preview]').innerText(),/Pas de données de temps dans ce GPX/);
+  await upload(page,file(false,false));await page.locator('[data-gpx-summary]').waitFor();
+  await details(page);
+  assert.match(await page.locator(FEUILLE).innerText(),/Itinéraire sans horodatage/);
+  assert.match(await page.locator(FEUILLE).innerText(),/Pas de données de temps dans ce GPX/);
   const requested = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Télécharger le GPX original' }).click();
+  await page.getByRole('button', { name: 'Télécharger' }).click();
   assert.equal(readFileSync(await (await requested).path(), 'utf8'), file(false,false));
+  await fermer(page);
   await page.locator('[data-k="durM"]').fill('30');
   await page.locator('[data-act="save"]').click();
+  await page.getByRole('alert').filter({hasText:/n’a pas de\s+durée/}).waitFor();
   assert.equal(await page.evaluate(()=>window.state.history.length),0);
-  await page.locator('[data-act="clear-gpx"]').click();
+  await retirer(page);
   await page.locator('[data-k="distance"]').fill('4');await page.locator('[data-k="durM"]').fill('30');
-  await page.locator('[data-act="save"]').click();await page.locator('dialog[open]').waitFor();
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
   assert.equal(await page.evaluate(()=>window.state.history.length),1);
  }finally{await context.close();}
 });
@@ -121,16 +133,19 @@ test('route without timestamps cannot be saved as an activity; explicit manual r
 test('reimporting a route clears the previous GPX time and altitude without inventing zero',async()=>{
  const {page,context}=await fixture();
  try{
-  await upload(page,file());await page.locator('[data-gpx-preview]').waitFor();
+  await upload(page,file());await page.locator('[data-gpx-summary]').waitFor();
   assert.equal(await page.locator('[data-k="durM"]').inputValue(),'10');
-  await upload(page,file(false,false));
-  await page.getByText('Itinéraire sans horodatage',{exact:true}).waitFor();
+  await retirer(page);
+  await upload(page,file(false,false));await page.locator('[data-gpx-summary]').waitFor();
   assert.equal(await page.locator('[data-k="durM"]').inputValue(),'');
+  await details(page);
+  await page.getByText('Itinéraire sans horodatage',{exact:true}).waitFor();
   assert.equal(await page.locator('[data-gpx-profile]').count(),0);
-  assert.match(await page.locator('[data-gpx-preview]').innerText(),/Altitude non disponible/);
+  assert.match(await page.locator(FEUILLE).innerText(),/Altitude non disponible/);
+  await retirer(page);
   await page.locator('[data-k="durM"]').fill('45');
-  await upload(page,file(false,true));
-  await page.locator('[data-gpx-profile]').waitFor();
+  await upload(page,file(false,true));await details(page);
+  await page.locator('[data-gpx-profile]').waitFor();await fermer(page);
   assert.equal(await page.locator('[data-k="durM"]').inputValue(),'45');
  }finally{await context.close();}
 });
@@ -138,6 +153,7 @@ test('reimporting a route clears the previous GPX time and altitude without inve
 test('an old GPX draft always offers an explicit usable return to manual entry',async()=>{
  const {page,context}=await fixture();
  try{
+  await page.locator('[data-k="distance"]').fill('5');
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('titan_seance_draft_v3:')));
   await page.evaluate(()=>{
    const k=Object.keys(localStorage).find(k=>k.startsWith('titan_seance_draft_v3:'));
@@ -146,10 +162,10 @@ test('an old GPX draft always offers an explicit usable return to manual entry',
    localStorage.setItem(k,JSON.stringify(d));
   });
   await page.reload({waitUntil:'load'});
-  await page.locator('[data-act="clear-gpx"]').click();
-  assert.equal(await page.locator('[data-gpx-preview]').count(),0);
+  await retirer(page);
+  assert.equal(await page.locator('[data-gpx-summary]').count(),0);
   await page.locator('[data-k="distance"]').fill('5');await page.locator('[data-k="durM"]').fill('25');
-  await page.locator('[data-act="save"]').click();await page.locator('dialog[open]').waitFor();
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
  }finally{await context.close();}
 });
 
@@ -165,15 +181,15 @@ test('a GPX read from an earlier account epoch cannot change the current form',a
   });
   await page.evaluate(async text=>{window.releaseOldGpx(text);await new Promise(requestAnimationFrame);},file());
   assert.equal(await page.locator('[data-k="distance"]').inputValue(),'3');
-  assert.equal(await page.locator('[data-gpx-preview]').count(),0);
+  assert.equal(await page.locator('[data-gpx-summary]').count(),0);
  }finally{await context.close();}
 });
 
 test('terrain preview switches accessible speed and slope colours and persists only bounded summaries',async()=>{
  const {page,context}=await fixture();try{
   const xml=file().replace('</trkseg>',`<trkpt lat="45.02" lon="6"><ele>1100</ele><time>${time(660)}</time></trkpt></trkseg>`);
-  await upload(page,xml);await page.locator('[data-gpx-color="speed"]').waitFor();
-  assert.ok(await page.locator('[data-gpx-route] .gpx-color-line').count()>0);
+  await upload(page,xml);await details(page);await page.locator('[data-gpx-color="speed"]').waitFor();
+  assert.ok(await page.locator(`${FEUILLE} [data-gpx-route] .gpx-color-line`).count()>0);
   await page.locator('[data-gpx-color="grade"]').click();
   assert.equal(await page.locator('[data-gpx-color="grade"]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('[data-gpx-color="grade"]').evaluate(e=>e===document.activeElement),true);
@@ -181,13 +197,14 @@ test('terrain preview switches accessible speed and slope colours and persists o
   assert.match(await page.locator('[data-gpx-climb]').innerText(),/100/);
   assert.match(await page.locator('[data-gpx-pauses]').innerText(),/1 arrêt/);
   await page.addScriptTag({content:readFileSync(new URL('../../node_modules/axe-core/axe.min.js',import.meta.url),'utf8')});
-  const violations=await page.evaluate(async()=> (await axe.run(document.querySelector('.gpx-preview'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations);
+  const violations=await page.evaluate(async()=> (await axe.run(document.querySelector('dialog.feuille[open]'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations);
   assert.deepEqual(violations.map(v=>v.id),[]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  await fermer(page);
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('titan_seance_draft_v3:')));
   const draft=await page.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('titan_seance_draft_v3:')))));
   assert.ok(!draft.gpx.previewSegments&&!draft.gpx.previewMetrics);
-  await page.locator('[data-act="save"]').click();await page.locator('dialog[open]').waitFor();
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
   const log=await page.evaluate(()=>window.state.history.at(-1));assert.equal(log.details.gpxStats.terrainVersion,'gpx-terrain-v1');
   assert.equal(log.details.gpxStats.primaryClimb.gainMeters,100);assert.equal(log.details.gpxStats.pauses.count,1);
   assert.ok(!log.details.gpxStats.previewMetrics&&!log.details.gpxStats.previewSegments);
@@ -201,11 +218,11 @@ test('terrain preview switches accessible speed and slope colours and persists o
 
 test('missing timestamps disable speed colouring while a planned route can show only its terrain',async()=>{
  const {page,context}=await fixture();try{
-  await upload(page,file(false,true));await page.locator('[data-gpx-color="speed"]').waitFor();
+  await upload(page,file(false,true));await details(page);await page.locator('[data-gpx-color="speed"]').waitFor();
   assert.equal(await page.locator('[data-gpx-color="speed"]').isDisabled(),true);
   assert.equal(await page.locator('[data-gpx-color="grade"]').getAttribute('aria-pressed'),'true');
   assert.match(await page.locator('[data-gpx-pauses]').innerText(),/non disponibles/);
-  await upload(page,file(false,false));await page.locator('[data-gpx-color="grade"]:disabled').waitFor();
+  await retirer(page);await upload(page,file(false,false));await details(page);await page.locator('[data-gpx-color="grade"]:disabled').waitFor();
   assert.equal(await page.locator('[data-gpx-color="grade"]').isDisabled(),true);
   assert.equal(await page.locator('[data-gpx-route] .gpx-color-line').count(),0);
  }finally{await context.close();}
@@ -233,9 +250,10 @@ test('terrain summary storage drops injected coordinates, excess rows and invali
 test('terrain rollout is disabled by default without removing the original GPX preview',async()=>{
  const {page,context}=await fixture();try{
   await page.evaluate(()=>{window.titanFlags.enabled=()=>false;});
-  await upload(page,file());await page.locator('[data-gpx-preview]').waitFor();
+  await upload(page,file());await page.locator('[data-gpx-summary]').waitFor();
+  await details(page);
   assert.equal(await page.locator('[data-gpx-color]').count(),0);assert.equal(await page.locator('[data-gpx-climb]').count(),0);
-  assert.equal(await page.locator('[data-gpx-route] polyline').count(),1);
+  assert.equal(await page.locator(`${FEUILLE} [data-gpx-route] polyline`).count(),1);
   assert.equal(await page.locator('[data-gpx-profile]').count(),1);
  }finally{await context.close();}
 });

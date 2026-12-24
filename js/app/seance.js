@@ -436,7 +436,7 @@
   }
   /** /training?mode=import : le fichier d'abord ; le sport se lit dedans. */
   function importHtml() {
-    const garmin = !window.state?.user?.guest && drapeau("screens.garmin");
+    const garmin = !window.TitanData.isGuest() && drapeau("screens.garmin");
     return `<header class="asc-page-head fille">${retour}<h1 tabindex="-1" data-import-title>${ecrire(UI.texte("nouvelle.importerTitre"))}</h1></header>
       <div class="nouvelle-page"><p class="t-texte">${ecrire(UI.texte("nouvelle.importerTexte"))}</p>${N().fichier("bt", "nouvelle.importerChoisir")}<p class="t-secondaire" role="status" data-etat></p>
       ${garmin ? UI.rangee({ visuel: `<span class="sp">${UI.icone("timer")}</span>`, titre: t("garmin"), detail: t("garminDetail"), href: "/reglages#sources", attrs: { "data-garmin": true } }) : ""}</div>`;
@@ -769,8 +769,8 @@
   function detailsGpx() {
     const original = localGpxOriginal?.draft === S;
     const d = UI.feuille({
-      titre: t("fichier"), espace: "seance", large: true, contenu: window.TitanGpxView?.render(S.gpx, {}) || "",
-      pied: `${original ? UI.bouton({ libelle: t("telecharger"), genre: "second", icone: "download", attrs: { "data-act": "download-gpx" } }) : ""}${UI.bouton({ libelle: t("retirerFichier"), genre: "danger", attrs: { "data-act": "clear-gpx" } })}`,
+      titre: t("fichier"), espace: "seance", large: true, contenu: `<div data-parcours>${window.TitanGpxView?.route(S.gpx) || ""}</div>${window.TitanGpxView?.render(S.gpx, {}) || ""}`,
+      pied: `<div class="question">${original ? UI.bouton({ libelle: t("telecharger"), genre: "second", icone: "download", attrs: { "data-act": "download-gpx" } }) : ""}${UI.bouton({ libelle: t("retirerFichier"), genre: "danger", attrs: { "data-act": "clear-gpx" } })}</div>`,
     });
     d.classList.add("titan");
     d.addEventListener("click", (e) => {
@@ -778,7 +778,7 @@
       if (!(b instanceof HTMLElement)) return;
       if (b.dataset.act === "download-gpx") downloadOriginalGpx();
       else if (b.dataset.act === "clear-gpx") { d.close(); retirerGpx(); }
-      else if (b.dataset.gpxColor) window.TitanGpxView?.setMode(b.closest(".gpx-preview"), S.gpx, b.dataset.gpxColor);
+      else if (b.dataset.gpxColor) window.TitanGpxView?.setMode(b.closest("[data-parcours]"), S.gpx, b.dataset.gpxColor);
     });
   }
   function durationFields(minutes) {
@@ -1498,6 +1498,8 @@
   function reponseTardive() {
     if (!booted || !S || saving) return;
     if (S.step === "pick") rafraichirChoix();
+    // L'écran d'import : la rangée de la montre peut arriver après lui, jamais pendant la lecture d'un fichier.
+    else if (S.step === "import" && !root.querySelector("[data-etat]")?.textContent) render();
     else if (S.step === "form" && (vide() || !commencee) && !zone.querySelector("input:focus, textarea:focus")) render();
   }
   /** Le moteur du direct se charge quand la page n'a plus rien à faire : « Démarrer » marche ensuite sans réseau. */

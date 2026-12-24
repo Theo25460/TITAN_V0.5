@@ -99,5 +99,5 @@
   }
   /** The line alone, without its caption nor its colour controls: the small drawing of the entry form and of the result. */
   const trace=stats=>/<svg data-gpx-route[^]*?<\/svg>/.exec(route(stats,'plain'))?.[0]||'';
-  root.TitanGpxView={render,profile,setMode,trace};
+  root.TitanGpxView={render,route,profile,setMode,trace};
 })(window);
