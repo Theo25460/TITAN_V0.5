@@ -10,7 +10,7 @@
   /** Groups, in the order the directory shows them. */
   const GROUPS = [
     { id: "sport", label: "Mon sport" },
-    { id: "suivi", label: "Journal et progrès" },
+    { id: "suivi", label: "Progrès" },
     { id: "jeu", label: "Aventure et communauté" },
     { id: "compte", label: "Profil et compte" },
     { id: "aide", label: "Aide" },
@@ -23,7 +23,7 @@
     { id: "live", group: "sport", label: "Séance en direct", hint: "Le chrono, les séries et le repos pendant l’effort", web: "/seance-live", app: { tab: "Record" }, flag: { web: "screens.live", app: "screens.live" }, words: ["live", "direct", "en direct", "temps reel", "compagnon", "missions"] },
     { id: "sortie", group: "sport", label: "Sortie GPS", hint: "Enregistrer une sortie en extérieur avec le GPS", web: "/sortie", app: { tab: "Record" }, flag: { web: "screens.gps" }, words: ["gps", "sortie", "trace", "dehors", "exterieur", "carte", "course", "velo", "randonnee"] },
     { id: "import-seance", group: "sport", label: "Importer une séance (GPX, montre)", hint: "Un fichier GPX ou une séance de ta montre", web: "/training?mode=import", words: ["import", "importer", "gpx", "fichier", "montre", "garmin", "strava"], flag: { web: "screens.activityhub" } },
-    { id: "historique", group: "sport", label: "Importer mon historique", hint: "Un export TITAN, un CSV ou une archive Strava", web: "/journal", app: { screen: "HistoryImport" }, words: ["historique", "import", "csv", "strava", "archive", "migration", "anciennes seances"] },
+    { id: "historique", group: "sport", label: "Importer mon historique", hint: "Un export TITAN, un CSV ou une archive Strava", web: "/reglages#importer", app: { screen: "HistoryImport" }, words: ["historique", "import", "csv", "strava", "archive", "migration", "anciennes seances"] },
     // FF-14: functions one platform has and the other does not. Each is listed where it lives (`web` / `app`); the Android directory
     // also offers the website-only entries under « Sur le site », so a player of both platforms finds them with their platform named.
     { id: "routines", group: "sport", label: "Routines de musculation", hint: "Mémoriser une séance de musculation et la recharger", web: "/training", words: ["routine", "routines", "musculation", "memoriser", "recharger", "programme muscu", "exercices"] },
@@ -32,11 +32,11 @@
     { id: "parcours", group: "sport", label: "Mes parcours et points", hint: "Tes traces, le planificateur et tes lieux", app: { screen: "Routes" }, words: ["parcours", "itineraire", "trace", "planificateur", "lieux", "points", "carte"] },
     { id: "mes-sports", group: "sport", label: "Mes sports", hint: "Tes sports favoris, en tête des listes", web: "/reglages#sports", app: { screen: "Sports" }, words: ["sports", "favoris", "disciplines", "preferences"] },
 
-    { id: "journal", group: "suivi", label: "Journal", hint: "Toutes tes séances : détail, correction, export", web: "/journal", app: { screen: "Journal" }, words: ["journal", "historique", "seances", "liste", "corriger", "modifier", "archives", "supprimer une seance"] },
+    { id: "journal", group: "suivi", label: "Séances", hint: "Toutes tes séances : détail, correction, archives", web: "/journal", app: { screen: "Journal" }, words: ["journal", "historique", "seances", "liste", "corriger", "modifier", "archives", "supprimer une seance"] },
     { id: "attente", group: "suivi", label: "Séances en attente d’envoi", hint: "Ce qui attend le réseau ou une confirmation", web: "/journal#attente", app: { screen: "Pending" }, words: ["attente", "envoi", "synchronisation", "hors ligne", "file", "refusee"] },
-    { id: "progres", group: "suivi", label: "Progrès — Ma semaine", hint: "Semaine, analyses et bilans", web: "/stats", app: { tab: "Progress" }, words: ["progres", "stats", "statistiques", "analyses", "bilan", "graphiques", "semaine"] },
+    { id: "progres", group: "suivi", label: "Statistiques", hint: "Ce qui change dans ton sport, en courbes", web: "/stats", app: { tab: "Progress" }, words: ["progres", "stats", "statistiques", "analyses", "bilan", "graphiques", "semaine"] },
     { id: "records", group: "suivi", label: "Records", hint: "Tes meilleures marques, sport par sport", web: "/records", app: { screen: "Records" }, words: ["records", "record", "meilleur", "perf", "performance", "pr"] },
-    { id: "carriere", group: "suivi", label: "Carrière", hint: "Tes années de sport, en un regard", web: "/carriere", app: { screen: "Career" }, words: ["carriere", "annees", "total", "depuis le debut"] },
+    { id: "carriere", group: "suivi", label: "Depuis le début", hint: "Tous tes totaux, depuis la première séance", web: "/stats?periode=tout", app: { screen: "Career" }, words: ["carriere", "annees", "total", "depuis le debut"] },
     { id: "objectifs", group: "suivi", label: "Objectifs", hint: "Tes cibles et où tu en es", web: "/objectifs", app: { screen: "Goals" }, words: ["objectifs", "objectif", "but", "cible", "goal"] },
     { id: "retro", group: "suivi", label: "TITAN Rétro", hint: "Ton mois ou ton année en images, à partager", app: { screen: "Retro" }, words: ["retro", "retrospective", "bilan annuel", "annee en images", "mois en images", "wrapped", "story"] },
     { id: "capsules", group: "suivi", label: "Lettres à moi-même", hint: "Une lettre à ton futur toi, dans 3, 6 ou 12 mois", app: { screen: "Capsules" }, words: ["capsule", "capsules", "lettre", "lettres", "futur", "moi-meme", "message a moi"] },
@@ -57,7 +57,7 @@
     { id: "titanplus", group: "jeu", label: "TITAN+", hint: "Ce que l’offre ajoute, et son état", web: "/boutique#plus", app: { screen: "TitanPlus" }, words: ["titan+", "titan plus", "abonnement", "premium", "offre"] },
     { id: "coaching", group: "jeu", label: "Coaching", hint: "Partager tes séances avec un coach, ou accompagner un sportif", web: "/coaching", app: { screen: "WebHub" }, words: ["coaching", "coach", "entraineur", "suivi", "accompagner", "partager avec un coach"] },
 
-    { id: "profil", group: "compte", label: "Profil", hint: "Ton personnage, ta collection, tes maîtrises", web: "/profile", app: { tab: "Profile" }, words: ["profil", "moi", "personnage", "avatar", "collection", "maitrise", "adn"] },
+    { id: "profil", group: "compte", label: "Profil", hint: "Ton personnage et ta collection", web: "/profile", app: { tab: "Profile" }, words: ["profil", "moi", "personnage", "avatar", "collection", "maitrise", "adn"] },
     { id: "fiche", group: "compte", label: "Fiche publique", hint: "Ce que voient les autres, si tu la partages", web: "/profile#public", app: { screen: "PublicCard" }, words: ["fiche", "publique", "carte", "partager mon profil", "lien"] },
     { id: "reglages", group: "compte", label: "Réglages", hint: "Notifications, animations réduites, préférences", web: "/reglages", app: { screen: "Settings" }, words: ["reglages", "parametres", "preferences", "notifications", "animations reduites", "settings"] },
     { id: "sources", group: "compte", label: "Sources connectées", hint: "Santé Connect, montres et autres", web: "/reglages#sources", app: { screen: "Sources" }, words: ["sources", "garmin", "sante connect", "montre", "connexion", "synchroniser"] },

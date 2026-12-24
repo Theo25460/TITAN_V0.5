@@ -228,13 +228,13 @@
     return par;
   }
 
-  /** Les records d'un sport : { liste, dernier }. gain est un nombre strictement positif dans l'unité du record, ou null.
+  /** Les records d'un sport : { liste, dernier }. La date et la séance sont celles du jour où la marque est tombée, pas de la dernière à l'égaler. gain est un nombre strictement positif dans l'unité du record, ou null.
       @param {any[]} logs @param {{ sport: string, now?: Date }} options */
   function records(logs, { sport, now = new Date() }) {
     const siens = P().activeLogs(logs, now).filter((l) => l.sport === sport), par = suites(siens, sport, now);
     const liste = I().records(siens, sport, now.getTime()).map((r) => {
-      const suite = par.get(r.id) || [], avant = suite.at(-2) || null, ecart = avant && r.kind !== "climbing" ? arrondi(Math.abs(Number(r.value) - Number(avant.valeur)), 4) : null;
-      return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: r.log, date: new Date(r.log.date), avant, gain: ecart > 0 ? ecart : null, suite };
+      const suite = par.get(r.id) || [], prise = suite.at(-1) || { date: new Date(r.log.date), log: r.log }, avant = suite.at(-2) || null, ecart = avant && r.kind !== "climbing" ? arrondi(Math.abs(Number(r.value) - Number(avant.valeur)), 4) : null;
+      return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: prise.log, date: prise.date, avant, gain: ecart > 0 ? ecart : null, suite };
     });
     if (sport === "running" && siens.length) for (const km of DISTANCES_ATTENDUES) {
       if (!liste.some((r) => r.km === km)) liste.push({ id: `time:${sport}:${km}`, kind: "time", sport, nom: "", km, unite: "min", valeur: null, contexte: "", log: null, date: null, avant: null, gain: null, suite: [] });
@@ -247,7 +247,7 @@
 
   /* ---------- Une séance face aux siennes ----------
      La sélection est celle de TitanProgression.comparables. On ne commente que ce qui progresse ou reste stable : sinon, null. */
-  const SERIE_BATTUE = 3; // séances battues d'affilée avant de dire « la plus rapide depuis »
+  const SERIE_BATTUE = 3; // séances battues de suite avant de dire « la plus rapide depuis »
   const DERNIERES = 5;
   const moment = (r) => new Date(r.date);
 
@@ -301,7 +301,7 @@
   /** Les mesures qui ont au moins une valeur sur la période. */
   const mesures = (logs, options) => Object.keys(MESURES).filter((id) => mesure(logs, id, options).valeurs.some((v) => v > 0));
 
-  const api = { PERIODES, SEUIL, construire, sports, records, seance, mesure, mesures };
+  const api = { PERIODES, SEUIL, MESURES: Object.keys(MESURES), construire, sports, records, seance, mesure, mesures };
   /** @type {any} */ (root).TitanReponses = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

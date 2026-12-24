@@ -100,9 +100,9 @@
       "words": [
         {
           "plan": "Course à pied mardi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Musculation en salle jeudi",
@@ -120,7 +120,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 0/3 faite, 1 non faite, 1 à trancher, 1 à venir. Écarts : 1."
+        "result": "0 séance faite sur 3 prévues, 1 à confirmer, 1 à venir."
       }
     },
     "1b — scenario of the brief: the athlete ties the Thursday ride to the Tuesday run; it counts once, as replaced, and keeps its measures": {
@@ -226,9 +226,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -240,7 +240,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 remplacée.",
-        "result": "Résultat : 1/3 faite, 1 non faite, 1 à venir. Écarts : 2."
+        "result": "1 séance faite sur 3 prévues, 1 à venir."
       }
     },
     "2 — move: Tuesday run moved to Thursday, then run on Thursday; tied automatically, counted once (moved), no session outside the plan": {
@@ -367,7 +367,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 déplacée.",
-        "result": "Résultat : 2/3 faites, 1 à venir. Écarts : 1."
+        "result": "2 séances faites sur 3 prévues, 1 à venir."
       }
     },
     "3a — two eligible sessions on Tuesday: TITAN asks, nothing is tied, no gap is counted yet": {
@@ -482,9 +482,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -496,7 +496,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 0/3 faite, 1 non faite, 1 à trancher, 1 à venir. Écarts : 1."
+        "result": "0 séance faite sur 3 prévues, 1 à confirmer, 1 à venir."
       }
     },
     "3b — two eligible sessions: the athlete chooses the evening run; the morning one stays outside the plan": {
@@ -609,9 +609,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -623,7 +623,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 1/3 faite, 1 non faite, 1 à venir, 1 séance hors programme. Écarts : 1."
+        "result": "1 séance faite sur 3 prévues, 1 à venir, 1 en plus."
       }
     },
     "4a — change of week: the typical week is edited on Wednesday; this week keeps its start, the change applies next Monday": {
@@ -723,9 +723,9 @@
       "words": [
         {
           "plan": "Course à pied mardi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Musculation en salle jeudi",
@@ -743,7 +743,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 1/3 faite, 1 non faite, 1 à venir. Écarts : 1."
+        "result": "1 séance faite sur 3 prévues, 1 à venir."
       }
     },
     "4b — change of week: the following week starts from the edited typical week": {
@@ -856,7 +856,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 0/3 faite, 3 à venir. Écarts : 0."
+        "result": "0 séance faite sur 3 prévues, 3 à venir."
       }
     },
     "4c — past week before tracking: its reference is reconstituted from the plan known when tracking started, and survives the edit": {
@@ -969,21 +969,21 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         }
       ],
       "bilan": {
         "start": "Au départ : 3 séances prévues (programme reconstitué : la semaine est antérieure au suivi).",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 1/3 faite, 2 non faites, 1 séance hors programme. Écarts : 2."
+        "result": "1 séance faite sur 3 prévues, 1 en plus."
       }
     },
     "5a — time zone: a run at 23:40 in Paris on Tuesday (22:40 UTC) read from New York stays on Tuesday and is tied": {
@@ -1089,9 +1089,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -1103,7 +1103,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 1/3 faite, 1 non faite, 1 à venir. Écarts : 1."
+        "result": "1 séance faite sur 3 prévues, 1 à venir."
       }
     },
     "5b — time zone: a ride at 23:50 in Paris on Sunday 22 November (22:50 UTC) belongs to this week, read from Tokyo where it is already Monday": {
@@ -1203,15 +1203,15 @@
       "words": [
         {
           "plan": "Course à pied mardi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -1223,7 +1223,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 déplacée.",
-        "result": "Résultat : 1/3 faite, 2 non faites. Écarts : 3."
+        "result": "1 séance faite sur 3 prévues."
       }
     },
     "6a — remote modification: the phone skips Saturday while the website moves Tuesday; both decisions are kept": {
@@ -1329,9 +1329,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -1343,7 +1343,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 déplacée, 1 écartée.",
-        "result": "Résultat : 1/3 faite, 1 non faite. Écarts : 3."
+        "result": "1 séance faite sur 3 prévues."
       }
     },
     "6b — remote modification of the same occurrence: the most recent decision wins on both devices": {
@@ -1465,7 +1465,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 écartée.",
-        "result": "Résultat : 0/3 faite, 1 à trancher, 1 à venir. Écarts : 1."
+        "result": "0 séance faite sur 3 prévues, 1 à confirmer, 1 à venir."
       }
     },
     "6c — remote edit of a tied session: the ride is moved to the next week on another device; the tie is said broken, the occurrence is open again": {
@@ -1558,15 +1558,15 @@
       "words": [
         {
           "plan": "Course à pied mardi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": "La séance reliée a changé de semaine.",
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -1578,7 +1578,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 0/3 faite, 2 non faites, 1 à venir. Écarts : 2."
+        "result": "0 séance faite sur 3 prévues, 1 à venir."
       }
     },
     "6d — remote edit of a tied session inside the week: the ride becomes a run; the tie is kept and the occurrence is now as planned but moved": {
@@ -1684,9 +1684,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -1698,7 +1698,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 déplacée.",
-        "result": "Résultat : 1/3 faite, 1 non faite, 1 à venir. Écarts : 2."
+        "result": "1 séance faite sur 3 prévues, 1 à venir."
       }
     },
     "7 — paused week: nothing done is not a gap; the session done is still tied": {
@@ -1798,7 +1798,7 @@
       "words": [
         {
           "plan": "Course à pied mardi",
-          "status": "Semaine en pause : non faite, sans écart",
+          "status": "Semaine en pause",
           "notice": null,
           "gap": null
         },
@@ -1818,7 +1818,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 1/3 faite, 1 à venir · semaine en pause, sans écart pour ce qui n’a pas été fait. Écarts : 0."
+        "result": "1 séance faite sur 3 prévues, 1 à venir · semaine en pause."
       }
     },
     "8 — another sport on the planned day: a question, not an automatic replacement": {
@@ -1942,7 +1942,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 0/3 faite, 2 à trancher, 1 à venir. Écarts : 0."
+        "result": "0 séance faite sur 3 prévues, 2 à confirmer, 1 à venir."
       }
     },
     "9 — sessions waiting to be sent count, sessions under review do not: the pending run is tied, the reviewed one is ignored": {
@@ -2048,9 +2048,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -2062,7 +2062,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Aucun changement de programme.",
-        "result": "Résultat : 1/3 faite, 1 non faite, 1 à venir. Écarts : 1."
+        "result": "1 séance faite sur 3 prévues, 1 à venir."
       }
     },
     "10 — skip, then the athlete says « none of these » on Thursday: one skipped, one missed, the gym session stays outside the plan": {
@@ -2168,9 +2168,9 @@
         },
         {
           "plan": "Musculation en salle jeudi",
-          "status": "Non faite",
+          "status": "Pas de séance notée",
           "notice": null,
-          "gap": "Non faite"
+          "gap": "Pas de séance notée"
         },
         {
           "plan": "Vélo samedi",
@@ -2182,7 +2182,7 @@
       "bilan": {
         "start": "Au départ : 3 séances prévues.",
         "changes": "Changements : 1 écartée.",
-        "result": "Résultat : 0/3 faite, 1 non faite, 1 à venir, 1 séance hors programme. Écarts : 2."
+        "result": "0 séance faite sur 3 prévues, 1 à venir, 1 en plus."
       }
     }
   }

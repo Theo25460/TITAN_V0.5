@@ -92,6 +92,6 @@ function Dernier({ r, maintenant, onPress }: { r: RecordLu; maintenant: Date; on
 }
 
 const styles = StyleSheet.create({
-  corps: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
+  corps: { paddingHorizontal: layout.margin, paddingTop: 20, gap: 16 },
   vide: { gap: 16 },
 });

@@ -124,7 +124,7 @@ function describeFollowUp(f: ReviewFollowUp | null): { decided: string; observed
     upcoming: () => t("progress.review.followUpcoming", { day }),
     later: () => t("progress.review.followLater", { date: dayLong(f.review.applied?.from ?? "") }),
     gone: () => t("progress.review.followGone"),
-    kept: () => t("progress.review.followKept", { done: sum.asPlanned, planned: sum.planned, gaps: t("progress.review.gaps", { count: sum.gaps }) }),
+    kept: () => t("progress.review.followKept", { done: sum.asPlanned, planned: sum.planned }),
     keeping: () => t("progress.review.followKeeping", { done: sum.done, planned: sum.planned }),
   };
   const tone = ["done", "kept", "paused"].includes(f.state ?? "") ? "ok" : ["missed", "elsewhere", "skipped", "replaced", "ask"].includes(f.state ?? "") ? "warn" : "muted";

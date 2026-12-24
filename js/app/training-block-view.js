@@ -69,7 +69,7 @@
     if (w.state === "current") tags.push('<span class="sig-state is-owned">En cours</span>');
     if (w.paused) tags.push(`<span class="sig-state">${icon("moon")} En pause</span>`);
     if (w.before) tags.push('<span class="sig-state is-locked">Avant l’activation</span>');
-    const sub = w.before ? "Le bloc a été créé ensuite : cette semaine a gardé son programme d’origine." : w.summary ? `${w.summary.done}/${w.summary.planned} faite${w.summary.done > 1 ? "s" : ""} · ${w.summary.gaps} écart${w.summary.gaps > 1 ? "s" : ""}${w.summary.extra ? ` · ${w.summary.extra} hors programme` : ""}` : "";
+    const sub = w.before ? "Le bloc a été créé ensuite : cette semaine a gardé son programme d’origine." : w.summary ? `${w.summary.done} séance${w.summary.done > 1 ? "s" : ""} faite${w.summary.done > 1 ? "s" : ""} sur ${w.summary.planned} prévue${w.summary.planned > 1 ? "s" : ""}${w.summary.extra ? ` · ${w.summary.extra} en plus` : ""}` : "";
     return `<li class="tb-week" data-block-week="${w.index}" data-week="${esc(w.week)}" data-state="${esc(w.state)}" data-applied="${w.applied}" data-kind="${esc(w.kind || "plan")}">
       <span class="tb-week-head"><strong data-week-label>${esc(w.label)}</strong><span class="asc-small asc-muted">semaine du ${esc(dayShort(w.week))}</span>${tags.join("")}</span>
       <span class="asc-small" data-week-days>${esc(daysText(w.days, w.minutes))}</span>

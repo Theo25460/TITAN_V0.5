@@ -54,12 +54,11 @@ export function summarizeWeek(v: WeekPlanView): { start: string; changes: string
   const start = v.reference.source === "reconstructed" ? t("progress.plan.startRebuilt", { count: s.planned }) : t("progress.plan.start", { count: s.planned });
   const ch = [s.moved && t("progress.review.movedCount", { count: s.moved }), s.replaced && t("progress.review.replacedCount", { count: s.replaced }), s.skipped && t("progress.review.skippedCount", { count: s.skipped })].filter(Boolean);
   const changes = ch.length ? t("progress.plan.changes", { list: ch.join(", ") }) : t("progress.plan.noChanges");
-  const parts = [t("progress.plan.doneOf", { done: s.done, planned: s.planned })];
-  if (s.missed) parts.push(t("progress.review.missedCount", { count: s.missed }));
+  const parts = [t("progress.plan.doneOf", { done: t("progress.review.doneSessions", { count: s.done }), planned: t("progress.plan.plannedCount", { count: s.planned }) })];
   if (s.toDecide) parts.push(t("progress.plan.toDecide", { count: s.toDecide }));
   if (s.upcoming) parts.push(t("progress.plan.upcomingCount", { count: s.upcoming }));
   if (s.extra) parts.push(t("progress.plan.extraCount", { count: s.extra }));
-  const result = v.paused ? t("progress.plan.resultPaused", { parts: parts.join(", "), gaps: s.gaps }) : t("progress.plan.result", { parts: parts.join(", "), gaps: s.gaps });
+  const result = v.paused ? t("progress.plan.resultPaused", { parts: parts.join(", ") }) : t("progress.plan.result", { parts: parts.join(", ") });
   return { start, changes, result };
 }
 const ruleGap = () => (getLocale() === "fr" ? WeekPlan.RULES.gap : t("progress.plan.ruleGap"));

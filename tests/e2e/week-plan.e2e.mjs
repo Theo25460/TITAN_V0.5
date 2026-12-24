@@ -48,7 +48,7 @@ const until = async (loc, re) => { for (let i = 0; i < 50; i++) { if (re.test(aw
 test("the scenario of the brief: a run planned Tuesday, a ride on Thursday; the athlete ties it, it counts once and keeps its measures", async () => {
   const { context, page, errors } = await open("/prevoir", logs("ride-thu"));
   try {
-    assert.match(await flat(row(page, "2026-11-16/1")), /Course à pied · mar\. 17 · 45 min Non faite/);
+    assert.match(await flat(row(page, "2026-11-16/1")), /Course à pied · mar\. 17 · 45 min Pas de séance notée/);
     assert.match(await flat(row(page, "2026-11-16/3")), /Une autre séance ce jour-là : remplacement ou séance en plus \?/);
     const before = await page.evaluate(() => JSON.stringify(window.state.history));
     const d = await adjust(page, "2026-11-16/1");
@@ -169,7 +169,7 @@ test("remote modification: a decision made on the phone arrives with the profile
 test("Progrès › Semaine: the bilan of this week and of a past week, with its own reference and a pause kept", async () => {
   const { context, page, errors } = await open("/stats", logs("gym-thu", "run-prev", "swim-prev"));
   try {
-    assert.match(await flat(section(page).locator("[data-week-bilan]")), /Au départ : 3 séances prévues\..*Résultat : 1\/3 faite, 1 non faite, 1 à venir\. Écarts : 1\./);
+    assert.match(await flat(section(page).locator("[data-week-bilan]")), /Au départ : 3 séances prévues\..*1 séance faite sur 3 prévues, 1 à venir\./);
     // The week before: its reference is reconstituted (before tracking), the run done is tied, the swim is outside the plan.
     await page.locator("#wk-previous").click();
     await page.locator('[data-week-plan="2026-11-09"]').waitFor();

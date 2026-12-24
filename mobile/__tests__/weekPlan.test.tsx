@@ -80,8 +80,8 @@ test("the replacement keeps its real measures: the tied ride shows the journal's
 test("a move counts once: the moved run is done, one gap, no session outside the plan", () => {
   const { view, journal } = replay(caseOf("2 —"));
   show(<WeekPlanCard view={view} logs={journal} onDecide={jest.fn()} onOpen={jest.fn()} />);
-  expect(screen.getByTestId("week-plan-result").props.children).toBe("Résultat : 2/3 faites, 1 à venir. Écarts : 1.");
-  expect(screen.queryByText("Hors programme")).toBeNull();
+  expect(screen.getByTestId("week-plan-result").props.children).toBe("2 séances faites sur 3 prévues, 1 à venir.");
+  expect(screen.queryByText("En plus")).toBeNull();
 });
 
 test("E4.1 (V172-09): a week older than the phone's partial copy says its « réalisé » may be incomplete", () => {
@@ -99,7 +99,7 @@ test("a remote edit of the tied session is said, and a paused week shows no gap"
   const paused = replay(caseOf("7 —"));
   screen.unmount();
   show(<WeekPlanCard view={paused.view as WeekPlanView} logs={paused.journal} onDecide={jest.fn()} onOpen={jest.fn()} />);
-  expect(screen.getByTestId("occurrence-status-2026-11-16/1").props.children).toBe("Semaine en pause : non faite, sans écart");
+  expect(screen.getByTestId("occurrence-status-2026-11-16/1").props.children).toBe("Semaine en pause");
 });
 
 /* ---------- The screen: Progrès › Ma semaine (PlanScreen) with the profile preferences of a real hook contract ---------- */
