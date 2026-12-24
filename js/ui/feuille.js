@@ -1,0 +1,73 @@
+/* TITAN · La feuille et le message court. Une feuille est un <dialog> ouvert par showModal() : le fond est inerte, Échap ferme, la
+   croix reste visible, le retour ferme d'abord la feuille (js/ui/retour.js). */
+(function (root) {
+  "use strict";
+  const UI = root.TitanUI;
+  const { ecrire, texte } = UI;
+  let serie = 0;
+  /** Ce que l'on voit au premier plan : la dernière feuille ouverte, sinon la page. */
+  const dessus = () => [...document.querySelectorAll("dialog[open]")].pop() || document.body;
+
+  /** contenu et pied : du HTML déjà construit par les composants, ou un nœud. large : jusqu'à 720 px sur un ordinateur. */
+  function feuille({ titre, contenu = "", pied = "", large = false, espace = "", url = "", surFermeture = null }) {
+    const d = document.createElement("dialog"), id = `feuille-${++serie}`;
+    d.className = `feuille${large ? " large" : ""}`;
+    d.setAttribute("aria-labelledby", id);
+    d.setAttribute("closedby", "any");
+    if (espace) d.dataset.space = espace;
+    d.innerHTML = `<div class="feuille-tete"><h2 class="t-section" id="${id}" tabindex="-1" autofocus>${ecrire(titre)}</h2>${UI.boutonIcone({ icone: "close", nom: texte("commun.fermer"), attrs: { "data-fermer": true } })}</div><div class="feuille-corps"></div>${pied ? '<div class="feuille-pied"></div>' : ""}`;
+    const poser = (ou, quoi) => { if (quoi instanceof Node) ou.append(quoi); else ou.innerHTML = quoi; };
+    poser(d.querySelector(".feuille-corps"), contenu);
+    if (pied) poser(d.querySelector(".feuille-pied"), pied);
+    d.addEventListener("click", (e) => {
+      const cible = /** @type {Element} */ (e.target);
+      if (cible.closest("[data-fermer]")) d.close();
+      // Safari ne connaît pas closedby : toucher le voile ferme aussi. Le clic du voile vise la boîte elle-même.
+      else if (cible === d && !("closedBy" in HTMLDialogElement.prototype)) {
+        const r = d.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close();
+      }
+    });
+    d.addEventListener("cancel", (e) => { if (e.target === d && d.getAttribute("aria-busy") === "true") e.preventDefault(); });
+    d.addEventListener("close", () => {
+      // Le message affiché dans la feuille continue sur ce qui reste à l'écran.
+      const zone = d.querySelector(".messages");
+      if (zone?.firstElementChild) dessus().append(zone);
+      d.remove();
+      surFermeture?.();
+    });
+    document.body.append(d);
+    d.showModal();
+    UI.suivreRetour(d, { url });
+    return d;
+  }
+
+  let minuterie = null;
+  /** Une phrase, une action, cinq secondes, au-dessus de la barre. Un seul message à la fois ; il attend tant qu'on le lit. */
+  function message({ texte: phrase, action = null, duree = 5000 }) {
+    let zone = document.querySelector(".messages");
+    if (!zone) {
+      zone = document.createElement("div");
+      zone.className = "messages";
+      zone.setAttribute("role", "status");
+      document.body.append(zone);
+    }
+    // Une feuille ouverte rend le reste de la page inerte : le message s'affiche dans la feuille du dessus.
+    const hote = dessus();
+    if (zone.parentElement !== hote) hote.append(zone);
+    clearTimeout(minuterie);
+    const m = document.createElement("div");
+    m.className = "toast";
+    m.innerHTML = `<span>${ecrire(phrase)}</span>${action ? UI.bouton({ libelle: action.libelle, genre: "texte", petit: true }) : ""}`;
+    const fermer = () => { clearTimeout(minuterie); m.remove(); };
+    const lancer = () => { clearTimeout(minuterie); minuterie = setTimeout(fermer, duree); };
+    if (action) m.querySelector(".bt").addEventListener("click", () => { fermer(); action.faire(); });
+    for (const debut of ["pointerenter", "focusin"]) m.addEventListener(debut, () => clearTimeout(minuterie));
+    for (const fin of ["pointerleave", "focusout"]) m.addEventListener(fin, lancer);
+    zone.replaceChildren(m);
+    lancer();
+    return { fermer };
+  }
+
+  Object.assign(UI, { feuille, message });
+})(window);

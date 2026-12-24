@@ -122,6 +122,7 @@
     dialog.querySelector("button").onclick = () => dialog.close();
     document.body.append(dialog);
     dialog.showModal();
+    window.TitanUI?.suivreRetour(dialog);
   }
 
   async function request(write, host) {

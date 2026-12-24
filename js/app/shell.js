@@ -232,6 +232,7 @@
     } else {
       document.body.append(d);
       d.showModal();
+      window.TitanUI?.suivreRetour(d);
     }
     return d;
   }

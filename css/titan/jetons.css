@@ -1,0 +1,203 @@
+/* Produit par tools/build-jetons.mjs depuis design/jetons.json. Ne pas modifier ce fichier. */
+:root {
+  color-scheme: dark;
+  --fond: #090C10;
+  --fond-feuille: #0D1116;
+  --creux: #131920;
+  --creux-2: #232D39;
+  --encre: #F1F3EF;
+  --encre-2: #AEB7BD;
+  --massif: #5F6E7B;
+  --trait: rgba(226,234,236,0.17);
+  --trait-ctl: rgba(226,234,236,0.42);
+  --voile: rgba(2,4,6,0.72);
+  --cyan: #3DD9E8;
+  --sur-cyan: #02181B;
+  --citron: #D7F25A;
+  --sur-citron: #161C00;
+  --ambre: #F4BB54;
+  --sur-ambre: #1D1302;
+  --ok: #57D39B;
+  --attention: #F0A24A;
+  --erreur: #F2665F;
+  --erreur-douce: rgba(242,102,95,0.12);
+  --endurance: #3DD9E8;
+  --force: #7C93FF;
+  --technique: #B693FF;
+  --jeu: #57D39B;
+  --mobilite: #8EA2B3;
+  --t-12: 0.75rem;
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-20: 1.25rem;
+  --t-28: 1.75rem;
+  --t-44: 2.75rem;
+  --t-72: min(4.5rem, 93.6px);
+  --t-104: min(6.5rem, 135.2px);
+  --r-petit: 4px;
+  --r-moyen: 8px;
+  --r-grand: 12px;
+  --m-marge: 20px;
+  --m-marge-large: 24px;
+  --m-section: 32px;
+  --m-titre-contenu: 12px;
+  --m-rangee: 68px;
+  --m-rangee-tableau: 56px;
+  --m-bouton: 52px;
+  --m-cible: 44px;
+  --m-cible-android: 48px;
+  --m-filtre: 40px;
+  --m-jour: 40px;
+  --m-barre: 8px;
+  --m-graphique: 160px;
+  --m-graphique-large: 220px;
+  --d-geste: 160ms;
+  --d-fondu: 120ms;
+  --d-crete: 400ms;
+  --d-balise: 1200ms;
+  --d-attente: 300ms;
+  --d-message: 5000ms;
+  --police: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Une couleur par espace : elle dit où l'on est et ce qui est actif, rien d'autre. */
+:root,
+body[data-territory="qg"],
+body[data-territory="fonctions"],
+[data-space="qg"] {
+  --espace: #3DD9E8;
+  --sur-espace: #02181B;
+  --espace-doux: rgba(61,217,232,0.12);
+}
+body[data-territory="seance"],
+[data-space="seance"] {
+  --espace: #D7F25A;
+  --sur-espace: #161C00;
+  --espace-doux: rgba(215,242,90,0.12);
+}
+body[data-territory="progres"],
+[data-space="progres"] {
+  --espace: #9CC3FF;
+  --sur-espace: #06142E;
+  --espace-doux: rgba(156,195,255,0.13);
+}
+body[data-territory="aventure"],
+[data-space="aventure"] {
+  --espace: #7FE0B0;
+  --sur-espace: #032012;
+  --espace-doux: rgba(127,224,176,0.12);
+}
+body[data-territory="communaute"],
+body[data-territory="coaching"],
+[data-space="cercle"] {
+  --espace: #FF9B7A;
+  --sur-espace: #2A0B02;
+  --espace-doux: rgba(255,155,122,0.12);
+}
+body[data-territory="profil"],
+body[data-territory="atelier"],
+body[data-territory="aide"],
+[data-space="profil"] {
+  --espace: #E9EDE8;
+  --sur-espace: #0E1216;
+  --espace-doux: rgba(233,237,232,0.10);
+}
+
+/* Les styles de texte : une famille, trois largeurs, huit tailles. */
+.t-titre {
+  font-family: var(--police);
+  font-size: var(--t-28);
+  line-height: 1.107;
+  font-weight: 800;
+  font-stretch: 84%;
+}
+.t-ouverture {
+  font-family: var(--police);
+  font-size: var(--t-44);
+  line-height: 1.023;
+  font-weight: 800;
+  font-stretch: 84%;
+}
+.t-section {
+  font-family: var(--police);
+  font-size: var(--t-20);
+  line-height: 1.2;
+  font-weight: 750;
+  font-stretch: 84%;
+}
+.t-ligne {
+  font-family: var(--police);
+  font-size: var(--t-16);
+  line-height: 1.375;
+  font-weight: 650;
+  font-stretch: 100%;
+}
+.t-bouton {
+  font-family: var(--police);
+  font-size: var(--t-16);
+  line-height: 1.375;
+  font-weight: 700;
+  font-stretch: 100%;
+}
+.t-texte {
+  font-family: var(--police);
+  font-size: var(--t-16);
+  line-height: 1.438;
+  font-weight: 400;
+  font-stretch: 100%;
+}
+.t-secondaire {
+  font-family: var(--police);
+  font-size: var(--t-14);
+  line-height: 1.429;
+  font-weight: 400;
+  font-stretch: 100%;
+  color: var(--encre-2);
+}
+.t-etiquette {
+  font-family: var(--police);
+  font-size: var(--t-14);
+  line-height: 1.429;
+  font-weight: 650;
+  font-stretch: 100%;
+}
+.t-legende {
+  font-family: var(--police);
+  font-size: var(--t-12);
+  line-height: 1.333;
+  font-weight: 500;
+  font-stretch: 100%;
+  color: var(--encre-2);
+}
+.t-chiffre-rangee {
+  font-family: var(--police);
+  font-size: var(--t-28);
+  line-height: 1;
+  font-weight: 700;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+}
+.t-chiffre {
+  font-family: var(--police);
+  font-size: var(--t-44);
+  line-height: 1;
+  font-weight: 300;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+}
+.t-grand-chiffre {
+  font-family: var(--police);
+  font-size: var(--t-72);
+  line-height: 1;
+  font-weight: 300;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+}
+.t-tres-grand-chiffre {
+  font-family: var(--police);
+  font-size: var(--t-104);
+  line-height: 1;
+  font-weight: 300;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+}

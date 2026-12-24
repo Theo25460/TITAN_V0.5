@@ -1,0 +1,98 @@
+/* HUMAN DESIGN III, lot L0 — the native charts draw the same thing as the website, and give their values to the finger and to the ear. */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import Svg, { Circle, Polyline } from "react-native-svg";
+import { Bars, LineChart, niceTop, Programme, Ridge, ridge, ridgeAt } from "../src/ui/Charts";
+
+/** The website's own files, read as they are served (plain scripts, not modules of this application). */
+function website(...files: string[]) {
+  const module = { exports: {} as Record<string, (...a: unknown[]) => never> };
+  for (const f of files) new Function("module", readFileSync(path.join(__dirname, "../../js", f), "utf8"))(module);
+  return module.exports;
+}
+(globalThis as { titanIcon?: () => string }).titanIcon = () => "";
+const web = website("textes/fr.js", "ui/base.js", "ui/graphiques.js");
+
+const MINUTES = [142, 205, 0, 188, 240, 171, 263, 120, 214, 287, 246, 127];
+const LABELS = MINUTES.map((_, k) => `Semaine ${k + 1}`);
+const chart = () => screen.getByTestId("chart");
+const lay = () => fireEvent(chart(), "layout", { nativeEvent: { layout: { width: 372 } } });
+
+it("the scale stops at the same round number on the Web and in the application", () => {
+  for (const max of [0, 0.4, 1, 7, 13, 18, 28, 47, 72, 99, 101, 287, 1234]) for (const whole of [false, true]) {
+    expect([max, niceTop(max, whole)]).toEqual([max, web.sommet(max, whole)]);
+    expect(niceTop(max, whole)).toBeGreaterThanOrEqual(max);
+  }
+});
+
+it("the ridge has the same mountains as the website, at the same places", () => {
+  const html: string = web.crete({ nom: "Crête", minutes: MINUTES, libelles: LABELS });
+  const drawn = [...html.matchAll(/<path class="(m|m ici)" d="([^"]+)"/g)].map((m) => ({ d: m[2], now: m[1] === "m ici" }));
+  expect(ridge(MINUTES, 1000, 100)).toEqual(drawn);
+  expect(drawn).toHaveLength(11);
+  const places = /data-positions="([^"]+)"/.exec(html)![1].split(" ").map(Number);
+  places.forEach((p, k) => expect(ridgeAt(k, MINUTES.length) * 100).toBeCloseTo(p, 1));
+});
+
+it("an empty or a flat period draws nothing impossible", () => {
+  expect(ridge([], 300, 96)).toEqual([]);
+  expect(ridge([0, 0, 0], 300, 96)).toEqual([]);
+  render(<Bars sentence="Rien" values={[0, 0]} labels={["a", "b"]} format={String} />); lay();
+  render(<LineChart sentence="Un point" values={[5]} labels={["a"]} format={String} />); lay();
+  render(<LineChart sentence="Aucun point" values={[]} labels={[]} format={String} />); lay();
+  expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|Infinity/);
+});
+
+it("the finger reads the nearest period; a screen reader walks from one to the next", () => {
+  render(<Ridge sentence="Tu bouges chaque semaine" minutes={MINUTES} labels={LABELS} format={(m) => `${m} min`} />);
+  lay();
+  expect(chart().props.accessibilityLabel).toBe("Tu bouges chaque semaine");
+  expect(chart().props.accessibilityValue.text).toBe("Semaine 12, 127 min");
+  fireEvent(chart(), "responderGrant", { nativeEvent: { locationX: 30 } });
+  expect(chart().props.accessibilityValue.text).toBe("Semaine 1, 142 min");
+  const act = (actionName: string) => fireEvent(chart(), "accessibilityAction", { nativeEvent: { actionName } });
+  act("decrement");
+  expect(chart().props.accessibilityValue.text).toBe("Semaine 1, 142 min");
+  act("increment"); act("increment");
+  expect(chart().props.accessibilityValue.text).toBe("Semaine 3, 0");
+});
+
+it("a pace that gets faster goes up", () => {
+  const heights = (inverse: boolean) => {
+    render(<LineChart sentence="Allure" values={[352, 329]} labels={["a", "b"]} format={String} inverse={inverse} />); lay();
+    const points = String(screen.UNSAFE_getByType(Polyline).props.points).split(" ").map((p) => Number(p.split(",")[1]));
+    screen.unmount();
+    return points;
+  };
+  const [before, after] = heights(true);
+  expect(after).toBeLessThan(before);
+  const [b2, a2] = heights(false);
+  expect(a2).toBeGreaterThan(b2);
+});
+
+it("three axis marks at most, and the programme is read sport by sport", () => {
+  render(<Programme sentence="Tes sports" labels={["Semaine 1", "Semaine 2"]} marks={["a", "b", "c", "d"].map((text, index) => ({ index, text }))} rows={[{ name: "Course", family: "endurance", strengths: [2, 0] }]} />);
+  expect(screen.getByLabelText("Course, Semaine 1 2/4")).toBeTruthy();
+  expect(["a", "b", "c", "d"].filter((m) => screen.queryByText(m, { includeHiddenElements: true }))).toEqual(["a", "b", "c"]);
+});
+
+it("a format receives the value alone, never the rank of the period", () => {
+  const received: number[] = [];
+  const format = (...a: unknown[]) => { received.push(a.length); return String(a[0]); };
+  render(<Ridge sentence="Temps" minutes={[10, 20]} labels={["a", "b"]} format={format} />);
+  render(<Bars sentence="Volume" values={[1, 2]} labels={["a", "b"]} format={format} />);
+  render(<LineChart sentence="Poids" values={[1, 2]} labels={["a", "b"]} format={format} />);
+  expect([...new Set(received)]).toEqual([1]);
+});
+
+/* Seen on both phones: the last point of the curve, the largest one, was cut on its right. */
+it("no point of a curve leaves its drawing, the last and largest one included", () => {
+  render(<LineChart sentence="Allure" values={[352, 340, 329]} labels={["a", "b", "c"]} format={String} />); lay();
+  const svg = screen.UNSAFE_getByType(Svg), points = screen.UNSAFE_getAllByType(Circle);
+  expect(points).toHaveLength(3);
+  for (const { props } of points) {
+    expect(Number(props.cx) - Number(props.r)).toBeGreaterThanOrEqual(0);
+    expect(Number(props.cx) + Number(props.r)).toBeLessThanOrEqual(Number(svg.props.width));
+  }
+});

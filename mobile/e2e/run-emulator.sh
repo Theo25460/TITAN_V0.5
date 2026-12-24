@@ -14,6 +14,12 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 if adb root >/dev/null 2>&1; then
   adb wait-for-device
   adb shell setprop persist.sys.locale fr-FR
+  # A session saved « now » starts its duration earlier: just after midnight it belongs to the day before, and an adventure started today
+  # rightly leaves it out. Around midnight the phone therefore lives where it is still the evening.
+  case "$(date -u +%H)" in 23|00|01)
+    adb shell settings put global auto_time_zone 0
+    adb shell setprop persist.sys.timezone America/New_York;;
+  esac
   adb shell setprop ctl.restart zygote
   sleep 5
   adb wait-for-device
@@ -21,6 +27,7 @@ if adb root >/dev/null 2>&1; then
   adb shell settings put global hide_error_dialogs 1 || true
 fi
 adb shell getprop persist.sys.locale
+echo "phone clock: $(adb shell date | tr -d '\r')"
 adb install -r "$APK"
 # Belt and braces on Android 13+: the app's own language is French too (no effect where the system locale already is).
 adb shell cmd locale set-app-locales fr.titanapp.app --locales fr-FR >/dev/null 2>&1 || true
@@ -74,6 +81,10 @@ if [ "$status" -eq 0 ]; then
 fi
 if [ "$status" -eq 0 ]; then
   "$maestro" test "$journeys/social.yaml" --test-output-dir "$OUT/social" || status=$?
+fi
+# HUMAN DESIGN III: the shared components in the six colours of the spaces, and the back gesture that closes a sheet first.
+if [ "$status" -eq 0 ]; then
+  "$ROOT/mobile/e2e/demonstration-android.sh" "$OUT/demonstration" || status=$?
 fi
 # On failure, print what the device was showing and the app's errors, so the cause is readable in the job log itself.
 if [ "$status" -ne 0 ]; then

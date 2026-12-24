@@ -2,9 +2,9 @@ name: Qualite
 
 on:
   push:
-    branches: [main]
+    branches: [main, "design/hd3"]
   pull_request:
-    branches: [main, "claude/titan-finition-web", "codex/v11-finalization-20261102"]
+    branches: [main, "design/hd3", "claude/titan-finition-web", "codex/v11-finalization-20261102"]
 
 permissions:
   contents: read

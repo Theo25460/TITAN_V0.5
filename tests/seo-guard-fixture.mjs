@@ -24,7 +24,7 @@ function buildSandbox(env) {
   mkdirSync(join(dir, "tools/lib"), { recursive: true });
   for (const f of ["tools/build-public.mjs", "tools/lib/build-context.mjs"]) copyFileSync(join(ROOT, f), join(dir, f));
   // en/ and de/: the translated public pages (C2), published by tools/build-public.mjs like the French ones.
-  for (const d of ["css", "js", "assets", "licenses", "en", "de"]) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
+  for (const d of ["css", "js", "assets", "licenses", "en", "de", "design/demonstration"]) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
   mkdirSync(join(dir, "image"), { recursive: true });
   copyFileSync(join(ROOT, "image/logo-192.png"), join(dir, "image/logo-192.png"));
   for (const f of readdirSync(ROOT)) if (/\.(html|txt|xml|json|ico|js)$/.test(f) && statSync(join(ROOT, f)).isFile() && !["package.json"].includes(f)) copyFileSync(join(ROOT, f), join(dir, f));

@@ -1,0 +1,77 @@
+import { useRef, type ComponentProps } from "react";
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Icon, type IconName } from "../components/Icon";
+import { Tap } from "../components/Pressable";
+import { useSpace } from "../theme/space";
+import { colors, layout, radius, spaces } from "../theme/tokens";
+import { LARGE, Txt } from "./Txt";
+
+/** 44 pt on iOS, 48 dp on Android. */
+export const TARGET = Platform.OS === "android" ? layout.targetAndroid : layout.target;
+
+/** While an asynchronous action started here still runs, a second press is a double tap, not a second intention (V12-41). */
+function useOnce(onPress?: () => void | Promise<unknown>) {
+  const running = useRef(false);
+  if (!onPress) return undefined;
+  return () => {
+    if (running.current) return;
+    const result = onPress() as unknown;
+    if (!result || typeof (result as Promise<unknown>).then !== "function") return;
+    running.current = true;
+    const done = () => { running.current = false; };
+    (result as Promise<unknown>).then(done, done);
+  };
+}
+
+/** One primary button per screen: lime when it starts or saves a session, otherwise the colour of the space. Verb and object. */
+export function Button({ label, onPress, kind = "primary", session = false, icon, loading = false, disabled = false, style, accessibilityHint, testID }: {
+  label: string; onPress?: () => void | Promise<unknown>; kind?: "primary" | "secondary" | "text" | "danger"; session?: boolean; icon?: IconName;
+  loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; testID?: string;
+}) {
+  const here = useSpace();
+  const space = session ? spaces.seance : here;
+  const press = useOnce(onPress);
+  const off = loading || disabled;
+  const { bg, fg } = {
+    primary: { bg: space.accent, fg: space.ink },
+    secondary: { bg: colors.bg2, fg: colors.tx },
+    text: { bg: "transparent", fg: space.accent },
+    danger: { bg: colors.errSoft, fg: colors.err },
+  }[kind];
+  return (
+    <Tap testID={testID} onPress={off ? undefined : press} disabled={off} accessibilityLabel={label} accessibilityHint={accessibilityHint} accessibilityState={{ disabled: off, busy: loading }}
+      style={[styles.button, kind === "text" && styles.text, { backgroundColor: bg }, style]}>
+      {loading ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={20} color={fg} strokeWidth={2} /> : null}
+      <Txt as="button" color={fg} center style={styles.label}>{label}</Txt>
+    </Tap>
+  );
+}
+
+/** Two buttons of the same weight, side by side; one under the other with a large text. */
+export function ButtonRow({ buttons, testID }: { buttons: readonly Omit<ComponentProps<typeof Button>, "style">[]; testID?: string }) {
+  const large = useWindowDimensions().fontScale > LARGE;
+  return (
+    <View testID={testID} style={{ flexDirection: large ? "column" : "row", gap: large ? 10 : 12 }}>
+      {buttons.map((b) => <Button key={b.label} {...b} style={large ? undefined : { flex: 1 }} />)}
+    </View>
+  );
+}
+
+/** An icon alone always has a name. `dot`: something is waiting behind it, and the name says so. */
+export function IconButton({ icon, label, onPress, dot = false, color = colors.tx, testID }: { icon: IconName; label: string; onPress?: () => void; dot?: boolean; color?: string; testID?: string }) {
+  const space = useSpace();
+  return (
+    <Tap testID={testID} onPress={onPress} accessibilityLabel={label} borderless style={styles.icon}>
+      <Icon name={icon} size={24} color={color} />
+      {dot ? <View style={[styles.dot, { backgroundColor: space.accent }]} /> : null}
+    </Tap>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { minHeight: layout.button, borderRadius: radius.r2, paddingHorizontal: 18, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, overflow: "hidden" },
+  text: { minHeight: TARGET, paddingHorizontal: 12, paddingVertical: 4 },
+  label: { flexShrink: 1 },
+  icon: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
+  dot: { position: "absolute", top: 8, right: 8, width: 12, height: 12, borderRadius: 12 / 2, borderWidth: 2, borderColor: colors.bg },
+});

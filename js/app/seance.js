@@ -1048,6 +1048,9 @@
   }
 
   /* ---------- Actions ---------- */
+  // A sheet may still be closing when the page changes its own history: js/ui/retour.js removes the entry of the sheet first (PLT-01).
+  const stepBack = () => (window.TitanUI ? window.TitanUI.reculer() : history.back());
+  const address = (change) => (window.TitanUI ? window.TitanUI.surLaPage(change) : change());
   /* Picker → form is one step of browser history: the Back button (or gesture) returns to the list of sports instead of leaving
      the page. `step: false` is for a form opened by a link or at start-up, where the address is only corrected. */
   function choose(sport, prefill, { step = true } = {}) {
@@ -1063,8 +1066,10 @@
     if (S_().formOf(sport) === "bodyweight" && !S.exercises.length) S.exercises = [{ name: "", variant: "", kind: "bodyweight", sets: [{ weight: "", reps: "", rir: "" }] }];
     if (S_().formOf(sport) === "climbing") S.climbing.system = S.climbing.discipline === "Voie" ? "Français voie" : S.climbing.system || "Fontainebleau bloc";
     const url = `/training?sport=${encodeURIComponent(sport)}`;
-    if (step && history.state?.seance !== "form") history.pushState({ seance: "form" }, "", url);
-    else history.replaceState(history.state?.seance === "form" ? history.state : null, "", url);
+    address(() => {
+      if (step && history.state?.seance !== "form") history.pushState({ seance: "form" }, "", url);
+      else history.replaceState(history.state?.seance === "form" ? history.state : null, "", url);
+    });
     const hadFocus = root.contains(document.activeElement);
     render();
     persist();
@@ -1261,8 +1266,8 @@
       S = fresh();
       hubOpen = false;
       // The form was one history step after the picker: step back onto it, so Back after the result leaves the page in one press.
-      if (fromPicker) history.back();
-      else history.replaceState(null, "", "/training");
+      if (fromPicker) stepBack();
+      else address(() => history.replaceState(null, "", "/training"));
       render();
       // The save button is gone with the form: give the result sheet a place to hand the focus back to when it closes.
       if (document.activeElement === document.body) (root.querySelector("[data-pick-title]") || root.querySelector("[data-hub-title]"))?.focus({ preventScroll: true });
@@ -1516,7 +1521,7 @@
     if (t.dataset.act === "hub") {
       if (hubOpen || !hubOn()) return;
       invalidateGpx(); persist(); hubOpen = true; manualRequested = false; importRequested = true;
-      history.replaceState(null,"","/training?mode=import"); render(); root.querySelector("[data-hub-title]")?.focus(); return;
+      address(() => history.replaceState(null,"","/training?mode=import")); render(); root.querySelector("[data-hub-title]")?.focus(); return;
     }
     if (t.dataset.act === "resume") { invalidateGpx(); hubOpen = false; render(); root.querySelector("h1")?.setAttribute("tabindex","-1"); root.querySelector("h1")?.focus(); return; }
     if (t.dataset.act === "manual") {
@@ -1525,7 +1530,7 @@
       return replaceFromHub(() => {
         localGpxOriginal = null;
         manualRequested = true; importRequested = false; hubOpen = false; S = fresh(); clearDraft();
-        history.replaceState(null,"","/training?mode=manual"); render(); root.querySelector("#sport-q")?.focus();
+        address(() => history.replaceState(null,"","/training?mode=manual")); render(); root.querySelector("#sport-q")?.focus();
       });
     }
     if (t.dataset.familyTab) return showFamily(t.dataset.familyTab, false);
@@ -1629,9 +1634,9 @@
       localGpxOriginal = null;
       clearDraft();
       // Opened from the picker: undo that history step, so Back does not need a second press on the same list.
-      if (history.state?.seance === "form") { S = { ...S, step: "form" }; return history.back(); }
+      if (history.state?.seance === "form") { S = { ...S, step: "form" }; return stepBack(); }
       S = { ...fresh(), query: "" };
-      history.replaceState(null, "", "/training");
+      address(() => history.replaceState(null, "", "/training"));
       return render();
     }
     if (act === "save") return save(t);

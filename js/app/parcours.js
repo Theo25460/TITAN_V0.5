@@ -313,6 +313,7 @@
     d.addEventListener("close", () => { d.remove(); options.onClose?.(); });
     document.body.append(d);
     d.showModal();
+    window.TitanUI?.suivreRetour(d);
     return d;
   }
   function confirm(options) {

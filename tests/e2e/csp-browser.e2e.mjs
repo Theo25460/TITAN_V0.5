@@ -57,7 +57,7 @@ test("the production CSP blocks nothing on any page, and its allowed hosts are o
       const headers = { ...response.headers() };
       if (route.request().resourceType() === "document") headers["content-security-policy"] = POLICY;
       await route.fulfill({ response, headers });
-    } catch { /* a request still in flight when the page navigates or the context closes is already settled */ }
+    } catch { await route.abort().catch(() => {}); /* already settled when the page has left; anything else must end, or the page waits for ever */ }
   });
   const violations = [];
   for (const path of PAGES) {
@@ -127,7 +127,7 @@ test("under the production policy the shell's delegated actions still work (menu
       const headers = { ...response.headers() };
       if (route.request().resourceType() === "document") headers["content-security-policy"] = POLICY;
       await route.fulfill({ response, headers });
-    } catch { /* a request still in flight when the page navigates or the context closes is already settled */ }
+    } catch { await route.abort().catch(() => {}); /* already settled when the page has left; anything else must end, or the page waits for ever */ }
   });
   const page = await context.newPage();
   const violations = [];

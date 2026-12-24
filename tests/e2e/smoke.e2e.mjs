@@ -3763,7 +3763,7 @@ test("assistance labels: every shell consumer bypasses the previous cached label
   await page.evaluate(async shell => {
     const cache = await caches.open('titan-os-v300-ascension');
     const stale = shell.replaceAll('Assistance', 'Aide') + '\nwindow.titanPreviousAssistanceShell = true;';
-    for (const version of ['300.0', '300.2', '300.3']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
+    for (const version of ['300.0', '300.2', '300.3', '300.10']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
   }, shell);
   const consumers = readdirSync(ROOT).filter(name => name.endsWith('.html') && /src="\/js\/app\/shell\.js\?/.test(readFileSync(ROOT + '/' + name, 'utf8')));
   assert.equal(consumers.length, 20, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions)');
@@ -5441,6 +5441,8 @@ test("account deletion context: repeated submits reserve one request and block a
   assert.equal(await f.page.locator('dialog[open] [data-close]').isDisabled(), true);
   assert.equal(await f.page.locator('dialog[open] [data-delete-progress][role="status"]').count(), 1);
   await f.page.keyboard.press("Escape");
+  // PLT-01: the phone's back button must not hide a deletion still running, any more than Escape does.
+  await f.page.evaluate(() => { history.back(); }); await f.page.waitForTimeout(200);
   await f.page.evaluate(() => { const d = document.querySelector('dialog[open]'); d.querySelector('[data-close]').dispatchEvent(new MouseEvent("click", { bubbles: true })); d.querySelector('[data-cancel]').dispatchEvent(new MouseEvent("click", { bubbles: true })); d.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
   assert.equal(await f.page.locator('dialog[open]').count(), 1);
   await f.reply(0, { status: 503 }); await f.page.locator('dialog[open] [type="submit"]:enabled').waitFor();

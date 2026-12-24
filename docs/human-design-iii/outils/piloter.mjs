@@ -1,16 +1,16 @@
 // Pilote d’exploration : garde un navigateur ouvert et obéit à des gestes (toucher un texte visible, défiler, saisir, revenir).
 // node docs/human-design-iii/outils/piloter.mjs <dossier de sortie>, puis envoyer des gestes en JSON sur http://127.0.0.1:4200.
-// Exemple : [{"s":"a","open":{"base":"http://127.0.0.1:4173","connected":true,"path":"/aujourdhui"}},{"s":"a","tap":"Séance"}]
+// Exemple : [{"s":"a","open":{"base":"http://127.0.0.1:4173","connected":true,"profil":"regulier","path":"/aujourdhui"}},{"s":"a","tap":"Séance"}]
 import { dirname, join } from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url";
 import { createServer } from "node:http"; import { createRequire } from "node:module"; import { mkdirSync, appendFileSync, existsSync } from "node:fs";
+import { HORS_LIGNE } from "../../../tools/lib/hors-ligne.mjs";
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "../../.."); const require = createRequire(join(RACINE, "package.json")); const { chromium } = require("playwright");
-const { buildConnectedData, connectedScript } = await import(pathToFileURL(join(RACINE, "tools/visual/fixture-connected.mjs")).href);
+const { connectedScript } = await import(pathToFileURL(join(RACINE, "tools/visual/fixture-connected.mjs")).href); const { profil, DRAPEAUX: FLAGS } = await import(pathToFileURL(join(RACINE, "tools/visual/profils.mjs")).href);
 const OUT = process.argv[2]; mkdirSync(OUT, { recursive: true });
-const FLAGS = {}; for (const k of "ads.android ads.android.interstitial auth.google screens.activityhub screens.buddy screens.clubs screens.coachanalysis screens.coachcalendar screens.coachexport screens.coachtools screens.coachworkspace screens.commonquest screens.consultations screens.cordee screens.digest screens.duels screens.factions screens.friendlinks screens.garmin screens.gpxterrain screens.intents screens.live screens.pantheon screens.ranking screens.routes screens.seasons screens.worldgoal".split(" ")) FLAGS[k] = true;
-const browser = await chromium.launch(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {}); const S = {};
+const browser = await chromium.launch({ args: HORS_LIGNE, ...(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {}) }); const S = {};
 async function open(name, o) {
   const w = o.w || 390, h = o.h || 844; const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 900, isMobile: w < 900, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block" });
-  const host = new URL(o.base).host; let data = null; if (o.connected) { data = buildConnectedData({ live: true }); Object.assign(data.flags, FLAGS); Object.assign(data.rpc.titan_feature_flags_v1.flags, FLAGS); if (o.patch) eval(o.patch)(data); }
+  const host = new URL(o.base).host; let data = null; if (o.connected) { data = profil(o.profil || "regulier"); if (o.patch) eval(o.patch)(data); }
   const blocked = new Set();
   await ctx.route(u => u.host !== host, r => { const u = new URL(r.request().url()); if (/titan_feature_flags_v1$/.test(u.pathname)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ flags: FLAGS, version: 2 }) }); blocked.add(u.host + u.pathname); return r.abort("internetdisconnected"); });
   if (data) await ctx.route(u => u.host === host && /\/js\/config\.js$/.test(u.pathname), async r => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()) + connectedScript(data) }); });

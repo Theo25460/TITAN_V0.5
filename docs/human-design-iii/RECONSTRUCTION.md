@@ -1,0 +1,129 @@
+# Reconstruction de l'interface : où en est-on
+
+Ce fichier permet à une autre session de reprendre le travail. Il est mis à jour à chaque lot.
+L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions de l'audit ne se rouvrent pas.
+
+## État des lots
+
+| Lot | État | PR | Branche |
+|---|---|---|---|
+| Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
+| L0 Fondations | En vérification | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
+| L1 Navigation et réglages | À faire | | |
+| L2 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+
+## Décisions du propriétaire
+
+| N° | Décision | Date |
+|---|---|---|
+| D1 | On garde la charte : fond noir, couleurs, Archivo, logo, paysages | 23/12/2026 |
+| D2 | Cinq entrées : Accueil, Progrès, Séance, Aventure, Communauté, partout | 23/12/2026 |
+| D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
+| D3 à D6, D8 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+
+Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
+ouvrir un drapeau de production, changer la charte.
+
+## L0 : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| La charte, une seule source | `design/jetons.json`. `tools/build-jetons.mjs` en tire `css/titan/jetons.css` et `mobile/src/theme/tokens.ts` ; `--check` refuse un écart |
+| Composants Web | `css/titan/composants.css`, `js/ui/{base,commandes,graphiques,feuille}.js`, tout sur `window.TitanUI` |
+| Retour (PLT-01) | `js/ui/retour.js`, chargé avant `js/app/shell.js` sur les pages de l'application. Une page qui change l'historique passe par `reculer()` ou `surLaPage()` ; une page qui part depuis une feuille passe par `quitter()` |
+| Textes | `js/textes/fr.js` (Web, français), `mobile/src/i18n/messages/ui.ts` (trois langues) |
+| Composants natifs | `mobile/src/ui/`, à côté des anciens. Chaque écran refait les adopte ; les anciens partent en L10 |
+| Démonstration | Web : `design/demonstration/`, copiée dans `/apercu/composants.html` des préversions Netlify seulement. Native : `mobile/demo/`, versions d'essai seulement |
+| Contrôles | `tests/jetons.test.mjs` (aucune couleur, taille ou rayon hors charte), `tools/ecriture.mjs` (mots interdits, douze mots, volets, listes), `tests/noir-unique.test.mjs`, `tests/formats.test.mjs` |
+| Profils simulés | `tools/visual/profils.mjs` : nouveau, occasionnel, régulier, avancé, abonné, coach, avec les niveaux calculés par la règle de l'application |
+
+## Choix faits en L0
+
+- **Nombre et unité** : une espace insécable les tient ensemble. `TitanUI.ecrire()` l'ajoute sur le Web, `Txt` dans l'application, d'après
+  la même table (`tests/fixtures/formats.json`). Un texte pour lecteur d'écran ou une valeur saisie n'est pas retouché.
+- **Couleurs de famille** : force et technique se distinguent mal pour certains yeux. La couleur va donc toujours avec l'icône ou le nom.
+- **Allure** : la courbe est inversée, plus vite monte. Les points sur la ligne suivent le texte de la mission ; la maquette ne les montre pas.
+- **Anciens fichiers** : `tests/fixtures/ecriture-plafonds.json` fixe un plafond par fichier, qui ne peut que baisser
+  (`node tools/ecriture.mjs --baisser`). Les nouveaux fichiers sont à zéro. Tout doit être à zéro en L10.
+- **Écran de démarrage natif** : il garde son fond #05070A, qui appartient à l'image du logo.
+- **Profils de l'audit** : l'ancien profil « nouveau » montrait à tort un niveau 14 et des pas. Les mesures de l'audit faites avec lui sont
+  à lire avec cette réserve.
+
+## Écarts avec les maquettes
+
+| Écart | Raison |
+|---|---|
+| Points sur les courbes | Demandés par le texte de la mission |
+| Aucun autre écart connu sur la page de démonstration | Comparée à saisie, muscu, accueil-long et stats-long |
+
+## Défauts trouvés en chemin
+
+| Défaut | Suite |
+|---|---|
+| Sur Safari, la page sautait à son ancienne position quand une feuille se fermait après un changement de la page | Corrigé dans `retour.js`, avec deux essais |
+| `coaching-forms.e2e.mjs` tentait de joindre la vraie base, six fois par passage. Dans les sessions d'agents, le réseau l'a refusé ; sur GitHub, il a pu aboutir | Chromium est maintenant lancé hors ligne pour tous les essais (`tools/lib/hors-ligne.mjs`), preuve dans `reseau-coupe.e2e.mjs`. WebKit n'a pas cette option : `retour.e2e.mjs` y passe par un proxy mort |
+| Trouvé par la relecture du lot : le retour fermait une feuille pendant un envoi (suppression du compte, défi, partage, coaching) | Corrigé : le retour pose à la feuille la même question qu'Échap |
+| Trouvé par la relecture : dans le Journal sur ordinateur, une recherche ou les archives changées avec une séance ouverte se perdaient | Corrigé : le panneau n'a plus qu'une seule étape, et l'adresse s'écrit sur celle de la page |
+| Trouvé par la relecture : recharger avec une feuille ouverte remontait en haut ; après « Effacer la découverte », le retour ramenait au profil | Corrigés, avec un essai chacun |
+| `accessibilite-b2.e2e.mjs` échouait par moments : la page redessinait ses plaques entre deux temps de lecture | Essai corrigé, même exigence |
+| `coach-group.e2e.mjs` échouait par moments, avant comme après L0 : « Créer un groupe » répondait avant l'arrivée de la liste, et la feuille s'ouvrait sans aucun sportif à cocher | Corrigé : le bouton attend la liste. Essai ajouté, puis 20 passages sur 20 sous charge |
+| Trouvé par le navigateur de GitHub, dans le nouveau code du retour : un appui juste après la fermeture d'une feuille n'enlevait que l'étape de cette feuille, et il fallait appuyer deux fois (6 fois sur 24, machine chargée ; jamais avant L0) | Corrigé dans `retour.js`, trois essais ajoutés |
+| Après un rechargement, la page glissait d'une dizaine de pixels quand la police Archivo arrivait | Corrigé : la position est tenue jusqu'à l'arrivée des polices |
+| Natif, plus grand texte du téléphone : « Importer » et « Composants » coupés en plein mot | Corrigé : `ButtonRow` empile les boutons, `ScreenHead` et `Txt` laissent un mot long rétrécir juste ce qu'il faut |
+| Natif : le dernier point d'une courbe était rogné à droite | Corrigé dans `Charts.tsx`, avec un essai |
+| Natif, plus grand texte : dans deux champs côte à côte, le point final d'une erreur restait seul sur sa ligne, et les filtres se touchaient | Corrigés dans `Controls.tsx` : `FieldRow` met les champs l'un sous l'autre, `Chip` garde son écart ; un essai chacun |
+| Trouvé sur le vrai Safari d'iPhone, dans le nouveau code du retour : Safari n'y annonce jamais qu'une page va partir (`beforeunload`). Recharger avec une feuille ouverte remontait en haut, et « Se déconnecter » ou « Vider le cache » pouvaient rester sur place, le départ étant annulé par le retrait de la confirmation | Corrigé : la place se note à l'ouverture puis à chaque arrêt du défilement ; ces deux actions passent par `TitanUI.quitter()`. Trois essais ajoutés, et tous les essais du retour sont rejoués sans cette annonce (`TITAN_IPHONE=1`) |
+| Sur iPhone, un appui un peu long sélectionnait le texte d'un bouton au lieu de l'actionner | Corrigé dans `composants.css`, avec un essai |
+| Natif, Android : à mi-hauteur, le bouton principal d'une feuille restait sous le bord de l'écran | Corrigé dans `Sheet.tsx` ; `demonstration-android.sh` vérifie sa place, à mi-hauteur puis feuille relevée |
+| Natif, iPhone, présent aussi dans `main` : les parties teintées des icônes de sport étaient pleines, et le dessin disparaissait (« Bloc », « Muscu ») | Corrigé dans `Icon.tsx` : `react-native-svg` oublie la transparence d'une couleur héritée, la couleur est donc nommée |
+| Essai de base `300_zz_v2_cross_version.sql`, présent aussi dans `main` : rouge entre minuit et 1 h à Paris, car sa course « d'il y a une heure » tombait la veille du départ de l'aventure | L'essai choisit un fuseau où c'est encore le soir ; la règle du serveur est juste et n'est pas touchée |
+| Essai de base `300_club_agenda.sql`, présent aussi dans `main` : rouge entre 2 h et 3 h à Paris, car la séance tombait le lendemain de la sortie du club | La séance prend l'heure de la sortie. Les 165 essais SQL sont ensuite passés à toutes les demi-heures d'une journée |
+| Parcours Android `02-progress-adventure`, même cause : à 0 h 25, une course de 30 minutes « maintenant » commence la veille | `run-emulator.sh` donne au téléphone un fuseau où c'est encore le soir |
+| HD3-ENT-04, présent aussi dans `main` : à la première visite, le bandeau de mesure d'audience recouvre le premier sport de `/sports` sur téléphone. Selon les polices, `seo-render.e2e.mjs` passait ou échouait | Le bandeau se refait en **L9**. D'ici là, le contrôle juge le bouton après défilement : couvert malgré tout, il bloque (P1) ; couvert seulement au premier regard, il est noté (P2, `render-cta-first-view`) |
+| `csp-browser.e2e.mjs` échouait par moments (3 fois sur 28, machine chargée) : le serveur d'essai fermait une connexion inactive au moment où l'essai la réutilisait, et l'essai taisait l'erreur | Corrigé dans `tools/serve-public.mjs`, puis 32 passages sur 32 |
+
+## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
+
+- **Chrome 113 sur Android 14** (2023) : devant toute boîte de dialogue ouverte, le premier appui sur « retour » se perd. Il en faut deux.
+  Sur **Chrome 133**, un seul suffit. `chrome-android.mjs` mesure la page nue d'abord et n'accepte jamais plus d'appuis pour TITAN.
+- **WebKit de Playwright** : toute navigation après « retour » puis « avancer » se fige, même sur une page nue. WebKitGTK 2.50 et 2.52 le
+  font dix fois sur dix. Les essais ne mêlent donc pas « avancer » et rechargement.
+- **Safari** remet la page à sa place pendant qu'elle s'allonge, et s'arrête si l'historique bouge. `retour.js` retient donc lui-même la
+  position quand on recharge avec une feuille ouverte.
+- **Deux reculs dans la même instruction** : le moteur de Safari les fond en un seul, même sur une page nue ; une tâche plus tard, les deux
+  comptent. Un essai qui simule un appui rapide laisse donc passer au moins une tâche.
+- **Chrome Android, premier lancement** : il montre parfois sa grille d'onglets à la place de la page, et le premier « retour » ferme cette grille.
+  `chrome-android.mjs` attend donc de voir la barre d'adresse avant d'appuyer.
+- **Safari dans un simulateur neuf** : il s'ouvre pendant que l'iPhone finit de s'installer, et `safaridriver` abandonne au bout de trente
+  secondes. `safari-ios.mjs` lui fait d'abord charger une page vide, puis essaie six fois avec un pilote neuf.
+- **`safaridriver` sur iOS 26 oublie le défilement** : l'appui tombe plus haut, d'autant de points que la page a défilé. `safari-ios.mjs` fait
+  noter à la page où chaque appui arrive, corrige l'écart mesuré et ne compte que les clics reçus. Un appui trop long y sélectionne du texte.
+  Il garde aussi pour lui le dernier temps d'un geste : le doigt restait posé jusqu'à l'appui suivant. L'essai finit donc par une pause, puis
+  relâche tout (`DELETE /actions`).
+- **Machines Mac de GitHub** : il en manque souvent. Un contrôle iPhone « annulé » après quinze minutes n'a rien testé ; relancer le contrôle
+  (`gh api -X POST repos/…/actions/runs/<exécution>/rerun-failed-jobs`), sans nouvel envoi.
+- **Safari sur iPhone et iPad n'envoie jamais `beforeunload`.** Un script qui change de page depuis une feuille passe toujours par
+  `TitanUI.quitter(() => …)`. Depuis iOS 26.2, l'interface `navigation` protège aussi un oubli ; avant, rien ne le fait.
+- **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
+
+## Reprendre le travail
+
+1. Lire ce fichier, puis la section du lot dans la mission.
+2. `pnpm install`, puis `pnpm test`. **`pnpm test` et `pnpm run build` reconstruisent `dist/`** : ne pas les lancer pendant les parcours navigateur.
+   Le plus sûr est de jouer les parcours dans une copie : `git worktree add --detach <dossier>`, lien vers `node_modules`, construction, essais.
+3. Navigateur local : `PW_CHROMIUM=/opt/pw-browsers/chromium` et `--import ./tests/e2e/_no-consent-banner.mjs`.
+4. Démonstration Web : `PORT=4173 node tools/local-static-server.mjs`, puis `/design/demonstration/index.html#<espace>/<vue>`, avec
+   `qg`, `seance`, `progres`, `aventure`, `cercle` ou `profil`, et `commandes`, `contenu` ou `graphiques`.
+   GitHub utilise un autre Chromium, le « headless shell » 141.0.7390.37, qui trouve des défauts que Chrome 159 ne montre pas. Le prendre dans
+   `storage.googleapis.com/chrome-for-testing-public/141.0.7390.37/linux64/chrome-headless-shell-linux64.zip`, puis `PW_CHROMIUM=<ce fichier>`.
+5. Safari peut se vérifier sans Mac avec WebKitGTK (`apt install webkit2gtk-driver xvfb`) ; la preuve qui compte reste `web-mobiles.yml`,
+   sur le simulateur d'iPhone.
+
+6. `coach-group.e2e.mjs` réécrit `docs/v196/*.png` : `git checkout -- docs/v196` avant de valider.
+7. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
+
+## Reste à faire
+
+- Les critères DES sont prouvés sur la page de démonstration. Ils se vérifient de nouveau sur chaque écran en L10.
+- Le test des trois secondes (DES-06) et le test avec cinq personnes demandent de vraies personnes : une session ne peut pas les faire.
+- Vrais téléphones : aucun n'a été utilisé jusqu'ici, seulement des émulateurs et des simulateurs.

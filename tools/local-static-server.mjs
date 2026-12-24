@@ -54,6 +54,8 @@ const server = http.createServer((req, res) => {
     });
 });
 
+// Voir tools/serve-public.mjs : une connexion inactive ne se ferme pas sous un essai qui la réutilise.
+server.keepAliveTimeout = 0;
 server.listen(port, host, () => {
     console.log(`TITAN local server http://${host}:${port}`);
 });

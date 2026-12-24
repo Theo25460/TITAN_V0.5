@@ -722,15 +722,19 @@
   // Desktop uses one non-modal dialog beside the list, with the same
   // content, owner checks, edit actions and close event as the mobile sheet.
   let panel = null;
+  let leavePanel = null;
   let detailRequest = 0;
   const wide = window.matchMedia("(min-width:1180px)");
   function showPanel(dialog, id, fromLink) {
     panel = dialog;
     dialog.dataset.log = id;
     const url = new URL(location.href);
-    const replace = fromLink || url.searchParams.has("log");
+    // One history step for the panel, whatever the number of sessions read in it, removed when it is closed by hand (PLT-01). A session
+    // read from the address has no step of its own.
+    const replace = fromLink || leavePanel || url.searchParams.has("log");
     url.searchParams.set("log", id);
-    history[replace ? "replaceState" : "pushState"](history.state, "", url);
+    if (!replace && window.TitanUI) leavePanel = window.TitanUI.empiler({ url: url.href, fermer: () => panel?.close(), vivante: () => Boolean(panel?.open) });
+    else history[replace ? "replaceState" : "pushState"](history.state, "", url);
     const onResize = () => {
       if (!wide.matches || root.clientWidth < 560) dialog.close();
     };
@@ -738,8 +742,10 @@
     dialog.addEventListener("close", () => {
       window.removeEventListener("resize", onResize);
       if (panel !== dialog) return;
-      panel = null;
-      syncAddress();
+      leavePanel?.();
+      panel = leavePanel = null;
+      // The search, the filters and the archives may have changed beside the open session: they are written on the page's own step.
+      if (window.TitanUI) window.TitanUI.surLaPage(syncAddress); else syncAddress();
     }, { once:true });
   }
   window.addEventListener("popstate", () => {

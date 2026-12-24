@@ -1,0 +1,101 @@
+// PLT-01, sur Chrome Android (émulateur) : le VRAI bouton retour du système ferme d'abord la feuille, puis rend la page.
+// Usage : node tests/mobiles/chrome-android.mjs <dossier des captures>, un émulateur branché.
+// Chrome 113 (Android 14 d'origine, 2023) perd le premier appui devant toute boîte de dialogue ouverte, même sur une page sans une ligne de
+// TITAN. Le nombre d'appuis nécessaires est donc mesuré d'abord sur une page nue : un seul est exigé sur un Chrome récent (CloseWatcher),
+// et TITAN ne doit jamais en demander plus que le navigateur seul.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { _android } from "playwright";
+import { attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
+
+const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
+const dossier = process.argv[2] || "test-results/chrome-android";
+mkdirSync(dossier, { recursive: true });
+const serveur = await servir();
+let telephone, contexteOuvert;
+try {
+  execFileSync("adb", ["reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
+  [telephone] = await _android.devices();
+  if (!telephone) throw new Error("aucun émulateur");
+  console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${/versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1]}`);
+  // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
+  await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
+  const contexte = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
+  contexteOuvert = contexte;
+  await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  const page = contexte.pages()[0] ?? await contexte.newPage();
+  page.setDefaultTimeout(15000);
+  const etat = () => page.evaluate(ETAT).catch(() => ({}));
+  const retour = () => telephone.shell("input keyevent KEYCODE_BACK");
+  const photo = (nom) => telephone.screenshot({ path: `${dossier}/${nom}.png` });
+
+  await contexte.addInitScript(() => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); });
+  const demonstration = async (quoi) => { await page.goto(DEPART); await page.goto(DEMONSTRATION); await attendre(quoi, etat, (e) => e.pret); };
+  await demonstration("la démonstration est prête");
+  // Au premier lancement, Chrome montre parfois sa propre fenêtre ou sa grille d'onglets : le retour fermerait cela, et non la page.
+  const barre = "com.android.chrome:id/url_bar";
+  let vu = "";
+  for (let essai = 0; essai < 8; essai++) {
+    vu = String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"));
+    const fenetre = /No thanks|notifications make things/.test(vu);
+    if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) break;
+    // Un relevé vide ou pris trop tôt ne dit rien : on n'appuie que devant un écran de Chrome sans barre d'adresse.
+    if (fenetre || vu.includes('package="com.android.chrome"')) { console.log(fenetre ? "fenêtre de Chrome écartée" : "grille d'onglets de Chrome fermée"); await retour(); }
+    await pause(1000);
+  }
+  assert.ok(vu.includes(barre), "Chrome montre la page, avec sa barre d'adresse");
+  await demonstration("la démonstration est à l'écran");
+  await photo("1-page");
+  /** Appuie sur le retour du téléphone jusqu'à l'effet attendu, et dit combien d'appuis il a fallu. */
+  const appuyer = async (max, fini) => { let n = 0; do { await retour(); n++; await pause(2500); } while (n < max && !fini(await etat())); return n; };
+  await retour();
+  await attendre("sans aucune feuille, un appui sur retour quitte la page", etat, (e) => e.adresse === DEPART);
+  await contexte.route(NUE, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE_NUE }));
+  await page.goto(NUE);
+  await page.getByRole("button", { name: "Ouvrir" }).click();
+  await pause(700);
+  const recent = await page.evaluate(() => "CloseWatcher" in window);
+  const appuis = await appuyer(3, (e) => e.feuilles === 0 || e.adresse !== NUE);
+  console.log(`devant une boîte ouverte, sans TITAN, ce Chrome demande ${appuis} appui(s) ; CloseWatcher ${recent}`);
+  assert.ok(recent ? appuis === 1 : appuis <= 2, "le bouton retour du téléphone fonctionne sur une page nue");
+  await demonstration("la démonstration est de nouveau prête");
+
+  await page.getByRole("button", { name: "Une feuille" }).click();
+  const ouverte = await attendre("la feuille s'ouvre", etat, (e) => e.feuilles === 1);
+  await pause(400); await photo("2-feuille");
+  console.log(`la feuille a demandé ${await appuyer(appuis, (e) => e.feuilles === 0)} appui(s)`);
+  await attendre("le retour ferme la feuille et rend la même page, à la même place", etat, (e) => e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - ouverte.y) <= 2);
+  await photo("3-apres-retour");
+
+  await page.getByRole("button", { name: "Une feuille" }).click();
+  await attendre("la feuille s'ouvre une seconde fois", etat, (e) => e.feuilles === 1);
+  await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();
+  await attendre("la croix ferme la feuille", etat, (e) => e.feuilles === 0);
+  await pause(500);
+
+  await page.getByRole("button", { name: "Un écran complet" }).click();
+  await attendre("l'écran complet s'ouvre", etat, (e) => e.ecran);
+  await photo("4-ecran-complet");
+  await retour();
+  await attendre("le retour rend la page à la même place", etat, (e) => !e.ecran && Math.abs(e.y - ouverte.y) <= 2);
+
+  await retour();
+  await attendre("le retour suivant quitte vraiment la page", etat, (e) => e.adresse === DEPART);
+  await contexte.close();
+  console.log("PLT-01, Chrome Android : réussi");
+} catch (erreur) {
+  await telephone?.screenshot({ path: `${dossier}/echec.png` }).catch(() => {});
+  // Ce que la page et le téléphone ont reçu : un échec doit dire d'où il vient, sans rejouer dix fois l'émulateur.
+  const page = telephone && contexteOuvert?.pages().at(-1);
+  const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
+  await dire("dans la page :");
+  for (const commande of ["dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
+  await telephone?.shell("input keyevent KEYCODE_BACK").catch(() => {});
+  await pause(2500);
+  await dire("après un second appui sur retour :");
+  throw erreur;
+} finally {
+  await telephone?.close().catch(() => {});
+  serveur.kill();
+}

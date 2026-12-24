@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const css = readdirSync(new URL("../css/", import.meta.url)).filter((f) => f.endsWith(".css"));
+const css = ["", "titan/"].flatMap((d) => readdirSync(new URL(`../css/${d}`, import.meta.url)).filter((f) => f.endsWith(".css")).map((f) => d + f));
 const sources = css.map((f) => [f, readFileSync(new URL(`../css/${f}`, import.meta.url), "utf8")]);
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? (n === "vendor" ? [] : walk(p)) : p.endsWith(".js") ? [p] : []; });
 // Scripts set some variables at run time (style="--h:40%", style.setProperty("--toast-color", …)): those count as defined.

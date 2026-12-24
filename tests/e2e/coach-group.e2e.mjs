@@ -278,6 +278,24 @@ test("the group review shows the next action per athlete and the load, never the
   }
 });
 
+test("the group sheet never opens before the athletes are known: its button waits for the list", async () => {
+  const { page, context, errors } = await fixture();
+  try {
+    let arrive;
+    const held = new Promise((resolve) => { arrive = resolve; });
+    await page.route("**/rest/v1/rpc/titan_coach_group_v1", async (route) => { await held; return route.fallback(); });
+    await asCoach(page);
+    const create = page.locator("[data-gr-new]");
+    await create.waitFor();
+    assert.equal(await create.isDisabled(), true, "no athlete to choose yet, so nothing to open");
+    arrive();
+    await page.locator("[data-gr-empty]").waitFor();
+    await create.click();
+    assert.equal(await sheetWith(page, "[name=link]").locator("[name=link]").count(), FX.groups_empty.links.length);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("flag closed: no group and no call; an athlete never sees a group", async () => {
   {
     const { page, context, calls, errors } = await fixture({ flag: false });

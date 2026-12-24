@@ -1,0 +1,224 @@
+/* The four charts of the charter and no other: ridge, bars, line, programme. The same geometry as the website (js/ui/graphiques.js),
+   checked by __tests__/uiCharts.test.tsx. Each has a sentence that answers, three axis marks at most, its value under the finger, and is
+   read period by period with a screen reader. */
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Easing, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from "react-native";
+import Svg, { Circle, Line as SvgLine, Path, Polyline, Rect } from "react-native-svg";
+import { Format } from "../core";
+import { haptic } from "../lib/haptics";
+import { useReducedMotion } from "../lib/motion";
+import { useSpace } from "../theme/space";
+import { colors, familyColors, layout, motion, radius } from "../theme/tokens";
+import { Txt } from "./Txt";
+
+export type Mark = { index: number; text: string };
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** The top of the scale: a round number at least equal to the maximum. `whole`: the middle mark stays a whole number. */
+export function niceTop(max: number, whole = false): number {
+  if (!(max > 0)) return 1;
+  const p = 10 ** Math.floor(Math.log10(max));
+  for (const k of [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10, 12]) {
+    const top = Number((k * p).toPrecision(3));
+    if (top >= max - 1e-9 && (!whole || top <= 1 || Number.isInteger(top / 2))) return top;
+  }
+  return 10 * p;
+}
+
+const BASE = 1.75;
+/** One mountain per week in a box of `width` × `height`; a week of rest leaves a gap. */
+export function ridge(minutes: number[], width: number, height: number): { d: string; now: boolean }[] {
+  const step = width / Math.max(1, minutes.length - 1 + BASE), top = Math.max(0, ...minutes) * 1.04;
+  return minutes.flatMap((m, k) => {
+    if (!(m > 0)) return [];
+    const middle = step * (k + BASE / 2), half = (step * BASE) / 2;
+    return [{ d: `M${r1(middle - half)} ${height}L${r1(middle)} ${r1(height - (m / top) * height)}L${r1(middle + half)} ${height}Z`, now: k === minutes.length - 1 }];
+  });
+}
+export const ridgeAt = (k: number, n: number) => (k + BASE / 2) / Math.max(1, n - 1 + BASE);
+
+/** The part every chart shares: the sentence, the reading under the finger, the axis. `at` gives the place of a period, 0 to 1. */
+function Frame({ sentence, detail, labels, values, marks, at, height, right = 0, children }: {
+  sentence: string; detail?: string; labels: string[]; values: string[]; marks: Mark[]; at: (k: number) => number; height: number; right?: number; children: (width: number, picked: number | null) => ReactNode;
+}) {
+  const [width, setWidth] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const plot = Math.max(0, width - right), n = labels.length;
+  const seen = useRef<number | null>(null);
+  const pick = (k: number) => { if (k !== seen.current) { seen.current = k; haptic("selection"); setPicked(k); } };
+  const touch = (e: GestureResponderEvent) => {
+    if (!plot || !n) return;
+    const x = e.nativeEvent.locationX / plot;
+    let best = 0;
+    for (let k = 1; k < n; k++) if (Math.abs(at(k) - x) < Math.abs(at(best) - x)) best = k;
+    pick(best);
+  };
+  const said = (k: number) => `${labels[k]}, ${values[k]}`;
+  return (
+    <View style={{ gap: 4 }}>
+      <Txt as="section">{sentence}</Txt>
+      {detail ? <Txt as="secondary">{detail}</Txt> : null}
+      {/* The value read under the finger has its own line, so that nothing moves and nothing is hidden by the hand. */}
+      <View style={styles.reading} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {picked === null ? null : <Txt as="label" center style={{ left: `${(Math.min(0.8, Math.max(0.2, at(picked))) - 0.5) * 100}%` }}>{values[picked]} <Txt as="secondary">{labels[picked]}</Txt></Txt>}
+      </View>
+      <View
+        testID="chart" style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderGrant={touch} onResponderMove={touch}
+        accessible accessibilityRole="adjustable" accessibilityLabel={sentence} accessibilityValue={n ? { text: said(picked ?? n - 1) } : undefined}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(e) => pick(Math.min(n - 1, Math.max(0, (picked ?? n - 1) + (e.nativeEvent.actionName === "increment" ? 1 : -1))))}
+      >
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>{plot ? children(plot, picked) : null}</View>
+      </View>
+      <Axis marks={marks} at={at} right={right} />
+    </View>
+  );
+}
+
+/** Three marks at most, centred on their period without leaving the frame. */
+function Axis({ marks, at, right = 0 }: { marks: Mark[]; at: (k: number) => number; right?: number }) {
+  if (!marks.length) return null;
+  return (
+    <View style={[styles.axis, { marginRight: right }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Txt as="legend" maxFontSizeMultiplier={1.6} style={{ opacity: 0 }}> </Txt>
+      {marks.slice(0, 3).map((m) => {
+        const x = at(m.index);
+        const place = x < 0.08 ? { left: 0 } : x > 0.92 ? { right: 0 } : { left: `${r1(x * 100) - 20}%` as const, width: "40%" as const };
+        return <Txt key={m.index} as="legend" maxFontSizeMultiplier={1.6} numberOfLines={1} center={x >= 0.08 && x <= 0.92} style={[styles.mark, place]}>{m.text}</Txt>;
+      })}
+    </View>
+  );
+}
+
+const AnimatedView = Animated.createAnimatedComponent(View);
+/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
+export function Ridge({ sentence, detail, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: { sentence: string; detail?: string; minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; /** Rises once, on the first opening of the day. */ grow?: boolean }) {
+  const reduced = useReducedMotion();
+  const space = useSpace();
+  const rise = useRef(new Animated.Value(grow && !reduced ? 0 : 1)).current;
+  useEffect(() => {
+    if (reduced) { rise.setValue(1); return; }
+    const a = Animated.timing(rise, { toValue: 1, duration: motion.ridge, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [reduced, rise]);
+  return (
+    <Frame sentence={sentence} detail={detail} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={height}>
+      {(width) => (
+        <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
+          <Svg width={width} height={height}>
+            {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+          </Svg>
+        </AnimatedView>
+      )}
+    </Frame>
+  );
+}
+
+/** The image of a course to come, for a screen that has nothing yet: the same mountains, all in grey, read by nobody. */
+export function GhostRidge({ minutes = [40, 70, 55, 90, 80, 120], height = 96 }: { minutes?: number[]; height?: number }) {
+  const [width, setWidth] = useState(0);
+  return (
+    <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={width} height={height}>{ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={colors.bg4} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}</Svg>
+    </View>
+  );
+}
+
+const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layout.chart);
+const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
+
+/** « How much? » One bar per week or month, from zero, with a dashed mark for the average. Past periods at half strength. */
+export function Bars({ sentence, detail, values, labels, marks = [], average, family, format }: { sentence: string; detail?: string; values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number) => string }) {
+  const { width: window, fontScale } = useWindowDimensions();
+  const height = chartHeight(window), n = values.length, color = tint(family);
+  const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
+  const TOP = 8, y = (v: number) => TOP + (1 - v / top) * (height - TOP - 1);
+  const right = Math.round(34 * Math.min(1.6, fontScale));
+  return (
+    <Frame sentence={sentence} detail={detail} labels={labels} values={values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
+      {(width, picked) => (
+        <>
+          <Svg width={width} height={height}>
+            {[top, top / 2, 0].map((v) => <SvgLine key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke={colors.line2} strokeWidth={1} />)}
+            {values.map((v, k) => {
+              const w = (width / n) * 0.62, h = Math.max(0, y(0) - y(v)), x = (width / n) * (k + 0.19), r = Math.min(4, w / 2, h);
+              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={color} fillOpacity={k === n - 1 || k === picked ? 1 : 0.5} /> : null;
+            })}
+            {average ? <SvgLine x1={0} x2={width} y1={y(average)} y2={y(average)} stroke={colors.tx2} strokeWidth={1} strokeDasharray="3 3" /> : null}
+          </Svg>
+          {[top, top / 2, 0].map((v) => <Txt key={v} as="legend" maxFontSizeMultiplier={1.6} style={[styles.scale, { top: y(v) - 8 * Math.min(1.6, fontScale), width: right, right: 0 }]}>{Format.number(v, 1)}</Txt>)}
+        </>
+      )}
+    </Frame>
+  );
+}
+
+/** « Faster, heavier? » One measure over time, first and last points labelled. `inverse`: less is better (a pace), so it goes up. */
+export function LineChart({ sentence, detail, values, labels, marks = [], family, format, inverse = false }: { sentence: string; detail?: string; values: number[]; labels: string[]; marks?: Mark[]; family?: string; format: (v: number) => string; inverse?: boolean }) {
+  const { width: window, fontScale } = useWindowDimensions();
+  const height = chartHeight(window), n = values.length, color = tint(family);
+  const low = Math.min(...values), high = Math.max(...values), pad = (high - low) * 0.18 || 1;
+  const y = (v: number) => { const p = (v - low + pad) / (high - low + 2 * pad); return r1((inverse ? p : 1 - p) * height); };
+  const at = (k: number) => (n > 1 ? k / (n - 1) : 1);
+  const scale = Math.min(1.6, fontScale), right = Math.round(48 * scale);
+  return (
+    <Frame sentence={sentence} detail={detail} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
+      {(width, picked) => {
+        // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
+        const x = (k: number) => r1(7 + at(k) * (width - 14));
+        return n ? (
+          <>
+            <Svg width={width} height={height}>
+              <SvgLine x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} stroke={colors.line2} strokeWidth={1} />
+              <Polyline points={values.map((v, k) => `${x(k)},${y(v)}`).join(" ")} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              {values.map((v, k) => <Circle key={k} cx={x(k)} cy={y(v)} r={k === n - 1 || k === picked ? 6 : 4} fill={color} stroke={colors.bg} strokeWidth={2} />)}
+            </Svg>
+            <Txt as="label" maxFontSizeMultiplier={1.6} style={[styles.scale, { top: y(values[n - 1]) - 10 * scale, width: right, right: 0 }]}>{format(values[n - 1])}</Txt>
+            {n > 1 ? <Txt as="legend" maxFontSizeMultiplier={1.6} style={{ position: "absolute", left: 0, top: Math.min(height - 18 * scale, y(values[0]) + 10) }}>{format(values[0])}</Txt> : null}
+          </>
+        ) : null;
+      }}
+    </Frame>
+  );
+}
+
+const STRENGTH = [0, 0.34, 0.56, 0.78, 1];
+export type ProgrammeRow = { name: string; family: string; strengths: number[] };
+/** « Which sports, which weeks? » One line per sport, one column per week, four strengths of colour. Once only, in Statistiques. */
+export function Programme({ sentence, rows, labels, marks = [] }: { sentence: string; rows: ProgrammeRow[]; labels: string[]; marks?: Mark[] }) {
+  const [width, setWidth] = useState(0);
+  const names = useWindowDimensions().fontScale > 1.3;
+  const n = labels.length, gap = 3, size = width ? (width - gap * (n - 1)) / n : 0;
+  const strength = (v: number) => Math.min(4, Math.max(0, Math.round(v)));
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt as="section">{sentence}</Txt>
+      {rows.map((r) => (
+        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.strengths.map((v, k) => (strength(v) ? `${labels[k]} ${strength(v)}/4` : "")).filter(Boolean).join(", ")}`} style={names ? { gap: 4 } : styles.programme}>
+          <Txt as="label" style={names ? undefined : styles.programmeName}>{r.name}</Txt>
+          <View style={names ? { height: 18 } : { flex: 1, height: 18 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            {size > 0 ? (
+              <Svg width={width} height={18}>
+                {r.strengths.map((v, k) => strength(v)
+                  ? <Rect key={k} x={r1(k * (size + gap))} y={0} width={r1(size)} height={18} rx={radius.r1} fill={familyColors[r.family] ?? colors.tx2} fillOpacity={STRENGTH[strength(v)]} />
+                  : <Circle key={k} cx={r1(k * (size + gap) + size / 2)} cy={9} r={1.5} fill={colors.massif} />)}
+              </Svg>
+            ) : null}
+          </View>
+        </View>
+      ))}
+      <View style={names ? undefined : { marginLeft: 100 }}><Axis marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} /></View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  reading: { minHeight: 22, justifyContent: "flex-end" },
+  axis: { marginTop: 2 },
+  mark: { position: "absolute", top: 0 },
+  scale: { position: "absolute", textAlign: "right" },
+  programme: { flexDirection: "row", alignItems: "center" },
+  programmeName: { width: 100 },
+});

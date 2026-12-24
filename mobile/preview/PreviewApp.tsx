@@ -6,6 +6,7 @@ import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../src/core";
+import { Demonstration, readPlace } from "../demo/Demonstration";
 import { Gallery } from "./Gallery";
 import { STORY_CASES, StoryPreview } from "./StoryCases";
 import { DialogHost } from "../src/components/Dialog";
@@ -83,6 +84,7 @@ export default function PreviewApp() {
     [fonts.display]: require("../assets/fonts/TitanDisplay-Heavy.ttf"),
     [fonts.displayBold]: require("../assets/fonts/TitanDisplay-Bold.ttf"),
     [fonts.text]: require("../assets/fonts/TitanText-Regular.ttf"),
+    [fonts.textMedium]: require("../assets/fonts/TitanText-Medium.ttf"),
     [fonts.textSemi]: require("../assets/fonts/TitanText-SemiBold.ttf"),
     [fonts.textBold]: require("../assets/fonts/TitanText-Bold.ttf"),
     [fonts.textHeavy]: require("../assets/fonts/TitanText-ExtraBold.ttf"),
@@ -92,6 +94,9 @@ export default function PreviewApp() {
   if (!loaded) return null;
   if (previewState.route === "Crests") return <Gallery />;
   if (previewState.route === "Story") return <StoryPreview name={previewState.params.case ?? "gps"} style={previewState.params.style} />;
+  // #Demonstration?lieu=qg/commandes/1: the shared components of lot L0 (demo/Demonstration.tsx).
+  const place = previewState.route === "Demonstration" ? readPlace(previewState.params.lieu) : null;
+  if (place) return <SafeAreaProvider><Demonstration place={place} /></SafeAreaProvider>;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 32, bottom: 0, left: 0, right: 0 } }}>

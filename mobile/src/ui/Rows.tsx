@@ -1,0 +1,129 @@
+import type { ReactNode } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Icon, type IconName } from "../components/Icon";
+import { Tap } from "../components/Pressable";
+import { useSpace } from "../theme/space";
+import { colors, familyColors, layout, radius } from "../theme/tokens";
+import { Button, TARGET } from "./Button";
+import { Figure, InkContext, LARGE, Txt } from "./Txt";
+
+/** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
+    `framed`: the hollow square used when a sport is being chosen. */
+export function Sport({ icon, family, framed = false }: { icon: IconName; family: string; framed?: boolean }) {
+  return (
+    <View style={[styles.sport, framed && styles.framed]}>
+      <Icon name={icon} size={24} color={familyColors[family] ?? colors.tx2} />
+    </View>
+  );
+}
+
+/** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
+    name instead of being cut. */
+export function ListRow({ visual, title, detail, value, unit, note, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
+  visual?: ReactNode; title: string; detail?: string; value?: string; unit?: string; /** A short text at the end, instead of a figure. */ note?: string;
+  onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; accessibilityLabel?: string; testID?: string;
+}) {
+  const space = useSpace();
+  const large = useWindowDimensions().fontScale > LARGE;
+  const end = value ? <Figure value={value} unit={unit} /> : note ? <Txt as="secondary" style={{ flexShrink: 1 }}>{note}</Txt> : null;
+  const body = (
+    <>
+      {visual}
+      <View style={styles.main}>
+        <Txt as="row">{title}</Txt>
+        {detail ? <Txt as="secondary">{detail}</Txt> : null}
+        {large ? end : null}
+      </View>
+      {large ? null : end}
+      {selected ? <Icon name="check" size={22} color={space.accent} strokeWidth={2} /> : onPress && chevron ? <Icon name="chevron" size={20} color={colors.tx2} /> : null}
+    </>
+  );
+  const box = [styles.row, !last && styles.line];
+  if (!onPress) return <View accessible accessibilityLabel={accessibilityLabel} style={box} testID={testID}>{body}</View>;
+  const said = accessibilityLabel ?? [title, detail, value ? `${value}${unit ? ` ${unit}` : ""}` : note].filter(Boolean).join(", ");
+  return (
+    <Tap onPress={onPress} testID={testID} style={box} accessibilityLabel={said} accessibilityRole={selected === undefined ? "button" : "radio"} accessibilityState={selected === undefined ? undefined : { checked: selected }}>
+      {body}
+    </Tap>
+  );
+}
+
+/** The top of a screen: the way back if there is one, the title, two icons at most. With a large text the title goes under them. */
+export function ScreenHead({ title, before, children }: { title: string; before?: ReactNode; children?: ReactNode }) {
+  const large = useWindowDimensions().fontScale > LARGE;
+  if (!large) return <View style={[styles.head, before ? { paddingLeft: 8 } : null]}>{before}<Txt as="screen" style={{ flex: 1 }}>{title}</Txt>{children}</View>;
+  return (
+    <View>
+      <View style={[styles.head, { paddingLeft: 8, justifyContent: "flex-end" }]}>{before}<View style={{ flex: 1 }} />{children}</View>
+      <Txt as="screen" style={{ paddingHorizontal: layout.margin, paddingBottom: 8 }}>{title}</Txt>
+    </View>
+  );
+}
+
+/** A title and its content, laid on the ground of the screen: no card around it. */
+export function Section({ title, first = false, children }: { title?: string; first?: boolean; children: ReactNode }) {
+  return (
+    <View style={[styles.section, first && { marginTop: 0 }]}>
+      {title ? <Txt as="section">{title}</Txt> : null}
+      {children}
+    </View>
+  );
+}
+
+/** A tinted block says « this is the priority », and two at most on a screen. Amber is kept for a record. */
+export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record"; children: ReactNode }) {
+  const record = tone === "record";
+  return (
+    <InkContext.Provider value={record ? colors.bg : null}>
+      <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+    </InkContext.Provider>
+  );
+}
+
+/** Progress, 8 points high. Cyan for the level and a goal, the colour of the space for a mission or a challenge, grey for others. */
+export function Progress({ value, max, label, tone = "progress" }: { value: number; max: number; label: string; tone?: "progress" | "space" | "other" }) {
+  const space = useSpace();
+  const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }} style={styles.track}>
+      <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: { progress: colors.cy, space: space.accent, other: colors.tx2 }[tone] }]} />
+    </View>
+  );
+}
+
+/** One line under the header: offline, or something that waits. Nothing when all is well. */
+export function Banner({ text, action, onAction }: { text: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.banner} accessibilityLiveRegion="polite">
+      <View style={styles.pin} />
+      <Txt as="secondary" color={colors.tx} style={{ flex: 1, paddingVertical: 8 }}>{text}</Txt>
+      {action ? <Button kind="text" label={action} onPress={onAction} /> : null}
+    </View>
+  );
+}
+
+/** Nothing yet: an image of what will be there, one sentence, one button. */
+export function Empty({ image, sentence, action, onAction }: { image?: ReactNode; sentence: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={{ gap: 16 }}>
+      {image}
+      <Txt>{sentence}</Txt>
+      {action ? <Button kind="secondary" label={action} onPress={onAction} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sport: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
+  framed: { width: 44, height: 44, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
+  line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  main: { flex: 1, minWidth: 0, gap: 2 },
+  section: { marginTop: layout.section, gap: layout.titleGap },
+  block: { borderRadius: radius.r3, padding: 20, gap: 4 },
+  track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: layout.bar / 2 },
+  banner: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: TARGET, paddingLeft: layout.margin, paddingRight: 8, backgroundColor: colors.bg2 },
+  pin: { width: 8, height: 8, borderRadius: 8 / 2, backgroundColor: colors.warn },
+});

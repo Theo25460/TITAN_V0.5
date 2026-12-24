@@ -111,7 +111,8 @@ test("contrast: the profile pill takes the wash of the head, the world plates ar
       // E4.1 (E4-08): a plate drawn before its style sheet has applied reads « none » (0 !== 2 under load); the assertions below are
       // read once every plate carries its shade, and still fail if one never does.
       await av.page.waitForFunction(() => [...document.querySelectorAll(".av-world")].every((el) => getComputedStyle(el, "::after").backgroundImage.includes("linear-gradient")), null, { timeout: 5000 }).catch(() => {});
-      const shades = await av.page.$$eval(".av-world", (els) => els.map((el) => getComputedStyle(el, "::after").backgroundImage));
+      // Found and read in one pass: $$eval finds the plates, then reads them, and a plate redrawn in between has no style any more ("").
+      const shades = await av.page.evaluate(() => [...document.querySelectorAll(".av-world")].map((el) => getComputedStyle(el, "::after").backgroundImage));
       assert.ok(shades.length >= 4);
       // Two shades on every plate, the top one starting at 78 % of the ground ink.
       for (const s of shades) {
