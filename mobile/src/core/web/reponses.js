@@ -68,6 +68,11 @@
       const serie = tranches.map((t, k) => ({ minutes: valeurs[k], sessions: dans(logs, t).length, current: t.enCours, apres: t.fin.getTime() > premiere })).filter((t) => t.apres);
       const v = Q().volumeTrend(serie);
       if (v && v.direction !== "new") tendance = { sens: { up: "plus", down: "moins", stable: "pareil" }[v.direction], recent: v.recent, avant: v.before };
+      // Deux moyennes différentes arrondies au même kilomètre : la même règle, lue au dixième, pour que la phrase dise ce qui change.
+      if (tendance && mesure === "km" && tendance.sens !== "pareil" && v.recent === v.before) {
+        const dixiemes = Q().volumeTrend(serie.map((t) => ({ ...t, minutes: t.minutes * 10 })));
+        Object.assign(tendance, { recent: dixiemes.recent / 10, avant: dixiemes.before / 10 });
+      }
     }
     return { id, forme: "barres", mesure, valeurs, moyenne: tendance ? tendance.recent : completes.length ? arrondi(somme(completes) / completes.length, mesure === "km" ? 1 : 0) : null, tendance };
   }
@@ -113,16 +118,21 @@
     const series = new Map();
     for (const l of logs) for (const e of G().exercisesOf(l).values()) {
       const cle = `${e.key}|${e.loaded ? "kg" : "reps"}`;
-      if (!series.has(cle)) series.set(cle, { nom: e.name, variante: e.variant, charge: e.loaded, points: [] });
-      series.get(cle).points.push({ t: quand(l), v: e.loaded ? e.topWeight : e.reps });
+      if (!series.has(cle)) series.set(cle, { cle: e.key, nom: e.name, variante: e.variant, charge: e.loaded, points: [], seances: [] });
+      const s = series.get(cle);
+      s.points.push({ t: quand(l), v: e.loaded ? e.topWeight : e.reps });
+      s.seances.push(l);
     }
     const s = [...series.values()].sort((a, b) => b.points.length - a.points.length)[0];
     if (!s || s.points.length < 2) return null;
-    return ligne({ id: "charge", mesure: s.charge ? "kg" : "reps", nom: s.nom, variante: s.variante || null, tendance: tendanceDe(logs, sport, decoupage, now) }, s.points, decoupage, (xs) => Math.max(...xs));
+    // La tendance se lit sur ce seul exercice : la règle commune, elle, suit le plus fait de sa propre fenêtre, qui peut en être un autre.
+    const seul = s.seances.map((l) => ({ ...l, details: { ...l.details, exercises: l.details.exercises.filter((ex) => I().exerciseKey(ex) === s.cle) } }));
+    return ligne({ id: "charge", mesure: s.charge ? "kg" : "reps", nom: s.nom, variante: s.variante || null, tendance: tendanceDe(seul, sport, decoupage, now) }, s.points, decoupage, (xs) => Math.max(...xs));
   }
 
-  /** La meilleure cotation réussie, dans l'échelle et la discipline les plus utilisées : jamais deux échelles mêlées. */
-  function cotation(logs, decoupage) {
+  /** La meilleure cotation réussie, dans l'échelle et la discipline les plus utilisées : jamais deux échelles mêlées. La phrase dit la plus
+      haute de la période ; elle « monte » quand elle a été atteinte pour la première fois dans la seconde moitié. */
+  function cotation(logs, decoupage, now) {
     const parEchelle = new Map();
     for (const l of logs) {
       const f = G().figureOf(l);
@@ -133,8 +143,10 @@
     const [contexte, points] = [...parEchelle.entries()].sort((a, b) => b[1].length - a[1].length)[0] || [];
     if (!points || points.length < 2) return null;
     const r = ligne({ id: "cotation", mesure: "cotation", echelle: contexte.split("|")[0] }, points, decoupage, (xs) => Math.max(...xs));
-    const premier = r.valeurs[0], dernier = r.valeurs.at(-1);
-    return { ...r, tendance: r.valeurs.length > 1 ? { sens: dernier > premier ? "mieux" : "pareil", recent: dernier, avant: premier, recentTexte: r.textes.at(-1), avantTexte: r.textes[0] } : null };
+    const haut = points.reduce((a, b) => (b.v > a.v || (b.v === a.v && b.t < a.t) ? b : a));
+    const avant = points.filter((p) => p.t < haut.t).reduce((a, b) => (!a || b.v > a.v ? b : a), null);
+    const milieu = (decoupage.tranches[0].debut.getTime() + now.getTime()) / 2, monte = !!avant && haut.t >= milieu;
+    return { ...r, tendance: r.valeurs.length > 1 ? { sens: monte ? "mieux" : "pareil", recent: haut.v, avant: monte ? avant.v : haut.v, recentTexte: haut.texte, avantTexte: monte ? avant.texte : haut.texte } : null };
   }
 
   function effortRessenti(logs, decoupage) {
@@ -202,7 +214,7 @@
     let reponses;
     if (!sport) reponses = [regularite(ici, decoupage), tempsParSport(ici, decoupage, now)];
     else if (forme === "strength" || forme === "bodyweight") reponses = [force(ici, sport, decoupage, now), ici.some((l) => charge(l) > 0) ? sommes("volume", "kg", charge) : sommes("temps", "min", minutes)];
-    else if (forme === "climbing") reponses = [cotation(ici, decoupage), sommes("temps", "min", minutes)];
+    else if (forme === "climbing") reponses = [cotation(ici, decoupage, now), sommes("temps", "min", minutes)];
     else if (forme === "distance" && ici.some((l) => km(l) > 0)) reponses = [sommes("volume", "km", km), allure(ici, sport, decoupage, now)];
     else if (forme === "swim" && ici.some((l) => metres(l) > 0)) reponses = [sommes("volume", "m", metres), allure(ici, sport, decoupage, now)];
     else reponses = [sommes("temps", "min", minutes), effortRessenti(ici, decoupage)];
@@ -216,12 +228,15 @@
   const RANG = { time: 0, distance: 1, strength: 0, climbing: 0, duration: 9 };
   const points = (r) => (r.kind === "climbing" ? I().grade(r.value, r.log?.details?.extras?.grade_system)?.score ?? -Infinity : Number(r.value));
 
+  /** Ce qui s'écrit pareil n'est pas battu : un temps se lit à la seconde, le reste comme TitanFormat l'écrit. */
+  const ecrit = (r, v) => (r.kind === "time" ? Math.round(v * 60) : r.kind === "climbing" ? v : root.TitanFormat.recordValue(r.unit, v));
+
   /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant. */
   function suites(logs, sport, now) {
     const par = new Map();
     for (const l of logs.slice().sort((a, b) => quand(a) - quand(b))) for (const r of I().records([l], sport, now.getTime())) {
       const suite = par.get(r.id) || [], meilleur = suite.at(-1), v = points(r);
-      if (meilleur && !(r.kind === "time" ? v < meilleur.points : v > meilleur.points)) continue;
+      if (meilleur && (!(r.kind === "time" ? v < meilleur.points : v > meilleur.points) || ecrit(r, r.value) === ecrit(r, meilleur.valeur))) continue;
       suite.push({ valeur: r.value, points: v, date: new Date(l.date), log: l });
       par.set(r.id, suite);
     }
@@ -244,6 +259,10 @@
     const battus = liste.filter((r) => r.kind !== "duration" && r.avant).sort((a, b) => b.date.getTime() - a.date.getTime());
     return { liste, dernier: battus[0] || null };
   }
+
+  /** Les records qui se fêtent, pour le signe d'une rangée comme pour la fiche d'une séance : une marque qui en bat une autre, ou un premier temps,
+      une première charge, une première cotation. Ni une première distance, ni la durée. Chacun porte la séance où il est tombé. */
+  const marques = (logs, options) => records(logs, options).liste.filter((r) => r.log && r.kind !== "duration" && (r.avant || r.kind !== "distance"));
 
   /* ---------- Une séance face aux siennes ----------
      La sélection est celle de TitanProgression.comparables. On ne commente que ce qui progresse ou reste stable : sinon, null. */
@@ -301,7 +320,7 @@
   /** Les mesures qui ont au moins une valeur sur la période. */
   const mesures = (logs, options) => Object.keys(MESURES).filter((id) => mesure(logs, id, options).valeurs.some((v) => v > 0));
 
-  const api = { PERIODES, SEUIL, MESURES: Object.keys(MESURES), construire, sports, records, seance, mesure, mesures };
+  const api = { PERIODES, SEUIL, MESURES: Object.keys(MESURES), construire, sports, records, marques, seance, mesure, mesures };
   /** @type {any} */ (root).TitanReponses = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

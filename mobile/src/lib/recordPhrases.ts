@@ -2,6 +2,7 @@
 import { Format } from "../core";
 import type { RecordEntry } from "../core/index";
 import { Reponses, type RecordLu } from "../core/reponses";
+import { climbLabel, exerciseLabel } from "../core/session";
 import type { TrainingLog } from "../core/types";
 import { formatDate, formatNumber, t } from "../i18n";
 import { capital } from "./direct";
@@ -21,7 +22,7 @@ export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom">): string {
   if (r.kind === "time" && r.km) return `${formatNumber(r.km, 1)} km`;
   if (r.kind === "distance") return t("progres.marque.distance");
   if (r.kind === "duration") return t("progres.marque.duree");
-  return r.kind === "climbing" ? t("progres.marque.cotation") : r.nom;
+  return r.kind === "climbing" ? t("progres.marque.cotation") : exerciseLabel(r.nom);
 }
 
 export function ecrireMarque(r: Marque, valeur: number | string): string {
@@ -68,21 +69,17 @@ export function dernierRecord(r: RecordLu, maintenant: Date): { quand: string; p
 export function precision(r: Pick<RecordLu, "kind" | "contexte" | "unite">): string {
   const charge = /réalisée sur (\d+) répétitions\.(?: Variante : (.*?)\.)?/.exec(r.contexte);
   if (charge) return [ecrireValeur("reps", Number(charge[1])), charge[2] ? t("progres.marque.variante", { nom: charge[2] }) : ""].filter(Boolean).join(", ");
-  return r.kind === "climbing" ? /^(.*)\. Les systèmes de cotation restent séparés\.$/.exec(r.contexte)?.[1]?.replace(/ · /g, ", ") ?? "" : "";
+  return r.kind === "climbing" ? /^(.*)\. Les systèmes de cotation restent séparés\.$/.exec(r.contexte)?.[1]?.split(" · ").map(climbLabel).join(", ") ?? "" : "";
 }
 
 /** Le même record, tel que la carte à partager le lit. */
 export const pourPartage = (r: RecordLu): RecordEntry => ({ id: r.id, kind: r.kind, sport: r.sport, label: r.nom, value: r.valeur!, unit: r.unite, log: r.log!, context: r.contexte }) as RecordEntry;
 
-/** La séance où une marque est tombée : l'égaler plus tard n'en fait pas un nouveau record. */
-const prise = (r: RecordLu) => r.suite.at(-1)?.log ?? r.log;
-/** Les séances qui portent un record actuel, hors durée. */
+/** Les séances qui portent un record : la règle est celle du module commun, la même pour la liste et pour la fiche. */
 export function seancesRecord(logs: TrainingLog[]): Set<string> {
   const ids = new Set<string>();
-  for (const { sport } of Reponses.sports(logs)) for (const r of Reponses.records(logs, { sport }).liste) if (r.valeur !== null && r.kind !== "duration") ids.add(prise(r)!.id);
+  for (const { sport } of Reponses.sports(logs)) for (const r of Reponses.marques(logs, { sport })) ids.add(r.log!.id);
   return ids;
 }
-/** Les records tombés pendant cette séance, trois au plus ; une première distance ou une première durée n'en est pas un. */
-export const recordsSeance = (logs: TrainingLog[], log: TrainingLog): RecordLu[] => Reponses.records(logs, { sport: log.sport }).liste
-  .filter((r) => r.valeur !== null && prise(r)!.id === log.id && (r.avant || !["distance", "duration"].includes(r.kind)))
-  .sort((a, b) => Number(a.kind === "duration") - Number(b.kind === "duration")).slice(0, 3);
+/** Les records tombés pendant cette séance, trois au plus. */
+export const recordsSeance = (logs: TrainingLog[], log: TrainingLog): RecordLu[] => Reponses.marques(logs, { sport: log.sport }).filter((r) => r.log!.id === log.id).slice(0, 3);

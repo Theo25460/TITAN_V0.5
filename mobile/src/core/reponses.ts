@@ -56,6 +56,8 @@ export const Reponses = g.TitanReponses as {
   construire(logs: TrainingLog[], options?: Options): Faits;
   sports(logs: TrainingLog[], now?: Date): { sport: string; seances: number; nom: string; famille: Family; forme: SportForm }[];
   records(logs: TrainingLog[], options: { sport: string; now?: Date }): { liste: RecordLu[]; dernier: RecordLu | null };
+  /** Les records qui se fêtent : une marque battue, un premier temps, une première charge, une première cotation. */
+  marques(logs: TrainingLog[], options: { sport: string; now?: Date }): RecordLu[];
   seance(log: TrainingLog, logs: TrainingLog[]): PhraseSeance;
   mesure(logs: TrainingLog[], id: MesureId, options?: Options): (Barres & { pas: Pas; tranches: Tranche[] }) | null;
   mesures(logs: TrainingLog[], options?: Options): MesureId[];

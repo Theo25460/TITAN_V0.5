@@ -5,11 +5,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { RecordLu } from "../src/core/reponses";
+import { Reponses, type RecordLu } from "../src/core/reponses";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
-import { dernierRecord, ecrireMarque } from "../src/lib/recordPhrases";
+import { dernierRecord, ecrireMarque, nomMarque, precision, quandEtGain, recordsSeance, seancesRecord } from "../src/lib/recordPhrases";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), isFocused: () => true };
 const mockState: { logs: TrainingLog[] } = { logs: [] };
@@ -188,4 +188,26 @@ test("trois langues : aucun mot français resté, aucune accolade", async () => 
     expect(textes()).not.toMatch(/\{|\}|depuis|avant|juin|août/i);
     screen.unmount();
   }
+});
+
+test("le signe de la liste et la fiche d'une séance suivent la même règle", () => {
+  const premiere = course(jour(11, 2), 8, 50), longue = course(jour(11, 20), 8, 75), loin = course(jour(12, 1), 9, 55), pareil = course(jour(12, 10), 9.01, 55), logs = [premiere, longue, loin, pareil];
+  expect([...seancesRecord(logs)]).toEqual([loin.id]);
+  for (const l of logs) expect(recordsSeance(logs, l).length > 0).toBe(seancesRecord(logs).has(l.id));
+});
+
+test("PRO-11 : jamais « −0 s »", () => {
+  const logs = [course(jour(10, 1), 5, 25), course(jour(11, 23), 5, 24.7), course(jour(12, 10), 5, 24.698)];
+  const cinq = Reponses.records(logs, { sport: "running", now: AUJOURDHUI }).liste.find((r: RecordLu) => r.km === 5)!;
+  expect(plat(quandEtGain(cinq, AUJOURDHUI))).toBe("23 nov., −18 s depuis octobre");
+});
+
+test("les noms d'exercice et de discipline suivent la langue", () => {
+  setLocaleForTests("en");
+  const banc = log({ sport: "muscu_gym", unit: "kg", val: 1, date: jour(12, 1), details: { duration: 60, exercises: [{ name: "Développé couché", setRows: [{ weight: 80, reps: 5 }] }] } });
+  const force = Reponses.records([banc], { sport: "muscu_gym", now: AUJOURDHUI }).liste.find((r: RecordLu) => r.kind === "strength")!;
+  expect(nomMarque(force)).toBe("Bench press");
+  const bloc = log({ sport: "bouldering", unit: "min", val: 90, date: jour(12, 1), details: { duration: 90, extras: { max_done: "6B", grade_system: "Fontainebleau bloc", climbing_discipline: "Bloc", location: "Salle" } } });
+  const cote = Reponses.records([bloc], { sport: "bouldering", now: AUJOURDHUI }).liste.find((r: RecordLu) => r.kind === "climbing")!;
+  expect(precision(cote)).not.toMatch(/Bloc/);
 });

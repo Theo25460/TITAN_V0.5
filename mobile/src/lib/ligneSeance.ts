@@ -2,9 +2,9 @@
    (core/moment.ts) ; ici, seulement ce qui tient à droite d'un nom. */
 import { Format, Progress, Sports } from "../core";
 import { measuresOf } from "../core/moment";
-import { exerciseKey as sansAccent } from "../core/session";
+import { climbLabel, exerciseKey as sansAccent, exerciseLabel } from "../core/session";
 import type { TrainingLog } from "../core/types";
-import { formatDate, t } from "../i18n";
+import { formatDate, getLocale, t } from "../i18n";
 import { ecrireValeur } from "./progresPhrases";
 
 const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
@@ -15,7 +15,7 @@ export function jourSeance(iso: string, maintenant = new Date()): string {
   if (Number.isNaN(d.getTime())) return t("progres.sansDate");
   const recul = Math.round((Format.startOfDay(maintenant).getTime() - Format.startOfDay(d).getTime()) / 86_400_000);
   if (recul === 0) return t("progres.jourAujourdhui");
-  return recul === 1 ? t("progres.jourHier") : majuscule(formatDate(d, { weekday: "long", day: "numeric" }));
+  return recul === 1 ? t("progres.jourHier") : majuscule(formatDate(d, { weekday: "long", day: "numeric" })).replace(/ 1$/, getLocale() === "fr" ? " 1er" : " 1");
 }
 
 export function mesureSeance(log: TrainingLog): { valeur: string; sous?: string; duree: string } {
@@ -32,11 +32,12 @@ export function mesureSeance(log: TrainingLog): { valeur: string; sous?: string;
   return duree ? { valeur: duree, duree: "" } : { valeur: m.get("value") ?? "", duree: "" };
 }
 
-/** Ce qu'une recherche regarde : le sport, les exercices, la note, le lieu, la cotation. Sans accent ni majuscule. */
+/** Ce qu'une recherche regarde : le sport, les exercices, la note, le lieu, la cotation. Sans accent ni majuscule, dans la langue
+    de l'écran comme dans celle du carnet. */
 export function correspond(log: TrainingLog, cherche: string): boolean {
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean);
   if (!mots.length) return true;
   const d = log.details ?? {}, x = d.extras ?? {};
-  const texte = sansAccent([Sports.label(log.sport), ...(d.exercises ?? []).map((e) => e.name), d.note, x.location, x.max_done, x.climbing_discipline].filter((v) => typeof v === "string").join(" "));
+  const texte = sansAccent([Sports.label(log.sport), ...(d.exercises ?? []).flatMap((e) => (e?.name ? [e.name, exerciseLabel(e.name)] : [])), d.note, x.max_done, ...[x.location, x.climbing_discipline].flatMap((v) => (typeof v === "string" ? [v, climbLabel(v)] : []))].filter((v) => typeof v === "string").join(" "));
   return mots.every((mot) => texte.includes(mot));
 }

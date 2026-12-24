@@ -7,7 +7,8 @@ import type { TrainingLog } from "../src/core/types";
 import { CATALOGS } from "../src/i18n/messages";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, filtreKey, lireFiltre, oublierFiltres } from "../src/lib/progresFiltre";
-import { ecrireValeur, jourMois, libelles, phrase, phraseManque, reperes, sansUnite, traits } from "../src/lib/progresPhrases";
+import { correspond, jourSeance } from "../src/lib/ligneSeance";
+import { deSport, ecrireValeur, jourLong, jourMois, libelles, phrase, phraseManque, phraseMesure, reperes, sansUnite, traits } from "../src/lib/progresPhrases";
 
 const NOW = new Date(2026, 11, 23, 20);
 const jour = (recul: number) => { const d = new Date(2026, 11, 23, 12); d.setDate(d.getDate() - recul); return d.toISOString(); };
@@ -159,4 +160,51 @@ test("PRO-22 : une séance ne parle jamais de serveur, dans aucune langue", () =
 test("le premier du mois s'écrit « 1er »", () => {
   expect(jourMois(new Date(2026, 5, 1, 12))).toBe("1er juin");
   expect(jourMois(new Date(2026, 5, 22, 12))).toBe("22 juin");
+  expect(plat(jourLong(new Date(2026, 5, 1, 12)))).toBe("1er juin 2026");
+  expect([1, 21].map((j) => plat(jourSeance(new Date(2026, 5, j, 12).toISOString(), new Date(2026, 5, 28))))).toEqual(["Lundi 1er", "Dimanche 21"]);
+  setLocaleForTests("en");
+  expect(jourSeance(new Date(2026, 5, 1, 12).toISOString(), new Date(2026, 5, 28))).not.toMatch(/1er/);
+});
+
+test("la première semaine donne son total, jamais « 0 km en moyenne »", () => {
+  const trois = [course(0, 5, 30), course(1, 6, 33), course(2, 7, 40)];
+  const dit = (periode: Periode) => phrases(faits(trois, { sport: "running", periode }))[0];
+  expect(dit("3m")).toBe("18 km cette semaine");
+  expect(dit("1a")).toBe("18 km ce mois-ci");
+  expect(plat(phraseMesure(Reponses.mesure(trois, "seances", { periode: "3m", now: NOW })!))).toBe("3 séances cette semaine");
+  setLocaleForTests("en"); expect(dit("3m")).toBe("18 km this week");
+  setLocaleForTests("de"); expect(dit("3m")).toBe("18 km diese Woche");
+});
+
+test("deux nombres qui s'écrivent pareil ne sont pas une hausse", () => {
+  const f = { pas: "semaine", sport: "running", famille: "endurance", forme: "distance" } as unknown as Faits;
+  const barres = (recent: number, avant: number, mesure = "km") => ({ id: "volume", forme: "barres", mesure, valeurs: [], moyenne: recent, tendance: { sens: "plus", recent, avant }, pas: "semaine", tranches: [] }) as never;
+  expect(plat(phrase(barres(5.4, 4.6), f).titre)).toBe("Tu cours plus : 5,4 km par semaine, contre 4,6 avant");
+  expect(plat(phrase(barres(5, 5), f).titre)).toBe("Toujours 5 km par semaine");
+  expect(plat(phraseMesure(barres(3, 3, "seances")))).toBe("Toujours 3 séances par semaine");
+});
+
+test("une seule semaine s'accorde au singulier, dans les trois langues", () => {
+  const f = faits([course(1, 8, 44), course(8, 8, 44), course(9, 8, 44), yoga(2)], { sport: "running", periode: "4s" });
+  expect(phrases(f).at(-1)).toBe("Yoga aussi : 1 semaine sur 4");
+  setLocaleForTests("en"); expect(phrases(f).at(-1)).toBe("Yoga too: 1 week out of 4");
+  setLocaleForTests("de"); expect(phrases(f).at(-1)).toBe("Auch Yoga: 1 von 4 Wochen");
+});
+
+test("« de » ou « d’ » : une voyelle ou un h muet, jamais un y ni un h aspiré", () => {
+  const { Sports } = jest.requireActual("../src/core");
+  const tous = Object.keys((globalThis as unknown as { SPORTS_CONFIG: object }).SPORTS_CONFIG).map((id) => [Sports.label(id), deSport(id)] as [string, string]);
+  const h = tous.filter(([nom]) => /^[hy]/i.test(nom));
+  expect(h.length).toBeGreaterThan(8);
+  for (const [nom, dit] of h) expect(`${nom} :${dit}`).toMatch(/^Halt/.test(nom) ? / d’/ : / de /);
+  for (const [nom, dit] of tous.filter(([x]) => /^[aeiouéè]/i.test(x))) expect(`${nom} :${dit}`).toMatch(/ d’/);
+});
+
+test("un exercice connu porte le nom de la langue, à l'écran comme dans la recherche", () => {
+  const banc = (recul: number, kg: number) => log({ id: `d${n++}`, sport: "muscu_gym", unit: "kg", val: 1, date: jour(recul), details: { duration: 60, exercises: [{ name: "Développé couché", setRows: [{ weight: kg, reps: 5 }] }] } });
+  const logs = semaines(8, (r, k) => banc(r, k < 4 ? 77.5 : 72.5));
+  setLocaleForTests("en");
+  expect(phrases(faits(logs, { sport: "muscu_gym" }))[0]).toMatch(/^Bench press: /);
+  expect(correspond(logs[0], "bench")).toBe(true);
+  expect(correspond(logs[0], "développé")).toBe(true);
 });

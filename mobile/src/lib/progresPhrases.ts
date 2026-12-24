@@ -1,6 +1,7 @@
 /* Ce que Progrès écrit à partir du module commun : la phrase d'une courbe, ses repères, ses valeurs, dans la langue de l'application.
    Même logique que le site (js/app/progres.js). Aucun calcul ici. */
 import { Format, Questions, Sports } from "../core";
+import { exerciseLabel } from "../core/session";
 import type { Barres, Faits, Ligne, Pas, Reponse, Tendance } from "../core/reponses";
 import { formatDate, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -40,7 +41,8 @@ export function deSport(sport: string | null): string {
   const nom = Sports.label(sport);
   if (getLocale() === "de") return ` ${nom}`;
   if (getLocale() === "en") return ` of ${minuscule(nom)}`;
-  return /^[aeiouyâéèêîôûh]/i.test(nom) ? ` d’${minuscule(nom)}` : ` de ${minuscule(nom)}`;
+  // Le y de yoga et le h de handball ne s'élident pas ; un seul sport a un h muet.
+  return /^(?:[aeiouâéèêîôûœ]|halt)/i.test(nom) ? ` d’${minuscule(nom)}` : ` de ${minuscule(nom)}`;
 }
 export const nomSport = (sport: string | null) => (sport ? Sports.label(sport) : t("progres.tousSports"));
 
@@ -56,19 +58,24 @@ function comparer(tendance: NonNullable<Tendance>, ecrit: (v: number, texte?: st
   return { recent, avant: sansRepeter(ecrit(tendance.avant, tendance.avantTexte), recent) };
 }
 
+/** Deux nombres qui s'écrivent pareil ne sont ni une hausse ni une baisse. */
+const sensDit = (x: NonNullable<Tendance>, ecrit: (v: number, texte?: string | null) => string) => (ecrit(x.recent, x.recentTexte) === ecrit(x.avant, x.avantTexte) ? "pareil" : x.sens);
+/** Une moyenne attend une première semaine (ou un mois, ou une année) entière. D'ici là, le total de celle en cours. */
+const moyenneOuTotal = (r: Barres, pas: Pas) => (r.moyenne === null ? T(`enCours.${pas}`, { valeur: ecrireValeur(r.mesure, r.valeurs.at(-1) ?? 0) }) : T("moyenne", { valeur: ecrireValeur(r.mesure, r.moyenne), par: T(`par.${pas}`) }));
+
 /** La réponse, et la mesure dont elle parle quand la phrase ne suffit pas. */
 export function phrase(r: Reponse, f: Faits): { titre: string; detail: string } {
   const par = T(`par.${f.pas}`);
   if (r.forme === "barres") {
     const ecrit = (v: number, texte?: string | null) => texte || ecrireValeur(r.mesure, v);
-    if (r.tendance) return { titre: T(r.tendance.sens, { verbe: verbe(r, f), par, ...comparer(r.tendance, ecrit) }), detail: "" };
-    return { titre: T("moyenne", { valeur: ecrireValeur(r.mesure, r.moyenne || 0), par }), detail: "" };
+    if (r.tendance) return { titre: T(sensDit(r.tendance, ecrit), { verbe: verbe(r, f), par, ...comparer(r.tendance, ecrit) }), detail: "" };
+    return { titre: moyenneOuTotal(r, f.pas), detail: "" };
   }
   if (r.forme === "crete") return { titre: T("regularite", { actives: r.actives, unites: unite(r.pas, getLocale() === "de" ? r.sur : r.actives), sur: r.sur }), detail: "" };
   if (r.forme === "parts") return { titre: T("tempsParSport", { nom: Sports.label(r.parts[0].sport), part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
   if (r.forme === "programme") {
     const l = f.sport ? r.autre ?? r.lignes[0] : r.lignes.reduce((a, b) => (b.actives > a.actives ? b : a));
-    return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: Sports.label(l.sport), actives: l.actives, sur: l.sur }), detail: T("detailProgramme") };
+    return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: Sports.label(l.sport), actives: l.actives, semaines: T("unites.semaine", { count: l.actives }), sur: l.sur }), detail: T("detailProgramme") };
   }
   return phraseLigne(r);
 }
@@ -78,21 +85,21 @@ const unite = (pas: Pas, count: number) => T(`unites.${pas}`, { count }).replace
 function phraseLigne(r: Ligne): { titre: string; detail: string } {
   const ecrit = (v: number, texte?: string | null) => texte || ecrireValeur(r.mesure, v);
   if (r.id === "ressenti") return { titre: T("ressenti", { valeur: ecrireValeur("sur10", Questions.median(r.valeurs) ?? 0) }), detail: "" };
-  const sens = r.tendance?.sens ?? "seule";
+  const sens = r.tendance ? sensDit(r.tendance, ecrit) : "seule";
   const dit = r.tendance ? comparer(r.tendance, ecrit) : { recent: ecrit(r.valeurs.at(-1)!, r.textes.at(-1)), avant: "" };
   if (r.id === "allure") {
     const vitesse = r.mesure === "km/h", de = Math.round(r.de ?? 0), a = Math.round(r.a ?? 0);
     return { titre: T(`${vitesse ? "vitesse" : "allure"}.${sens}`, dit), detail: T(`${vitesse ? "detailVitesse" : "detailAllure"}.${de === a ? "egale" : "entre"}`, { de, a, unite: r.mesure === "min/100 m" ? "m" : "km" }) };
   }
   if (r.id === "cotation") return { titre: T(`cotation.${sens}`, dit), detail: "" };
-  return { titre: T(`charge.${sens}`, { nom: r.nom ?? "", ...dit }), detail: T(r.mesure === "kg" ? "detailCharge" : "detailRepetitions") };
+  return { titre: T(`charge.${sens}`, { nom: exerciseLabel(r.nom ?? ""), ...dit }), detail: T(r.mesure === "kg" ? "detailCharge" : "detailRepetitions") };
 }
 
 /* ---------- Les repères sous une courbe, et le nom de chaque valeur ---------- */
 export const premier = (dit: string) => (getLocale() === "fr" ? dit.replace(/^1(?=\s)/, "1er") : dit);
 export const jourMois = (d: Date) => premier(formatDate(d, { day: "numeric", month: "short" }));
 const moisCourt = (d: Date, annee = false) => formatDate(d, { month: "short", ...(annee ? { year: "numeric" } : {}) });
-export const jourLong = (d: Date) => formatDate(d, { day: "numeric", month: "long", year: "numeric" });
+export const jourLong = (d: Date) => premier(formatDate(d, { day: "numeric", month: "long", year: "numeric" }));
 const troisAuPlus = <X>(xs: X[]): X[] => (xs.length <= 3 ? xs : [xs[0], xs[Math.floor((xs.length - 1) / 2)], xs[xs.length - 1]]);
 export const reperesSemaines = (debuts: Date[]): Mark[] => (debuts.length <= 6
   ? [0, debuts.length - 1].map((index) => ({ index, text: jourMois(debuts[index]) }))
@@ -136,8 +143,9 @@ export function tableau(r: Reponse, f: Decoupage): LigneDeTableau[] {
 /** Une autre mesure : les nombres seuls, sans verbe. */
 export function phraseMesure(r: Barres & { pas: Pas }): string {
   const par = T(`par.${r.pas}`);
-  if (!r.tendance) return T("moyenne", { valeur: ecrireValeur(r.mesure, r.moyenne || 0), par });
-  return T(r.tendance.sens === "pareil" ? "pareil" : "moins", { par, ...comparer(r.tendance, (v) => ecrireValeur(r.mesure, v)) });
+  if (!r.tendance) return moyenneOuTotal(r, r.pas);
+  const ecrit = (v: number) => ecrireValeur(r.mesure, v);
+  return T(sensDit(r.tendance, ecrit) === "pareil" ? "pareil" : "moins", { par, ...comparer(r.tendance, ecrit) });
 }
 
 /* ---------- Les totaux de la période ---------- */
