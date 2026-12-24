@@ -706,11 +706,14 @@
       return;
     }
     const expanded = new Set([...root.querySelectorAll("details[data-rest][open]")].map(el => el.dataset.rest));
+    // Le clavier posé sur une liste repliée y reste quand une lecture tardive redessine la page.
+    const sur = document.activeElement?.closest?.("details[data-rest]")?.dataset.rest;
     const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav>${liveHtml()}${momentsHtml()}</div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
     root.querySelectorAll("details[data-rest]").forEach(el => { el.open = expanded.has(el.dataset.rest); });
     paintLive();
+    if (sur && document.activeElement === document.body) root.querySelector(`details[data-rest="${sur}"] > summary`)?.focus({ preventScroll: true });
     root.setAttribute("aria-busy", "false");
     if (sending()) {
       const form = mutation.formAttribute && root.querySelector(`[${mutation.formAttribute}]`);
