@@ -22,8 +22,8 @@
   }
 
   const titre = (phrase, niveau) => (phrase ? `<h${niveau} class="t-section">${ecrire(phrase)}</h${niveau}>` : "");
-  /** Les valeurs, une ligne par période. La bulle du graphique lit les mêmes cellules. */
-  const tableau = (nom, libelles, valeurs) => `<div class="hors-ecran"><table><caption>${esc(nom)}</caption><thead><tr><th scope="col">${esc(texte("commun.periode"))}</th><th scope="col">${esc(texte("commun.valeur"))}</th></tr></thead><tbody>${libelles.map((l, k) => `<tr><th scope="row">${esc(l)}</th><td>${esc(valeurs[k])}</td></tr>`).join("")}</tbody></table></div>`;
+  /** Les valeurs, une ligne par période (ou par sport). La bulle du graphique lit les mêmes cellules. */
+  const tableau = (nom, libelles, valeurs, colonne = texte("commun.periode")) => `<div class="hors-ecran"><table><caption>${esc(nom)}</caption><thead><tr><th scope="col">${esc(colonne)}</th><th scope="col">${esc(texte("commun.valeur"))}</th></tr></thead><tbody>${libelles.map((l, k) => `<tr><th scope="row">${esc(l)}</th><td>${esc(valeurs[k])}</td></tr>`).join("")}</tbody></table></div>`;
   /** Un curseur invisible posé sur le dessin : le doigt, la souris, les flèches et un lecteur d'écran lisent la même valeur. */
   const lecture = (nom, libelles, valeurs) => {
     const n = libelles.length;
@@ -74,12 +74,19 @@
   }
 
   /** Le programme : une ligne par sport, une colonne par semaine, quatre forces de couleur. Une seule fois, dans les Statistiques. */
-  function programme({ phrase, lignes, libelles, valeurs = null, reperes = [], niveau = 2 }) {
+  function programme({ phrase, detail = "", lignes, libelles, valeurs = null, reperes = [], niveau = 2 }) {
     const force = (f) => Math.min(4, Math.max(0, Math.round(nb(f))));
     const n = libelles?.length || Math.max(0, ...lignes.map((l) => l.forces.length));
     const grille = `<div class="prog" aria-hidden="true">${lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><div data-famille="${UI.famille(l.famille)}">${l.forces.map((f) => `<i data-force="${force(f)}"></i>`).join("")}</div>`).join("")}${reperes.length ? `<span></span>${axe(reperes, (k) => ((k + 0.5) / Math.max(1, n)) * 100)}` : ""}</div>`;
     const lib = legendes(libelles, n);
-    return `<figure class="gr gr-programme">${titre(phrase, niveau)}${grille}<div class="hors-ecran"><table><caption>${esc(phrase)}</caption><thead><tr><th scope="col">${esc(texte("commun.sport"))}</th>${lib.map((l) => `<th scope="col">${esc(l)}</th>`).join("")}</tr></thead><tbody>${lignes.map((l, i) => `<tr><th scope="row">${esc(l.nom)}</th>${l.forces.map((f, k) => `<td>${esc(valeurs?.[i]?.[k] ?? force(f))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
+    return `<figure class="gr gr-programme">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}${grille}<div class="hors-ecran"><table><caption>${esc(phrase)}</caption><thead><tr><th scope="col">${esc(texte("commun.sport"))}</th>${lib.map((l) => `<th scope="col">${esc(l)}</th>`).join("")}</tr></thead><tbody>${lignes.map((l, i) => `<tr><th scope="row">${esc(l.nom)}</th>${l.forces.map((f, k) => `<td>${esc(valeurs?.[i]?.[k] ?? force(f))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></figure>`;
+  }
+
+  /** Les parts : une barre couchée par sport, depuis zéro, la plus longue prend toute la place. Le nom et la valeur sont écrits. */
+  function parts({ phrase, detail = "", lignes, niveau = 2 }) {
+    const haut = Math.max(0, ...lignes.map((l) => nb(l.valeur)));
+    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}"><b style="width:${haut ? r1((nb(l.valeur) / haut) * 100) : 0}%"></b></i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
+    return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts" aria-hidden="true">${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), texte("commun.sport"))}</figure>`;
   }
 
   if (typeof document !== "undefined") {
@@ -115,6 +122,6 @@
     document.addEventListener("pointerout", (e) => { if (e.target instanceof Element && e.target.matches(".gr-lecture") && e.pointerType === "mouse" && document.activeElement !== e.target) cacher(e.target.closest("[data-graphique]")); });
   }
 
-  Object.assign(UI, { sommet, crete, barres, ligne, programme });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, ligne, programme };
+  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme };
 })(typeof window === "undefined" ? globalThis : window);
