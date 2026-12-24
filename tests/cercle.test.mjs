@@ -1,0 +1,76 @@
+// L4 : la nouvelle d'un ami et le point de la cloche viennent d'une seule lecture, gardée cinq minutes pour ce compte.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const source = readFileSync(new URL("../js/app/cercle.js", import.meta.url), "utf8");
+
+const VUE = { me: { id: "u1", friend_code: "TN-1" }, requests_in: [{ id: "r" }], challenges: [{ my_status: "invited", status: "active" }, { my_status: "invited", status: "ended" }, { my_status: "joined", status: "active" }],
+  moments: [{ id: "m1", mine: false, cheered: false, title: "62 km à vélo", detail: "Col du Granier", created_at: "2026-12-23T10:00:00Z", secret: "x", author: { id: "u9", name: "Lucas", avatar: "ranger", friend_code: "TN-9" } }] };
+function boot({ reponses = {}, session = new Map(), compte = "u1" } = {}) {
+  const appels = [], ecouteurs = {};
+  const rpc = (nom, args) => ({ setHeader: async () => { appels.push([nom, args]); const r = reponses[nom]; return typeof r === "function" ? r() : r ?? { data: nom === "titan_social_overview" ? VUE : { cheered: true, cheers: 1 } }; } });
+  const window = { state: { user: { id: compte } }, titanAccountTransition: { epoch: 1, active: false }, addEventListener: (n, f) => { ecouteurs[n] = f; }, setTimeout, titanClient: { auth: { getSession: async () => ({ data: { session: { access_token: "j", user: { id: compte } } } }) }, rpc } };
+  const contexte = vm.createContext({ window, document: {}, navigator: { onLine: true }, sessionStorage: { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v), removeItem: (k) => session.delete(k) }, Date, Promise, JSON });
+  vm.runInContext(source, contexte);
+  return { cercle: window.TitanCercle, window, appels, session, ecouteurs, contexte };
+}
+
+test("une seule lecture sert la page et les suivantes, et ne garde que ce qui se montre", async () => {
+  const { cercle, appels, session } = boot();
+  const [a, b] = await Promise.all([cercle.lire(), cercle.lire()]);
+  assert.equal(appels.length, 1);
+  assert.equal(a.attend, 2, "une demande et un défi en cours");
+  assert.equal(b.moments[0].author.name, "Lucas");
+  assert.doesNotMatch([...session.values()].join(""), /secret|TN-/, "ni code ami, ni champ inconnu");
+  assert.equal((await boot({ session }).cercle.lire()).moments.length, 1);
+  assert.equal(appels.length, 1);
+});
+
+test("rien n'est lu pour un visiteur, hors ligne, ou pendant un changement de compte ; un autre compte ne voit pas la mémoire", async () => {
+  const visiteur = boot({ compte: "guest_1" });
+  assert.equal(await visiteur.cercle.lire(), null);
+  assert.equal(visiteur.appels.length, 0);
+  const horsLigne = boot(); horsLigne.contexte.navigator.onLine = false;
+  assert.equal(await horsLigne.cercle.lire(), null);
+  const change = boot(); change.window.titanAccountTransition.active = true;
+  assert.equal(await change.cercle.lire(), null);
+  const premier = boot(); await premier.cercle.lire();
+  const autre = boot({ session: premier.session, compte: "u2", reponses: { titan_social_overview: { data: { me: { id: "u2" } } } } });
+  assert.equal((await autre.cercle.lire()).moments.length, 0);
+  premier.ecouteurs["titan:account-changing"]();
+  assert.equal(premier.session.size, 0);
+});
+
+test("une réponse arrivée après un changement de compte, d'un autre compte ou en erreur ne se montre pas", async () => {
+  let repondre;
+  const lent = boot({ reponses: { titan_social_overview: () => new Promise((ok) => { repondre = ok; }) } });
+  const attendu = lent.cercle.lire();
+  await new Promise((r) => setTimeout(r, 5));
+  lent.window.titanAccountTransition.epoch = 2;
+  repondre({ data: VUE });
+  assert.equal(await attendu, null);
+  assert.equal(lent.session.size, 0);
+  assert.equal(await boot({ reponses: { titan_social_overview: { data: { ...VUE, me: { id: "u2" } } } } }).cercle.lire(), null);
+  const refuse = boot({ reponses: { titan_social_overview: { error: { message: "x" } } } });
+  assert.equal(await refuse.cercle.lire(), null);
+  await refuse.cercle.lire();
+  assert.equal(refuse.appels.length, 2, "une lecture manquée se retente à la visite suivante");
+});
+
+test("une lecture plus vieille que cinq minutes se refait", async () => {
+  const session = new Map([["titan_cercle_v1", JSON.stringify({ compte: "u1", le: Date.now() - 6 * 60000, vue: { moments: [], attend: 0 } })]]);
+  const { cercle, appels } = boot({ session });
+  assert.equal((await cercle.lire()).attend, 2);
+  assert.equal(appels.length, 1);
+});
+
+test("« Bravo » s'écrit une fois et la mémoire le sait ; un refus reste un refus", async () => {
+  const { cercle, appels } = boot();
+  await cercle.lire();
+  assert.equal(await cercle.feliciter("m1"), true);
+  assert.equal(JSON.stringify(appels[1]), JSON.stringify(["titan_moment_cheer", { p_id: "m1" }]));
+  assert.equal((await cercle.lire()).moments[0].cheered, true);
+  assert.equal(appels.length, 2);
+  assert.equal(await boot({ reponses: { titan_moment_cheer: { error: { message: "x" } } } }).cercle.feliciter("m1"), false);
+});

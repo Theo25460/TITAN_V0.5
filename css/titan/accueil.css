@@ -9,13 +9,14 @@
 .ac { display: grid; gap: var(--m-section); }
 .ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
 .ac [data-partie]:empty, .ac-suite:not(:has(> :not(:empty))) { display: none; }
-.ac-haut { display: grid; gap: 16px; }
+.ac-haut { display: grid; gap: 16px; margin-bottom: -12px; }
 .ac-cote { display: grid; gap: 20px; }
 
 /* ---------- La semaine ---------- */
 .ac-chiffres { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .ac-jours { min-height: var(--m-cible); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .ac-temps { display: flex; flex-direction: column; margin: 0 0 6px; text-align: end; }
+.ac-premier { margin: 0 0 8px; text-align: end; }
 .ac-habitude { margin: 8px 0 0; }
 .ac-crete { display: block; margin-inline: calc(-1 * var(--pad)); padding-inline: 2px; color: inherit; }
 .ac-crete > .gr { display: block; }
@@ -45,16 +46,21 @@
 .ac-suite > [data-partie="objectif"]:empty + * > .lig { border-top: 0; }
 .ac-dernieres > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .ac-dernieres h2 { margin: 0; }
+.ac [data-partie="dernieres"]:has(> .seule) { margin-top: -12px; }
 .ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 650 var(--t-14)/1.3 var(--police); }
+.ac-ami .deux { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ac-ami > .lig > a.c { min-height: var(--m-cible); justify-content: center; color: inherit; }
 
 @media (min-width: 1100px) {
   .ac-main { --colonne: 380px; }
   .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); grid-template-rows: auto 1fr; gap: 32px 56px; align-items: start; }
-  .ac-haut { grid-area: 1 / 1; }
+  .ac-haut { grid-area: 1 / 1; margin-bottom: 0; }
   .ac-cote { grid-area: 1 / 2 / span 2; }
   .ac > [data-partie="dernieres"] { grid-area: 2 / 1; }
   .ac-cote > [data-partie="aujourdhui"] { order: -1; }
+  /* Sans bloc pour aujourd'hui, les jours descendent sous le tableau, là où ils se lisent. */
+  .ac-cote:has(> [data-partie="aujourdhui"]:empty) { padding-top: 64px; }
+  .ac-cote > [data-partie="ami"]:not(:empty) { margin-top: -20px; border-top: 1px solid var(--trait); }
   .ac-crete { margin-inline: 0; padding-inline: 0; }
   .ac-chiffres { justify-content: flex-start; gap: 32px; }
   .ac-temps { text-align: start; }

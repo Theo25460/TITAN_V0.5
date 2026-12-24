@@ -25,7 +25,7 @@
         | { etat: "refaire", log: any } | { etat: "retour", sport: string, minutes: number }} */
   function aujourdhui({ logs = [], semaine = null, sortie = null, direct = null, brouillon = null, now = new Date() } = {}) {
     if (sortie?.sport && EN_ROUTE.includes(sortie.status)) return { etat: "reprendre", quoi: "sortie", statut: sortie.status, sport: sortie.sport };
-    if (direct?.sport) return { etat: "reprendre", quoi: "direct", statut: direct.statut || "running", sport: direct.sport };
+    if (direct?.sport) return { etat: "reprendre", quoi: "direct", statut: ["paused", "ended"].includes(direct.statut) ? direct.statut : "running", sport: direct.sport };
     if (brouillon?.sport) return { etat: "reprendre", quoi: "brouillon", statut: "", sport: brouillon.sport };
     const siennes = carnet(logs, now), ici = semaine?.jours?.find((j) => j.aujourdhui);
     // Une autre séance faite aujourd'hui est peut-être celle qui était prévue : le Planning le demande, l'Accueil n'insiste pas.
