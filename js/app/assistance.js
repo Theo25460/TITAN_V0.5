@@ -72,7 +72,7 @@
     if (!ouverts()) return;
     votes.hidden = false;
     demande ||= (async () => {
-      if (!window.TitanConsultations) await script("/js/app/consultations.js?v=301.0");
+      if (!window.TitanConsultations) await script("/js/app/consultations.js?v=301.1");
       window.TitanConsultations.monter(votes, { compte, client: async () => {
         if (typeof window.initTitanSupabaseClient !== "function") { await script("/js/vendor/supabase-2.111.0.js"); await script("/js/config.js?v=300.0"); }
         return window.initTitanSupabaseClient();

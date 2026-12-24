@@ -14,6 +14,9 @@
   const PARENTE = { amis: "", equipe: "clubs", club: "clubs", cordee: "defis" };
   /** Les anciennes ancres mènent à la vue qui les a remplacées. */
   const ANCRES = { moments: "", amis: "amis", inviter: "amis", defis: "defis", duels: "defis", duo: "defis", cordee: "defis", expedition: "defis", guilde: "clubs", clubs: "clubs" };
+  /** Ce qui a changé de maison : son ancien lien y mène (« Votes et idées » dans l'Aide, la faction et les Distinctions au Carnet). */
+  const PARTIS = { consultations: "/service#voter", factions: "/adventure#faction", pantheon: "/adventure#distinctions" };
+  const parti = () => { const vers = PARTIS[location.hash.slice(1)]; if (vers) location.replace(vers); return !!vers; };
 
   /* AUD-11 : un lien reçu (/social?ami=TN-…, ?guilde=G-…, ?invitation=<64 hex>) ouvre la bonne vue et survit à l'inscription par ?next=.
      Seul un code bien formé est lu ; le serveur vérifie toujours le code, l'accord et les blocages. */
@@ -517,6 +520,7 @@
     ici = lireAdresse();
     const retour = root.performance?.getEntriesByType?.("navigation")[0]?.type;
     if (retour === "back_forward" || retour === "reload") place = Number(history.state?.titanDefile) || 0;
+    if (parti()) return;
     arriver();
     SP()?.ensure?.();
     document.addEventListener("click", cliquer);
@@ -534,7 +538,7 @@
       const y = Number(history.state?.titanDefile) || 0;
       root.requestAnimationFrame(() => { if (Math.abs(root.scrollY - y) > 1) root.scrollTo(0, y); });
     });
-    root.addEventListener("hashchange", () => { if (!(location.hash.slice(1) in ANCRES)) return; arriver(); montrer(0); });
+    root.addEventListener("hashchange", () => { if (parti() || !(location.hash.slice(1) in ANCRES)) return; arriver(); montrer(0); });
     let arret = 0;
     root.addEventListener("scroll", () => { clearTimeout(arret); arret = root.setTimeout(garderPlace, 250); }, { passive: true });
     root.addEventListener("pagehide", garderPlace);

@@ -54,6 +54,17 @@ test("COM-02 et COM-04 : trois mots, trois adresses ; le retour rend la vue et s
   } finally { await context.close(); }
 });
 
+test("ce qui a changé de maison garde ses anciens liens : votes et idées, faction, Distinctions", async () => {
+  const { page, context } = await ouvrir("regulier", "/social");
+  try {
+    for (const [ancienne, nouvelle] of [["#consultations", "/service"], ["#factions", "/adventure"], ["#pantheon", "/adventure"]]) {
+      await page.goto("about:blank");
+      await page.goto(`${etat.base}/social${ancienne}`).catch(() => {}); // la page repart aussitôt
+      await page.waitForURL((u) => u.pathname === nouvelle);
+    }
+  } finally { await context.close(); }
+});
+
 test("les anciennes adresses ouvrent la bonne vue, une fois", async () => {
   const { page, context, aller } = await ouvrir("regulier", "/social");
   try {

@@ -125,7 +125,6 @@ html[data-motion="reduced"]::view-transition-new(*) { animation: none !important
 .sig-state.is-worn { background: var(--space); color: var(--space-ink); }
 .sig-state.is-owned { background: var(--cy-soft); color: var(--cy-2); }
 .sig-state.is-locked { background: transparent; box-shadow: inset 0 0 0 1px var(--line-3); color: var(--tx-2); }
-.sig-state.is-rare { background: var(--am-soft); color: var(--am); }
 
 /* ---------- 6. Empty, loading, error ---------- */
 .sig-empty {

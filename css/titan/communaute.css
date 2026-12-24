@@ -22,8 +22,6 @@
 #communaute { outline: none; }
 #communaute > * + *, #cm-cote > * + * { margin-top: var(--m-section); }
 #communaute > .bt, #communaute > .cm-fil + .bt { width: auto; margin-top: 20px; }
-#cm-ailleurs > div { display: none; }
-#cm-ailleurs > div:target:not([hidden]) { display: block; }
 
 /* ---------- Ce qui sert partout ---------- */
 .titan .cm-lettre { display: grid; place-items: center; flex: none; font-size: var(--t-16); font-weight: 700; color: var(--encre); }
