@@ -2,9 +2,6 @@
  "js/app/assistance.js": {
   "longues": 4
  },
- "js/app/auth.js": {
-  "longues": 7
- },
  "js/app/aventure-chroniques.js": {
   "volets": 1
  },
@@ -108,9 +105,6 @@
   "longues": 3,
   "volets": 1,
   "choix": 1
- },
- "js/app/onboarding.js": {
-  "longues": 8
  },
  "js/app/pantheon.js": {
   "longues": 3
@@ -343,8 +337,7 @@
   "longues": 150
  },
  "mobile/src/i18n/messages/auth.ts": {
-  "bannies": 1,
-  "longues": 10
+  "longues": 4
  },
  "mobile/src/i18n/messages/common.ts": {
   "longues": 16
@@ -370,7 +363,7 @@
  },
  "mobile/src/i18n/messages/settings.ts": {
   "bannies": 2,
-  "longues": 90
+  "longues": 89
  },
  "social.html": {
   "volets": 5
