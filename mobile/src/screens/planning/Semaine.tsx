@@ -7,6 +7,7 @@ import { Tap } from "../../components/Pressable";
 import { Sports, WeekPlan } from "../../core";
 import type { JourLu, MoisLu, Prevue, SemaineLue } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
+import type { CoachPlaces, FromCoach } from "../../data/coachMemory";
 import { formatDate, getLocale, t } from "../../i18n";
 import { mesureSeance } from "../../lib/ligneSeance";
 import { dateDe, detailPrevue, jourLong, majuscule, nomPrevue } from "../../lib/prevoir";
@@ -14,6 +15,7 @@ import { useSpace } from "../../theme/space";
 import { colors, familyColors, layout, radius } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { fits, LARGE, Txt } from "../../ui/Txt";
+import { Face } from "../community/parts";
 
 /* ---------- Les noms ---------- */
 const quantieme = (d: Date) => (getLocale() === "fr" && d.getDate() === 1 ? "1er" : formatDate(d, { day: "numeric" }));
@@ -34,7 +36,10 @@ export const compteMois = (m: MoisLu) => [m.faites ? t("planning.faites", { coun
 export const resume = (log: TrainingLog) => { const m = mesureSeance(log); return [m.valeur, m.duree].filter(Boolean).join(", "); };
 
 /* ---------- Les sept jours ---------- */
-export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Prevue) => void; demarrer: (p: Prevue) => void; prevoir: (jour: string) => void };
+export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Prevue) => void; demarrer: (p: Prevue) => void; prevoir: (jour: string) => void; ouvrirCoach: () => void };
+/** Le portrait du coach qui a proposé une séance (L8) ; son nom se lit dans la phrase de la ligne. */
+const Coach = ({ nom }: { nom?: string }) => (nom ? <Face name={nom} size={28} /> : null);
+const duCoach = (nom?: string) => (nom ? t("coach.planning.duCoach", { nom }) : "");
 
 /** Le signe d'un sport : seul quand c'est fait, dans un cadre quand c'est prévu, au trait de l'espace quand c'est aujourd'hui. */
 function Marque({ sport, etat }: { sport: string; etat: "faite" | Prevue["etat"] }) {
@@ -54,16 +59,16 @@ function Evenement({ sport, etat, titre, detail, dit, fin, serre = false, onPres
   );
 }
 
-function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide: boolean; gestes: Gestes }) {
+function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolean; vide: boolean; gestes: Gestes; coachs?: CoachPlaces }) {
   const space = useSpace(), { fontScale, width } = useWindowDimensions();
   const d = dateDe(j.jour), long = jourLong(j.jour), dessous = fontScale > LARGE, chevron = <Icon name="chevron" size={20} color={colors.tx2} />;
   const dit = (...mots: string[]) => [long, ...mots].filter(Boolean).join(", ");
   const demarrer = t("planning.demarrer");
   const prevue = (p: Prevue) => {
-    const titre = nomPrevue(p), detail = detailPrevue(p), auj = p.etat === "aujourdhui";
+    const titre = nomPrevue(p), detail = detailPrevue(p), auj = p.etat === "aujourdhui", coach = coachs?.on.get(p.id);
     // Sur un petit téléphone, « Démarrer » passe sous la séance au lieu d'en couper le nom.
-    const place = Math.min(width, 720) - 2 * layout.margin - DATE - (40 + 14) - 36 - 90, serre = auj && !dessous && fits("row", titre, place) >= 1;
-    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={detail} dit={dit(titre, detail, t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"))} fin={auj || p.etat === "manquee" ? null : chevron} serre={serre} onPress={() => gestes.ouvrirPrevue(p)} testID={`prevue-${p.id}`} />;
+    const place = Math.min(width, 720) - 2 * layout.margin - DATE - (40 + 14) - 36 - 90 - (coach ? 28 + 14 : 0), serre = auj && !dessous && fits("row", titre, place) >= 1;
+    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={detail} dit={dit(titre, detail, t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"), duCoach(coach))} fin={p.etat === "manquee" ? null : <><Coach nom={coach} />{auj ? null : chevron}</>} serre={serre} onPress={() => gestes.ouvrirPrevue(p)} testID={`prevue-${p.id}`} />;
     if (!auj) return ligne;
     return (
       <View key={p.id} style={serre ? styles.aujourdhui : { paddingBottom: 12 }}>
@@ -72,7 +77,13 @@ function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide:
       </View>
     );
   };
-  const rien = !j.faites.length && !j.prevues.length;
+  // Une séance du coach sans ligne à elle : elle ouvre Mon coach, où on y répond.
+  const seules = coachs?.alone.get(j.jour) ?? [];
+  const seule = (s: FromCoach) => {
+    const detail = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee");
+    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={detail} dit={dit(s.title, detail, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{chevron}</>} onPress={gestes.ouvrirCoach} testID={`coach-${s.id}`} />;
+  };
+  const rien = !j.faites.length && !j.prevues.length && !seules.length;
   return (
     <View style={[styles.jour, !premier && styles.trait, dessous && styles.dessous]} testID={`planning-jour-${j.jour}`}>
       <View accessible accessibilityLabel={long} accessibilityRole="header" style={[styles.date, { width: dessous ? undefined : DATE }, vide && styles.dateVide, dessous && { paddingTop: 8, minHeight: 0 }]}>
@@ -84,6 +95,7 @@ function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide:
       <View style={dessous ? undefined : { flex: 1 }}>
         {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={Sports.label(log.sport)} detail={resume(log)} dit={dit(Sports.label(log.sport), resume(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
         {j.prevues.map(prevue)}
+        {seules.map(seule)}
         {!rien ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
           <Tap onPress={() => gestes.prevoir(j.jour)} accessibilityLabel={t("planning.prevoirLe", { jour: long })} style={[styles.repos, vide && styles.reposVide]} testID={`repos-${j.jour}`}>
             <Txt as="secondary" style={{ flex: 1 }}>{t("planning.repos")}</Txt><Icon name="plus" size={22} color={colors.tx2} />
@@ -94,11 +106,11 @@ function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide:
   );
 }
 /** `vide` : rien de prévu, rien de fait ; les lignes se resserrent pour laisser les programmes prêts sur le même écran (PLA-04). */
-export const SeptJours = ({ s, vide = false, gestes }: { s: SemaineLue; vide?: boolean; gestes: Gestes }) => <View>{s.jours.map((j, i) => <Jour key={j.jour} j={j} premier={i === 0} vide={vide} gestes={gestes} />)}</View>;
+export const SeptJours = ({ s, vide = false, gestes, coachs }: { s: SemaineLue; vide?: boolean; gestes: Gestes; coachs?: CoachPlaces }) => <View>{s.jours.map((j, i) => <Jour key={j.jour} j={j} premier={i === 0} vide={vide} gestes={gestes} coachs={coachs} />)}</View>;
 
 /* ---------- Le mois ---------- */
 const PLACES = 2;
-export function Mois({ m, onSemaine }: { m: MoisLu; onSemaine: (jour: string) => void }) {
+export function Mois({ m, onSemaine, coachs }: { m: MoisLu; onSemaine: (jour: string) => void; coachs?: CoachPlaces }) {
   const space = useSpace();
   return (
     <View style={styles.mois} testID="planning-mois">
@@ -108,7 +120,7 @@ export function Mois({ m, onSemaine }: { m: MoisLu; onSemaine: (jour: string) =>
       {m.semaines.map((s) => (
         <View key={s[0]!.jour} style={[styles.rang, styles.trait]}>
           {s.map((j) => {
-            const tout = [...j.faites.map(({ log }) => ({ sport: log.sport, faite: true })), ...j.prevues.filter((p) => p.etat !== "manquee").map((p) => ({ sport: p.sport, faite: false }))];
+            const tout = [...j.faites.map(({ log }) => ({ sport: log.sport, faite: true })), ...j.prevues.filter((p) => p.etat !== "manquee").map((p) => ({ sport: p.sport, faite: false })), ...(coachs?.alone.get(j.jour) ?? []).map((x) => ({ sport: x.sport, faite: false }))];
             return (
               <Tap key={j.jour} onPress={() => onSemaine(j.jour)} style={styles.case} testID={`mois-${j.jour}`}
                 accessibilityLabel={[jourLong(j.jour), ...tout.map((x) => `${Sports.label(x.sport)} ${t(x.faite ? "planning.faite" : "planning.prevue")}`)].join(", ")}>

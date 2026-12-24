@@ -134,7 +134,7 @@ test("Monday review: for each athlete the case, the next action and its source; 
       assert.match(await lu(zoe.locator("[data-rv-checkin]")), /Point de la semaine : Semaine du .+ · Fatigue 2\/5 · Énergie 4\/5 · Sommeil 4\/5 · Motivation 5\/5/);
       assert.match(await lu(zoe.locator("[data-rv-source]")), /Proposition « Sortie longue 10 km » du /);
       assert.equal(await lu(rvCard(page, "Noé").locator("[data-rv-source]")), "D’après : Dossier vide : aucune proposition ni séance liée pour l’instant");
-      assert.match(await lu(section.locator("[data-rv-paused]")), /^En pause, faute de place : Léa, Paul\.$/);
+      assert.match(await lu(section.locator("[data-rv-paused]")), /^En pause, faute de place : Léa, Paul\. Rien n’est lu ni envoyé, rien n’est supprimé\.$/);
       assert.equal(await section.getByText("Semaine très dure").count(), 0, "an unshared check-in is never shown");
       assert.equal(await section.locator("[data-rv-week-label]").textContent(), await page.evaluate((w) => window.TitanCoachReview.weekLabel(w), WEEK));
       if (width === 390) await section.screenshot({ path: SHOTS + "review-week.png" });

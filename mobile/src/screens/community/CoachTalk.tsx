@@ -21,13 +21,15 @@ import { Face, Failed, useLast } from "./parts";
 
 const LAST = 2, CLOSE = 5 * 60_000;
 type Read = ReturnType<typeof useMessages>;
+/** The last two messages, and every one that was new on arrival. */
+export const shownOf = ({ rows = [], from }: Read) => { const i = rows.findIndex((m) => m.id === from); return i < 0 ? LAST : Math.max(LAST, rows.length - i); };
 
 export function Talk({ owner, link, side, read, all = false }: { owner: string; link: CoachLink; side: Side; read: Read; all?: boolean }) {
   const space = useSpace(), name = nameOf(link, side), { run, busy } = useGesture(owner);
   const [about, setAbout] = useState<CoachMessage | null>(null), message = useLast(about);
   const [asked, setAsked] = useState<DemandeConfirmer | null>(null);
   if (!read.rows) return read.failed ? <Failed text={t("coach.messages.panne")} onRetry={() => { void read.refetch(); }} /> : <Skeleton rows={2} />;
-  const rows = all ? read.rows : read.rows.slice(-LAST), last = read.rows.at(-1);
+  const rows = all ? read.rows : read.rows.slice(-shownOf(read)), last = read.rows.at(-1);
   // The server takes four reasons; no free text is sent.
   const report = async (m: CoachMessage) => {
     setAbout(null);

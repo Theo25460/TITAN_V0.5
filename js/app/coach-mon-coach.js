@@ -50,7 +50,7 @@
   function accepter(token, nom) {
     const depuis = C.borne();
     const d = C.formulaire({
-      titre: T("accepter.titre", { nom }), oui: T("accepter.oui", { nom }), dit: T("accepter.fait", { nom }),
+      titre: T("accepter.titre", { nom }), oui: T("accepter.oui", { nom }), dit: T("accepter.fait", { nom }), social: true,
       corps: `<input type="hidden" name="choix" value="">${UI.choix({ nom: T("accepter.quoi"), liste: true, actif: "", options: [{ id: "seances", libelle: T("accepter.seances"), note: T("accepter.seancesDetail") }, { id: "ressenti", libelle: T("accepter.ressenti"), note: T("accepter.ressentiDetail") }] })}<div class="co-dits">${P.phrase(T("accepter.depuis", { jour: P.jour(depuis) }))}${P.phrase(T("accepter.effort"))}${P.phrase(T("accepter.accord", { nom }))}${P.phrase(T("accepter.verifie"))}</div>`,
       avant: (f) => (PARTAGES[String(f.get("choix"))] ? "" : T("accepter.choisis")),
       envoyer: async (f, _d, j) => { const r = await C.rpc("accept", { token, since_date: depuis, sport: null, ...PARTAGES[String(f.get("choix"))], consent: true }, j); if (C.courant(j)) C.changer({ choisi: r?.id || "" }); return r; },

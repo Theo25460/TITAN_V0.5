@@ -133,24 +133,31 @@ export const useTasks = (owner: string, link: CoachLink | null, enabled = true) 
 export const useShared = (owner: string, link: CoachLink | null, from: string, to: string, enabled: boolean) => usePages<SharedSession>(owner, link, `partage:${from}:${to}`, "sessions", { from_date: from, to_date: to }, enabled);
 
 type Talk = { rows: CoachMessage[]; more: boolean };
-export function useMessages(owner: string, link: CoachLink | null, enabled = true) {
+/** whole: the screen shows every message it reads, and the way to the ones before. */
+export function useMessages(owner: string, link: CoachLink | null, { whole = false, focused = true }: { whole?: boolean; focused?: boolean } = {}) {
   const online = useOnline(), open = useServerFlag("screens.coachtools"), id = link?.id ?? "", qc = useQueryClient();
   const q = useInfiniteQuery({
-    queryKey: coachingKey(owner, id, "messages"), initialPageParam: null as string | null, enabled: enabled && open && online && !!link && !link.paused, ...HELD,
+    queryKey: coachingKey(owner, id, "messages"), initialPageParam: null as string | null, enabled: open && online && !!link && !link.paused, ...HELD,
     queryFn: async ({ pageParam }): Promise<Talk> => { const r = await ownerRpc<Partial<Talk> | null>(owner, "titan_coach_messages_v1", { p_link: id, p_before: pageParam }); return { rows: r?.rows ?? [], more: !!r?.more }; },
     getNextPageParam: (last) => (last.more && last.rows[0] ? last.rows[0].at : undefined),
   });
   const rows = useMemo(() => (q.data ? unique([...q.data.pages].reverse().flatMap((p) => p.rows)) : undefined), [q.data]);
-  // Read on this screen, therefore read: the server is told only when a message of the other one was still new, once per message.
-  const newest = rows?.filter((m) => !m.mine && !m.read).at(-1)?.id, told = useRef("");
+  // The oldest message that was new on arrival: the conversation shows everything from there, even once it is read.
+  const fresh = rows?.find((m) => !m.mine && !m.read), from = useRef<CoachMessage | null>(null);
+  if (from.current && !rows?.some((m) => m.id === from.current?.id)) from.current = null;
+  if (fresh && (!from.current || fresh.at < from.current.at)) from.current = fresh;
+  // Shown, therefore read: the server is told once per message, only when one of the other side was still new. It marks the whole follow:
+  // when new messages may remain before the page received, it waits until the whole conversation is open.
+  const siens = rows?.filter((m) => !m.mine) ?? [], newest = siens.filter((m) => !m.read).at(-1)?.id, told = useRef("");
+  const hidden = !whole && !!q.hasNextPage && !siens.some((m) => m.read);
   useEffect(() => {
-    if (!newest || !online || told.current === newest) return;
+    if (!newest || !online || !focused || hidden || told.current === newest) return;
     told.current = newest;
     ownerRpc(owner, "titan_coach_messages_read_v1", { p_link: id }).then(() => {
       qc.setQueryData<Record<string, number>>(coachingKey(owner, "nonlus"), (n) => (n && id in n ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id)) : n));
     }).catch(() => {});
-  }, [newest, online, owner, id, qc]);
-  return { open, rows, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, refetch: q.refetch };
+  }, [newest, online, focused, hidden, owner, id, qc]);
+  return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, refetch: q.refetch };
 }
 
 export function useCheckins(owner: string, link: CoachLink | null, enabled = true) {
@@ -167,26 +174,35 @@ export type Share = keyof typeof SHARES;
 export const acceptCoach = (owner: string, token: string, choice: Share, since = serverDay()) =>
   portal<{ id?: string } | null>(owner, "accept", { token, since_date: since, sport: null, ...SHARES[choice], consent: true });
 
+/** This follow as it was read last. The server refuses what starts from an older version; a follow that is gone says so. */
+export function freshLink(qc: QueryClient, owner: string, id: string): CoachLink {
+  const link = qc.getQueryData<CoachSnapshot>(coachingKey(owner, "suivis"))?.links.find((l) => l.id === id);
+  if (!link) throw new Error("SHARING_UNAVAILABLE");
+  return link;
+}
+
 /* ---------- One gesture ---------- */
+const MOVED = ["COACH_CONFLICT", "INVALID_TRANSITION"];
 /** Sends one thing: it needs the network, a second tap while it runs is the same gesture, and what the server changed is read again.
     Gives back the sentence of a refusal, empty when it is done: a sheet shows it itself, a screen says it. */
 export function useGesture(owner: string) {
   const qc = useQueryClient(), online = useOnline(), say = useMessage();
   const running = useRef<Promise<string> | null>(null), [busy, setBusy] = useState("");
+  // The other side moved first: the screen is read again before the button answers, so that the next try starts from the right version.
   const run = useCallback((id: string, send: () => Promise<unknown>, { done = "", read = [["suivis"]] }: { /** Said when it is done. */ done?: string; /** The parts read again. */ read?: string[][] } = {}): Promise<string> => {
     if (running.current) return running.current;
     if (!online) return Promise.resolve(t("community.offline"));
     setBusy(id);
-    const again = () => { for (const part of read) void refresh(qc, owner, ...part); };
+    const again = () => Promise.all(read.map((part) => refresh(qc, owner, ...part))).catch(() => {});
     const going = (async () => {
       try {
         await send();
         if (done) say({ text: done });
         return "";
       } catch (e) {
-        // A refusal often means that the other side moved first: the screen shows where things are now.
+        if (MOVED.includes(String((e as { message?: unknown } | null)?.message))) await again();
         return coachRefusal(e);
-      } finally { running.current = null; setBusy(""); again(); }
+      } finally { running.current = null; setBusy(""); void again(); }
     })();
     running.current = going;
     return going;

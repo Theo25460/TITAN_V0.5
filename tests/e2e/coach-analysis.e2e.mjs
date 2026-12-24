@@ -49,9 +49,9 @@ test('Coach summary uses only consented data and displays coverage, sports and h
   // Rien du journal du coach n'entre dans le bilan de son sportif.
   assert.ok(!(await lu(page.locator('body'))).includes('9999'));assert.ok(!(await lu(page.locator('body'))).includes('Own private'));
   assert.equal(await tient(page),true);
-  // Ouvrir le bilan ne lit que sa période : une lecture de séances, aucune relecture des propositions ni des suivis.
+  // Deux lectures de séances, deux périodes : la page du sportif lit ses douze semaines (la crête), le bilan lit la période choisie. Rien d'autre ne se relit.
   assert.deepEqual(calls.filter(c=>['assignments','snapshot'].includes(c.action)).map(c=>c.action).sort(),['assignments','snapshot']);
-  assert.equal(calls.filter(c=>c.action==='sessions').length,2);
+  const lectures=calls.filter(c=>c.action==='sessions');assert.equal(lectures.length,2);assert.ok(lectures[0].data.from_date<lectures[1].data.from_date,'douze semaines, puis la période du bilan');
   await axe(page,'dialog[open]');
  }finally{await context.close();}}
 });

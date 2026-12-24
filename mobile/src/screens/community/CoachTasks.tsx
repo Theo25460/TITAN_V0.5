@@ -2,11 +2,13 @@
    puts the session in the week; nothing enters the log by itself. The same answers and the same words as the website
    (js/app/coach-mon-coach.js). */
 import { useNavigation } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { Prevision } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
 import { coachFollowup } from "../../data/api";
+import { type CoachMemory, linkLine, memoryKey, takenLines } from "../../data/coachMemory";
 import { useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
 import { connu, jourLong, majuscule } from "../../lib/prevoir";
@@ -20,6 +22,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Confirmer, type DemandeConfirmer, Erreur, VisuelSport } from "../planning/Commun";
 import { usePlanning } from "../planning/donnees";
+import { useCoachTidy } from "./coachPlaces";
 import { Values, Words } from "./CoachParts";
 import { type CoachLink, measureOf, nameOf, planned, portal, sportName, type Task, useGesture, type useTasks } from "./coachReads";
 import { Failed, useLast } from "./parts";
@@ -27,12 +30,14 @@ import { Format } from "../../core";
 
 const SHOWN = 4, WEEK = 7 * 86_400_000;
 type Read = ReturnType<typeof useTasks>;
-type Asked = Pick<Task, "id" | "title" | "sport" | "planned_date" | "revision">;
+/** link: the follow it comes from. */
+type Asked = Pick<Task, "id" | "title" | "sport" | "planned_date" | "revision"> & { link: string };
 /* i18n-dynamic: "coach.etats." (proposee, prevue, faite, refusee, annulee) */
 const STATES = { proposed: "proposee", accepted: "prevue", completed: "faite", declined: "refusee", cancelled: "annulee" } as const;
 export const stateOf = (x: Task) => t(`coach.etats.${STATES[x.status] ?? "prevue"}`);
 const byDay = (a: Task, b: Task) => a.planned_date.localeCompare(b.planned_date);
-const waiting = (rows: Task[]) => rows.filter((x) => x.status === "proposed").sort(byDay);
+/** The nearest one to come first, today included; then the past days, the latest first. */
+const waiting = (rows: Task[], today: string) => { const all = rows.filter((x) => x.status === "proposed").sort(byDay); return [...all.filter((x) => x.planned_date >= today), ...all.filter((x) => x.planned_date < today).reverse()]; };
 const toCome = (rows: Task[], today: string) => rows.filter((x) => x.status === "accepted" && x.planned_date >= today).sort(byDay);
 
 /* ---------- Answering ---------- */
@@ -41,21 +46,27 @@ type Placed = "posee" | "deja" | "passee" | "pleine" | "non";
 /** One path for every answer to a suggested session, whichever list shows it. */
 export function useAnswers(owner: string) {
   const plan = usePlanning(), { run, busy, say } = useGesture(owner);
-  const now = useRef(plan);
+  useCoachTidy(plan);
+  const now = useRef(plan), qc = useQueryClient();
   now.current = plan;
+  const held = () => qc.getQueryData<CoachMemory>(memoryKey(owner));
   const dayIn = (day: string) => now.current.lire(day).s.jours.find((j) => j.jour === day);
-  /** « déjà »: the same sport is already planned that day, the line in place is enough. */
+  /** « déjà »: the same sport is already planned that day, the line in place is enough. The phone keeps which line is the session's. */
   async function place(x: Asked): Promise<Placed> {
     const p = now.current;
     if (!p.pret || !connu(x.sport)) return "non";
     if (x.planned_date < p.today) return "passee";
     try {
-      if (dayIn(x.planned_date)?.prevues.some((y) => y.sport === x.sport)) return "deja";
-      const { schedule } = Prevision.prevoir(p.schedule, { jour: x.planned_date, sport: x.sport, note: x.title }, { today: p.today });
-      return (await p.ecrire({ schedule }, "")) ? "non" : "posee";
+      const taken = takenLines(held(), p.schedule), there = dayIn(x.planned_date)?.prevues.find((y) => y.sport === x.sport && !taken.includes(y.id));
+      if (there) { linkLine(qc, owner, x, there.id, p.schedule, false); return "deja"; }
+      const { schedule, id } = Prevision.prevoir(p.schedule, { jour: x.planned_date, sport: x.sport, note: x.title }, { today: p.today });
+      if (await p.ecrire({ schedule }, "")) return "non";
+      linkLine(qc, owner, x, id, schedule, true);
+      return "posee";
     } catch (e) { return /PLEINE/.test(String((e as { message?: string })?.message)) ? "pleine" : "non"; }
   }
-  /** Declined afterwards: the line this screen had put goes away, never a session the person planned. */
+  /** Declined afterwards, on a phone that does not know which line is its own: the one that carries its title that day goes away, never a
+      session the person planned. When the phone knows, useCoachTidy takes care of it. */
   async function unplace(x: Asked) {
     const p = now.current;
     if (!p.pret || x.planned_date < p.today) return;
@@ -78,9 +89,9 @@ export function useAnswers(owner: string) {
     declining: (x: Asked, name: string, read: string[][]): DemandeConfirmer => ({
       titre: t("coach.seances.refuserTitre"), phrase: t("coach.seances.refuserPhrase", { nom: name }), oui: t("coach.seances.refuser"),
       faire: async () => {
-        const refused = await answer(x, "declined", read);
+        const known = held()?.sessions.find((s) => s.id === x.id)?.line, refused = await answer(x, "declined", read);
         if (refused) return refused;
-        await unplace(x);
+        if (!known) await unplace(x);
         say({ text: t("coach.seances.refusee") });
         return "";
       },
@@ -100,9 +111,9 @@ export function Tasks({ owner, link, read, discuss }: { owner: string; link: Coa
   const [asked, setAsked] = useState<DemandeConfirmer | null>(null);
   const [linking, setLinking] = useState<Task | null>(null);
   if (!read.rows) return <Section title={t("coach.seances.titre")}>{read.failed ? <Failed text={t("coach.seances.panne")} onRetry={() => { void read.refetch(); }} /> : <Skeleton rows={2} />}</Section>;
-  const waits = waiting(read.rows), one = waits[0], next = one ?? toCome(read.rows, a.today)[0];
+  const waits = waiting(read.rows, a.today), one = waits[0], next = one ?? toCome(read.rows, a.today)[0];
   const others = read.rows.filter((x) => x !== next), shown = all ? others : others.slice(0, SHOWN), more = all ? read.more : others.length > shown.length || read.more;
-  const accept = (x: Task) => a.accept(x, parts);
+  const own = (x: Task) => ({ ...x, link: link.id }), accept = (x: Task) => a.accept(own(x), parts);
   const talk = (x: Task) => discuss?.(t("coach.seances.aPropos", { seance: x.title }));
   const leave = async () => { setOpen(null); await sheetsClosed(); };
   return (
@@ -126,7 +137,7 @@ export function Tasks({ owner, link, read, discuss }: { owner: string; link: Coa
       ) : null}
       <TaskSheet task={open} link={link} today={a.today} busy={a.busy} onClose={() => setOpen(null)}
         accept={async (x) => { if (!(await accept(x))) setOpen(null); }} discuss={discuss ? async (x) => { await leave(); talk(x); } : undefined}
-        decline={async (x) => { await leave(); setAsked(a.declining(x, nameOf(link, "athlete"), parts)); }} done={async (x) => { await leave(); setLinking(x); }} onLog={() => setOpen(null)} />
+        decline={async (x) => { await leave(); setAsked(a.declining(own(x), nameOf(link, "athlete"), parts)); }} done={async (x) => { await leave(); setLinking(x); }} onLog={() => setOpen(null)} />
       <LinkSheet owner={owner} link={link} task={linking} logs={a.active} onClose={() => setLinking(null)} />
       <Confirmer demande={asked} occupe={!!a.busy} onClose={() => setAsked(null)} />
     </>

@@ -14,7 +14,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { type DemandeConfirmer, VisuelSport } from "../planning/Commun";
-import { type CoachLink, type CoachSnapshot, coachingKey, dayOf, linksOf, measureOf, nameOf, portal, serverDay, type SharedSession, type Side, sportName, useGesture, useShared } from "./coachReads";
+import { type CoachLink, type CoachSnapshot, coachingKey, dayOf, freshLink, linksOf, measureOf, nameOf, portal, serverDay, type SharedSession, type Side, sportName, useGesture, useShared } from "./coachReads";
 import { Chips, Failed } from "./parts";
 
 /** A name and what it is worth, one per line. */
@@ -80,7 +80,7 @@ export function useStop(owner: string, side: Side) {
   const ask = (link: CoachLink, onStopped?: () => void): DemandeConfirmer => ({
     titre: t("coach.arreter.titre"), phrase: t(side === "coach" ? "coach.arreter.phraseCoach" : "coach.arreter.phrase", { nom: nameOf(link, side) }), oui: t("coach.arreter.oui"), danger: true,
     faire: async () => {
-      const refused = await run("revoke", () => portal(owner, "revoke", { link_id: link.id, revision: link.revision ?? null }), { done: t("coach.arreter.fait") });
+      const refused = await run("revoke", async () => portal(owner, "revoke", { link_id: link.id, revision: freshLink(qc, owner, link.id).revision ?? null }), { done: t("coach.arreter.fait") });
       if (refused) return refused;
       qc.removeQueries({ queryKey: coachingKey(owner, link.id) });
       const left = qc.setQueryData<CoachSnapshot>(coachingKey(owner, "suivis"), (s) => (s ? { ...s, links: s.links.filter((l) => l.id !== link.id) } : s));

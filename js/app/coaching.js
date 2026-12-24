@@ -240,9 +240,11 @@
   const occupe = () => Boolean(envoi && courant(envoi.j));
   /** b : ce qui a été touché. Tout ce qui agit autour attend la réponse. L'erreur se dit dans la feuille ou le formulaire s'ils ont une
       ligne [data-erreur], sinon dans un message. */
-  async function faire(b, action, { dit = "", relit = true } = {}) {
+  async function faire(b, action, { dit = "", relit = true, social = false } = {}) {
     const j = vu;
     if (occupe() || !vivante()) return { ok: false };
+    // social : ce geste montre le nom de la personne. Elle le choisit d'abord, si ce n'est pas fait ; y renoncer n'envoie rien.
+    if (social && root.TitanNom && (!(await root.TitanNom.avant()) || !courant(j) || occupe())) return { ok: false };
     const tache = envoi = { j }, f = b?.closest?.("form") || null, d = b?.closest?.("dialog") || null;
     const autour = [...(d || page).querySelectorAll("button, input, textarea")].filter((x) => !x.disabled);
     const alerte = f?.querySelector("[data-erreur]") || d?.querySelector("[data-erreur]") || null, etat = d?.querySelector("[data-etat]") || f?.querySelector("[data-etat]") || null;
@@ -310,7 +312,7 @@
     return d;
   }
   /** Un formulaire dans une feuille. envoyer(donnees, d, j) appelle le serveur ; la feuille se ferme quand il a répondu oui. */
-  function formulaire({ titre, corps, oui, envoyer, large = false, dit = "", relit = true, avant = null, apres: ensuite = null }) {
+  function formulaire({ titre, corps, oui, envoyer, large = false, dit = "", relit = true, social = false, avant = null, apres: ensuite = null }) {
     const j = vu;
     const d = feuille({ titre, large, contenu: `<form class="co-forme" novalidate>${corps}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: oui, envoi: true })}</form><p class="t-secondaire" role="status" data-etat></p>` });
     if (!d) return null;
@@ -329,7 +331,7 @@
       }
       // L'accord se lit avant d'éteindre les champs : un champ éteint disparaît du formulaire.
       const donnees = new FormData(f), b = f.querySelector("[type=submit]");
-      const { ok } = await faire(b, (jj) => envoyer(donnees, d, jj), { dit, relit: false });
+      const { ok } = await faire(b, (jj) => envoyer(donnees, d, jj), { dit, relit: false, social });
       if (!d.isConnected && !ok) return;
       f.setAttribute("aria-busy", "false");
       if (!ok || !courant(j)) return;

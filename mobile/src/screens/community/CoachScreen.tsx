@@ -36,15 +36,16 @@ type Go = { navigate: (name: "CoachTalk" | "TitanPlus", params?: RootParams["Coa
 
 export const COACHING_URL = webUrl("/coaching");
 export const COACH_OFFERS_URL = webUrl("/pour-les-coachs");
-const SEARCH_FROM = 9;
+const SEARCH_FROM = 9, FREE = 3;
 
 /** The places of the offer, in the website's words (js/app/coach-espace.js); a place the server did not give is not invented. */
 export function placesLines(owner: string, s: CoachSnapshot): string[] {
   const n = linksOf(owner, s, "coach").length, places = Number(s.capacity), known = s.capacity != null && Number.isFinite(places) && places > 0;
-  if (!s.plan) return known ? [t("coach.places.gratuites", { n, de: places })] : [];
+  // Without a Coach offer: three free places. TITAN+ gives more, and TITAN+ is paid for.
+  if (!s.plan) return known ? [t(places > FREE ? "coach.places.simples" : "coach.places.gratuites", { count: n, de: places })] : [];
   const over = Number(s.seatsUsed) - places;
   return [
-    ...(known ? [t("coach.places.plan", { offre: t(s.plan.plan === "coach_pro" ? "coach.places.ultra" : "coach.places.coach"), n, de: places })] : []),
+    ...(known ? [t("coach.places.plan", { offre: t(s.plan.plan === "coach_pro" ? "coach.places.ultra" : "coach.places.coach"), count: n, de: places })] : []),
     t("coach.places.inclus"), ...(known && over > 0 ? [t("coach.places.enTrop", { count: over })] : []),
   ];
 }

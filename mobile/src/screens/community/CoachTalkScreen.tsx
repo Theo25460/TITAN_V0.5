@@ -1,5 +1,6 @@
 /* The whole conversation of a follow (L8, COA-05), for the athlete and for the coach: the messages, the field at the bottom. The coach also
    finds there what the athlete shares, asked for only when opened, and the end of the follow. */
+import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type ScrollView, StyleSheet, View } from "react-native";
@@ -48,7 +49,7 @@ export function CoachTalkScreen({ navigation, route }: Props) {
 }
 
 function Conversation({ owner, link, side }: { owner: string; link: CoachLink; side: Side }) {
-  const talk = useMessages(owner, link), list = useRef<ScrollView>(null), [text, setText] = useState("");
+  const talk = useMessages(owner, link, { whole: true, focused: useIsFocused() }), list = useRef<ScrollView>(null), [text, setText] = useState("");
   // The last message is the one to answer; older ones asked for above do not move the page back down.
   const end = talk.rows?.at(-1)?.id, seen = useRef<string | undefined>(undefined);
   const down = () => { if (seen.current === end) return; seen.current = end; list.current?.scrollToEnd({ animated: false }); };

@@ -2817,7 +2817,7 @@ direct: {
         rien: "Rien à faire cette semaine.",
         attend: { un: "Rien à faire. {n} réponse attendue.", plusieurs: "Rien à faire. {n} réponses attendues." },
         personne: "Aucun sportif pour l’instant.",
-        pause: "En pause, faute de place : {noms}.",
+        pause: "En pause, faute de place : {noms}. Rien n’est lu ni envoyé, rien n’est supprimé.",
         source: "D’après : {source}",
         point: "Point de la semaine : {point}",
         avant: "La dernière fois : {dit}",

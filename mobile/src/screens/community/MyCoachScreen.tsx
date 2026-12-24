@@ -1,6 +1,7 @@
 /* Profil › Mon coach (L8: COA-01, COA-04, COA-06). One conversation: the last two messages and the field, the session suggested, the week,
    what the coach sees. Without a coach, the way to invite one. What this account follows itself is behind « Espace coach », only when it
    follows somebody. The page reads the follows, then the parts of the one it shows; nothing is written on the phone. */
+import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -27,7 +28,7 @@ import { CoachPrograms } from "./CoachPrograms";
 import { CoachProposals } from "./CoachProposals";
 import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
 import { ShareSheet } from "./CoachShare";
-import { Reply, Talk } from "./CoachTalk";
+import { Reply, shownOf, Talk } from "./CoachTalk";
 import { Tasks } from "./CoachTasks";
 import { WeekRow, WeekSheet } from "./CoachWeek";
 import { sheetsClosed } from "../../ui/modalTurn";
@@ -79,13 +80,13 @@ const Ended = ({ owner, snapshot }: { owner: string; snapshot: CoachSnapshot }) 
 
 function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space }: { owner: string; link: CoachLink; snapshot: CoachSnapshot; field: React.RefObject<TextInput | null>; share: boolean; navigation: Props["navigation"]; onJoin: () => void; space: React.ReactNode }) {
   const qc = useQueryClient(), online = useOnline(), followup = useServerFlag("screens.coach_followup");
-  const talk = useMessages(owner, link), tasks = useTasks(owner, link, !followup), week = useCheckins(owner, link);
+  const talk = useMessages(owner, link, { focused: useIsFocused() }), tasks = useTasks(owner, link, !followup), week = useCheckins(owner, link);
   const [text, setText] = useState(""), [sheet, setSheet] = useState<"" | "week" | "share">(share ? "share" : "");
   // What the Planning and the Profil know of this coach comes from here: one answer, no other call (data/coachMemory.ts).
   const rows = tasks.rows;
   useEffect(() => { if (rows) rememberCoach(qc, owner, { links: linksOf(owner, snapshot, "athlete"), tasks: { [link.id]: rows } }); }, [qc, owner, snapshot, link.id, rows]);
   const discuss = talk.open && !link.paused ? (about: string) => { setText((v) => v || about); field.current?.focus(); } : undefined;
-  const more = talk.rows && (talk.rows.length > 2 || talk.more);
+  const more = talk.rows && (talk.rows.length > shownOf(talk) || talk.more);
   return (
     <>
       <View style={styles.who} testID="coach-card">

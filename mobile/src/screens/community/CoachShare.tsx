@@ -1,6 +1,7 @@
 /* « Ce que mon coach voit » (L8, COA-04): what is shared, how to change it, the exact list the coach reads, and the end of the follow. The
    sharing itself is the server's; every change says its new state after the server answered. */
-import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { t } from "../../i18n";
 import { Button } from "../../ui/Button";
@@ -9,7 +10,7 @@ import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Bascule, Confirmer, type DemandeConfirmer, Erreur, RangeeJour, TousSports } from "../planning/Commun";
 import { SharedList, sharing, useStop, Values, Words } from "./CoachParts";
-import { type CoachLink, nameOf, portal, serverDay, sportName, useGesture } from "./coachReads";
+import { type CoachLink, freshLink, nameOf, portal, serverDay, sportName, useGesture } from "./coachReads";
 
 export function ShareSheet({ owner, link, visible, onClose, onStopped }: { owner: string; link: CoachLink; visible: boolean; onClose: () => void; onStopped?: () => void }) {
   const [editing, setEditing] = useState(false), [asked, setAsked] = useState<DemandeConfirmer | null>(null), stop = useStop(owner, "athlete");
@@ -32,12 +33,19 @@ export function ShareSheet({ owner, link, visible, onClose, onStopped }: { owner
 
 /** The day it starts, the sport, the detail, the notes: the four settings of the server, nothing else. */
 function ScopeSheet({ owner, link, visible, onClose }: { owner: string; link: CoachLink; visible: boolean; onClose: () => void }) {
-  const { run, busy } = useGesture(owner), today = serverDay();
+  const { run, busy } = useGesture(owner), qc = useQueryClient(), today = serverDay();
   const now = { since: link.since_date ?? today, sport: link.sport ?? null, details: !!link.share_details, notes: !!link.share_notes };
   const [v, setV] = useState(now), [sports, setSports] = useState(false), [error, setError] = useState("");
-  useEffect(() => { if (visible) { setV(now); setError(""); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useRef(now);
+  useEffect(() => { if (visible) { setV(now); base.current = now; setError(""); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Changed elsewhere meanwhile: what the person has not touched here takes its value of now, what they have set stays.
+  useEffect(() => {
+    const was = base.current;
+    base.current = now;
+    setV((x) => ({ since: x.since === was.since ? now.since : x.since, sport: x.sport === was.sport ? now.sport : x.sport, details: x.details === was.details ? now.details : x.details, notes: x.notes === was.notes ? now.notes : x.notes }));
+  }, [link.revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
-    const refused = await run("scope", () => portal(owner, "scope", { link_id: link.id, revision: link.revision ?? null, since_date: v.since, sport: v.sport, share_details: v.details, share_notes: v.notes }), { done: t("coach.partage.modifie"), read: [["suivis"], [link.id]] });
+    const refused = await run("scope", async () => portal(owner, "scope", { link_id: link.id, revision: freshLink(qc, owner, link.id).revision ?? null, since_date: v.since, sport: v.sport, share_details: v.details, share_notes: v.notes }), { done: t("coach.partage.modifie"), read: [["suivis"], [link.id]] });
     if (refused) setError(refused); else onClose();
   };
   return (
