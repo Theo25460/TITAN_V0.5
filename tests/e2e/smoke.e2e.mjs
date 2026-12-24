@@ -1573,6 +1573,8 @@ test("session save: no other gesture can rebuild an enabled save button while st
   });
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
+  await enregistre(page);
+  await page.evaluate(() => new Promise(done => setTimeout(done, 100)));
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
   await releaseSession(page);
   assert.deepEqual(errors, []);
