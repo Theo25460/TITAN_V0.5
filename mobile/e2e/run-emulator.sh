@@ -20,10 +20,18 @@ if adb root >/dev/null 2>&1; then
     adb shell settings put global auto_time_zone 0
     adb shell setprop persist.sys.timezone America/New_York;;
   esac
+  # Restarting the framework leaves sys.boot_completed at the « 1 » of the first start: read too early, it let the install begin while the
+  # package manager was not there yet. The value is cleared first, so that a « 1 » can only come from the new start.
+  adb shell setprop sys.boot_completed 0
   adb shell setprop ctl.restart zygote
   sleep 5
   adb wait-for-device
-  for _ in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
+  ready=0
+  for _ in $(seq 1 150); do
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && adb shell pm path android >/dev/null 2>&1; then ready=1; break; fi
+    sleep 2
+  done
+  [ "$ready" = 1 ] || { echo "::error::Android has not restarted in French after five minutes"; exit 1; }
   adb shell settings put global hide_error_dialogs 1 || true
 fi
 adb shell getprop persist.sys.locale
