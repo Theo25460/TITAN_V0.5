@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { notifyManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Profile, TrainingLog } from "../core/types";
 import { keys, prefsOf, useSavePrefs } from "../data/hooks";
@@ -26,10 +26,11 @@ export function usePutOff(owner: string): boolean | undefined {
   return state?.owner === owner ? state.later : undefined;
 }
 
-/** What is on the phone for this key, read again when it changes; it never asks the server. */
+/** What is on the phone for this key, read again when it changes; it never asks the server. The cache speaks at once, even while a screen
+    is being drawn (its first read adds the query): batchCalls waits for the next turn, so the navigator is never redrawn in the middle. */
 function useFetched<T>(queryKey: readonly string[]): T | undefined {
   const qc = useQueryClient();
-  return useSyncExternalStore(useCallback((changed) => qc.getQueryCache().subscribe(changed), [qc]), () => qc.getQueryData<T>(queryKey));
+  return useSyncExternalStore(useCallback((changed) => qc.getQueryCache().subscribe(notifyManager.batchCalls(changed)), [qc]), () => qc.getQueryData<T>(queryKey));
 }
 
 /** Whoever writes a session down has started, even if the question was put off or never seen (an invitation opens the challenge). Both

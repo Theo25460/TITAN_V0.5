@@ -69,6 +69,8 @@ const openApp = async (link?: string) => {
   await act(async () => {});
   return view;
 };
+/** Data reaches the phone, and what listens to it has been told: React Query tells its listeners on the next turn, never during a render. */
+const receive = (arrived: () => void) => act(async () => { arrived(); await new Promise((r) => setTimeout(r, 0)); });
 const arrive = (path: string) => act(async () => {
   const state = linking.getStateFromPath(path, linking.config);
   nav.dispatch((linking.getActionFromState ?? defaultAction)(state, linking.config));
@@ -85,15 +87,28 @@ const writeTheSession = async () => {
 };
 const stack = () => nav.getRootState()!.routes.map((r) => r.name);
 
+/** React's « Cannot update a component while rendering a different component »: listening to the data must never redraw the navigator while
+    one of its screens is being drawn. Every test of this file fails if it comes back. */
+let duringRender: string[] = [];
+const consoleError = console.error;
 beforeEach(async () => {
   jest.clearAllMocks();
+  duringRender = [];
+  jest.spyOn(console, "error").mockImplementation((...said: unknown[]) => {
+    if (String(said[0]).startsWith("Cannot update a component")) duringRender.push(said.map(String).join(" ").slice(0, 200));
+    consoleError(...said);
+  });
   touches = 0; mockUser = {}; mockSent.length = 0; mockRefused = false;
   mockAuth = { status: "signedIn", owner: "a", notice: null, clearNotice: jest.fn(), startDiscovery: async () => { mockAuth = { ...mockAuth, status: "signedIn", owner: "a" }; mockRender(); } };
   client = new QueryClient({ defaultOptions: { queries: { enabled: false, gcTime: Infinity } } });
   await AsyncStorage.clear();
   await drafts.loadDrafts("a");
 });
-afterEach(async () => { await drafts.discardDraft("a"); });
+afterEach(async () => {
+  await drafts.discardDraft("a");
+  jest.mocked(console.error).mockRestore();
+  expect(duringRender).toEqual([]);
+});
 
 describe("NAV-12: the first session in seven touches at most after the opening", () => {
   test("a new account: a sport, two fields, « Enregistrer »: four", async () => {
@@ -155,7 +170,7 @@ describe("without network, right after the account is created", () => {
     await openApp();
     await writeTheSession();
     mockRefused = false; mockSent.length = 0;
-    await act(async () => { client.setQueryData(["profile", "a"], { id: "a", game_state: { user: mockUser } }); client.setQueryData(["logs", "a"], [{ id: "l1", sport: "running", syncStatus: "confirmed" }]); });
+    await receive(() => { client.setQueryData(["profile", "a"], { id: "a", game_state: { user: mockUser } }); client.setQueryData(["logs", "a"], [{ id: "l1", sport: "running", syncStatus: "confirmed" }]); });
     expect(mockSent).toEqual([{ prefs: { onboardedAt: expect.any(String) } }]);
   });
 });
@@ -166,11 +181,11 @@ describe("the first confirmed session answers the question for good", () => {
   test("put off, then a session: onboardedAt is written once, and nothing else", async () => {
     await openApp();
     await touch("onboarding-later");
-    await act(async () => { client.setQueryData(["profile", "a"], profile()); });
+    await receive(() => { client.setQueryData(["profile", "a"], profile()); });
     expect(mockSent).toEqual([]);
-    await act(async () => { client.setQueryData(["logs", "a"], [log("confirmed")]); });
+    await receive(() => { client.setQueryData(["logs", "a"], [log("confirmed")]); });
     expect(mockSent).toEqual([{ prefs: { onboardedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) } }]);
-    await act(async () => { client.setQueryData(["logs", "a"], [log("confirmed"), { ...log("confirmed"), id: "l2" }]); });
+    await receive(() => { client.setQueryData(["logs", "a"], [log("confirmed"), { ...log("confirmed"), id: "l2" }]); });
     expect(mockSent).toHaveLength(1);
   });
 
@@ -179,7 +194,7 @@ describe("the first confirmed session answers the question for good", () => {
     client.setQueryData(["logs", "a"], [log("confirmed")]);
     mockRefused = true;
     const view = await openApp();
-    await act(async () => { client.setQueryData(["logs", "a"], [log("confirmed"), { ...log("confirmed"), id: "l2" }]); });
+    await receive(() => { client.setQueryData(["logs", "a"], [log("confirmed"), { ...log("confirmed"), id: "l2" }]); });
     expect(mockSent).toHaveLength(1);
     view.unmount();
     mockRefused = false;
@@ -195,7 +210,7 @@ describe("the first confirmed session answers the question for good", () => {
     await openApp();
     expect(mockSent).toEqual([]);
     expect(screen.getByTestId("onboarding-later")).toBeTruthy();
-    await act(async () => { client.setQueryData(["logs", "b"], [log("confirmed")]); });
+    await receive(() => { client.setQueryData(["logs", "b"], [log("confirmed")]); });
     expect(mockSent).toHaveLength(1);
   });
 
@@ -216,10 +231,10 @@ describe("the first confirmed session answers the question for good", () => {
 
   test("a session still waiting on the phone, or an account that already answered: nothing is written", async () => {
     await openApp();
-    await act(async () => { client.setQueryData(["profile", "a"], profile()); client.setQueryData(["logs", "a"], [log("error")]); });
+    await receive(() => { client.setQueryData(["profile", "a"], profile()); client.setQueryData(["logs", "a"], [log("error")]); });
     expect(mockSent).toEqual([]);
     mockUser = { onboardedAt: "2026-01-01T08:00:00.000Z" };
-    await act(async () => { client.setQueryData(["profile", "a"], profile()); client.setQueryData(["logs", "a"], [log("confirmed")]); });
+    await receive(() => { client.setQueryData(["profile", "a"], profile()); client.setQueryData(["logs", "a"], [log("confirmed")]); });
     expect(mockSent).toEqual([]);
   });
 });
