@@ -285,38 +285,6 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 
 /* The Duo, drawn by binome.js with the markup of the QG: here it is the scene, on a plate. */
 .cm-duo { scroll-margin-top: calc(var(--topbar) + var(--safe-t) + var(--s4)); }
-.cm-duo .qg-bd { margin: 0; animation: none; }
-.cm-duo .qg-bd > .asc-section-head {
-  border: 0;
-  border-image: none;
-  padding: 0;
-  margin-bottom: var(--s3);
-}
-.cm-duo .qg-bd > .asc-section-head h2 { font-size: clamp(24px, 5.6vw, 30px); line-height: 1.05; }
-.cm-duo .qg-bd > .asc-panel {
-  position: relative;
-  isolation: isolate;
-  padding: var(--s5);
-  background:
-    linear-gradient(180deg, var(--steel-hi), transparent 1px),
-    linear-gradient(165deg, var(--steel-1), var(--steel-2) 55%, var(--steel-3));
-  border-radius: var(--r3) var(--r3) 0 var(--r3);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
-}
-.cm-duo .qg-bd > .asc-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--space);
-  -webkit-mask: var(--relief) right -140px top -80px / 620px auto no-repeat;
-  mask: var(--relief) right -140px top -80px / 620px auto no-repeat;
-  opacity: 0.5;
-  pointer-events: none;
-}
-.cm-duo .qg-bd > .asc-panel > p:first-child { font-size: 17px; }
-.cm-duo .qg-bd-last { display: grid; gap: var(--s2); padding-bottom: var(--s3); border-bottom: 1px solid var(--line-2); }
-@media (min-width: 720px) { .cm-duo .qg-bd > .asc-panel { padding: var(--s7); } }
 
 /* ---------- 4. La Grande Cordée ---------- */
 .cm-cordee {
@@ -841,27 +809,6 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
   .co-scope { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s6); border-top: 0; }
   .co-scope > div { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s2); border-top: 1px solid var(--line-2); border-bottom: 0; }
 }
-
-/* ---------- 10. The public athlete card (athlete.html) ----------
-   A plate that carries one person: the face, the name, the rank as an object, then what they chose to show. */
-.ap-hero { display: grid; gap: var(--s5); padding: var(--s5); }
-.ap-hero .asc-eyebrow { color: var(--space-hi); }
-.ap-id { align-items: center; }
-.ap-id > div { flex: 1 1 0; min-width: 0; }
-.ap-crest { --obj: 84px; margin-left: auto; }
-.ap-crest .crest { width: 100%; height: 100%; }
-.ap-hero .pf-name { overflow-wrap: anywhere; }
-.ap-shown { margin-top: var(--s4); }
-.ap-missing { justify-items: start; }
-.ap-cta {
-  border: 0;
-  border-radius: 0;
-  border-top: 2px solid var(--tx);
-  background: none;
-  padding: var(--s4) 0 0;
-}
-@media (max-width: 419px) { .ap-crest { --obj: 64px; } }
-@media (min-width: 720px) { .ap-hero { padding: var(--s7); } }
 
 /* Le répertoire et la fiche partagent la largeur disponible. */
 #coaching :is(.co-detail,[data-roster-warning],[data-co-legacy-nav])[hidden],
