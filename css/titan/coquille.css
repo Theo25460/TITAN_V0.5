@@ -85,8 +85,8 @@ button.coq-retour { cursor: pointer; }
   .seance-head > .seance-fav { order: 0; }
   .asc .asc-main .seance-head > .seance-contract { flex-basis: 100%; }
 }
-/* Deux en-têtes ont une image de bord à bord : l'Accueil et la Communauté. Le titre reste sur la même rangée. */
-.asc-art-head, .asc-page-head.cm-head {
+/* L'en-tête de l'Accueil a une image de bord à bord. Le titre reste sur la même rangée. */
+.asc-art-head {
   min-height: 0;
   margin: calc(-1 * (var(--safe-t) + var(--haut))) calc(-1 * var(--pad)) 16px;
   padding: calc(var(--safe-t) + var(--haut)) var(--pad) 16px;

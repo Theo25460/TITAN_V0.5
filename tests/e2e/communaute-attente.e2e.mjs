@@ -118,6 +118,8 @@ test("hors ligne : une ligne le dit, tout ce qui était lu reste ; un geste ne p
   try {
     const avant = await page.locator("[data-partage]").count();
     assert.ok(avant > 0);
+    // Le chargement de la page est fini : plus aucun appel depuis une seconde. Ce qui suit vient des gestes.
+    await page.waitForFunction(() => { const n = window.appels.length, t = Date.now(); if (window.vus?.n !== n) window.vus = { n, t }; return t - window.vus.t > 1000; });
     await context.setOffline(true);
     await page.waitForFunction(() => !navigator.onLine);
     const lus = await page.evaluate(() => window.appels.length);

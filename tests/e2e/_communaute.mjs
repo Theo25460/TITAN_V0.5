@@ -125,9 +125,14 @@ export async function fautes(page) {
   if (!await page.evaluate(() => Boolean(window.axe))) await page.evaluate(axe);
   return page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((v) => `${v.id} : ${v.nodes.slice(0, 3).map((n) => n.html.slice(0, 120)).join(" | ")}`));
 }
-/** Fermer toutes les feuilles ouvertes, l'une après l'autre, comme au clavier. */
+/** Fermer toutes les feuilles ouvertes, l'une après l'autre, comme au clavier. Chaque Échap attend la fin de l'envoi, puis sa feuille partie. */
 export async function fermerTout(page) {
-  for (let i = 0; i < 5 && await page.locator("dialog[open]").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(120); }
+  for (let n; (n = await page.locator("dialog[open]").count()) > 0;) {
+    await page.waitForFunction(() => !document.querySelector('dialog[open][aria-busy="true"]'));
+    if (await page.locator("dialog[open]").count() !== n) continue;
+    await page.keyboard.press("Escape");
+    await page.waitForFunction((n) => document.querySelectorAll("dialog[open]").length < n, n);
+  }
   await fermee(page);
 }
 const DEUX_CLUBS = [

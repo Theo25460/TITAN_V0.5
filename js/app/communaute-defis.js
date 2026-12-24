@@ -204,7 +204,7 @@
       const g = e.target.dataset.groupe, v = e.detail.choix;
       if (g === "mesure") { n.mesure = v; n.ecrit = null; } else if (g === "duree") n.duree = v;
       const o = d.querySelector("#cm-objectif");
-      if (o && n.ecrit === null) o.value = o.defaultValue = "";
+      if (o && n.ecrit === null) o.value = o.defaultValue;
       C.redessinerFeuilles();
     });
     d?.addEventListener("input", (e) => { if (e.target.id === "cm-objectif") n.ecrit = e.target.value; if (e.target.id === "cm-jours") n.libre = e.target.value; });
@@ -231,7 +231,7 @@
   }
   gestes.nouveau = (b) => { C.fermer(b); nouveau(b.dataset.sorte, b.dataset.id || ""); };
   gestes["defi-inviter"] = (b) => { C.fermer(b); C.inviter(); };
-  const change = () => { const o = document.getElementById("cm-objectif"); if (o && n.ecrit === null) o.value = o.defaultValue = ""; C.redessinerFeuilles(); };
+  const change = () => { const o = document.getElementById("cm-objectif"); if (o && n.ecrit === null) o.value = o.defaultValue; C.redessinerFeuilles(); };
   gestes["defi-ami"] = (b) => { if (n.amis.has(b.dataset.id)) n.amis.delete(b.dataset.id); else n.amis.add(b.dataset.id); change(); };
   gestes["defi-tous-amis"] = () => { n.tous = true; change(); };
   gestes["defi-sport"] = (b) => { n.sport = b.dataset.id; change(); };

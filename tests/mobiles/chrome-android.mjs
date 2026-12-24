@@ -35,16 +35,25 @@ try {
   await demonstration("la démonstration est prête");
   // Au premier lancement, Chrome montre parfois sa propre fenêtre ou sa grille d'onglets : le retour fermerait cela, et non la page.
   const barre = "com.android.chrome:id/url_bar";
-  let vu = "";
+  const adresseMontree = (releve) => /text="([^"]*)"/.exec((releve.match(/<node[^>]*>/g) ?? []).find((n) => n.includes(barre)) ?? "")?.[1] ?? "";
+  let vu = "", affichee = "";
   for (let essai = 0; essai < 8; essai++) {
     vu = String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"));
     const fenetre = /No thanks|notifications make things/.test(vu);
-    if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) break;
+    if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) {
+      affichee = adresseMontree(vu);
+      if (affichee.includes(`127.0.0.1:${PORT}`)) break;
+      // Un autre onglet est devant (celui du premier lancement) : il n'a pas d'historique, et le retour quitterait Chrome au lieu de la page.
+      console.log(`Chrome montre « ${affichee} » : l'onglet de l'essai passe devant`);
+      await page.bringToFront(); await pause(1000);
+      continue;
+    }
     // Un relevé vide ou pris trop tôt ne dit rien : on n'appuie que devant un écran de Chrome sans barre d'adresse.
     if (fenetre || vu.includes('package="com.android.chrome"')) { console.log(fenetre ? "fenêtre de Chrome écartée" : "grille d'onglets de Chrome fermée"); await retour(); }
     await pause(1000);
   }
   assert.ok(vu.includes(barre), "Chrome montre la page, avec sa barre d'adresse");
+  assert.ok(affichee.includes(`127.0.0.1:${PORT}`), `Chrome montre l'onglet de l'essai (barre d'adresse : « ${affichee} »)`);
   await demonstration("la démonstration est à l'écran");
   await photo("1-page");
   /** Appuie sur le retour du téléphone jusqu'à l'effet attendu, et dit combien d'appuis il a fallu. */
@@ -90,6 +99,7 @@ try {
   const page = telephone && contexteOuvert?.pages().at(-1);
   const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
   await dire("dans la page :");
+  console.log("onglets :", JSON.stringify(contexteOuvert?.pages().map((p) => p.url()) ?? []));
   for (const commande of ["dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
   await telephone?.shell("input keyevent KEYCODE_BACK").catch(() => {});
   await pause(2500);
