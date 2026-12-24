@@ -273,14 +273,14 @@ test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900",
 test("chaque ancienne adresse arrive au bon endroit", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"]]) {
+    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/profile#collection", "/adventure#carnet"], ["/boutique#plus", "/profile#titan-plus"]]) {
       await page.goto("about:blank");
       await page.goto(BASE + ancienne);
       await page.waitForURL(url => url.pathname + url.hash === nouvelle, { timeout: 5000 }).catch(async () => assert.fail(`${ancienne} → ${await adresse(page)}, attendu ${nouvelle}`));
       if (feuille) await page.getByRole("dialog", { name: feuille }).waitFor(); // le réglage demandé est déjà ouvert
     }
-    await aller("/profile#collection");
-    assert.equal(await adresse(page), "/profile#collection", "ce qui est resté dans le Profil y reste");
+    await aller("/profile#public");
+    assert.equal(await adresse(page), "/profile#public", "ce qui est resté dans le Profil y reste");
   } finally { await context.close(); }
 });
 
@@ -301,15 +301,16 @@ test("le retour ramène là d'où l'on vient", async () => {
 
 test("les seize parcours se font avec les seuls éléments visibles", async () => {
   // Chaque écran de destination s'atteint depuis l'Accueil par des liens visibles, sans déplier, sans menu, en trois touchers au plus.
-  const DESTINATIONS = { "/training": 1, "/journal": 1, "/adventure": 1, "/social": 1, "/profile": 1, "/notifications": 1, "/stats": 2, "/records": 2, "/objectifs": 2, "/prevoir": 1, "/reglages": 2, "/titan-plus": 2, "/coaching": 2, "/boutique": 2, "/service": 3 };
+  // TITAN+ est une vue du Profil (L7) : son adresse est /profile#titan-plus ; la page publique /titan-plus en garde le détail.
+  const DESTINATIONS = { "/training": 1, "/journal": 1, "/adventure": 1, "/social": 1, "/profile": 1, "/notifications": 1, "/stats": 2, "/records": 2, "/objectifs": 2, "/prevoir": 1, "/reglages": 2, "/profile#titan-plus": 2, "/titan-plus": 3, "/coaching": 2, "/boutique": 2, "/service": 3 };
   const { page, context, aller } = await ouvrir();
   try {
     const distance = new Map([["/aujourdhui", 0]]);
-    for (const chemin of ["/aujourdhui", "/journal", "/training", "/adventure", "/social", "/profile", "/stats", "/records", "/reglages"]) {
+    for (const chemin of ["/aujourdhui", "/journal", "/training", "/adventure", "/social", "/profile", "/stats", "/records", "/reglages", "/profile#titan-plus"]) {
       if (!distance.has(chemin)) continue;
       await aller(chemin);
       await calme(page);
-      const vus = await page.evaluate(() => [...document.querySelectorAll("a[href]")].filter(a => a.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && a.getBoundingClientRect().width > 1).map(a => new URL(a.href, location.href)).filter(u => u.origin === location.origin).map(u => u.pathname));
+      const vus = await page.evaluate(() => [...document.querySelectorAll("a[href]")].filter(a => a.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && a.getBoundingClientRect().width > 1).map(a => new URL(a.href, location.href)).filter(u => u.origin === location.origin).map(u => u.pathname === "/profile" && u.hash ? u.pathname + u.hash : u.pathname));
       for (const v of vus) distance.set(v, Math.min(distance.get(v) ?? 99, distance.get(chemin) + 1));
     }
     const manques = Object.entries(DESTINATIONS).filter(([d, max]) => (distance.get(d) ?? 99) > max).map(([d, max]) => `${d} : ${distance.get(d) ?? "jamais"} au lieu de ${max}`);

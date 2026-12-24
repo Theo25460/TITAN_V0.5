@@ -159,9 +159,11 @@ appId: fr.titanapp.app
 # « Ce sont deux séances » was answered above: the session is saved, so nothing is left to finish on the home screen.
 - tapOn:
     id: "tab-qg"
-- extendedWaitUntil:
-    visible:
+# The tab keeps its place: this journey left it scrolled down to the week, the banner is above.
+- scrollUntilVisible:
+    element:
       id: "accueil-jours"
+    direction: UP
     timeout: 20000
 - assertNotVisible:
     id: "accueil-effacer"

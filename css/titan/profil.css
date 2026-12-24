@@ -1,0 +1,174 @@
+/* TITAN · Profil (HUMAN DESIGN III, lot L7) : le Profil, la carte publique, TITAN+ et Personnaliser.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+/* ---------- L'en-tête d'une page ouverte depuis une autre ---------- */
+.pf-main > header { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; margin-bottom: 8px; }
+.pf-main > header > h1 { flex: 1 1 auto; }
+.pf-main > header > .pg-outils { display: flex; align-items: center; margin-inline-start: auto; }
+.pf-main > header:has(> .pg-outils) > h1 { padding-inline-end: 0; }
+@media (max-width: 999.98px) { .pf-main > header > .pg-outils:not(:empty) { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
+@media (max-width: 699.98px) {
+  body[data-fille] .asc-topbar { display: none; }
+  body[data-fille] .pf-main > header > .pg-outils:not(:empty) { margin-inline-end: -8px; }
+  .asc-main.pf-main { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 8px); }
+}
+.pf-main > :not(header) { max-inline-size: var(--lecture); }
+
+/* ---------- La personne et son niveau ---------- */
+.pf-moi { display: flex; align-items: center; gap: 18px; }
+.pf-moi > div { flex: 1; overflow-wrap: anywhere; }
+.pf-portrait { flex: none; margin: 6px; border-radius: 50%; }
+.pf-portrait > img { border-radius: 50%; object-fit: cover; background: var(--creux-2); box-shadow: var(--fr, none); }
+.titan .pf-porte { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: var(--m-cible); color: var(--encre-2); font-size: var(--t-14); font-weight: 500; }
+.pf-porte > .i { width: 18px; height: 18px; }
+.pf-porte + .t-secondaire { margin-top: -8px; }
+.titan .pf-niveau { margin-top: 4px; padding-block: 8px; min-height: 0; }
+.pf-niveau svg, .pf-niveau img { width: 52px; height: 52px; }
+.pf-niveau .bar { margin-top: 6px; }
+.pf-compte { margin-top: 20px; }
+
+/* ---------- Mon année et ma vitrine ---------- */
+.pf-sec { margin-top: 16px; }
+.pf-sec > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.pf-sec > h2 { margin-bottom: 8px; }
+.titan .pf-lien { display: inline-flex; align-items: center; min-height: var(--m-cible); margin-block: -8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; }
+.pf-chiffres { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 6px; }
+.pf-chiffres > li { white-space: nowrap; }
+.pf-carte.bloc .pf-chiffres { display: grid; grid-template-columns: repeat(3, auto); }
+.pf-carte.bloc .pf-chiffres > li > span { display: block; }
+.pf-sec .gr-cadre { margin-top: 4px; }
+.pf-sec .gr-crete .gr-dessin { height: 64px; }
+.pf-sec > .bt { margin-top: 12px; }
+.pf-sec > .vide { margin-top: 12px; }
+.pf-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.pf-trio > .bloc { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 84px; padding: 12px; border-radius: var(--r-moyen); }
+.pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
+.pf-medaille { flex: none; color: var(--monde, var(--encre-2)); }
+.pf-medaille > .i { width: 24px; height: 24px; }
+
+/* ---------- Les quatre rangées ---------- */
+.pf-rangees { margin-top: 12px; }
+.titan .pf-rangees > .lig { min-height: var(--m-bouton); padding-block: 4px; }
+.pf-rangees > .lig:first-child { border-top: 1px solid var(--trait); }
+
+/* ---------- Les feuilles ---------- */
+.pf-corps { display: grid; gap: 24px; }
+.pf-corps h3 { margin-bottom: 4px; }
+.pf-avancee { display: grid; gap: 8px; }
+.pf-sport .bar { margin-top: 6px; }
+.pf-sport .d { white-space: nowrap; }
+.pf-corps li.lig + li.lig { border-top: 1px solid var(--trait); }
+.pf-paliers :is(th, td):not(:first-child) { text-align: end; }
+
+/* ---------- La carte publique ---------- */
+.pf-carte { display: grid; gap: 14px; }
+.pf-carte .pf-sec { margin-top: 10px; }
+.pf-carte .pf-trio > .bloc { min-height: 0; background: var(--fond); }
+article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
+.pf-apercu { margin-bottom: 12px; transition: opacity var(--d-fondu) ease-out; }
+.pf-apercu[data-eteinte] { opacity: .5; }
+.pf-carte.bloc { padding: 16px; }
+.pf-sports { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.pf-montre { min-width: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--trait); }
+.titan .pf-main .inter { min-height: var(--m-rangee-tableau); padding-block: 6px; }
+.pf-main .inter + .t-secondaire, .pf-montre + .t-secondaire { margin-top: 12px; }
+.pf-code { display: block; width: min(200px, 60vw); aspect-ratio: 1; margin-inline: auto; padding: 8px; border-radius: var(--r-moyen); background: var(--encre); }
+.pf-code svg { width: 100%; height: 100%; }
+.titan .pf-adresse { width: 100%; min-height: var(--m-bouton); padding-inline: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); font-size: var(--t-14); text-align: center; }
+
+/* ---------- TITAN+ ---------- */
+.pf-offre { display: grid; gap: 14px; }
+.pf-offre > h2 { text-wrap: balance; }
+.pf-deux { margin-top: 4px; }
+.pf-deux > figcaption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pf-deux > figcaption > span { padding: 0 0 6px; border-bottom: 2px solid var(--trait-ctl); text-align: center; }
+.pf-deux > figcaption > span:last-child { border-bottom-color: var(--espace); color: var(--encre); }
+.pf-deux .gr-crete .gr-dessin { height: 104px; }
+.pf-deux .gr-cadre { margin-top: 10px; }
+.titan .pf-avantages > .lig { min-height: 58px; padding-block: 8px; }
+.pf-pied { display: grid; gap: 4px; }
+.titan .pf-prix { justify-self: center; text-align: center; }
+
+/* ---------- Sur un grand écran : ce qui se lit à gauche, ce qui s'ouvre à droite ---------- */
+@media (min-width: 700px) {
+  .pf-chiffres { justify-content: flex-start; column-gap: 32px; }
+  .pf-sec .gr-crete .gr-dessin { height: 92px; }
+}
+@media (min-width: 1000px) {
+  .asc-main.pf-main > :not(header) { max-inline-size: none; }
+  #profil[aria-busy="false"]:has(> .pf-rangees), #profil[aria-busy="false"]:has(> .pf-apercu) { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 64px; align-content: start; }
+  #profil > .pf-rangees { grid-area: 1 / 2 / span 8; align-self: start; margin-top: 0; }
+  #profil > .pf-apercu { grid-area: 1 / 1 / span 8; align-self: start; }
+  #profil:has(> .pf-apercu) > :not(.pf-apercu) { grid-column: 2; }
+  .pf-offre { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 64px; align-content: start; }
+  .pf-offre > :is(h2, .pf-deux, h2 + p) { grid-column: 1; }
+  .pf-offre > .pf-deux { grid-row: 2 / span 8; }
+  .pf-offre > h2 + p { grid-row: 2; }
+  .pf-offre > h2 + p + .pf-deux { grid-row: 3 / span 8; }
+  .pf-offre > :not(h2, .pf-deux, h2 + p) { grid-column: 2; }
+  .pf-offre > .pf-avantages { grid-row: 1 / span 4; }
+  .pf-deux .gr-crete .gr-dessin { height: var(--m-graphique-large); }
+}
+
+/* ---------- Personnaliser : l'aperçu reste en haut, les objets défilent dessous ---------- */
+.titan .pf-solde { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-cible); padding-inline: 8px; }
+.pf-solde > .i { width: 20px; height: 20px; color: var(--encre-2); }
+.titan #atelier.pf-atelier { gap: 0; }
+.pf-atelier > :is([data-zone="scene"], [data-zone="categories"]) { position: sticky; z-index: 3; margin-inline: calc(-1 * var(--pad)); background: var(--fond); }
+.pf-atelier > [data-zone="scene"] { top: 0; }
+.pf-atelier > [data-zone="categories"] { top: 212px; padding: 12px var(--pad); }
+.pf-atelier[data-sans-categories] > [data-zone="categories"] { display: none; }
+.pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 12px; }
+.titan .pf-scene { position: relative; display: grid; place-items: center; width: 100%; height: 212px; overflow: hidden; border-radius: 0; background: var(--creux); }
+.titan .pf-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.pf-scene > :is(.pf-portrait, .pf-tirage) { position: relative; z-index: 2; }
+/* Le cadre grandit avec le portrait : 80 px dessinés, montrés au double. */
+.titan .pf-scene > .pf-portrait > img { width: 80px; height: 80px; transform: scale(2); filter: none; }
+.pf-tirage > canvas { display: block; width: auto; height: 188px; border-radius: var(--r-petit); }
+.titan .pf-categories > .choix { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(max-content, 1fr); gap: 2px; padding: 4px; overflow-x: auto; border-radius: var(--r-moyen); background: var(--creux); }
+.titan .pf-categories button { min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); background: none; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
+.titan .pf-categories button[aria-checked="true"] { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
+.titan .pf-grille { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 4px; }
+.titan .pf-grille > button { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 0; padding: 10px 0; border: 2px solid transparent; border-radius: var(--r-grand); background: none; color: var(--encre); font-size: var(--t-16); font-weight: 400; font-stretch: 100%; text-align: center; }
+.titan .pf-grille > button[aria-checked="true"] { border-color: var(--espace); background: var(--creux); color: var(--encre); }
+.pf-grille > button { scroll-margin-block: 290px 190px; }
+.pf-grille > button > span:first-child { display: grid; place-items: center; min-height: 84px; }
+.pf-grille > button > .t-secondaire { display: inline-flex; align-items: center; gap: 4px; }
+.pf-grille .t-secondaire > .i { width: 16px; height: 16px; color: var(--espace); }
+.titan .pf-vue { display: grid; place-items: center; width: 92px; height: 72px; padding: 0; overflow: hidden; border-radius: var(--r-moyen); }
+.titan .pf-vue > img { width: 100%; height: 100%; object-fit: cover; }
+.titan .pf-vue > b { color: var(--c-ac); font-size: var(--t-14); font-weight: 800; }
+.pf-invite { display: grid; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--trait); }
+.pf-gestes { position: sticky; z-index: 4; bottom: calc(var(--tabbar) + var(--safe-b) + 8px); margin-top: 12px; }
+.pf-geste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--trait-ctl); }
+.pf-geste > p { flex: 1 1 140px; display: grid; }
+.titan .pf-geste > .bt { flex: 0 1 auto; width: auto; }
+.pf-geste > p + .bt { margin-inline-start: auto; }
+/* Un message ne couvre jamais le bouton qu'il commente. */
+body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 108px); }
+@media (min-width: 700px) { .titan .pf-grille { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); } }
+@media (min-width: 1000px) {
+  .titan #atelier.pf-atelier { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto auto 1fr; column-gap: 48px; }
+  .pf-atelier > :not([data-zone="scene"]) { grid-column: 2; }
+  .pf-atelier > [data-zone="scene"] { grid-area: 1 / 1 / span 4; top: var(--haut); align-self: start; margin-inline: 0; }
+  .pf-atelier > [data-zone="categories"] { top: 0; margin-inline: 0; padding: 0 0 16px; }
+  .pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 0; }
+  .titan .pf-scene { height: min(520px, 100dvh - 2 * var(--haut) - var(--topbar)); border-radius: var(--r-grand); }
+  .titan .pf-scene > .pf-portrait > img { transform: scale(3); }
+  .pf-tirage > canvas { height: min(440px, 70dvh); }
+  .pf-gestes { bottom: 24px; }
+}
+
+/* ---------- Une image à partager (js/app/card.js) ---------- */
+.titan .cd-preview { width: min(100%, 280px); margin-inline: auto; border-radius: var(--r-moyen); background: var(--creux); }
+.titan .cd-preview img { aspect-ratio: 4 / 5; }
+
+/* ---------- La carte publique que les autres ouvrent (/u/<lien>) ---------- */
+.pf-visite { display: grid; gap: 24px; max-width: 560px; margin-inline: auto; padding: calc(16px + var(--safe-t)) var(--m-marge) calc(32px + var(--safe-b)); }
+.pf-visite > .asc-brand { justify-self: start; min-height: var(--m-cible); }
+.pf-visite > #athlete { display: grid; gap: 24px; }
+.pf-visite .pf-trio { margin-top: 20px; }
+.pf-visite p > a { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pf-absente { display: grid; gap: 12px; padding-top: 24px; }
+.pf-absente > .bt { margin-top: 8px; }
+.pf-absente > .bt + .bt { margin-top: 0; }

@@ -127,7 +127,7 @@ test('l’atelier oublié by the ruins: from the map of the Vallée to the noteb
   await clue.click();
   await page.waitForFunction(()=>document.activeElement?.id==='quete-atelier-oublie');
   assert.equal(await stateOf(page,'atelier-oublie'),'available');assert.equal(await stateOf(page,'feux-cote'),'locked');
-  assert.match(plat(await chain(page,'feux-cote').innerText()),/Le feu du chenal\s+franchis le chenal[\s\S]*Le couplet de l’étoile\s+prends le large/,'a locked chain says which clues open it');
+  assert.match(plat(await chain(page,'feux-cote').innerText()),/Le feu du chenal\s+Franchis le chenal[\s\S]*Le couplet de l’étoile\s+Prends le large/,'a locked chain says which clues open it');
   await shot(page,'02-carnet-indice','#indices');
   await act(page,a,'[data-quest-action="start"][data-quest-id="atelier-oublie"]');
   assert.equal(await stateOf(page,'atelier-oublie'),'link');assert.equal(await clue.getAttribute('data-clue-state'),'followed');

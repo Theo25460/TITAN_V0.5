@@ -6,6 +6,10 @@
     "#preferences": "/reglages", "#notifications": "/reglages", "#reglages": "/reglages#confidentialite",
     "#sources": "/reglages#sources", "#sources-connectees": "/reglages#sources", "#cadence": "/reglages#cadence",
     "#compte": "/reglages#compte", "#abonnement": "/reglages#compte", "#aide": "/service",
+    // L7 : le portrait et les cadres se choisissent dans Personnaliser.
+    "#personnage": "/boutique",
+    // Les insignes, les titres et les étapes sont au Carnet de l'aventure (L5).
+    "#collection": "/adventure#carnet",
   };
   /** L'adresse d'aujourd'hui, ou une chaîne vide quand la réponse est restée dans le Profil. @param {{ hash: string, search: string }} l */
   function vers(l) {

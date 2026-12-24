@@ -483,20 +483,53 @@ const remplir = async (page) => {
   });
   await page.locator('[data-liste] [data-open="essai-0"]').waitFor();
 };
+/** Le réseau vu par la page, et son bandeau posé ou parti. */
+const reseau = async (page, la) => {
+  await page.evaluate((v) => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v }); window.dispatchEvent(new Event(v ? "online" : "offline")); }, la);
+  await page.locator('[data-bandeau][data-etat="offline"]').waitFor({ state: la ? "detached" : "visible" });
+};
 const vers = async (page, id) => { await page.locator(`[data-liste] [data-open="${id}"]`).click(); await page.waitForURL(new RegExp(`session=${id}$`)); await fiche(page, id).waitFor(); await calme(page); };
 
 test("les séances au téléphone : le retour quitte la séance et laisse la liste à sa place", async () => {
   const { page, contexte, erreurs } = await ecran("/journal");
   try {
     await remplir(page);
-    await page.locator('[data-liste] [data-open="essai-9"]').scrollIntoViewIfNeeded();
-    const y = await page.evaluate(() => Math.round(scrollY));
-    assert.ok(y > 100, "la liste défile");
+    // Au milieu de l'écran : au bord, le bandeau de consentement la couvre dans Safari et l'outil fait défiler la page avant de la toucher.
+    const rangee = page.locator('[data-liste] [data-open="essai-9"]');
+    await rangee.evaluate(async (e) => { await document.fonts.ready; e.scrollIntoView({ block: "center" }); });
+    const place = () => rangee.evaluate((e) => ({ y: Math.round(scrollY), haut: Math.round(e.getBoundingClientRect().top) }));
+    const avant = await place();
+    assert.ok(avant.y > 100, "la liste défile");
     await vers(page, "essai-9");
     await page.goBack();
-    await page.locator('[data-liste] [data-open="essai-9"]').waitFor();
-    await page.waitForFunction((y) => Math.abs(scrollY - y) <= 1, y);
+    await rangee.waitFor();
+    const memePlace = (p) => Math.abs(p.y - avant.y) <= 1 && Math.abs(p.haut - avant.haut) <= 1;
+    let rendue = await place();
+    for (let i = 0; i < 40 && !memePlace(rendue); i++) { await page.waitForTimeout(100); rendue = await place(); }
+    assert.ok(memePlace(rendue), `la liste et la séance ouverte sont à la même place : ${JSON.stringify({ avant, rendue })}`);
     assert.doesNotMatch(page.url(), /session=/);
+    await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+test("les séances au téléphone : le bandeau parti pendant la lecture ne déplace pas la séance qu'on retrouve", async () => {
+  const { page, contexte, erreurs } = await ecran("/journal");
+  try {
+    await remplir(page);
+    // Safari n'a pas l'ancrage de défilement de Chromium, qui rattraperait l'écart tout seul : la page doit savoir le faire.
+    await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+    await reseau(page, false);
+    const rangee = page.locator('[data-liste] [data-open="essai-9"]'), haut = () => rangee.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+    await rangee.evaluate(async (e) => { await document.fonts.ready; e.scrollIntoView({ block: "center" }); });
+    const avant = await haut();
+    await vers(page, "essai-9");
+    await reseau(page, true);
+    await page.goBack();
+    await rangee.waitFor();
+    let apres = await haut();
+    for (let i = 0; i < 40 && Math.abs(apres - avant) > 1; i++) { await page.waitForTimeout(100); apres = await haut(); }
+    assert.ok(Math.abs(apres - avant) <= 1, `la séance est restée à ${avant} px du haut, et non à ${apres}`);
     await parti(page);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }

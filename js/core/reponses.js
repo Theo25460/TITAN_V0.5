@@ -228,6 +228,17 @@
     return base;
   }
 
+  /** ABO-04 : les dernières semaines entières face à autant d'avant, comme « Comparer » (titan_compare_periods, qui décide aussi de 4, 12 ou
+      26). Les totaux sont ceux de l'écran, sur les mêmes séances. null : une autre période, ou un carnet commencé après.
+      @param {any[]} logs @param {{ sport?: string | null, periode?: string, now?: Date }} [options] */
+  function comparaison(logs, { sport = null, periode = "3m", now = new Date() } = {}) {
+    const semaines = SEMAINES[periode], lundi = F().weekStart(now);
+    if (!semaines) return null;
+    const siens = P().activeLogs(logs, now).filter((l) => !sport || l.sport === sport), milieu = F().addDays(lundi, -7 * semaines), debut = F().addDays(milieu, -7 * semaines);
+    if (!siens.some((l) => quand(l) < milieu.getTime())) return null;
+    return { semaines, debut, recent: totaux(dans(siens, { debut: milieu, fin: lundi }), now), avant: totaux(dans(siens, { debut, fin: milieu }), now) };
+  }
+
   /* ---------- Records ----------
      Les valeurs et leurs règles sont celles de TitanInsights.records. Ici : ce que chacune a battu, et quand. */
   const DISTANCES_ATTENDUES = [5, 10]; // un coureur les voit toujours, même sans les avoir courues
@@ -326,7 +337,7 @@
   /** Les mesures qui ont au moins une valeur sur la période. */
   const mesures = (logs, options) => Object.keys(MESURES).filter((id) => mesure(logs, id, options).valeurs.some((v) => v > 0));
 
-  const api = { PERIODES, SEUIL, MESURES: Object.keys(MESURES), construire, sports, records, marques, seance, mesure, mesures };
+  const api = { PERIODES, SEUIL, MESURES: Object.keys(MESURES), construire, comparaison, sports, records, marques, seance, mesure, mesures };
   /** @type {any} */ (root).TitanReponses = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

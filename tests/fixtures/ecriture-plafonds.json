@@ -1,14 +1,6 @@
 {
  "js/app/assistance.js": {
-  "longues": 4,
-  "choix": 1
- },
- "js/app/atelier.js": {
-  "longues": 21,
-  "volets": 1
- },
- "js/app/athlete.js": {
-  "longues": 2
+  "longues": 4
  },
  "js/app/auth.js": {
   "longues": 7
@@ -21,9 +13,6 @@
   "longues": 9,
   "volets": 2,
   "choix": 2
- },
- "js/app/card.js": {
-  "longues": 1
  },
  "js/app/classement.js": {
   "longues": 4,
@@ -65,9 +54,6 @@
   "longues": 20,
   "volets": 1,
   "choix": 2
- },
- "js/app/consultations.js": {
-  "longues": 1
  },
  "js/app/cordee.js": {
   "longues": 10,
@@ -121,12 +107,6 @@
  },
  "js/app/prevoir.js": {
   "longues": 5
- },
- "js/app/profil.js": {
-  "bannies": 1,
-  "longues": 7,
-  "volets": 1,
-  "choix": 1
  },
  "js/app/qg.js": {
   "longues": 7,
@@ -361,7 +341,7 @@
  },
  "mobile/src/i18n/messages/settings.ts": {
   "bannies": 1,
-  "longues": 104
+  "longues": 90
  },
  "social.html": {
   "volets": 5
