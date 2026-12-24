@@ -15,7 +15,7 @@
   const partage = (v) => v !== null && v !== undefined;
   /** Les plus réguliers d'abord, moi à ma place ; qui ne montre pas sa semaine vient après, par ordre alphabétique. */
   const ranges = () => [...amis()].sort((a, b) => (partage(b.week_days) ? Number(b.week_days) : -1) - (partage(a.week_days) ? Number(a.week_days) : -1) || String(a.name).localeCompare(String(b.name), "fr"));
-  let onglet = "semaine";
+  let tableau = "semaine";
 
   /* ---------- Cette semaine ---------- */
   const mesJours = () => new Set((root.state?.history || []).filter((l) => l && !l.archived_at && new Date(l.date) >= F().weekStart()).map((l) => F().dateKey(l.date))).size;
@@ -47,13 +47,13 @@
     if (phrase) return `<div class="cm-invitation" data-invitation><p class="t-texte" role="status">${ecrire(phrase)}</p></div>`;
     return `<div class="bloc cm-invitation" data-invitation role="group" aria-labelledby="cm-invitation"><div class="lig">${portrait(v.inviter)}<span class="c"><span class="t-ligne" id="cm-invitation">${ecrire(T("invitation.titre", { nom }))}</span><span class="t-secondaire">${ecrire(T("invitation.phrase"))}</span></span></div><div class="duo">${UI.bouton({ libelle: T("invitation.accepter"), attrs: { "data-geste": "accepter-invitation" } })}${UI.bouton({ libelle: T("invitation.ignorer"), genre: "second", attrs: { "data-geste": "ignorer-invitation" } })}</div></div>`;
   }
-  const segments = (attrs) => UI.segments({ nom: T("amiPage.vues"), actif: onglet, vues: [{ id: "semaine", libelle: T("amiPage.semaine") }, { id: "classement", libelle: T("amiPage.classement") }], attrs });
+  const segments = (attrs) => UI.segments({ nom: T("amiPage.vues"), actif: tableau, vues: [{ id: "semaine", libelle: T("amiPage.semaine") }, { id: "classement", libelle: T("amiPage.classement") }], attrs });
   const avecClassement = () => root.TitanRanking?.ouvert?.() === true;
   /** Les deux vues des amis. nombre : combien d'amis avant « Voir tes amis ». */
   function vuesHtml(nombre) {
     const classement = avecClassement();
-    if (!classement) onglet = "semaine";
-    return `${classement ? segments({ "data-amis-vues": true }) : ""}<div data-amis-vue="${onglet}">${onglet === "classement" ? root.TitanRanking.html() : semaineHtml(nombre)}</div>`;
+    if (!classement) tableau = "semaine";
+    return `${classement ? segments({ "data-amis-vues": true }) : ""}<div data-amis-vue="${tableau}">${tableau === "classement" ? root.TitanRanking.html() : semaineHtml(nombre)}</div>`;
   }
   const lien = (libelle, href, attrs = {}) => UI.bouton({ libelle, genre: "texte", petit: true, href, attrs });
   function amisHtml() {
@@ -68,14 +68,14 @@
     outils: () => `${UI.bouton({ libelle: T("amiPage.inviter"), genre: enAttente() ? "second" : "principal", petit: true, attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}${UI.boutonIcone({ icone: "more", nom: T("options"), attrs: { "data-geste": "options-amis", "aria-haspopup": "dialog" } })}`,
     html: amisHtml,
     cote: () => `<section class="cm-vues" aria-labelledby="cm-tes-amis"><h2 class="t-section" id="cm-tes-amis">${ecrire(T("amiPage.tes"))}</h2>${amis().length ? vuesHtml(4) : `<p class="t-secondaire">${ecrire(T("amiPage.vide"))}</p>`}${UI.bouton({ libelle: T("amiPage.chercher"), genre: "second", icone: "search", attrs: { "data-geste": "chercher", "aria-haspopup": "dialog" } })}</section>`,
-    oublier: () => { onglet = "semaine"; },
+    oublier: () => { tableau = "semaine"; },
     ouvrir: (quoi, code) => (quoi === "code" ? chercher(code) : quoi === "inviter" ? inviter() : null),
-    lire: (force) => { if (onglet === "classement") root.TitanRanking?.demander?.(force); },
+    lire: (force) => { if (tableau === "classement") root.TitanRanking?.demander?.(force); },
   };
   document.addEventListener("titan:vue", (e) => {
     if (!(e.target instanceof Element) || !e.target.matches("[data-amis-vues]")) return;
-    onglet = e.detail.vue === "classement" ? "classement" : "semaine";
-    if (onglet === "classement") root.TitanRanking?.demander?.();
+    tableau = e.detail.vue === "classement" ? "classement" : "semaine";
+    if (tableau === "classement") root.TitanRanking?.demander?.();
     C.dessiner();
   });
   gestes["options-amis"] = () => feuille({ titre: T("options"), html: () => `<div class="cm-liste">${UI.rangee({ titre: T("amiPage.voient"), href: "/reglages#confidentialite" })}${UI.rangee({ titre: T("amiPage.bloques"), action: true, attrs: { "data-geste": "bloques", "aria-haspopup": "dialog" } })}${UI.rangee({ titre: T("amiPage.regles"), href: "/regles-communaute" })}</div>` });

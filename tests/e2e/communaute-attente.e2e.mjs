@@ -118,9 +118,9 @@ test("hors ligne : une ligne le dit, tout ce qui était lu reste ; un geste ne p
   try {
     const avant = await page.locator("[data-partage]").count();
     assert.ok(avant > 0);
-    const lus = await nombre(page, "titan_");
     await context.setOffline(true);
     await page.waitForFunction(() => !navigator.onLine);
+    const lus = await page.evaluate(() => window.appels.length);
     for (const vue of ["defis", "clubs", "amis"]) {
       await page.evaluate((v) => window.TitanCommunaute.aller(v), vue);
       assert.ok((await page.locator("#communaute").innerText()).length > 20, vue);
@@ -132,7 +132,7 @@ test("hors ligne : une ligne le dit, tout ce qui était lu reste ; un geste ne p
     await bravo.click();
     await page.locator(".messages").getByText(/Pas de réseau/).first().waitFor();
     assert.equal(await bravo.getAttribute("aria-pressed"), etatBravo, "un bravo non envoyé ne se montre pas envoyé");
-    assert.equal(await nombre(page, "titan_") - lus, 0, "rien ne part hors ligne");
+    assert.deepEqual(await page.evaluate((k) => window.appels.slice(k).map(([n]) => n), lus), [], "rien ne part hors ligne");
     await context.setOffline(false);
     await page.waitForFunction(() => window.appels.filter(([n]) => n === "titan_social_overview").length >= 2);
     assert.deepEqual(erreurs, []);
