@@ -5286,6 +5286,8 @@ test("cache confirmation: repeated openings share a window and cancellation perm
   await f.page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector("[data-clear-cache]").click(); });
   assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1);
   await f.page.locator("dialog.asc-sheet[open] [data-cancel]").click(); await f.assertUntouched();
+  // A closed window is announced one task later; nobody touches the row again before that, a script does.
+  await f.page.locator("dialog.asc-sheet").waitFor({ state: "detached" });
   await f.open(); assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1); await f.confirm(); assert.equal(f.reloads, 1);
 });
 
