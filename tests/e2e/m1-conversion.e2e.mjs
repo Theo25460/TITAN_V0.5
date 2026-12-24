@@ -95,11 +95,12 @@ test("example: every sport and effort of the home page matches the server rule m
   } finally { await context.close(); }
 });
 
-test("sport page: the guide carries its sport; the first screen opens on it, says « sans compte » in its first view, ignores a sport that is not in the catalogue", async () => {
+test("sport page: the guide carries its sport and says it works without an account; the first screen opens on that sport, then its form, with no account; a sport that is not in the catalogue is ignored", async () => {
   const { page, context, errors } = await open(390);
   try {
     await page.goto(BASE + "/suivi-velo");
     assert.deepEqual(await shown(page, "#essayer .m1-card-head h3 [data-m1-for]"), ["Vélo"], "the example is the page's sport");
+    assert.ok((await page.locator("#essayer").innerText()).includes("Sans compte, ta séance reste sur cet appareil."), "the page says what happens without an account");
     await Promise.all([page.waitForURL("**/onboarding?sport=cycling"), page.locator("header.pub-page-head .pub-cta a.asc-btn-primary").click()]);
     await page.locator("[data-intent-sport=cycling] a").waitFor();
     assert.equal(await page.locator("[data-intent-sport=cycling] a").getAttribute("href"), "/training?sport=cycling");
@@ -107,6 +108,12 @@ test("sport page: the guide carries its sport; the first screen opens on it, say
     assert.ok(await inFirstView(page, "[data-connexion]"), "the way in for an existing account is in the first view");
     assert.ok(await inFirstView(page, "[data-intent-sport]"), "the sport asked for is in the first view");
     assert.equal(await page.locator("[data-connexion]").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
+    // Without an account, nothing stands between the person and the form of the sport: no sign-in, no account asked.
+    await page.locator("[data-intent-sport=cycling] a").click();
+    await page.waitForURL("**/training?sport=cycling");
+    await page.locator('[data-k="distance"]').waitFor();
+    assert.equal(await page.evaluate(() => String(window.state.user.id).startsWith("guest_")), true, "still without an account");
+    assert.equal(await page.locator('[type="password"], [name="email"]').count(), 0);
     for (const bad of ["unknown_sport", "%3Cscript%3E", "running%22onmouseover", ""]) {
       await page.goto(BASE + "/onboarding?sport=" + bad);
       await page.getByRole("heading", { level: 1, name: /Par quoi commences-tu/ }).waitFor();
