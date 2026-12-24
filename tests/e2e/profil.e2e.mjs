@@ -163,6 +163,34 @@ test("Vitrine : trois insignes au plus, dans l'ordre choisi ; en retirer un lib�
   assert.equal(await page.locator("[data-vitrine] [data-insigne]").count(), 2);
 });
 
+test("Vitrine : quand elle n'arrive pas, le Profil le dit et « Réessayer » la relit, une seule fois ; un serveur qui ne l'a pas n'affiche rien", async (t) => {
+  const { page } = await compte(t);
+  await page.evaluate(() => {
+    const vrai = window.titanClient.rpc.bind(window.titanClient), srv = window.srv = { lues: 0, erreur: { code: "XX000", message: "panne d'essai" } };
+    window.titanClient.rpc = (n, p) => {
+      if (n !== "titan_showcase_v1") return vrai(n, p);
+      srv.lues++;
+      if (!srv.erreur) return vrai(n, p);
+      const non = Promise.resolve({ data: null, error: srv.erreur }); non.setHeader = () => non; return non;
+    };
+  });
+  const relire = () => page.evaluate(() => { dispatchEvent(new CustomEvent("titan:account-changing")); dispatchEvent(new CustomEvent("titan:history-updated")); });
+  await relire();
+  const zone = page.locator("[data-vitrine]");
+  await zone.getByText("Ta vitrine n’est pas arrivée.").waitFor();
+  // L'écran se redessine souvent : la panne ne redemande rien d'elle-même.
+  await page.evaluate(async () => { for (let k = 0; k < 4; k++) { dispatchEvent(new CustomEvent("titan:history-updated")); await new Promise((ok) => setTimeout(ok, 60)); } });
+  assert.equal(await page.evaluate(() => window.srv.lues), 1);
+  await page.evaluate(() => { window.srv.erreur = null; });
+  await zone.getByRole("button", { name: "Réessayer" }).click();
+  await zone.locator("[data-insigne]").first().waitFor();
+  assert.equal(await page.evaluate(() => window.srv.lues), 2);
+  await page.evaluate(() => { window.srv.erreur = { code: "PGRST202", message: "Could not find the function" }; });
+  await relire();
+  await page.waitForFunction(() => window.srv.lues === 3 && window.TitanProfilServeur.etat().lu);
+  await zone.waitFor({ state: "detached" });
+});
+
 test("Vitrine : les longues sorties y gardent leurs souvenirs et leur image, sans rien donner", async (t) => {
   const { page } = await compte(t);
   await page.evaluate(() => {

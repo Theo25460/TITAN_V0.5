@@ -818,6 +818,7 @@ direct: {
       vitrineAucun: "Termine un chapitre de l’aventure pour gagner un insigne.",
       vitrineAide: "Trois insignes au plus, visibles sur ta carte publique.",
       vitrineErreur: "La vitrine n’a pas changé. Réessaie.",
+      vitrinePanne: "Ta vitrine n’est pas arrivée.",
       aventure: "Ouvrir l’aventure",
       endurance: "Exploits d’endurance",
       enduranceSuite: "Prochain : {nom}",

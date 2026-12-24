@@ -195,6 +195,7 @@
     }
     if (poser("scene", sceneHtml())) tirer();
     poser("categories", guest() ? "" : categories());
+    zone.toggleAttribute("data-sans-categories", guest());
     poser("attente", demande && !data && genre !== "portrait" ? esc(texte("commun.chargement")) : "");
     poser("objets", `${objetsHtml()}${guest() ? `<div class="pf-invite"><p class="t-secondaire">${ecrire(T("sansCompte"))}</p>${bouton({ libelle: texte("profil.creer"), genre: "second", href: "/login?mode=signup&next=%2Fboutique" })}</div>` : ""}`);
     poser("geste", gesteHtml());

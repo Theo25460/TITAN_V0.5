@@ -87,7 +87,7 @@ article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-deux .gr-cadre { margin-top: 10px; }
 .titan .pf-avantages > .lig { min-height: 58px; padding-block: 8px; }
 .pf-pied { display: grid; gap: 4px; }
-.titan .pf-prix { max-inline-size: none; text-align: center; }
+.titan .pf-prix { justify-self: center; text-align: center; }
 
 /* ---------- Sur un grand écran : ce qui se lit à gauche, ce qui s'ouvre à droite ---------- */
 @media (min-width: 700px) {
@@ -117,7 +117,8 @@ article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-atelier > :is([data-zone="scene"], [data-zone="categories"]) { position: sticky; z-index: 3; margin-inline: calc(-1 * var(--pad)); background: var(--fond); }
 .pf-atelier > [data-zone="scene"] { top: 0; }
 .pf-atelier > [data-zone="categories"] { top: 212px; padding: 12px var(--pad); }
-.pf-atelier > [data-zone="categories"]:empty { display: none; }
+.pf-atelier[data-sans-categories] > [data-zone="categories"] { display: none; }
+.pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 12px; }
 .titan .pf-scene { position: relative; display: grid; place-items: center; width: 100%; height: 212px; overflow: hidden; border-radius: 0; background: var(--creux); }
 .titan .pf-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 .pf-scene > :is(.pf-portrait, .pf-tirage) { position: relative; z-index: 2; }

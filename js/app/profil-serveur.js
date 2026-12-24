@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   const guest = () => root.TitanData.isGuest();
-  const vierge = () => ({ carte: null, carteAbsente: false, carteEnPanne: false, titres: null, porte: null, vitrine: null, pionnier: null, lu: false });
+  const vierge = () => ({ carte: null, carteAbsente: false, carteEnPanne: false, vitrineEnPanne: false, titres: null, porte: null, vitrine: null, pionnier: null, lu: false });
   let etat = vierge();
   let contexte = null;
   let lecture = null;
@@ -43,9 +43,10 @@
   const absente = (e) => e?.code === "PGRST202" || /Could not find/.test(e?.message || "");
   const nommes = (liste) => (Array.isArray(liste) ? liste : []).filter((x) => x && typeof x.key === "string").map((x) => ({ key: x.key, label: x.label || null }));
 
-  async function lire() {
+  /** encore une fois : seulement à la demande de la personne. Une panne ne redemande rien d'elle-même. */
+  async function lire(encoreUneFois = false) {
     suivreCompte();
-    if (lecture || etat.carte || etat.carteAbsente || guest() || !root.titanClient || !navigator.onLine || root.titanAccountTransition?.active) return;
+    if (lecture || ((etat.carte || etat.carteAbsente) && !encoreUneFois) || guest() || !root.titanClient || !navigator.onLine || root.titanAccountTransition?.active) return;
     const job = { contexte };
     lecture = job;
     try {
@@ -67,13 +68,15 @@
           if (!courant(job)) return;
           await lireSession(job);
           if (courant(job) && !r.error) garder(r.data);
-        } catch { /* facultative */ }
+          return r.error;
+        } catch (e) { return e; }
       };
       await ensuite("titan_displayed_title", (d) => { if (d && typeof d === "object") etat.porte = { key: d.key || null, label: d.label || null }; });
-      await ensuite("titan_showcase_v1", (d) => { if (Array.isArray(d)) etat.vitrine = nommes(d); });
+      const sansVitrine = await ensuite("titan_showcase_v1", (d) => { if (Array.isArray(d)) etat.vitrine = nommes(d); });
+      if (courant(job)) etat.vitrineEnPanne = Boolean(sansVitrine) && !etat.vitrine && !absente(sansVitrine);
       await ensuite("titan_pioneer_v1", (d) => { if (d && typeof d === "object") etat.pionnier = { cohort: d.granted === true ? String(d.cohort || "").slice(0, 40) : null }; });
     } catch {
-      if (courant(job)) etat.carteEnPanne = true;
+      if (courant(job)) { etat.carteEnPanne = true; etat.vitrineEnPanne = !etat.vitrine; }
     } finally {
       // La fin d'un ancien compte ne libère pas les lectures du suivant et ne redessine pas son écran.
       if (lecture === job) {
@@ -82,7 +85,7 @@
       }
     }
   }
-  const relire = () => { if (etat.carteEnPanne) { etat.carteEnPanne = false; annoncer(); } return lire(); };
+  const relire = () => { if (etat.carteEnPanne || etat.vitrineEnPanne) { etat.carteEnPanne = etat.vitrineEnPanne = etat.lu = false; annoncer(); } return lire(true); };
 
   /** Une écriture confirmée par le serveur. Rend vrai si elle est faite, faux si le compte a changé, lève l'erreur du serveur sinon. */
   async function ecrire(sujet, nom, parametres, garder) {

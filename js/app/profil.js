@@ -92,6 +92,7 @@
     const e = S.etat();
     if (guest()) return "";
     const cadre = (corps, action = "") => `<section class="pf-sec" data-vitrine aria-labelledby="pf-vitrine"><header><h2 class="t-section" id="pf-vitrine">${ecrire(T("vitrine"))}</h2>${action ? `<button type="button" class="pf-lien" data-vitrine-choisir aria-haspopup="dialog">${ecrire(T(action))}</button>` : ""}</header>${corps}</section>`;
+    if (e.vitrineEnPanne) return cadre(`<p class="t-texte" role="status">${ecrire(T("vitrinePanne"))}</p>${bouton({ libelle: texte("commun.reessayer"), genre: "second", petit: true, attrs: { "data-vitrine-relire": true } })}`);
     if (!e.vitrine) return e.lu || !navigator.onLine ? "" : cadre(`<div class="pf-trio" aria-busy="true">${"<div class=\"bloc sq-bloc\"></div>".repeat(3)}</div>`);
     const choisis = trio(e.vitrine);
     if (choisis) return cadre(choisis, "vitrineModifier");
@@ -291,6 +292,7 @@
     else if ("niveau" in d) ouvrirNiveau();
     else if ("vitrineChoisir" in d) ouvrirVitrine();
     else if ("partager" in d) imageAnnee();
+    else if ("vitrineRelire" in d) void S.relire();
     else if ("recharger" in d) location.reload();
     else vue()?.toucher?.(b, e);
   }

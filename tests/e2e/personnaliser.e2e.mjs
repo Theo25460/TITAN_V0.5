@@ -181,6 +181,7 @@ test("Portrait : sans compte aussi, les flèches essaient, « Choisir » garde, 
   const { page } = await atelier(t, null);
   const groupe = page.locator('[data-objets="portrait"]');
   assert.equal(await groupe.locator('[tabindex="0"]').count(), 1);
+  assert.ok(await page.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect(); return y("[data-choix]").top - y('[data-zone="scene"]').bottom >= 8; }), "la première tuile ne touche pas le décor");
   const avant = await page.evaluate(() => ({ xp: window.TitanAdventure.snapshot.xp, level: window.TitanAdventure.snapshot.level }));
   await objet(page, "scout").focus();
   for (const [touche, qui] of [["ArrowRight", "ranger"], ["ArrowLeft", "scout"], ["ArrowDown", "ranger"]]) {

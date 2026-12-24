@@ -28,7 +28,7 @@
     if (!carte) {
       if (e.carteAbsente) return `<p class="t-texte" role="status">${ecrire(T("absente"))}</p>`;
       if (!root.navigator.onLine) return `<p class="t-texte" role="status">${ecrire(T("horsLigne"))}</p>`;
-      if (e.carteEnPanne) return `<p class="t-texte" role="alert">${ecrire(T("panne"))}</p>${bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-carte-relire": true } })}`;
+      if (e.carteEnPanne) return `<div class="pf-sec"><p class="t-texte" role="alert">${ecrire(T("panne"))}</p>${bouton({ libelle: texte("commun.reessayer"), genre: "second", petit: true, attrs: { "data-carte-relire": true } })}</div>`;
       return UI.squelette();
     }
     const occupe = S.occupe("carte");
