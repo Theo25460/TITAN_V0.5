@@ -15,6 +15,8 @@ export const connu = (sport: string | null | undefined): sport is string => Bool
 /* ---------- Les jours ---------- */
 /** « vendredi 25 décembre » ; « vendredi 1er janvier ». */
 export const jourLong = (jour: string) => { const dit = formatDate(dateDe(jour), { weekday: "long", day: "numeric", month: "long" }); return getLocale() === "fr" ? dit.replace(/ 1 /, " 1er ") : dit; };
+/** « 7 février », « 1er janvier » ; `court` : « 7 févr. ». */
+export const jourMois = (jour: string, court = false) => { const dit = formatDate(dateDe(jour), { day: "numeric", month: court ? "short" : "long" }); return getLocale() === "fr" ? dit.replace(/^1 /, "1er ") : dit; };
 /** « vendredi » */
 export const jourNom = (jour: string) => formatDate(dateDe(jour), { weekday: "long" });
 export const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);

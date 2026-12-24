@@ -56,8 +56,8 @@ const S = {
   Progress: require("../src/screens/progress/ProgressScreen").ProgressScreen,
   Journal: require("../src/screens/progress/JournalScreen").JournalScreen,
   Records: require("../src/screens/progress/RecordsScreen").RecordsScreen,
-  Goals: require("../src/screens/progress/GoalsScreen").GoalsScreen,
-  Plan: require("../src/screens/progress/PlanScreen").PlanScreen,
+  Goals: require("../src/screens/planning/ObjectifsScreen").ObjectifsScreen,
+  Plan: require("../src/screens/planning/PlanningScreen").PlanningScreen,
   Record: require("../src/screens/session/RecordScreen").RecordScreen,
   Form: require("../src/screens/session/SessionFormScreen").SessionFormScreen,
   Result: require("../src/screens/session/SessionResultScreen").SessionResultScreen,
@@ -240,21 +240,21 @@ describe("with account data", () => {
     fireEvent.press(screen.getByTestId("mesure-pas"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
   });
-  test("Planning : la semaine et son bilan ouvrent les séances de cette semaine-là", () => {
-    show(<S.Plan />);
-    expect(screen.getAllByText("Cette semaine").length).toBeGreaterThan(0);
-    expect(screen.getByText("Ma semaine, mon chapitre")).toBeTruthy();
-    expect(screen.getAllByText("2 séances confirmées · 2 jours actifs.")).toHaveLength(2);
-    fireEvent.press(screen.getAllByText("Voir les séances de la semaine")[0]);
+  test("Planning : les séances faites de la semaine s'ouvrent d'ici, et le journal d'une semaine ne montre qu'elle", () => {
+    show(<S.Plan {...props()} />);
+    expect(dit()).toMatch(/Planning 26 octobre au 1er novembre 2 sur 3 faites/);
+    const faites = screen.getAllByTestId(/^faite-/);
+    expect(faites).toHaveLength(2);
+    fireEvent.press(faites[0]!);
+    expect(nav.navigate).toHaveBeenLastCalledWith("SessionDetail", { id: expect.any(String) });
     const weekStart = new Date(2026, 9, 26).getTime();
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Journal", { weekStart });
     show(<S.Journal {...props({ weekStart })} />);
     expect(dit()).toMatch(/Course à pied/);
     expect(dit()).not.toMatch(/Natation/);
     expect(dit()).toMatch(/2 séances,/);
     expect(screen.getByText("Voir toutes les séances")).toBeTruthy();
   });
-  test("Journal, Records, Objectifs, Semaine type", () => {
+  test("Journal, Records, Objectifs, Planning", () => {
     show(<S.Journal tab {...props()} />);
     expect(dit()).toMatch(/Course à pied/);
     fireEvent.press(screen.getByTestId("seances-menu"));
@@ -264,10 +264,10 @@ describe("with account data", () => {
     expect(dit()).toMatch(/Marche/);
     show(<S.Records />);
     expect(dit()).toMatch(/Plus longue distance|6B\+/);
-    show(<S.Goals />);
+    show(<S.Goals {...props()} />);
     expect(screen.getByText("Un mois en mouvement")).toBeTruthy();
-    show(<S.Plan />);
-    expect(screen.getByText("Lundi")).toBeTruthy();
+    show(<S.Plan {...props()} />);
+    expect(screen.getAllByTestId(/^planning-jour-/)).toHaveLength(7);
   });
   test("Séance : choix, formulaire par famille, résultat, fiche, correction", () => {
     show(<S.Record />);
@@ -333,9 +333,9 @@ describe("with account data", () => {
     show(<S.Home />);
     fireEvent.press(within(screen.getByTestId("accueil-semaine")).getAllByRole("button")[0]!);
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan", undefined);
-    show(<S.Plan />);
-    fireEvent.press(screen.getByTestId("plan-goals"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
+    show(<S.Plan {...props()} />);
+    fireEvent.press(screen.getByTestId("planning-objectif"));
+    expect(nav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: expect.any(String) });
   });
   test("Profil, Personnaliser, carte publique", () => {
     show(<S.Profile />);
@@ -458,8 +458,9 @@ describe("new account (no data)", () => {
     expect(dit()).toMatch(/Encore \d+ séances/);
     show(<S.Records />);
     expect(dit()).toMatch(/Tes meilleures marques apparaîtront ici/);
-    show(<S.Goals />);
-    expect(screen.getByText("Fixe-toi un cap")).toBeTruthy();
+    show(<S.Goals {...props()} />);
+    expect(screen.getAllByTestId(/^modele-/)).toHaveLength(3); // three objectives ready to use, and a button to write one's own
+    expect(screen.getByTestId("objectifs-nouveau")).toBeTruthy();
     show(<S.Journal tab {...props()} />);
     expect(screen.getByTestId("seances-noter")).toBeTruthy();
     show(<S.World {...props({ id: "aube" })} />);
@@ -472,7 +473,8 @@ describe("new account (no data)", () => {
 describe("loading", () => {
   test("screens show placeholders instead of crashing", () => {
     mockState.loading = true;
-    for (const C of [S.Home, S.Progress, S.Adventure, S.Atelier, S.Community, S.Goals, S.Privacy]) show(<C />);
+    for (const C of [S.Home, S.Progress, S.Adventure, S.Atelier, S.Community, S.Privacy]) show(<C />);
+    for (const C of [S.Goals, S.Plan]) show(<C {...props()} />);
     show(<S.World {...props({ id: "aube" })} />);
   });
 });
@@ -489,33 +491,26 @@ describe("discipline-specific native entry", () => {
 });
 
 describe("V1.3.1 · unités, confidentialité et coaching", () => {
-  test("les kilomètres ne sont jamais un total anonyme entre sports", () => {
-    const { kmBySport } = require("../src/components/WeekRecap");
-    const day = (n: number) => new Date(2026, 10, n, 12).toISOString();
-    const rows = [
-      { sport: "running", unit: "km", val: 10, date: day(3) },
-      { sport: "running", unit: "km", val: "5.5", date: day(4) },
-      { sport: "cycling", unit: "km", val: 42, date: day(5) },
-      { sport: "swimming", unit: "m", val: 1500, date: day(5) }, // metres are not kilometres
-      { sport: "running", unit: "km", val: 8, date: day(20) }, // outside the period
-    ];
-    const km = kmBySport(rows, new Date(2026, 10, 1).getTime(), new Date(2026, 10, 8).getTime());
-    expect(km.map((k: { sport: string; km: number }) => [k.sport, k.km])).toEqual([["cycling", 42], ["running", 15.5]]);
+  test("les kilomètres ne sont jamais un total anonyme entre sports : au Planning, chaque distance est celle d'une séance et de son sport", () => {
+    const velo = { ...logs[0], id: "velo", client_event_id: "velo", sport: "cycling", val: 42 };
+    mockState.logs = [...logs, velo];
+    try {
+      show(<S.Plan {...props()} />);
+      expect(screen.getByTestId("faite-velo").props.accessibilityLabel.replace(/[\u00a0\u202f]/g, " ")).toMatch(new RegExp(`${Sports.label("cycling")}.*42 km`));
+      const total = (logs[0].val as number) + 42;
+      expect(dit()).not.toMatch(new RegExp(`\\b${total} km|tous sports|parcourus`));
+    } finally {
+      mockState.logs = null;
+    }
   });
-  test("Planning : une seule discipline en kilomètres garde le libellé simple", () => {
-    show(<S.Plan />);
-    expect(screen.getAllByText("parcourus").length).toBeGreaterThan(0);
-    expect(screen.queryByTestId("km-detail")).toBeNull();
-  });
-  test("audit : une séance refusée, signalée ou en vérification n’entre ni dans les km par sport ni dans la grille de la semaine", () => {
+  test("audit : une séance refusée, signalée ou en vérification n’entre pas dans la semaine du Planning", () => {
     const held = ["rejected", "flagged", "pending_review"].map((status, n) => ({ ...logs[0], id: `held-${status}`, client_event_id: `held-${status}`, sport: "cycling", val: 40 + n, status }));
     mockState.logs = [...logs, ...held];
     try {
-      show(<S.Plan />);
-      expect(screen.queryByTestId("km-detail")).toBeNull();
-      expect(screen.queryByText("parcourus, tous sports")).toBeNull();
-      expect(screen.queryByLabelText(new RegExp(`${Sports.label("cycling")} :`))).toBeNull();
-      expect(screen.getAllByLabelText(new RegExp(`${Sports.label("running")} : 1 séance`)).length).toBeGreaterThan(0);
+      show(<S.Plan {...props()} />);
+      expect(screen.getAllByTestId(/^faite-/)).toHaveLength(2);
+      expect(screen.queryByTestId(/^faite-held-/)).toBeNull();
+      expect(dit()).not.toMatch(new RegExp(Sports.label("cycling")));
     } finally {
       mockState.logs = null;
     }

@@ -271,6 +271,11 @@ describe("sheet, message, waiting", () => {
     fireEvent.press(screen.getByRole("button", { name: "Fermer" }));
     expect(close).toHaveBeenCalledTimes(1);
   });
+  /* Seen at 320 × 640 with a text at 200 %: the title and the button take more room than expected, and the button ended 17 points under the edge. */
+  it("a sheet of one screen gives up the room of its choices, never the one of its button", () => {
+    render(<Phone><SheetBody short local title="Samedi 26 décembre" onClose={() => {}} footer={<Txt>Prévoir</Txt>}><Txt>Course</Txt></SheetBody></Phone>);
+    expect(RN.StyleSheet.flatten(screen.getByTestId("sheet").props.style)).toMatchObject({ flexShrink: 1 });
+  });
   /* Seen on Android: the system gives the sheet's content its full height, so at half height the main button stayed under the edge. */
   it("at half height, the button of a sheet is on screen on Android; iOS already sizes the content", () => {
     for (const [os, half] of [["android", 920 * (1 - 0.5 / 0.92)], ["ios", 0]] as const) {

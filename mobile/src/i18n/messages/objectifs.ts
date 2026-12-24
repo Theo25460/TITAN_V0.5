@@ -1,7 +1,7 @@
 import { defineMessages } from "../define";
 
 /* Domaine « objectifs » : les objectifs (L4). Les phrases françaises sont celles du site (js/textes/fr.js, groupe « objectifs ») :
-   __tests__/planningTextes.test.ts le vérifie. Douze mots par phrase au plus, aucune règle de calcul. */
+   __tests__/planningTextes.test.ts le vérifie. `joursApres` : un nombre de jours après « en » ou « sur », que l'allemand accorde. Douze mots par phrase au plus, aucune règle de calcul. */
 export default defineMessages({
   fr: {
     "objectifs.reste": "{fait}, encore {reste} en {jours}",
@@ -10,6 +10,7 @@ export default defineMessages({
     "objectifs.resteSeulDernier": "Encore {reste} aujourd’hui",
     "objectifs.concret": "{reste} : {seances} comme d’habitude.",
     "objectifs.jours": { one: "{count} jour", other: "{count} jours" },
+    "objectifs.joursApres": { one: "{count} jour", other: "{count} jours" },
     "objectifs.seances": { one: "{count} séance", other: "{count} séances" },
     "objectifs.titre": "Objectifs",
     "objectifs.sur": "{unite} sur {cible}",
@@ -41,8 +42,6 @@ export default defineMessages({
     "objectifs.ajuster": "Tu pourras changer le nombre et les dates.",
     "objectifs.modeleDetail": "En {semaines} semaines",
     "objectifs.modeleMois": "En {n} jours",
-    "objectifs.archiverTitre": "Archiver cet objectif ?",
-    "objectifs.archiverTexte": "Il reste dans tes objectifs archivés.",
     "objectifs.archiveFait": "Objectif archivé",
     "objectifs.restaureFait": "Objectif restauré",
     "objectifs.cree": "Objectif créé",
@@ -97,6 +96,7 @@ export default defineMessages({
     "objectifs.resteSeulDernier": "{reste} to go today",
     "objectifs.concret": "{reste}: {seances} like your usual ones.",
     "objectifs.jours": { one: "{count} day", other: "{count} days" },
+    "objectifs.joursApres": { one: "{count} day", other: "{count} days" },
     "objectifs.seances": { one: "{count} session", other: "{count} sessions" },
     "objectifs.titre": "Goals",
     "objectifs.sur": "{unite} out of {cible}",
@@ -128,8 +128,6 @@ export default defineMessages({
     "objectifs.ajuster": "You can change the number and the dates.",
     "objectifs.modeleDetail": "In {semaines} weeks",
     "objectifs.modeleMois": "In {n} days",
-    "objectifs.archiverTitre": "Archive this goal?",
-    "objectifs.archiverTexte": "It stays in your archived goals.",
     "objectifs.archiveFait": "Goal archived",
     "objectifs.restaureFait": "Goal restored",
     "objectifs.cree": "Goal created",
@@ -184,6 +182,7 @@ export default defineMessages({
     "objectifs.resteSeulDernier": "Noch {reste} heute",
     "objectifs.concret": "{reste}: {seances} wie gewohnt.",
     "objectifs.jours": { one: "{count} Tag", other: "{count} Tage" },
+    "objectifs.joursApres": { one: "{count} Tag", other: "{count} Tagen" },
     "objectifs.seances": { one: "{count} Einheit", other: "{count} Einheiten" },
     "objectifs.titre": "Ziele",
     "objectifs.sur": "{unite} von {cible}",
@@ -215,8 +214,6 @@ export default defineMessages({
     "objectifs.ajuster": "Zahl und Daten kannst du noch ändern.",
     "objectifs.modeleDetail": "In {semaines} Wochen",
     "objectifs.modeleMois": "In {n} Tagen",
-    "objectifs.archiverTitre": "Dieses Ziel archivieren?",
-    "objectifs.archiverTexte": "Es bleibt bei deinen archivierten Zielen.",
     "objectifs.archiveFait": "Ziel archiviert",
     "objectifs.restaureFait": "Ziel wiederhergestellt",
     "objectifs.cree": "Ziel erstellt",

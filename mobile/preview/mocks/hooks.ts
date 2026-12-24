@@ -3,6 +3,7 @@ import * as actual from "../../src/data/hooks";
 import { Progress } from "../../src/core";
 import { adventure, archived, atelier, goals, logs, profile, social } from "../fixtures";
 import { etape } from "../aventure";
+import { planning } from "../planning";
 import { previewState } from "../state";
 
 export * from "../../src/data/hooks";
@@ -19,7 +20,10 @@ export const useProfile = () => q(empty ? emptyProfile : profile);
 /** #QG?prevu=1 : un footing prévu aujourd'hui et une sortie longue dans deux jours, par-dessus les préférences des fixtures. */
 const jourDans = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][d.getDay()]!; };
 const prevu = { schedule: { [jourDans(0)]: { sport: "running", minutes: 45, note: "Footing" }, [jourDans(2)]: { sport: "trail", minutes: 120, note: "Sortie longue" } } };
-export const usePrefs = () => ({ ...actual.prefsOf(empty ? emptyProfile : profile), ...(previewState.params.prevu ? prevu : null) });
+/** Les écrans du planning lisent un planning complet : un programme en cours, deux versions à comparer. */
+const PLANNING = ["Plan", "Programmes", "ProgrammeNouveau", "Programme", "Comparaison"];
+const suivi = !empty && PLANNING.includes(previewState.route) ? { schedule: planning() } : null;
+export const usePrefs = () => ({ ...actual.prefsOf(empty ? emptyProfile : profile), ...(previewState.params.prevu ? prevu : null), ...suivi });
 export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty ? [] : archived, pending: [], confirmed: list });
 export const useGoals = () => q(empty ? [] : goals);
 export const useAdventure = () =>

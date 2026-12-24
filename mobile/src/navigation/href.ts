@@ -21,8 +21,15 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/records":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "records" } });
     case "/objectifs":
-      return navigation.navigate("Goals");
+      if ("nouveau" in params) return navigation.navigate("Goals", { nouveau: true });
+      if ("archives" in params) return navigation.navigate("Goals", { archives: true });
+      return navigation.navigate("Goals", params.objectif ? { objectif: params.objectif } : undefined);
     case "/prevoir":
+      // One address on the website, five screens here: the planning, the programmes, the comparison of two versions.
+      if ("programmes" in params) return navigation.navigate("Programmes");
+      if (params.programme === "nouveau") return navigation.navigate("ProgrammeNouveau", params.modele ? { modele: params.modele } : undefined);
+      if (params.programme) return navigation.navigate("Programme", { id: params.programme });
+      if (params.comparer) return navigation.navigate("Comparaison", params.comparer === "nouveau" ? (params.de ? { de: params.de } : undefined) : { id: params.comparer });
       return navigation.navigate("Plan");
     case "/stats":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", ...(params.sport ? { sport: params.sport } : {}), ...(params.periode ? { periode: params.periode } : {}) } });

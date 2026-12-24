@@ -80,10 +80,6 @@
   "ratio": 1.71
  },
  {
-  "key": "progress.plan.toastReset",
-  "ratio": 1.69
- },
- {
   "key": "settings.history.withdrawTitle",
   "ratio": 1.69
  },
@@ -118,10 +114,6 @@
  {
   "key": "community.proposals.unlinkTitle",
   "ratio": 1.65
- },
- {
-  "key": "progress.plan.reset",
-  "ratio": 1.63
  },
  {
   "key": "adventure.chapter.marees-2.name",
