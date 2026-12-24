@@ -83,9 +83,16 @@ try {
   await ici("POST", "/url", { url: DEPART });
   await ici("POST", "/url", { url: DEMONSTRATION });
   await verifier("la démonstration est prête", (e) => e.pret && e.adresse === DEMONSTRATION);
-  // Au premier lancement, Safari pose sa propre bulle d'aide sur la page, et elle prend le premier appui. On l'écarte en touchant le titre.
+  // Au premier lancement, Safari peut poser sa propre bulle d'aide sur la page, et elle prend le premier appui. On touche donc un choix déjà
+  // fait, sans effet, jusqu'à ce que la page reçoive l'appui. Pas le titre : deux appuis le sélectionnent, et le menu « Copier » prend le suivant.
   photo("0-premier-lancement");
-  for (let essai = 0; essai < 2; essai++) { await toucher("//h1"); await pause(1500); }
+  await ici("POST", "/execute/sync", { script: 'window.appuisRecus = 0; addEventListener("click", () => { window.appuisRecus++; }, true);', args: [] });
+  for (let essai = 1; !(await ici("POST", "/execute/sync", { script: "return window.appuisRecus;", args: [] })); essai++) {
+    if (essai > 4) throw new Error("la page ne reçoit aucun appui");
+    await toucher(ligne("Déjà faite"));
+    await pause(2000);
+  }
+  console.log("ok : la page reçoit les appuis");
   photo("1-page");
 
   await toucher(ligne("Une feuille"));
