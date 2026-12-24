@@ -32,7 +32,10 @@ async function open(path, { width = 390, connected = true } = {}) {
     ? route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ flags: FLAGS.flags, version: FLAGS.version }) })
     : route.abort("internetdisconnected"));
   if (connected) {
-    const script = connectedScript(buildConnectedData());
+    const data = buildConnectedData(), quests = data.rpc.titan_periodic_quests_v1;
+    // A finished quest is claimed by itself when the adventure opens (AVE-06): the server answers with the same quests, this one won.
+    data.rpc.titan_periodic_quest_claim_v1 = { ...quests, week: { ...quests.week, claimed: true } };
+    const script = connectedScript(data);
     await context.route(url => url.host === host && /\/js\/config\.js$/.test(url.pathname), async route => { const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()) + script }); });
   }
   const page = await context.newPage();
@@ -85,7 +88,7 @@ test("Communauté of a signed-in account: the optional panels are folded rows un
   try {
     const more = page.locator("#communaute-extras");
     await more.waitFor();
-    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Défis par lien", "Clubs", "Factions", "Panthéon"]);
+    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Défis par lien", "Clubs"], "the faction and the Panthéon are lines of the Carnet now (aventure-carnet.e2e.mjs)");
     assert.equal(await more.locator("details.asc-fold[open]").count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 7000, "the page no longer lays every panel out in full");
     await page.evaluate(() => { location.hash = "#clubs"; });

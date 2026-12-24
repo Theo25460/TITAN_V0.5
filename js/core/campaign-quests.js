@@ -15,7 +15,7 @@
   ];
   const finite = v => Number.isFinite(Number(v)) ? Math.max(0,Number(v)) : 0;
   const invalid = l => !l || l.archived_at || l.is_suspicious || ['rejected','flagged','pending_review'].includes(l.status) || l.details?.historical===true || l.details?.historical==='true';
-  const rewards={days:'Éclat de constance',effort:'Éclat d’élan',note:'Éclat de mémoire'};
+  const rewards={days:'Éclat de constance',effort:'Éclat d’effort',note:'Éclat de mémoire'};
   const names={days:['Retrouver le chemin','jours actifs'],effort:['Rassembler les éclats','min d’effort'],note:['Laisser une trace','séance annotée']};
   function rewardName(id){return rewards[id]||null;}
   function serverPlan(c){

@@ -49,6 +49,7 @@
     help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9.5v.01"/>',
     alert: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4m0 3v.01"/>',
+    map: '<path d="m9 4-6 2.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11V20"/>',
     route: '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h8a4 4 0 0 1 0 8H9a3 3 0 0 0 0 6h8"/>',
     heart: '<path d="M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-5 5 1 10 8 16 7-6 13-11 8-16Z"/>',
     medal: '<circle cx="12" cy="15" r="6"/><path d="m6 3 4 7m8-7-4 7M9 3h6m-3 9v6m-3-3h6"/>',

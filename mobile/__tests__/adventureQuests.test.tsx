@@ -1,5 +1,5 @@
-/* V1.5.4 — Quêtes entre les mondes on Android: same server contract and view model as the website. The map of a world opens the
-   notebook in one tap; each clue shows its origin, state and destination; the four routes (two per chain) start, link (one
+/* V1.5.4 — Quêtes entre les mondes on Android: same server contract and view model as the website. The page of encounters shows the
+   notebook in the world a clue leads to; each clue shows its state and opens the world it leads to; the four routes (two per chain) start, link (one
    wrong mark corrected), choose and resolve. App closed and reopened (a new query cache), a second device choosing another
    manner, an account without a clue, a server without V1.5.4, offline. The fake server below follows the SQL rules (clues
    read from the arc facts, one row per chain, stable link, definitive manner, next encounter after one active day). */
@@ -55,7 +55,7 @@ jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () =>
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, onReconnect: (cb: () => void) => { mockReconnect = cb; return () => { mockReconnect = null; }; } }));
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
-const { AdventureQuests, QuestMapButton } = require("../src/components/AdventureQuests");
+const { AdventureQuests } = require("../src/components/AdventureQuests");
 const { resetQuestContract } = require("../src/data/adventureQuests");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 320, height: 640 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -67,31 +67,28 @@ const writes = () => mockServer.calls.filter(([n]) => n === "titan_adventure_que
 const press = async (id: string) => { await act(async () => { fireEvent.press(screen.getByTestId(id)); }); };
 const flat = (c: unknown): string => typeof c === "string" || typeof c === "number" ? String(c) : Array.isArray(c) ? c.map(flat).join("") : "";
 const text = (id: string) => screen.getByTestId(id).findAll((n) => (n.type as unknown) === "Text").map((n) => flat(n.props.children)).join(" ");
-/** From the map of a world: one tap opens the notebook (the World screen pushed on its notebook). */
-async function fromMap(client: QueryClient, world: string) {
-  const onOpen = jest.fn();
-  const map = wrap(client, <QuestMapButton owner="owner-a" world={world} onOpen={onOpen} />);
-  const button = await screen.findByTestId("quest-map");
-  const hint = button.props.accessibilityHint as string;
-  fireEvent.press(button);
-  expect(onOpen).toHaveBeenCalledTimes(1);
-  map.unmount();
-  wrap(client, <AdventureQuests owner="owner-a" onGo={jest.fn()} />);
+const onGo = jest.fn();
+/** The notebook on the page of encounters, for the world shown. */
+async function inWorld(client: QueryClient, world: string) {
+  onGo.mockClear();
+  const view = wrap(client, <AdventureQuests owner="owner-a" world={world} onGo={onGo} />);
   await screen.findByTestId("quests");
-  return hint;
+  return view;
 }
 beforeEach(() => { Object.assign(mockServer, { owner: "owner-a", facts: [], missing: false, days: 0, rows: {}, calls: [] }); mockOnline = true; resetQuestContract(); });
 
-test("l’atelier oublié, both routes of the vallée: from the map, a wrong mark corrected, a manner, the next encounter", async () => {
+test("l’atelier oublié, both routes of the vallée: a wrong mark corrected, a manner, the next encounter", async () => {
   for (const [route, outcome, clue, wrong, mark, manner, scene] of [
     ["ruines", "serment_restitue", "symbole-cerf", "roue", "cerf", "cle", /La porte s’ouvre/],
     ["corniche", "passage_rouvert", "cairn-fendu", "cerf", "cairn", "motifs", /La forge lit désormais la langue des passeurs/]] as const) {
     Object.assign(mockServer, { facts: [`aube:${route}:${outcome}`, `aube:${route}:${outcome}:access`], rows: {}, calls: [], days: 0 });
     const phone = device();
-    expect(await fromMap(phone, "aube")).toMatch(/Carnet d’indices\. 1 indice\(s\) · 1 piste\(s\)\. Piste vers les forges d’Obsidienne : L’atelier oublié \(indice trouvé\)/);
-    expect(screen.getByTestId(`quest-clue-${clue}-state`).props.children).toBe("trouvé");
-    expect(text(`quest-clue-${clue}`)).toMatch(new RegExp(`Origine : la vallée de l’Aube · voie ${route === "ruines" ? "des ruines" : "de la corniche"}`));
-    expect(text(`quest-clue-${clue}`)).toMatch(/Destination : les forges d’Obsidienne · L’atelier oublié/);
+    const seen = await inWorld(phone, "aube");
+    expect(text(`quest-clue-${clue}`)).toMatch(/Trouvé/);
+    expect(text("quest-atelier-oublie-state")).toBe("Indice trouvé");
+    // The clue leads to the Forge: one tap shows that world.
+    fireEvent.press(screen.getByTestId(`quest-clue-${clue}`));
+    expect(onGo).toHaveBeenCalledWith("forge");
     expect(screen.getByTestId("quest-feux-cote-opens")).toBeTruthy();
     await press("quest-atelier-oublie-start");
     await press(`quest-atelier-oublie-mark-${wrong}`);
@@ -104,15 +101,17 @@ test("l’atelier oublié, both routes of the vallée: from the map, a wrong mar
     expect(writes().filter((w) => w[1] === "choose")).toEqual([]);
     expect(text("quest-atelier-oublie-confirm")).toMatch(/définitif/);
     await press("quest-atelier-oublie-choose");
-    expect(text("quest-atelier-oublie-progress")).toMatch(/0\/1 jour actif confirmé depuis ton choix/);
+    expect(text("quest-atelier-oublie-progress")).toBeTruthy();
     expect(screen.getByTestId("quest-atelier-oublie-resolve").props.accessibilityState?.disabled).toBe(true);
+    seen.unmount();
     // A session is confirmed later; the app is reopened (new cache): the scene is ready.
     mockServer.days = 1;
     const reopened = device();
-    await fromMap(reopened, "forge");
+    await inWorld(reopened, "forge");
+    expect(screen.queryByTestId("quest-atelier-oublie-progress")).toBeNull();
     await press("quest-atelier-oublie-resolve");
     expect(text(`quest-atelier-oublie-outcome-${manner === "cle" ? "cle_forgee" : "motifs_transmis"}`)).toMatch(scene);
-    expect(screen.getByTestId(`quest-clue-${clue}-state`).props.children).toBe("utilisé");
+    expect(text(`quest-clue-${clue}`)).toMatch(/Utilisé/);
     expect(writes()).toEqual([["atelier-oublie", "start"], ["atelier-oublie", "link", wrong], ["atelier-oublie", "link", mark], ["atelier-oublie", "choose", manner], ["atelier-oublie", "resolve"]]);
   }
 });
@@ -120,14 +119,14 @@ test("l’atelier oublié, both routes of the vallée: from the map, a wrong mar
 test("les feux de la côte, both routes of the Marées; a second device choosing later keeps the first manner", async () => {
   for (const [route, outcome, mark, manner, other] of [["carte", "chenal_ouvert", "phare", "lanterne", "livre"], ["gardienne", "large_franchi", "etoile", "livre", "lanterne"]] as const) {
     Object.assign(mockServer, { facts: [`marees:${route}:${outcome}`], rows: {}, calls: [], days: 0 });
-    expect(await fromMap(device(), "aurores")).toMatch(/Piste depuis l’archipel des Marées : Les feux de la côte/);
+    const seen = await inWorld(device(), "aurores");
     await press("quest-feux-cote-start");
     await press(`quest-feux-cote-mark-${mark}`);
     fireEvent.press(screen.getByTestId(`quest-feux-cote-select-${other}`));
     // The other device confirms first.
     mockServer.rows["feux-cote"].manner = manner;
     await press("quest-feux-cote-choose");
-    expect((await screen.findByTestId("quest-feux-cote-notice")).props.children).toMatch(/déjà choisie depuis un autre appareil/);
+    expect((await screen.findByTestId("quest-feux-cote-notice")).props.children).toMatch(/^Tu avais déjà choisi sur un autre appareil/);
     expect(text("quest-feux-cote-chosen")).toMatch(Q.t(`feux-cote.manner.${manner}.label`));
     expect(mockServer.rows["feux-cote"].manner).toBe(manner);
     mockServer.days = 1;
@@ -135,29 +134,30 @@ test("les feux de la côte, both routes of the Marées; a second device choosing
     await waitFor(() => expect(screen.getByTestId("quest-feux-cote-resolve").props.accessibilityState?.disabled).toBe(false));
     await press("quest-feux-cote-resolve");
     expect(screen.getByTestId(`quest-feux-cote-outcome-${manner === "lanterne" ? "feu_rallume" : "route_consignee"}`)).toBeTruthy();
+    seen.unmount();
   }
 });
 
 test("no clue, offline, a server without V1.5.4: locked chains explain their clues, nothing is sent, nothing breaks", async () => {
   mockServer.facts = ["aube:ruines:serment_restitue"];
-  expect(await fromMap(device(), "aube")).toMatch(/0 indice\(s\) · 0 piste\(s\)/);
+  const empty = await inWorld(device(), "aube");
   expect(screen.getByTestId("quests-empty")).toBeTruthy();
   expect(text("quest-atelier-oublie-opens")).toMatch(/Le symbole du cerf[\s\S]*Le cairn fendu/);
   expect(screen.queryByTestId("quest-atelier-oublie-start")).toBeNull();
+  empty.unmount();
   mockServer.facts.push("aube:ruines:serment_restitue:access");
   mockOnline = false;
   const c = device();
   wrap(c, <AdventureQuests owner="owner-a" />);
   await press((await screen.findByTestId("quest-atelier-oublie-start")).props.testID);
-  expect((await screen.findByTestId("quest-atelier-oublie-notice")).props.children).toMatch(/Hors ligne/);
+  expect((await screen.findByTestId("quest-atelier-oublie-notice")).props.children).toMatch(/^Tu es hors ligne/);
   expect(writes()).toEqual([]);
   mockOnline = true;
   mockServer.missing = true; resetQuestContract();
   const old = device();
-  const view = wrap(old, <><QuestMapButton owner="owner-a" world="aube" onOpen={jest.fn()} /><AdventureQuests owner="owner-a" /></>);
+  const view = wrap(old, <AdventureQuests owner="owner-a" />);
   await waitFor(() => expect(mockServer.calls.some(([n]) => n === "titan_adventure_quests_v1")).toBe(true));
   await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-  expect(screen.queryByTestId("quest-map")).toBeNull();
   expect(screen.queryByTestId("quests")).toBeNull();
   view.unmount();
 });

@@ -61,7 +61,10 @@ for(const width of [360,1280]){
    const history=await page.evaluate(()=>window.state.history.length);
    await adventure.click();await page.waitForURL('**/adventure');
    await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
-   assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0)),false,'no campaign starts without explicit choice');
+   // D3 (L5): the first world starts by itself when the page opens, with nothing lit and nothing counted from before.
+   await page.waitForFunction(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0));
+   assert.deepEqual(await page.evaluate(()=>window.TitanAdventure.snapshot.campaigns.filter(c=>c.chapter>0).map(c=>[c.id,c.chapter,c.route,c.evidence.days])),[['aube',1,'rhythm',0]]);
+   assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.rewards.length),0,'no badge without a session');
    assert.equal(await page.evaluate(()=>window.state.history.length),history,'no activity or retroactive reward invented');
    await page.goto(BASE+'/aujourdhui');
    await page.locator('#qg[aria-busy="false"]').waitFor();

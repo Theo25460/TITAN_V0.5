@@ -1,16 +1,14 @@
-/* V11-74 (COM-D4): the Pantheon of the Titans, under the Communauté. A gallery of dated distinctions that come from rules (pioneer, a season taken
+/* V11-74 (COM-D4): the Pantheon of the Titans, « Distinctions » in the Carnet. A gallery of dated distinctions that come from rules (pioneer, a season taken
    part in until its close, a friendly challenge taken up), never from a ranking: most recent first. A player appears only after opting in, with a
    public profile, and can leave at once. No XP, credit or prize. Shown only when the server flag screens.pantheon is on, to a signed-in account,
    and when the server has the functions. Every answer is applied only if the account, the client and the epoch are still the ones that asked.
    Every name is escaped. */
 (function () {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
+  const UI = () => window.TitanUI;
+  const T = (cle, v) => UI().texte(`aventure.distinctions.${cle}`, v);
   const FLAG = "screens.pantheon";
-  const MESSAGES = {
-    NOT_ELIGIBLE: "Tu pourras figurer au Panthéon un jour après la création du compte.",
-    RATE_LIMITED: "Beaucoup d’actions en peu de temps. Réessaie dans un instant.",
-  };
+  const CODES = ["NOT_ELIGIBLE", "RATE_LIMITED"];
 
   let data = null;
   let owner = null;
@@ -18,16 +16,12 @@
   let missing = false;
   let busy = false;
   let notice = "";
-  let root = null;
 
   const context = () => ({ owner: window.state?.user?.id || null, client: window.titanClient || null, epoch: window.titanAccountTransition?.epoch });
   const same = (a, b) => a && b && a.owner === b.owner && a.client === b.client && a.epoch === b.epoch && !window.titanAccountTransition?.active;
   const guest = () => !context().owner || String(context().owner).startsWith("guest_");
   const on = () => !guest() && window.titanFlags?.enabled?.(FLAG, false) === true;
-  const failure = (error) => {
-    const code = Object.keys(MESSAGES).find((k) => String(error?.message || "").includes(k));
-    return code ? MESSAGES[code] : "Le serveur ne répond pas pour l’instant. Réessaie dans un moment.";
-  };
+  const failure = (error) => T(`erreurs.${CODES.find((k) => String(error?.message || "").includes(k)) || "muet"}`);
   const when = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
 
   function reset() { data = null; flight = null; missing = false; busy = false; notice = ""; }
@@ -38,7 +32,7 @@
 
   async function refresh() {
     sync();
-    if (!root || !on() || missing || !navigator.onLine) return render();
+    if (!on() || missing || !navigator.onLine) return render();
     if (flight) return flight;
     const ask = context();
     flight = (async () => {
@@ -47,7 +41,7 @@
         if (!same(ask, context())) return;
         if (error) { if (error.code === "PGRST202" || /Could not find/.test(error.message || "")) missing = true; else notice = failure(error); return; }
         if (answer && typeof answer === "object") { data = answer; notice = ""; }
-      } catch { if (same(ask, context())) notice = "Le Panthéon ne répond pas pour l’instant."; }
+      } catch { if (same(ask, context())) notice = failure(null); }
       finally { flight = null; if (same(ask, context())) render(); }
     })();
     return flight;
@@ -69,32 +63,27 @@
     }
   }
 
-  function render() {
-    if (!root) return;
-    if (!on() || missing || !data) { root.innerHTML = ""; root.hidden = true; return; }
-    root.hidden = false;
+  const render = () => window.dispatchEvent(new CustomEvent("titan:carnet-updated", { detail: "distinctions" }));
+  /** La ligne du Carnet existe dès que le serveur a répondu. */
+  const la = () => on() && !missing && Boolean(data);
+
+  function html() {
+    const { ecrire, bouton, rangee } = UI();
+    if (!la()) return `<p class="t-texte" role="status" data-pantheon-notice>${ecrire(notice || T("erreurs.muet"))}</p>`;
     const entries = (Array.isArray(data.entries) ? data.entries.slice() : []).sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime());   // most recent first, whatever the order received
-    const lock = busy ? "disabled" : "";
-    const state = data.mine
-      ? `<p class="asc-small">${data.hiddenByTeam ? "L’équipe TITAN a masqué ton entrée. " : data.profilePublic ? "Tu figures au Panthéon. " : "Tu as accepté de figurer, mais ton profil est privé : rien n’est montré tant qu’il le reste. "}<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-pantheon-off ${lock}>Retirer mon nom</button></p>`
-      : `<p class="asc-small">Tu ne figures pas au Panthéon. Pour y paraître, ton profil doit être public ; tu peux t’en retirer à tout moment. <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-pantheon-on ${lock}>Apparaître au Panthéon</button></p>`;
-    const list = entries.length
-      ? `<ul class="rv-list" data-pantheon-list>${entries.map((e) => `<li class="asc-between"><span><strong>${esc(e.name)}</strong>${e.me ? " (toi)" : ""}<br><span class="asc-small asc-muted">${esc(e.label)}</span></span><span class="asc-small asc-muted">${esc(when(e.at))}</span></li>`).join("")}</ul>`
-      : `<p class="asc-small asc-muted">Personne ne figure encore au Panthéon.</p>`;
-    root.innerHTML = `<section class="asc-section asc-appear" aria-labelledby="pantheon-title"><div class="asc-section-head"><h2 id="pantheon-title">Panthéon des Titans</h2></div>
-      <p class="asc-small asc-muted">Une galerie de distinctions datées, issues de règles et jamais d’un classement : les plus récentes d’abord. Aucun XP ni récompense.</p>
-      ${notice ? `<p class="asc-small" role="status" data-pantheon-notice>${esc(notice)}</p>` : ""}${state}${list}</section>`;
+    const moi = data.mine ? T(data.hiddenByTeam ? "masque" : data.profilePublic ? "dedans" : "prive") : T("dehors");
+    return `<div class="cr-feuille" data-pantheon>${notice ? `<p class="t-texte" role="status" data-pantheon-notice>${ecrire(notice)}</p>` : ""}
+      ${entries.length ? `<div data-pantheon-list>${entries.map((e) => rangee({ titre: e.me ? T("toi", { nom: e.name }) : e.name, detail: `${e.label}, ${when(e.at)}` })).join("")}</div>` : `<p class="t-texte">${ecrire(T("vide"))}</p>`}
+      <p class="t-secondaire">${ecrire(moi)}</p>
+      ${bouton(data.mine ? { libelle: T("retirer"), genre: "second", inactif: busy, attrs: { "data-pantheon-off": true } } : { libelle: T("paraitre"), genre: "second", inactif: busy, attrs: { "data-pantheon-on": true } })}</div>`;
   }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest?.("#pantheon button");
-    if (!t || !root) return;
-    if (t.matches("[data-pantheon-on]")) setOptIn(true);
-    else if (t.matches("[data-pantheon-off]")) setOptIn(false);
+    const t = e.target.closest?.("[data-pantheon-on], [data-pantheon-off]");
+    if (t && !t.disabled) setOptIn(t.matches("[data-pantheon-on]"));
   });
   window.addEventListener("titan:account-changing", () => { owner = null; reset(); render(); });
-  ["titan:account-changed", "titan:flags-updated", "online"].forEach((ev) => window.addEventListener(ev, () => { sync(); refresh(); }));
-  window.TitanPantheon = { refresh };
-  function boot() { root = document.getElementById("pantheon"); if (!root) return; root.hidden = true; setTimeout(refresh, 0); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true }); else boot();
+  ["titan:account-changed", "titan:flags-updated", "online"].forEach((ev) => window.addEventListener(ev, () => { sync(); if (data) refresh(); }));
+  // Lues à l'ouverture du Carnet seulement (js/app/aventure-carnet.js).
+  window.TitanPantheon = { refresh, la, html };
 })();

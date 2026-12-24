@@ -57,20 +57,32 @@ async function device(a,{width=390}={}){
   window.TitanRpgPanel.reset();const host=document.createElement('section');host.dataset.rpgHost='';host.id='rpg-test';document.body.replaceChildren(host);
   window.TitanRpgPanel.mount(host,'aube');
  },a.owner);
- await page.locator('[data-rpg-secondary]>summary').click();
- await page.locator('.av-rpg-path li').first().waitFor();
+ await page.locator('[data-rpg-chemin]').waitFor();
  return {context,page,errors};
 }
+// L5 : une seule étape à l'écran ; le nom des étapes et ce qui a été choisi se relisent dans la feuille « Le chemin ».
+const chemin=async page=>{
+ await page.locator('[data-rpg-chemin]').click();const d=page.locator('dialog[open][data-feuille="chemin"]');await d.waitFor();
+ const lignes=await d.locator('[data-jalon]').allInnerTexts();
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.titanCouche);
+ return lignes;
+};
+// Les espaces insécables du français valent une espace ordinaire pour comparer deux phrases.
+const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
 const writes=a=>a.calls.filter(([,args])=>args.p_action).map(([,args])=>[args.p_action,args.p_route??args.p_ordinal??null]);
 
 test('two accounts, same sessions: two routes with different scenes, interactions and clues for the same effort',async()=>{
  const runs={};
  for(const route of ['corniche','ruines']){
-  const a=account(`00000000-0000-4000-8000-00000000000${route==='corniche'?1:2}`,{route,earned:[1,2]});
+  const a=account(`00000000-0000-4000-8000-00000000000${route==='corniche'?1:2}`,{route,earned:[1,2],effortSince:5,daysSince:0});
   const {context,page,errors}=await device(a,{width:320});
   try{
    const step=page.locator('[data-branch-step="3"]');await step.waitFor();
-   const progress=await step.locator('.asc-small').first().innerText();
+   const progress=await step.locator('[data-branch-progress]').innerText();
+   assert.equal(await step.locator('[data-rpg-action="claim"]').isDisabled(),true);
+   a.effortSince=20;a.daysSince=1; // a first active day after the decision, same for both accounts
+   await page.locator('[data-rpg-action="sync"]').click();await step.locator('[data-rpg-action="claim"]:not([disabled])').waitFor();
+   const scene=await step.innerText();
    await step.locator('[data-rpg-action="claim"]').click();
    await page.locator('[data-branch-clue][data-clue-state="found"]').waitFor();
    a.effortSince=40;a.daysSince=2; // a second active day after the decision, same for both accounts
@@ -79,14 +91,15 @@ test('two accounts, same sessions: two routes with different scenes, interaction
    const interaction=await clueStep.locator('[data-rpg-action="claim"]').innerText();
    await clueStep.locator('[data-rpg-action="claim"]').click();
    const clue=page.locator('[data-branch-clue][data-clue-state="usable"]');await clue.waitFor();
-   runs[route]={progress,scene:await page.locator('.av-rpg-path li').nth(2).innerText(),interaction,clue:await clue.innerText(),clueId:await clue.getAttribute('data-branch-clue'),
-    map:await page.locator('.av-rpg-path').first().innerText(),writes:writes(a)};
+   const map=await chemin(page);
+   runs[route]={progress,scene,interaction,clue:await clue.innerText(),clueId:await clue.getAttribute('data-branch-clue'),map,writes:writes(a)};
+   assert.equal(map.length,18);assert.ok(map[2].split('\n').some(x=>x.length>8&&scene.includes(x)),'the path names the scene of the route followed');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal scroll at 320 px');
    assert.deepEqual(errors,[]);
   }finally{await context.close();}
  }
  assert.equal(runs.corniche.progress,runs.ruines.progress,'same effort asked');
- assert.match(runs.corniche.progress,/^15\/15 points · 1\/1 jours actifs depuis ta décision/);
+ assert.equal(plat(runs.corniche.progress),'Encore 1 jour de sport.','one counter: the most behind');
  assert.deepEqual(runs.corniche.writes,runs.ruines.writes,'same number and order of server actions');
  assert.equal(runs.corniche.interaction,'Éprouver la prise');assert.equal(runs.ruines.interaction,'Déchiffrer le serment');
  assert.match(runs.corniche.scene,/La corniche effondrée/);assert.match(runs.ruines.scene,/Le poste des passeurs/);
@@ -109,7 +122,7 @@ test('explicit entry and decision; simultaneous confirmation on two devices; res
   await phone.page.locator('[data-rpg-action="select"][data-branch-route="corniche"]').click();
   await laptop.page.locator('[data-rpg-action="select"][data-branch-route="ruines"]').click();
   assert.deepEqual(writes(a),[['enter',null],['sync',null]]);
-  assert.match(await phone.page.locator('.av-branch-confirm').innerText(),/Confirmer la corniche \?[\s\S]*définitive pour ce compte, sur le Web comme sur Android/);
+  assert.match(plat(await phone.page.locator('[data-confirmer]').innerText()),/Confirmer la corniche \?[\s\S]*Ton choix sera définitif\. L’autre chemin reste visible/);
   // Both devices confirm at the same moment, each with its own route.
   await Promise.all([phone.page.locator('[data-rpg-action="confirm"]').click(),laptop.page.locator('[data-rpg-action="confirm"]').click()]);
   await phone.page.locator('[data-branch-state="confirmed"]').waitFor();await laptop.page.locator('[data-branch-state="confirmed"]').waitFor();
@@ -117,13 +130,13 @@ test('explicit entry and decision; simultaneous confirmation on two devices; res
   assert.equal(writes(a).filter(([k])=>k==='confirm').length,2);
   assert.equal(await phone.page.locator('[data-branch-followed]').getAttribute('data-branch-followed'),winner);
   assert.equal(await laptop.page.locator('[data-branch-followed]').getAttribute('data-branch-followed'),winner);
-  assert.equal(await loser.page.locator('[data-rpg-error]').innerText(),`Ta voie était déjà confirmée depuis un autre appareil : ${name}. Elle reste ta voie.`);
+  assert.equal(plat(await loser.page.locator('[data-rpg-error]').innerText()),`Tu avais déjà choisi sur un autre appareil : ${name}. Ce chemin reste le tien.`);
   assert.equal(await phone.page.locator('[data-rpg-action="select"]').count(),0,'stable after confirmation');
   // Resume on another device: the canonical route, the other one shown as not taken, no way to choose again.
   const tablet=await device(a);
   try{
-   const text=await tablet.page.locator('[data-branch-state="confirmed"]').innerText();
-   assert.match(text,new RegExp(`Voie suivie : ${name}`));assert.match(text,/Voie non empruntée/);
+   const text=plat(await tablet.page.locator('[data-branch-state="confirmed"]').innerText());
+   assert.match(text,new RegExp(`Chemin suivi : ${name}`));assert.match(plat((await chemin(tablet.page))[1]),new RegExp(`Chemin suivi : ${name}. Autre chemin`));
    assert.equal(await tablet.page.locator('[data-rpg-action="select"],[data-rpg-action="confirm"]').count(),0);
    assert.deepEqual(tablet.errors,[]);
   }finally{await tablet.context.close();}
@@ -136,14 +149,13 @@ test('a session still pending keeps the next step closed until validation and sy
  const {context,page,errors}=await device(a);
  try{
   const step=page.locator('[data-branch-step="4"]');await step.waitFor();
-  assert.match(await step.innerText(),/20\/30 points · 1\/2 jours actifs depuis ta décision/);
-  assert.match(await step.innerText(),/Une séance en attente compte dès sa validation, après actualisation/);
+  assert.match(plat(await step.innerText()),/Encore 1 jour de sport\./);
   assert.equal(await step.locator('[data-rpg-action="claim"]').isDisabled(),true);
   a.effortSince=40;a.daysSince=2; // moderation validated the pending session; nothing moves before a sync
   assert.equal(await step.locator('[data-rpg-action="claim"]').isDisabled(),true);
   await page.locator('[data-rpg-action="sync"]').click();
   await page.locator('[data-branch-step="4"] [data-rpg-action="claim"]:not([disabled])').waitFor();
-  assert.match(await page.locator('[data-branch-step="4"]').innerText(),/30\/30 points · 2\/2 jours actifs/);
+  assert.equal(await page.locator('[data-branch-step="4"] [data-branch-progress]').count(),0,'a ready step asks for nothing more');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });
@@ -155,13 +167,13 @@ test('offline: the decision is not sent; back online, the canonical state decide
   await page.locator('[data-rpg-action="select"][data-branch-route="corniche"]').click();
   await context.setOffline(true);
   await page.locator('[data-rpg-action="confirm"]').click();
-  assert.equal(await page.locator('[data-rpg-error]').innerText(),'Hors ligne : ta décision n’est pas envoyée. Reconnecte-toi pour la confirmer.');
+  assert.equal(plat(await page.locator('[data-rpg-error]').innerText()),'Tu es hors ligne : ton choix n’est pas parti. Reconnecte-toi, puis confirme.');
   assert.equal(writes(a).filter(([k])=>k==='confirm').length,0,'nothing queued or replayed');
   assert.equal(await page.locator('[data-rpg-action="confirm"][data-branch-route="corniche"]').count(),1,'the selection is kept');
   a.route='ruines';a.earned.add(2); // meanwhile, another device confirmed
   await context.setOffline(false);
   await page.locator('[data-branch-followed="ruines"]').waitFor();
-  assert.equal(await page.locator('[data-rpg-error]').innerText(),'');
+  assert.equal(plat(await page.locator('[data-rpg-error]').innerText()),'');
   assert.equal(writes(a).filter(([k])=>k==='confirm').length,0);
   assert.deepEqual(errors,[]);
  }finally{await context.close();}

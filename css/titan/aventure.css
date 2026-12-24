@@ -1,0 +1,253 @@
+/* TITAN · Aventure (HUMAN DESIGN III, lot L5) : la carte du monde en plein écran, la mission, les feuilles, le Carnet, les Rencontres.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). La géométrie de la carte vient de js/app/aventure-carte.js. */
+
+/* ---------- La carte occupe l'écran : la page elle-même ne défile pas ---------- */
+.cr-main { position: relative; }
+/* Un message passe au-dessus de la mission : il ne couvre jamais son bouton. */
+body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(safe-area-inset-bottom, 0px) + var(--mission-h, 224px)); }
+@media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(44px + var(--mission-h, 224px)); justify-items: end; padding-inline-end: 32px; } }
+.cr-main[data-vue="carte"] { display: flex; flex-direction: column; height: calc(100dvh - var(--tabbar) - var(--safe-b)); padding: 0; overflow: hidden; }
+.cr-main[data-vue="carte"] > #aventure { position: absolute; inset: 0; }
+.cr-main[data-vue="carte"] > :is(.asc-page-head, .coq-bandeau) { position: relative; z-index: 2; }
+.cr-main[data-vue="carte"] > .asc-page-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+  padding: calc(var(--safe-t) + var(--haut) + 6px) var(--pad) 0;
+  pointer-events: none;
+}
+/* Le voile tient le titre lisible et s'arrête avec lui : la balise 9, juste dessous, garde sa lumière. */
+.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-t) + var(--haut) + 136px); background: linear-gradient(var(--voile) 30%, transparent); pointer-events: none; }
+.cr-main[data-vue="carte"] > .asc-page-head > .cr-nom { display: block; flex: 1; min-width: 0; }
+.cr-main .cr-nom > h1 { display: block; min-height: 0; padding: 6px 0 2px; text-wrap: balance; color: var(--encre); font: 800 var(--t-28)/1.107 var(--police); font-stretch: 84%; }
+.cr-main .cr-nom > h1:focus { outline: none; }
+.cr-main .cr-nom > p { color: var(--encre); }
+.cr-main > .asc-page-head > .cr-outils { display: flex; flex: none; flex-wrap: nowrap; gap: 0; pointer-events: auto; }
+/* La cloche et le portrait gardent leur place : les deux icônes de la carte se rangent à leur gauche. */
+.cr-main[data-vue="carte"] > .asc-page-head > .cr-outils { margin-inline-end: calc(var(--outils) + 12px - var(--m-marge)); }
+@media (min-width: 700px) { .cr-main[data-vue="carte"] > .asc-page-head > .cr-outils { margin-inline-end: calc(var(--m-cible) - 10px); } }
+@media (max-width: 379.98px) { .cr-main[data-vue="carte"] .cr-nom > h1 { font-size: var(--t-20); line-height: 1.2; padding-top: 0; } }
+.cr-main[data-vue="carte"] > .coq-bandeau { margin: 8px 12px 0; padding-inline-start: 12px; border-radius: var(--r-moyen); }
+@media (min-width: 700px) { .cr-main[data-vue="carte"] > .coq-bandeau { margin-inline: var(--pad); } }
+
+/* ---------- Le monde : une peinture que l'on déplace du doigt ou à la souris ---------- */
+.cr-page { height: 100%; }
+.cr-page[hidden] { display: none; }
+/* La carte garde ses étages pour elle : le voile et les icônes du titre passent au-dessus de ses balises. */
+.cr-carte { position: absolute; inset: 0; isolation: isolate; container-type: size; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; background: var(--fond); scroll-padding: 120px 24px calc(var(--mission-h, 224px) + 40px); }
+.asc .cr-carte::-webkit-scrollbar { display: none; }
+.cr-carte.tire { cursor: grabbing; user-select: none; }
+.cr-carte.tire * { pointer-events: none; }
+.cr-plan { --ex: 1; --ey: 1; --h: max(100cqh, 56.25cqw, calc(520px * var(--ey) + var(--mission-h, 224px) + 64px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
+.cr-fond { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+.cr-sentier { position: absolute; top: 0; left: var(--centre, 56%); width: min(100cqw, 460px); height: calc(760px * var(--ey)); translate: -50% 0; }
+[data-monde="aube"] .cr-sentier { --centre: 60%; }
+[data-monde="forge"] .cr-sentier { --centre: 60%; }
+[data-monde="aurores"] .cr-sentier { --centre: 62%; }
+@media (min-width: 700px) {
+  .cr-plan { --ex: 1.4; --ey: 1.4; --h: max(100cqh, 56.25cqw, calc(520px * var(--ey) + 64px)); }
+  .cr-sentier { width: calc(390px * var(--ex)); }
+}
+@media (min-width: 1100px) { .cr-plan { --ex: 1.85; --ey: 1.85; } }
+
+.cr-sentier > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cr-sentier > svg > path { fill: none; stroke: var(--encre); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 13; vector-effect: non-scaling-stroke; }
+.cr-sentier > svg > .fait { stroke: var(--espace); stroke-width: 6; stroke-dasharray: none; }
+@media (min-width: 1100px) { .cr-sentier > svg > path { stroke-width: 8; stroke-dasharray: 2 20; } .cr-sentier > svg > .fait { stroke-width: 10; stroke-dasharray: none; } }
+
+/* ---------- Les balises : 44 px à toucher, un rond plus petit à voir ---------- */
+.cr-main .cr-balises > li { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; }
+.cr-balises > li:has([data-etat="ici"]) { z-index: 1; }
+.cr-main .cr-balise { --rond: 30px; position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: var(--encre); font: 750 var(--t-14)/1 var(--police); text-align: center; }
+.cr-balise::before { content: ""; position: absolute; inset: calc((100% - var(--rond)) / 2); border: 2.5px solid var(--encre); border-radius: 50%; background: var(--fond); }
+.cr-balise > :is(.i, b) { position: relative; font-weight: 750; }
+.cr-balise > .i { width: 18px; height: 18px; stroke-width: 3; }
+.cr-balise.fin { --rond: 36px; }
+.cr-main .cr-balise[data-etat="allumee"] { color: var(--sur-espace); }
+.cr-balise[data-etat="allumee"]::before { border-color: var(--espace); background: var(--espace); }
+.cr-main .cr-balise[data-etat="ici"] { --rond: 50px; width: 50px; height: 50px; color: var(--sur-espace); font-size: var(--t-20); }
+.cr-balise[data-etat="ici"]::before { border-color: var(--encre); background: var(--encre); }
+.cr-balise[data-etat="ici"]::after { content: ""; position: absolute; z-index: -1; inset: -13px; border-radius: 50%; background: var(--espace); opacity: .3; pointer-events: none; }
+.cr-main button.cr-balise:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; border-radius: 50%; }
+@media (min-width: 1100px) {
+  .cr-main .cr-balise { --rond: 54px; width: 56px; height: 56px; font-size: var(--t-20); }
+  .cr-balise::before { border-width: 4px; }
+  .cr-balise > .i { width: 28px; height: 28px; }
+  .cr-balise.fin { --rond: 60px; }
+  .cr-main .cr-balise[data-etat="ici"] { --rond: 92px; width: 92px; height: 92px; font-size: var(--t-44); }
+  .cr-balise[data-etat="ici"]::after { inset: -24px; }
+}
+@media (hover: hover) { button.cr-balise:hover::before { border-color: var(--encre); } }
+
+/* Les lieux trouvés avec les pas : des points. Un seul se touche, il ouvre la feuille. */
+.cr-lieu { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; }
+i.cr-lieu { width: 8px; height: 8px; border: 2px solid var(--fond); border-radius: 50%; background: var(--encre); box-sizing: content-box; opacity: .85; }
+.cr-main button.cr-lieu { display: grid; place-items: center; width: 44px; height: 44px; color: var(--encre); }
+button.cr-lieu::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--voile); }
+button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
+
+/* Le décor de carte choisi dans la Boutique. */
+.cr-plan::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.cr-plan > .cr-sentier { z-index: 1; }
+[data-ambiance="map-mist"] .cr-fond { filter: saturate(.62) contrast(.94); }
+[data-ambiance="map-mist"] .cr-plan::after { background: linear-gradient(transparent 30%, var(--encre) 160%); opacity: .5; }
+[data-ambiance="map-night"] .cr-fond { filter: brightness(.62) saturate(.8) hue-rotate(-10deg); }
+[data-ambiance="map-aurora"] .cr-fond { filter: saturate(1.1); }
+[data-ambiance="map-aurora"] .cr-plan::after { background: linear-gradient(200deg, var(--espace), transparent 40%, transparent 70%, var(--technique)); opacity: .28; }
+
+/* ---------- La mission ---------- */
+.cr-mission { position: absolute; z-index: 1; inset: auto 12px 12px; max-height: calc(100% - 24px); padding: 20px 20px 12px; overflow: auto; border-radius: var(--r-grand); background: var(--fond); }
+.cr-mission > .bt { margin-top: 16px; }
+.cr-mission > .bt.t { margin-top: 4px; }
+.cr-mission > .cr-dit + :is(.cr-segments, .bar) { margin-top: 16px; }
+.cr-mission h2:focus { outline: none; }
+.cr-dit { display: grid; gap: 4px; }
+.cr-dit.avec { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: center; }
+.cr-dit.avec > img { grid-row: 1 / span 2; width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-moyen); }
+.cr-dit.avec > h2 { align-self: end; }
+.cr-dit.avec > p { align-self: start; }
+.cr-segments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 10px; }
+.cr-segments > i { border-radius: var(--r-petit); background: var(--creux-2); }
+.cr-segments > .fait { background: var(--espace); }
+.cr-choix { display: grid; gap: 8px; margin-top: 16px; }
+.titan .cr-choix > button { display: grid; gap: 2px; min-height: var(--m-bouton); padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux); }
+.titan .cr-choix > button:disabled { opacity: .45; }
+.cr-erreur { margin-top: 12px; color: var(--erreur); }
+@media (min-width: 700px) { .cr-mission { inset: auto 24px 24px auto; width: 380px; max-height: calc(100% - 120px); } }
+@media (min-width: 1100px) { .cr-mission { inset: auto 32px 32px auto; width: 400px; padding: 24px 24px 16px; } }
+@media (hover: hover) { .titan .cr-choix > button:hover { background: var(--creux-2); } }
+
+/* ---------- Les feuilles ---------- */
+.cr-mondes { display: grid; gap: 10px; }
+.titan .cr-monde { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; min-height: 112px; padding: 14px 16px; overflow: hidden; border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); }
+.cr-monde > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cr-monde::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 20%, var(--voile)); }
+.cr-monde > span { position: relative; z-index: 1; }
+.cr-monde > .t-etiquette { flex: none; }
+/* Un monde à découvrir n'est encore qu'une silhouette. */
+.cr-monde[data-etat="avenir"] > img, .cr-monde[data-etat="ferme"] > img { filter: grayscale(1) brightness(.4) contrast(1.3); }
+.titan .cr-monde[aria-current="true"] { outline: 2px solid var(--espace); outline-offset: -2px; }
+.titan button.cr-monde:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+.cr-feuille { display: grid; gap: 12px; }
+.cr-feuille > img { width: 100%; height: 180px; object-fit: cover; object-position: 50% 30%; border-radius: var(--r-moyen); }
+.cr-feuille > h3 { margin-top: 12px; }
+.cr-feuille .lig .i { flex: none; }
+.cr-gain { display: inline-flex; align-items: center; gap: 6px; color: var(--encre-2); }
+.cr-gain .i { width: 20px; height: 20px; }
+.cr-gain.gagnee { color: var(--espace); }
+.cr-feuille > img.grand { height: auto; aspect-ratio: 1; object-position: 50% 20%; }
+
+/* ---------- Le Carnet et les Rencontres : deux pages qui défilent ---------- */
+@media (max-width: 699.98px) { body[data-fille] .asc-topbar { display: none; } }
+.cr-main > .asc-page-head.fille { flex-wrap: nowrap; gap: 4px; }
+.cr-main > .asc-page-head.fille > [data-retour] { flex: none; margin-inline-start: -10px; }
+.cr-main > .asc-page-head.fille > .cr-nom { display: block; }
+.cr-main > .asc-page-head.fille .cr-nom > h1 { padding: 0; font-size: var(--t-20); line-height: 1.3; }
+.cr-carnet { display: grid; gap: 28px; margin-top: 12px; }
+.cr-carnet > div:empty { display: none; }
+.titan .cr-grade { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; width: 100%; }
+.cr-grade > img { flex: none; width: 92px; height: 92px; }
+.cr-grade > .c { flex: 1 1 9rem; min-width: 0; display: grid; gap: 4px; }
+/* Texte agrandi : un mot long se coupe plutôt que d'élargir la page. */
+.cr-carnet :is(.t-titre, .t-section, .t-etiquette) { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.cr-grade .bar { margin-top: 8px; }
+.titan .cr-recit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px 12px; width: 100%; }
+.cr-ronds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.cr-ronds > i { display: grid; place-items: center; aspect-ratio: 1; max-width: 44px; border-radius: 50%; background: var(--creux); color: var(--sur-espace); }
+.cr-ronds > .fait { background: var(--espace); }
+.cr-ronds .i { width: 55%; height: 55%; stroke-width: 2.6; }
+.cr-visages { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(4.2rem, min(30%, 150px)), 1fr)); gap: 20px 12px; margin-top: -12px; }
+.titan .cr-visage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.cr-visage > img { width: 100%; height: auto; aspect-ratio: .82; object-fit: cover; border-radius: var(--r-moyen); }
+.titan :is(.cr-grade, .cr-recit, .cr-visage):focus-visible { outline: 3px solid var(--espace); outline-offset: 4px; border-radius: var(--r-petit); }
+.cr-carnet .lig .sp, .cr-feuille .lig .sp { color: var(--encre); }
+.cr-carnet [data-alerte] { color: var(--espace); }
+@media (min-width: 700px) { .cr-carnet { max-width: 720px; } }
+@media (min-width: 1100px) {
+  .cr-carnet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px 64px; max-width: 1100px; }
+  .cr-carnet > :is(.cr-grade, h2, .cr-visages, p) { grid-column: 1 / -1; }
+  .cr-carnet > .cr-grade { max-width: 520px; }
+  .cr-carnet > [data-lignes] { grid-column: 1 / -1; columns: 2; column-gap: 64px; }
+  .cr-carnet > [data-lignes] > .lig { break-inside: avoid; border-top: 1px solid var(--trait); }
+}
+
+.cr-ecusson > img { width: 56px; height: 56px; }
+.cr-grades > div + div { border-top: 1px solid var(--trait); }
+/* Un jalon se lit sous le nom de son grade : 56 px d'écusson et 14 px d'écart. */
+.cr-jalon { display: grid; gap: 2px; padding: 0 0 14px 70px; }
+.cr-ecusson.loin > img { filter: grayscale(1) brightness(.5); }
+.cr-histoire { display: grid; gap: 6px; padding-block: 16px; border-top: 1px solid var(--trait); }
+.cr-seances { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.titan .cr-seances > .bt { width: auto; padding-inline: 0; }
+.cr-sceau { display: flex; align-items: center; gap: 16px; }
+.cr-sceau > img { flex: none; width: 88px; height: 88px; }
+.cr-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+.cr-pastilles > li { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-filtre); padding: 6px 12px; border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-14); font-weight: 650; }
+.cr-pastilles .i { flex: none; width: 18px; height: 18px; color: var(--espace); }
+
+/* ---------- Le Camp de base ---------- */
+.cr-camp { display: grid; gap: var(--m-section); max-width: 720px; margin-top: 12px; }
+.cr-camp-tete { display: grid; gap: 10px; }
+.cr-camp-tete > img { width: 100%; height: 180px; object-fit: cover; object-position: 50% 45%; border-radius: var(--r-moyen); }
+.cr-batiments { display: grid; gap: 0; margin-top: 8px; }
+.cr-batiment { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px 12px; padding-block: 16px; border-top: 1px solid var(--trait); }
+.cr-batiment > :is(p, .bt, .cr-paliers) { grid-column: 1 / -1; }
+.cr-paliers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.cr-paliers > i { height: 6px; border-radius: var(--r-petit); background: var(--creux-2); }
+.cr-paliers > .fait { background: var(--espace); }
+.cr-camp .lig .sp { color: var(--encre); }
+@media (min-width: 1000px) {
+  .cr-camp { max-width: 1100px; }
+  .cr-camp-tete { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-content: center; }
+  .cr-camp-tete > img { grid-row: 1 / span 5; height: 100%; min-height: 220px; }
+  .cr-batiments { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
+  .cr-batiment { align-content: start; }
+}
+
+/* ---------- Un récit : ce qui se passe, ce qu'il manque, un geste ---------- */
+.cr-rencontres { display: grid; gap: var(--m-section); max-width: 720px; margin-top: 12px; }
+.cr-rencontres > :is([hidden], :empty) { display: none; }
+.cr-bloc { display: grid; gap: 12px; justify-items: stretch; }
+.cr-bloc[hidden] { display: none; }
+.cr-bloc .cr-bloc { gap: 10px; }
+.cr-rencontres section > .cr-bloc { gap: 16px; }
+.cr-bloc:focus, .cr-bloc :is(h2, h3):focus { outline: none; }
+.cr-bloc > article + article { margin-top: 16px; padding-top: 20px; border-top: 1px solid var(--trait); }
+.cr-reponses { display: grid; gap: 8px; }
+.titan .cr-reponse { display: grid; gap: 4px; width: 100%; min-height: var(--m-bouton); padding: 12px 16px; border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); }
+.titan .cr-reponse.choisie { outline: 2px solid var(--espace); outline-offset: -2px; }
+.titan button.cr-reponse:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+.titan button.cr-reponse:disabled { opacity: .45; }
+.cr-retour { padding-inline-start: 12px; border-inline-start: 3px solid var(--espace); }
+.cr-retour:is([data-guardian-feedback="wrong"], [data-quest-feedback="wrong"], [data-consequence-feedback="wrong"], [data-chronicle-feedback="wrong"], [data-quest-notice], [data-consequence-notice], [data-chronicle-notice]) { border-color: var(--ambre); }
+.cr-scene { display: grid; gap: 10px; }
+.cr-scene-cadre { display: block; height: 220px; overflow: hidden; border-radius: var(--r-moyen); background: var(--creux); }
+.cr-scene-cadre > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="reduced"]) .cr-scene-cadre > img { transition: transform .9s cubic-bezier(.2, .8, .2, 1), filter .9s; } }
+.cr-scene[data-pose="far"] img { transform: scale(.86); filter: brightness(.6); }
+.cr-scene:is([data-pose="watching"], [data-pose="answered"]) img { transform: scale(1.08); }
+.cr-scene[data-pose="aside"] img { transform: translateX(12%) scale(1.04); }
+.cr-scene[data-pose="bowing"] img { transform: translateY(6%) scale(1.06) rotate(-2deg); }
+.cr-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cr-phases > li { padding-top: 10px; border-top: 6px solid var(--creux-2); color: var(--encre-2); font-size: var(--t-14); }
+.cr-phases > [data-phase="done"] { border-color: var(--espace); }
+.cr-phases > [data-phase="active"] { border-color: var(--encre); color: var(--encre); font-weight: 650; }
+.titan .cr-case { margin: 0; padding: 0; border: 0; }
+.cr-case > legend { padding: 0 0 8px; }
+.cr-jetons { display: flex; flex-wrap: wrap; gap: 8px; }
+.cr-jetons > label { position: relative; display: inline-flex; min-height: 44px; }
+.cr-jetons input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cr-jetons > label > span { display: inline-flex; align-items: center; padding: 6px 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); font-size: var(--t-14); font-weight: 650; }
+.cr-jetons small { font-size: inherit; font-weight: 500; color: var(--encre-2); }
+.cr-jetons input:checked + span { border-color: var(--espace); background: var(--espace-doux); color: var(--espace); }
+.cr-jetons input:focus-visible + span { outline: 3px solid var(--espace); outline-offset: 2px; }
+.cr-numero { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 2px solid var(--trait-ctl); border-radius: 50%; font-size: var(--t-14); font-weight: 700; }
+.cr-numero.ici { border-color: var(--encre); background: var(--encre); color: var(--sur-espace); }
+.cr-numero.fait { border-color: var(--espace); background: var(--espace); color: var(--sur-espace); }
+.cr-numero .i { width: 18px; height: 18px; stroke-width: 3; }
+.cr-partie + .cr-partie { border-top: 1px solid var(--trait); }
+.cr-partie > .cr-bloc { padding-block: 4px 20px; }
+.cr-partie > .lig > .i { flex: none; width: 20px; height: 20px; color: var(--encre-2); }
+.cr-recits { display: grid; gap: 14px; }
+@media (hover: hover) { .titan button.cr-reponse:hover { background: var(--creux-2); } .cr-visage:hover .t-etiquette, button.cr-recit:hover .t-section { text-decoration: underline; text-underline-offset: 3px; } }

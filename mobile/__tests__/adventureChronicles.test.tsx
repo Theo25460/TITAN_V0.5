@@ -1,7 +1,7 @@
 /* V1.5.5 — Chroniques et aventures rejouables on Android: same server contract and view model as the website. Run 1 is a REAL
    server answer (test-fixtures/adventure-chronicles.json, written by sql/tests/300_adventure_chronicles.sql); the fake server
    below follows the SQL replay rules (one active run per arc, a route definitive for the run, steps counted from the run's
-   choice, the mechanic, one outcome). The map opens the chronicle; a new run on the other route is played to its end; the app
+   choice, the mechanic, one outcome). The page of encounters shows the chronicle; a new run on the other route is played to its end; the app
    reinstalled (a new query cache) reads the two distinct stories; two devices start at once; an old campaign, an abandoned
    run; offline; a server without V1.5.5. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -82,7 +82,7 @@ jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () =>
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, onReconnect: (cb: () => void) => { mockReconnect = cb; return () => { mockReconnect = null; }; } }));
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
-const { AdventureChronicles, ChronicleMapButton } = require("../src/components/AdventureChronicles");
+const { AdventureChronicles } = require("../src/components/AdventureChronicles");
 const { resetChronicleContract } = require("../src/data/adventureChronicles");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 320, height: 640 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -92,7 +92,7 @@ const wrap = (client: QueryClient, node: React.ReactNode) => render(
   <QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{node}</ToastProvider></SafeAreaProvider></QueryClientProvider>);
 const writes = () => mockServer.calls.filter(([n, a]) => n === "titan_adventure_chronicle_action_v1" && a.p_action !== "read").map(([, a]) => [a.p_action, ...[a.p_run, a.p_route, a.p_step].filter((x) => x != null), ...((a.p_answer as string[]) ?? [])]);
 const press = async (id: string) => { await act(async () => { fireEvent.press(screen.getByTestId(id)); }); };
-const flat = (c: unknown): string => typeof c === "string" || typeof c === "number" ? String(c) : Array.isArray(c) ? c.map(flat).join("") : "";
+const flat = (c: unknown): string => typeof c === "string" || typeof c === "number" ? String(c).replace(/[\u00a0\u202f]/g, " ") : Array.isArray(c) ? c.map(flat).join("") : "";
 const text = (id: string) => screen.getByTestId(id).findAll((n) => (n.type as unknown) === "Text").map((n) => flat(n.props.children)).join(" ");
 const titles = (run: number) => screen.queryAllByTestId(new RegExp(`^chronicle-run-${run}-entry-`)).map((e) => e.findAll((n) => (n.type as unknown) === "Text").map((n) => flat(n.props.children))[1]);
 function reset(kind: "original" | "legacy") {
@@ -100,27 +100,22 @@ function reset(kind: "original" | "legacy") {
   mockOnline = true; resetChronicleContract();
 }
 
-test("the scenario: from the map, the chronicle of the ruins; a new run on the corniche to its end; reinstalled, two distinct stories", async () => {
+test("the scenario: the chronicle of the ruins; a new run on the corniche to its end; reinstalled, two distinct stories", async () => {
   reset("original");
-  const client = device(), onOpen = jest.fn();
-  const map = wrap(client, <ChronicleMapButton owner="owner-a" world="aube" onOpen={onOpen} />);
-  fireEvent.press(await screen.findByTestId("chronicle-map"));
-  expect(onOpen).toHaveBeenCalledTimes(1);
-  map.unmount();
-  wrap(client, <AdventureChronicles owner="owner-a" world="aube" />);
+  wrap(device(), <AdventureChronicles owner="owner-a" world="aube" />);
   await screen.findByTestId("chronicles");
   // Why the ruins, the clue used, the passage unlocked: run 1, read from the server facts.
-  expect(titles(1)).toEqual(expect.arrayContaining(["Décision : les ruines", "Le fragment du serment", "Issue : le serment restitué", "Accès découvert : L’archive des passeurs"]));
+  expect(titles(1)).toEqual(expect.arrayContaining(["Décision : les ruines", "Le fragment du serment", "Fin : le serment restitué", "Accès découvert : L’archive des passeurs"]));
   expect(text("chronicle-active")).toMatch(/le serment restitué \(partie 1\)/);
   await press("chronicle-start");
-  expect(text("chronicle-choose")).toMatch(/jamais parcourue[\s\S]*Ouvrir la corniche[\s\S]*déjà parcourue/);
+  expect(text("chronicle-choose")).toMatch(/[Ll]a corniche[\s\S]*[Ll]es ruines[\s\S]*\(déjà suivi\)/);
   const n = mockServer.calls.length;
   fireEvent.press(screen.getByTestId("chronicle-select-corniche"));
   expect(mockServer.calls.length).toBe(n);
   expect(text("chronicle-confirm")).toMatch(/définitif pour cette partie/);
   await press("chronicle-choose-confirm");
   expect(screen.getByTestId("chronicle-advance-scene").props.accessibilityState?.disabled).toBe(true);
-  expect(text("chronicle-progress")).toMatch(/0\/15 points · 0\/1 jours actifs depuis ton choix/);
+  expect(text("chronicle-progress")).toBe("Encore 1 jour de sport.");
   mockServer.effort = 80; mockServer.days = 4;
   await press("chronicle-sync");
   for (const step of ["scene", "clue", "observe"]) await press(`chronicle-advance-${step}`);
@@ -130,10 +125,10 @@ test("the scenario: from the map, the chronicle of the ruins; a new run on the c
   fireEvent.press(screen.getByTestId("chronicle-token-0-fissure"));
   await press("chronicle-solve");
   await press("chronicle-resolve");
-  const second = ["Nouvelle partie", "Décision : la corniche", "La corniche effondrée", "La prise dans la roche", "Observation : Le Veilleur de pierre", "La mécanique résolue", "Issue : le passage rouvert"];
+  const second = ["Nouvelle partie", "Décision : la corniche", "La corniche effondrée", "La prise dans la roche", "Observation : Le Veilleur de pierre", "L’énigme résolue", "Fin : le passage rouvert"];
   expect(titles(2)).toEqual(second);
   expect(text("chronicle-active")).toMatch(/le serment restitué \(partie 1\)/);
-  expect(text("chronicle-discovered-corniche")).toMatch(/la scène, l’indice, l’issue/);
+  expect(text("chronicle-discovered-corniche")).toMatch(/la scène, l’indice, la fin/);
   expect(writes()).toEqual([["start"], ["choose", "corniche"], ["sync"], ["advance", "scene"], ["advance", "clue"], ["advance", "observe"], ["solve", "gravure"], ["solve", "fissure"], ["resolve"]]);
   // Reopening run 1 is measured once.
   await press("chronicle-run-1-toggle"); await press("chronicle-run-1-toggle"); await press("chronicle-run-1-toggle");
@@ -143,7 +138,7 @@ test("the scenario: from the map, the chronicle of the ruins; a new run on the c
   wrap(device(), <AdventureChronicles owner="owner-a" world="aube" />);
   await screen.findByTestId("chronicles");
   await press("chronicle-run-1-toggle");
-  expect(titles(1)).toContain("Issue : le serment restitué");
+  expect(titles(1)).toContain("Fin : le serment restitué");
   expect(titles(2)).toEqual(second);
 });
 
@@ -158,7 +153,7 @@ test("an old campaign; two devices start at once and choose two routes; abandon,
   r = wrap(device(), <AdventureChronicles owner="owner-a" world="aube" />);
   await screen.findByTestId("chronicles");
   expect(titles(1).slice(0, 3)).toEqual(["Départ", "La clairière des lucioles", "Choix : Écouter le passeur"]);
-  expect(text("chronicle-active")).toMatch(/garde ses acquis tels quels/);
+  expect(text("chronicle-active")).toMatch(/reste telle que tu l’as vécue/);
   await press("chronicle-start");
   fireEvent.press(screen.getByTestId("chronicle-select-ruines"));
   r.unmount();
@@ -181,11 +176,11 @@ test("an old campaign; two devices start at once and choose two routes; abandon,
   await screen.findByTestId("chronicles");
   fireEvent.press(screen.getByTestId("chronicle-select-corniche"));
   await press("chronicle-choose-confirm");
-  expect(text("chronicle-notice")).toMatch(/Cette partie suivait déjà les ruines, choisie depuis un autre appareil/);
+  expect(text("chronicle-notice")).toMatch(/^Tu avais déjà choisi sur un autre appareil\s: les ruines\. Cette partie garde ce chemin\.$/);
   expect(mockServer.runs[0].route).toBe("ruines");
   // Abandon in two steps: the run stays readable, a new one can start.
   await press("chronicle-ask-abandon");
-  expect(text("chronicle-abandon-confirm")).toMatch(/Abandonner la partie 2 \?[\s\S]*reste lisible/);
+  expect(text("chronicle-abandon-confirm")).toMatch(/Abandonner la partie 2\s\?[\s\S]*reste lisible/);
   await press("chronicle-abandon");
   expect(titles(2)).toContain("Partie abandonnée");
   await press("chronicle-start");
@@ -202,7 +197,7 @@ test("offline nothing is sent, back online the server is read again; without the
   await screen.findByTestId("chronicles");
   await press("chronicle-start");
   expect(writes()).toEqual([]);
-  expect(text("chronicle-notice")).toMatch(/Hors ligne/);
+  expect(text("chronicle-notice")).toMatch(/^Tu es hors ligne/);
   mockOnline = true;
   mockServe("titan_adventure_chronicle_action_v1", { p_world: "aube", p_action: "start" }); // another device
   await act(async () => { mockReconnect?.(); });
@@ -210,8 +205,7 @@ test("offline nothing is sent, back online the server is read again; without the
   await waitFor(() => expect(screen.getByTestId("chronicle-run-2")).toBeTruthy());
   screen.unmount();
   reset("original"); mockServer.missing = true;
-  wrap(device(), <><ChronicleMapButton owner="owner-a" world="aube" onOpen={jest.fn()} /><AdventureChronicles owner="owner-a" world="aube" /></>);
+  wrap(device(), <AdventureChronicles owner="owner-a" world="aube" />);
   await waitFor(() => expect(mockServer.calls.length).toBeGreaterThan(0));
   expect(screen.queryByTestId("chronicles")).toBeNull();
-  expect(screen.queryByTestId("chronicle-map")).toBeNull();
 });

@@ -38,3 +38,27 @@ test("L3, PRO-12, PRO-30 : un lien vers les séances ou les statistiques d'un sp
   navigateHref(n, "/carriere");
   expect(n.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
 });
+
+test("the anchors of the website's Aventure open the same places here (L5): the map, its sheets, the notebook, the encounters", () => {
+  const n = nav();
+  for (const [path, ...to] of [
+    ["/adventure", "Tabs", { screen: "Adventure" }],
+    ["/adventure#quetes", "Tabs", { screen: "Adventure" }], // the quests are on the map itself
+    ["/adventure?world=forge", "World", { id: "forge" }],
+    ["/adventure#sentiers", "Sentiers"],
+    ["/adventure?world=aube#sentiers", "Sentiers"],
+    ["/adventure#carnet", "Carnet"],
+    ["/adventure#distinctions", "Carnet"],
+    ["/adventure#faction", "Carnet"],
+    ["/adventure#insignes", "Carnet", { sheet: "badges" }],
+    ["/adventure#saison", "Carnet", { sheet: "season" }],
+    ["/adventure#rencontres", "Rencontres", undefined],
+    ["/adventure?world=marees#rencontres", "Rencontres", { id: "marees" }],
+    ["/adventure#retour", "Rencontres", { focus: "retour" }],
+    ["/adventure?world=forge#indices", "Rencontres", { id: "forge", focus: "indices" }],
+    ["/adventure#chroniques", "Rencontres", { focus: "chroniques" }],
+  ] as [string, ...unknown[]][]) {
+    navigateHref(n, path);
+    expect([path, ...n.navigate.mock.lastCall!]).toEqual([path, ...to]);
+  }
+});

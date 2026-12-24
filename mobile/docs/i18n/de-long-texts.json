@@ -72,12 +72,12 @@
   "ratio": 1.73
  },
  {
-  "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
-  "ratio": 1.71
+  "key": "adventure.web.campaigns.forge-arc1.route.artisans.watching",
+  "ratio": 1.72
  },
  {
-  "key": "home.journey.observedEyebrow",
-  "ratio": 1.7
+  "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
+  "ratio": 1.71
  },
  {
   "key": "progress.plan.toastReset",
@@ -86,10 +86,6 @@
  {
   "key": "settings.history.withdrawTitle",
   "ratio": 1.69
- },
- {
-  "key": "adventure.encounters.canRetry",
-  "ratio": 1.67
  },
  {
   "key": "adventure.encounter.marees.2.name",
@@ -142,5 +138,9 @@
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
   "ratio": 1.61
+ },
+ {
+  "key": "adventure.refusal.elsewhere",
+  "ratio": 1.6
  }
 ]

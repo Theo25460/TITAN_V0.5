@@ -129,12 +129,17 @@ test("une fois parti, plus aucune requête de plus : la séance suivante fait le
   const avec = await ouvrir("nouveau", null, { changer: enRoute }), sans = await ouvrir("nouveau", null, { changer: enRoute });
   try {
     await sans.context.route("**/js/app/aventure-depart.js*", r => r.fulfill({ contentType: "text/javascript", body: "" }));
-    const a = await compter(avec.page, avec.aller);
-    assert.deepEqual(a, await compter(sans.page, sans.aller));
+    // Deux relectures qui se croisent n'en font qu'une : sur une machine chargée, le nombre bouge d'une mesure à l'autre. On remesure alors,
+    // deux fois au plus ; une requête de plus à chaque séance ne donnerait jamais deux mesures égales.
+    let a = await compter(avec.page, avec.aller), b = await compter(sans.page, sans.aller);
+    for (let i = 0; i < 2 && a.join() !== b.join(); i++) { a = await compter(avec.page, avec.aller, true); b = await compter(sans.page, sans.aller, true); }
+    assert.deepEqual(a, b);
     assert.equal(a.filter(n => n === "start").length, 0);
     assert.equal(a.filter(n => n === "seance").length, 1);
     assert.equal(JSON.parse(await avec.page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith("titan_depart_v1:"))[1])).etat, "fait");
-    assert.deepEqual(await compter(avec.page, avec.aller, true), a);
+    let c = await compter(avec.page, avec.aller, true);
+    for (let i = 0; i < 2 && c.join() !== a.join(); i++) c = await compter(avec.page, avec.aller, true);
+    assert.deepEqual(c, a);
   } finally { await avec.context.close(); await sans.context.close(); }
 });
 

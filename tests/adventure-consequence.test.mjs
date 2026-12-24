@@ -78,7 +78,7 @@ test('the Camp shows one card per linked access, nothing for an account without 
  assert.equal(f.cta,'Entrer dans la salle annexe');assert.match(f.text,/salle annexe/);
  assert.equal(C.view({state:'unknown',world:'aube',id:'veilleur-retour',version:9}).state,'unknown');
  assert.deepEqual(C.campEntries({items:[{state:'unknown',world:'aube',id:'veilleur-retour',version:9}]}),[]);
- assert.match(C.errorText('RPG_OFFLINE'),/Hors ligne/);assert.match(C.errorText('Failed to fetch'),/Synchronisation impossible/);
+ assert.match(C.errorText('RPG_OFFLINE'),/Tu es hors ligne/);assert.match(C.errorText('Failed to fetch'),/La demande n’a pas abouti/);
  assert.match(C.errorText('CONSEQUENCE_NOT_DISCOVERED'),/Découvre d’abord/);
 });
 

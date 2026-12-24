@@ -13,13 +13,13 @@ import { REFERENCE_NOW, adventure, archived, atelier, goals, logs, profile, soci
 jest.setTimeout(60000); // the CI runner is slow when every suite runs in parallel: a screen test took 43 s there against ~20 s locally
 const mockState = { empty: false, loading: false, logs: null as unknown[] | null };
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), reset: jest.fn(), setOptions: jest.fn(), dispatch: jest.fn() };
-const mockQ = (data: unknown) => ({ data: mockState.loading ? undefined : data, isLoading: mockState.loading, isRefetching: false, error: null, refetch: jest.fn() });
+const mockQ = (data: unknown) => ({ data: mockState.loading ? undefined : data, isLoading: mockState.loading, isRefetching: false, isSuccess: !mockState.loading, isFetching: false, error: null, refetch: jest.fn() });
 const mockMutation = () => ({ mutate: jest.fn(), mutateAsync: jest.fn(async () => ({})), isPending: false });
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
-  return { ...actual, useNavigation: () => mockNav, usePreventRemove: jest.fn() };
+  return { ...actual, useNavigation: () => mockNav, useIsFocused: () => true, usePreventRemove: jest.fn() };
 });
 jest.mock("../src/data/auth", () => ({
   useOwner: () => "owner-a",
@@ -324,49 +324,42 @@ describe("with account data", () => {
     show(<S.Pending />);
     expect(screen.getByText("Rien n’est en attente")).toBeTruthy();
   });
-  test("Aventure sans campagne : une seule invitation, choisir un premier monde", () => {
+  test("Aventure sans campagne : elle démarre toute seule, un seul geste reste, faire une séance", () => {
     mockState.empty = true;
     try {
       show(<S.Adventure />);
       const main = within(screen.getByTestId("adventure-main"));
-      expect(main.getByText("Choisis ton premier monde")).toBeTruthy();
-      fireEvent.press(main.getByTestId("adventure-main-cta"));
-      expect(mockNav.navigate).toHaveBeenLastCalledWith("World", { id: "aube" });
-      expect(screen.getByTestId("world-aube")).toBeTruthy();
+      expect(main.getByTestId("mission-preparation")).toBeTruthy();
+      expect(main.queryByText(/Choisis|Commencer/)).toBeNull();
+      fireEvent.press(main.getByTestId("mission-session"));
+      expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
     } finally {
       mockState.empty = false;
     }
   });
-  test("Aventure et monde (chapitre en cours, gardien, région à venir)", () => {
+  test("Aventure et monde (balise en cours, gardien, monde fermé)", async () => {
     show(<S.Adventure />);
-    // One dominant card first: the chapter in progress, what it asks, what it gives, one action (RPG-131-01).
+    // One mission: the beacon in progress, what it asks, one counter (AVE-01, AVE-05).
     const main = within(screen.getByTestId("adventure-main"));
-    expect(main.getByText(/La vallée de l’Aube · chapitre 3\/9/)).toBeTruthy();
     expect(main.getByText("Le carnet du passeur")).toBeTruthy();
-    expect(main.getByText(/À la clé : un insigne et le titre « Conteur »/)).toBeTruthy();
-    // The fixture's chapter has its two active days: the single action is to light the beacon, in the world screen (where the server call lives).
-    fireEvent.press(main.getByTestId("adventure-main-cta"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("World", { id: "aube" });
-    // The four worlds stay one tap away, as a compact selector with the same test identifiers.
-    for (const id of ["aube", "marees", "forge", "aurores"]) expect(screen.getByTestId(`world-${id}`)).toBeTruthy();
-    expect(screen.getAllByText(/La vallée de l’Aube/).length).toBe(3); // chapter card + world tile + collection row
-    // A world the snapshot does not confirm says so in the player's words, with no invented unlock condition and no server jargon.
-    expect(screen.getAllByText("Disponibilité à confirmer").length).toBe(2);
-    expect(screen.queryByText(/auprès du serveur/)).toBeNull();
-    expect(screen.getByTestId("world-forge").props.accessibilityLabel).toMatch(/Les forges d’Obsidienne.*Disponibilité à confirmer/);
-    expect(screen.getByTestId("world-aube").props.accessibilityLabel).toMatch(/Chapitre 3 sur 9, balise prête à allumer, monde en cours/);
-    expect(screen.getByText("2 insignes sur 36")).toBeTruthy();
-    show(<S.World {...props({ id: "aube" })} />);
-    expect(screen.getByText(/Chapitre 3\/9/)).toBeTruthy();
-    expect(screen.getByText("Les ronces du passeur")).toBeTruthy(); // the chapter's narrative obstacle
-    fireEvent.press(screen.getByText("Détail des neuf chapitres"));
-    expect(screen.getByText("Insigne · Bâtisseur de ponts")).toBeTruthy(); // earned step on the path
+    expect(dit()).toMatch(/Tout est réuni pour la balise 3\./);
+    expect(main.getAllByRole("progressbar")).toHaveLength(1);
+    expect(screen.getByTestId("map-count").props.children).toBe("2 balises sur 9");
+    // The fixture's beacon has its two days: it lights by itself, on the full-screen moment, with nothing to press.
+    expect(await screen.findByTestId("beacon-moment")).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByTestId("beacon-continue")); });
+    // The four worlds stay one tap away, with the same test identifiers; the one a server does not confirm says so in the player's words.
+    fireEvent.press(screen.getByTestId("map-worlds"));
+    expect(["aube", "marees", "forge", "aurores"].map((id) => screen.getByTestId(`world-${id}`).props.accessibilityLabel)).toEqual(["La vallée de l’Aube, 2 sur 9", "L’archipel des Marées, 8 sur 9", "Les forges d’Obsidienne, Fermé pour le moment", "La citadelle des Aurores, Fermé pour le moment"]);
+    expect(screen.getByTestId("world-aube").props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByText(/auprès du serveur|Disponib/)).toBeNull();
     show(<S.World {...props({ id: "marees" })} />);
-    expect(screen.getAllByText("La Gardienne des courants").length).toBe(2); // hero + guardian encounter
-    expect(screen.getByText("Traverser le courant")).toBeTruthy(); // guardian phase
-    expect(screen.getByText("Enregistrer une séance")).toBeTruthy(); // the way forward is a real session
+    expect(screen.getByText("La Gardienne des courants")).toBeTruthy(); // the guardian, on the same card as any beacon (AVE-11)
+    expect(dit()).toMatch(/Encore 2 jours de sport, avec une note\./);
+    expect(screen.getByTestId("mission-session")).toBeTruthy(); // the way forward is a real session
     show(<S.World {...props({ id: "forge" })} />);
-    expect(screen.getByText("Disponibilité à confirmer")).toBeTruthy();
+    expect(screen.getByTestId("mission-ferme")).toBeTruthy();
+    expect(screen.getByText("Ce monde est fermé pour le moment.")).toBeTruthy();
   });
   test("la semaine de l’Accueil ouvre le Planning, et le Planning ouvre les objectifs (B2 FF-04)", () => {
     // One entry per destination: the goals open from the Planning, their place in the new architecture; Profil does not repeat them (next test).
@@ -500,7 +493,7 @@ describe("new account (no data)", () => {
     show(<S.Journal tab {...props()} />);
     expect(screen.getByTestId("seances-noter")).toBeTruthy();
     show(<S.World {...props({ id: "aube" })} />);
-    expect(screen.getByText("Commencer la campagne")).toBeTruthy();
+    expect(screen.getByTestId("mission-preparation")).toBeTruthy(); // nothing to begin by hand (AVE-02)
     show(<S.Community />);
     expect(screen.getByText("Pas encore d’amis")).toBeTruthy();
   });
@@ -586,9 +579,12 @@ describe("V1.3.1 · grand texte et petit écran", () => {
       expect(screen.getByTestId("qg-progress")).toBeTruthy();
       // No text of the new blocks is clipped to one line.
       expect(screen.getByText("Le carnet du passeur").props.numberOfLines).toBeUndefined();
-      show(<S.Adventure />);
-      expect(screen.getByTestId("adventure-main-cta")).toBeTruthy();
+      const adventureShown = show(<S.Adventure />);
+      for (const id of ["mission-session", "mission-quests", "map-carnet"]) expect(screen.getByTestId(id)).toBeTruthy();
+      fireEvent.press(screen.getByTestId("map-worlds"));
       for (const id of ["aube", "marees", "forge", "aurores"]) expect(screen.getByTestId(`world-${id}`)).toBeTruthy();
+      // The map goes on reading: it leaves before the phone takes its real size back.
+      adventureShown.unmount();
     } finally {
       dimensions.mockRestore();
     }

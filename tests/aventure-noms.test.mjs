@@ -19,6 +19,9 @@ for (const [ou, dossier] of [["le site", "js/core/"], ["l’application", "mobil
     assert.deepEqual(Object.fromEntries(rpg.worlds.map((w) => [w.id, w.name])), GLOSSAIRE);
     assert.deepEqual(require(`${RACINE}${dossier}gps-session.js`).WORLD_NAMES, Object.fromEntries(Object.entries(GLOSSAIRE).map(([id, nom]) => [id, minuscule(nom)])));
     const recits = readFileSync(`${RACINE}${dossier}adventure-chronicles.js`, "utf8"), indices = readFileSync(`${RACINE}${dossier}adventure-quests.js`, "utf8");
+    // Les trois éclats d'une balise : Élan ne se dit plus (section 5). Les clés, elles, restent celles du serveur.
+    const { rewardName } = require(`${RACINE}${dossier}campaign-quests.js`);
+    assert.deepEqual(["days", "effort", "note", "elan"].map(rewardName), ["Éclat de constance", "Éclat d’effort", "Éclat de mémoire", null]);
     for (const [id, nom] of Object.entries(GLOSSAIRE)) {
       assert.ok(recits.includes(`${id}:'${nom}'`), `récits : ${id}`);
       assert.ok(indices.includes(`'world.${id}':'${minuscule(nom)}'`), `indices : ${id}`);

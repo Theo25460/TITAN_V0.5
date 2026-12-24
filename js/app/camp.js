@@ -1,15 +1,17 @@
-/* TITAN · Le Camp de base : ce que les séances en direct rebâtissent. Il vivait dans la page des séances en direct ; il garde son
-   adresse (/seance-live?vue=camp), ses règles et son serveur jusqu'au Carnet (lot L6). La séance elle-même est dans en-direct.js.
+/* TITAN · Le Camp de base : ce que les séances en direct rebâtissent. Il s'ouvre depuis le Carnet de l'Aventure et garde son adresse
+   (/seance-live?vue=camp), ses règles et son serveur. La séance elle-même est dans en-direct.js.
    Ce fichier relance aussi les règlements restés en attente (titan_live_settle_v1) et dit ce qu'ils ont rapporté. */
 (function () {
   "use strict";
-  const esc = (s) => window.titanEsc ? window.titanEsc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const V = () => window.TitanLiveVoies;
   const W = () => window.TitanLiveWorld;
   const owner = () => window.state?.user?.id || null;
   const settleKey = () => `titan_live_settle_v1:${owner()}`;
   const flagOn = () => window.titanFlags?.enabled?.("screens.live", false) === true;
   const ici = () => new URLSearchParams(location.search).get("vue") === "camp";
+
+  // Le Camp vit dans l'Aventure : la page prend son espace avant de se dessiner.
+  if (ici()) document.body.dataset.territory = "aventure";
 
   let consequences = null, root = null, world = null, worldError = null, booted = false;
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
@@ -28,7 +30,7 @@
         // and the 3-day window below bounds the retries. Dropping on error lost the world reward of a session recorded offline.
         if (error) { keep.push(p); continue; }
         if (data?.status === "held") keep.push(p);
-        else if (data?.status === "settled" && !data.replay) window.showNotification?.("success", "Le monde a réagi", `+${data.essenceAmount} ${V().ESSENCES[data.essence]?.label || ""} · +${data.eclats} éclats`);
+        else if (data?.status === "settled" && !data.replay) if ((Number(data.essenceAmount) || 0) + (Number(data.eclats) || 0) > 0) UI().message({ texte: T("recu", { n: (Number(data.essenceAmount) || 0) + (Number(data.eclats) || 0) }) });
       } catch { keep.push(p); }
     }
     write(settleKey(), [...keep, ...list.slice(10)].filter((p) => Date.now() - p.addedAt < 3 * 86400000));
@@ -39,94 +41,104 @@
     try { consequences = await window.TitanConsequencePanel?.load({ fresh: true }) || null; } catch { consequences = null; }
   }
   async function loadWorld() {
-    if (!window.titanClient || !owner() || String(owner()).startsWith("guest_")) { worldError = "Le Camp de base demande un compte. Connecte-toi pour le retrouver."; render(); return; }
-    void loadConsequences().then(() => { render(); });
+    if (!window.titanClient || !owner() || String(owner()).startsWith("guest_")) { worldError = "compte"; render(); return; }
+    const id = owner();
+    void loadConsequences().then(() => { if (owner() === id) render(); });
+    let recu = null, echec = null;
     try {
       const { data, error } = await window.titanClient.rpc("titan_live_world_v1");
       if (error) throw error;
-      world = data; worldError = null;
-    } catch (e) { worldError = e?.message || "Camp indisponible"; }
+      recu = data;
+    } catch (e) { echec = e?.message || "erreur"; }
+    // La réponse demandée pour un autre compte ne se montre jamais.
+    if (owner() !== id || window.titanAccountTransition?.active) return;
+    if (recu) world = recu;
+    worldError = echec;
     render();
   }
   async function buildOne(id) {
+    const compte = owner(), parti = () => owner() !== compte || Boolean(window.titanAccountTransition?.active);
     try {
       const { data, error } = await window.titanClient.rpc("titan_live_build_v1", { p_building: id });
+      if (parti()) return;
       if (error) throw error;
       world = data;
-      window.showNotification?.("success", "Le camp s’agrandit", W().BUILDINGS[id].name);
+      UI().message({ texte: T("bati", { nom: T(`batiments.${id}.nom`) }) });
     } catch (e) {
-      window.showNotification?.("warn", "Construction impossible", /LIVE_NOT_ENOUGH/.test(e?.message || "") ? "Il manque des ressources : chaque séance en direct en rapporte." : "Réessaie dans un instant.");
+      if (parti()) return;
+      UI().message({ texte: T(/LIVE_NOT_ENOUGH/.test(e?.message || "") ? "pasAssez" : "echec") });
     }
     render();
   }
 
-  /* ---------------- rendering ---------------- */
+  /* ---------------- Ce qui se voit ---------------- */
+  const UI = () => window.TitanUI, T = (cle, v) => UI().texte(`aventure.camp.${cle}`, v);
+  const niveauDe = (id) => world.buildings[id] || 0;
+  const reste = (plan) => Math.max(0, plan.useEclats - (world.wallet.eclats || 0));
   function render() {
-    if (root && flagOn()) { root.dataset.state = "camp"; root.innerHTML = campHtml(); }
+    if (!root || !flagOn()) return;
+    const actif = root.contains(document.activeElement) ? document.activeElement : null;
+    const cle = actif && ["data-act", "data-camp-voir", "data-retour"].find((k) => actif.hasAttribute(k)), valeur = actif?.dataset.v;
+    root.dataset.state = "camp";
+    root.innerHTML = campHtml();
+    // Le bouton touché revient sous le doigt ; s'il a disparu, le titre garde le clavier dans la page.
+    if (cle) (root.querySelector(`[${cle}="${CSS.escape(actif.getAttribute(cle))}"]${valeur ? `[data-v="${CSS.escape(valeur)}"]` : ""}`) || root.querySelector("h1"))?.focus({ preventScroll: true });
+    if (feuille?.d.open) { const corps = feuille.d.querySelector(".cr-feuille"), html = FEUILLES[feuille.nom](); if (corps.innerHTML !== html) corps.innerHTML = html; }
   }
-  const stage = (svg, copy, attrs = "") => `<div class="live-stage"${attrs}>${svg}<div class="live-stage-copy">${copy}</div></div>`;
-  /** The foot of the ascent. Geometry from the shared core (js/core/live-scene.js), colours from Ascension tokens. */
-  function sceneSvg(v, c, ended = false, decorative = false) {
-    const s = window.TitanLiveScene.scene({ beats: v.beats, planCount: v.planCount, echoBeats: v.echo ? v.echo.beats : null,
-      goalRatio: v.goal ? v.goal.ratio : null, elan: v.elan, seed: c.sport, ended });
-    const label = decorative ? "" : v.label;
-    const t = s.traveller;
-    return `<svg class="live-scene" data-family="${esc(c.family)}" viewBox="0 0 ${s.width} ${s.height}" ${decorative ? 'aria-hidden="true"' : `role="img" aria-label="${esc(label)}"`}>
-      <defs><linearGradient id="live-sky" x1="0" y1="0" x2="0" y2="1"><stop class="live-sky-top" offset="0"/><stop class="live-sky-low" offset="1"/></linearGradient></defs>
-      <rect class="live-sky" width="${s.width}" height="${s.height}"/>
-      ${s.stars.map((p) => `<circle class="live-star" cx="${p.x}" cy="${p.y}" r="${p.r}"/>`).join("")}
-      <circle class="live-disc-halo" cx="${s.sky.x}" cy="${s.sky.y}" r="${s.sky.r + 7}"/><circle class="live-disc" cx="${s.sky.x}" cy="${s.sky.y}" r="${s.sky.r}"/>
-      ${s.ridges.map((d, i) => `<path class="live-ridge r${i + 1}" d="${d}"/>`).join("")}
-      <path class="live-path" d="${s.trail}"/>${s.done ? `<path class="live-path-done" d="${s.done}"/>` : ""}
-      <g class="live-summit${s.summit.reached ? " reached" : ""}"><path d="M${s.summit.x} ${s.summit.y} v-22"/><path class="live-flag" d="M${s.summit.x} ${s.summit.y - 22} l13 5 l-13 5 z"/></g>
-      ${s.nodes.map((n) => `<circle class="live-node${n.lit ? " on" : ""}${n.next ? " next" : ""}" cx="${n.x}" cy="${n.y}" r="${n.lit ? 5 : n.next ? 4.5 : 3.2}"/>`).join("")}
-      ${s.echo ? `<circle class="live-echo" cx="${s.echo.x}" cy="${s.echo.y}" r="10"/>` : ""}
-      <path class="live-camp" d="M${s.camp.x - 7} ${s.camp.y + 4} l7 -11 l7 11 z"/>
-      <g class="live-traveller"><circle cx="${t.x}" cy="${t.y}" r="9"/>${t.x === s.summit.x && t.y === s.summit.y ? "" : `<path d="M${t.x - 6} ${t.y - 13} l6 -6 l6 6"/><path class="second" d="M${t.x - 6} ${t.y - 20} l6 -6 l6 6"/>`}</g>
-    </svg>`;
+  const tete = () => `<header class="asc-page-head fille">${UI().boutonIcone({ icone: "chevronLeft", nom: UI().texte("commun.retour"), href: "/adventure#carnet", attrs: { "data-retour": true } })}<h1 tabindex="-1">${UI().ecrire(T("titre"))}</h1></header>`;
+  const retourHtml = () => window.TitanConsequencePanel?.campHtml(consequences) || "";
+  const cordee = () => W().cordee({ days: world.days, voies: world.distinctVoies });
+  /** Un bâtiment : son nom, ses cinq paliers, puis un bouton s'il se rebâtit maintenant, une phrase sinon. */
+  function batiment(b) {
+    const { ecrire, esc: e, bouton } = UI(), niveau = niveauDe(b.id), plan = W().buildPlan(b.id, niveau, world.wallet);
+    const cout = plan ? [plan.useEssence ? T("part", { n: plan.useEssence, nom: T(`ressources.${plan.essence}`) }) : "", plan.useEclats ? T("part", { n: plan.useEclats, nom: T("ressources.eclats") }) : ""].filter(Boolean).join(", ") : "";
+    return `<section class="cr-batiment" data-batiment="${e(b.id)}" data-niveau="${niveau}"><h3 class="t-ligne">${ecrire(T(`batiments.${b.id}.nom`))}</h3><span class="t-secondaire">${ecrire(W().LEVEL_NAMES[niveau])}</span>
+      <span class="cr-paliers" role="img" aria-label="${e(T("palier", { n: niveau, de: W().MAX_LEVEL }))}">${Array.from({ length: W().MAX_LEVEL }, (_, i) => `<i${i < niveau ? ' class="fait"' : ""}></i>`).join("")}</span>
+      <p class="t-secondaire">${ecrire(T(`batiments.${b.id}.texte`))}</p>
+      ${!plan ? `<p class="t-secondaire" data-complet>${ecrire(T("complet"))}</p>` : plan.affordable ? `<p class="t-secondaire" data-cout>${ecrire(cout)}</p>${bouton({ libelle: T("rebatir"), genre: "second", attrs: { "data-act": "build", "data-v": b.id, "aria-label": T("rebatirNom", { nom: T(`batiments.${b.id}.nom`) }) } })}` : `<p class="t-secondaire" data-manque>${ecrire(T("manque", { n: reste(plan) }))}</p>`}</section>`;
+  }
+  function campHtml() {
+    const { ecrire, rangee, icone } = UI(), page = (corps, attrs = "") => `${tete()}<div class="cr-camp"${attrs}>${corps}</div>`;
+    if (worldError) return page(`<p class="t-texte" role="status">${ecrire(worldError === "compte" ? T("compte") : T("erreur"))}</p>${UI().bouton({ libelle: UI().texte("commun.reessayer"), genre: "second", attrs: { "data-act": "reload-world" } })}${retourHtml()}`);
+    if (!world) return page(UI().squelette({ nombre: 6 }), ' aria-busy="true"');
+    const c = cordee(), dernier = c.chapters[c.chapters.length - 1], marches = Object.keys(V().VOIES).filter((id) => W().region(id, world.voies[id]).lands);
+    const batiments = Object.values(W().BUILDINGS).map((b) => ({ b, plan: W().buildPlan(b.id, niveauDe(b.id), world.wallet) }));
+    // Ce qui se rebâtit maintenant passe devant, puis ce qui est le plus proche.
+    batiments.sort((x, y) => Number(Boolean(y.plan?.affordable)) - Number(Boolean(x.plan?.affordable)) || (x.plan ? reste(x.plan) : 1e9) - (y.plan ? reste(y.plan) : 1e9));
+    const ligne = (nom, icn, titre, complement) => rangee({ visuel: `<span class="sp">${icone(icn)}</span>`, titre, complement, action: true, attrs: { "data-camp-voir": nom } });
+    const eclats = [world.wallet.eclats, ...Object.values(world.wallet.essences || {})].reduce((t, x) => t + (Number(x) || 0), 0);
+    return page(`<div class="cr-camp-tete"><img src="/assets/renaissance/aurora-small.webp" alt="" width="800" height="450" decoding="async"><h2 class="t-titre">${ecrire(dernier?.title || T("debut"))}</h2><p class="t-texte">${ecrire(dernier?.text || T("debutTexte"))}</p>${c.next ? `<p class="t-secondaire" data-suite>${ecrire(T("suite", { n: c.next - c.score }))}</p>` : ""}</div>
+      ${retourHtml()}
+      <section><h2 class="t-section">${ecrire(T("batir"))}</h2><p class="t-secondaire">${ecrire(T("aide"))}</p><div class="cr-batiments">${batiments.map((x) => batiment(x.b)).join("")}</div></section>
+      <div data-lignes>${ligne("ressources", "sparkle", T("ressources.titre"), String(eclats))}${ligne("cordee", "mountain", T("cordee"), T("sur", { n: c.unlocked, de: c.of }))}${ligne("marches", "flag", T("marches"), String(marches.length))}${ligne("trouvailles", "star", T("trouvailles"), String(world.collection.length))}</div>`);
   }
 
-  const retourHtml = () => window.TitanConsequencePanel?.campHtml(consequences) || "";
-  function campHtml() {
-    // The Camp is the foot of the same ascent: while it loads or when it cannot be read, the scene stays and says so.
-    const campScene = (beats) => sceneSvg({ beats, planCount: 10, echo: null, goal: null, elan: { value: 0, max: 90 }, label: `La Cordée : ${beats} chapitre${beats > 1 ? "s" : ""} sur 10` }, { sport: "camp", family: "mobilite", voieName: "Le Camp de base" });
-    if (worldError) return `<section class="live-flow live-campv">${stage(campScene(0), `<p class="asc-eyebrow cy">Le Camp de base</p><h1 class="asc-h1">Le camp ne répond pas</h1>`)}
-      <div class="sig-empty"><h3>Rien n’est perdu</h3><p>${esc(/compte/.test(worldError) ? worldError : "Le Camp de base n’a pas pu être lu. Tes séances et ce que tu as bâti sont conservés.")}</p><button type="button" class="asc-btn asc-btn-secondary" data-act="reload-world">Réessayer</button></div>${retourHtml()}</section>`;
-    if (!world) return `<section class="live-flow live-campv" aria-busy="true">${stage(campScene(0), `<p class="asc-eyebrow cy">Le Camp de base</p><h1 class="asc-h1">Le camp se prépare…</h1>`)}<div class="asc-skeleton live-skeleton"></div></section>`;
-    const w = world;
-    const cordee = W().cordee({ days: w.days, voies: w.distinctVoies });
-    const res = [["Éclats", w.wallet.eclats, "eclats"], ...Object.values(V().ESSENCES).map((e) => [e.label, w.wallet.essences[e.id] || 0, e.family])];
-    const pips = (n, of) => Array.from({ length: of }, (_, i) => `<i${i < n ? ' class="on"' : ""}></i>`).join("");
-    return `<section class="live-flow live-campv">
-      ${stage(campScene(cordee.unlocked), `<p class="asc-eyebrow cy">Le Camp de base</p><h1 class="asc-h1">${esc(cordee.unlocked ? cordee.chapters[cordee.chapters.length - 1].title : "Le camp sous la neige")}</h1>`)}
-      <p class="live-signature">Tes séances en direct retressent la Cordée. Rien ne s’achète, rien ne se perd.</p>
-      ${retourHtml()}
-      <div class="live-res">${res.map(([l, n, f]) => `<div class="live-res-item" data-family="${esc(f)}"><span class="asc-small asc-muted">${esc(l)}</span><strong class="asc-num">${Number(n)}</strong></div>`).join("")}</div>
-      <div class="live-camp-cols">
-        <div class="live-block live-horizon"><h2 class="asc-h3">Ce qui vient</h2>${W().horizon(w).map((h) => `<div class="live-next${h.ready ? " ready" : ""}"><strong>${esc(h.title)}</strong><span class="asc-small asc-muted">${esc(h.text)}</span>${h.ready ? `<span class="sig-state is-worn">Prêt</span>` : ""}</div>`).join("")}<p class="asc-small asc-muted">Rien n’expire : ces repères avancent quand tu reviens, à ton rythme.</p></div>
-        <div class="live-block"><h2 class="asc-h3">La Cordée · ${cordee.unlocked} / ${cordee.of}</h2>${cordee.chapters.length ? `<ol class="live-chapters" reversed>${cordee.chapters.slice().reverse().map((ch) => `<li class="live-chapter"><span class="live-chapter-n asc-num" aria-hidden="true">${ch.index}</span><div><strong><span class="sr-only">${ch.index}. </span>${esc(ch.title)}</strong><p class="asc-small asc-muted">${esc(ch.text)}</p></div></li>`).join("")}</ol>` : `<p class="asc-muted">Ta première séance en direct déblaie le seuil du camp.</p>`}</div>
-      </div>
-      <div class="live-block"><h2 class="asc-h3">Bâtiments</h2><div class="live-buildings">${Object.values(W().BUILDINGS).map((b) => {
-        const level = w.buildings[b.id] || 0;
-        const plan = W().buildPlan(b.id, level, w.wallet);
-        const cost = plan ? `${plan.useEssence ? `${plan.useEssence} ${esc(V().ESSENCES[plan.essence]?.label || "")}` : ""}${plan.useEssence && plan.useEclats ? " + " : ""}${plan.useEclats ? `${plan.useEclats} éclats` : ""}` : "";
-        // A level that cannot be paid yet is said as a sentence: no button that does nothing.
-        return `<div class="sig-plate live-building${plan?.affordable ? " is-relief" : ""}" data-slot="camp/${esc(b.id)}-${level}"><div class="live-building-head"><strong>${esc(b.name)}</strong><span class="sig-state${level ? " is-owned" : " is-locked"}">${esc(W().LEVEL_NAMES[level])}</span></div>
-          <span class="live-levels" role="img" aria-label="Niveau ${level} sur ${W().MAX_LEVEL}">${pips(level, W().MAX_LEVEL)}</span>
-          <p class="asc-small asc-muted">${esc(b.text)}</p>
-          ${!plan ? `<p class="asc-small">Niveau maximal</p>` : plan.affordable ? `<button type="button" class="asc-btn asc-btn-primary" data-act="build" data-v="${esc(b.id)}">Rebâtir · ${cost}</button>` : `<p class="asc-small live-cost">Niveau « ${esc(W().LEVEL_NAMES[level + 1])} » : ${cost}. Pas encore réunis.</p>`}</div>`;
-      }).join("")}</div></div>
-      <div class="live-block"><h2 class="asc-h3">Les Marches</h2><div class="live-marches">${Object.keys(V().VOIES).map((id) => { const r = W().region(id, w.voies[id]); if (!r.lands) return ""; const arc = W().arc(id, w.voies[id]); return `<div class="live-marche"><div class="live-building-head"><strong>${esc(r.name)}</strong><span class="asc-small asc-muted asc-num">${r.lands} / ${r.of} terres</span></div><span class="live-levels" aria-hidden="true">${pips(r.lands, r.of)}</span><p class="asc-small asc-muted">${esc(arc[arc.length - 1]?.text || "")}</p>${r.guardianReady ? `<p class="asc-small"><span class="sig-state is-rare">${esc(r.guardian)} t’attend</span></p>` : ""}</div>`; }).join("") || `<p class="asc-muted">Chaque sport pratiqué en direct révèle sa région.</p>`}</div></div>
-      <div class="live-block"><h2 class="asc-h3">Trouvailles · ${w.collection.length}</h2><div class="live-finds-row">${w.collection.map((k) => { const [vo, i] = k.split(":"); const f = W().FINDS[vo]?.[Number(i)]; return f ? `<span class="sig-state${Number(i) >= 4 ? " is-rare" : ""}">${esc(f[0])}${Number(i) >= 4 ? " · rare" : ""}</span>` : ""; }).join("") || `<p class="asc-muted">Les trouvailles apparaissent au fil des séances. Explorer en montre un peu plus.</p>`}</div></div>
-    </section>`;
+  /* ---------------- Les feuilles ---------------- */
+  let feuille = null;
+  const FEUILLES = {
+    ressources: () => ["eclats", ...Object.keys(V().ESSENCES)].map((id) => UI().rangee({ titre: T(`ressources.${id}`).replace(/^./, (x) => x.toLocaleUpperCase("fr-FR")), detail: id === "eclats" ? T("ressources.partout") : T(`batiments.${V().ESSENCES[id].building}.nom`), complement: String(Number(id === "eclats" ? world.wallet.eclats : world.wallet.essences[id]) || 0), attrs: { "data-ressource": id } })).join(""),
+    cordee: () => { const c = cordee(); return c.chapters.length ? c.chapters.slice().reverse().map((ch) => `<article class="cr-histoire" data-recit-camp="${ch.index}"><h3 class="t-section">${UI().ecrire(ch.title)}</h3><p class="t-texte">${UI().ecrire(ch.text)}</p></article>`).join("") : `<p class="t-texte">${UI().ecrire(T("debutTexte"))}</p>`; },
+    marches: () => {
+      const vues = Object.keys(V().VOIES).map((id) => ({ id, r: W().region(id, world.voies[id]) })).filter((x) => x.r.lands);
+      return vues.length ? vues.map(({ id, r }) => `<article class="cr-histoire" data-region="${UI().esc(id)}"><h3 class="t-section">${UI().ecrire(r.name)}</h3><p class="t-secondaire">${UI().ecrire(r.lands === r.of ? T(r.guardianReady ? "gardienLa" : "gardien", { nom: r.guardian }) : T("terres", { n: r.lands, de: r.of }))}</p>${W().arc(id, world.voies[id]).map((x) => `<p class="t-texte">${UI().ecrire(x.text)}</p>`).join("")}</article>`).join("") : `<p class="t-texte">${UI().ecrire(T("marchesVide"))}</p>`;
+    },
+    trouvailles: () => world.collection.map((k) => { const [voie, i] = k.split(":"), f = W().FINDS[voie]?.[Number(i)]; return f ? UI().rangee({ titre: f[0], detail: f[1].replace(/^Rare : (.)/, (_, x) => x.toLocaleUpperCase("fr-FR")), complement: Number(i) >= 4 ? T("rare") : "", attrs: { "data-trouvaille": k } }) : ""; }).join("") || `<p class="t-texte">${UI().ecrire(T("trouvaillesVide"))}</p>`,
+  };
+  function voir(nom) {
+    if (!world) return;
+    const d = UI().feuille({ titre: nom === "ressources" ? T("ressources.titre") : T(nom), contenu: `<div class="cr-feuille">${FEUILLES[nom]()}</div>`, espace: "aventure", surFermeture: () => { if (feuille?.d === d) feuille = null; } });
+    d.classList.add("titan");
+    d.dataset.feuille = nom;
+    feuille = { nom, d };
   }
 
   function onClick(e) {
+    const vue = e.target.closest("[data-camp-voir]");
+    if (vue) return voir(vue.dataset.campVoir);
     const b = e.target.closest("[data-act]");
     if (!b || b.disabled) return;
-    if (b.dataset.act === "build") void buildOne(b.dataset.v);
-    if (b.dataset.act === "reload-world") { world = null; worldError = null; render(); void loadWorld(); }
-    if (!root.contains(document.activeElement)) root.querySelector(`[data-act="${CSS.escape(b.dataset.act)}"]`)?.focus({ preventScroll: true });
+    if (b.dataset.act === "build") { b.disabled = true; void buildOne(b.dataset.v); }
+    if (b.dataset.act === "reload-world") { world = null; worldError = null; render(); root.querySelector("h1").focus({ preventScroll: true }); void loadWorld(); }
   }
 
   function boot() {
@@ -137,13 +149,15 @@
     root = document.getElementById("live");
     if (!root) return;
     root.hidden = false;
+    document.body.toggleAttribute("data-fille", true);
+    root.removeEventListener("click", onClick);
     root.addEventListener("click", onClick);
     render();
     void flushSettlements().then(loadWorld);
   }
 
   window.addEventListener("titan:flags-updated", () => { if (booted) render(); else boot(); });
-  window.addEventListener("titan:account-changing", () => { world = null; worldError = null; consequences = null; booted = false; if (root) root.innerHTML = '<p class="asc-small asc-muted" role="status">Synchronisation du compte…</p>'; });
+  window.addEventListener("titan:account-changing", () => { world = null; worldError = null; consequences = null; booted = false; feuille?.d.close(); if (root && ici()) root.innerHTML = `${tete()}<div class="cr-camp" aria-busy="true">${UI().squelette({ nombre: 6 })}</div>`; });
   window.addEventListener("titan:account-changed", boot);
   window.addEventListener("titan:history-updated", boot);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 0));

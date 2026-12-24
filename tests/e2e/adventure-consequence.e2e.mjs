@@ -82,7 +82,7 @@ async function camp(d,a){
  await page.evaluate(()=>window.dispatchEvent(new Event('titan:flags-updated')));
  const reads=()=>a.calls.filter(([n])=>n==='titan_adventure_consequences_v1').length,n=reads();
  await page.locator('#live [data-act="reload-world"]').click();
- await page.locator('.live-campv .live-res').waitFor();
+ await page.locator('[data-batiment]').first().waitFor();
  // The consequence read is separate from the LIVE world: wait for it to have answered before reading the Camp.
  for(let i=0;i<100&&reads()===n;i++)await new Promise(r=>setTimeout(r,50));
  await page.waitForTimeout(150);
@@ -94,11 +94,13 @@ async function follow(d,a,page){
  const href=await link.getAttribute('href');
  await link.click();
  await page.waitForURL(u=>u.pathname==='/adventure'&&u.hash==='#retour');
- await page.waitForFunction(()=>window.TitanAdventure?.status==='ready'&&document.querySelector('.av-view-chapitre [data-consequence-host]'));
+ await page.waitForFunction(()=>window.TitanAdventure?.status==='ready'&&document.querySelector('[data-consequence-host]'));
  await mountHere(page,a.owner);
  await page.locator('#retour').waitFor();
  return href;
 }
+// Les espaces insécables du français valent une espace ordinaire pour comparer deux phrases.
+const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
 const writes=a=>a.calls.filter(([n])=>n==='titan_adventure_consequence_action_v1').map(([,x])=>[x.p_action,...(x.p_marks||[])]);
 const shot=async(page,name,selector='#retour')=>{if(!SHOTS)return;await page.evaluate(()=>document.querySelectorAll('body *').forEach(el=>{if(['fixed','sticky'].includes(getComputedStyle(el).position))el.style.visibility='hidden';}));
  await page.locator(selector).first().screenshot({path:`${SHOTS}/${name}.png`});};
@@ -110,10 +112,10 @@ test('la corniche: from the Camp, the sketch and two landmarks open a shortcut, 
  const d=await device(a,{width:320});
  try{
   let page=await camp(d,a);
-  assert.equal(await page.locator('.live-retour').count(),1,'one card in the Camp');
-  assert.match(await page.locator('.live-retour').innerText(),/Le camp retrouve le passage rouvert/);
-  assert.equal(await page.locator('[data-consequence-link]').innerText(),'Monter au belvédère');
-  await shot(page,'01-camp-corniche','.live-retour');
+  assert.equal(await page.locator('[data-consequence-camp]').count(),1,'one card in the Camp');
+  assert.match(plat(await page.locator('[data-consequence-camp]').innerText()),/Le camp retrouve le passage rouvert/);
+  assert.equal(plat(await page.locator('[data-consequence-link]').innerText()),'Monter au belvédère');
+  await shot(page,'01-camp-corniche','[data-consequence-camp]');
   // Action 1: the link. The page opens on the access, focused, the landmarks being the next tap.
   assert.equal(await follow(d,a,page),'/adventure?world=aube#retour');
   assert.equal(await st(page),'discover');assert.equal(await page.locator('#retour').getAttribute('data-consequence-kind'),'shortcut');
@@ -122,30 +124,30 @@ test('la corniche: from the Camp, the sketch and two landmarks open a shortcut, 
   assert.equal(await page.locator('[data-consequence-action="select"]').count(),4);
   // Action 2 starts the interaction. A wrong alignment gets a concrete answer, nothing is opened.
   await page.locator('[data-consequence-mark="tour"]').click();
-  assert.match(await page.locator('[data-consequence-selected]').innerText(),/la tour des passeurs/);
+  assert.match(plat(await page.locator('[data-consequence-selected]').innerText()),/la tour des passeurs/);
   assert.deepEqual(writes(a),[],'the first landmark stays on the device');
   await page.locator('[data-consequence-action="discover"][data-consequence-mark="cairn"]').click();
   await page.locator('[data-consequence-feedback="wrong"]').waitFor();
-  assert.match(await page.locator('[data-consequence-feedback]').innerText(),/pas sur ton croquis/);
+  assert.match(plat(await page.locator('[data-consequence-feedback]').innerText()),/pas sur ton croquis/);
   assert.equal(await st(page),'discover');
   await shot(page,'02-belvedere-erreur');
   await page.locator('[data-consequence-mark="pin"]').click();
   await page.locator('[data-consequence-action="discover"][data-consequence-mark="cairn"]').click();
   await page.locator('#retour[data-consequence-state="open"]').waitFor();
-  assert.match(await page.locator('[data-consequence-feedback="right"]').innerText(),/Le raccourci est ouvert/);
-  assert.match(await page.locator('.av-retour-way').innerText(),/La clairière des lucioles[\s\S]*Le passage du Veilleur/);
-  assert.match(await page.locator('[data-consequence-status]').textContent(),/raccourci est ouvert/,'the discovery is announced');
+  assert.match(plat(await page.locator('[data-consequence-feedback="right"]').innerText()),/Le raccourci est ouvert/);
+  assert.match(plat(await page.locator('[data-consequence-access]').innerText()),/La clairière des lucioles[\s\S]*Le passage du Veilleur/);
+  assert.match(plat(await page.locator('[data-consequence-status]').textContent()),/raccourci est ouvert/,'the discovery is announced');
   assert.equal(await page.locator('[data-consequence-notice]').count(),0);
   await shot(page,'03-raccourci-ouvert');
   assert.deepEqual(writes(a),[['discover','tour','cairn'],['discover','pin','cairn']]);
   // Next visit: back to the Camp, then two actions — the link, then the shortcut.
   page=await camp(d,a);
-  assert.equal(await page.locator('[data-consequence-link]').innerText(),'Emprunter le raccourci');
+  assert.equal(plat(await page.locator('[data-consequence-link]').innerText()),'Emprunter le raccourci');
   await follow(d,a,page);
   await page.locator('[data-consequence-action="visit"]').click();
   await page.locator('[data-consequence-vignette]').waitFor();
-  assert.match(await page.locator('[data-consequence-vignette]').innerText(),/Tu descends la sente entre le cairn et le pin/);
-  assert.match(await page.locator('[data-consequence-visits]').innerText(),/1 passage/);
+  assert.match(plat(await page.locator('[data-consequence-vignette]').innerText()),/Tu descends la sente entre le cairn et le pin/);
+  assert.match(plat(await page.locator('[data-consequence-visits]').innerText()),/1 passage/);
   await shot(page,'04-raccourci-emprunte');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal scroll at 320 px: '+await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+0.5).map(e=>e.tagName+'.'+e.className+':'+Math.round(e.getBoundingClientRect().left)+'-'+Math.round(e.getBoundingClientRect().right)+':'+e.outerHTML.slice(0,90)+'@'+e.parentElement.className).slice(0,8).join(' ')));
   assert.deepEqual(writes(a).at(-1),['visit']);
@@ -159,26 +161,26 @@ test('les ruines: the fragment and the engravings reveal the annex room; a diffe
  const d=await device(a);
  try{
   let page=await camp(d,a);
-  assert.match(await page.locator('.live-retour').innerText(),/Le camp retrouve le serment restauré/);
-  assert.equal(await page.locator('[data-consequence-link]').innerText(),'Ouvrir l’archive');
+  assert.match(plat(await page.locator('[data-consequence-camp]').innerText()),/Le camp retrouve le serment restauré/);
+  assert.equal(plat(await page.locator('[data-consequence-link]').innerText()),'Ouvrir l’archive');
   await follow(d,a,page);
   assert.equal(await page.locator('#retour').getAttribute('data-consequence-kind'),'annex');
-  assert.match(await page.locator('#retour h3').innerText(),/L’archive des passeurs/);
+  assert.match(plat(await page.locator('#retour h2').innerText()),/L’archive des passeurs/);
   assert.equal(await page.locator('[data-consequence-action="select"]').count(),0,'one engraving: each tap sends');
   assert.equal(await page.locator('[data-consequence-action="discover"]').count(),4);
   await shot(page,'05-archive');
   await page.locator('[data-consequence-mark="soleil"]').click();
   await page.locator('[data-consequence-feedback="wrong"]').waitFor();
-  assert.match(await page.locator('[data-consequence-feedback]').innerText(),/ce qui la porte/);
+  assert.match(plat(await page.locator('[data-consequence-feedback]').innerText()),/ce qui la porte/);
   await page.locator('[data-consequence-mark="cerf"]').click();
   await page.locator('#retour[data-consequence-state="open"]').waitFor();
-  assert.match(await page.locator('[data-consequence-feedback="right"]').innerText(),/la salle annexe/);
+  assert.match(plat(await page.locator('[data-consequence-feedback="right"]').innerText()),/la salle annexe/);
   page=await camp(d,a);
-  assert.equal(await page.locator('[data-consequence-link]').innerText(),'Entrer dans la salle annexe');
+  assert.equal(plat(await page.locator('[data-consequence-link]').innerText()),'Entrer dans la salle annexe');
   await follow(d,a,page);
   await page.locator('[data-consequence-action="visit"]').click();
   await page.locator('[data-consequence-vignette]').waitFor();
-  assert.match(await page.locator('[data-consequence-vignette]').innerText(),/registres des passeurs/);
+  assert.match(plat(await page.locator('[data-consequence-vignette]').innerText()),/registres des passeurs/);
   await shot(page,'06-salle-annexe');
   assert.deepEqual(writes(a),[['discover','soleil'],['discover','cerf'],['visit']]);
   assert.deepEqual(d.errors,[]);
@@ -206,16 +208,16 @@ test('app closed then reopened, and a second device: the same access, nothing to
   await lp.locator('[data-consequence-action="discover"][data-consequence-mark="cascade"]').click();
   await lp.locator('#retour[data-consequence-state="open"]').waitFor();
   assert.equal(a.c.discoveredAt,discoveredAt);assert.equal(a.c.attempts,1,'the late answer is not counted');
-  assert.match(await lp.locator('[data-consequence-visits]').innerText(),/1 passage/);
+  assert.match(plat(await lp.locator('[data-consequence-visits]').innerText()),/1 passage/);
   // Reopened on a fresh install: the Camp offers the shortcut directly and the Vallée shows the same state.
   const again=await device(a);
   try{
    const page=await camp(again,a);
-   assert.equal(await page.locator('[data-consequence-link]').innerText(),'Emprunter le raccourci');
+   assert.equal(plat(await page.locator('[data-consequence-link]').innerText()),'Emprunter le raccourci');
    await follow(again,a,page);
    assert.equal(await st(page),'open');
    assert.equal(await page.locator('[data-consequence-action="discover"],[data-consequence-action="select"]').count(),0);
-   assert.match(await page.locator('[data-consequence-visits]').innerText(),/1 passage/);
+   assert.match(plat(await page.locator('[data-consequence-visits]').innerText()),/1 passage/);
    assert.deepEqual(again.errors,[]);
   }finally{await again.context.close();}
   assert.deepEqual(laptop.errors,[]);assert.deepEqual(phone.errors,[]);
@@ -227,8 +229,8 @@ test('an account without the pilot arc, and a server without V1.5.2: the Camp an
   const d=await device(a);
   try{
    const page=await camp(d,a);
-   assert.equal(await page.locator('.live-retour').count(),0);
-   assert.equal(await page.locator('.live-building').count(),6,'the Camp itself is unchanged');
+   assert.equal(await page.locator('[data-consequence-camp]').count(),0);
+   assert.equal(await page.locator('[data-batiment]').count(),6,'the Camp itself is unchanged');
    await page.goto(base+'/adventure?world=aube#retour');
    await page.waitForFunction(()=>window.TitanAdventure?.status==='ready'&&document.querySelector('[data-consequence-host]'));
    await mountHere(page,a.owner);
@@ -247,8 +249,8 @@ test('offline: nothing is sent; back online the access reads the server state ag
   const page=await camp(d,a);await follow(d,a,page);
   await d.context.setOffline(true);
   await page.locator('[data-consequence-mark="cerf"]').click();
-  await page.locator('[data-consequence-notice]:has-text("Hors ligne")').waitFor();
-  assert.match(await page.locator('[data-consequence-status]').textContent(),/Hors ligne/,'the failure is announced');
+  await page.locator('[data-consequence-notice]:has-text("Tu es hors ligne")').waitFor();
+  assert.match(plat(await page.locator('[data-consequence-status]').textContent()),/Tu es hors ligne/,'the failure is announced');
   assert.equal(writes(a).length,0,'nothing queued');
   assert.equal(await st(page),'discover');
   await d.context.setOffline(false);

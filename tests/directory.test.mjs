@@ -66,13 +66,13 @@ test("FF-14: a function one platform alone has is listed on that platform, under
   assert.equal(D.search("dix minutes", "app", () => true)[0]?.id, "dix-minutes");
 });
 
-test("FF-06: the parts of the Communauté the website alone shows are listed with their anchor, and hidden while their flag is closed", () => {
-  const anchors = { factions: "screens.factions", pantheon: "screens.pantheon", consultations: "screens.consultations", "defis-lien": "screens.duels" };
+test("FF-06: the parts the website shows behind a flag are listed with their address, and hidden while their flag is closed", () => {
+  const anchors = { factions: ["screens.factions", "/adventure#faction"], pantheon: ["screens.pantheon", "/adventure#distinctions"], consultations: ["screens.consultations", "/social#consultations"], "defis-lien": ["screens.duels", "/social#duels"], camp: ["screens.live", "/seance-live?vue=camp"] };
   const closed = D.list("web", () => false).map((e) => e.id);
-  for (const [id, flag] of Object.entries(anchors)) {
+  for (const [id, [flag, adresse]] of Object.entries(anchors)) {
     const e = D.ENTRIES.find((x) => x.id === id);
-    assert.equal(e.web, `/social#${id === "defis-lien" ? "duels" : id}`);
-    assert.equal(e.app, undefined, id);
+    assert.equal(e.web, adresse);
+    assert.equal(Boolean(e.app), id === "camp", id);
     assert.ok(!closed.includes(id), id);
     assert.ok(D.list("web", (k) => k === flag).some((x) => x.id === id), id);
   }

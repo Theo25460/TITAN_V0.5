@@ -28,9 +28,11 @@
   const KEY = "titan_shell_nav_v1", KEY_COACH = "titan_coach_v1:", KEY_AVIS = "titan_avis_v1:";
   const GUEST = { id: null, guest: true, name: "Découverte", avatar: "scout", frame: null };
 
-  const territory = () => document.body?.dataset.territory || "";
   const path = () => (window.location?.pathname || "").replace(/\.html$/, "").replace(/\/$/, "");
   const vueCoach = () => path() === "/coaching" && new URLSearchParams(window.location?.search || "").get("vue") === "coach";
+  /** Le Camp de base s'ouvre à l'adresse de la séance en direct, mais il appartient à l'Aventure. */
+  const vueCamp = () => path() === "/seance-live" && new URLSearchParams(window.location?.search || "").get("vue") === "camp";
+  const territory = () => (vueCamp() ? "aventure" : document.body?.dataset.territory || "");
   /** L'entrée de la page ouverte : « planning » n'existe que dans la colonne ; ailleurs, Planning se range dans Accueil. */
   const ici = () => (vueCoach() ? "coach" : document.body?.dataset.entree || RANGEMENT[territory()] || "");
   const marque = (t, id = ici()) => (t.id !== id ? "" : ` aria-current="${t.id === "coach" || path() === t.href ? "page" : "true"}"`);

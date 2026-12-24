@@ -1,5 +1,6 @@
 /* L1 (NAV-11, PLT-02): Profil is a screen of the stack, opened by the portrait of every tab, with a real way back; the native stack keeps
    the swipe from the edge; going to a tab never piles a second set of tabs on the first. */
+import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createNavigationContainerRef, NavigationContainer } from "@react-navigation/native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ jest.mock("../src/screens/progress/RecordsScreen", () => ({ RecordsScreen: mockS
 jest.mock("../src/screens/community/CommunityScreen", () => ({ CommunityScreen: mockStandIn("community") }));
 jest.mock("../src/screens/session/RecordScreen", () => ({ RecordScreen: mockStandIn("record") }));
 jest.mock("../src/screens/session/NewSession", () => ({ NewSessionSheet: mockStandIn("new-session") }));
-jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: mockStandIn("adventure") }));
+jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: ({ tools }: { tools: ReactNode }) => { const Screen = mockStandIn("adventure"); return <>{tools}<Screen /></>; } }) /* the map draws the bell and the portrait of the tab itself (L5) */);
 jest.mock("../src/screens/profile/ProfileScreen", () => ({ ProfileScreen: mockStandIn("profile") }));
 jest.mock("../src/screens/settings/SettingsScreen", () => ({ SettingsScreen: mockStandIn("settings") }));
 jest.mock("../src/screens/session/SessionResultScreen", () => ({ SessionResultScreen: mockStandIn("result") }));

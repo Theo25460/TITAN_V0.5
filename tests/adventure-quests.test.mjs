@@ -132,7 +132,7 @@ test('notebook: each clue with its origin, state and destination; the locked cha
  assert.equal(n.clues.length,1);
  const c=n.clues[0];
  assert.equal(c.name,'Le symbole du cerf');assert.equal(c.stateLabel,'trouvé');
- assert.match(c.origin,/vallée de l’Aube · voie des ruines/);assert.match(c.destination,/les forges d’Obsidienne · L’atelier oublié/);
+ assert.match(c.origin,/vallée de l’Aube, par les ruines/);assert.match(c.destination,/les forges d’Obsidienne, L’atelier oublié/);
  assert.equal(c.href,'/adventure?world=forge#quete-atelier-oublie');
  const locked=n.chains.find(x=>x.id==='feux-cote');
  assert.equal(locked.state,'locked');assert.equal(locked.opens.length,2);
@@ -161,10 +161,10 @@ test('both routes of each chain reach the same steps with their own clue, marks 
   const x=Q.chainView(payload(id,a,'resolved',{manner:m0,days:1}).chains.find(c=>c.id===id));
   const y=Q.chainView(payload(id,a,'resolved',{manner:m1,days:1}).chains.find(c=>c.id===id));
   assert.notEqual(x.encounter.story,y.encounter.story);assert.notEqual(x.outcome.text,y.outcome.text);
-  assert.match(x.outcome.decision,/Indice : .* · manière : /);
+  assert.match(x.outcome.decision,/Indice : .*\. Ton choix : /);
   const w=Q.chainView(payload(id,a,'waiting',{manner:m0}).chains.find(c=>c.id===id));
-  assert.equal(w.action.kind,'wait');assert.equal(w.encounter.progress,'0/1 jour actif confirmé depuis ton choix');
-  assert.match(w.encounter.waiting,/n’importe quel sport, à l’heure qui te convient/);
+  assert.equal(w.action.kind,'wait');assert.equal(w.encounter.progress,'0/1 jour de sport depuis ton choix');
+  assert.match(w.encounter.waiting,/n’importe quel sport/);
   assert.equal(w.closed.length,1,'the other manner stays readable');
  }
 });
@@ -177,23 +177,23 @@ test('link and choice: concrete feedback, the last mark on the board, a local ch
  assert.equal(choose.action.confirm.id,'motifs');assert.match(choose.action.confirm.body,/définitif/);
  assert.equal(Q.chainView(payload('atelier-oublie','cairn-fendu','choose').chains[0]).action.confirm,null,'nothing chosen until a tap');
  const item=payload('feux-cote','feu-chenal','waiting',{manner:'lanterne'}).chains[1];
- assert.match(Q.conflict('livre',item),/déjà choisie depuis un autre appareil : Rallumer la lanterne/);
+ assert.match(Q.conflict('livre',item),/déjà choisi sur un autre appareil : Rallumer la lanterne/);
  assert.equal(Q.conflict('lanterne',item),'');
  // The expected mark never comes from the server and is never shown before the right answer.
  assert.ok(!JSON.stringify(payload('feux-cote','feu-chenal','link')).includes('"answer"'));
  assert.equal(Q.chainView({id:'feux-cote',version:9,state:'link'}).state,'unknown');
  assert.equal(Q.chainView({id:'feux-cote',state:'unknown',version:2}).text,Q.t('chain.unknown'));
  assert.equal(Q.chainView({id:'nulle',state:'none'}),null);
- assert.match(Q.errorText('ENCOUNTER_INCOMPLETE'),/séance confirmée/);assert.match(Q.errorText('RPG_TIMEOUT'),/Synchronisation impossible/);
+ assert.match(Q.errorText('ENCOUNTER_INCOMPLETE'),/prochaine séance/);assert.match(Q.errorText('RPG_TIMEOUT'),/La demande n’a pas abouti/);
 });
 
 test('map: the notebook is one tap away on every world; a chain shows on its two worlds only',()=>{
  const p=payload('atelier-oublie','symbole-cerf','choose');
  const aube=Q.mapEntries(p,'aube'),forge=Q.mapEntries(p,'forge'),marees=Q.mapEntries(p,'marees');
- assert.equal(aube.label,'Carnet d’indices');assert.equal(aube.count,'1 indice(s) · 1 piste(s)');
+ assert.equal(aube.label,'Carnet d’indices');assert.equal(aube.count,'1 indice(s), 1 histoire(s)');
  assert.deepEqual(aube.here.map(x=>[x.id,x.direction]),[['atelier-oublie','from']]);
  assert.deepEqual(forge.here.map(x=>[x.id,x.direction]),[['atelier-oublie','to']]);
- assert.match(aube.here[0].label,/Piste vers les forges d’Obsidienne : L’atelier oublié/);
+ assert.match(aube.here[0].label,/Histoire vers les forges d’Obsidienne : L’atelier oublié/);
  assert.deepEqual(marees.here.map(x=>[x.id,x.state]),[['feux-cote','locked']]);
  assert.equal(Q.mapEntries({chains:[],clues:[]},'aube').here.length,0);
 });

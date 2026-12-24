@@ -1,177 +1,72 @@
 [
  {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 26,
-  "text": "Distance (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 26,
-  "text": "Allure (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 26,
-  "text": "Vitesse moyenne (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 27,
-  "text": "Écart entre kilomètres"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 27,
-  "text": "Dénivelé positif par km (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 28,
-  "text": "Fréquence cardiaque moyenne (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 28,
-  "text": "Séances avec cet exercice"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 28,
-  "text": "Série de référence"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 29,
-  "text": "Meilleure série par séance (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 29,
-  "text": "Volume par séance (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 29,
-  "text": "Meilleure série (répétitions)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 30,
-  "text": "Séries par séance (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 30,
-  "text": "Répétitions par séance (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 30,
-  "text": "RIR (médiane)"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 31,
-  "text": "Taux de réussite"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 31,
-  "text": "Meilleure réussite"
- },
- {
-  "file": "src/components/DisciplineAnalysisCard.tsx",
-  "line": 42,
-  "text": "non mesurée"
- },
- {
-  "file": "src/components/ProgressReveal.tsx",
-  "line": 2,
-  "text": "réduire les animations"
- },
- {
-  "file": "src/components/ProgressionCards.tsx",
-  "line": 17,
-  "text": "Meilleure cotation réussie"
- },
- {
-  "file": "src/components/ProgressionCards.tsx",
-  "line": 17,
-  "text": "Dénivelé positif"
- },
- {
-  "file": "src/components/ProgressionCards.tsx",
-  "line": 25,
-  "text": "meilleure série"
- },
- {
   "file": "src/core/session.ts",
-  "line": 54,
+  "line": 55,
   "text": "Français voie"
  },
  {
   "file": "src/core/session.ts",
-  "line": 60,
+  "line": 61,
   "text": "Français voie"
  },
  {
   "file": "src/core/session.ts",
-  "line": 65,
+  "line": 66,
   "text": "Développé couché"
  },
  {
   "file": "src/core/session.ts",
-  "line": 65,
+  "line": 66,
   "text": "Soulevé de terre"
  },
  {
   "file": "src/core/session.ts",
-  "line": 65,
+  "line": 66,
   "text": "Développé militaire"
  },
  {
   "file": "src/core/session.ts",
-  "line": 65,
+  "line": 66,
   "text": "Presse à cuisses"
  },
  {
   "file": "src/core/session.ts",
-  "line": 65,
+  "line": 66,
   "text": "Élévations latérales"
  },
  {
   "file": "src/core/session.ts",
-  "line": 66,
+  "line": 67,
   "text": "Planche latérale"
  },
  {
   "file": "src/core/session.ts",
-  "line": 66,
+  "line": 67,
   "text": "Relevés de jambes"
  },
  {
   "file": "src/core/session.ts",
-  "line": 452,
+  "line": 463,
   "text": "Français voie"
  },
  {
   "file": "src/core/shareStory.ts",
-  "line": 129,
+  "line": 131,
   "text": "Premier repère"
  },
  {
   "file": "src/core/shareStory.ts",
-  "line": 134,
+  "line": 136,
   "text": "Feuille de séance"
  },
  {
   "file": "src/core/shareStory.ts",
-  "line": 139,
+  "line": 141,
   "text": "Victoires – défaites"
  },
  {
   "file": "src/core/shareStory.ts",
-  "line": 140,
+  "line": 142,
   "text": "Tous tes sports. Une seule progression."
  },
  {
@@ -186,18 +81,28 @@
  },
  {
   "file": "src/lib/adventureAccess.ts",
-  "line": 62,
+  "line": 63,
   "text": "jours avec une séance annotée"
  },
  {
   "file": "src/lib/adventureAccess.ts",
-  "line": 63,
+  "line": 64,
   "text": "jour avec une séance annotée"
  },
  {
   "file": "src/lib/adventureAccess.ts",
-  "line": 70,
+  "line": 71,
   "text": "jours avec une séance annotée"
+ },
+ {
+  "file": "src/lib/adventureAccess.ts",
+  "line": 142,
+  "text": "sur le Web comme dans l’application"
+ },
+ {
+  "file": "src/lib/duplicate.ts",
+  "line": 13,
+  "text": "Même fichier"
  },
  {
   "file": "src/lib/googleAuth.ts",
@@ -205,9 +110,54 @@
   "text": "La connexion Google n’a pas été terminée dans l’application. Si tu as vu le site TITAN s’o"
  },
  {
+  "file": "src/lib/gpxFile.ts",
+  "line": 15,
+  "text": "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge."
+ },
+ {
   "file": "src/lib/liveCells.ts",
   "line": 12,
   "text": "${la}:${Math.floor(lon / lonStep)}"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 32,
+  "text": "un lieu que tu n’avais jamais traversé"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 33,
+  "text": "un mouvement nouveau dans ton répertoire"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 34,
+  "text": "une technique que tu n’avais jamais notée"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 35,
+  "text": "des conditions que ton atlas ne connaissait pas"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 70,
+  "text": "Schwelle des Tages: ${a} min, etwas mehr als dein jüngster Median (${b} min), bei gleicher"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 89,
+  "text": "Die Schwelle des Tages wartet auf eine nächste vergleichbare Einheit. Nichts ist verloren:"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 94,
+  "text": "${n === \"Des\" ? \"Several\" : n} rests kept. ${c}"
+ },
+ {
+  "file": "src/lib/liveEngineText.ts",
+  "line": 94,
+  "text": "${n === \"Des\" ? \"Mehrere\" : n} Pausen eingehalten. ${c}"
  },
  {
   "file": "src/lib/places.ts",
@@ -315,33 +265,113 @@
   "text": "le ${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}"
  },
  {
+  "file": "src/lib/progressionText.ts",
+  "line": 7,
+  "text": "Meilleure cotation réussie"
+ },
+ {
+  "file": "src/lib/progressionText.ts",
+  "line": 7,
+  "text": "Dénivelé positif"
+ },
+ {
+  "file": "src/lib/progressionText.ts",
+  "line": 16,
+  "text": "meilleure série"
+ },
+ {
   "file": "src/lib/routeLibrary.ts",
   "line": 235,
   "text": "temps actif, arrêts compris"
  },
  {
-  "file": "src/screens/progress/ProgressScreen.tsx",
-  "line": 79,
-  "text": "Tu t’entraînes surtout le ${dna.timeOfDay}"
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 24,
+  "text": "Distance (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 24,
+  "text": "Allure (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 24,
+  "text": "Vitesse moyenne (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 25,
+  "text": "Écart entre kilomètres"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 25,
+  "text": "Dénivelé positif par km (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 26,
+  "text": "Fréquence cardiaque moyenne (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 26,
+  "text": "Séances avec cet exercice"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 26,
+  "text": "Série de référence"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 27,
+  "text": "Meilleure série par séance (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 27,
+  "text": "Volume par séance (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 27,
+  "text": "Meilleure série (répétitions)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 28,
+  "text": "Séries par séance (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 28,
+  "text": "Répétitions par séance (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 28,
+  "text": "RIR (médiane)"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 29,
+  "text": "Taux de réussite"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 29,
+  "text": "Meilleure réussite"
+ },
+ {
+  "file": "src/screens/progress/DisciplineScreen.tsx",
+  "line": 40,
+  "text": "non mesurée"
  },
  {
   "file": "src/screens/session/RoutesScreen.tsx",
-  "line": 129,
+  "line": 130,
   "text": "Nom gardé sur ce téléphone : ta bibliothèque en ligne ne prend pas encore les noms"
- },
- {
-  "file": "src/screens/session/SessionFormScreen.tsx",
-  "line": 44,
-  "text": "Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge."
- },
- {
-  "file": "src/screens/session/SessionFormScreen.tsx",
-  "line": 95,
-  "text": "Même fichier"
- },
- {
-  "file": "src/screens/session/SessionResultScreen.tsx",
-  "line": 275,
-  "text": "TITAN a confirmé"
  }
 ]

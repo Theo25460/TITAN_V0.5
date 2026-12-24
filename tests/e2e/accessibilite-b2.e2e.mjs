@@ -97,27 +97,6 @@ test("mouse: the public links are at least 24 px high and the footer columns kee
   } finally { await context.close(); }
 });
 
-test("contrast: the world plates are shaded under their label", async () => {
-  for (const width of [390, 1440]) {
-    const av = await open("/adventure", width);
-    try {
-      await av.page.locator(".av-world").first().waitFor();
-      // E4.1 (E4-08): a plate drawn before its style sheet has applied reads « none » (0 !== 2 under load); the assertions below are
-      // read once every plate carries its shade, and still fail if one never does.
-      await av.page.waitForFunction(() => [...document.querySelectorAll(".av-world")].every((el) => getComputedStyle(el, "::after").backgroundImage.includes("linear-gradient")), null, { timeout: 5000 }).catch(() => {});
-      // Found and read in one pass: $$eval finds the plates, then reads them, and a plate redrawn in between has no style any more ("").
-      const shades = await av.page.evaluate(() => [...document.querySelectorAll(".av-world")].map((el) => getComputedStyle(el, "::after").backgroundImage));
-      assert.ok(shades.length >= 4);
-      // Two shades on every plate, the top one starting at 78 % of the ground ink.
-      for (const s of shades) {
-        assert.equal((s.match(/linear-gradient/g) || []).length, 2, s);
-        assert.match(s, /^linear-gradient\(rgba\(9, 12, 16, 0\.78\)/, s);
-      }
-      assert.deepEqual(av.errors, []);
-    } finally { await av.context.close(); }
-  }
-});
-
 test("reduced motion: no animation keeps running on the QG, the journal or the Aventure", async () => {
   for (const path of ["/aujourdhui", "/journal", "/adventure"]) {
     const { page, context } = await open(path, 390);
