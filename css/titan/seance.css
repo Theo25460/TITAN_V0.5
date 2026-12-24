@@ -72,7 +72,7 @@ body[data-en-seance] .asc-page-head.fille > h1 { flex: 1; min-width: 0; }
 .titan .note { width: 100%; min-height: 72px; padding: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); resize: vertical; field-sizing: content; }
 label.puce { cursor: pointer; }
 label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
-.erreur-saisie { color: var(--erreur); }
+.erreur-saisie, .titan [data-etat][data-kind="warn"] { color: var(--erreur); }
 .saisie > div > .erreur-saisie, .principales .erreur-saisie { margin-top: 6px; }
 .fichier { outline: none; }
 .fichier .trace { height: 150px; background: var(--creux); border-radius: var(--r-moyen); }

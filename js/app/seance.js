@@ -449,7 +449,7 @@
   function importHtml() {
     const garmin = !window.TitanData.isGuest() && drapeau("screens.garmin");
     return `<header class="asc-page-head fille">${retour}<h1 tabindex="-1" data-import-title>${ecrire(UI.texte("nouvelle.importerTitre"))}</h1></header>
-      <div class="nouvelle-page"><p class="t-texte">${ecrire(UI.texte("nouvelle.importerTexte"))}</p>${N().fichier("bt", "nouvelle.importerChoisir")}<p class="t-secondaire" role="status" data-etat></p>
+      <div class="nouvelle-page"><p class="t-texte">${ecrire(UI.texte("nouvelle.importerTexte"))}</p>${N().fichier("bt j s", "nouvelle.importerChoisir")}<p class="t-secondaire" role="status" data-etat></p>
       ${garmin ? UI.rangee({ visuel: `<span class="sp">${UI.icone("timer")}</span>`, titre: t("garmin"), detail: t("garminDetail"), href: "/reglages#sources", attrs: { "data-garmin": true } }) : ""}</div>`;
   }
 
@@ -719,7 +719,7 @@
     if (!file || saving || !S) return;
     const dire = (message, kind = "warn") => {
       const el = root.querySelector("[data-etat]");
-      if (el) el.textContent = UI.insecables(message); else status(message, kind);
+      if (el) { el.dataset.kind = kind; el.textContent = UI.insecables(message); } else status(message, kind);
     };
     if (file.name && !/\.gpx$/i.test(file.name)) return dire(t("gpxFormat"));
     if (file.size > 15 * 1024 * 1024) return dire(t("gpxLourd"));
