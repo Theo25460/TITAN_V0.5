@@ -4,7 +4,7 @@
 .ac-main { position: relative; isolation: isolate; }
 .asc .ac-tete { position: static; }
 .ac-tete > h1 { flex: 1 1 auto; }
-.ac-ciel { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 196px; object-fit: cover; object-position: 60% 34%; mask-image: linear-gradient(rgb(0 0 0 / .56), rgb(0 0 0 / .5) 45%, transparent); }
+.ac-ciel { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 196px; object-fit: cover; object-position: 60% 34%; opacity: .55; mask-image: linear-gradient(var(--fond) 45%, transparent); }
 
 .ac { display: grid; gap: var(--m-section); }
 .ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
@@ -38,6 +38,9 @@
 .ac-premiere > p { margin-block: -6px 6px; }
 .ac-reunir { display: grid; gap: 8px; justify-items: start; }
 .ac-reunir > :is(h2, p) { margin: 0; }
+
+/* « Prévoir la prochaine » est la première rangée de la liste qui suit. */
+.ac-cote > :has(> [data-suite]) { margin-bottom: -20px; border-bottom: 1px solid var(--trait); }
 
 /* ---------- Objectif, aventure, séances, ami ---------- */
 .ac-objectif > .c { gap: 6px; }
