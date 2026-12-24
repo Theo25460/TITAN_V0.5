@@ -26,17 +26,21 @@ appId: fr.titanapp.app
 - takeScreenshot: 19-profil
 - tapOn:
     id: "profile-atelier"
+# « Mes objets » opens on the portraits: the frames are the second view.
+- tapOn:
+    id: "atelier-genre-frame"
 - scrollUntilVisible:
     element:
       id: "atelier-preview-cos_frame_neon"
     direction: DOWN
 - tapOn:
     id: "atelier-preview-cos_frame_neon"
-# A has already earned credits. The preview shows the real post-exchange balance.
-- assertVisible: "Solde après échange · .* crédits"
-- assertVisible: "Obtenir pour 450 crédits"
+# A has already earned credits: the price and what would be left are said before anything is spent.
+- assertVisible: "450.{1,2}crédits. Il t’en restera .*\\."
+- assertVisible:
+    id: "atelier-debloquer"
 - takeScreenshot: 19a-apercu-atelier
-- back
+# The preview lives on the page: one return, and it is Profil.
 - back
 # Three touches from Accueil to a setting: the portrait, the gear, the row.
 - tapOn:
