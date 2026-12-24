@@ -128,7 +128,9 @@ test("Le menu : corriger, archiver, signaler, et ce que la séance a d'autre", a
 });
 
 test("PRO-22 : « +886 XP », sans serveur ni officiel ; en vérification, plafond et ancienne séance le disent en deux mots", async () => {
-  const cas = [[{ xp: 886 }, /\+886 XP/], [{ xp: 0, details: { serverReward: { reward_held: true, held_xp: 120, release_at: new Date(Date.now() + 5e6).toISOString() } } }, /120 XP en vérification/], [{ xp: 0, details: { serverReward: { xp: 0, requested_xp: 300 } } }, /Plafond d’XP atteint/], [{ xp: 0, date: jour(60), created_at: jour(1) }, /Sans XP/]];
+  const cas = [[{ xp: 886 }, /\+886 XP/], [{ xp: 0, details: { serverReward: { reward_held: true, held_xp: 120, release_at: new Date(Date.now() + 5e6).toISOString() } } }, /120 XP en vérification/], [{ xp: 0, details: { serverReward: { xp: 0, requested_xp: 300 } } }, /Plafond d’XP atteint/], [{ xp: 0, date: jour(60), created_at: jour(1) }, /Sans XP/],
+    // Envoyée à temps, relue plus tard sur le même appareil : le reçu du serveur passe avant l'âge de la séance.
+    [{ xp: 140, date: jour(32), created_at: undefined, details: { serverReward: { xp: 140, requested_xp: 140 } } }, /\+140 XP/]];
   const { page, context, aller } = await connu("/journal");
   try {
     for (const [plus, attendu] of cas) {

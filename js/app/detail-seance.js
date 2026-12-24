@@ -150,7 +150,7 @@
       const montrees = (m.rows || []).filter((x) => x.shownOnly).map((x) => O("montree", { nom: x.label, source: nom }));
       const suite = [...m.reasons, ...montrees, ...(m.state !== "review" && root.TitanLedger.sourceLimit(r.source) ? [O("corrigerIci", { source: nom })] : [])];
       const boutons = m.state === "review" ? decision("same", "principal", O("oui")) + decision("distinct", "second", O("non")) : m.state === "linked" ? decision("distinct", "second", O("separer")) : m.state === "split" ? decision("same", "second", O("reunir")) : "";
-      return `<section class="pg-source"><p class="t-texte">${ecrire(O(phrase, { source: nom }))}</p>${table}${suite.map((x) => `<p class="t-secondaire">${ecrire(x)}</p>`).join("")}${(m.events || []).map((x) => `<p class="t-legende">${ecrire(`${x.at} : ${x.text}`)}</p>`).join("")}${boutons ? `<div class="question">${boutons}</div>` : ""}${boutons && !navigator.onLine ? `<p class="t-secondaire">${ecrire(D("connexion"))}</p>` : ""}</section>`;
+      return `<section class="pg-source"><p class="t-texte">${ecrire(O(phrase, { source: nom }))}</p>${table}${suite.map((x) => `<p class="t-secondaire">${ecrire(x)}</p>`).join("")}${(m.events || []).map((x) => `<p class="t-legende">${ecrire(`${x.at} : ${x.text}${x.by === "toi" ? " par toi" : ""}`)}</p>`).join("")}${boutons ? `<div class="question">${boutons}</div>` : ""}${boutons && !navigator.onLine ? `<p class="t-secondaire">${ecrire(D("connexion"))}</p>` : ""}</section>`;
     };
     const d = feuille(v, { titre: D(doute ? "aVerifier" : "sources"), large: true, contenu: `${v.sources.map(bloc).join("")}<p class="erreur-saisie" role="alert"></p>` });
     let occupe = false;

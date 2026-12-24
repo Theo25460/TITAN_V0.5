@@ -3,6 +3,7 @@
 // values refused with 22023. Scenarios: network lost before sending, app restart, network lost after the server commit, validation
 // refusal corrected through the entry form, account switch, and the same single session read by a second device.
 // External requests are blocked; no production account is used.
+import { plat } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -62,12 +63,10 @@ async function signIn(page, path, owner = OWNER) {
     await window.TitanQueue.refresh();
   }, owner);
 }
-const openSheet = async (page, id) => {
-  await page.locator(`[data-open="${id}"]`).click();
-  await page.locator("dialog[open] .jr-sync").waitFor();
-  return page.locator("dialog[open] .jr-sync");
-};
-const closeSheet = (page) => page.evaluate(() => document.querySelector("dialog[open]")?.close());
+const rang = (page, id) => page.locator(`[data-liste] [data-open="${id}"]`);
+const etat = (page) => page.locator("[data-fiche] [data-envoi]");
+const ouvrirFiche = async (page, id) => { await rang(page, id).click(); await page.locator('[data-fiche][data-pret="true"]').waitFor(); };
+const revenir = async (page) => { await page.goBack(); await page.locator("[data-liste] [data-open]").first().waitFor(); };
 
 test("one gravel session through offline, restart, lost receipt, refusal and correction: one confirmed entry on both devices", async () => {
   const a = await device();
@@ -82,14 +81,14 @@ test("one gravel session through offline, restart, lost receipt, refusal and cor
   assert.equal(queued.length, 1);
   assert.equal(queued[0].status, "pending");
   assert.ok(queued[0].attempts >= 1 && queued[0].last, JSON.stringify(queued));
-  await page.locator(`[data-open="${eventId}"] [data-sync-badge="pending"]`).waitFor();
-  assert.equal((await page.locator(`[data-open="${eventId}"] [data-sync-badge]`).textContent()).trim(), "En attente");
-  let sync = await openSheet(page, eventId);
-  assert.equal(await sync.getAttribute("data-sync-state"), "pending");
-  assert.match(await sync.textContent(), /En attente d’envoi.*Dernière tentative.*Motif.*Connexion indisponible.*Référence/s);
-  assert.equal(await sync.locator('[data-sync-action="send"]').count(), 1);
-  assert.equal(await page.locator("dialog[open] [data-edit]").count(), 0, "the server edit needs a confirmed row");
-  await closeSheet(page);
+  await rang(page, eventId).locator("[data-alerte]", { hasText: "Pas encore dans ton compte" }).waitFor();
+  await ouvrirFiche(page, eventId);
+  assert.match(plat(await etat(page).innerText()), /Pas encore dans ton compte.*Elle partira toute seule/);
+  assert.equal(await etat(page).locator('[data-envoi-action="send"]').count(), 1);
+  await page.locator('[data-action="menu"]').click();
+  assert.equal(await page.locator('dialog[open] [data-menu="corriger"]').count(), 0, "the server edit needs a confirmed row");
+  await page.locator("dialog[open] [data-fermer]").last().click();
+  await revenir(page);
 
   // 2. Restart: the frozen request is still in IndexedDB, same event id, same attempts.
   await page.reload();
@@ -116,20 +115,20 @@ test("one gravel session through offline, restart, lost receipt, refusal and cor
   assert.equal(sent.sent, 1);
   assert.equal(cloud.rows.length, 1);
   assert.ok(cloud.calls.filter((c) => c.endsWith(eventId)).length >= 3);
-  sync = await openSheet(page, eventId); // the journal addresses a session by its client_event_id
-  assert.equal(await sync.getAttribute("data-sync-state"), "confirmed");
-  assert.match(await sync.textContent(), new RegExp(`Confirmée dans ton compte.*Reçu du serveur.*\\+140 XP.*Référence.*${eventId.slice(0, 8)}`, "s"));
-  await closeSheet(page);
+  await ouvrirFiche(page, eventId); // the journal addresses a session by its client_event_id
+  assert.equal(await etat(page).count(), 0, "arrivée : rien à dire de plus");
+  assert.match(plat(await page.locator("[data-fiche]").innerText()), /\+140 XP/);
+  await revenir(page);
 
   // 5. Validation refusal: « Refusée : à corriger », the reason, and the correction through the entry form.
   const badId = await page.evaluate(async () => (await window.logActivity("gravel", { val1: 4200, distance: 4200, duration: 150, note: "Virgule oubliée", performedAt: "2026-11-21T16:45:00.000Z" }, { quiet: true })).client_event_id);
   await page.waitForFunction(() => window.TitanQueue.list().some((i) => i.status === "error"));
-  await page.locator(`[data-open="${badId}"] [data-sync-badge="refused"]`).waitFor();
-  sync = await openSheet(page, badId);
-  assert.match(await sync.textContent(), /Refusée : à corriger.*Motif du refus.*la valeur saisie est hors des limites acceptées/s);
-  assert.deepEqual(await sync.locator("[data-sync-action]").evaluateAll((b) => b.map((x) => x.textContent.trim())), ["Corriger et renvoyer", "Retirer de cet appareil"]);
+  await rang(page, badId).locator("[data-alerte]", { hasText: "À corriger" }).waitFor();
+  await ouvrirFiche(page, badId);
+  assert.match(plat(await etat(page).innerText()), /Une valeur a été refusée\. Ta saisie est gardée\. Motif : .*la valeur saisie est hors des limites acceptées/);
+  assert.deepEqual((await etat(page).locator("[data-envoi-action]").allInnerTexts()).map(plat), ["Corriger et renvoyer", "Retirer de cet appareil"]);
   await page.evaluate(() => { const set = sessionStorage.setItem.bind(sessionStorage); sessionStorage.setItem = (k, v) => { set(k, v); localStorage.setItem("e2e_duplicate", v); }; });
-  await Promise.all([page.waitForURL(/\/training\?sport=gravel/), sync.locator('[data-sync-action="correct"]').click()]);
+  await Promise.all([page.waitForURL(/\/training\?sport=gravel/), etat(page).locator('[data-envoi-action="correct"]').click()]);
   const handoff = JSON.parse(await page.evaluate(() => localStorage.getItem("e2e_duplicate")));
   assert.equal(handoff.ownerId, OWNER);
   assert.equal(handoff.replaces, `${OWNER}:${badId}`);
@@ -187,11 +186,12 @@ test("one gravel session through offline, restart, lost receipt, refusal and cor
     window.state.history = rows.map((l) => ({ ...l, cat: l.category, syncStatus: "confirmed" }));
     window.dispatchEvent(new Event("titan:history-updated"));
   }, cloud.rows);
-  await b.page.locator(`[data-open="${eventId}"], [data-open="${cloud.rows[0].id}"]`).first().waitFor();
-  assert.equal(await b.page.locator(".jr-row").count(), 2);
-  assert.equal(await b.page.locator("[data-sync-badge]").count(), 0);
-  const there = await openSheet(b.page, cloud.rows[0].client_event_id);
-  assert.match(await there.textContent(), new RegExp(`Confirmée dans ton compte.*Référence.*${eventId.slice(0, 8)}`, "s"));
+  await rang(b.page, cloud.rows[0].client_event_id).waitFor();
+  assert.equal(await b.page.locator("[data-liste] [data-open]").count(), 2);
+  assert.equal(await b.page.locator("[data-liste] [data-alerte]").count(), 0);
+  await ouvrirFiche(b.page, cloud.rows[0].client_event_id);
+  assert.equal(await etat(b.page).count(), 0);
+  assert.match(plat(await b.page.locator("[data-fiche]").innerText()), /42\s?km/);
   assert.deepEqual(b.errors, []);
   await b.context.close();
 });

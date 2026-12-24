@@ -113,11 +113,17 @@ async function signIn(page, path) {
     window.dispatchEvent(new CustomEvent("titan:history-updated"));
   }, { owner: OWNER, logs: cloud.logs });
 }
-const openSheet = async (page, id) => {
-  await page.locator(`[data-open="${id}"]`).click();
-  await page.locator("dialog[open] .jr-match").first().waitFor();
-  return page.locator("dialog[open] .jr-match").first();
+/** La page de la séance, puis la feuille qui montre d'où elle vient. */
+const ouvrirSources = async (page, id) => {
+  await page.locator(`[data-liste] [data-open="${id}"]`).click();
+  await page.locator(`[data-fiche="${id}"][data-pret="true"]`).waitFor();
+  await page.locator('[data-action="menu"]').click();
+  await page.locator('dialog[open] [data-menu="sources"]').click();
+  const bloc = page.locator("dialog[open] .pg-source").first();
+  await bloc.waitFor();
+  return bloc;
 };
+const fermer = async (page) => { await page.locator("dialog[open] [data-fermer]").last().click(); await page.waitForFunction(() => !document.querySelector("dialog[open]")); await page.goBack(); await page.locator("[data-liste] [data-open]").first().waitFor(); };
 const counted = (page) => page.evaluate(() => window.state.history.filter((l) => !l.archived_at).length);
 
 test("a real duplicate is shown with both sources and counts once; an uncertain link is split then joined back, journaled", async () => {
@@ -125,47 +131,40 @@ test("a real duplicate is shown with both sources and counts once; an uncertain 
   const { page, context, errors } = await device();
   try {
     await signIn(page, "/journal");
-    // Journal badges from the account's links.
-    await page.locator(`[data-open="${LIFT}"] [data-match-badge="review"]`).waitFor();
-    assert.equal(await page.locator(`[data-open="${RIDE}"] [data-match-badge="linked"]`).textContent(), "2 sources");
+    // Le signe de la liste : seulement quand il y a une question. Deux sources sûres se lisent en clair.
+    await page.locator(`[data-liste] [data-open="${LIFT}"] [data-alerte]`, { hasText: "À vérifier" }).waitFor();
+    assert.match(plat(await page.locator(`[data-liste] [data-open="${RIDE}"]`).innerText()), /2 sources/);
+    assert.equal(await page.locator(`[data-liste] [data-open="${RIDE}"] [data-alerte]`).count(), 0);
     assert.equal(await counted(page), 3);
 
-    // 1. The certain duplicate: both sources, their times, the diverging fields, the rule; one session counted.
-    let block = await openSheet(page, RIDE);
-    assert.equal(await block.getAttribute("data-match-state"), "linked");
-    const text = await block.textContent();
-    for (const words of ["Même séance que Santé Connect", "Saisie manuelle", "Santé Connect", "Enregistrée", "Importée", "Règle", "règle V15", "rattachée automatiquement par TITAN"])
-      assert.ok(text.includes(words), `sheet shows « ${words} »: ${text}`);
-    assert.ok(await block.locator('tr[data-diverges="true"]', { hasText: "Distance" }).count(), "the distance only one source has is marked in words");
-    assert.equal(await block.locator('tr[data-diverges="true"]', { hasText: "Début" }).count(), 0, "3 minutes apart is not a divergence");
-    assert.equal(await block.locator('[data-match-action="distinct"]').count(), 1, "even a certain link can be split");
-    await page.evaluate(() => document.querySelector("dialog[open]")?.close());
+    // 1. Le doublon sûr : les deux sources, leurs heures, ce qui diffère, qui l'a décidé ; une séance comptée.
+    let bloc = await ouvrirSources(page, RIDE);
+    const texte = plat(await bloc.innerText());
+    for (const mots of ["Santé Connect", "Saisie manuelle", "rattachée automatiquement"]) assert.ok(texte.includes(mots), `« ${mots} » : ${texte}`);
+    assert.equal(await bloc.locator("tr[data-differe]", { hasText: "Distance" }).count(), 1, "la distance qu'une seule source connaît est marquée");
+    assert.equal(await bloc.locator("tr[data-differe]", { hasText: "Début" }).count(), 0, "trois minutes d'écart ne sont pas une différence");
+    assert.equal(await bloc.locator('[data-decision="distinct"]').count(), 1, "même un lien sûr se sépare");
+    await fermer(page);
 
-    // 2. The uncertain link: to check, reasons, two choices. « Non, deux séances » → confirmation → the server creates the session.
-    block = await openSheet(page, LIFT);
-    assert.equal(await block.getAttribute("data-match-state"), "review");
-    assert.ok((await block.textContent()).includes("Les durées diffèrent nettement."));
-    await block.locator('[data-match-action="distinct"]').click();
-    const confirm = page.locator("dialog.asc-sheet[open]");
-    await confirm.waitFor();
-    assert.match(await confirm.textContent(), /Séparer en deux séances/);
-    await confirm.locator("[data-ok]").click();
+    // 2. Le lien incertain : la raison, deux réponses. « Non, deux séances » → le serveur crée la seconde.
+    bloc = await ouvrirSources(page, LIFT);
+    assert.match(plat(await bloc.innerText()), /Les durées diffèrent nettement\./);
+    await bloc.locator('[data-decision="distinct"]').click();
     await page.waitForFunction(() => window.state.history.filter((l) => !l.archived_at).length === 4);
     assert.ok(cloud.calls.includes("resolve:hc-lift:distinct"));
     const split = cloud.links.find((l) => l.external_id === "hc-lift").log_id;
-    await page.waitForFunction((id) => !!document.querySelector(`[data-open="${id}"]`), split);
+    await page.waitForFunction(() => !document.querySelector("dialog[open]")); await page.goBack();
+    await page.locator(`[data-liste] [data-open="${split}"]`).waitFor();
 
-    // 3. Reversible: the split session offers to undo; joining back archives it, the journal counts one session again.
-    block = await openSheet(page, split);
-    assert.equal(await block.getAttribute("data-match-state"), "split");
-    assert.ok((await block.textContent()).includes("Un nouvel import de la même activité garde ce choix."));
-    await block.locator('[data-match-action="same"]').click();
-    await page.locator("dialog.asc-sheet[open] [data-ok]").click();
+    // 3. Réversible : réunir archive la seconde, la liste en compte de nouveau trois.
+    bloc = await ouvrirSources(page, split);
+    await bloc.locator('[data-decision="same"]').click();
     await page.waitForFunction(() => window.state.history.filter((l) => !l.archived_at).length === 3);
-    assert.equal(await page.evaluate((id) => window.state.archivedHistory.some((l) => l.id === id), split), true, "archived, not deleted");
-    block = await openSheet(page, LIFT);
-    const history = await block.locator(".jr-match-log li").allTextContents();
-    assert.deepEqual(history.map((h) => h.replace(/^.* : /, "")), ["rattachée, à vérifier par TITAN", "séparée en deux séances par toi", "réunie en une séance par toi"]);
+    assert.equal(await page.evaluate((id) => window.state.archivedHistory.some((l) => l.id === id), split), true, "archivée, pas effacée");
+    await page.goto(BASE + "/journal");
+    await signIn(page, "/journal");
+    bloc = await ouvrirSources(page, LIFT);
+    assert.deepEqual((await bloc.locator(".t-legende").allInnerTexts()).map((h) => plat(h).replace(/^.* : /, "")), ["rattachée, à vérifier", "séparée en deux séances par toi", "réunie en une séance par toi"]);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

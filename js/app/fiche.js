@@ -112,12 +112,13 @@
 
   /* ---------- L'XP : « +886 XP » et rien d'autre (PRO-22) ---------- */
   function xp(log) {
-    const d = log.details || {}, recu = d.serverReward && typeof d.serverReward === "object" ? d.serverReward : null;
+    const d = log.details || {}, recu = d.serverReward && typeof d.serverReward === "object" ? d.serverReward : null, gagnee = Number(recu?.xp ?? log.xp) || 0;
     if (log.syncStatus === "error") return "";
-    if (d.historical || root.TitanEffort.isHistorical(log.date, log.created_at)) return R("sansXp");
+    // Ce que le compte a donné passe avant l'âge de la séance : elle a pu être envoyée à temps et relue plus tard.
+    if (!gagnee && !recu?.reward_held && (d.historical || root.TitanEffort.isHistorical(log.date, log.created_at))) return R("sansXp");
     if (log.syncStatus && log.syncStatus !== "confirmed") { const x = M().xp(log); return [x.titre, x.note].filter(Boolean).join(", "); }
     if (recu?.reward_held) return Number(recu.held_xp) > 0 ? R("verification", { n: F().number(recu.held_xp) }) : R("seanceVerification");
-    const gagnee = Number(recu?.xp ?? log.xp) || 0, plafond = Boolean(d.dailyCapped || d.weeklyCapped || Number(recu?.requested_xp ?? d.requestedXp) > gagnee);
+    const plafond = Boolean(d.dailyCapped || d.weeklyCapped || Number(recu?.requested_xp ?? d.requestedXp) > gagnee);
     if (!gagnee) return R(plafond ? "plafondXp" : "sansXp");
     return D(plafond ? "plafond" : "xp", { n: F().number(gagnee) });
   }
