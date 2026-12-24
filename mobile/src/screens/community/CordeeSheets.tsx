@@ -26,7 +26,7 @@ export const pitches = (c: CordeeState) => t("community.cordee.pitches", { n: c.
 /** Each route crosses a world of the Aventure: its landscape is the view of the route. */
 const VIEW: Record<CordeeRouteId, string> = { aube: "valley", marees: "archipelago", forge: "forge", aurores: "aurora" };
 export const Landscape = ({ route, wide = false }: { route: CordeeRouteId; wide?: boolean }) =>
-  <Image source={worldImages[VIEW[route] ?? "valley"]} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors style={wide ? styles.wide : styles.small} />;
+  <View style={wide ? styles.wide : styles.small}><Image source={worldImages[VIEW[route] ?? "valley"]} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors style={styles.fill} /></View>;
 
 type Choice = { route: CordeeRouteId; pace: CordeePace; days: number };
 function Way({ value, onChange, suggested, id }: { value: Choice; onChange: (v: Choice) => void; suggested?: CordeePace; id: string }) {
@@ -152,8 +152,9 @@ export function RulesSheet({ c, visible, onClose }: { c: CordeeState; visible: b
 }
 
 const styles = StyleSheet.create({
-  small: { width: 44, height: 44, borderRadius: radius.r2 },
-  wide: { width: "100%", height: undefined, aspectRatio: 16 / 9, borderRadius: radius.r3 },
+  small: { width: 44, height: 44, borderRadius: radius.r2, overflow: "hidden" },
+  wide: { aspectRatio: 16 / 9, borderRadius: radius.r3, overflow: "hidden" },
+  fill: { width: "100%", height: "100%" },
   body: { gap: 20, paddingTop: 8, paddingBottom: 8 },
   foot: { gap: 8 },
   line: { gap: 4, paddingVertical: 14 },

@@ -41,11 +41,11 @@ function shown(all: Mate[], owner: string): Mate[] {
 function Part({ m, owner, best, small, name, last }: { m: Mate; owner: string; best: number; small: boolean; name: string; last: boolean }) {
   const mine = m.id === owner, face = useMyFace(owner), friends = useSocial().data?.friends ?? [];
   const id = mine ? face : portraitOf(m.id, friends), who = mine ? t("community.common.you") : name, label = t("community.team.partOf", { name: mine ? t("community.common.you") : m.name });
-  if (!small) return <PartRow testID={`team-member-${m.id}`} face={<Face id={id} />} name={who} detail={m.role === "owner" ? t("community.team.owner") : undefined} value={m.minutes} max={best} amount={spent(m.minutes)} label={label} mine={mine} last={last}
+  if (!small) return <PartRow testID={`team-member-${m.id}`} face={<Face id={id} name={m.name} />} name={who} detail={m.role === "owner" ? t("community.team.owner") : undefined} value={m.minutes} max={best} amount={spent(m.minutes)} label={label} mine={mine} last={last}
     control={mine ? undefined : <PlayerSafetyButton target={{ userId: m.id, name: m.name, where: "guild_member" }} testID={`safety-member-${m.id}`} />} />;
   return (
     <View style={styles.part} accessible accessibilityLabel={`${who}, ${spent(m.minutes)}`}>
-      <Face id={id} size={28} />
+      <Face id={id} name={m.name} size={28} />
       <Txt style={styles.who} numberOfLines={1}>{who}</Txt>
       <View style={styles.bar}><Progress value={m.minutes} max={best} label={label} tone={mine ? "space" : "other"} /></View>
       <Txt as="secondary">{spent(m.minutes)}</Txt>
@@ -79,7 +79,7 @@ export function TeamBlock({ owner, week, onOpen, onSettings }: { owner: string; 
         {members.length > 1 ? <Button kind="text" label={t("community.team.all", { count: members.length })} onPress={() => setAll(true)} testID="team-members-open" style={styles.start} /> : null}
       </Block>
       {team.failed ? <Failed text={t("community.team.error")} onRetry={() => { void team.refetch(); }} /> : null}
-      <ListRow visual={last ? <Face id={mine ? face : portraitOf(last.sender_id, friends)} /> : <Mark icon="send" />} title={last ? (mine ? t("community.common.you") : last.sender_name || t("community.common.somebody")) : t("community.team.chat")}
+      <ListRow visual={last ? <Face id={mine ? face : portraitOf(last.sender_id, friends)} name={last.sender_name} /> : <Mark icon="send" />} title={last ? (mine ? t("community.common.you") : last.sender_name || t("community.common.somebody")) : t("community.team.chat")}
         detail={last ? last.content.replace(/\s+/g, " ").slice(0, 90) : open && chat.data ? t("community.team.noMessage") : undefined} onPress={onOpen} last testID="team-open" />
       <LocalSheet visible={all} tall onClose={() => setAll(false)} title={t("community.team.members")}><View>{members.map((m, i) => <Part key={m.id} m={m} owner={owner} best={best} small={false} name={m.name} last={i === members.length - 1} />)}</View></LocalSheet>
     </View>

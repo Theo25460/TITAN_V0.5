@@ -49,7 +49,7 @@ export function PersonSheet({ person, onClose, onChallenge }: { person: Person |
     <LocalSheet visible={!!person} onClose={onClose} title={p.name}>
       <View style={styles.body} testID={`person-${p.id}`}>
         <View style={styles.who}>
-          <Face id={friend?.avatar ?? p.avatar} size={64} />
+          <Face id={friend?.avatar ?? p.avatar} name={p.name} size={64} />
           <View style={styles.main}>
             {friend?.level ? <Txt>{t("community.person.level", { n: friend.level })}</Txt> : null}
             {active ? <Txt as="secondary">{active}</Txt> : null}

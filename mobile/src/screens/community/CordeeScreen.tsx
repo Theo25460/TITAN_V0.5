@@ -87,7 +87,7 @@ function Page({ c, owner, onLeft }: { c: CordeeState; owner: string; onLeft: () 
   const full = suiteShown && (!!firstYes || (suiteOn && suite!.can));
   return (
     <>
-      <View testID={`cordee-${c.id}`} style={styles.page}>
+      <View testID={`cordee-${c.id}`} style={styles.sections}>
         <Landscape route={c.route} wide />
         {active && c.myStatus === "invited" ? (
           <ButtonRow buttons={[
@@ -193,7 +193,7 @@ function Members({ c, owner }: { c: CordeeState; owner: string }) {
     <View testID="cordee-members">
       {c.members.map((m, i) => {
         const name = m.me ? t("community.common.you") : m.name || t("community.cordee.somebody"), known = m.status === "joined" && m.pitches !== null && m.pitches !== undefined;
-        return <PartRow key={m.id ?? `someone-${i}`} face={<Face id={m.me ? mine : portraitOf(m.id, friends)} />} name={name} detail={m.status === "invited" ? t("community.challenge.invited") : undefined}
+        return <PartRow key={m.id ?? `someone-${i}`} face={<Face id={m.me ? mine : portraitOf(m.id, friends)} name={name} />} name={name} detail={m.status === "invited" ? t("community.challenge.invited") : undefined}
           value={known ? m.pitches : null} max={Math.max(1, c.share)} amount={known ? Format.number(m.pitches!) : undefined} label={t("community.challenge.progressOf", { name })} mine={m.me} last={i === c.members.length - 1}
           control={!m.me && m.id ? <PlayerSafetyButton target={{ userId: m.id, name: m.name, where: "cordee" }} testID={`safety-cordee-${m.id}`} /> : undefined} />;
       })}
@@ -202,7 +202,8 @@ function Members({ c, owner }: { c: CordeeState; owner: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 24 },
+  page: { paddingHorizontal: layout.margin, paddingTop: 8 },
+  sections: { gap: 24 },
   group: { gap: 12 },
   head: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 12 },
   grow: { flex: 1 },

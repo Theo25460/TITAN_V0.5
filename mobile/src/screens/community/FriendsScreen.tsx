@@ -43,7 +43,7 @@ function WeekRow({ id, name, days, mine = false, last, onPress }: { id?: string 
   const said = days === null ? "" : days > 0 ? t("common.days", { count: days }) : t("community.friends.rest");
   const body = (
     <>
-      <Face id={id} />
+      <Face id={id} name={name} />
       <View style={styles.main}>
         <Txt as="row">{name}</Txt>
         {days === null ? null : <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Steps value={Math.min(7, days)} max={7} label={name} tone={mine ? "space" : "other"} height={8} /></View>}
@@ -149,7 +149,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
   const then = (next: () => void) => async () => { close(); await sheetsClosed(); next(); };
   const friends = s?.friends ?? [];
   return (
-    <>
+    <SpaceProvider space="cercle">
       <Screen padded={false} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
         <View style={styles.body}>
           {invitation ? <InvitationCard owner={owner} token={invitation} onDone={() => setInvitation(null)} onSee={() => navigation.navigate("Tabs", { screen: "Community", params: { vue: "fil" } })} /> : null}
@@ -157,7 +157,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
             <>
               {requests.map((r, i) => (
                 <Answer key={r.id} testID={`request-${r.id}`} first={i === 0 && !invitation} busy={!!busy} item={{
-                  id: r.id, face: <Face id={r.avatar} />, title: r.name, detail: t("community.friends.request"),
+                  id: r.id, face: <Face id={r.avatar} name={r.name} />, title: r.name, detail: t("community.friends.request"),
                   yes: { label: t("community.friends.accept"), name: t("community.friends.acceptA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, true), { done: t("community.friends.accepted", { name: r.name }) }), testID: `accept-${r.id}` },
                   no: { label: t("community.friends.refuse"), name: t("community.friends.refuseA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, false), { done: t("community.friends.refused") }), testID: `refuse-${r.id}` },
                   control: <PlayerSafetyButton target={{ userId: r.id, name: r.name, where: "friend_request" }} testID={`safety-request-${r.id}`} />,
@@ -199,7 +199,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
       <BlockedSheet owner={owner} visible={sheet === "blocked"} onClose={close} />
       <PersonSheet person={person} onClose={() => setPerson(null)} onChallenge={setAgainst} />
       <NewChallengeSheet kind={against ? "face" : null} friend={against ?? undefined} onClose={() => setAgainst(null)} />
-    </>
+    </SpaceProvider>
   );
 }
 

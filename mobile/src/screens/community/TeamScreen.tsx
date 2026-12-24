@@ -102,7 +102,7 @@ function Conversation({ owner, team }: { owner: string; team: string }) {
         footer={
           <View style={styles.write}>
             <View style={styles.field}>
-              <TextField label={t("community.team.message")} value={text} onChangeText={setText} multiline maxLength={chat.data?.maxLength ?? 280} editable={busy !== "send"} error={error || undefined} testID="guild-message" />
+              <TextField inline label={t("community.team.message")} value={text} onChangeText={setText} multiline maxLength={chat.data?.maxLength ?? 280} editable={busy !== "send"} error={error || undefined} testID="guild-message" />
               {cost ? <Txt as="secondary">{t("community.guildChat.cost", { count: cost })}</Txt> : null}
             </View>
             <IconButton icon="send" label={t("community.team.send")} disabled={!chat.data || !text.trim() || busy === "send"} onPress={() => { void send(); }} testID="guild-send" />
@@ -140,10 +140,10 @@ function Messages({ owner, list, moderation, onOptions }: { owner: string; list:
           <View key={m.id} style={follows ? undefined : styles.start}>
             {first ? <Txt as="secondary" center style={styles.day}>{today.charAt(0).toUpperCase() + today.slice(1)}</Txt> : null}
             <View style={[styles.line, mine && styles.mine]} testID={`guild-msg-${m.id}`}>
-              {mine ? null : <View style={styles.face}>{follows ? null : <Face id={portraitOf(m.sender_id, friends)} size={28} />}</View>}
+              {mine ? null : <View style={styles.face}>{follows ? null : <Face id={portraitOf(m.sender_id, friends)} name={name} size={28} />}</View>}
               <View style={[styles.words, mine && styles.right]}>
                 {follows ? null : <Txt as="secondary">{`${mine ? t("community.common.you") : name}, ${Format.time(m.created_at).replace(/^0/, "")}`}</Txt>}
-                <View style={[styles.bubble, mine && { borderColor: space.accent, borderWidth: 1 }]}><Txt selectable>{m.content}</Txt></View>
+                <View style={[styles.bubble, mine && { backgroundColor: space.soft }]}><Txt selectable>{m.content}</Txt></View>
               </View>
               {moderation && !mine && m.sender_id ? <IconButton icon="more" color={colors.tx2} label={t("community.guildChat.optionsOf", { name })} onPress={() => onOptions(m)} testID={`guild-options-${m.id}`} /> : null}
             </View>

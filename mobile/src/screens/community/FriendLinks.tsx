@@ -46,7 +46,7 @@ export function InvitationCard({ owner, token, onDone, onSee }: { owner: string;
   };
   return (
     <Answer testID="invitation-card" first busy={!!busy} item={{
-      id: token, face: <Face id={p.inviter?.avatar} />, title: t("community.invitation.title", { name }), detail: t("community.invitation.text"),
+      id: token, face: <Face id={p.inviter?.avatar} name={name} />, title: t("community.invitation.title", { name }), detail: t("community.invitation.text"),
       yes: { label: t("community.friends.accept"), onPress: accept, testID: "invitation-accept" },
       no: { label: t("community.invitation.ignore"), onPress: async () => onDone(), testID: "invitation-ignore" },
     }} />

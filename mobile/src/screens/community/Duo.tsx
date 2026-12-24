@@ -52,7 +52,7 @@ export function DuoSheet({ owner, duo, visible, onClose, onPerson }: { owner: st
     { text: t("common.cancel"), style: "cancel" },
     { text: t("community.duo.stopYes"), style: "destructive", onPress: () => acts.end(d.id) },
   ]));
-  const partner = <ListRow visual={<Face id={portraitOf(d.partner.id, friends)} />} title={d.partner.name} last onPress={after(() => onPerson({ id: d.partner.id, name: d.partner.name, about: { where: "duo" } }))} testID="duo-partner" />;
+  const partner = <ListRow visual={<Face id={portraitOf(d.partner.id, friends)} name={d.partner.name} />} title={d.partner.name} last onPress={after(() => onPerson({ id: d.partner.id, name: d.partner.name, about: { where: "duo" } }))} testID="duo-partner" />;
   return (
     <LocalSheet visible={visible && !!live} onClose={onClose} title={t("community.duo.name")}>
       <View style={styles.body} testID="duo-sheet">
@@ -92,7 +92,7 @@ export function DuoInviteSheet({ owner, friends, visible, onClose }: { owner: st
       footer={friends.length ? <Button label={t("community.duo.propose")} loading={busy === "duo"} onPress={async () => { if (!chosen) return; const r = await duoActs(owner, act).invite(chosen, { sheet: true }); if (r.ok) onClose(); }} testID="duo-invite" /> : undefined}>
       <View style={styles.body} testID="duo-choose">
         <Txt>{friends.length ? t("community.duo.rules") : t("community.duo.nobody")}</Txt>
-        <View accessibilityRole="radiogroup">{friends.map((f, i) => <ListRow key={f.id} visual={<Face id={portraitOf(f.id, known)} />} title={f.name} selected={chosen === f.id} last={i === friends.length - 1} onPress={() => setWho(f.id)} testID={`duo-friend-${f.id}`} />)}</View>
+        <View accessibilityRole="radiogroup">{friends.map((f, i) => <ListRow key={f.id} visual={<Face id={portraitOf(f.id, known)} name={f.name} />} title={f.name} selected={chosen === f.id} last={i === friends.length - 1} onPress={() => setWho(f.id)} testID={`duo-friend-${f.id}`} />)}</View>
         {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
       </View>
     </LocalSheet>

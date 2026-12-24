@@ -30,8 +30,8 @@ import { lower } from "./words";
 const Agenda = ClubAgenda as typeof ClubAgenda & { code(raw: unknown): string; invite(answer: unknown): string | null };
 /** The code of a meeting's invitation link (/social?rdv=CODE), cleaned as the website does; "" when there is none. */
 export const rdvCode = (raw: unknown) => (typeof raw === "string" ? Agenda.code(raw) : "");
-/** « samedi 26 décembre à 09:00 »: the first words of a heading. */
-const head = (s: string) => plain(s.split(" · ")[0] ?? "");
+/** « Samedi 26 décembre à 9 h »: the first words of a heading. */
+const head = (s: string) => { const first = plain(s.split(" · ")[0] ?? ""); return first.charAt(0).toUpperCase() + first.slice(1); };
 type Ask = { title: string; message: string; confirm: string } | null;
 type Module = { message(e: unknown): string | null };
 

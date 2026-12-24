@@ -60,7 +60,7 @@ export function ChallengeSheet({ owner, friends, challenge, onClose }: { owner: 
         <View>
           {list.map((m, i) => {
             const mine = m.id === owner, known = m.status === "joined" && m.progress !== null && m.progress !== undefined;
-            return <PartRow key={m.id ?? `someone-${i}`} testID={`member-${m.id ?? i}`} face={<Face id={mine ? face : portraitOf(m.id, friends)} />} name={nameOf(m, owner)} detail={m.status === "invited" ? t("community.challenge.invited") : undefined}
+            return <PartRow key={m.id ?? `someone-${i}`} testID={`member-${m.id ?? i}`} face={<Face id={mine ? face : portraitOf(m.id, friends)} name={nameOf(m, owner)} />} name={nameOf(m, owner)} detail={m.status === "invited" ? t("community.challenge.invited") : undefined}
               value={known ? m.progress : null} max={c.target} amount={known ? amount(c.metric, m.progress) : undefined} label={t("community.challenge.progressOf", { name: nameOf(m, owner) })} mine={mine} last={i === list.length - 1} />;
           })}
         </View>

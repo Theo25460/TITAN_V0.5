@@ -62,7 +62,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   /* ---------- What waits for an answer ---------- */
   const received: Received[] = [];
   if (d?.status === "pending" && d.role === "invitee") received.push({
-    id: "duo", face: <Face id={portraitOf(d.partner.id, friends)} />, title: t("community.duo.invites", { name: firstName(d.partner.name) }), detail: t("community.duo.rules"),
+    id: "duo", face: <Face id={portraitOf(d.partner.id, friends)} name={d.partner.name} />, title: t("community.duo.invites", { name: firstName(d.partner.name) }), detail: t("community.duo.rules"),
     yes: { label: t("community.duo.accept"), onPress: () => acts.respond(d.id, true), testID: "duo-accept" }, no: { label: t("community.duo.refuse"), onPress: () => acts.respond(d.id, false), testID: "duo-refuse" },
     control: <PlayerSafetyButton target={{ userId: d.partner.id, name: d.partner.name, where: "duo_invite" }} testID="safety-duo-invite" />,
   });
@@ -70,7 +70,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   for (const c of social.challenges.filter((x) => x.status === "active" && x.my_status === "invited")) {
     const by = others(c, owner)[0] ?? c.members.find((m) => m.id && m.id !== owner);
     received.push({
-      id: c.id, face: by ? <Face id={portraitOf(by.id, friends)} /> : <Mark icon="flag" />, detail: `${goalOf(c)}, ${lower(left(days(c.ends_at)))}`,
+      id: c.id, face: by ? <Face id={portraitOf(by.id, friends)} name={by.name} /> : <Mark icon="flag" />, detail: `${goalOf(c)}, ${lower(left(days(c.ends_at)))}`,
       title: by ? t(isTogether(c) ? "community.challenge.invitesTogether" : "community.challenge.invites", { name: firstName(by.name) }) : t("community.challenge.invitesSomebody"),
       yes: { label: t("community.challenge.accept"), onPress: () => respond(c.id, "join", t("community.challenge.accepted")), testID: `accept-${c.id}` },
       no: { label: t("community.challenge.refuse"), onPress: () => respond(c.id, "decline", t("community.challenge.refused")), testID: `refuse-${c.id}` },
@@ -88,7 +88,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   const running = social.challenges.filter((c) => c.status === "active" && c.my_status === "joined").sort((a, b) => a.ends_at.localeCompare(b.ends_at));
   const first = d?.status === "active" || waits ? null : running.find(isTogether) ?? null;
   const rows: Row[] = [];
-  if (d?.status === "pending" && d.role !== "invitee") rows.push({ id: "duo", el: (last, to) => <ListRow key="duo" visual={<Face id={portraitOf(d.partner.id, friends)} />} title={t("community.duo.sent", { name: firstName(d.partner.name) })} detail={t("community.friends.waiting")} onPress={() => to(() => setSheet("duo"))} last={last} testID="duo-open" /> });
+  if (d?.status === "pending" && d.role !== "invitee") rows.push({ id: "duo", el: (last, to) => <ListRow key="duo" visual={<Face id={portraitOf(d.partner.id, friends)} name={d.partner.name} />} title={t("community.duo.sent", { name: firstName(d.partner.name) })} detail={t("community.friends.waiting")} onPress={() => to(() => setSheet("duo"))} last={last} testID="duo-open" /> });
   const page = (id: string) => () => navigation.navigate("Cordee", { id });
   for (const c of cordees.list.filter((x) => (x.status === "active" && x.myStatus === "joined") || choosing(x, suiteOn))) rows.push({
     id: c.id, el: (last, to) => <ListRow key={c.id} visual={<Landscape route={c.route} />} title={Cordee.explain(c).route.name} detail={choosing(c, suiteOn) ? t("community.cordee.again") : `${pitches(c)}, ${lower(left(days(c.endsAt)))}`} onPress={() => to(page(c.id))} last={last} testID={`cordee-${c.id}`} />,
@@ -97,7 +97,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
     const best = others(c, owner).sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0))[0], who = best ?? c.members.find((m) => m.id && m.id !== owner);
     const mine = `${t("community.common.you")} ${amount(c.metric, me(c, owner)?.progress)}`;
     const title = isTogether(c) ? c.title : best ? `${mine}, ${firstName(best.name)} ${amount(c.metric, best.progress)}` : mine;
-    rows.push({ id: c.id, el: (last, to) => <ListRow key={c.id} visual={who ? <Face id={portraitOf(who.id, friends)} /> : <Mark icon="bolt" />} title={title} detail={`${isTogether(c) ? amount(c.metric, total(c)) : c.title}, ${until(c.ends_at)}`} onPress={() => to(() => setOpen(c.id))} last={last} testID={`challenge-open-${c.id}`} /> });
+    rows.push({ id: c.id, el: (last, to) => <ListRow key={c.id} visual={who ? <Face id={portraitOf(who.id, friends)} name={who.name} /> : <Mark icon="bolt" />} title={title} detail={`${isTogether(c) ? amount(c.metric, total(c)) : c.title}, ${until(c.ends_at)}`} onPress={() => to(() => setOpen(c.id))} last={last} testID={`challenge-open-${c.id}`} /> });
   }
 
   /* ---------- What is over ---------- */
@@ -131,8 +131,8 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
         {received.length ? <View style={styles.received}>{received.map((r, i) => <Answer key={r.id} testID={`received-${r.id}`} item={r} first={i === 0 && !token} busy={!!busy} />)}</View> : null}
 
         <View style={styles.block}>
-          {d?.status === "active" ? <GroupBlock testID="duo-open" title={duoWords(d).title} left={left(d.daysLeft)} faces={[myFace, portraitOf(d.partner.id, friends)]} value={d.together} max={Math.max(1, d.target)} label={t("community.duo.bar")} sentence={duoWords(d).sentence} onPress={() => setSheet("duo")} />
-            : first ? <GroupBlock testID={`challenge-open-${first.id}`} title={togetherName(first)} left={left(days(first.ends_at))} faces={joined(first).map((m) => (m.id === owner ? myFace : portraitOf(m.id, friends)))} value={total(first)} max={first.target} label={t("community.challenge.progressTogether")} sentence={togetherSentence(first, owner)} onPress={() => setOpen(first.id)} /> : null}
+          {d?.status === "active" ? <GroupBlock testID="duo-open" title={duoWords(d).title} left={left(d.daysLeft)} faces={[{ id: myFace }, { id: portraitOf(d.partner.id, friends), name: d.partner.name }]} value={d.together} max={Math.max(1, d.target)} label={t("community.duo.bar")} sentence={duoWords(d).sentence} onPress={() => setSheet("duo")} />
+            : first ? <GroupBlock testID={`challenge-open-${first.id}`} title={togetherName(first)} left={left(days(first.ends_at))} faces={joined(first).map((m) => ({ id: m.id === owner ? myFace : portraitOf(m.id, friends), name: m.name }))} value={total(first)} max={first.target} label={t("community.challenge.progressTogether")} sentence={togetherSentence(first, owner)} onPress={() => setOpen(first.id)} /> : null}
           {!shown && !rows.length && !waits && !duo.failed && !cordees.failed && !cordees.loading ? <Txt testID="no-challenge">{t("community.challenge.none")}</Txt> : null}
           <View>
             {seen.map((r, i) => r.el(i === seen.length - 1 && !all.length, now))}

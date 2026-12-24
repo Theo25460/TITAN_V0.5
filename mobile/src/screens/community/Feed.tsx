@@ -59,7 +59,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
     const known = m.mine || !!m.author.id;
     const who = (
       <>
-        <Face id={m.mine ? myFace ?? m.author.avatar : m.author.avatar} />
+        <Face id={m.mine ? m.author.avatar ?? myFace : m.author.avatar} name={m.author.name} />
         <View style={styles.main}><Txt as="row">{name}</Txt><Txt as="secondary">{date}</Txt></View>
         {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
       </>

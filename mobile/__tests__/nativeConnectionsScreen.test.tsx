@@ -43,7 +43,7 @@ test("team: duplicate taps send once and a failed send retains the message", asy
   expect(mockPost).toHaveBeenCalledTimes(1);
   await act(async () => reject(new Error("offline")));
   expect(screen.getByTestId("guild-message").props.value).toBe("Bonjour à tous");
-  expect(screen.getByText(/Envoi non confirmé/)).toBeTruthy();
+  expect(screen.getByTestId("guild-message-error")).toHaveTextContent(/Envoi non confirmé/);
 });
 test("team: a delayed answer never shows the previous account's private messages", async () => {
   onAndroid(); // C2: on iOS the guild chat stays hidden until the report function and its flag exist (guildReport.test)

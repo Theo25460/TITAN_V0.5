@@ -111,7 +111,7 @@ export function SearchSheet({ visible, onClose }: { visible: boolean; onClose: (
           <Section title={t("community.friends.sent")} first>
             <View>
               {sent.map((r, i) => (
-                <ListRow key={r.id} visual={<Face />} title={r.name} detail={r.expires_at ? t("community.friends.waitingUntil", { date: longDay(r.expires_at) }) : t("community.friends.waiting")} last={i === sent.length - 1}
+                <ListRow key={r.id} visual={<Face name={r.name} />} title={r.name} detail={r.expires_at ? t("community.friends.waitingUntil", { date: longDay(r.expires_at) }) : t("community.friends.waiting")} last={i === sent.length - 1}
                   control={<Button kind="secondary" label={t("community.friends.cancel")} accessibilityLabel={t("community.friends.cancelA11y", { name: r.name })} loading={busy === r.id} onPress={() => act(r.id, () => api.friendRemove(r.id), { sheet: true })} testID={`cancel-request-${r.id}`} />} />
               ))}
             </View>
