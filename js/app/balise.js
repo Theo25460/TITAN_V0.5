@@ -20,7 +20,7 @@
   function ecran(c) {
     const { esc, ecrire, bouton } = UI();
     return `<div class="balise-paysage"><img src="${esc(c.image)}" alt="" width="800" height="450" decoding="async">${SIGNE}</div>
-      <div class="balise-texte"><p class="t-secondaire">${ecrire(c.monde)}</p><h2 class="t-ouverture" id="balise-titre" tabindex="-1" autofocus>${ecrire(c.titre)}</h2>
+      <div class="balise-texte"><h2 class="t-ouverture" id="balise-titre" tabindex="-1" autofocus>${ecrire(c.titre)}</h2><p class="t-secondaire">${ecrire(c.monde)}</p>
         <p class="t-texte">${ecrire([c.histoire, c.suivante].filter(Boolean).join(" "))}</p><p class="t-ligne">${ecrire(c.insigne)}</p>
         ${bouton({ libelle: t("continuer"), attrs: { "data-continuer": true } })}</div>`;
   }

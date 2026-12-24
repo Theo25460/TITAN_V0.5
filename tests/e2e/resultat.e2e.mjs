@@ -168,6 +168,7 @@ test("balise gagnée : validée une fois, puis le moment après « Terminer », 
     await moment.waitFor();
     assert.deepEqual(await page.evaluate(() => window.__valide), [{ world: "marees", chapter: 4 }]);
     assert.match(await moment.getByRole("heading").innerText(), /Balise\s4\sallumée/);
+    assert.equal(await moment.locator(".balise-texte > :first-child").evaluate((e) => e.tagName), "H2", "aucune étiquette au-dessus du titre (DES-09)");
     assert.match(await moment.innerText(), /Une embarcation connue rend le départ plus simple\.[\s\S]*Prochaine balise\s: La boussole calme/);
     assert.match(await moment.innerText(), /Maître des voiles/);
     assert.equal(await moment.locator(".bt.j").count(), 1);

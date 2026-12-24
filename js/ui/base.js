@@ -11,7 +11,8 @@
       @param {unknown} t */
   const insecables = (t) => String(t ?? "")
     .replace(/(\d) (?=(?:km|m|kg|t|h|min|s|XP|bpm|W|%|\/km|\/h)(?![\p{L}\d]))/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0")
-    .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0");
+    .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0")
+    .replace(/(\d|\b1er) (?=(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/gu, "$1\u00a0");
   /** Un texte affiché. Une valeur saisie, un identifiant, une adresse ou un texte pour lecteur d'écran passent par esc() seul. @param {unknown} t */
   const ecrire = (t) => esc(insecables(t));
   /** @param {string} cle @param {Record<string, string | number>} [valeurs] */
