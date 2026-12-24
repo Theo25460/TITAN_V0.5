@@ -36,6 +36,16 @@ test("PLA-09 : la page dit ce qui est fait, puis ce qu'il reste en séances comm
   expect(mockNav.navigate).toHaveBeenCalledWith("SessionDetail", { id: "s6" });
 });
 
+test("une cible à virgule se lit entière, sur la page comme dans la liste", async () => {
+  poser({ goals: [but({ target: 72.5 }), but({ id: "g2", title: "Un semi", target: 21.1, start_date: "2026-12-01", end_date: "2026-12-06" })] });
+  await ouvrir({ objectif: "g1" });
+  expect(textes()).toMatch(/72 km sur 72,5/);
+  expect(dans("objectif-phrase")).toMatch(/^Encore 500 m en 8 jours/);
+  screen.unmount();
+  await ouvrir();
+  expect(dans("objectif-g2")).toMatch(/24 km sur 21,1/);
+});
+
 test("PLA-10 : aucune règle d'XP sur ces écrans", async () => {
   await ouvrir({ objectif: "g1" });
   expect(textes()).not.toMatch(/XP|expérience/i);

@@ -106,7 +106,7 @@ function Detail({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Para
   const grand = useWindowDimensions().fontScale > LARGE;
   const c = useMemo(() => (e.etat === "avenir" ? null : Accueil.cumul(g, logs)), [g, e.etat, logs]), p = useMemo(() => Insights.goalProgress(g, logs, new Date()), [g, logs]);
   const dire = (v: number) => valeur(g.metric, v), court = (v: number) => (g.metric === "minutes" ? (v > 0 ? Format.duration(v) : "0") : Format.number(v, v < 10 ? 1 : 0));
-  const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible) : valeur(g.metric, e.cible, { apres: true });
+  const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible, 2) : valeur(g.metric, e.cible, { apres: true });
   const unite = t("objectifs.sur", { unite: g.metric === "distance" ? coupe?.[2] ?? "km" : "", cible }).trim();
   const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jourMois(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : resteConcret(e);
   const liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), montrees = toutes ? liste : liste.slice(0, DERNIERES), sans = p.sources.length - p.contributors.length;
@@ -131,7 +131,7 @@ function Detail({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Para
 
 /* ---------- La liste ---------- */
 function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => void }) {
-  const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible) : valeur(e.mesure, e.cible, { apres: true }), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
+  const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible, 2) : valeur(e.mesure, e.cible, { apres: true }), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
   const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : t("objectifs.compte", { fait, cible });
   return (
     <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${phrase}`} style={[styles.rangee, !last && styles.trait]} testID={`objectif-${g.id}`}>

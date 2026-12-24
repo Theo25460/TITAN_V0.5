@@ -170,6 +170,8 @@
   }
   function aller(vue, id = "") { ou.vue = vue; ou.id = id; history.replaceState(history.state, "", vue === "page" ? adresse(id) : vue === "nouveau" ? NOUVEAU : TOUS); }
   function depuisAdresse() {
+    // Un événement peut dessiner avant le départ de la page : sans le catalogue des sports, celui qu'on fait serait inconnu.
+    S()?.ensure?.();
     const o = { logs: D().logs(), favoris: root.state?.user?.favorites, schedule: prevu(), today: aujourdhui() }, m = P().modeles(o).find((x) => x.rythme === q.get("modele"));
     const sport = m?.sport || V().sports("", o)[0] || "running", libres = Math.max(1, P().foisPossibles(o.schedule, sport));
     return { sport, date: m?.date || W().addDays(lundiSuivant(o.today), 41), fois: m?.fois || Math.min(3, libres), rythme: m?.rythme || "", longue: 0, but: null, nom: "" };
@@ -259,7 +261,7 @@
     const permises = MESURES.filter((x) => x !== "distance" || root.SPORTS_CONFIG?.[m.sport]?.unit === "km" || root.SPORTS_CONFIG?.[m.sport]?.unit === "m").filter((x) => x !== "elevation" || root.SPORTS_CONFIG?.[m.sport]?.unit === "km");
     return `<div data-champ="mesure">${UI.choix({ nom: T("mesure"), liste: true, actif: m.metric, options: [...(avecCocher ? [{ id: "declared", libelle: T("mesures.declared") }] : []), ...permises.map((id) => ({ id, libelle: T(`mesures.${id}`) }))] })}</div>`;
   };
-  const cibleHtml = (m) => (m.metric && m.metric !== "declared" ? UI.champ({ id: "pr-valeur", libelle: T("valeur"), valeur: m.target ? F().number(m.target) : "", unite: T(`unites.${m.metric}`), clavier: m.metric === "distance" ? "decimal" : "numeric" }) : "");
+  const cibleHtml = (m) => (m.metric && m.metric !== "declared" ? UI.champ({ id: "pr-valeur", libelle: T("valeur"), valeur: m.target ? String(m.target).replace(".", ",") : "", unite: T(`unites.${m.metric}`), clavier: m.metric === "distance" ? "decimal" : "numeric" }) : "");
 
   /** Régler : le rythme, la plus longue séance, un but chiffré, le nom. */
   function regler() {

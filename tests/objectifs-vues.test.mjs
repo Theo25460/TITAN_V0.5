@@ -57,6 +57,13 @@ test("PLA-09 : la page d'un objectif dit ce qu'il reste en séances ; PLA-10 : j
   assert.doesNotMatch(plat(h), /XP|crédit/i);
 });
 
+test("une cible à virgule se lit entière : 21 km sur 21,1, jamais « 21 km sur 21 »", () => {
+  const semi = goal({ title: "Un semi en décembre", target: 21.1 }), logs = [course("02", 12), course("06", 9)];
+  assert.match(plat(V.pageHtml(semi, logs, { now: NOW })), /^21 km sur 21,1 Encore 100 m/);
+  assert.match(plat(V.listeHtml([{ ...semi, end_date: "2026-12-20" }], logs, { now: NOW })), /21 km sur 21,1/);
+  assert.match(plat(V.pageHtml(goal(), LOGS, { now: NOW })), /^72 km sur 100 /, "une cible ronde reste ronde");
+});
+
 test("un objectif atteint, terminé ou à venir garde une phrase et un geste", () => {
   assert.match(plat(V.pageHtml(goal({ target: 60 }), LOGS, { now: NOW })), /72 km sur 60 Objectif atteint\..*Nouvel objectif$/);
   assert.match(plat(V.pageHtml(goal({ end_date: "2026-12-20" }), LOGS, { now: NOW })), /60,8 km sur 100 Terminé le 20 décembre\..*Recommencer$/);
