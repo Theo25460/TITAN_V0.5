@@ -87,6 +87,35 @@ ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `
 - **Le point de la cloche sur l'Accueil** : il s'allume avec ce que l'appareil a déjà lu (Communauté, Aventure). La lecture de l'Accueil
   arrive avec l'Accueil lui-même (section 5 de la mission, une seule lecture de `titan_social_overview` partagée).
 
+## L2, site : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Nouvelle séance | `js/app/nouvelle-seance.js` : la feuille ouverte par le bouton central, sur toutes les pages connectées ; la même vue dans `/training` |
+| Saisie | `js/app/seance.js` (données, brouillon, contrôles, envoi) et `js/app/seance-vues.js` (ce qui se dessine), `css/titan/seance.css` |
+| En direct | `js/app/en-direct.js`, une vue de la saisie. `/seance-live` ne sert qu'à retrouver une séance en cours. Les moteurs n'ont pas changé |
+| Avec GPS | `/sortie` et `js/app/sortie.js`, ouverts par le même « Démarrer » quand `screens.gps` est ouvert (fermé en production) |
+| Résultat | `js/app/moment.js` ; la balise qui s'allume dans `js/app/balise.js`, chargé seulement quand il sert |
+| Camp de base | `js/app/camp.js`, repris tel quel de l'ancien `live.js`, à `/seance-live?vue=camp`. Il part dans le Carnet en L6 |
+
+Essais : `saisie`, `en-direct`, `resultat`, `seance-b2`, `activity-hub`, `gpx-analysis`, `sport-measures`, `session-match`, `v131-web-ux`,
+`one-seance-progres` (navigateur) ; `nouvelle-seance`, `seance-vues`, `en-direct`, `resultat` (unitaires). Les gestes communs sont dans
+`tests/e2e/_seance.mjs`. `live-web.e2e.mjs` est retiré avec l'écran qu'il suivait (préparation, vue aventure, rapport) ; ce qu'il protégeait
+est dans `en-direct.e2e.mjs`.
+
+## Choix faits en L2, site et application
+
+- **Rien ne se remplit seul.** La mission demande une distance « préremplie avec la dernière fois » dans « Terminer ». Avec un autre temps,
+  elle donnerait un faux record. Elle est donc proposée en gris, et reprise d'un toucher.
+- **Une mesure hors limite le dit** sous son champ. Le site la ramenait à la limite sans prévenir (dénivelé, charge, mesures du sport).
+- **Un brouillon ne s'efface plus** en touchant la flèche de retour : il attend en tête de « Nouvelle séance ».
+- **L'XP d'une séance non confirmée** s'écrit « 312 XP à confirmer », jamais avec un « + ».
+- **La balise gagnée se valide seule**, par l'appel qui existait déjà. Si le serveur ne répond pas, rien n'est fêté et l'Aventure garde le bouton.
+- **« Séance à reprendre »** : une sortie GPS n'enregistre plus hors de sa page sur le site. Elle n'est jamais dite « en cours » ailleurs.
+- **Publicité (D8)** : mêmes emplacements. Le plein écran de « Terminer » ne se montrait déjà pas après un record ; il ne se montre pas non
+  plus juste après une balise allumée, pour ne pas enchaîner deux écrans.
+- **`/onboarding`** ouvre `/training` : le sport se choisit d'abord, « En direct » ensuite. Le reste de l'écran est en L4.
+
 ## L2, application Android et iPhone : ce qui existe
 
 | Quoi | Où |
