@@ -90,10 +90,19 @@ appId: fr.titanapp.app
 - tapOn:
     id: "onboarding-later"
 - extendedWaitUntil:
+    visible:
+      id: "accueil-premiere"
+    timeout: 20000
+- assertNotVisible: ".*Athlete A.*"
+# Accueil shows today's action, not the name: the portrait opens Profil, which says whose account this is.
+- tapOn:
+    id: "tab-profile-button"
+- extendedWaitUntil:
     visible: ".*Athlete B.*"
     timeout: 20000
-- assertVisible: "Ta première séance"
 - assertNotVisible: ".*Athlete A.*"
+- takeScreenshot: 20a-profil-compte-b
+- back
 - tapOn:
     id: "tab-progress"
 - tapOn:
