@@ -33,7 +33,8 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(sa
 /* ---------- Le monde : une peinture que l'on déplace du doigt ou à la souris ---------- */
 .cr-page { height: 100%; }
 .cr-page[hidden] { display: none; }
-.cr-carte { position: absolute; inset: 0; container-type: size; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; background: var(--fond); scroll-padding: 120px 24px calc(var(--mission-h, 224px) + 40px); }
+/* La carte garde ses étages pour elle : le voile et les icônes du titre passent au-dessus de ses balises. */
+.cr-carte { position: absolute; inset: 0; isolation: isolate; container-type: size; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; cursor: grab; background: var(--fond); scroll-padding: 120px 24px calc(var(--mission-h, 224px) + 40px); }
 .asc .cr-carte::-webkit-scrollbar { display: none; }
 .cr-carte.tire { cursor: grabbing; user-select: none; }
 .cr-carte.tire * { pointer-events: none; }
@@ -171,6 +172,9 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 }
 
 .cr-ecusson > img { width: 56px; height: 56px; }
+.cr-grades > div + div { border-top: 1px solid var(--trait); }
+/* Un jalon se lit sous le nom de son grade : 56 px d'écusson et 14 px d'écart. */
+.cr-jalon { display: grid; gap: 2px; padding: 0 0 14px 70px; }
 .cr-ecusson.loin > img { filter: grayscale(1) brightness(.5); }
 .cr-histoire { display: grid; gap: 6px; padding-block: 16px; border-top: 1px solid var(--trait); }
 .cr-seances { display: flex; flex-wrap: wrap; gap: 0 20px; }

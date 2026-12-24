@@ -150,12 +150,15 @@
     if (dedans) feuille.d.querySelector("h2").focus({ preventScroll: true });
   }
 
+  /** Les jalons du niveau : le serveur les date, chacun se lit sous le grade de son niveau. Ceux à venir ne se disent pas. */
+  const jalons = (r) => (root.TitanJourneyPanel?.lire?.()?.careerEarned || []).filter((j) => root.TitanEffort.rank(j.level).id === r.id).map((j) =>
+    `<div class="cr-jalon" data-jalon-niveau="${Number(j.level)}"><p class="t-ligne">${ecrire(j.title)}</p><p class="t-secondaire">${ecrire(`${T("grades.niveau", { n: j.level })}, ${jourMois(j.earnedAt)}`)}</p><p class="t-texte">${ecrire(j.description)}</p></div>`).join("");
   function grades() {
     const g = root.TitanData.progression(), rangs = root.TitanEffort.RANKS;
-    return `<p class="t-secondaire">${ecrire(T("grades.xp", { n: F().number(Math.max(0, g.next - g.xp)), suivant: g.level + 1 }))}</p><div>${rangs.map((r) => rangee({
+    return `<p class="t-secondaire">${ecrire(T("grades.xp", { n: F().number(Math.max(0, g.next - g.xp)), suivant: g.level + 1 }))}</p><div class="cr-grades">${rangs.map((r) => `<div data-grade-bloc>${rangee({
       visuel: `<span class="cr-ecusson${g.level >= r.level ? "" : " loin"}">${ecusson(r, 56)}</span>`, titre: r.name, detail: T("grades.niveau", { n: r.level }), complement: r.id === g.rank.id ? T("grades.ici") : g.level < r.level ? T("grades.encore", { n: r.level - g.level }) : "",
       attrs: { "data-grade": r.id, "aria-current": r.id === g.rank.id ? "true" : null },
-    })).join("")}</div>`;
+    })}${jalons(r)}</div>`).join("")}</div>`;
   }
 
   /** Les histoires d'un monde : chaque balise allumée, sa date, ses séances, son texte ; puis ce que le monde a changé. */

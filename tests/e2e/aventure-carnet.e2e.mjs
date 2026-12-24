@@ -61,6 +61,14 @@ test("les sept grades, les insignes et leurs longues sorties, les personnages : 
     assert.deepEqual(await d.locator("[data-grade] .t-ligne").allInnerTexts(), ["Éclaireur", "Explorateur", "Sentinelle", "Gardien", "Champion", "Titan", "Légende"]);
     assert.equal(await d.locator('[data-grade][aria-current="true"]').getAttribute("data-grade"), "gardien");
     assert.match(plat(await d.innerText()), /Encore [\d\s]+ XP pour le niveau 15/);
+    // Les jalons du niveau (repris du Profil) : sous le grade atteint, avec leur date et leur texte ; un jalon à venir ne se dit pas.
+    const jalons = await page.evaluate(() => window.TitanJourneyPanel.lire().snapshot.career.milestones);
+    const acquis = jalons.filter((j) => j.earnedAt), jour = (x) => new Date(x).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    assert.ok(acquis.length >= 2 && acquis.length < jalons.length);
+    assert.deepEqual((await d.locator("[data-jalon-niveau]").allInnerTexts()).map(plat), acquis.map((j) => plat(`${j.title} Niveau ${j.level}, ${jour(j.earnedAt)} ${j.description}`)));
+    assert.deepEqual(await d.locator("[data-jalon-niveau]").evaluateAll((l) => l.map((x) => x.closest("[data-grade-bloc]").querySelector("[data-grade]").dataset.grade)), ["explorateur", "gardien"]);
+    for (const j of jalons.filter((x) => !x.earnedAt)) assert.equal(await d.getByText(j.title, { exact: true }).count(), j.title === "Titan" ? 1 : 0, j.title);
+    await axe(page, "grades");
     await fermer(page);
     d = await voir(page, "insignes");
     const n = Number(await page.locator('[data-ligne="insignes"] .t-secondaire').last().innerText());

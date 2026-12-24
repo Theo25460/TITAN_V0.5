@@ -179,7 +179,7 @@ test('retry after a synchronisation failure, then a corrected session closes the
   a.effort=80;a.corrected=20;a.since=0;
   await page.locator('[data-rpg-action="sync"]').click();
   await page.locator('[data-guardian-state="waiting"]').waitFor();
-  assert.match(plat(await page.locator('[data-guardian-corrected]').innerText()),/Une séance modifiée ne compte plus : 20 point\(s\)/);
+  assert.match(plat(await page.locator('[data-guardian-corrected]').innerText()),/Une séance modifiée ne compte plus : 20 points en moins\./);
   assert.equal(await page.locator('[data-rpg-action="resolve"]').isDisabled(),true);
   await shot(page,'05-seance-corrigee');
   a.effort=100;a.corrected=0;a.since=1; // restored (or replaced by another session)
