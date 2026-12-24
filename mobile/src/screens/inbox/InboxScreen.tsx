@@ -52,6 +52,8 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   const { items } = useInbox();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The community could not be read, or only an old answer is here: « nothing is waiting » would be a guess, and a short list a partial one.
+  const unread = !social.isFetching && (social.isError || !social.data || (!online && social.isStale));
 
   const accept = async (user: string, name: string) => {
     if (busy) return;
@@ -72,11 +74,9 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   return (
     <Screen refreshing={social.isRefetching && !busy} onRefresh={() => social.refetch()}>
       {problem ? <Txt tone="attention" accessibilityLiveRegion="polite">{problem}</Txt> : null}
+      {unread ? <View style={styles.unread}><Txt>{t("common.inbox.unread")}</Txt><Button kind="secondary" label={t("common.retry")} onPress={() => void social.refetch()} testID="inbox-retry" /></View> : null}
       {!items.length ? (
-        social.isFetching && !social.data ? <Txt>{t("common.loading")}</Txt>
-          : social.data ? <Txt>{t("common.inbox.empty")}</Txt>
-          // Nothing was read: « nothing is waiting » would be a guess.
-          : <View style={styles.unread}><Txt>{t("common.inbox.unread")}</Txt><Button kind="secondary" label={t("common.retry")} onPress={() => void social.refetch()} testID="inbox-retry" /></View>
+        unread ? null : <Txt>{t(social.data ? "common.inbox.empty" : "common.loading")}</Txt>
       ) : (
         <View>
           {items.map((item, i) => {

@@ -405,7 +405,7 @@ describe("with account data", () => {
     fireEvent.press(screen.getByTestId("guide-next"));
     expect(screen.getByText("Enregistrer une séance")).toBeTruthy();
     fireEvent.press(screen.getByTestId("guide-open"));
-    expect(nav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Record" });
+    expect(nav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Record" }, { pop: false }); // the visit stays open underneath
     fireEvent.press(screen.getByTestId("guide-next"));
     expect(screen.getByText("Le suivi GPS")).toBeTruthy();
     expect(screen.getByText(/Il ne demande ta position qu’au moment où tu démarres/)).toBeTruthy();

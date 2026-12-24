@@ -85,11 +85,12 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerBackButtonDisplayMode: "minimal",
 };
 
-/** There is one set of tabs. Going to a tab from a deep screen comes back to it instead of piling a second one on top. */
+/** There is one set of tabs. Going to a tab from a deep screen comes back to it instead of piling a second one on top. Two exceptions say
+    `pop: false`: a link (linking.ts) and the guided visit, which are laid above what the person was doing and give it back. */
 type StackRouter = { getStateForAction: (state: never, action: never, options: never) => unknown };
 const oneSetOfTabs = (original: StackRouter) => ({
   getStateForAction(state: never, action: { type: string; payload?: { name?: string; pop?: boolean } }, options: never) {
-    const toTabs = action.type === "NAVIGATE" && action.payload?.name === "Tabs";
+    const toTabs = action.type === "NAVIGATE" && action.payload?.name === "Tabs" && action.payload.pop !== false;
     return original.getStateForAction(state, (toTabs ? { ...action, payload: { ...action.payload, pop: true } } : action) as never, options);
   },
 });

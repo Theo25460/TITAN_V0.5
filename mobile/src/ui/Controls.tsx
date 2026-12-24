@@ -14,7 +14,10 @@ import { LARGE, Txt } from "./Txt";
 export function Segmented<V extends string>({ label, options, value, onChange, testID }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** Each view is found by `testID-value`. */ testID?: string }) {
   const space = useSpace();
   // With a very large text three words no longer fit side by side: they go one under the other instead of being cut.
-  const stacked = useWindowDimensions().fontScale > 1.6;
+  const { fontScale, width } = useWindowDimensions();
+  const stacked = fontScale > 1.6;
+  // Before that, equal shares would cut « Statistiques » in two on a small phone: each view is as wide as its word, on a second line if it must.
+  const natural = !stacked && (fontScale > 1 || width < 360);
   return (
     <View style={[styles.segments, stacked && { flexDirection: "column" }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
@@ -22,7 +25,7 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
         return (
           <Tap key={o.value} testID={testID ? `${testID}-${o.value}` : undefined} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
             onPress={() => { if (!on) { haptic("selection"); onChange(o.value); } }}
-            style={[styles.segment, stacked && { flex: undefined }, on && { backgroundColor: colors.bg4, borderBottomColor: space.accent }]}>
+            style={[styles.segment, stacked && { flex: undefined }, natural && styles.natural, on && { backgroundColor: colors.bg4, borderBottomColor: space.accent }]}>
             <Txt as="label" color={on ? colors.tx : colors.tx2} center>{o.label}</Txt>
           </Tap>
         );
@@ -190,7 +193,8 @@ export function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress?: (key: 
 }
 
 const styles = StyleSheet.create({
-  segments: { flexDirection: "row", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  natural: { flex: undefined, flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
   segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderBottomWidth: 2, borderBottomColor: "transparent", overflow: "hidden" },
   chipTarget: { minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
   chip: { minHeight: layout.chip, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4 },

@@ -1,6 +1,6 @@
 /* L1 (PRF-06, PRF-07, NAV-03, NAV-19): Réglages. Four groups in the order of the mission, the current value at the end of each row, nothing
    that does not work on the phone in hand, and the choices as native sheets. */
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -98,6 +98,8 @@ test("a value that is not known yet is not invented", async () => {
   mockPlus = undefined;
   mockProfile = undefined;
   await show();
+  expect(said("sports")).toBe("Mes sports");
+  expect(said("week-goal")).toBe("Jours visés par semaine");
   expect(said("subscription")).toBe("Abonnement");
   expect(said("privacy")).toBe("Confidentialité");
   expect(said("sources")).toBe("Sources, Voir l’état");
@@ -162,8 +164,8 @@ test("Langue is a sheet of choices; choosing applies at once and closes it", asy
   expect(screen.getAllByRole("radio").map((r) => r.props.testID)).toEqual(["language-system", "language-fr", "language-en", "language-de"]);
   expect(screen.getByTestId("language-fr").props.accessibilityState.checked).toBe(true);
   await act(async () => { fireEvent.press(screen.getByTestId("language-de")); });
-  expect(getLocalePreference()).toBe("de");
-  expect(mockGoBack).toHaveBeenCalledTimes(1);
+  expect(mockGoBack).toHaveBeenCalledTimes(1); // the sheet leaves first (aboveWork.test.tsx plays it with the real navigation)
+  await waitFor(() => expect(getLocalePreference()).toBe("de"));
   await setLocalePreference("fr").catch(() => {});
 });
 
@@ -174,6 +176,14 @@ test("Jours visés: one to seven, saved with the same preference as the planning
   await act(async () => { fireEvent.press(screen.getByTestId("week-goal-5")); });
   expect(mockSave).toHaveBeenCalledWith({ prefs: { weeklyGoalSessions: 5 } });
   expect(mockGoBack).toHaveBeenCalledTimes(1);
+});
+
+test("Jours visés, while the profile has not been read: nothing is ticked, and the default of the application is a real choice", async () => {
+  mockProfile = undefined;
+  await show(<WeekGoalSheet navigation={mockNav} />);
+  expect(screen.getAllByRole("radio").some((r) => r.props.accessibilityState.checked)).toBe(false);
+  await act(async () => { fireEvent.press(screen.getByTestId("week-goal-4")); });
+  expect(mockSave).toHaveBeenCalledWith({ prefs: { weeklyGoalSessions: 4 } });
 });
 
 test("Jours visés, offline or refused: the sheet stays open and says why", async () => {

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Progress } from "../src/core";
-import { keys } from "../src/data/hooks";
+import { keys, matchesQuery } from "../src/data/hooks";
 import { inboxItems } from "../src/data/inbox";
 import { setLocaleForTests } from "../src/i18n";
 
@@ -99,6 +99,24 @@ test("a list that could not be read never says that nothing is waiting; it offer
   mockSocial.mockResolvedValue(social({ requests_in: [request] }));
   await act(async () => { fireEvent.press(screen.getByText("Réessayer")); });
   expect(await screen.findByTestId("inbox-friend-r1")).toBeTruthy();
+});
+
+test.each([
+  ["an old empty answer", social(), []],
+  ["another line that this phone holds", null, [{ log_id: "l1", needs_review: true }]],
+])("%s does not hide that the community could not be read", async (_name, cached, matches) => {
+  mockSocial.mockRejectedValue(new Error("network"));
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  if (cached) qc.setQueryData(keys.social("a"), cached, { updatedAt: Date.now() - 6 * 86_400_000 });
+  qc.setQueryData(matchesQuery("a").queryKey, matches as never);
+  render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><InboxScreen navigation={{ navigate: mockNavigate }} /></SafeAreaProvider></QueryClientProvider>);
+  expect(await screen.findByText("Tes notifications n’ont pas pu être lues.")).toBeTruthy();
+  expect(screen.queryByText("Rien ne t’attend pour l’instant.")).toBeNull();
+  expect(screen.queryAllByTestId("inbox-matches")).toHaveLength(matches.length);
+  mockSocial.mockResolvedValue(social({ requests_in: [request] }));
+  await act(async () => { fireEvent.press(screen.getByText("Réessayer")); });
+  expect(await screen.findByTestId("inbox-friend-r1")).toBeTruthy();
+  expect(screen.queryByText("Tes notifications n’ont pas pu être lues.")).toBeNull();
 });
 
 test("a challenge opens the challenges, a cheer has no button", async () => {

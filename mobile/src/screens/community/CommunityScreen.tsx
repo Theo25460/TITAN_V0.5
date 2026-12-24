@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Linking, Share, StyleSheet, Switch, View } from "react-native";
+import { Linking, Platform, Share, StyleSheet, Switch, View } from "react-native";
 import { Alert, ask } from "../../components/Dialog";
 import { Avatar } from "../../components/Avatar";
 import { GuildChat } from "../../components/GuildChat";
@@ -45,6 +45,9 @@ const metricLabel = (metric: api.Challenge["metric"]) => t(`community.metric.${m
 
 type Expedition = { id: string; title: string; story: string; guardian: string; starts_at: string; ends_at: string; status: "upcoming" | "active" | "ended"; collective_goal: number; collective_minutes: number; participants: number; daily_cap: number; personal_days: number; personal_minutes: number; reward_title: string; me: { joined: boolean; minutes?: number; days?: number; personal_done?: boolean } } | null;
 
+/** The time a native sheet takes to leave on iPhone. */
+const PREVIEW_OUT_MS = 600;
+
 /** Community stays secondary: friends by consent, moments, friendly challenges without stakes, effort-based guild. */
 export function CommunityScreen({ route, navigation }: { route?: { params?: CommunityParams }; navigation?: { setParams?: (params: CommunityParams) => void } } = {}) {
   useLocale();
@@ -59,7 +62,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Comm
   const [tab, setTab] = useState<Tab>(invite.guild ? "guild" : invite.challenge || route?.params?.view === "challenges" ? "challenges" : "friends");
   const openInvite = route?.params?.sheet === "invite";
   const view = route?.params?.view;
-  const [peopleSheet, setPeopleSheet] = useState<"invite" | null>(invite.friend || openInvite ? "invite" : null);
+  const [peopleSheet, setPeopleSheet] = useState<"invite" | null>(invite.friend ? "invite" : null);
   const [code, setCode] = useState(invite.friend ?? "");
   const [guildCode, setGuildCode] = useState(invite.guild ?? "");
   const [busy, setBusy] = useState<string | null>(null);
@@ -76,7 +79,7 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Comm
   const agendaOn = clubsOn && agendaFlag;
   useEffect(() => {
     if (rdv && agendaOn) setTab("guild");
-  }, [rdv, agendaOn]);
+  }, [route?.params, rdv, agendaOn]); // the same link opened again is a new request
   const s = q.data;
 
   /* A link opened while the screen is already shown (AUD-12) fills the matching field and opens its tab. Communauté is a tab, it stays
@@ -99,7 +102,9 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Comm
     // « Inviter un ami » from a share preview opens the invitation sheet itself.
     else if (openInvite) {
       setTab("friends");
-      setPeopleSheet("invite");
+      // iPhone: the preview is a native sheet that is still leaving, and a second one asked meanwhile does not appear.
+      if (Platform.OS === "ios") setTimeout(() => setPeopleSheet("invite"), PREVIEW_OUT_MS);
+      else setPeopleSheet("invite");
     } else if (view) setTab(view);
     else return;
     navigation?.setParams?.({ ami: undefined, guilde: undefined, invitation: undefined, defi: undefined, sheet: undefined, view: undefined });

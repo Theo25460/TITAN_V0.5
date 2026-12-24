@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { Button, TARGET } from "./Button";
-import { Figure, InkContext, LARGE, Txt } from "./Txt";
+import { Figure, fits, InkContext, LARGE, Txt } from "./Txt";
 
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
@@ -18,7 +18,7 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 }
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
-    name instead of being cut. */
+    name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
 export function ListRow({ visual, title, detail, value, unit, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
   visual?: ReactNode; title: string; detail?: string; value?: string; unit?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
@@ -26,16 +26,17 @@ export function ListRow({ visual, title, detail, value, unit, note, control, dan
 }) {
   const space = useSpace();
   const large = useWindowDimensions().fontScale > LARGE;
-  const end = value ? <Figure value={value} unit={unit} /> : note ? <Txt as="secondary" style={[styles.note, large && styles.under]}>{note}</Txt> : null;
+  const figure = value ? <Figure value={value} unit={unit} /> : null;
+  const name = <Txt as="row" tone={danger ? "error" : undefined} style={note && !value ? styles.name : undefined}>{title}</Txt>;
   const body = (
     <>
       {visual}
       <View style={styles.main}>
-        <Txt as="row" tone={danger ? "error" : undefined}>{title}</Txt>
+        {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary">{note}</Txt></View> : name}
         {detail ? <Txt as="secondary">{detail}</Txt> : null}
-        {large ? end : null}
+        {large ? figure : null}
       </View>
-      {large ? null : end}
+      {large ? null : figure}
       {control}
       {selected ? <Icon name="check" size={22} color={space.accent} strokeWidth={2} /> : onPress && chevron ? <Icon name="chevron" size={20} color={colors.tx2} /> : null}
     </>
@@ -52,7 +53,10 @@ export function ListRow({ visual, title, detail, value, unit, note, control, dan
 
 /** The top of a screen: the way back if there is one, the title, two icons at most. With a large text the title goes under them. */
 export function ScreenHead({ title, before, children }: { title: string; before?: ReactNode; children?: ReactNode }) {
-  const large = useWindowDimensions().fontScale > LARGE;
+  const { fontScale, width } = useWindowDimensions();
+  // Two targets of 48 points beside it, or three: what is left is for the title.
+  const taken = layout.margin + 8 + TARGET * (Children.count(children) + (before ? 1 : 0)) + 8;
+  const large = fontScale > LARGE || fontScale > fits("screen", title, width - taken);
   if (!large) return <View style={[styles.head, before ? { paddingLeft: 8 } : null]}>{before}<Txt as="screen" style={{ flex: 1 }}>{title}</Txt>{children}</View>;
   return (
     <View>
@@ -122,8 +126,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "45%", gap: 2 },
-  note: { flexShrink: 1, textAlign: "right" },
-  under: { textAlign: "left" },
+  names: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
+  name: { flexGrow: 1 },
   section: { marginTop: layout.section, gap: layout.titleGap },
   block: { borderRadius: radius.r3, padding: 20, gap: 4 },
   track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },

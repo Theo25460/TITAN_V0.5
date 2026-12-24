@@ -20,7 +20,7 @@ test("Toutes les fonctions: a synonym finds the function and opens its native sc
   expect(mockNavigate).toHaveBeenLastCalledWith("Atelier", undefined);
   fireEvent.changeText(screen.getByTestId("fonctions-search"), "stats");
   fireEvent.press(screen.getByTestId("fonction-progres"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress" });
+  expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "stats" } });
   fireEvent.changeText(screen.getByTestId("fonctions-search"), "xyzzy");
   expect(screen.getByTestId("fonctions-empty")).toBeTruthy();
   // The website-only page is not offered on the phone; a function behind a closed flag is not listed.

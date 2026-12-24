@@ -55,7 +55,11 @@ export function openEntry(navigation: Nav, e: DirectoryEntry) {
   const to = e.app;
   if (!to) return;
   // The directory is shared with older builds: Profil was a tab there and Communauté a screen. Both are named by where they are now.
-  if ("tab" in to) return to.tab === "Profile" ? navigation.navigate("Profile") : navigation.navigate("Tabs", { screen: to.tab });
+  if ("tab" in to) {
+    if (to.tab === "Profile") return navigation.navigate("Profile");
+    // Progrès reopens the last view used; this entry is the one of the week.
+    return navigation.navigate("Tabs", to.tab === "Progress" ? { screen: "Progress", params: { tab: "stats" } } : { screen: to.tab });
+  }
   if (to.screen === "Community") return navigation.navigate("Tabs", { screen: "Community", params: to.params });
   return navigation.navigate(to.screen, to.params);
 }

@@ -1,3 +1,4 @@
+import { NavigationContext } from "@react-navigation/native";
 import { createContext, memo, useContext, useEffect, useState } from "react";
 import { LayoutAnimation, Platform, View } from "react-native";
 import { bannerUnit, type Placement } from "../ads/adIds";
@@ -16,10 +17,25 @@ const IOS_SCREEN = { hq: "dashboard", stats: "statistics", journal: "feed" } as 
 /** False around a view that stays mounted but hidden (the segments of Progrès): no advertisement is asked, shown or kept there. */
 export const AdVisible = createContext(true);
 
+/** A link can open a screen with the Accueil already built under it: no advertisement is asked for a screen nobody has seen yet. Once it has
+    been seen, a screen laid above changes nothing. */
+function useSeen() {
+  const navigation = useContext(NavigationContext);
+  const [seen, setSeen] = useState(() => navigation?.isFocused() ?? true);
+  useEffect(() => {
+    if (seen || !navigation) return;
+    if (navigation.isFocused()) return setSeen(true);
+    return navigation.addListener("focus", () => setSeen(true));
+  }, [navigation, seen]);
+  return seen;
+}
+
 /** Android: the banner below. iPhone (E3): the same three screens host at most one occasional ad per window (IosAdSlot). */
 export const AdBanner = memo(function AdBanner({ placement }: { placement: Placement }) {
+  const seen = useSeen();
   if (!useContext(AdVisible)) return null;
-  return Platform.OS === "ios" ? <IosAdSlot screen={IOS_SCREEN[placement]} /> : <AndroidBanner placement={placement} />;
+  if (Platform.OS === "ios") return <IosAdSlot screen={IOS_SCREEN[placement]} />; // it follows the screen in front by itself
+  return seen ? <AndroidBanner placement={placement} /> : null;
 });
 
 const AndroidBanner = memo(function AndroidBanner({ placement }: { placement: Placement }) {

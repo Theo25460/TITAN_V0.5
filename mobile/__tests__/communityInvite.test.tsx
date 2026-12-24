@@ -109,6 +109,9 @@ test("an opened friend link fills the code field; a malformed one is ignored", a
 
 test("« Inviter un ami » from a share preview opens the invitation sheet; without it the sheet stays closed", async () => {
   show({ sheet: "invite" });
+  // On iPhone the preview is still leaving: the sheet asked at once would not appear.
+  await screen.findAllByText(/./, undefined, slow);
+  expect(screen.queryByTestId("share-friend-code")).toBeNull();
   expect(await screen.findByTestId("share-friend-code", undefined, slow)).toBeTruthy();
 });
 

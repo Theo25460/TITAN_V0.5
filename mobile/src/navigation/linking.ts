@@ -1,4 +1,4 @@
-import { getStateFromPath, type LinkingOptions } from "@react-navigation/native";
+import { getActionFromState, getStateFromPath, type LinkingOptions } from "@react-navigation/native";
 import * as Notifications from "expo-notifications";
 import { Linking } from "react-native";
 import type { RootParams } from "./types";
@@ -52,6 +52,12 @@ export const linking: LinkingOptions<RootParams> = {
     const defi = /^\/?defi(?:\.html)?\/?\?(?:[^#]*&)?t=([^&#]*)/.exec(path);
     if (defi) return getStateFromPath(`/communaute?defi=${encodeURIComponent(decodeURIComponent(defi[1]))}`, options);
     return getStateFromPath(path, options);
+  },
+  // A link or a notification arrives in the middle of anything: a letter being written, a route being drawn, a live session. It is laid above
+  // it, and the way back leads there again. Without this the tabs would come forward by closing every screen above them, text included.
+  getActionFromState(state, options) {
+    const action = getActionFromState(state, options);
+    return action?.type === "NAVIGATE" && action.payload.name === "Tabs" ? { ...action, payload: { ...action.payload, pop: false } } : action;
   },
   async getInitialURL() {
     const url = await Linking.getInitialURL();

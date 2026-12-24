@@ -1,6 +1,6 @@
 /* The two settings that are one choice in a short list. Each is a native sheet over Réglages: the choice applies at once and closes it. */
 import { useState } from "react";
-import { usePrefs, useSavePrefs } from "../../data/hooks";
+import { usePrefs, useProfile, useSavePrefs } from "../../data/hooks";
 import { getDeviceLocale, getLocalePreference, LOCALES, setLocalePreference, t, useLocale, type LocalePreference } from "../../i18n";
 import { haptic } from "../../lib/haptics";
 import { useOnline } from "../../lib/network";
@@ -11,14 +11,17 @@ import { Txt } from "../../ui/Txt";
 
 type Props = { navigation: { goBack: () => void } };
 
+/** The time for the sheet to leave. Changing the language builds the whole navigation again (App.tsx): the sheet must be out of it first. */
+const SHEET_OUT_MS = 300;
+
 export function LanguageSheet({ navigation }: Props) {
   useLocale();
   const chosen = getLocalePreference();
   const options: LocalePreference[] = ["system", ...LOCALES];
-  const choose = async (p: LocalePreference) => {
+  const choose = (p: LocalePreference) => {
     haptic("selection");
-    await setLocalePreference(p).catch(() => {});
     navigation.goBack();
+    if (p !== chosen) setTimeout(() => { setLocalePreference(p).catch(() => {}); }, SHEET_OUT_MS);
   };
   return (
     <SpaceProvider space="profil">
@@ -36,7 +39,9 @@ export function LanguageSheet({ navigation }: Props) {
 
 export function WeekGoalSheet({ navigation }: Props) {
   useLocale();
-  const goal = usePrefs().weeklyGoalSessions;
+  // Without a profile read on this phone, the number would be the default of the application, not the person's choice.
+  const { weeklyGoalSessions } = usePrefs();
+  const goal = useProfile().data ? weeklyGoalSessions : null;
   const save = useSavePrefs();
   const online = useOnline();
   const [problem, setProblem] = useState<string | null>(null);
