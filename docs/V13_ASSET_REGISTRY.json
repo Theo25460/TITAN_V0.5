@@ -21013,6 +21013,11 @@
       "capture": null
     },
     {
+      "source": "js/app/nom.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/notifications.js",
       "visualValidation": "pending-human-review",
       "capture": null

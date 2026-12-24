@@ -18,7 +18,7 @@
   let googleOn = null;
   // ENT-02 : le nom se demande après la première séance. En attendant, le compte porte le même nom provisoire que l'essai sans compte
   // de l'application (mobile/src/data/auth.tsx) ; sans lui, le serveur écrirait « Recrue Titan »
-  // (handle_new_user). Deux comptes peuvent porter le même nom : aucune contrainte sur profiles.username.
+  // (handle_new_user). La liste de ces noms est dans js/app/nom.js. Deux comptes peuvent porter le même nom : aucune contrainte sur profiles.username.
   const NOM_PROVISOIRE = "Athlète";
 
   const client = () => window.titanClient || window.initTitanSupabaseClient?.();

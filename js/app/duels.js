@@ -30,7 +30,7 @@
   }
   gestes["lien-creer"] = async (b) => {
     const defi = b.dataset.id;
-    const { ok, valeur } = await faire(b, (j) => rpc("titan_challenge_link_create_v1", { p_challenge: defi }, j).then((r) => lu.demander(true).then(() => r)), { relire: false });
+    const { ok, valeur } = await faire(b, (j) => rpc("titan_challenge_link_create_v1", { p_challenge: defi }, j).then((r) => lu.demander(true).then(() => r)), { relire: false, social: true });
     if (!ok || !valeur?.token) return;
     frais = { defi, url: `${location.origin}/defi?t=${valeur.token}` };
     C.dessiner();

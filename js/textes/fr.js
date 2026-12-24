@@ -55,6 +55,7 @@
       dater: "Choisir une date",
       plusTard: "Plus tard",
       nom: "Choisir ton nom",
+      nomGarder: "Enregistrer",
     },
     nouvelle: {
       titre: "Nouvelle séance",

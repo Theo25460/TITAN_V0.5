@@ -15,7 +15,7 @@
   const nom = () => C.prenom(lu.valeur()?.partner?.name);
   const partenaire = () => { const p = lu.valeur()?.partner; return p ? C.connue(p.id) || p : null; };
   const jours = (x) => C.T("jours", { n: x });
-  const jouer = (b, action, dit = "") => faire(b, (j) => action(j).then(() => lu.demander(true)), { dit, relire: false }).then((r) => { C.dessiner(); return r; });
+  const jouer = (b, action, social = false) => faire(b, (j) => action(j).then(() => lu.demander(true)), { relire: false, social }).then((r) => { C.dessiner(); return r; });
 
   /** Le duo en cours, pour le premier bloc de Défis. */
   function carte() {
@@ -66,14 +66,14 @@
     let choisi = libres[0].id;
     const d = C.feuille({ titre: T("choisir"), html: () => `<form class="cm-forme" data-forme="duo" novalidate>${UI.choix({ nom: T("choisir"), liste: true, actif: choisi, options: libres.map((f) => ({ id: f.id, libelle: f.name, visuel: portrait(C.connue(f.id) || f) })) })}<ul class="cm-lignes t-secondaire"><li>${ecrire(T("proposePhrase"))}</li></ul><p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyer"), envoi: true })}</form>` });
     d?.addEventListener("titan:choix", (e) => { choisi = e.detail.choix; });
-    formes.duo = (f) => jouer(f.querySelector("[type=submit]"), (j) => rpc("titan_buddy_invite_v1", { p_friend: choisi }, j)).then(({ ok }) => { if (ok) C.fermer(f); });
+    formes.duo = (f) => jouer(f.querySelector("[type=submit]"), (j) => rpc("titan_buddy_invite_v1", { p_friend: choisi }, j), true).then(({ ok }) => { if (ok) C.fermer(f); });
     return d;
   }
   gestes["duo-ouvrir"] = () => ouvrir();
   gestes["duo-choisir"] = (b) => { C.fermer(b); choisir(); };
-  gestes["duo-repondre"] = (b) => jouer(b, (j) => rpc("titan_buddy_respond_v1", { p_id: lu.valeur()?.id, p_accept: b.dataset.oui === "true" }, j));
+  gestes["duo-repondre"] = (b) => jouer(b, (j) => rpc("titan_buddy_respond_v1", { p_id: lu.valeur()?.id, p_accept: b.dataset.oui === "true" }, j), b.dataset.oui === "true");
   gestes["duo-bravo"] = (b) => jouer(b, (j) => rpc("titan_buddy_nudge_v1", { p_id: lu.valeur()?.id }, j));
-  gestes["duo-repartir"] = (b) => jouer(b, (j) => rpc("titan_buddy_invite_v1", { p_friend: b.dataset.id }, j));
+  gestes["duo-repartir"] = (b) => jouer(b, (j) => rpc("titan_buddy_invite_v1", { p_friend: b.dataset.id }, j), true);
   gestes["duo-annuler"] = (b) => jouer(b, (j) => rpc("titan_buddy_end_v1", { p_id: lu.valeur()?.id }, j));
   gestes["duo-arreter"] = async () => { const id = lu.valeur()?.id; await C.confirmer({ titre: T("arreterTitre"), phrase: T("arreterPhrase"), oui: T("arreterOui") }, (j) => rpc("titan_buddy_end_v1", { p_id: id }, j).then(() => lu.demander(true)), { relire: false }); C.dessiner(); };
   C.relectures.duo = () => lu.demander(true);

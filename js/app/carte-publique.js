@@ -44,6 +44,7 @@
     const ici = active ? "[data-carte-active]" : `[data-carte-montre="${bloc}"]`, contexte = S.contexte();
     try {
       if (!root.navigator.onLine) dire(texte("profil.reseau"));
+      else if (active && c.checked && !(await root.TitanNom.avant())) { /* fermée : rien ne change, l'interrupteur revient */ }
       else if (await S.carte(active ? { active: c.checked } : { montre: { [bloc]: c.checked } }) && active) dire(T(S.etat().carte.enabled ? "activee" : "desactivee"));
     } catch (erreur) { if (S.encore(contexte)) root.TitanProfil.refus(erreur); }
     if (!S.encore(contexte)) return;

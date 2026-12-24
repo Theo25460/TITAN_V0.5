@@ -80,11 +80,11 @@
   });
   gestes["options-amis"] = () => feuille({ titre: T("options"), html: () => `<div class="cm-liste">${UI.rangee({ titre: T("amiPage.voient"), href: "/reglages#confidentialite" })}${UI.rangee({ titre: T("amiPage.bloques"), action: true, attrs: { "data-geste": "bloques", "aria-haspopup": "dialog" } })}${UI.rangee({ titre: T("amiPage.regles"), href: "/regles-communaute" })}</div>` });
 
-  gestes.accepter = (b) => { const r = (C.donnees().requests_in || []).find((x) => x.id === b.dataset.id); return r && faire(b, (j) => rpc("titan_social_respond", { p_user: r.id, p_accept: true }, j), { dit: T("amiPage.accepte", { nom: r.name }) }); };
+  gestes.accepter = (b) => { const r = (C.donnees().requests_in || []).find((x) => x.id === b.dataset.id); return r && faire(b, (j) => rpc("titan_social_respond", { p_user: r.id, p_accept: true }, j), { dit: T("amiPage.accepte", { nom: r.name }), social: true }); };
   gestes.refuser = (b) => faire(b, (j) => rpc("titan_social_respond", { p_user: b.dataset.id, p_accept: false }, j), { dit: T("amiPage.refusee") });
   gestes["accepter-invitation"] = async (b) => {
     const nom = C.invitation()?.inviter?.name || T("personne"), jeton = C.jeton();
-    const { ok } = await faire(b, (j) => rpc("titan_friend_link_accept_v1", { p_token: jeton }, j).then((r) => { C.invitation({ faite: true }); return r; }));
+    const { ok } = await faire(b, (j) => rpc("titan_friend_link_accept_v1", { p_token: jeton }, j).then((r) => { C.invitation({ faite: true }); return r; }), { social: true });
     if (ok) UI.message({ texte: T("invitation.acceptee", { nom }), action: { libelle: T("invitation.jour"), faire: () => C.aller("") } });
   };
   gestes["ignorer-invitation"] = () => { C.invitation({ faite: true }); C.dessiner(); };
@@ -101,7 +101,7 @@
   formes.code = async (f, lire) => {
     const code = lire("code").toUpperCase();
     if (!code) { f.querySelector("[data-erreur]").textContent = C.dire("INVALID_FRIEND_CODE"); return f.elements.namedItem("code").focus(); }
-    const { ok, valeur } = await faire(f.querySelector("[type=submit]"), (j) => rpc("titan_social_request", { p_code: code }, j));
+    const { ok, valeur } = await faire(f.querySelector("[type=submit]"), (j) => rpc("titan_social_request", { p_code: code }, j), { social: true });
     if (!ok) return;
     C.fermer(f);
     UI.message({ texte: T(valeur?.status === "friends" ? "code.amis" : "code.envoyee") });
@@ -135,7 +135,7 @@
   gestes["envoyer-lien"] = async (b) => {
     const d = b.closest("dialog"), j = C.job();
     if (!liensOuverts()) return transmettre({ texte: T("inviter.texteCode", { code: C.donnees().me?.friend_code || "" }), url: lienCode() }, d);
-    const { ok, valeur } = await faire(b, (k) => rpc("titan_friend_link_create_v1", {}, k), { relire: false });
+    const { ok, valeur } = await faire(b, (k) => rpc("titan_friend_link_create_v1", {}, k), { relire: false, social: true });
     if (ok && valeur?.token && C.courant(j)) return transmettre({ texte: T("inviter.texte"), url: `${location.origin}/social?invitation=${valeur.token}` }, d);
     return null;
   };

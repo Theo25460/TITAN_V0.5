@@ -14,8 +14,6 @@
 
   const idOf = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
   const visiteur = (compte) => String(compte || "").startsWith("guest_");
-  /** Les noms posés par défaut à l'inscription et par le serveur : tant que l'un d'eux est là, le résultat propose d'en choisir un (ENT-02). */
-  const NOMS_PROVISOIRES = ["Athlète", "Recrue Titan", "Agent"];
 
   /* ---------- Les mesures ---------- */
   function metrics(log) {
@@ -188,7 +186,7 @@
     const maintenant = o.maintenant || new Date(), compte = o.compte ?? root.state?.user?.id, refus = log.syncStatus === "error" && !visiteur(compte) ? o.refus || { motif: "", corrigible: false } : null;
     return {
       titre: `${S().label(log.sport)}, ${quand(log.date, maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
-      mesures: mesures(log), phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && NOMS_PROVISOIRES.includes(root.state?.user?.name),
+      mesures: mesures(log), phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
     };
   }
