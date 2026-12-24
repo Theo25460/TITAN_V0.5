@@ -2,15 +2,17 @@
    (acceptances named under the Cordée rule, refusals as a count); I propose a route at the suggested pace without any text; a double tap
    accepts once and the group sets off with the counters at zero; two distinct proposals are a choice; with the flag closed only my own
    proposal can be withdrawn. The server is a recorder (titan_cordee_suite_v1); its rules are proven by sql/tests/300_cordee_suite.sql. */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TextInput } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { Cordee } from "../src/core/cordee";
-import { CordeePanel } from "../src/screens/community/CordeePanel";
+import { CordeeScreen } from "../src/screens/community/CordeeScreen";
+import { Alone } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -84,7 +86,7 @@ function show(node: React.ReactElement) {
     </QueryClientProvider>,
   );
 }
-const panel = () => show(<CordeePanel owner="owner-a" online friends={[]} />);
+const panel = (id = "k1") => show(<Alone screen={CordeeScreen} params={{ id }} />);
 const suiteCalls = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_cordee_suite_v1");
 
 test("the vendored modules are the website's, byte for byte, with the V1.8.3 wording", () => {
@@ -101,14 +103,16 @@ test("our cordée is over: its story stays readable; I propose a route at the su
   state.suite = (a) => ({ data: { proposal: "p9", status: "open", started: null, canonical: false, changed: true,
     cordees: [finished({ hint: "mine", proposals: [P({ id: "p9", route: a.p_route, pace: a.p_pace, days: a.p_days, by: ME, mine: true, myAnswer: "yes", accepted: [ME], turn: ["withdraw"] })] })] }, error: null });
   panel();
-  await screen.findByTestId("cordee-story-k1", undefined, slow);
+  fireEvent.press(await screen.findByTestId("cordee-story-open-k1", undefined, slow));
   expect(screen.getByTestId("cordee-story-k1-0").props.children).toBe("La cordée se forme à 4 sur « Les crêtes de l’Aube ».");
   expect(screen.getByTestId("cordee-story-k1-1").props.children).toBe("Léa (Technique) ouvre le passage de la Sentinelle.");
   expect(screen.getByTestId("cordee-suite-hint-k1").props.children).toMatch(/seuls ceux qui acceptent repartent, avec des compteurs à zéro/);
+  fireEvent.press(screen.getByTestId("sheet-close"));
   fireEvent.press(screen.getByTestId("cordee-suite-propose-k1"));
-  expect(await screen.findByText("Régulière · conseillée", undefined, slow)).toBeTruthy();
-  expect(screen.queryByPlaceholderText(/./)).toBeNull();
-  fireEvent.press(screen.getByTestId("cordee-suite-route-forge"));
+  fireEvent.press(await screen.findByTestId("cordee-suite-route-forge", undefined, slow));
+  expect(within(screen.getByTestId("cordee-suite-pace-reguliere")).getByText(/, conseillée$/)).toBeTruthy();
+  expect(screen.getAllByText(/conseillée/)).toHaveLength(1);
+  expect(screen.UNSAFE_queryAllByType(TextInput)).toEqual([]);
   fireEvent.press(screen.getByTestId("cordee-suite-days-21"));
   fireEvent.press(screen.getByTestId("cordee-suite-submit-k1"));
   await waitFor(() => expect(suiteCalls()).toEqual([["titan_cordee_suite_v1", { p_from: "k1", p_action: "propose", p_suite: null, p_route: "forge", p_pace: "reguliere", p_days: 21 }]]), slow);
@@ -129,12 +133,15 @@ test("a proposal waits for me: a double tap accepts once, the group sets off and
   const button = screen.getByTestId("cordee-proposal-accept-p1");
   fireEvent.press(button);
   fireEvent.press(button);
-  await waitFor(() => expect(screen.getByTestId("cordee-follows-n1")).toBeTruthy(), slow);
+  await waitFor(() => expect(screen.getByTestId("cordee-proposal-mine-p1").props.children).toBe("Tu fais partie de la nouvelle cordée."), slow);
   expect(suiteCalls()).toEqual([["titan_cordee_suite_v1", { p_from: "k1", p_action: "accept", p_suite: "p1", p_route: null, p_pace: null, p_days: null }]]);
+  expect(await screen.findByText(/^La cordée repart/, undefined, slow)).toBeTruthy();
+  // The page of the new one: everything starts from zero, and its rules name the one it follows.
+  screen.unmount();
+  panel("n1");
+  expect(await screen.findByText("0 longueurs sur 10", undefined, slow)).toBeTruthy();
+  fireEvent.press(screen.getByTestId("cordee-rules-open"));
   expect(screen.getByTestId("cordee-follows-n1").props.children).toBe("Suite de « Les crêtes de l’Aube » (sommet atteint, à 4). Proposée par Léa. Les compteurs sont repartis de zéro.");
-  expect(screen.getByText(/La cordée : 0 \/ 10/)).toBeTruthy();
-  expect(screen.getByTestId("cordee-proposal-mine-p1").props.children).toBe("Tu fais partie de la nouvelle cordée.");
-  expect(await screen.findByText("La cordée repart", undefined, slow)).toBeTruthy();
 });
 
 test("two distinct proposals: an explicit choice; already roped in elsewhere, the refusal reads plainly", async () => {
@@ -151,7 +158,7 @@ test("the flag closed: the story stays, only my own proposal can be withdrawn; a
   state.flag = false;
   state.cordees = [finished({ hint: "mine", proposals: [P({ id: "p3", by: ME, mine: true, myAnswer: "yes", no: 2, accepted: [ME], turn: ["withdraw"] }), P({ id: "p4" })] })];
   panel();
-  await screen.findByTestId("cordee-story-k1", undefined, slow);
+  await screen.findByTestId("cordee-story-open-k1", undefined, slow);
   expect(await screen.findByTestId("cordee-proposal-withdraw-p3", undefined, slow)).toBeTruthy();
   expect(screen.queryByTestId("cordee-proposal-p4")).toBeNull();
   expect(screen.queryByTestId("cordee-suite-propose-k1")).toBeNull();

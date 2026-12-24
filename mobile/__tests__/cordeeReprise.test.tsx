@@ -7,11 +7,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TextInput } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { Cordee } from "../src/core/cordee";
-import { CordeePanel } from "../src/screens/community/CordeePanel";
+import { CordeeScreen } from "../src/screens/community/CordeeScreen";
+import { Alone } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -68,7 +70,7 @@ function show(node: React.ReactElement) {
     </QueryClientProvider>,
   );
 }
-const panel = () => show(<CordeePanel owner="owner-a" online friends={[]} />);
+const panel = () => show(<Alone screen={CordeeScreen} params={{ id: "k1" }} />);
 const turnCalls = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_cordee_relay_turn_v1");
 
 const R = (relay: Record<string, unknown>) => ({ step: "sentinelle", status: "opened", active: true, can: null, opener: LEA, receiver: null, holder: null, holdUntil: null, handover: null, turn: [], choices: null, ...relay });
@@ -88,9 +90,11 @@ test("I hold the relay and need a pause: I pass the hand to Sam, no reason asked
   panel();
   expect((await screen.findByTestId("cordee-relay-holder-k1", undefined, slow)).props.children).toBe("Tu as pris le relais (72 h au plus).");
   fireEvent.press(screen.getByTestId("cordee-turn-handover-k1"));
-  expect(await screen.findByText(/personne ne voit pourquoi tu passes la main/, undefined, slow)).toBeTruthy();
-  expect(screen.queryByPlaceholderText(/raison|pourquoi/i)).toBeNull();
-  fireEvent.press(screen.getByTestId("cordee-handover-to-u-sam"));
+  // To somebody or to everybody: no reason is asked, there is nowhere to write one.
+  fireEvent.press(await screen.findByTestId("cordee-handover-to-u-sam", undefined, slow));
+  expect(screen.getByTestId("cordee-handover-all-k1")).toBeTruthy();
+  expect(screen.queryByText(/raison|motif/i)).toBeNull();
+  expect(screen.UNSAFE_queryAllByType(TextInput)).toEqual([]);
   fireEvent.press(screen.getByTestId("cordee-handover-submit-k1"));
   await waitFor(() => expect(turnCalls()).toEqual([["titan_cordee_relay_turn_v1", { p_id: "k1", p_action: "handover", p_to: "u-sam" }]]), slow);
   await waitFor(() => expect(screen.getByTestId("cordee-relay-handover-k1").props.children).toBe("Tu as passé la main à Sam : en attente de sa réponse."), slow);
@@ -98,7 +102,7 @@ test("I hold the relay and need a pause: I pass the hand to Sam, no reason asked
   state.turn = () => ({ data: R({ hint: "holder_session", changed: true, holder: ME, turn: ["handover"], choices: [] }), error: null });
   fireEvent.press(screen.getByTestId("cordee-turn-withdraw-k1"));
   await waitFor(() => expect(screen.queryByTestId("cordee-relay-handover-k1")).toBeNull(), slow);
-  expect(await screen.findByText("Passation retirée", undefined, slow)).toBeTruthy();
+  expect(await screen.findByText(/^Passation retirée/, undefined, slow)).toBeTruthy();
 });
 
 test("the relay is offered to me: a double tap takes it back once, and I still receive it with my own session", async () => {
@@ -113,7 +117,7 @@ test("the relay is offered to me: a double tap takes it back once, and I still r
   await waitFor(() => expect(screen.getByTestId("cordee-relay-confirm-k1")).toBeTruthy(), slow);
   expect(turnCalls()).toEqual([["titan_cordee_relay_turn_v1", { p_id: "k1", p_action: "accept", p_to: null }]]);
   expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/^Tu tiens le relais : ta séance confirmée d’un autre jour/);
-  expect(screen.getByText(/La cordée : 8 \/ 30/)).toBeTruthy();
+  expect(screen.getByText("8 longueurs sur 30")).toBeTruthy();
 });
 
 test("two members accept at once: the one who lost reads it and sees the new holder; a third member sees no recipient", async () => {

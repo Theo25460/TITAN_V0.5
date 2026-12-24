@@ -1,101 +1,65 @@
-/* V1.8.1 — a challenge or Grande Cordée invitation link opened on Android (https://titan-app.fr/defi?t=…, claimed by the app since
-   V1.8.1). Native counterpart of the website's /defi page: the public preview (rules, never a name), then « S’encorder » or « Rejoindre
-   le défi » on an explicit tap. Nothing is written before the tap; the server checks the one-use token, the limits and blocks. */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+/* A challenge or Grande Cordée invitation link opened on the phone (https://titan-app.fr/defi?t=…): the public preview, never a name, then
+   one answer on an explicit tap. Nothing is written before it; the server checks the one-use token, the limits and the blocks. */
+import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { T } from "../../components/Text";
-import { useToast } from "../../components/Toast";
+import { Sports } from "../../core";
 import { Cordee, type CordeePace, type CordeeRouteId } from "../../core/cordee";
 import * as api from "../../data/api";
-import { keys } from "../../data/hooks";
-import { formatDate, hasMessage, t, useLocale } from "../../i18n";
-import { errorMessage } from "../../lib/errors";
-import { space } from "../../theme/tokens";
-import { cordeeKey } from "./CordeePanel";
+import { formatDate, t } from "../../i18n";
+import { useOnline } from "../../lib/network";
+import { Button } from "../../ui/Button";
+import { Skeleton } from "../../ui/Skeleton";
+import { Txt } from "../../ui/Txt";
+import { Failed, Notes } from "./parts";
+import { cordeeKey } from "./reads";
+import { useAct } from "./useAct";
+import { amount, lower } from "./words";
 
-/* i18n-dynamic: "community.link.error." (one sentence per server refusal code) */
-const ERROR_CODES = ["LINK_INVALID", "LINK_OWN_CHALLENGE", "CHALLENGE_FULL", "ACCOUNT_SUSPENDED", "SOCIAL_RATE_LIMIT"] as const;
-const errorText = (code: (typeof ERROR_CODES)[number]) => t(`community.link.error.${code}`);
-const metricText = (metric?: string) => (metric && hasMessage(`community.metric.${metric}`) ? t(`community.metric.${metric as "sessions"}`) : metric ?? "");
-const reason = (e: unknown) => {
-  const raw = String((e as { message?: string })?.message ?? e ?? "");
-  const k = ERROR_CODES.find((x) => raw.includes(x));
-  return k ? errorText(k) : errorMessage(e);
-};
-const when = (iso?: string) => {
+const day = (iso?: string) => {
   const d = new Date(iso ?? "");
   return Number.isNaN(d.getTime()) ? "" : formatDate(d, { weekday: "long", day: "numeric", month: "long" });
 };
 
-export function ChallengeLinkCard({ owner, token, online, onDone }: { owner: string; token: string; online: boolean; onDone: () => void }) {
-  useLocale();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
+export function ChallengeLinkCard({ owner, token, onDone }: { owner: string; token: string; onDone: () => void }) {
+  const online = useOnline();
+  const { act, busy } = useAct(owner);
   const preview = useQuery({ queryKey: ["challenge-link", owner, token], queryFn: () => api.challengeLinkPreview(token), enabled: online, retry: false, staleTime: Infinity });
   const p = preview.data;
-  if (!online) return <Card testID="challenge-link-offline"><T variant="small">{t("community.invite.offlineInvitation")}</T></Card>;
-  if (preview.isLoading) return <Card><T variant="small">{t("community.invite.reading")}</T></Card>;
-  if (preview.isError || !p?.valid) {
+  if (!p && !online) return <Txt as="secondary" testID="challenge-link-offline">{t("community.offline")}</Txt>;
+  if (!p && !preview.isError) return <Skeleton rows={2} />;
+  // A failed reading is not a finished challenge: it is said, and can be tried again.
+  if (!p && preview.isError) return <View testID="challenge-link-failed"><Failed text={t("community.link.error")} onRetry={() => { void preview.refetch(); }} /></View>;
+  if (!p?.valid) {
     return (
-      <Card style={{ gap: space.s2 }} testID="challenge-link-invalid">
-        <T variant="bodyStrong">{t("community.link.unavailable")}</T>
-        <T variant="small">{errorText("LINK_INVALID")}</T>
-        <Button small kind="ghost" label={t("common.close")} onPress={onDone} />
-      </Card>
+      <View style={styles.card} testID="challenge-link-invalid">
+        <Txt as="section">{t("community.link.over")}</Txt>
+        <Txt>{t("community.link.used")}</Txt>
+        <Button kind="secondary" label={t("common.close")} onPress={onDone} testID="challenge-link-close" />
+      </View>
     );
   }
-  const cordee = p.kind === "cordee";
-  const route = cordee ? Cordee.ROUTES[p.route as CordeeRouteId] : null;
-  const pace = cordee ? Cordee.PACES[p.pace as CordeePace] : null;
-  const participants = Number(p.participants) || 0;
-
-  async function join() {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await api.challengeLinkAccept(owner, token);
-      toast({ kind: "ok", title: cordee ? t("community.cordee.joinedToast") : t("community.challenge.joined"), message: cordee ? t("community.link.cordeeJoinedText") : t("community.link.challengeJoinedText") });
-      await Promise.all([qc.invalidateQueries({ queryKey: cordeeKey(owner) }), qc.invalidateQueries({ queryKey: keys.social(owner) })]);
-      onDone();
-    } catch (e) {
-      toast({ kind: "err", title: t("community.link.joinFailed"), message: reason(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const cordee = p.kind === "cordee", route = cordee ? Cordee.ROUTES[p.route as CordeeRouteId] : null, pace = cordee ? Cordee.PACES[p.pace as CordeePace] : null;
+  const people = Math.max(1, Number(p.participants) || 0), date = day(p.endsAt);
+  const goal = cordee
+    ? t(pace ? "community.link.pitchesPace" : "community.link.pitches", { n: p.target ?? 0, day: date, pace: pace ? lower(pace.label) : "" })
+    : t(p.sport ? "community.link.goalSport" : "community.link.goal", { value: amount(p.metric, p.target), sport: p.sport ? lower(Sports.label(p.sport)) : "", day: date });
+  const join = async () => {
+    const r = await act("link", () => api.challengeLinkAccept(owner, token), { done: t(cordee ? "community.cordee.joined" : "community.challenge.accepted"), read: [cordeeKey(owner)] });
+    if (r.ok) onDone();
+  };
   return (
-    <Card style={{ gap: space.s3 }} testID="challenge-link-card">
-      <T variant="eyebrow" tone="accent">{cordee ? t("community.link.cordeeEyebrow") : t("community.link.challengeEyebrow")}</T>
-      <T variant="title">{p.title}</T>
-      {route ? <T variant="small" tone="muted">{route.intro}</T> : null}
-      {cordee ? (
-        <T variant="small">{pace ? t("community.link.cordeeGoalPace", { goal: p.target, pace: pace.label.toLowerCase(), date: when(p.endsAt) }) : t("community.link.cordeeGoal", { goal: p.target, date: when(p.endsAt) })}</T>
-      ) : (
-        <T variant="small">{t("community.link.challengeGoal", { goal: p.target, metric: metricText(p.metric), date: when(p.endsAt) })}</T>
-      )}
-      <View style={styles.facts}>
-        <T variant="caption" tone="muted">{cordee ? (participants > 1 ? t("community.link.membersMany", { n: participants }) : t("community.link.membersOne")) : participants > 1 ? t("community.link.participantsMany", { n: participants }) : t("community.link.participantsOne")}</T>
-        {cordee ? <T variant="caption" tone="muted">{t("community.cordee.rule", { one: Cordee.RULE.oneLongueur, two: Cordee.RULE.twoLongueurs })}</T> : null}
-        {cordee && p.route === Cordee.RELAY.route ? <T variant="caption" tone="muted">{t("community.link.relay", { name: Cordee.RELAY.name.charAt(0).toLowerCase() + Cordee.RELAY.name.slice(1) })}</T> : null}
-        <T variant="caption" tone="muted">{cordee ? t("community.link.noRewardCordee") : t("community.link.noReward")}</T>
-      </View>
-      <T variant="caption" tone="faint">
-        {cordee ? t("community.link.privacyCordee") : t("community.link.privacyChallenge")}
-      </T>
-      <View style={styles.row}>
-        <Button small label={cordee ? t("community.cordee.rope") : t("community.link.joinChallenge")} loading={busy} onPress={join} testID="challenge-link-join" />
-        <Button small kind="ghost" label={t("common.later")} disabled={busy} onPress={onDone} testID="challenge-link-later" />
-      </View>
-    </Card>
+    <View style={styles.card} testID="challenge-link-card">
+      <Txt as="section">{t(cordee ? "community.link.cordeeTitle" : "community.link.title")}</Txt>
+      <Txt as="row">{route?.name ?? p.title}</Txt>
+      {route ? <Txt>{route.intro}</Txt> : null}
+      <Txt>{goal}</Txt>
+      <Txt as="secondary">{t(cordee ? "community.link.roped" : "community.link.people", { count: people })}</Txt>
+      <Notes lines={[t("community.link.after"), p.metric === "effort_minutes" && t("community.common.ninety"), cordee && t("community.cordee.count1", { minutes: Cordee.RULE.oneLongueur }), cordee && t("community.cordee.count2", { minutes: Cordee.RULE.twoLongueurs }),
+        cordee && p.route === Cordee.RELAY.route && t("community.link.relay", { name: Cordee.RELAY.name }), t(cordee ? "community.link.seenCordee" : "community.link.seen")]} />
+      <Button label={t(cordee ? "community.link.joinCordee" : "community.link.join")} loading={busy === "link"} onPress={join} testID="challenge-link-join" />
+      <Button kind="text" label={t("common.later")} disabled={!!busy} onPress={onDone} testID="challenge-link-later" />
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space.s2, flexWrap: "wrap" },
-  facts: { gap: space.s1 },
-});
+const styles = StyleSheet.create({ card: { gap: 12 } });
