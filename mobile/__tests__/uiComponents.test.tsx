@@ -1,6 +1,6 @@
 /* HUMAN DESIGN III, lot L0 — the shared components: what a person touches, what a screen reader says, in the three languages. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContext } from "@react-navigation/native";
@@ -9,7 +9,7 @@ import { Icon } from "../src/components/Icon";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
-import { Chip, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
+import { Chip, DurationField, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
 import { Banner, Block, Empty, ListRow, Progress, ScreenHead } from "../src/ui/Rows";
 import { SheetBody, sheetOptions } from "../src/ui/Sheet";
@@ -172,6 +172,29 @@ describe("controls", () => {
     const f = screen.getByLabelText("Poids, kg");
     expect(f.props).toMatchObject({ keyboardType: "decimal-pad", accessibilityHint: "Écris un nombre." });
     expect(screen.getByText("Écris un nombre.")).toBeTruthy();
+  });
+  // Android selects again at the first layout after the focus (ReactEditText.onLayout), and a figure of the duration is as wide as its
+  // digits: with `selectTextOnFocus`, « 20 » became « 0 » (seen on the emulator). There, the selection is asked once, at the focus.
+  it("Android: the minutes are selected once, when the field opens, never while they are typed", () => {
+    const { Platform, TextInput } = jest.requireActual<typeof RN>("react-native"), os = Platform.OS, picked = jest.fn();
+    Object.assign((TextInput as unknown as { prototype: object }).prototype, { setSelection: picked });
+    try {
+      Platform.OS = "android";
+      const Typed = () => { const [v, setV] = useState({ h: "", m: "45", s: "" }); return <DurationField label="Durée" value={v} onChange={(p) => setV((b) => ({ ...b, ...p }))} />; };
+      render(<Typed />);
+      const m = () => screen.getByTestId("duration-m");
+      expect(m().props.selectTextOnFocus).toBeFalsy();
+      fireEvent(m(), "focus");
+      expect(picked.mock.calls).toEqual([[0, 2]]);
+      fireEvent.changeText(m(), "2");
+      fireEvent.changeText(m(), "20");
+      expect(m().props.value).toBe("20");
+      expect(picked).toHaveBeenCalledTimes(1);
+    } finally { Platform.OS = os; }
+  });
+  it("elsewhere the system selects the minutes by itself", () => {
+    render(<DurationField label="Durée" value={{ h: "", m: "45", s: "" }} onChange={() => {}} />);
+    expect(screen.getByTestId("duration-m").props.selectTextOnFocus).toBe(true);
   });
   it("the ten efforts keep the five names of the charter", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(effortName)).toEqual(["très facile", "très facile", "facile", "facile", "soutenu", "soutenu", "dur", "dur", "maximal", "maximal"]);
