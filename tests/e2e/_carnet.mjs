@@ -65,5 +65,6 @@ export async function jusqua(lieu, re) {
   return texte(lieu);
 }
 export const feuille = (page) => page.locator("dialog[open]").last();
-export const fermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+/** La feuille est retirée (l’attribut « open » tombe un instant avant l’événement qui redessine l’écran) et le retour est rendu. */
+export const fermee = (page) => page.waitForFunction(() => !document.querySelector("dialog.feuille") && !history.state?.titanCouche);
 export const focus = (lieu) => lieu.evaluate((el) => el === document.activeElement);

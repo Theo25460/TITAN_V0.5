@@ -301,6 +301,33 @@ test("une mesure refusée est marquée, reliée à sa phrase, et n'est pas enreg
   }
 });
 
+test("PLA-08 : au clavier, les flèches choisissent un sport ; « Tous » en cherche un autre et rend le clavier à sa tuile", async () => {
+  for (const width of [360, 1280]) {
+    const { page, context, erreurs } = await semaine([], { width, contexte: { hasTouch: false } });
+    try {
+      if (width > 1000) await page.locator('[data-vers="semaine"]').click();
+      await jour(page, "2026-11-22").locator("[data-prevoir]").press("Enter");
+      const radios = feuille(page).locator(".pv-radios");
+      await radios.locator('[aria-checked="true"]').focus();
+      await page.keyboard.press("ArrowRight");
+      const choisi = radios.locator('[aria-checked="true"]');
+      assert.equal(await choisi.count(), 1);
+      assert.equal(await focus(choisi), true);
+      await feuille(page).locator("[data-tous]").press("Enter");
+      await page.keyboard.type("plong");
+      await feuille(page).locator("a[data-sport]").first().press("Enter");
+      await page.waitForFunction(() => document.querySelectorAll("dialog[open]").length === 1);
+      assert.match(await texte(choisi), /Plongée/);
+      await images(page);
+      assert.equal(await focus(choisi), true);
+      await feuille(page).locator("[data-poser]").press("Enter");
+      await fermee(page);
+      assert.match(await jusqua(jour(page, "2026-11-22"), /Plongée/), /Plongée/);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 /* ---------- PLA-07 : le lundi ---------- */
 const S4 = ["run-w1", "bloc-w1", "lift-w1", "run-w2", "bloc-w2", "lift-w2", "run-w3", "bloc-w3", "lift-w3", "run-w4", "bloc-w4", "lift-w4"], S5 = ["run-w5", "bloc-w5", "lift-w5"];
 const bilans = (...ids) => BILAN.logs.filter((l) => ids.includes(l.id));

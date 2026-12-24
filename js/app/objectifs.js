@@ -20,7 +20,7 @@
   }
   function courbeHtml(g, e, logs, now) {
     if (e.etat === "avenir") return "";
-    const c = A().cumul(g, logs, { now }), dire = (v) => O().valeur(g.metric, v), court = (v) => (g.metric === "minutes" ? F().duration(v) : F().number(v, v < 10 ? 1 : 0));
+    const c = A().cumul(g, logs, { now }), dire = (v) => O().valeur(g.metric, v), court = (v) => (g.metric === "minutes" ? (v > 0 ? F().duration(v) : "0") : F().number(v, v < 10 ? 1 : 0));
     const phrase = e.etat !== "encours" ? T("finaleCourbe", { fait: dire(e.valeur) }) : c.rythme === "avance" ? T("avance", { ecart: dire(Math.round((e.valeur - c.aujourdhui) * (g.metric === "distance" ? 10 : 1)) / (g.metric === "distance" ? 10 : 1)) }) : c.rythme === "dedans" ? T("dedans") : T("apres", { valeur: dire(Math.round(c.aujourdhui)) });
     const n = c.jours.length, repere = (i) => ({ index: i, texte: date(c.jours[i]).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) });
     return `<section class="oj-courbe">${UI.ligne({ phrase, valeurs: c.valeurs, attendu: c.attendu, libelles: c.jours.map(jour), reperes: n > 2 ? [repere(0), repere(Math.floor((n - 1) / 2)), repere(n - 1)] : [], famille: g.sport ? S().familyOf(g.sport) : "", format: dire, court })}</section>`;
@@ -246,6 +246,8 @@
         const ligne = await enregistrer({ title: v.title, metric: v.metric, target: v.target, sport: v.sport || null, start_date: v.start_date, end_date: v.end_date }, ancien, c);
         if (!courant(c)) return;
         if (!ancien) root.TitanAnalytics?.track("goal_created", { kind: v.metric, family: v.sport ? S().familyOf(v.sport) : undefined });
+        // La feuille a été fermée pendant l'envoi : la liste est à jour, rien ne vient couper ce que la personne fait maintenant.
+        if (!d.open) return;
         d.close();
         if (!ancien && (ou.archives || ou.id)) { aller("/objectifs", { id: "", archives: false }); dessiner(); }
         UI.message({ texte: T(ancien ? "modifie" : "cree") });

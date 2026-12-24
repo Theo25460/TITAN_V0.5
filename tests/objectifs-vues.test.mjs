@@ -109,3 +109,13 @@ test("la période choisie remplit les dates, et des dates connues retrouvent leu
   for (const id of ["semaine", "mois4", "mois", "trimestre"]) assert.equal(V.periodeDe(V.datesDe(id, NOW), NOW), id);
   assert.equal(V.periodeDe({ start_date: "2026-12-03", end_date: "2026-12-09" }, NOW), "");
 });
+
+test("PLA-09 : un objectif qui commence dit « 0 km » ou « 0 min », jamais un tiret", () => {
+  for (const [metric, target, attendu] of [["distance", 100, /^0 km sur 100 Encore 100 km/], ["minutes", 600, /^0 min sur 10 h Encore 10 h/], ["days", 12, /^0 sur 12 jours Encore 12 jours/]]) {
+    const h = plat(V.pageHtml(goal({ metric, target }), [], { now: NOW }));
+    assert.match(h, attendu);
+    assert.doesNotMatch(h.split("Encore")[0], /—/);
+    assert.match(h, new RegExp(`Encore .*régulier serait à [^—]*? 0 `), "l'axe part de zéro");
+  }
+  assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: NOW })), /0 km, encore 100/);
+});

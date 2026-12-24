@@ -87,14 +87,15 @@
   }
 
   /** Écrit une partie de l'écran si elle change, et rend le clavier au même bouton : même identifiant, même première donnée, sinon même
-      rang. Un dessin identique ne touche à rien. */
+      rang. Un dessin identique ne touche à rien, sauf si l'écran a été vidé entre-temps (changement de compte, chargement). */
   const ecrits = new WeakMap(), TOUCHES = "a[href], button, input, [tabindex]";
   function poser(el, html) {
-    if (!el || ecrits.get(el) === html) return false;
+    const avant = ecrits.get(el);
+    if (!el || (avant?.html === html && avant.premier === el.firstChild)) return false;
     const actif = el.contains(document.activeElement) ? document.activeElement : null, donnee = actif && [...actif.attributes].find((a) => a.name.startsWith("data-"));
     const repere = !actif ? "" : actif.id ? `#${CSS.escape(actif.id)}` : donnee ? `[${donnee.name}="${CSS.escape(donnee.value)}"]` : "", rang = actif ? [...el.querySelectorAll(TOUCHES)].indexOf(actif) : -1;
     el.innerHTML = html;
-    ecrits.set(el, html);
+    ecrits.set(el, { html, premier: el.firstChild });
     if (actif) ((repere && el.querySelector(repere)) || el.querySelectorAll(TOUCHES)[rang])?.focus({ preventScroll: true });
     return true;
   }

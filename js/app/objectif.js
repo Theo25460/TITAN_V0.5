@@ -6,7 +6,8 @@
   const { esc, ecrire, texte } = UI;
   const T = (cle, v) => texte(`objectifs.${cle}`, v);
   const F = () => root.TitanFormat;
-  const ECRITURES = { distance: (v) => F().distance(v), minutes: (v) => F().duration(v), days: (v) => T("jours", { n: v }), sessions: (v) => T("seances", { n: v }) };
+  // Rien de fait est un vrai nombre ici : « 0 km », pas le tiret d'une mesure inconnue.
+  const ECRITURES = { distance: (v) => (v > 0 ? F().distance(v) : `0 ${T("unites.distance")}`), minutes: (v) => (v > 0 ? F().duration(v) : `0 ${T("unites.minutes")}`), days: (v) => T("jours", { n: v }), sessions: (v) => T("seances", { n: v }) };
   /** « 72 km », « 3 h 20 », « 6 jours », « 8 séances » */
   const valeur = (mesure, v) => (ECRITURES[mesure] || ((n) => F().number(n)))(v);
 
