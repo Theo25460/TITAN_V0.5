@@ -12,6 +12,7 @@ import { useReducedMotion } from "../lib/motion";
 import { AdventureScreen } from "../screens/adventure/AdventureScreen";
 import { HomeScreen } from "../screens/home/HomeScreen";
 import { CommunityScreen } from "../screens/community/CommunityScreen";
+import { FriendsButton } from "../screens/community/FriendsButton";
 import { ProgressTab } from "../screens/progress/ProgressTab";
 import { RecordScreen } from "../screens/session/RecordScreen";
 import { spaceOfRoute } from "../theme/space";
@@ -30,7 +31,7 @@ const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart"
 const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen");
 const RecordTab = framed(RecordScreen as any, () => t("common.tab.record"), "tab-record-screen");
 const AdventureTab = framed(AdventureScreen as any, () => t("common.tab.adventure"), "tab-adventure-screen");
-const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen");
+const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", FriendsButton);
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** Android: a filled bar and a pill behind the active mark. iOS: the ground of the screen and a thin line. */

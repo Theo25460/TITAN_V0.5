@@ -6,13 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { DialogHost } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
-import { CommunityScreen } from "../src/screens/community/CommunityScreen";
+import { FriendsScreen } from "../src/screens/community/FriendsScreen";
 import { PrivacyScreen } from "../src/screens/settings/PrivacyScreen";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { COMMUNITY_RULES_URL, RECOURS_URL, siteUrl, WEB_FEATURES, webUrl } from "../src/lib/webHub";
 import { LegalScreen } from "../src/screens/settings/LegalScreen";
 import { WebHubScreen } from "../src/screens/settings/WebHubScreen";
+import { Alone } from "../test-fixtures/stack";
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 740 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 /** The website paths the app claims (its intent filter): a door to the website must never use one, or Android sends it back here. */
@@ -61,7 +62,7 @@ test("FF-06: « Communauté sur le site » opens the website's Communauté by an
   expect(screen.getByText(/Factions, Panthéon, votes et idées/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("web-communaute"));
   const url = open.mock.calls.at(-1)![0] as string;
-  expect(url).toBe("https://titan-app.fr/chat#communaute-extras");
+  expect(url).toBe("https://titan-app.fr/chat");
   expect(isClaimed(url)).toBe(false);
   // Every door of the hub stays on the website.
   for (const f of WEB_FEATURES) expect(isClaimed(webUrl(f.path))).toBe(false);
@@ -80,12 +81,13 @@ test("FF-12: the community rules are one tap from the legal screen", () => {
   expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/regles-communaute");
 });
 
-test("FF-12: the community rules are one tap from the privacy settings and from Communauté › Amis", () => {
+test("FF-12: the community rules are one tap from the privacy settings and from the options of Amis", async () => {
   show(<PrivacyScreen />);
   fireEvent.press(screen.getByTestId("privacy-community-rules"));
   expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/regles-communaute");
   screen.unmount();
-  show(<CommunityScreen route={{ params: {} }} />);
-  fireEvent.press(screen.getByTestId("community-rules"));
+  show(<Alone screen={FriendsScreen} />);
+  fireEvent.press(screen.getByTestId("friends-options"));
+  fireEvent.press(await screen.findByTestId("community-rules"));
   expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/regles-communaute");
 });

@@ -79,7 +79,7 @@ test("a friend request: who, when, and « Accepter » on the right; one touch se
 test("the name opens the request in Communauté, where it can also be declined or reported", async () => {
   await show(social({ requests_in: [request] }));
   fireEvent.press(screen.getByLabelText("Voir la demande de Sam"));
-  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Community", params: { view: "friends" } });
+  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Community", params: { vue: "amis" } });
 });
 
 test("offline, the line stays and the button says why it cannot answer", async () => {
@@ -124,7 +124,7 @@ test("a challenge opens the challenges, a cheer has no button", async () => {
   const invited = within(screen.getByTestId("inbox-challenge-c1"));
   expect(invited.getByText("Invitation au défi « Sept jours »")).toBeTruthy();
   fireEvent.press(invited.getByText("Voir"));
-  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Community", params: { view: "challenges" } });
+  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Community", params: { vue: "defis" } });
   expect(screen.getByText("2 bravos pour « Sortie longue »")).toBeTruthy();
   expect(within(screen.getByTestId("inbox-cheer-m1")).queryAllByRole("button")).toEqual([]);
 });

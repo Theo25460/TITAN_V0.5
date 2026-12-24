@@ -1,3 +1,5 @@
+import { communityPlace } from "../lib/communityPlace";
+
 /* The website insight engine returns web paths ("/training?sport=running", "/journal"...): map them to native screens. */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,7 +41,7 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/notifications":
       return navigation.navigate("Inbox");
     case "/social":
-      return navigation.navigate("Tabs", { screen: "Community" });
+      return navigation.navigate("Tabs", { screen: "Community", params: communityPlace(params, fragment) });
     case "/boutique":
       return navigation.navigate("Atelier");
     case "/sortie":

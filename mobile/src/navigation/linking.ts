@@ -2,6 +2,7 @@ import { getActionFromState, getStateFromPath, type LinkingOptions } from "@reac
 import * as Notifications from "expo-notifications";
 import { Linking } from "react-native";
 import type { RootParams } from "./types";
+import { communityAnchor } from "../lib/communityPlace";
 import { parseCallback } from "../lib/googleAuth";
 
 const urlOf = (r: Notifications.NotificationResponse | null) => {
@@ -49,8 +50,9 @@ export const linking: LinkingOptions<RootParams> = {
     const isSentiers = /^\/?aventure\/?(?:\?[^#]*)?#sentiers$/.test(path);
     if (isSentiers) return getStateFromPath("/sentiers", options);
     // The website's community page is the invitation landing: same query, native Community screen.
-    const social = /^\/?social(?:\.html)?\/?(\?[^#]*)?(?:#.*)?$/.exec(path);
-    if (social) return getStateFromPath(`/communaute${social[1] || ""}`, options);
+    // An anchor (#defis, #amis, #inviter…) names the view, as on the website, unless the query already asks something.
+    const social = /^\/?social(?:\.html)?\/?(\?[^#]*)?(?:#(.*))?$/.exec(path);
+    if (social) return getStateFromPath(`/communaute${social[1] || communityAnchor(social[2])}`, options);
     // V1.8.1: a challenge or Grande Cordée invitation (/defi?t=<64 hex>) opens Communauté › Défis with its native card. Anything else
     // in the query is dropped; a malformed token still lands on the Community screen, which says the link is unavailable.
     const defi = /^\/?defi(?:\.html)?\/?\?(?:[^#]*&)?t=([^&#]*)/.exec(path);

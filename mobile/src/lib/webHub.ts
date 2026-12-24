@@ -13,7 +13,7 @@ export type WebFeature = { id: string; icon: "chart" | "group" | "layers" | "rou
 export const WEB_FEATURES: readonly WebFeature[] = [
   { id: "stats", icon: "chart", get title() { return t("settings.webHub.statsTitle"); }, get text() { return t("settings.webHub.statsText"); }, path: "/stats#analyses" },
   { id: "coaching", icon: "group", get title() { return t("settings.webHub.coachingTitle"); }, get text() { return t("settings.webHub.coachingText"); }, path: "/coaching" },
-  { id: "communaute", icon: "group", get title() { return t("settings.webHub.communityTitle"); }, get text() { return t("settings.webHub.communityText"); }, path: "/chat#communaute-extras" },
+  { id: "communaute", icon: "group", get title() { return t("settings.webHub.communityTitle"); }, get text() { return t("settings.webHub.communityText"); }, path: "/chat" },
   { id: "gpx", icon: "route", get title() { return t("settings.webHub.gpxTitle"); }, get text() { return t("settings.webHub.gpxText"); }, path: "/training?mode=hub" },
   { id: "export", icon: "layers", get title() { return t("settings.webHub.exportTitle"); }, get text() { return t("settings.webHub.exportText"); }, path: "/profile#compte" },
   { id: "plan", icon: "target", get title() { return t("settings.webHub.planTitle"); }, get text() { return t("settings.webHub.planText"); }, path: "/prevoir" },

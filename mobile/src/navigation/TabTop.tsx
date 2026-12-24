@@ -1,5 +1,5 @@
 /* The top of the five tabs (NAV-13): one title, then the bell and the portrait, 44 points each (48 on Android), and nothing else on the
-   right. The bar takes the status bar, so the screens inside receive a top inset of zero and start right under it. The bell and the
+   right, except the friends of Communauté. The bar takes the status bar, so the screens inside receive a top inset of zero and start right under it. The bell and the
    portrait only read what this phone already holds: a tab never costs a call because of them. */
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
@@ -44,13 +44,14 @@ function Bell({ navigation }: { navigation: Nav }) {
   return <IconButton icon="bell" dot={waiting > 0} label={waiting ? t("common.inbox.waiting", { label: name, count: waiting }) : name} onPress={() => navigation.navigate("Inbox")} testID="tab-inbox-button" dotTestID="inbox-dot" />;
 }
 
-export function TabFrame({ title, navigation, under, children, testID }: { title: string; navigation: Nav; /** A choice of views, fixed under the title. */ under?: ReactNode; children: ReactNode; testID: string }) {
+export function TabFrame({ title, navigation, action, under, children, testID }: { title: string; navigation: Nav; /** One icon of the tab itself, before the bell. */ action?: ReactNode; /** A choice of views, fixed under the title. */ under?: ReactNode; children: ReactNode; testID: string }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.frame} testID={testID}>
       <View style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }} testID="tab-top-bar">
         <View style={styles.width}>
           <ScreenHead title={title}>
+            {action}
             <Bell navigation={navigation} />
             <Portrait navigation={navigation} />
           </ScreenHead>
@@ -63,7 +64,7 @@ export function TabFrame({ title, navigation, under, children, testID }: { title
 }
 
 /** A tab screen in its frame, built once. The title is a function read at each render, so it follows the language, and the day. */
-export function framed(Screen: ComponentType<TabProps>, title: () => string, testID: string) {
+export function framed(Screen: ComponentType<TabProps>, title: () => string, testID: string, Action?: ComponentType<{ navigation: Nav }>) {
   function Framed(props: TabProps) {
     useLocale();
     // The application comes back after midnight: the day in the title is the new one.
@@ -72,7 +73,7 @@ export function framed(Screen: ComponentType<TabProps>, title: () => string, tes
       const sub = AppState.addEventListener("change", (state) => { if (state === "active") wake((n) => n + 1); });
       return () => sub.remove();
     }, []);
-    return <TabFrame title={title()} navigation={props.navigation} testID={testID}><Screen {...props} /></TabFrame>;
+    return <TabFrame title={title()} navigation={props.navigation} action={Action ? <Action navigation={props.navigation} /> : null} testID={testID}><Screen {...props} /></TabFrame>;
   }
   Framed.displayName = `Framed(${testID})`;
   return Framed;
