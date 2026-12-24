@@ -122,7 +122,7 @@ async function device() {
   return { context, page, errors };
 }
 async function signIn(page) {
-  await page.goto(BASE + "/journal");
+  await page.goto(BASE + "/reglages#importer");
   await page.waitForFunction(() => window.TitanQueue && window.state?.user && window.titanHistoryMigration);
   await page.evaluate(async ({ owner, logs }) => {
     window.state.user.id = owner;
@@ -134,7 +134,7 @@ async function signIn(page) {
 }
 const sheet = (page) => page.locator("dialog.mig-sheet[open]");
 async function openWithFile(page) {
-  await page.locator("[data-history-import]").click();
+  await page.locator("dialog[open] [data-source-import]").click();
   await sheet(page).locator("[data-mig-step=pick]").waitFor();
   await sheet(page).locator("[data-mig-file]").setInputFiles({ name: "historique.csv", mimeType: "text/csv", buffer: Buffer.from(FILE, "utf8") });
   await sheet(page).locator("[data-mig-step=preview]").waitFor();
@@ -175,7 +175,7 @@ test("preview, classification, a budget stop, a resume after reload, the per-row
     cloud.budget = 300; // the next day
     ({ page, context, errors } = await device());
     await signIn(page);
-    await page.locator("[data-history-import]").click();
+    await page.locator("dialog[open] [data-source-import]").click();
     await sheet(page).locator("[data-mig-batch]").waitFor();
     assert.match(await sheet(page).locator("[data-mig-batch]").textContent(), /En cours \(\d\/6 lignes\).*choisis à nouveau ce fichier/s);
     await sheet(page).locator("[data-mig-file]").setInputFiles({ name: "historique.csv", mimeType: "text/csv", buffer: Buffer.from(FILE, "utf8") });
