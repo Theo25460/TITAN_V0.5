@@ -6,6 +6,10 @@
 import { chromium } from "playwright";
 import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
+// Une seule heure pour l'essai et pour la page : celle de Paris, que presque tous les parcours demandent au navigateur. Sans cela, une
+// machine à l'heure UTC calcule la veille chaque soir, de 22 h à minuit, et l'essai contredit une page juste. Preuve : reseau-coupe.e2e.mjs.
+process.env.TZ = "Europe/Paris";
+
 const decide = () => { try { if (localStorage.getItem("titan_ga4_consent_v1") === null) localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch (_) { /* storage may be blocked by the test itself */ } };
 
 const launch = chromium.launch.bind(chromium);
