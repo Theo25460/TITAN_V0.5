@@ -6,6 +6,10 @@
  'use strict';
  let owner=null,generation=0,api=true,payload=null,pending=null; const selection=new Map(),notice=new Map(),hosts=new Set();
  const esc=s=>root.titanEsc(String(s??''));
+ const UI=()=>root.TitanUI,ecrire=x=>UI().ecrire(x);
+ const bt=(libelle,attrs,{genre='principal',inactif=false}={})=>UI().bouton({libelle,genre,inactif,attrs});
+ const reponse=(titre,texte,attrs,choisie=false)=>`<button type="button" class="cr-reponse${choisie?' choisie':''}"${UI().attributs(attrs)}><span class="t-ligne">${ecrire(titre)}</span>${texte?`<span class="t-secondaire">${ecrire(texte)}</span>`:''}</button>`;
+ const T=(cle,v)=>UI().texte(`aventure.rencontres.${cle}`,v);
  const C=()=>root.TitanAdventureConsequence;
  const currentOwner=()=>root.state?.user?.id;
  const isGuest=id=>!id||String(id).startsWith('guest_');
@@ -41,29 +45,18 @@
  /* Le Camp de base: one card per linked consequence, linking to the access in the Vallée. Nothing for other accounts. */
  function campHtml(data){
   const entries=C()?C().campEntries(data):[];
-  return entries.map(e=>`<div class="live-block live-retour" data-consequence-camp="${esc(e.outcome)}" data-consequence-state="${esc(e.state)}">
-   <p class="asc-eyebrow cy">${esc(e.eyebrow)}</p><h2 class="asc-h3">${esc(e.title)}</h2><p class="asc-small">${esc(e.text)}</p>
-   <a class="asc-btn asc-btn-primary" href="${esc(e.href)}" data-consequence-link>${esc(e.cta)}</a></div>`).join('');
+  return entries.map(e=>`<section class="cr-bloc" data-consequence-camp="${esc(e.outcome)}" data-consequence-state="${esc(e.state)}"><h2 class="t-section">${ecrire(e.title)}</h2><p class="t-texte">${ecrire(e.text)}</p>${UI().bouton({libelle:e.cta,href:e.href,attrs:{'data-consequence-link':true}})}</section>`).join('');
  }
  function panelHtml(world,v){
   if(!v)return '';
-  if(v.state==='unknown')return `<section class="asc-note av-retour" id="retour" data-consequence-state="unknown"><p>${esc(v.text)}</p></section>`;
+  if(v.state==='unknown')return `<section class="cr-bloc" id="retour" data-consequence-state="unknown"><p class="t-texte">${ecrire(v.text)}</p></section>`;
   const open=v.state==='open',fb=v.feedback;
-  const marks=open?'':`<h4>${esc(v.marksTitle)}</h4><p class="asc-small">${esc(v.needText)}</p>${v.selectedText?`<p class="asc-small" data-consequence-selected>${esc(v.selectedText)}</p>`:''}
-   <ul class="av-retour-marks" aria-label="${esc(v.marksTitle)}">${v.marks.map(m=>`<li data-mark="${esc(m.id)}"${m.selected?' class="is-chosen"':''}><p><strong>${esc(m.name)}</strong> · ${esc(m.text)}</p>${m.selected?'':
-    `<button class="asc-btn asc-btn-secondary" type="button" data-consequence-action="${m.sends?'discover':'select'}" data-consequence-mark="${esc(m.id)}">${esc(m.label)}</button>`}</li>`).join('')}</ul>
-   ${v.unselect?`<button class="asc-btn asc-btn-ghost" type="button" data-consequence-action="unselect">${esc(v.unselect)}</button>`:''}`;
-  const access=open?`<div class="av-retour-access" data-consequence-access><p class="av-retour-way"><span>${esc(v.access.from)}</span><span aria-hidden="true"> ⇄ </span><span class="sr-only"> relié à </span><span>${esc(v.access.to)}</span></p>
-   <button class="asc-btn asc-btn-primary" type="button" data-consequence-action="visit">${esc(v.access.action)}</button>
-   ${v.access.vignette?`<p data-consequence-vignette>${esc(v.access.vignette)}</p>`:''}<p class="asc-small asc-muted" data-consequence-visits>${esc(v.access.visitsText)}</p></div>`:'';
-  return `<section class="asc-note av-retour" id="retour" tabindex="-1" data-consequence-state="${esc(v.state)}" data-consequence-outcome="${esc(v.outcome)}" data-consequence-kind="${esc(v.kind)}" aria-labelledby="retour-title">
-   <p class="asc-eyebrow">${esc(v.camp.eyebrow)} · conséquence de ta victoire</p><h3 id="retour-title">${esc(v.title)}</h3>
-   <p>${esc(open?v.access.text:v.intro)}</p>
-   <article class="av-retour-item"><p class="asc-eyebrow">${esc(v.item.name)}</p><p>${esc(v.item.text)}</p></article>
-   ${fb?`<p class="av-retour-feedback ${fb.correct?'is-right':'is-wrong'}" data-consequence-feedback="${fb.correct?'right':'wrong'}">${esc(fb.text)}</p>`:''}
-   ${marks}${access}
-   <p class="asc-small asc-muted">${esc(v.rules)}</p><p class="asc-small asc-muted">${esc(v.privacy)}</p>
-   ${notice.get(world)?`<p class="av-retour-feedback is-wrong" data-consequence-notice>${esc(notice.get(world))}</p>`:''}<p role="status" class="sr-only" data-consequence-status></p></section>`;
+  const marks=open?'':`<p class="t-secondaire">${ecrire(v.selectedText||v.needText)}</p><div class="cr-reponses" role="group" aria-label="${esc(v.marksTitle)}">${v.marks.map(m=>m.selected?`<div class="cr-reponse choisie" data-consequence-selected data-mark="${esc(m.id)}"><span class="t-ligne">${ecrire(m.name)}</span><span class="t-secondaire">${ecrire(m.text)}</span></div>`:reponse(m.label,m.text,{'data-consequence-action':m.sends?'discover':'select','data-consequence-mark':m.id})).join('')}</div>${v.unselect?bt(v.unselect,{'data-consequence-action':'unselect'},{genre:'texte'}):''}`;
+  const access=open?`<div class="cr-bloc" data-consequence-access><p class="t-ligne">${ecrire(v.access.from)} <span aria-hidden="true">⇄</span><span class="hors-ecran"> ${esc(T('relie'))}</span> ${ecrire(v.access.to)}</p>${v.access.vignette?`<p class="t-texte" data-consequence-vignette>${ecrire(v.access.vignette)}</p>`:''}<p class="t-secondaire" data-consequence-visits>${ecrire(v.access.visitsText)}</p>${bt(v.access.action,{'data-consequence-action':'visit'})}</div>`:'';
+  return `<section class="cr-bloc" id="retour" tabindex="-1" data-consequence-state="${esc(v.state)}" data-consequence-outcome="${esc(v.outcome)}" data-consequence-kind="${esc(v.kind)}" aria-labelledby="retour-title">
+   <h2 class="t-section" id="retour-title">${ecrire(v.title)}</h2><p class="t-texte">${ecrire(open?v.access.text:v.intro)}</p><p class="t-texte" data-consequence-item><b>${ecrire(v.item.name)}.</b> ${ecrire(v.item.text)}</p>
+   ${fb?`<p class="t-texte cr-retour" data-consequence-feedback="${fb.correct?'right':'wrong'}">${ecrire(fb.text)}</p>`:''}${marks}${access}
+   ${notice.get(world)?`<p class="t-texte cr-retour" data-consequence-notice>${ecrire(notice.get(world))}</p>`:''}<p role="status" class="hors-ecran" data-consequence-status></p></section>`;
  }
  function paint(host){
   if(!host.isConnected||host.dataset.owner!==currentOwner())return;

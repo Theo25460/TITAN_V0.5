@@ -31,8 +31,12 @@ export function demarrer() {
 function installerServeur({ depart, cibles }) {
   const C = window.__connected, CLE = "__serveur_aventure", fx = C.fx;
   const lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
-  if (!lire()) ecrire({ snapshot: fx.rpc.titan_adventure_snapshot, logs: [], appels: [], modes: depart.modes || {}, recus: {} });
-  const maj = (f) => { const s = lire(), r = f(s); ecrire(s); return r; };
+  if (!lire()) ecrire({ snapshot: fx.rpc.titan_adventure_snapshot, logs: [], modes: depart.modes || {}, recus: {} });
+  // Deux onglets écrivent au même endroit : on n'écrit que ce qui change, et chaque onglet note ses appels dans sa propre liste.
+  const maj = (f) => { const s = lire(), avant = JSON.stringify(s), r = f(s); if (JSON.stringify(s) !== avant) ecrire(s); return r; };
+  const LISTE = "__appels:", onglet = LISTE + Math.random().toString(36).slice(2);
+  const listes = () => Object.keys(localStorage).filter(k => k.startsWith(LISTE));
+  const appels = () => listes().flatMap(k => JSON.parse(localStorage.getItem(k))).sort((a, b) => a.t - b.t).map(a => a.nom);
   const jour = (d) => new Date(d).toLocaleDateString("sv-SE");
   const compter = (s) => {
     for (const c of s.snapshot.campaigns) {
@@ -76,15 +80,15 @@ function installerServeur({ depart, cibles }) {
     },
   };
   window.srv = {
-    get appels() { return lire().appels; },
+    get appels() { return appels(); },
     get etat() { return lire(); },
     get modes() { return lire().modes; },
     mode: (nom, valeur) => maj(s => { s.modes[nom] = valeur; }),
-    oublier: () => maj(s => { s.appels = []; }),
+    oublier: () => listes().forEach(k => localStorage.removeItem(k)),
   };
   async function repondre(nom, p) {
     const court = nom === "titan_adventure_action" ? p.p_action : { titan_adventure_snapshot: "snapshot", titan_submit_training_session: "seance" }[nom];
-    maj(s => { s.appels.push(court); });
+    localStorage.setItem(onglet, JSON.stringify([...JSON.parse(localStorage.getItem(onglet) || "[]"), { t: performance.timeOrigin + performance.now(), nom: court }]));
     const mode = lire().modes[court];
     if (mode === "muet") return new Promise(() => {});
     if (typeof mode === "number") await new Promise(ok => setTimeout(ok, mode));
