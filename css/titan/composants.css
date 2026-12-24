@@ -101,8 +101,8 @@
 
 /* Choix court : toutes les réponses sont visibles */
 .choix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-/* Sept choix ne tiennent pas à 44 px sur 320 : ils passent sur deux lignes, à leur taille. */
-@media (max-width: 359.98px) { .choix { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(var(--m-cible), 1fr)); } }
+/* Sept choix ne tiennent à 44 px qu'à partir de 384 px : en dessous, ils passent sur deux lignes, à leur taille. */
+@media (max-width: 383.98px) { .choix { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(var(--m-cible), 1fr)); } }
 .titan .choix button { min-height: var(--m-bouton); border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-20); font-weight: 750; font-stretch: 84%; text-align: center; }
 .titan .choix button[aria-checked="true"] { background: var(--espace); color: var(--sur-espace); }
 .choix.liste { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }

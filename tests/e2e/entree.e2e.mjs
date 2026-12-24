@@ -202,6 +202,21 @@ test("ENT-03 : revenu par le bouton Retour, le premier écran rend ses sports au
   assert.deepEqual(errors, []);
 });
 
+test("ENT-03 : les sept jours gardent 44 px de large à toutes les tailles de téléphone", async (t) => {
+  for (const width of [320, 360, 375, 380, 383, 384, 390]) {
+    const { page, context } = await ouvrir(width);
+    t.after(() => context.close());
+    await page.goto(BASE + "/onboarding?cap=1", { waitUntil: "load" });
+    await page.locator("[data-jours] button").first().waitFor();
+    const jours = await page.locator("[data-jours] button").evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(); return { large: r.width, haut: r.height, y: r.top }; }));
+    assert.equal(jours.length, 7);
+    assert.ok(Math.min(...jours.map((j) => Math.min(j.large, j.haut))) >= 44, `à ${width} px : ${Math.min(...jours.map((j) => j.large))}`);
+    assert.equal(new Set(jours.map((j) => j.y)).size, width < 384 ? 2 : 1, `à ${width} px`);
+    assert.equal(await debord(page), 0);
+    await context.close();
+  }
+});
+
 for (const width of [320, 390]) {
   test(`ENT-06 : « Par quoi commences-tu ? » reste entier au texte à 200 %, à ${width} px`, async (t) => {
     const { page, context } = await ouvrir(width);
