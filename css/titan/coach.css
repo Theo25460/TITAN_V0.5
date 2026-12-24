@@ -3,12 +3,12 @@
 
 /* L'en-tête : le titre, les actions, puis les vues sur toute la largeur du téléphone ; à côté du titre dès la tablette. */
 .cm-main > header > .co-vues { display: block; order: 3; flex: 1 0 100%; }
-.cm-main > header > .co-vues:empty { display: none; }
-.cm-main > header > .cm-outils:empty { display: none; }
+.cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
 @media (min-width: 700px) {
   .cm-main > header > .co-vues { order: 1; flex: 0 1 400px; margin-inline: 18px 0; }
-  .cm-main > header.fille { min-height: var(--topbar); }
 }
+/* Une page ouverte depuis une autre : son titre commence au même pixel que sur les autres pages (tests/e2e/navigation.e2e.mjs). */
+.cm-main > header.fille { min-height: var(--topbar); column-gap: 16px; }
 #coaching { outline: none; }
 #coaching > * + *, #co-cote > * + *, .co-suite > * + * { margin-top: var(--m-section); }
 #coaching > .bt { width: auto; }

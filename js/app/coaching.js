@@ -377,8 +377,12 @@
     const retour = h.querySelector("[data-co-retour]"), vers = ici.cote === "coach" ? adresse({ onglet: ici.onglet }) : "/profile";
     retour.hidden = !fille;
     if (retour.getAttribute("href") !== vers) retour.setAttribute("href", vers);
-    poser(h.querySelector("[data-segments]"), (instantane && v?.segments?.()) || "");
-    poser(h.querySelector("[data-outils]"), (instantane && v?.outils?.()) || "");
+    // Une zone vide se cache ici, pas par « :empty » : Chrome garde l'ancien style d'une zone vidée puis remplie sous un « :has() ».
+    for (const [ou, quoi] of [["[data-segments]", "segments"], ["[data-outils]", "outils"]]) {
+      const place = h.querySelector(ou), html = (instantane && v?.[quoi]?.()) || "";
+      place.hidden = !html;
+      poser(place, html);
+    }
   }
   function corps() {
     if (visiteur()) return `<section class="co-accueil"><h2 class="t-section">${ecrire(T("visiteur.titre"))}</h2><p class="t-texte">${ecrire(T("visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.creer"), href: "/login?mode=signup&next=%2Fcoaching" })}${UI.bouton({ libelle: T("visiteur.connexion"), genre: "second", href: "/login?next=%2Fcoaching" })}${UI.bouton({ libelle: T("visiteur.comment"), genre: "texte", href: "/pour-les-coachs" })}</section>`;

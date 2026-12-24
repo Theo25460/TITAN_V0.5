@@ -1,0 +1,368 @@
+// Mon coach et Espace coach, lot L8 : les critères COA-01 à COA-07 (COA-05, répondre depuis l'application, est dans mobile/__tests__), les
+// deux partages possibles au mot près, les appels, et ce que le coach laisse dans le Planning, le Profil et les Réglages.
+// Reprend aussi les essais du coaching qui vivaient dans smoke.e2e.mjs (vues au clavier) et b2-aventure-communaute-atelier-coaching.e2e.mjs (retiré, il ne restait qu’eux).
+// Comptes de démonstration, drapeaux de la production, réseau coupé, serveur simulé.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { demarrer, etat, ouvrir } from "./_progres.mjs";
+import { audit, chezLeCoach, feuilleAvec, fermees, lu, tient } from "./_coaching.mjs";
+demarrer();
+const CODE = "a1b2c3".repeat(8);
+const appels = (page, motif = /coach/) => page.evaluate((m) => window.__connected.rpcCalls.filter(([n]) => new RegExp(m).test(n)).map(([n, a]) => (a?.p_action ? `${n}:${a.p_action}` : n)), motif.source);
+const envois = (page, action) => page.evaluate((a) => window.__connected.rpcCalls.filter(([, x]) => x?.p_action === a).map(([, x]) => x.p_data), action);
+const adresse = (page) => page.evaluate(() => location.pathname + location.search + location.hash);
+const titre = (page) => page.locator("main h1").first().innerText();
+/** L'élément tient en entier dans l'écran ouvert, au-dessus de la barre du bas, sans défiler. */
+async function visible(page, zone, nom) {
+  const b = await zone.boundingBox(), bas = await page.evaluate(() => { const t = document.querySelector(".asc-tabbar"), r = t?.getBoundingClientRect(); return r && r.height && r.top > 0 && getComputedStyle(t).display !== "none" ? r.top : innerHeight; });
+  assert.ok(b && b.y >= 0 && b.y + b.height <= bas + 1, `${nom} : ${b ? `${Math.round(b.y)} à ${Math.round(b.y + b.height)}` : "absent"}, écran ${bas}`);
+  assert.equal(await page.evaluate(() => scrollY), 0, `${nom} : sans défiler`);
+}
+
+test("COA-01 : le dernier message, la réponse et la prochaine séance se voient sans défiler, au téléphone et sur un ordinateur", async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const { page, context, erreurs } = await ouvrir("regulier", "/coaching", { width, height });
+    try {
+      const messages = page.locator("[data-ct-messages] [role=log] li"), tache = page.locator('[data-tache][data-statut="proposed"]').first();
+      await tache.waitFor(); await messages.first().waitFor();
+      await visible(page, page.locator("[data-co-card]"), "le coach");
+      await visible(page, messages.last(), "le dernier message");
+      await visible(page, page.locator("#co-message"), "la réponse");
+      await visible(page, tache, "la séance proposée");
+      await visible(page, page.getByRole("button", { name: "Ajouter au planning", exact: true }).first(), "Ajouter au planning");
+      await visible(page, page.getByRole("button", { name: "En discuter", exact: true }).first(), "En discuter");
+      assert.equal(await page.locator("#coaching .bt.j").filter({ visible: true }).count(), 1, "un seul bouton plein");
+      assert.equal(await tient(page), true);
+      await audit(page, "main");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Mon coach : « En discuter » met la séance dans la réponse, « Ajouter au planning » l'accepte et la pose, sans toucher la semaine déjà prévue", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => { d.rpc.titan_coach_portal.cases.assignment_status = { ok: true }; } });
+  try {
+    const tache = page.locator('[data-tache][data-statut="proposed"]').first(); await tache.waitFor();
+    const seance = await lu(tache.locator(".t-ligne"));
+    await page.getByRole("button", { name: "En discuter", exact: true }).first().click();
+    assert.ok((await page.locator("#co-message").inputValue()).replace(/[\u00a0\u202f]/g, " ").includes(seance));
+    assert.equal(await page.locator("#co-message").evaluate((x) => x === document.activeElement), true);
+    assert.equal((await envois(page, "assignment_status")).length, 0, "rien n'est répondu au coach");
+    const avant = await page.evaluate(() => JSON.stringify(window.state.user.schedule || {}));
+    await page.getByRole("button", { name: "Ajouter au planning", exact: true }).first().click();
+    await page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "assignment_status"));
+    const [envoi] = await envois(page, "assignment_status");
+    assert.equal(envoi.status, "accepted"); assert.deepEqual(Object.keys(envoi).sort(), ["id", "revision", "status"]);
+    await page.waitForFunction((a) => JSON.stringify(window.state.user.schedule || {}) !== a, avant);
+    assert.equal(await page.evaluate((nom) => JSON.stringify(window.state.user.schedule).includes(nom.slice(0, 20)), seance), true, "la séance est dans le planning de la personne");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("COA-02 : cinq sportifs se comparent sans défiler, « à voir d'abord » en haut, et chaque action dit quoi faire", async () => {
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { width: 1440, height: 900 });
+  try {
+    const rangs = page.locator("[data-co-tableau] tbody tr");
+    await page.waitForFunction(() => { const r = [...document.querySelectorAll("[data-co-tableau] tbody tr")]; return r.length === 5 && r.every((x) => !x.querySelector(".co-attend")); });
+    for (let i = 0; i < 5; i++) await visible(page, rangs.nth(i), `le sportif ${i + 1}`);
+    assert.deepEqual(await page.locator("[data-co-tableau] thead th").allInnerTexts(), ["Sportif", "12 semaines", "Cette semaine", "Prévu", "Dernière séance", "À faire"]);
+    // La réponse attendue d'abord, puis les autres gestes ; une personne qui n'a besoin de rien ne passe jamais devant.
+    const gestes = await rangs.evaluateAll((l) => l.map((x) => x.dataset.action));
+    assert.equal(gestes[0], "repondre", gestes.join()); assert.equal(await rangs.first().locator("a .t-ligne").innerText(), "Inès Belkacem");
+    const poids = gestes.map((g) => (g ? 0 : 1)); assert.deepEqual(poids, [...poids].sort(), `les rangs sans rien à faire en dernier : ${gestes}`);
+    assert.equal(await page.getByRole("button", { name: "Répondre à Inès Belkacem" }).count() || await rangs.first().getByRole("button").count(), 1);
+    // Lire la suite est un geste ; l'ordre ne bouge plus une fois la liste touchée.
+    const debut = await rangs.evaluateAll((l) => l.map((x) => x.dataset.sportif));
+    await page.locator("[data-suite-sportifs]").click();
+    await page.waitForFunction(() => document.querySelectorAll("[data-co-tableau] tbody tr").length === 8);
+    assert.deepEqual((await rangs.evaluateAll((l) => l.map((x) => x.dataset.sportif))).slice(0, 5), debut);
+    assert.equal(await tient(page), true);
+    await audit(page, "main");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("COA-02 au téléphone : une liste, le nom, une phrase, un geste ; « Répondre » ouvre la conversation, le retour rend la liste", async () => {
+  for (const width of [320, 390]) {
+    const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { width });
+    try {
+      const rangs = page.locator("[data-co-tableau] [data-sportif]");
+      await page.waitForFunction(() => document.querySelectorAll("[data-co-tableau] [data-sportif]").length === 5 && document.querySelector('[data-co-tableau] [data-action="repondre"]'));
+      assert.equal(await page.locator("[data-co-tableau]").evaluate((x) => x.tagName), "UL");
+      assert.equal(await tient(page), true, `${width}`);
+      const petites = await page.locator("#coaching :is(a, button)").filter({ visible: true }).evaluateAll((l) => l.filter((x) => { const r = x.getBoundingClientRect(), autour = x.classList.contains("puce") ? -2 * (parseFloat(getComputedStyle(x, "::after").top) || 0) : 0; return r.height + autour < 43.5 || r.width < 43.5; }).map((x) => x.outerHTML.slice(0, 120)));
+      assert.deepEqual(petites, []);
+      await rangs.first().getByRole("button", { name: /Répondre/ }).click();
+      await page.locator("#co-message").waitFor();
+      assert.equal(await titre(page), "Inès Belkacem"); assert.match(await adresse(page), /onglet=messages&sportif=/);
+      assert.match(await lu(page.locator("[data-ct-messages]")), /Oui, jambes légères/);
+      await page.goBack();
+      await rangs.first().waitFor(); assert.equal(await adresse(page), "/coaching?vue=coach");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("COA-03 : ni « (s) », ni « UTC », ni « sRPE », ni mots techniques, sur chaque écran et dans chaque feuille", async () => {
+  const INTERDITS = /\((?:s|e|es)\)|\bUTC\b|sRPE|\bRPE\b|Suivi sportif|\bCap\b|\bcheck-in\b|UTC/;
+  const propre = async (page, ou) => { const t = await page.evaluate(() => [document.querySelector("main"), ...document.querySelectorAll("dialog[open]")].map((x) => x.innerText).join("\n")); assert.doesNotMatch(t.replace(/« [^»]*»/g, ""), INTERDITS, ou); };
+  const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching");
+  try {
+    // Les messages sont de vraies phrases de la personne et de son coach : elles ne sont pas relues ici.
+    const sansMessages = () => page.evaluate(() => document.querySelectorAll('[role="log"], [data-conversation] .t-secondaire').forEach((x) => { x.textContent = ""; }));
+    await page.locator("[data-voir-partage]").first().waitFor(); await sansMessages(); await propre(page, "Mon coach");
+    for (const s of ["[data-voir-partage]", "[data-point]", "[data-tache]", "[data-join-autre]"]) {
+      await page.locator(s).first().click(); await page.locator("dialog[open]").waitFor(); await page.waitForTimeout(500); await propre(page, s);
+      await page.keyboard.press("Escape"); await fermees(page);
+    }
+    await aller("/coaching?vue=coach"); await page.locator("[data-sportif]").first().waitFor(); await propre(page, "Espace coach");
+    await page.locator("[data-sportif] a").first().click(); await page.locator("[data-propose]").waitFor(); await sansMessages(); await propre(page, "un sportif");
+    for (const s of ["[data-propose]", "[data-bilan-ouvrir]", "[data-calendrier]", "[data-voir-etendue]"]) {
+      await page.locator(s).first().click(); await page.locator("dialog[open]").waitFor(); await page.waitForTimeout(600); await propre(page, s);
+      await page.keyboard.press("Escape"); await fermees(page);
+    }
+    await aller("/coaching?vue=coach&onglet=messages"); await page.waitForTimeout(500); await sansMessages(); await propre(page, "Messages");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+for (const [choix, details] of [["seances", { share_details: false, share_notes: false }], ["ressenti", { share_details: false, share_notes: true }]]) {
+  test(`COA-04 : accepter un coach en trois touchers, « ${choix} » n'ouvre que ce qu'il dit`, async () => {
+    const { page, context, erreurs } = await ouvrir("nouveau", "/coaching", { changer: (d) => {
+      const c = d.rpc.titan_coach_portal.cases; c.preview = { coach_name: "Hélène Marchetti", expires_at: new Date(Date.now() + 864e5).toISOString() }; c.accept = { id: "lien-neuf" };
+    } });
+    try {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]); await page.evaluate((c) => navigator.clipboard.writeText(`Mon code : ${c}`), CODE);
+      let touches = 0; const toucher = async (z) => { touches++; await z.click(); };
+      await toucher(page.locator("[data-coller]"));
+      const accord = feuilleAvec(page, "[data-accord]"); await accord.waitFor();
+      assert.match(await lu(accord), /Partager avec Hélène Marchetti/);
+      // Aucune réponse n'est cochée d'avance, et sans réponse rien ne part.
+      assert.equal(await accord.locator('[aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], input:checked').count(), 0);
+      assert.equal(await accord.locator('input[name="choix"]').inputValue(), "");
+      assert.deepEqual(await envois(page, "accept"), []);
+      assert.match(await lu(accord), /tes notes de séance/); assert.match(await lu(accord), /note d’effort n’est jamais envoyée/i);
+      assert.equal(await accord.locator('input[type="checkbox"], [role="switch"]').count(), 0, "le détail se règle ensuite, dans « Ce que mon coach voit »");
+      await audit(page, "dialog[open]");
+      await toucher(accord.locator(`[data-choix="${choix}"]`));
+      await toucher(accord.getByRole("button", { name: "Partager avec Hélène Marchetti", exact: true }));
+      await page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "accept"));
+      assert.equal(touches, 3);
+      const aujourdhui = new Date().toISOString().slice(0, 10);
+      assert.deepEqual(await envois(page, "accept"), [{ token: CODE, since_date: aujourdhui, sport: null, ...details, consent: true }]);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  });
+}
+
+test("COA-04 : sans réponse, le bouton explique et n'envoie rien ; un mauvais code ne demande rien au serveur", async () => {
+  const { page, context } = await ouvrir("nouveau", "/coaching", { changer: (d) => { d.rpc.titan_coach_portal.cases.preview = { coach_name: "Hélène Marchetti" }; } });
+  try {
+    await page.locator("#co-code").fill("bonjour"); await page.locator("#co-code").press("Enter");
+    await page.getByText("Ce code n’est pas complet.", { exact: false }).waitFor();
+    assert.deepEqual(await envois(page, "preview"), []);
+    await page.locator("#co-code").fill(CODE); // un code entier se vérifie dès qu'il est écrit
+    const accord = feuilleAvec(page, "[data-accord]"); await accord.waitFor();
+    await accord.getByRole("button", { name: /^Partager avec/ }).click();
+    await accord.getByText("Choisis ce que tu partages.", { exact: true }).waitFor();
+    assert.deepEqual(await envois(page, "accept"), []);
+  } finally { await context.close(); }
+});
+
+test("COA-06 : sans coach, rien dans la navigation ; le Profil propose « Inviter mon coach », et l'espace coach ne se montre qu'à un coach", async () => {
+  for (const [nom, width] of [["nouveau", 390], ["nouveau", 1440]]) {
+    const { page, context, aller, erreurs } = await ouvrir(nom, "/profile", { width, height: 900 });
+    try {
+      assert.equal(await page.locator('[data-rangee="coach"]').innerText().then((t) => t.trim()), "Mon coach", "tant que rien n'a été lu, la ligne garde son nom");
+      await page.locator('[data-rangee="coach"]').click(); await page.locator("[data-sans-coach]").waitFor();
+      assert.equal(await titre(page), "Inviter mon coach");
+      assert.equal(await page.locator('nav a[href^="/coaching"]').filter({ visible: true }).count(), 0, "ni « Mon coach » ni « Espace coach » dans la navigation");
+      await aller("/profile");
+      await page.locator('[data-rangee="coach"]').getByText("Inviter mon coach", { exact: true }).waitFor();
+      assert.equal(await page.locator('[data-rangee="espace-coach"]').count(), 0);
+      await aller("/reglages#confidentialite"); await page.locator("[data-clear-cache]").waitFor();
+      assert.equal(await page.locator("[data-coach-voit]").count(), 0, "sans coach, aucune rangée « Ce que mon coach voit »");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+  const { page, context, aller } = await ouvrir("regulier", "/coaching");
+  try {
+    await page.locator("[data-co-card]").waitFor(); await aller("/profile");
+    await page.locator('[data-rangee="coach"]').getByText("Mon coach", { exact: true }).waitFor();
+    assert.equal(await page.locator('.asc-tabbar a[href^="/coaching"]').count(), 0);
+  } finally { await context.close(); }
+});
+
+test("COA-07 : trois onglets au plus ; Programmes n'existe que si son drapeau est ouvert", async () => {
+  const onglets = (page) => page.getByRole("navigation", { name: "Espace coach" }).getByRole("link").allInnerTexts();
+  for (const [ouvert, attendus] of [[false, ["Sportifs", "Messages"]], [true, ["Sportifs", "Programmes", "Messages"]]]) {
+    const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { changer: (d) => { if (ouvert) { d.flags["screens.coach_programs"] = true; d.rpc.titan_feature_flags_v1.flags["screens.coach_programs"] = true; } } });
+    try {
+      await page.locator("[data-sportif]").first().waitFor();
+      assert.deepEqual(await onglets(page), attendus);
+      if (!ouvert) {
+        assert.doesNotMatch(await lu(page.locator("main")), /programme|groupe|bilan de cycle|bientôt/i, "fermé : ni entrée, ni message, ni place vide");
+        await page.goto(`${etat.base}${chezLeCoach("", "programmes")}`); await page.locator("[data-sportif]").first().waitFor();
+        assert.equal(await page.locator('[aria-current="page"]').filter({ hasText: "Sportifs" }).count(), 1, "l'ancienne adresse mène aux sportifs");
+      }
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("les vues au clavier : chaque onglet est un lien, seul Entrée ouvre, le clavier garde sa place pendant une lecture et rien ne part avant", async () => {
+  for (const width of [360, 1280]) {
+    const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { width });
+    try {
+      await page.waitForFunction(() => document.querySelectorAll("[data-co-tableau] [data-sportif]").length === 5); await page.waitForTimeout(400);
+      const nav = page.getByRole("navigation", { name: "Espace coach" }), liens = nav.getByRole("link"), avant = await appels(page);
+      await liens.first().focus(); await page.keyboard.press("Tab");
+      assert.equal(await liens.last().evaluate((a) => a === document.activeElement), true, "Tab passe d'une vue à l'autre");
+      assert.equal(await liens.first().getAttribute("aria-current"), "page", "le clavier seul n'ouvre rien"); assert.deepEqual(await appels(page), avant);
+      // Le réseau revient : la page se relit et se redessine, le lien garde le clavier.
+      await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForTimeout(700);
+      assert.equal(await liens.last().evaluate((a) => a === document.activeElement), true, "un nouveau dessin ne vole pas le clavier");
+      await page.keyboard.press("Enter"); await page.locator("[data-conversations]").waitFor();
+      assert.equal(await nav.locator('[aria-current="page"]').innerText(), "Messages"); assert.equal(await nav.locator('[aria-current="page"]').count(), 1);
+      assert.equal(await page.locator("main h1").first().evaluate((h) => h === document.activeElement), true, "la nouvelle vue s'annonce par son titre");
+      // Le clavier d'un contrôle hors de la page reste où il est.
+      await page.evaluate(() => { const b = document.createElement("button"); b.id = "dehors"; b.textContent = "Dehors"; document.getElementById("coaching").before(b); b.focus(); dispatchEvent(new Event("online")); }); await page.waitForTimeout(700);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "dehors");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("une panne se dit, se réessaie, et ne ferme aucune porte", async () => {
+  for (const chemin of ["/coaching", "/coaching?vue=coach"]) {
+    const { page, context, erreurs } = await ouvrir("regulier", chemin);
+    try {
+      await page.evaluate(() => { const vrai = window.fetch; window.panne = true; window.fetch = (u, o) => (window.panne && /titan_coach_portal/.test(String(u?.url || u)) ? Promise.resolve(new Response(JSON.stringify({ message: "UNAVAILABLE" }), { status: 503 })) : vrai(u, o)); dispatchEvent(new Event("online")); });
+      const encore = page.locator("[data-reessayer]"); await encore.waitFor();
+      assert.match(await lu(page.locator("#coaching")), /Rien n’est confirmé|Réessaie/);
+      if (chemin === "/coaching") assert.equal(await page.locator("[data-co-retour]").getAttribute("href"), "/profile");
+      await page.evaluate(() => { window.panne = false; }); await encore.click();
+      await page.locator(chemin === "/coaching" ? "[data-co-card]" : "[data-sportif]").first().waitFor();
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("les appels : jamais plus qu'avant ; l'accueil du coach lit cinq sportifs, trois à la fois", async () => {
+  // Avant la reconstruction, relevé sur le même serveur simulé : 9 appels pour Mon coach, 11 pour l'espace coach, 1 sans coach.
+  for (const [nom, chemin, plafond, attente] of [["nouveau", "/coaching", 1, "[data-sans-coach]"], ["regulier", "/coaching", 5, "[data-tache]"], ["coach", "/coaching?vue=coach", 8, "[data-suite-sportifs]"]]) {
+    const { page, context } = await ouvrir(nom, chemin, { changer: () => {} });
+    try {
+      await page.locator(attente).first().waitFor(); await page.waitForTimeout(900);
+      const lus = await appels(page), tables = await page.evaluate(() => window.__connected.fromCalls.filter((t) => /coach/.test(t)).length);
+      assert.ok(lus.length + tables <= plafond, `${nom} ${chemin} : ${lus.length + tables} appels, ${plafond} au plus : ${lus}`);
+      if (nom === "coach") assert.equal(lus.filter((x) => x.endsWith(":sessions")).length, 5);
+    } finally { await context.close(); }
+  }
+});
+
+/* ---------- Ce que le coach laisse ailleurs : Planning, Réglages, mémoire de l'appareil ---------- */
+const CLE = "titan_mon_coach_v1:";
+const memoire = (page) => page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(c)).map((k) => localStorage.getItem(k)), CLE);
+/** Le régulier, avec une séance acceptée demain et une proposée le jour d'après, dont les consignes ne doivent sortir nulle part. */
+const demain = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function seancesDuCoach(d) {
+  const lien = d.rpc.titan_coach_portal.cases.snapshot.links.find((l) => l.athlete_id === d.owner), t = (id, status, sport, dans, title) => ({ id, status, sport, title, planned_date: demain(dans), created_at: new Date().toISOString(), revision: 1, instructions: "CONSIGNE PRIVÉE" });
+  d.rpc.titan_coach_portal.cases.assignments.cases[lien.id] = { revision: lien.revision, total: 2, rows: [t("00000000-0000-4000-8000-00000000c001", "accepted", "rowing", 1, "Rameur du coach"), t("00000000-0000-4000-8000-00000000c002", "proposed", "rowing", 2, "Rameur à accepter")] };
+}
+
+test("Planning : une séance proposée par un coach porte son portrait, sans appel de plus, et mène à Mon coach", async () => {
+  for (const [width, height] of [[320, 700], [390, 844], [1440, 900]]) {
+    const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { width, height, changer: seancesDuCoach });
+    try {
+      await page.locator("[data-tache]").first().waitFor(); await page.waitForTimeout(300);
+      assert.doesNotMatch((await memoire(page)).join(), /CONSIGNE/, "aucun mot libre du coach sur l'appareil");
+      for (const vue of ["semaine", "mois"]) {
+        await aller(`/prevoir?vue=${vue}`); await page.locator("[data-pret]").waitFor();
+        assert.equal((await appels(page)).length, 0, "le Planning ne demande rien au coaching");
+        assert.equal(await tient(page), true, `${width} ${vue} : rien ne dépasse`);
+        const lignes = page.locator('[data-du-coach]');
+        // Demain ou après-demain peuvent tomber la semaine ou le mois d'après : la page suivante les montre.
+        if (!(vue === "mois" && width < 1100) && await lignes.count() < 2) { await page.locator('[data-sens="1"]').click(); await page.waitForTimeout(200); assert.equal(await tient(page), true); }
+        if (vue === "mois" && width < 1100) { const sport = await page.evaluate(() => window.TitanSports.label("rowing")); assert.ok(await page.locator(`td[data-jour] a[aria-label*="${sport} prévue"]`).count() >= 1, "la petite case dit la séance"); continue; }
+        assert.ok(await lignes.count() >= 1, `${width} ${vue}`);
+        assert.equal(await lignes.first().getAttribute("href"), "/coaching");
+        assert.equal(await lignes.first().locator(".pl-coach").isVisible(), true); assert.match(await lignes.first().evaluate((x) => x.textContent), /proposée par Hélène Marchetti/);
+        await audit(page, "main");
+      }
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Réglages : « Ce que mon coach voit » ouvre le partage de ce coach ; « Vider le cache » et la déconnexion effacent sa mémoire", async () => {
+  for (const geste of ["cache", "deconnexion"]) {
+    const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { changer: seancesDuCoach });
+    try {
+      await page.locator("[data-tache]").first().waitFor(); await page.waitForTimeout(300);
+      assert.equal((await memoire(page)).length, 1);
+      await aller("/reglages");
+      if (geste === "cache") {
+        await page.locator('[data-reglage="confidentialite"]').click();
+        const rang = page.locator("[data-coach-voit]"); assert.match(await lu(rang), /Ce que mon coach voit[\s\S]*Hélène Marchetti/);
+        await rang.click(); await page.waitForURL(/\/coaching/);
+        const partage = feuilleAvec(page, "[data-co-scope]"); await partage.waitFor(); assert.match(await lu(partage), /Hélène Marchetti/);
+        assert.equal(await adresse(page), "/coaching", "l'adresse redevient celle de la page");
+        await aller("/reglages"); await page.locator('[data-reglage="confidentialite"]').click(); await page.locator("[data-clear-cache]").click();
+        await page.locator("dialog[open]").last().getByRole("button", { name: /vider/i }).click();
+      } else {
+        await page.locator('[data-reglage="deconnexion"]').click();
+        await page.locator("dialog[open]").last().getByRole("button", { name: /déconnecter/i }).click();
+      }
+      await page.waitForFunction((c) => !Object.keys(localStorage).some((k) => k.startsWith(c)), CLE, { timeout: 8000 });
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+/* ---------- Venus de b2-aventure-communaute-atelier-coaching.e2e.mjs : qui voit l'espace coach, et ce que l'offre change ---------- */
+const lienAthlete = (d) => d.rpc.titan_coach_portal.cases.snapshot.links.find((l) => l.athlete_id === d.owner);
+const suivi = (d, i, plus = {}) => ({ ...lienAthlete(d), id: `00000000-0000-4000-8000-0000000d000${i}`, coach_id: d.owner, athlete_id: `ath-${i}`, athlete_name: `Sportif ${i}`, ...plus });
+const pose = (d, plus) => Object.assign(d.rpc.titan_coach_portal.cases.snapshot, { capacity: 3, seatsUsed: 0, plan: null, invites: [], ...plus });
+
+test("sans offre ni sportif : la page du premier sportif dit ce qui est gratuit et mène aux offres ; l'invitation reste à un toucher", async () => {
+  const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => { pose(d, { links: [lienAthlete(d)] }); d.rpc.titan_coach_portal.cases.invite = { token: CODE, expires_at: new Date(Date.now() + 864e5).toISOString() }; } });
+  try {
+    await page.locator("[data-co-card]").waitFor();
+    assert.equal(await titre(page), "Mon coach"); assert.equal(await page.locator("[data-co-limited]").count(), 0, "rien de l'espace coach chez le sportif");
+    await aller("/coaching?vue=coach");
+    const premier = page.locator("[data-co-limited]"); await premier.waitFor();
+    assert.match(await lu(premier), /Accompagne ton premier sportif[\s\S]*3 sportifs suivis gratuitement, 20 avec TITAN\+/);
+    assert.equal(await premier.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
+    await premier.getByRole("button", { name: "Inviter un sportif" }).click();
+    await page.locator("#co-token").waitFor(); assert.equal(await page.locator("#co-token").inputValue(), CODE); assert.equal((await envois(page, "invite")).length, 1);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("une offre finie met en pause les suivis au-delà des places, dit que rien n'est supprimé, et montre la sortie", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { seatsUsed: 4, links: [lienAthlete(d), suivi(d, 1), suivi(d, 2), suivi(d, 3), suivi(d, 4, { paused: true })] }) });
+  try {
+    const note = page.locator("[data-co-paused-offer]"); await note.waitFor();
+    assert.match(await lu(note), /1 suivi en pause[\s\S]*Sans offre Coach, tu as 3 places[\s\S]*Rien n’est supprimé/);
+    assert.equal(await note.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
+    assert.equal(await page.locator("[data-co-limited]").count(), 0, "trois suivis actifs : l'espace est ouvert");
+    assert.equal(await page.locator("[data-sportif]").count(), 4);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("une offre active ouvre l'espace avant le premier sportif ; une proposition nomme son seul destinataire avant l'envoi", async () => {
+  const offre = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { capacity: 5, plan: { plan: "coach", seats: 5, endsAt: null }, links: [lienAthlete(d)] }) });
+  try {
+    await offre.page.locator("[data-co-limited]").waitFor(); assert.match(await lu(offre.page.locator("[data-co-limited]")), /Ton offre compte 5 places/);
+    assert.equal(await offre.page.locator("[data-co-paused-offer]").count(), 0); assert.deepEqual(offre.erreurs, []);
+  } finally { await offre.context.close(); }
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { seatsUsed: 1, links: [lienAthlete(d), suivi(d, 1)] }) });
+  try {
+    await page.locator("[data-sportif] a").first().click(); await page.locator("[data-propose]").click();
+    const d = feuilleAvec(page, "[data-proposer]"); await d.waitFor();
+    assert.match(await lu(d), /Une séance pour Sportif 1/); assert.equal(await d.locator('button[type="submit"]').innerText(), "Envoyer à Sportif 1");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
