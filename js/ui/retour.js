@@ -24,7 +24,10 @@
   const fini = () => { if (!couches.length) history.scrollRestoration = "auto"; };
   // Safari remet l'ancienne position juste après popstate : le défilement automatique ne revient qu'une tâche plus tard.
   const apresLeRetour = (/** @type {() => void} */ faire) => window.setTimeout(faire, 0);
-  const inscrire = (/** @type {Couche} */ c) => history.pushState({ ...etat(), [CLE]: c.id, [ADRESSE]: Boolean(c.url) }, "", c.url || location.href);
+  /** La place de la page sous une couche, que son entrée retient : recharger ne remonte pas en haut. */
+  const place = (/** @type {Couche} */ c) => Math.round(c.defilement ?? window.scrollY);
+  const inscrire = (/** @type {Couche} */ c) => history.pushState({ ...etat(), [CLE]: c.id, [ADRESSE]: Boolean(c.url), [PLACE]: place(c) }, "", c.url || location.href);
+  const retenir = () => { if (!traversee && couches.length && ici() === haut().id && etat()[PLACE] !== place(haut())) history.replaceState({ ...etat(), [PLACE]: place(haut()) }, ""); };
 
   function poser(/** @type {Couche} */ c) {
     if (partie(c)) return;
@@ -81,8 +84,8 @@
     else if (partie(haut())) remonter();
   }
 
-  /** Ferme tout ce qui est ouvert et retire ses entrées, puis fait partir la page : le retour ramène ensuite à la page, jamais à une feuille
-      fermée ; une page remplacée (location.replace) l'est vraiment. */
+  /** À utiliser dès qu'un script change de page depuis une feuille. Ferme tout ce qui est ouvert et retire ses entrées, puis fait partir la
+      page : le retour ramène ensuite à la page, jamais à une feuille fermée ; une page remplacée (location.replace) l'est vraiment. */
   function quitter(faire) {
     for (const c of [...couches].reverse()) if (!partie(c)) { c.ouverte = false; c.fermer(false); }
     clearTimeout(programme);
@@ -146,12 +149,14 @@
     quitter(() => location.assign(vers.href));
   });
 
-  window.addEventListener("beforeunload", () => {
-    quitte = true;
-    // Recharger avec une feuille ouverte ne remonte pas en haut de la page : l'entrée retient la position.
-    if (couches.length && ici() === haut().id) history.replaceState({ ...etat(), [PLACE]: Math.round(window.scrollY) }, "");
-    setTimeout(() => { quitte = false; }, 1500);
-  });
+  // La page va partir : reculer maintenant annulerait ce départ.
+  const partante = () => { quitte = true; setTimeout(() => { quitte = false; }, 1500); };
+  window.addEventListener("beforeunload", () => { partante(); retenir(); });
+  // Safari sur iPhone et iPad n'envoie jamais beforeunload. Depuis iOS 26.2, l'interface « navigation » annonce le départ ; avant, seul
+  // quitter() le protège. La place de la page se note donc à l'ouverture, puis dès que la page s'arrête de défiler.
+  window.navigation?.addEventListener?.("navigate", (e) => { if (e.navigationType !== "traverse" && !e.destination.sameDocument && e.downloadRequest == null) partante(); });
+  let arret = 0;
+  window.addEventListener("scroll", () => { if (couches.length) { clearTimeout(arret); arret = window.setTimeout(retenir, 400); } }, { passive: true });
   /** Remet la page rouverte à sa place, y compris si elle s'allonge ou si la police arrive un peu après. Dès que la personne agit, on la laisse faire. */
   function replacer(y) {
     if (!(y > 0)) return;

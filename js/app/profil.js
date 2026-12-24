@@ -44,6 +44,8 @@
   let sourcesTask = null;
   let pioneer = null; // Pionnier badge {granted, cohort} (server, V11-60); null until read
   const guest = () => D().isGuest();
+  /** Change de page depuis une confirmation : elle se ferme d'abord, sinon son retrait de l'historique annule le départ sur iPhone. */
+  const partir = (faire) => (window.TitanUI ? window.TitanUI.quitter(faire) : faire());
   const BLOCKS = [
     ["name", "Mon nom affiché", "Sinon : « Athlète TITAN »."],
     ["level", "Mon niveau et mon rang", ""],
@@ -1108,7 +1110,7 @@
         } catch {
           throw new Error("Le nettoyage du cache n’a pas pu être terminé. Réessaie ou recharge la page.");
         }
-        location.reload();
+        partir(() => location.reload());
       },
     }).finally(() => { if (cacheConfirmation === confirmation) cacheConfirmation = null; });
   }
@@ -1134,8 +1136,7 @@
         } catch {
           throw new Error("L’effacement n’a pas pu être terminé. Réessaie, ou efface les données du site dans ton navigateur.");
         }
-        const leave = () => location.replace("/");
-        if (window.TitanUI) window.TitanUI.quitter(leave); else leave();
+        partir(() => location.replace("/"));
       },
     });
   }
@@ -1267,7 +1268,7 @@
         action: async () => {
           await window.titanClient?.auth.signOut().catch(() => {});
           window.titanSafeClearCache?.();
-          location.href = "/login";
+          partir(() => { location.href = "/login"; });
         },
       });
     if (b.hasAttribute("data-garmin-connect")) {

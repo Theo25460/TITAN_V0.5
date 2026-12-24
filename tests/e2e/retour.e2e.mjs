@@ -19,6 +19,15 @@ before(async () => {
   assert.ok(pret);
   // Chromium est lancé hors ligne pour tous les essais (_no-consent-banner.mjs). WebKit n'a pas cette option : un proxy mort coupe l'extérieur.
   navigateur = SAFARI ? await playwright.webkit.launch({ proxy: { server: "http://127.0.0.1:9", bypass: "127.0.0.1" } }) : await playwright.chromium.launch();
+  // Safari sur iPhone n'annonce jamais qu'une page va partir : TITAN_IPHONE=1 rejoue tout sans cette annonce.
+  if (process.env.TITAN_IPHONE) {
+    const nouveau = navigateur.newContext.bind(navigateur);
+    navigateur.newContext = async (options) => {
+      const contexte = await nouveau(options);
+      await contexte.addInitScript(() => window.addEventListener("beforeunload", (e) => e.stopImmediatePropagation(), true));
+      return contexte;
+    };
+  }
 });
 after(async () => { await navigateur?.close(); serveur?.kill(); });
 
@@ -158,6 +167,22 @@ test("recharger avec une feuille ouverte : la page revient à sa place, sans la 
     assert.equal(await page.evaluate(() => Math.round(scrollY)), 500);
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.equal(await page.evaluate(() => history.state?.titanCouche), undefined);
+    await parti(page);
+  } finally { await contexte.close(); }
+});
+
+test("recharger avec un écran complet ouvert : la page revient à sa place", async () => {
+  const { page, contexte } = await ouvrir();
+  try {
+    await page.getByRole("button", { name: "Un écran complet" }).scrollIntoViewIfNeeded();
+    const y = await page.evaluate(() => Math.round(scrollY));
+    assert.ok(y > 200);
+    await page.getByRole("button", { name: "Un écran complet" }).click();
+    await page.getByRole("heading", { level: 1, name: "Course à pied" }).waitFor();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.waitForSelector("html[data-pret]");
+    await page.waitForFunction((v) => Math.abs(scrollY - v) <= 1, y);
     await parti(page);
   } finally { await contexte.close(); }
 });
@@ -409,9 +434,10 @@ test("un retour qui arrive pendant que l'étape de la feuille s'en va n'est pas 
 });
 
 /* ---------- Dans les vrais écrans, en visite sans compte ---------- */
-async function ecran(chemin, { largeur = 390 } = {}) {
+async function ecran(chemin, { largeur = 390, avant = null } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: 844 }, locale: "fr-FR", timezoneId: "UTC", serviceWorkers: "block" });
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  if (avant) await contexte.addInitScript(avant);
   const page = await contexte.newPage(), erreurs = [];
   page.on("pageerror", (e) => erreurs.push(e.message));
   page.setDefaultTimeout(10000);
@@ -569,6 +595,30 @@ test("effacer la découverte remplace le profil : le retour n'y ramène pas", as
     await boite(page).getByRole("button", { name: "Effacer", exact: true }).click();
     await page.waitForFunction(() => !/\/profile/.test(location.pathname));
     await parti(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await contexte.close(); }
+});
+
+/** Avant iOS 26.2, rien n'annonce à la page qu'elle va partir : ni beforeunload, ni l'interface « navigation ». */
+const ancienIphone = () => {
+  window.addEventListener("beforeunload", (e) => e.stopImmediatePropagation(), true);
+  Object.defineProperty(window, "navigation", { value: undefined });
+};
+for (const [nom, attribut, bouton, arrivee] of [
+  ["se déconnecter ouvre la page de connexion", "data-signout", "Se déconnecter", /\/login$/],
+  ["vider le cache recharge la page", "data-clear-cache", "Vider", /\/profile$/],
+]) test(`${nom}, même sur un ancien iPhone et un réseau lent`, async () => {
+  const { page, contexte, erreurs } = await ecran("/profile", { avant: ancienIphone });
+  try {
+    await page.evaluate((a) => { window.titanAvant = true; const b = document.querySelector(`[${a}]`) || document.querySelector("[data-guest-erase]").parentElement.appendChild(Object.assign(document.createElement("button"), { type: "button" })); b.setAttribute(a, ""); b.click(); }, attribut);
+    // Dans WebKit, l'interception de Playwright peut figer location.reload().
+    if (!SAFARI) await page.route(/\/(login|profile)$/, async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue(); });
+    await boite(page).getByRole("button", { name: bouton, exact: true }).click();
+    await page.waitForFunction(() => !window.titanAvant && document.readyState === "complete");
+    assert.match(page.url(), arrivee);
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await page.evaluate(() => history.state?.titanCouche), undefined);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }
 });

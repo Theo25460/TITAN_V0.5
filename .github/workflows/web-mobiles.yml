@@ -46,6 +46,11 @@ jobs:
         run: |
           node tools/build-public.mjs
           node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/retour.e2e.mjs tests/e2e/composants.e2e.mjs
+      - name: Retour, comme sur iPhone (Safari n'y annonce pas les départs)
+        env:
+          TITAN_NAVIGATEUR: webkit
+          TITAN_IPHONE: "1"
+        run: node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/retour.e2e.mjs
 
   chrome-android:
     name: Chrome Android ${{ matrix.api }} (émulateur)

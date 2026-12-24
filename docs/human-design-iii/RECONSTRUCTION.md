@@ -72,6 +72,7 @@ ouvrir un drapeau de production, changer la charte.
 | Natif, plus grand texte du téléphone : « Importer » et « Composants » coupés en plein mot | Corrigé : `ButtonRow` empile les boutons, `ScreenHead` et `Txt` laissent un mot long rétrécir juste ce qu'il faut |
 | Natif : le dernier point d'une courbe était rogné à droite | Corrigé dans `Charts.tsx`, avec un essai |
 | Natif, plus grand texte : dans deux champs côte à côte, le point final d'une erreur restait seul sur sa ligne, et les filtres se touchaient | Corrigés dans `Controls.tsx` : `FieldRow` met les champs l'un sous l'autre, `Chip` garde son écart ; un essai chacun |
+| Trouvé sur le vrai Safari d'iPhone, dans le nouveau code du retour : Safari n'y annonce jamais qu'une page va partir (`beforeunload`). Recharger avec une feuille ouverte remontait en haut, et « Se déconnecter » ou « Vider le cache » pouvaient rester sur place, le départ étant annulé par le retrait de la confirmation | Corrigé : la place se note à l'ouverture puis à chaque arrêt du défilement ; ces deux actions passent par `TitanUI.quitter()`. Trois essais ajoutés, et tous les essais du retour sont rejoués sans cette annonce (`TITAN_IPHONE=1`) |
 | Sur iPhone, un appui un peu long sélectionnait le texte d'un bouton au lieu de l'actionner | Corrigé dans `composants.css`, avec un essai |
 | Natif, Android : à mi-hauteur, le bouton principal d'une feuille restait sous le bord de l'écran | Corrigé dans `Sheet.tsx` ; `demonstration-android.sh` vérifie sa place, à mi-hauteur puis feuille relevée |
 | Natif, iPhone, présent aussi dans `main` : les parties teintées des icônes de sport étaient pleines, et le dessin disparaissait (« Bloc », « Muscu ») | Corrigé dans `Icon.tsx` : `react-native-svg` oublie la transparence d'une couleur héritée, la couleur est donc nommée |
@@ -101,6 +102,8 @@ ouvrir un drapeau de production, changer la charte.
   relâche tout (`DELETE /actions`).
 - **Machines Mac de GitHub** : il en manque souvent. Un contrôle iPhone « annulé » après quinze minutes n'a rien testé ; relancer le contrôle
   (`gh api -X POST repos/…/actions/runs/<exécution>/rerun-failed-jobs`), sans nouvel envoi.
+- **Safari sur iPhone et iPad n'envoie jamais `beforeunload`.** Un script qui change de page depuis une feuille passe toujours par
+  `TitanUI.quitter(() => …)`. Depuis iOS 26.2, l'interface `navigation` protège aussi un oubli ; avant, rien ne le fait.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
 
 ## Reprendre le travail

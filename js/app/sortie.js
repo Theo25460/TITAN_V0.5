@@ -997,7 +997,7 @@
       else if (act === "plan") openPlan();
       else if (act === "settings") openSettings();
       else if (act === "unfollow") { rec = R().stopFollow(rec); lastGuide = null; persist(true); paintLive(); announce("Suivi du parcours arrêté."); }
-      else if (act === "leave") { if (rec.status === "recording") rec = R().pause(rec, now()); stopWatch(); keepAwake(false); persist(true).then(() => { location.href = "/training"; }); }
+      else if (act === "leave") { if (rec.status === "recording") rec = R().pause(rec, now()); stopWatch(); keepAwake(false); persist(true).then(() => { const partir = () => { location.href = "/training"; }; if (window.TitanUI) window.TitanUI.quitter(partir); else partir(); }); }
     });
   }
 

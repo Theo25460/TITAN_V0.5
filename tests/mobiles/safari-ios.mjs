@@ -134,7 +134,11 @@ try {
   await pause(500);
 
   await toucher(ligne("Une feuille"), "Une feuille");
-  const avant = await verifier("la feuille s'ouvre avant un rechargement", (e) => e.feuilles === 1);
+  await verifier("la feuille s'ouvre avant un rechargement", (e) => e.feuilles === 1);
+  // La page bouge sous la feuille : Safari n'annonce pas le rechargement, la place doit donc être déjà notée.
+  await lire(`window.scrollTo(0, ${DEFILE + 40});`);
+  await pause(1500);
+  const avant = await etat();
   await ici("POST", "/execute/sync", { script: "document.documentElement.dataset.pret = ''; setTimeout(() => location.reload(), 0);", args: [] });
   await verifier("la page rechargée revient à sa place, sans la feuille", (e) => e.pret && e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - avant.y) <= 2);
   await pause(500);
@@ -145,6 +149,14 @@ try {
   photo("4-ecran-complet");
   await retour();
   await verifier("le retour rend la page à la même place", (e) => !e.ecran && Math.abs(e.y - place) <= 2);
+
+  await toucher(ligne("Une feuille"), "Une feuille");
+  await verifier("la feuille s'ouvre avant un changement de page", (e) => e.feuilles === 1);
+  await lire(`document.querySelector("dialog[open]").close(); location.href = "?script";`);
+  await verifier("un script ferme la feuille et change de page : la nouvelle page s'ouvre", (e) => e.pret && /\?script$/.test(e.adresse));
+  await retour();
+  await verifier("le retour rend la page, sans la feuille", (e) => e.pret && e.feuilles === 0 && e.adresse === DEMONSTRATION);
+  await pause(1000);
 
   await retour();
   await verifier("le retour suivant quitte vraiment la page", (e) => e.adresse === DEPART);
