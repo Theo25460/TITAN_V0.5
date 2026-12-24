@@ -11,12 +11,13 @@ import { setLocaleForTests } from "../src/i18n";
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
 type Etat = { logs: TrainingLog[]; charge: boolean; goals: Goal[]; aventure: object | null; amis: object | null; prefs: object; sortie: object | null; direct: object | null; brouillon: object | null; avecDirect: boolean; decouverte: boolean; avis: object | null };
 const mockState: Etat = { logs: [], charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
+const mockTenue = jest.fn((): object | null => null);
 const mockCheer = jest.fn(async (_id: string) => {}), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: mockState.decouverte }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
-jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), momentCheer: (id: string) => mockCheer(id), ownerRpc: async (_o: string, nom: string) => (nom === "titan_my_review_state_v1" ? mockState.avis : null) }));
+jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), momentCheer: (id: string) => mockCheer(id), ownerRpc: async (_o: string, nom: string) => (nom === "titan_my_review_state_v1" ? mockState.avis : nom === "titan_cadence_week_status_v1" ? mockTenue() : null) }));
 jest.mock("../src/data/steps", () => ({ useSteps: () => ({ connected: false, refresh: jest.fn(async () => {}) }) }));
 jest.mock("../src/lib/useGpsRecording", () => ({ useGpsRecording: () => ({ rec: mockState.sortie }) }));
 jest.mock("../src/data/live", () => ({ ...jest.requireActual("../src/data/live"), useLiveFlag: () => mockState.avecDirect, useSavedLive: () => mockState.direct }));
@@ -37,6 +38,7 @@ jest.mock("../src/data/hooks", () => {
 });
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { HomeScreen } = require("../src/screens/home/HomeScreen");
+const { TabFrame } = require("../src/navigation/TabTop");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -60,7 +62,7 @@ const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_ta
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
-  setLocaleForTests("fr"); jest.clearAllMocks(); await AsyncStorage.clear();
+  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); await AsyncStorage.clear();
   Object.assign(mockState, { logs: REGULIER(), charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
 });
 afterEach(() => jest.useRealTimers());
@@ -240,4 +242,21 @@ test("l'essentiel tient en 120 mots et 22 commandes, dans les trois langues", as
     screen.unmount();
   }
   expect(Format.duration(127)).toBeTruthy();
+});
+
+test("une semaine tenue donne ses crédits par la cloche : l'Accueil le demande une fois, la cloche a son point, et rien ne s'ajoute à l'écran", async () => {
+  const semaine = (held: boolean) => ({ week: "2026-12-21", days: 3, target: 3, held, claimed: false, reward: 50 });
+  const dansLaBarre = async (tenue: boolean) => {
+    mockTenue.mockClear(); mockTenue.mockReturnValue({ current: semaine(tenue), previous: { ...semaine(false), week: "2026-12-14" } });
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SafeAreaProvider initialMetrics={metrics}><TabFrame title="Jeudi" navigation={mockNav} testID="cadre"><HomeScreen navigation={mockNav} /></TabFrame></SafeAreaProvider></QueryClientProvider>);
+    // Après le premier affichage, puis quand la réponse est arrivée.
+    for (let i = 0; i < 3; i++) await act(async () => { jest.advanceTimersByTime(300); });
+    expect(mockTenue).toHaveBeenCalledTimes(1);
+    const vu = { point: Boolean(screen.queryByTestId("inbox-dot")), textes: textes() };
+    screen.unmount();
+    return vu;
+  };
+  const sans = await dansLaBarre(false), avec = await dansLaBarre(true);
+  expect([sans.point, avec.point]).toEqual([false, true]);
+  expect(avec.textes).toBe(sans.textes);
 });

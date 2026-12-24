@@ -5,9 +5,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
-import { Text } from "react-native";
 import { Alone, plain } from "../test-fixtures/stack";
-import { EventsScreen, EventsTeaser, useEventsTeaser } from "../src/screens/community/EventsScreen";
+import { EventsScreen } from "../src/screens/community/EventsScreen";
 
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
@@ -97,16 +96,6 @@ test("nothing for now: one sentence, and the challenges a tap away; offline, it 
   page();
   expect(await screen.findByText("Impossible de lire ta semaine.", undefined, slow)).toBeTruthy();
   expect(screen.queryByText("Rien en ce moment.")).toBeNull();
-});
-
-test("the QG teaser points at what can be claimed first: a held week, then the common quest, never what the page does not show", async () => {
-  const onPress = jest.fn();
-  show(<EventsTeaser onPress={onPress} />);
-  fireEvent.press(await screen.findByTestId("events-teaser"));
-  expect(screen.getByText(/Semaine tenue : récupère \+50 crédits/)).toBeTruthy();
-  expect(onPress).toHaveBeenCalled();
-  expect(names()).not.toContain("titan_periodic_quests_v1");
-  expect(names()).not.toContain("titan_season_v1");
 });
 
 test("a held week is claimed once for 50 credits (AUD-25)", async () => {

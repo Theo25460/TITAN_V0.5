@@ -29,9 +29,9 @@ const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart"
 
 // The screens keep their own props; the frame passes them through.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen", Paysage);
+const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen", { Behind: Paysage });
 const RecordTab = framed(RecordScreen as any, () => t("common.tab.record"), "tab-record-screen");
-const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", FriendsButton);
+const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", { Action: FriendsButton });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 /** The map fills this tab, title included: it takes the bell and the portrait instead of the frame of the four others. */
 const AdventureTab = ({ navigation }: { navigation: { navigate: (...args: never[]) => void } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen tools={<TabTools navigation={navigation as never} />} /></View>;

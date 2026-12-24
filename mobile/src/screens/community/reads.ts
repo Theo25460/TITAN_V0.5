@@ -54,10 +54,11 @@ export function useShared(owner: string) {
 
 /** AUD-25: this week and the one before, when they were held and their credits not collected yet. */
 export const cadenceKey = (owner: string) => ["cadence-week", owner] as const;
+export const cadenceQuery = (owner: string) => ({ queryKey: cadenceKey(owner), queryFn: () => orNone<api.CadenceStatus>(owner, "titan_cadence_week_status_v1"), retry: false, staleTime: 60_000 });
+export const heldWeeks = (status: api.CadenceStatus | undefined) => (status ? [{ ...status.current, now: true }, { ...status.previous, now: false }].filter((w) => w.held && !w.claimed) : []);
 export function useHeldWeeks(owner: string) {
-  const q = useQuery({ queryKey: cadenceKey(owner), queryFn: () => orNone<api.CadenceStatus>(owner, "titan_cadence_week_status_v1"), retry: false, staleTime: 60_000 });
-  const weeks = q.data ? [{ ...q.data.current, now: true }, { ...q.data.previous, now: false }].filter((w) => w.held && !w.claimed) : [];
-  return { weeks, ...stateOf(q, useOnline()), refetch: q.refetch };
+  const q = useQuery(cadenceQuery(owner));
+  return { weeks: heldWeeks(q.data), ...stateOf(q, useOnline()), refetch: q.refetch };
 }
 
 export const blocksKey = (owner: string) => ["blocks", owner] as const;

@@ -1,6 +1,7 @@
 /* L'Accueil (L4 : ACC-01 à ACC-21), de haut en bas : la semaine en un chiffre sur sa crête, les sept jours, une seule proposition pour
    aujourd'hui, un objectif, la mission de l'aventure, deux séances, un ami. Le même ordre et les mêmes règles que le site
    (js/app/accueil.js, core/planning.ts) ; le paysage du monde est peint derrière, par la barre du haut (Paysage.tsx). */
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { StyleSheet, View, type Animated } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
@@ -20,6 +21,7 @@ import { useGpsRecording } from "../../lib/useGpsRecording";
 import { dateDe } from "../../lib/prevoir";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
 import { layout } from "../../theme/tokens";
+import { cadenceQuery } from "../community/reads";
 import { Skeleton } from "../../ui/Skeleton";
 import { Aujourdhui } from "./Aujourdhui";
 import { RangeeMontre } from "./RangeeMontre";
@@ -42,7 +44,7 @@ function useAttente() {
 
 export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   useLocale();
-  const { isDiscovery: visiteur } = useAuth();
+  const { isDiscovery: visiteur, owner } = useAuth();
   const q = useLogs(), objectifs = useGoals(), prefs = usePrefs(), aventure = useAdventure(), profil = useProfile();
   const online = useOnline();
   // L'ouverture de l'Accueil relit les pas du jour (data/steps.ts). Ils se lisent dans Statistiques.
@@ -58,6 +60,8 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   const premier = siennes.length === 1;
   // Un ami se lit après le premier affichage : l'Accueil s'ouvre avec ce que le téléphone sait déjà.
   const apres = useAfterPaint(() => true, []) ?? false;
+  // Une semaine tenue donne des crédits à prendre : ils s'annoncent dans la cloche (data/inbox.ts), l'Accueil ne fait que les demander.
+  useQuery({ ...cadenceQuery(owner ?? ""), enabled: Boolean(owner) && !visiteur && apres });
   const pousse = useRef(!dejaPoussee).current;
   const attend = q.isLoading && !q.data, panne = Boolean(online && q.error && !q.data);
   if (siennes.length) dejaPoussee = true;

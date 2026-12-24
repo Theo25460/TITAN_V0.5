@@ -10,13 +10,14 @@ import { setLocaleForTests } from "../src/i18n";
 
 const mockSocial = jest.fn();
 const mockRespond = jest.fn(async (_id: string, _accept: boolean) => ({}));
+const mockRpc = jest.fn(async (_owner: string, _name: string, _args: object): Promise<unknown> => null);
 let mockOnline = true;
 const mockNavigate = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ owner: "a", status: "signedIn" }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: [] }), flushQueue: jest.fn() }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: () => mockOnline }));
-jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), fetchSocial: () => mockSocial(), friendRespond: (id: string, accept: boolean) => mockRespond(id, accept) }));
+jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), fetchSocial: () => mockSocial(), friendRespond: (id: string, accept: boolean) => mockRespond(id, accept), ownerRpc: (o: string, n: string, a: object) => mockRpc(o, n, a), cadenceClaim: (o: string, week: string) => mockRpc(o, "titan_cadence_week_claim_v1", { p_week: week }) }));
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { InboxScreen } = require("../src/screens/inbox/InboxScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -52,15 +53,26 @@ test("a beacon ready to be lit waits too; the answers of another account are nev
   } finally { spy.mockRestore(); }
 });
 
+const held = (over: object = {}) => ({ week: "2026-12-21", days: 3, target: 3, held: true, claimed: false, reward: 50, ...over });
+const weeks = (current: object, previous: object = { week: "2026-12-14", held: false }) => ({ current: held(current), previous: held(previous) });
+
+test("a held week waits until its credits are collected: this one, and the one before", () => {
+  expect(list({ cadence: weeks({}, { week: "2026-12-14" }) })).toEqual(["week-2026-12-21", "week-2026-12-14"]);
+  expect(list({ cadence: weeks({ claimed: true }) })).toEqual([]);
+  expect(list({ cadence: weeks({ held: false }) })).toEqual([]);
+  expect(list({ cadence: null })).toEqual([]);
+});
+
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-const show = async (cached: object | null, fresh = cached) => {
+const show = async (cached: object | null, fresh = cached, more?: (qc: QueryClient) => void) => {
   mockSocial.mockResolvedValue(fresh);
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   if (cached) qc.setQueryData(keys.social("a"), cached);
+  more?.(qc);
   render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><InboxScreen navigation={{ navigate: mockNavigate }} /></SafeAreaProvider></QueryClientProvider>);
   await act(async () => {});
 };
-beforeEach(() => { jest.clearAllMocks(); mockOnline = true; });
+beforeEach(() => { jest.clearAllMocks(); mockRpc.mockResolvedValue(null); mockOnline = true; });
 afterEach(() => setLocaleForTests("fr"));
 
 test("a friend request: who, when, and « Accepter » on the right; one touch settles it", async () => {
@@ -134,4 +146,26 @@ test.each([["en", "Sam sent you a friend request", "Accept"], ["de", "Sam möcht
   await show(social({ requests_in: [request] }));
   expect(screen.getByText(sentence)).toBeTruthy();
   expect(screen.getByText(button)).toBeTruthy();
+});
+
+test("the credits of a held week are collected from the bell, in one touch and once", async () => {
+  mockRpc.mockImplementation(async (_o, name) => (name === "titan_cadence_week_status_v1" ? weeks({}) : { week: "2026-12-21", credits: 50, balance: 90 }));
+  await show(social());
+  const line = within(await screen.findByTestId("inbox-week-2026-12-21"));
+  expect(line.getByText("Semaine tenue")).toBeTruthy();
+  expect(line.getByText(/^3 jours sur 3, 50.crédits$/)).toBeTruthy();
+  mockRpc.mockImplementation(async (_o, name) => (name === "titan_cadence_week_status_v1" ? weeks({ claimed: true }) : { week: "2026-12-21", credits: 50, balance: 90 }));
+  await act(async () => { fireEvent.press(line.getByText("Récupérer")); fireEvent.press(line.getByText("Récupérer")); });
+  expect(mockRpc.mock.calls.filter(([, n]) => n === "titan_cadence_week_claim_v1")).toEqual([["a", "titan_cadence_week_claim_v1", { p_week: "2026-12-21" }]]);
+  expect(screen.queryByTestId("inbox-week-2026-12-21")).toBeNull();
+  expect(screen.getByText("Rien ne t’attend pour l’instant.")).toBeTruthy();
+});
+
+test("offline, the credits stay on the line and the button says why it cannot collect them", async () => {
+  mockOnline = false;
+  await show(social(), social(), (qc) => qc.setQueryData(["cadence-week", "a"], weeks({})));
+  await act(async () => { fireEvent.press(screen.getByText("Récupérer")); });
+  expect(mockRpc.mock.calls.map(([, n]) => n)).not.toContain("titan_cadence_week_claim_v1");
+  expect(screen.getByText("Reconnecte-toi pour répondre.")).toBeTruthy();
+  expect(screen.getByTestId("inbox-week-2026-12-21")).toBeTruthy();
 });
