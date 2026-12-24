@@ -18,7 +18,7 @@
 
   /* flag: { web?, app? } — the server flag that must be on for the entry to be listed on that platform. */
   const ENTRIES = [
-    { id: "accueil", group: "sport", label: "Accueil (QG)", hint: "Ta journée : l’action du jour, tes pas, ta semaine", web: "/aujourdhui", app: { tab: "QG" }, words: ["qg", "accueil", "aujourd'hui", "maison", "tableau de bord", "home"] },
+    { id: "accueil", group: "sport", label: "Accueil", hint: "Ta journée : l’action du jour, tes pas, ta semaine", web: "/aujourdhui", app: { tab: "QG" }, words: ["qg", "accueil", "aujourd'hui", "maison", "tableau de bord", "home"] },
     { id: "seance", group: "sport", label: "Enregistrer une séance", hint: "Saisir, chronométrer ou refaire une séance", web: "/training", app: { tab: "Record" }, words: ["seance", "entrainement", "ajouter", "saisir", "nouvelle seance", "chrono", "chronometre", "refaire", "training"] },
     { id: "live", group: "sport", label: "LIVE — Séance en direct", hint: "Un compagnon pendant l’effort : missions, voix, temps réel", web: "/seance-live", app: { tab: "Record" }, flag: { web: "screens.live", app: "screens.live" }, words: ["live", "direct", "en direct", "temps reel", "compagnon", "missions"] },
     { id: "sortie", group: "sport", label: "Sortie GPS", hint: "Enregistrer une sortie en extérieur avec le GPS", web: "/sortie", app: { tab: "Record" }, flag: { web: "screens.gps" }, words: ["gps", "sortie", "trace", "dehors", "exterieur", "carte", "course", "velo", "randonnee"] },
@@ -27,10 +27,10 @@
     // FF-14: functions one platform has and the other does not. Each is listed where it lives (`web` / `app`); the Android directory
     // also offers the website-only entries under « Sur le site », so a player of both platforms finds them with their platform named.
     { id: "routines", group: "sport", label: "Routines de musculation", hint: "Mémoriser une séance de musculation et la recharger", web: "/training", words: ["routine", "routines", "musculation", "memoriser", "recharger", "programme muscu", "exercices"] },
-    { id: "dix-minutes", group: "sport", label: "Juste 10 minutes", hint: "Une séance courte de ton sport favori, depuis le QG (Mon suivi personnel)", app: { tab: "QG" }, words: ["10 minutes", "dix minutes", "rapide", "court", "courte", "petite seance", "habitude"] },
+    { id: "dix-minutes", group: "sport", label: "Juste 10 minutes", hint: "Une séance courte de ton sport favori, depuis l’Accueil", app: { tab: "QG" }, words: ["10 minutes", "dix minutes", "rapide", "court", "courte", "petite seance", "habitude"] },
     { id: "prevoir", group: "sport", label: "Prévoir ma semaine", hint: "Séances prévues, blocs et scénarios", web: "/prevoir", app: { screen: "Plan" }, words: ["prevoir", "plan", "planifier", "programme", "calendrier", "semaine", "blocs"] },
     { id: "parcours", group: "sport", label: "Mes parcours et points", hint: "Tes traces, le planificateur et tes lieux", app: { screen: "Routes" }, words: ["parcours", "itineraire", "trace", "planificateur", "lieux", "points", "carte"] },
-    { id: "mes-sports", group: "sport", label: "Mes sports", hint: "Tes sports favoris, en tête des listes", web: "/profile#preferences", app: { screen: "Sports" }, words: ["sports", "favoris", "disciplines", "preferences"] },
+    { id: "mes-sports", group: "sport", label: "Mes sports", hint: "Tes sports favoris, en tête des listes", web: "/reglages#sports", app: { screen: "Sports" }, words: ["sports", "favoris", "disciplines", "preferences"] },
 
     { id: "journal", group: "suivi", label: "Journal", hint: "Toutes tes séances : détail, correction, export", web: "/journal", app: { screen: "Journal" }, words: ["journal", "historique", "seances", "liste", "corriger", "modifier", "archives", "supprimer une seance"] },
     { id: "attente", group: "suivi", label: "Séances en attente d’envoi", hint: "Ce qui attend le réseau ou une confirmation", web: "/journal#attente", app: { screen: "Pending" }, words: ["attente", "envoi", "synchronisation", "hors ligne", "file", "refusee"] },
@@ -40,7 +40,7 @@
     { id: "objectifs", group: "suivi", label: "Objectifs", hint: "Tes cibles et où tu en es", web: "/objectifs", app: { screen: "Goals" }, words: ["objectifs", "objectif", "but", "cible", "goal"] },
     { id: "retro", group: "suivi", label: "TITAN Rétro", hint: "Ton mois ou ton année en images, à partager", app: { screen: "Retro" }, words: ["retro", "retrospective", "bilan annuel", "annee en images", "mois en images", "wrapped", "story"] },
     { id: "capsules", group: "suivi", label: "Lettres à moi-même", hint: "Une lettre à ton futur toi, dans 3, 6 ou 12 mois", app: { screen: "Capsules" }, words: ["capsule", "capsules", "lettre", "lettres", "futur", "moi-meme", "message a moi"] },
-    { id: "pas", group: "suivi", label: "Mes pas", hint: "Pas du jour, objectif et sources", web: "/profile#sources", app: { screen: "Steps" }, words: ["pas", "marche", "podometre", "steps", "sante connect"] },
+    { id: "pas", group: "suivi", label: "Mes pas", hint: "Pas du jour, objectif et sources", web: "/reglages#sources", app: { screen: "Steps" }, words: ["pas", "marche", "podometre", "steps", "sante connect"] },
 
     { id: "aventure", group: "jeu", label: "Aventure", hint: "Mondes, chapitres et quêtes, nourris par tes séances", web: "/adventure", app: { tab: "Adventure" }, words: ["aventure", "monde", "chapitre", "quete", "rpg", "jeu", "histoire", "balise"] },
     { id: "sentiers", group: "jeu", label: "Sentiers", hint: "Les chemins de l’Aventure", web: "/adventure#sentiers", app: { screen: "Sentiers" }, words: ["sentiers", "chemins"] },
@@ -59,11 +59,11 @@
 
     { id: "profil", group: "compte", label: "Profil", hint: "Ton personnage, ta collection, tes maîtrises", web: "/profile", app: { tab: "Profile" }, words: ["profil", "moi", "personnage", "avatar", "collection", "maitrise", "adn"] },
     { id: "fiche", group: "compte", label: "Fiche publique", hint: "Ce que voient les autres, si tu la partages", web: "/profile#public", app: { screen: "PublicCard" }, words: ["fiche", "publique", "carte", "partager mon profil", "lien"] },
-    { id: "reglages", group: "compte", label: "Réglages", hint: "Notifications, animations réduites, préférences", web: "/profile#reglages", app: { screen: "Settings" }, words: ["reglages", "parametres", "preferences", "notifications", "animations reduites", "settings"] },
-    { id: "sources", group: "compte", label: "Sources connectées", hint: "Santé Connect, montres et autres", web: "/profile#sources-connectees", app: { screen: "Sources" }, words: ["sources", "garmin", "sante connect", "montre", "connexion", "synchroniser"] },
-    { id: "compte", group: "compte", label: "Compte", hint: "E-mail, mot de passe, connexion", web: "/profile#compte", app: { screen: "Account" }, words: ["compte", "email", "e-mail", "mot de passe", "connexion", "deconnexion"] },
-    { id: "donnees", group: "compte", label: "Mes données et confidentialité", hint: "Exporter, comprendre et protéger tes données", web: "/profile#compte", app: { screen: "Privacy" }, words: ["donnees", "export", "exporter", "telecharger", "rgpd", "confidentialite", "vie privee"] },
-    { id: "supprimer", group: "compte", label: "Supprimer mon compte", hint: "Ce qui est effacé, et quand", web: "/profile#compte", app: { screen: "DeleteAccount" }, words: ["supprimer", "suppression", "effacer", "fermer mon compte"] },
+    { id: "reglages", group: "compte", label: "Réglages", hint: "Notifications, animations réduites, préférences", web: "/reglages", app: { screen: "Settings" }, words: ["reglages", "parametres", "preferences", "notifications", "animations reduites", "settings"] },
+    { id: "sources", group: "compte", label: "Sources connectées", hint: "Santé Connect, montres et autres", web: "/reglages#sources", app: { screen: "Sources" }, words: ["sources", "garmin", "sante connect", "montre", "connexion", "synchroniser"] },
+    { id: "compte", group: "compte", label: "Compte", hint: "E-mail, mot de passe, connexion", web: "/reglages#compte", app: { screen: "Account" }, words: ["compte", "email", "e-mail", "mot de passe", "connexion", "deconnexion"] },
+    { id: "donnees", group: "compte", label: "Mes données et confidentialité", hint: "Exporter, comprendre et protéger tes données", web: "/reglages#confidentialite", app: { screen: "Privacy" }, words: ["donnees", "export", "exporter", "telecharger", "rgpd", "confidentialite", "vie privee"] },
+    { id: "supprimer", group: "compte", label: "Supprimer mon compte", hint: "Ce qui est effacé, et quand", web: "/reglages#compte", app: { screen: "DeleteAccount" }, words: ["supprimer", "suppression", "effacer", "fermer mon compte"] },
     { id: "recours", group: "compte", label: "Recours et vérifications", hint: "Une demande de l’équipe, ta réponse", web: "/recours", words: ["recours", "verification", "contestation", "moderation"] },
 
     { id: "assistance", group: "aide", label: "Assistance", hint: "Questions, contact, signaler un problème", web: "/service", app: { screen: "Help" }, words: ["aide", "assistance", "contact", "support", "probleme", "bug", "question"] },
