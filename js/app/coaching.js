@@ -118,10 +118,10 @@
     const q = new URLSearchParams(location.search), coach = q.get("vue") === "coach", onglet = q.get("onglet") || "";
     return { cote: coach ? "coach" : "athlete", onglet: coach && ["programmes", "messages"].includes(onglet) ? onglet : "sportifs", sportif: coach ? q.get("sportif") || "" : "", choisi: "" };
   };
-  function adresse({ cote: c = "coach", onglet = "sportifs", sportif = "" } = {}) {
+  function adresse({ cote: c = "coach", onglet: vers = "sportifs", sportif = "" } = {}) {
     if (c !== "coach") return "/coaching";
     const q = new URLSearchParams({ vue: "coach" });
-    if (onglet !== "sportifs") q.set("onglet", onglet);
+    if (vers !== "sportifs") q.set("onglet", vers);
     if (sportif) q.set("sportif", sportif);
     return `/coaching?${q}`;
   }
