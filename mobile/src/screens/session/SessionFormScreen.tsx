@@ -365,6 +365,8 @@ function SessionForm({ navigation, route }: Props) {
               duplicateAccepted.current = twin.id;
               const ids = [twin.id, twin.twin.id].filter(Boolean).map(String);
               draftRef.current = { ...draftRef.current, distinctFrom: [...new Set([...(draftRef.current.distinctFrom || []), ...ids])] };
+              // The answer is part of the draft: the cleanup after the save recognises it, and a save that fails does not ask again.
+              keep(draftRef.current);
               void save();
             },
           },

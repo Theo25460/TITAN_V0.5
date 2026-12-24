@@ -14,6 +14,8 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 let loadEpoch = 0;
 const writes = new Map<string, Promise<unknown>>();
+/** The last edit of each owner, from the moment it is typed: a session can be saved before the phone has finished writing it. */
+const latest = new Map<string, NonNullable<Stored>>();
 
 function serialize<T>(owner: string, task: () => Promise<T>): Promise<T> {
   const next = (writes.get(owner) ?? Promise.resolve()).then(task, task);
@@ -50,6 +52,7 @@ export function saveDraft(owner: string, draft: SessionDraft, { release = false,
   // A caller that releases a measure (`release`: GPS or live « Garder ») never replaces a different waiting recording, same sport or not.
   const pinned = (s: Stored) => isRecording(s) && (release ? s!.draft.gpsRouteId !== draft.gpsRouteId : s!.draft.gpsRouteId !== editing);
   if (current.owner === owner && pinned(current.stored)) return Promise.resolve(false);
+  latest.set(owner, stored);
   return serialize(owner, async () => {
     if (pinned(await readJSONOrSetAside<Stored>(ownerKey("draft", owner), ownerKey("draft.unreadable", owner), null))) return false;
     await writeJSON(ownerKey("draft", owner), stored);
@@ -78,7 +81,9 @@ export function discardDraft(owner: string, { resetTimer = false }: { resetTimer
 
 /** Capture the stored draft before enqueue. After it succeeds, only remove that owner's matching copy. */
 export function draftCleanup(owner: string, submitted: SessionDraft) {
-  const expected = current.owner === owner && current.stored?.draft === submitted ? current.stored : null;
+  const written = current.owner === owner ? current.stored : null;
+  const typed = latest.get(owner) ?? null;
+  const expected = written?.draft === submitted ? written : typed?.draft === submitted ? typed : null;
   const timer = current.owner === owner ? current.timer : null;
   const matches = (stored: Stored) => expected?.id ? expected.id === stored?.id : JSON.stringify(expected) === JSON.stringify(stored);
   return () => serialize(owner, async () => {

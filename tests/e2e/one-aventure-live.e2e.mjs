@@ -138,7 +138,7 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
     const moment = page.locator('[data-test="balise"][open]');
     await page.evaluate(() => window.TitanAdventureMoment.celebrate("aube", 9));
     await moment.waitFor();
-    assert.match(await moment.innerText(), /monde\sterminé[\s\S]*Balise\s9\sallumée[\s\S]*tu as construit un rythme qui t’appartient[\s\S]*Insigne gagné\s: Veilleur de l’Aube/);
+    assert.match(await moment.innerText(), /^Balise\s9\sallumée[\s\S]*La vallée de l’Aube\s: monde\sterminé[\s\S]*tu as construit un rythme qui t’appartient[\s\S]*Insigne gagné\s: Veilleur de l’Aube/);
     assert.doesNotMatch(await moment.innerText(), /Prochaine balise/);
     assert.equal(await moment.evaluate((d) => d.getAnimations({ subtree: true }).length), 0);
     await moment.getByRole("button", { name: "Continuer" }).click();

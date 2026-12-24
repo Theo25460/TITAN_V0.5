@@ -114,6 +114,11 @@ est dans `en-direct.e2e.mjs`.
 - **« Séance à reprendre »** : une sortie GPS n'enregistre plus hors de sa page sur le site. Elle n'est jamais dite « en cours » ailleurs.
 - **Publicité (D8)** : mêmes emplacements. Le plein écran de « Terminer » ne se montrait déjà pas après un record ; il ne se montre pas non
   plus juste après une balise allumée, pour ne pas enchaîner deux écrans.
+- **Missions du mode en direct.** Avant, trois missions au plus étaient proposées pendant l'effort ; les réussir donnait 5 éclats chacune et 10 de
+  plus, pour les deux premières séances en direct du jour. L'écran calme de la mission n'en propose plus : une séance part « sans objectif ni
+  parcours, soit exactement la valeur par défaut d'aujourd'hui ». Le règlement du serveur, l'XP et les essences ne changent pas. À revoir en
+  L6 si le propriétaire veut garder ce gain, sur l'écran du résultat.
+- **Une réussite d'escalade notée sans cotation** a sa ligne, « Sans cotation », et reste dans le total.
 - **`/onboarding`** ouvre `/training` : le sport se choisit d'abord, « En direct » ensuite. Le reste de l'écran est en L4.
 
 ## L2, application Android et iPhone : ce qui existe
@@ -150,6 +155,8 @@ Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecord
 | Écart | Raison |
 |---|---|
 | Points sur les courbes | Demandés par le texte de la mission |
+| L2 : pas d'image d'insigne sur la balise allumée, le mot « Insigne gagné » seul | Les insignes se dessinent en L6 |
+| L2 : l'icône du sport à la place du tracé quand la séance n'a pas de parcours | La maquette montre une course avec tracé |
 | Aucun autre écart connu sur la page de démonstration | Comparée à saisie, muscu, accueil-long et stats-long |
 
 ## Défauts trouvés en chemin
@@ -181,6 +188,10 @@ Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecord
 | L1, trouvé par les deux relectures : vingt et un défauts, dont le lien du mot de passe depuis Réglages (il ne s'ouvrait que dans le navigateur qui l'avait demandé), la question de fréquentation sous une feuille (impossible d'y répondre), et un lien qui fermait une saisie dans l'application | Corrigés, avec un essai vu en échec d'abord. L'invitation après un partage, sur iPhone, attend un essai sur un vrai téléphone |
 | `smoke.e2e.mjs` (« cache confirmation ») échouait par moments : le navigateur annonce la fermeture d'une fenêtre un instant après, et l'essai la rouvrait avant | Essai corrigé, cause prouvée : 0 fenêtre dans la même tâche, 1 après 50 ms |
 | `run-emulator.sh` installait TITAN avant que le téléphone virtuel ait fini de redémarrer | Le script attend le vrai redémarrage |
+| L2, trouvé par les essais : « Recommencer » disparaissait d'un brouillon retrouvé ; une correction déjà commencée reposait une question ; une page pouvait rester « en chargement » ; « Terminer » se refermait quand le doigt se levait (Chrome 141) | Corrigés, avec un essai chacun |
+| L2, trouvé par la relecture : une séance en direct oubliée depuis plus de deux jours bloquait « Démarrer » ; « Terminer » refermée pendant l'envoi perdait le résultat et le règlement ; ce qui y était tapé ne se gardait pas ; « Retirer les non cochées » vidait l'écran avant l'enregistrement ; une réussite d'escalade sans cotation s'effaçait ; quatre défauts plus petits | Corrigés, avec un essai vu en échec d'abord. Le défaut d'escalade l'est aussi dans l'application |
+| L2, trouvé par le parcours sur émulateur : dans l'application, le brouillon restait sur l'Accueil après « Ce sont deux séances », ou si l'on enregistrait avant que la dernière frappe soit écrite | Défaut déjà présent dans l'application publiée ; corrigé dans `drafts.ts` et `SessionFormScreen.tsx`, essais ajoutés |
+| Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
@@ -259,6 +270,27 @@ Images avant et après : `captures/l1/`. Celles de l'application viennent d'un r
 - NAV-07 : une personne à qui l'on demande « tes statistiques de course » y arrive en deux touchers, sans hésiter.
 
 La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`), à décider en L10.
+
+## Preuves de L2
+
+Version `bde780be`, sur GitHub et dans une copie locale, le 24/12/2026. Les envois suivants corrigent le brouillon resté après une séance
+enregistrée dans l'application, et deux parcours.
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires, application | 1 579 et 2 062, aucun échec |
+| Parcours navigateur, Chrome 141 | 1 524 sur 1 525 ; le dernier attendait l'ancien ordre de la feuille de balise, essai corrigé puis 4 sur 4 dans son fichier |
+| Moteur de Safari | Réussi |
+| Retour sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
+| Application Android sur émulateur, avec une copie locale du serveur | En cours sur la dernière version |
+| Application iPhone sur simulateur | En cours sur la dernière version |
+| Base : migrations et essais SQL sur une copie vide | Réussi, aucune migration ajoutée |
+| Bouclier SEO | P0 0, P1 0 |
+
+Images avant et après : `captures/l2/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
+
+**À faire sur de vrais téléphones, avant la publication** : le GPS, la voix, le service Android pendant une sortie, le clavier, l'enchaînement
+des feuilles sur iPhone.
 
 ## Reste à faire
 

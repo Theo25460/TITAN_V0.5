@@ -298,3 +298,20 @@ describe("live (SEA-19, SEA-20)", () => {
     expect(nav.replace).toHaveBeenLastCalledWith("LiveSession", { sport: "yoga" });
   });
 });
+
+describe("once saved, nothing is left to finish", () => {
+  test("« Ce sont deux séances » : the answer goes with the session and its draft goes away with it", async () => {
+    bag.logs = [log("running", 5, "km", 30, {}, 0)];
+    show({ sport: "running" });
+    fireEvent.changeText(screen.getByTestId("distance"), "5");
+    fireEvent.changeText(screen.getByTestId("duration-m"), "30");
+    await waitFor(async () => expect((await stored())?.durM).toBe("30"));
+    await press("session-save");
+    expect(mockSave).not.toHaveBeenCalled();
+    const answers = mockAlert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+    await act(async () => { answers.find((a) => a.text === "Ce sont deux séances")!.onPress!(); });
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("SessionResult", expect.anything()));
+    expect(mockSave.mock.calls[0]![0]).toMatchObject({ distance: "5", distinctFrom: expect.arrayContaining([bag.logs[0]!.id]) });
+    expect(await stored()).toBeUndefined();
+  });
+});

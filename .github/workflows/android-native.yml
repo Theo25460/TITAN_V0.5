@@ -393,6 +393,22 @@ jobs:
           ls demonstration/*.png > /dev/null 2>&1 || exit 0
           python3 -m pip install --quiet pillow
           python3 ../mobile/e2e/captures-dans-le-journal.py demonstration
+      # Same reason: the screen on which a journey stopped, and the two before it.
+      - name: Écrans d'un parcours en échec
+        if: failure()
+        working-directory: e2e-out
+        run: |
+          python3 -m pip install --quiet pillow
+          mkdir -p echec
+          python3 - <<'PY'
+          import pathlib, shutil
+          images = sorted((p for p in pathlib.Path(".").rglob("*.png") if "echec" not in p.parts), key=lambda p: p.stat().st_mtime)
+          for k, image in enumerate(images):
+              if "❌" in image.name:
+                  for avant in images[max(0, k - 2):k + 1]:
+                      shutil.copy(avant, pathlib.Path("echec") / avant.name.replace("❌", "echec").replace(" ", "-"))
+          PY
+          python3 ../mobile/e2e/captures-dans-le-journal.py echec
       - name: Vérifications côté serveur (séances, XP, aventure, isolation)
         if: always()
         # bash (not the default sh -e) adds pipefail: a failed check must fail the step despite tee.

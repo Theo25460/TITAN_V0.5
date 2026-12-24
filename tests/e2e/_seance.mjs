@@ -20,7 +20,8 @@ export async function chercherSport(page, demande, sport) {
 }
 /** Ajoute une mesure facultative : une puce, ou la feuille des autres mesures. */
 export async function ajouter(page, id) {
-  const puce = page.locator(`[data-ajouter="${id}"]`);
+  // Les rangées de la feuille « Autre » portent le même attribut, et restent dans la page le temps qu'elle se ferme.
+  const puce = page.locator(`.puce[data-ajouter="${id}"]`);
   if (await puce.count()) return puce.click();
   await page.locator('[data-ajouter=""]').click();
   await page.locator(`${FEUILLE} [data-ajout="${id}"], ${FEUILLE} [data-ajouter="${id}"]`).first().click();
