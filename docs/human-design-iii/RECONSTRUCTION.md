@@ -9,7 +9,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 |---|---|---|---|
 | Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
-| L1 Navigation et réglages | En cours | | `design/hd3-l1-navigation` |
+| L1 Navigation et réglages | En cours | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
 
 ## Décisions du propriétaire
@@ -60,8 +60,9 @@ ouvrir un drapeau de production, changer la charte.
 | Notifications | `/notifications`, `js/app/notifications.js` | `screens/inbox/InboxScreen.tsx`, `data/inbox.ts` |
 | Anciennes adresses | `netlify.toml`, `tools/seo/manifest.json` ; les fragments du Profil dans `js/app/profil-adresses.js` | `navigation/linking.ts`, `navigation/href.ts` |
 
-Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractères, les seize parcours), `tests/reglages.test.mjs`,
-`tests/notifications.test.mjs` ; dans l'application, `fiveTabs`, `linkingRoutes`, `rootNavigation`, `settingsGroups`, `inbox`, `navigationWords`.
+Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractères, les seize parcours), `cloche-reglages.e2e.mjs` (lectures
+ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `tests/notifications.test.mjs` ; dans l'application, `fiveTabs`,
+`linkingRoutes`, `rootNavigation`, `aboveWork`, `settingsGroups`, `inbox`, `navigationWords`.
 
 ## Choix faits en L1
 
@@ -75,6 +76,10 @@ Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractè
 - **« QG »** reste dans les conditions d'utilisation, le journal des versions et la description de `/debuter-titan` : ce sont des textes datés
   ou suivis par le bouclier SEO. Les pages « Supprimer mon compte » et « Confidentialité » disent encore « Profil → Compte et données » ;
   l'ancienne adresse conduit au bon endroit. Leur version, leur date et leur empreinte changent ensemble : à regrouper en L10.
+- **Une lecture ratée n'est jamais « Rien ne t'attend »** : l'écran montre ce qui est arrivé, dit que tout n'a pas pu être chargé et propose de
+  réessayer. La cloche garde ce qu'elle savait. Une lecture sans réponse compte comme ratée après douze secondes.
+- **Une visite dure trente minutes** : ouvrir une nouvelle puis revenir montre encore les autres.
+- **Application, un lien ou la visite guidée s'ouvre par-dessus** ce qui est en cours : le retour y ramène, une saisie n'est pas perdue.
 - **Application** : `webHub.ts` garde `/profile#compte`. L'adresse marche sur le site d'aujourd'hui comme sur celui de `design/hd3`.
 - **`RecordScreen.tsx`** lit encore `screens.nav_b1` pour la feuille d'un sport : à reprendre en L2.
 
@@ -118,6 +123,11 @@ Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractè
 | Parcours Android `02-progress-adventure`, même cause : à 0 h 25, une course de 30 minutes « maintenant » commence la veille | `run-emulator.sh` donne au téléphone un fuseau où c'est encore le soir |
 | HD3-ENT-04, présent aussi dans `main` : à la première visite, le bandeau de mesure d'audience recouvre le premier sport de `/sports` sur téléphone. Selon les polices, `seo-render.e2e.mjs` passait ou échouait | Le bandeau se refait en **L9**. D'ici là, le contrôle juge le bouton après défilement : couvert malgré tout, il bloque (P1) ; couvert seulement au premier regard, il est noté (P2, `render-cta-first-view`) |
 | `csp-browser.e2e.mjs` échouait par moments (3 fois sur 28, machine chargée) : le serveur d'essai fermait une connexion inactive au moment où l'essai la réutilisait, et l'essai taisait l'erreur | Corrigé dans `tools/serve-public.mjs`, puis 32 passages sur 32 |
+
+| L1, trouvé par les deux relectures : vingt et un défauts, dont le lien du mot de passe depuis Réglages (il ne s'ouvrait que dans le navigateur qui l'avait demandé), la question de fréquentation sous une feuille (impossible d'y répondre), et un lien qui fermait une saisie dans l'application | Corrigés, avec un essai vu en échec d'abord. L'invitation après un partage, sur iPhone, attend un essai sur un vrai téléphone |
+| `smoke.e2e.mjs` (« cache confirmation ») échouait par moments : le navigateur annonce la fermeture d'une fenêtre un instant après, et l'essai la rouvrait avant | Essai corrigé, cause prouvée : 0 fenêtre dans la même tâche, 1 après 50 ms |
+| `run-emulator.sh` installait TITAN avant que le téléphone virtuel ait fini de redémarrer | Le script attend le vrai redémarrage |
+| Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
