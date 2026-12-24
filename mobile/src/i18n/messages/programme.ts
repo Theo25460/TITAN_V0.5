@@ -166,7 +166,7 @@ export default defineMessages({
     "programme.rythmes.routine": "Keep the same rhythm",
     "programme.rythmes.reprise": "Ease back in",
     "programme.longue": "Longest session",
-    "programme.but": "Target, if you like",
+    "programme.but": "Goal, if you like",
     "programme.nom": "Name",
     "programme.nomDate": "{sport}, before {jour}",
     "programme.nomBut": "{sport}, {but}",

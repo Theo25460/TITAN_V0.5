@@ -1,5 +1,5 @@
-/* Lot 8 « communauté »: the circle on the QG (C1, C8, C10), friends' moments (C2), intentions (C5), the fair ranking (C4),
-   clubs (C7), ready-made challenges (C6), automatic sharing (C3) and what a session also counts for (C9). */
+/* Lot 8 « communauté »: the fair ranking (C4), clubs (C7), ready-made challenges (C6), automatic sharing (C3) and what a session also counts for
+   (C9). A friend's moment on the Accueil is in accueil.test.tsx. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -22,7 +22,6 @@ jest.mock("../src/lib/storage", () => ({
   writeJSON: async (k: string, v: unknown) => void mockStore.set(k, v),
 }));
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { CircleCard, FriendsFeedCard, IntentCard } = require("../src/components/CommunityCards");
 const { ClubsPanel, RankingPanel } = require("../src/components/CommunityPanels");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const { social } = jest.requireActual("../test-fixtures/data");
@@ -78,43 +77,6 @@ test("C3: automatic sharing is off by default and kept per account", async () =>
   expect(await readAutoShare("owner-b")).toBe(false);
 });
 
-test("C1 + C8: the circle lists requests, cheers, challenges and the guild week, and opens the community", async () => {
-  mockSocial.mockReturnValue({ ...social, moments: social.moments.map((m: { created_at: string }) => ({ ...m, created_at: new Date().toISOString() })) });
-  wrap(<CircleCard />);
-  expect(await screen.findByText("1 demande d’ami en attente", {}, slow)).toBeTruthy();
-  expect(screen.getByText("2 encouragements reçus cette semaine")).toBeTruthy();
-  expect(screen.getByText("1 défi t’attend")).toBeTruthy();
-  expect(screen.getByText("1 défi en cours")).toBeTruthy();
-  expect(screen.getByTestId("qg-guild").props.children).toContain("340 / 600");
-  fireEvent.press(screen.getByTestId("qg-circle"));
-  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Community" });
-});
-
-test("C8: a guild week reached is celebrated together", async () => {
-  mockSocial.mockReturnValue({ ...social, guild: { ...social.guild, minutes: 640 } });
-  wrap(<CircleCard />);
-  expect((await screen.findByTestId("qg-guild", {}, slow)).props.children).toContain("atteint ensemble");
-});
-
-test("C2: only friends' moments appear, and an encouragement is one tap", async () => {
-  mockSocial.mockReturnValue({ ...social, moments: [...social.moments, { ...social.moments[1], id: "m3", cheered: false, author: { id: "f2", name: "Max", avatar: "ranger" }, title: "Vélo 40 km" }] });
-  wrap(<FriendsFeedCard />);
-  expect(screen.queryByText("Course à pied · 10 km")).toBeNull();
-  expect(screen.getByText("Squat 100 kg")).toBeTruthy();
-  fireEvent.press(screen.getByText("Encourager"));
-  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_moment_cheer", { p_id: "m3" }), slow);
-});
-
-test("C5: an intention is announced to friends, and a friend's intention can be cheered", async () => {
-  answers.titan_intents_v1 = { mine: null, friends: [{ userId: "f1", name: "Léa", intent: "Yoga ce soir", done: false, cheered: false }] };
-  wrap(<IntentCard now={new Date(2026, 10, 18, 9)} />);
-  fireEvent.changeText(await screen.findByTestId("intent-text", {}, slow), "Ce soir : 30 min de vélo");
-  fireEvent.press(screen.getByTestId("intent-set"));
-  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_intent_set_v1", { p_day: "2026-11-18", p_text: "Ce soir : 30 min de vélo", p_visibility: "friends" }), slow);
-  fireEvent.press(screen.getByText("Allez !"));
-  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_intent_cheer_v1", { p_owner: "f1", p_day: "2026-11-18", p_on: true }), slow);
-});
-
 test("C4: the fair ranking is opt-in, then shows progress rather than volume", async () => {
   answers.titan_ranking_v1 = { optedIn: false };
   const { unmount } = wrap(<RankingPanel />);
@@ -140,19 +102,17 @@ test("C7: my clubs show members, announcements and trophies; a club is joined by
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_club_join_v1", { p_code: "ABCD-12", p_club: null }), slow);
 });
 
-test("FF-05: with their flags closed (the default, as on the website), intentions, the ranking and clubs show nothing and read nothing", async () => {
+test("FF-05: with their flags closed (the default, as on the website), the ranking and clubs show nothing and read nothing", async () => {
   answers.titan_feature_flags_v1 = { flags: {} };
-  answers.titan_intents_v1 = { mine: null, friends: [] };
   answers.titan_ranking_v1 = { optedIn: false };
   answers.titan_club_my_v1 = [{ id: "k", name: "Run Lyon 7", description: null, role: "member", members: 14, code: null, announcements: [], trophies: [] }];
-  wrap(<><IntentCard now={new Date(2026, 10, 18, 9)} /><RankingPanel /><ClubsPanel /></>);
+  wrap(<><RankingPanel /><ClubsPanel /></>);
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_feature_flags_v1", {}), slow);
   await new Promise((r) => setTimeout(r, 50));
-  expect(screen.queryByTestId("qg-intent")).toBeNull();
   expect(screen.queryByTestId("ranking")).toBeNull();
   expect(screen.queryByTestId("clubs")).toBeNull();
   const names = mockRpc.mock.calls.map(([n]) => n);
-  for (const n of ["titan_intents_v1", "titan_ranking_v1", "titan_club_my_v1"]) expect(names).not.toContain(n);
+  for (const n of ["titan_ranking_v1", "titan_club_my_v1"]) expect(names).not.toContain(n);
 });
 
 test("social lot B: a club shows its common goal of the week as a total, never a name", async () => {

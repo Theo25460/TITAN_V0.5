@@ -117,67 +117,57 @@ beforeEach(() => {
 });
 
 describe("with account data", () => {
-  test("QG", () => {
+  test("Accueil : la semaine, une proposition, les dernières séances ; aucune demande d'autorisation (ACC-01 à ACC-08)", () => {
     show(<S.Home />);
-    expect(screen.getByText(/Athlète Test/)).toBeTruthy();
-    // The character is read in the banner: level, rank and the XP towards the next level, without opening the profile.
-    expect(screen.getByText(/Niveau 4 ·/)).toBeTruthy();
-    expect(screen.getByText(/XP vers le niveau 5/)).toBeTruthy();
-    expect(screen.getByTestId("week-tile")).toBeTruthy();
-    // The chapter in progress is always visible (it used to sit behind "Mes repères d’ascension").
-    expect(screen.getByTestId("qg-chapter")).toBeTruthy();
-    expect(screen.queryByText("Mes repères d’ascension")).toBeNull();
-    // No permission or connection button on the QG: steps are one optional line.
-    expect(screen.queryByTestId("steps-start-open")).toBeNull();
-    expect(screen.queryByTestId("steps-connect-open")).toBeNull();
-    // Recording is always one tap from the QG, whatever the priority of the day is (V12-31).
-    expect(screen.queryByText("Refaire ma dernière séance") ?? screen.queryByTestId("qg-hero-cta") ?? screen.queryByTestId("qg-record")).toBeTruthy();
+    for (const id of ["accueil-jours", "accueil-crete", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
+    // Le niveau, l'XP et les pas se lisent ailleurs : Aventure, Profil, Statistiques.
+    expect(dit()).not.toMatch(/XP|Niveau|pas aujourd/i);
+    for (const id of ["steps-start-open", "steps-connect-open"]) expect(screen.queryByTestId(id)).toBeNull();
   });
-  test("QG sans historique : une invitation claire à enregistrer la première séance", () => {
+  test("Accueil sans historique : une phrase, un bouton pour la première séance", () => {
     mockState.empty = true;
     try {
       show(<S.Home />);
-      expect(screen.queryByText("Refaire ma dernière séance")).toBeNull();
-      expect(screen.queryByTestId("qg-hero-cta") ?? screen.queryByTestId("qg-record")).toBeTruthy();
-      // A newcomer reads what TITAN is, in plain words, and no empty week ring.
-      expect(screen.getByText(/TITAN enregistre tes séances de sport/)).toBeTruthy();
-      expect(screen.queryByTestId("week-tile")).toBeNull();
-      expect(screen.getByText(/Choisis un monde/)).toBeTruthy();
+      expect(dit()).toMatch(/Commence par ta séance d’aujourd’hui/);
+      fireEvent.press(screen.getByTestId("accueil-noter"));
+      expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
+      for (const id of ["accueil-semaine", "accueil-dernieres", "accueil-aujourdhui"]) expect(screen.queryByTestId(id)).toBeNull();
     } finally {
       mockState.empty = false;
     }
   });
-  test("QG reprend le brouillon du compte depuis son action principale", async () => {
+  test("Accueil reprend le brouillon du compte depuis sa seule proposition", async () => {
     const draft = { ...freshDraft("yoga"), durM: "25" };
     await loadDrafts("owner-a");
     await saveDraft("owner-a", draft);
     const cleanup = draftCleanup("owner-a", draft);
     const view = show(<S.Home />);
     try {
-      expect(screen.queryByTestId("qg-record-primary")).toBeNull();
-      expect(screen.queryByTestId("repeat-last")).toBeNull();
-      fireEvent.press(screen.getByRole("button", { name: "Reprendre le brouillon" }));
+      expect(screen.queryByTestId("accueil-refaire")).toBeNull();
+      expect(screen.queryByTestId("accueil-demarrer")).toBeNull();
+      fireEvent.press(screen.getByTestId("accueil-reprendre"));
       expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionForm", { sport: "yoga" });
     } finally {
       view.unmount();
       await cleanup();
     }
   });
-  test("QG : un sport seulement choisi n’est pas un brouillon à reprendre (B2 SIM-04)", async () => {
+  test("Accueil : un sport seulement choisi n’est pas un brouillon à reprendre (B2 SIM-04)", async () => {
     const draft = freshDraft("yoga");
     await loadDrafts("owner-a");
     await saveDraft("owner-a", draft);
     const cleanup = draftCleanup("owner-a", draft);
     const view = show(<S.Home />);
     try {
-      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
-      expect(screen.queryByTestId("qg-hero-discard")).toBeNull();
+      expect(screen.getByTestId("accueil-dernieres")).toBeTruthy();
+      expect(screen.queryByTestId("accueil-reprendre")).toBeNull();
+      expect(screen.queryByTestId("accueil-effacer")).toBeNull();
     } finally {
       view.unmount();
       await cleanup();
     }
   });
-  test("QG : un brouillon rempli peut être écarté, après confirmation (B2 SIM-04)", async () => {
+  test("Accueil : un brouillon rempli peut être effacé, après confirmation (B2 SIM-04)", async () => {
     const { Alert } = require("../src/components/Dialog"); // eslint-disable-line @typescript-eslint/no-require-imports
     const spy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const draft = { ...freshDraft("running"), distance: "5" };
@@ -186,34 +176,34 @@ describe("with account data", () => {
     setStopwatch("owner-a", { elapsed: 12 * 60_000, started: null });
     const view = show(<S.Home />);
     try {
-      expect(screen.getByText(/Ta séance de course à pied à terminer/)).toBeTruthy();
+      expect(dit()).toMatch(/Séance à terminer Course à pied/);
       await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft-timer", "owner-a"))).not.toBeNull());
-      fireEvent.press(screen.getByTestId("qg-hero-discard"));
+      fireEvent.press(screen.getByTestId("accueil-effacer"));
       const [title, , buttons] = spy.mock.calls[0] as [string, string, { text: string; onPress?: () => unknown }[]];
-      expect(title).toBe("Écarter ce brouillon ?");
+      expect(title).toMatch(/\?$/);
       // Nothing is lost before the confirmation.
       expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).not.toBeNull();
-      await buttons.find((b) => b.text === "Écarter")!.onPress!();
-      expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).toBeNull();
+      await buttons.find((b) => b.text === "Effacer")!.onPress!();
+      await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).toBeNull());
       // Critique C-06: the stopwatch is erased too, as on the website (the confirmation says what was entered is erased).
       await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft-timer", "owner-a"))).toBeNull());
-      await waitFor(() => expect(screen.queryByTestId("qg-hero-discard")).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId("accueil-effacer")).toBeNull());
     } finally {
       view.unmount();
       spy.mockRestore();
       await discardDraft("owner-a");
     }
   });
-  test("QG : une sortie GPS non enregistrée passe avant un brouillon et rouvre l’enregistrement (B2 SIM-04)", async () => {
+  test("Accueil : une sortie GPS non enregistrée passe avant un brouillon et rouvre l’enregistrement (B2 SIM-04)", async () => {
     const draft = { ...freshDraft("yoga"), durM: "25" };
     await loadDrafts("owner-a");
     await saveDraft("owner-a", draft);
     await AsyncStorage.setItem("titan.gps.v1:owner-a", JSON.stringify({ v: 1, owner: "owner-a", sport: "cycling", status: "ended", startedAt: REFERENCE_NOW.getTime() - 3_600_000, activeMs: 3_000_000, runStart: null, newSegment: false, interrupted: false, track: { segs: [], rejected: 0, why: [], every: 1 } }));
     const view = show(<S.Home />);
     try {
-      await waitFor(() => expect(screen.getByText(/Ta sortie de vélo attend d’être enregistrée/)).toBeTruthy());
-      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
-      fireEvent.press(screen.getByTestId("qg-hero-cta"));
+      await waitFor(() => expect(dit()).toMatch(/Séance à enregistrer Vélo/));
+      expect(screen.queryByTestId("accueil-effacer")).toBeNull();
+      fireEvent.press(screen.getByTestId("accueil-reprendre"));
       expect(mockNav.navigate).toHaveBeenLastCalledWith("GpsRecord", { sport: "cycling" });
     } finally {
       view.unmount();
@@ -221,42 +211,19 @@ describe("with account data", () => {
       await discardDraft("owner-a");
     }
   });
-  test("QG : les pas du jour sont dans la première vue, pas dans « Mon suivi personnel » (B2 SIM-04)", () => {
-    show(<S.Home />);
-    expect(screen.getByTestId("today-strip")).toBeTruthy();
-  });
-  test("QG montre les 8 dernières semaines et la séance à refaire (AUD-24)", () => {
-    show(<S.Home />);
-    expect(screen.queryByTestId("qg-cadence")).toBeNull();
-    fireEvent.press(screen.getByTestId("qg-details"));
-    expect(screen.getByTestId("qg-cadence")).toBeTruthy();
-    expect(screen.getByText("Mes 8 dernières semaines")).toBeTruthy();
-    expect(screen.getByTestId("repeat-last")).toBeTruthy();
-  });
-  test("Accueil garde l’accès aux événements pendant le chargement ; la Communauté est un onglet (AUD-23/24, NAV-11)", () => {
+  test("Accueil pendant le chargement : des formes, aucune phrase ni bouton inventés (ACC-18)", () => {
     mockState.loading = true;
     show(<S.Home />);
-    fireEvent.press(screen.getByTestId("qg-events"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Events");
-    expect(screen.queryByTestId("qg-community")).toBeNull();
+    expect(screen.queryByTestId("accueil-aujourdhui")).toBeNull();
+    expect(screen.queryByTestId("accueil-noter")).toBeNull();
   });
-  test("Accueil : Planning s'ouvre même sans séance", () => {
-    const logs = mockState.logs;
-    mockState.logs = [];
-    try {
-      show(<S.Home />);
-      fireEvent.press(screen.getByTestId("qg-plan"));
-      expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan");
-    } finally { mockState.logs = logs; }
-  });
-  test("QG ouvre les séances en attente et propose une action locale hors ligne", async () => {
+  test("Accueil hors ligne : la séance en attente est dans la liste, dite comme telle, et le bandeau hors ligne s'affiche", async () => {
     const online = jest.spyOn(network, "useOnline").mockReturnValue(false);
     await loadQueue("owner-a");
     const item = await enqueue("owner-a", toPayload(buildSession({ ...freshDraft("yoga"), durM: "25" }), "yoga", "qg-pending", "UTC"));
     const view = show(<S.Home />);
     try {
-      fireEvent.press(screen.getByRole("button", { name: "Voir les séances en attente" }));
-      expect(mockNav.navigate).toHaveBeenLastCalledWith("Pending");
+      expect(screen.getByTestId("accueil-dernieres")).toBeTruthy();
       expect(screen.getByTestId("offline-banner")).toBeTruthy();
     } finally {
       view.unmount();
@@ -364,8 +331,8 @@ describe("with account data", () => {
   test("la semaine de l’Accueil ouvre le Planning, et le Planning ouvre les objectifs (B2 FF-04)", () => {
     // One entry per destination: the goals open from the Planning, their place in the new architecture; Profil does not repeat them (next test).
     show(<S.Home />);
-    fireEvent.press(screen.getByTestId("week-tile"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan");
+    fireEvent.press(within(screen.getByTestId("accueil-semaine")).getAllByRole("button")[0]!);
+    expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan", undefined);
     show(<S.Plan />);
     fireEvent.press(screen.getByTestId("plan-goals"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
@@ -483,7 +450,7 @@ describe("new account (no data)", () => {
   });
   test("empty states guide to the first session", () => {
     show(<S.Home />);
-    expect(screen.getByText("Ta première séance")).toBeTruthy();
+    expect(screen.getByTestId("accueil-noter")).toBeTruthy();
     show(<S.Progress />);
     expect(dit()).toMatch(/Encore \d+ séances/);
     show(<S.Records />);
@@ -564,20 +531,17 @@ describe("V1.3.1 · unités, confidentialité et coaching", () => {
 });
 
 describe("V1.3.1 · grand texte et petit écran", () => {
-  test.each([[320, 1], [412, 2]])("QG et Aventure gardent leurs accès à %i dp, texte × %i", (width, fontScale) => {
+  test.each([[320, 1], [412, 2]])("Accueil et Aventure gardent leurs accès à %i dp, texte × %i", (width, fontScale) => {
     const dimensions = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 740, scale: 2, fontScale });
     try {
       show(<S.Home />);
-      // The accesses stack instead of squeezing their labels; each keeps its name, its hint and its destination. Since the
-      // consolidation of 16 November they lead where the tab bar does not (the events): everything else is a tab.
-      for (const [name, target] of [["Quêtes et événements", "Events"]]) {
-        const access = screen.getByRole("button", { name });
-        expect(access.props.accessibilityHint).toBeTruthy();
-        fireEvent.press(access);
-        expect(mockNav.navigate).toHaveBeenLastCalledWith(target);
+      // Chaque rangée garde son nom et sa destination ; aucun texte n'est coupé à une ligne.
+      for (const [id, cible] of [["accueil-aventure", "Tabs"], ["accueil-tout", "Tabs"], ["accueil-jours", "WeekGoal"]] as const) {
+        const acces = screen.getByTestId(id);
+        expect(acces.props.accessibilityLabel).toBeTruthy();
+        fireEvent.press(acces);
+        expect((mockNav.navigate as jest.Mock).mock.calls.at(-1)?.[0]).toBe(cible);
       }
-      expect(screen.getByTestId("qg-progress")).toBeTruthy();
-      // No text of the new blocks is clipped to one line.
       expect(screen.getByText("Le carnet du passeur").props.numberOfLines).toBeUndefined();
       const adventureShown = show(<S.Adventure />);
       for (const id of ["mission-session", "mission-quests", "map-carnet"]) expect(screen.getByTestId(id)).toBeTruthy();

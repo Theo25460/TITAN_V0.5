@@ -56,7 +56,7 @@ const ouvrir = async () => {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SafeAreaProvider initialMetrics={metrics}><HomeScreen navigation={mockNav} /></SafeAreaProvider></QueryClientProvider>);
   await act(async () => { jest.advanceTimersByTime(50); });
 };
-const CAMPAGNE = { id: "aube", chapter: 4, awaiting_boss: false, evidence: { baseline: false, active_days: 2, effort_minutes: 95, completed_minutes: 300, target_minutes: 90 }, tier: "free" };
+const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_target: 180, evidence: { days: 2, effort: 95 } };
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
@@ -81,11 +81,11 @@ test("ACC-03 : les sept jours, faits ou prévus ; chacun ouvre le Planning", asy
   await ouvrir();
   const jours = within(screen.getByTestId("accueil-semaine")).getAllByRole("button").map((j) => plat(j.props.accessibilityLabel));
   expect(jours).toHaveLength(7);
-  expect(jours[0]).toBe("lundi 21, faite : Musculation en salle");
-  expect(jours[1]).toBe("mardi 22, faite : Course à pied");
+  expect(jours[0]).toBe("lundi 21, fait : Musculation en salle");
+  expect(jours[1]).toBe("mardi 22, fait : Course à pied");
   expect(jours[2]).toBe("mercredi 23, repos");
   expect(jours[3]).toMatch(/^jeudi 24, aujourd’hui/);
-  expect(jours[5]).toMatch(/^samedi 26, prévue : Trail/);
+  expect(jours[5]).toMatch(/^samedi 26, prévu : Trail/);
   fireEvent.press(within(screen.getByTestId("accueil-semaine")).getAllByRole("button")[5]!);
   expect(mockNav.navigate).toHaveBeenCalledWith("Plan", undefined);
 });
@@ -94,7 +94,7 @@ test("ACC-04 : la séance prévue aujourd'hui part en un toucher, ou se note ave
   mockState.prefs = { schedule: { thursday: { sport: "running", minutes: 90, note: "Footing" } } };
   await ouvrir();
   const bloc = screen.getByTestId("accueil-aujourdhui");
-  expect(plat(lire(bloc.props.children ? screen.toJSON() : null).join(" "))).toMatch(/Footing, 1 h 30/);
+  expect(textes()).toMatch(/Footing, 1 h 30/);
   expect(textes()).toMatch(/Prévue aujourd’hui, course à pied/);
   fireEvent.press(within(bloc).getByTestId("accueil-demarrer"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("LiveSession", { sport: "running", start: expect.objectContaining({ goal: { kind: "time", value: 90 } }) });
@@ -134,7 +134,7 @@ test("ACC-05 : une séance commencée passe avant tout ; un brouillon peut être
 });
 
 test("ACC-06, ACC-21 : un objectif, ce qui est fait et ce qu'il reste", async () => {
-  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, starts_on: "2026-12-01", ends_on: "2026-12-31", archived_at: null } as unknown as Goal];
+  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
   await ouvrir();
   expect(dit("accueil-objectif")).toMatch(/^100 km en décembre, \d+(,\d)? km, encore \d+(,\d)? en 8 jours$/);
   fireEvent.press(screen.getByTestId("accueil-objectif"));
@@ -144,7 +144,7 @@ test("ACC-06, ACC-21 : un objectif, ce qui est fait et ce qu'il reste", async ()
 test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {
   mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
   await ouvrir();
-  expect(dit("accueil-aventure")).toMatch(/, Encore .+ balise 4$/);
+  expect(dit("accueil-aventure")).toMatch(/, Encore 85 min d’effort pour la balise 4\.$/);
   fireEvent.press(screen.getByTestId("accueil-aventure"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
 });
@@ -174,7 +174,7 @@ test("ACC-17 : première visite, une phrase, un bouton, une crête en pointillé
   mockState.logs = [];
   await ouvrir();
   expect(textes()).toMatch(/Commence par ta séance d’aujourd’hui/);
-  expect(screen.getByTestId("accueil-crete-vide")).toBeTruthy();
+  expect(screen.getByTestId("accueil-crete-vide", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByTestId("accueil-dernieres")).toBeNull();
   expect(screen.queryByTestId("accueil-semaine")).toBeNull();
   fireEvent.press(screen.getByTestId("accueil-noter"));
@@ -216,7 +216,7 @@ test("sans compte : garder ses séances, à la place de l'ami", async () => {
 
 test("l'essentiel tient en 120 mots et 22 commandes, dans les trois langues", async () => {
   mockState.prefs = { schedule: { thursday: { sport: "running", minutes: 45 }, saturday: { sport: "trail", minutes: 120 } } };
-  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, starts_on: "2026-12-01", ends_on: "2026-12-31", archived_at: null } as unknown as Goal];
+  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
   mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
   mockState.amis = { moments: [{ id: "p1", title: "12 km de trail", detail: "1 h 20", created_at: jour(0), mine: false, cheered: false, cheers: 0, author: { id: "u", name: "Hélène", avatar: "scout" } }] };
   for (const langue of ["fr", "en", "de"] as const) {

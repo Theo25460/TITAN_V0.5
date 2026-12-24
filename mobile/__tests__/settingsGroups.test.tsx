@@ -14,6 +14,7 @@ const mockNav = { navigate: mockNavigate, goBack: mockGoBack };
 const mockAlert = jest.fn();
 const mockSignOut = jest.fn(async () => undefined);
 const mockSave = jest.fn(async (_v: unknown) => ({}));
+let mockPrefs: { cadencePauses?: string[] } = {};
 let mockAuth: Record<string, unknown> = {};
 let mockItems: unknown[] = [];
 let mockOnline = true;
@@ -32,7 +33,7 @@ jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mockReduced, red
 jest.mock("../src/lib/storage", () => ({ ...jest.requireActual("../src/lib/storage"), readJSON: async (k: string, fallback: unknown) => mockStored[k] ?? fallback }));
 jest.mock("../src/data/hooks", () => ({
   useProfile: () => ({ data: mockProfile }),
-  usePrefs: () => ({ weeklyGoalSessions: 4, cadencePauses: [], favoriteSports: ["running", "climbing"] }),
+  usePrefs: () => ({ weeklyGoalSessions: 4, cadencePauses: [], favoriteSports: ["running", "climbing"], ...mockPrefs }),
   useAtelier: () => ({ data: mockPlus === undefined ? undefined : { plus: { active: mockPlus } } }),
   useSavePrefs: () => ({ mutateAsync: mockSave, isPending: false }),
 }));
@@ -54,7 +55,7 @@ const said = (id: string) => screen.getByTestId(`set-${id}`).props.accessibility
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockAuth = {}; mockItems = []; mockOnline = true; mockPlus = false; mockReduced = false; mockStored = {};
+  mockAuth = {}; mockPrefs = {}; mockItems = []; mockOnline = true; mockPlus = false; mockReduced = false; mockStored = {};
   mockProfile = { username: "Camille", privacy: { publicProfile: true } };
 });
 afterEach(() => setLocaleForTests("fr"));
@@ -176,6 +177,24 @@ test("Jours visés: one to seven, saved with the same preference as the planning
   await act(async () => { fireEvent.press(screen.getByTestId("week-goal-5")); });
   expect(mockSave).toHaveBeenCalledWith({ prefs: { weeklyGoalSessions: 5 } });
   expect(mockGoBack).toHaveBeenCalledTimes(1);
+});
+
+test("Jours visés: this week on pause, and back; the other weeks on pause are kept", async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 24, 12), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+  mockPrefs = { cadencePauses: ["2026-11-02"] };
+  await show(<WeekGoalSheet navigation={mockNav} />);
+  const pause = () => screen.getByTestId("week-pause");
+  expect(pause().props.accessibilityState).toMatchObject({ checked: false });
+  await act(async () => { fireEvent.press(pause()); });
+  expect(mockSave).toHaveBeenCalledWith({ prefs: { cadencePauses: ["2026-11-02", "2026-12-21"] } });
+  expect(mockGoBack).not.toHaveBeenCalled();
+  screen.unmount();
+  mockPrefs = { cadencePauses: ["2026-11-02", "2026-12-21"] };
+  await show(<WeekGoalSheet navigation={mockNav} />);
+  expect(pause().props.accessibilityState).toMatchObject({ checked: true });
+  await act(async () => { fireEvent.press(pause()); });
+  expect(mockSave).toHaveBeenLastCalledWith({ prefs: { cadencePauses: ["2026-11-02"] } });
+  jest.useRealTimers();
 });
 
 test("Jours visés, while the profile has not been read: nothing is ticked, and the default of the application is a real choice", async () => {

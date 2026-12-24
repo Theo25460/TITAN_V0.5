@@ -16,7 +16,10 @@ const list = empty || loading ? [] : logs;
 const emptyProfile = { ...profile, level: 1, xp: 0, credits: 0, game_state: { user: { onboardedAt: fresh ? undefined : (profile.game_state?.user as { onboardedAt?: string } | undefined)?.onboardedAt, weeklyGoalSessions: 3, favoriteSports: [] }, meta: {} } };
 
 export const useProfile = () => q(empty ? emptyProfile : profile);
-export const usePrefs = () => actual.prefsOf(empty ? emptyProfile : profile);
+/** #QG?prevu=1 : un footing prévu aujourd'hui et une sortie longue dans deux jours, par-dessus les préférences des fixtures. */
+const jourDans = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][d.getDay()]!; };
+const prevu = { schedule: { [jourDans(0)]: { sport: "running", minutes: 45, note: "Footing" }, [jourDans(2)]: { sport: "trail", minutes: 120, note: "Sortie longue" } } };
+export const usePrefs = () => ({ ...actual.prefsOf(empty ? emptyProfile : profile), ...(previewState.params.prevu ? prevu : null) });
 export const useLogs = () => ({ ...q(list), logs: list, active: Progress.activeLogs(list), archived: empty ? [] : archived, pending: [], confirmed: list });
 export const useGoals = () => q(empty ? [] : goals);
 export const useAdventure = () =>

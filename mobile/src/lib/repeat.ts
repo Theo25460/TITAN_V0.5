@@ -3,7 +3,6 @@
 import { Format, Progress, Sports } from "../core";
 import type { Routine } from "../core/routines";
 import type { TrainingLog } from "../core/types";
-import { lastSessionsToRepeat } from "../components/RepeatLastCard";
 import { sessionHeadline } from "../components/SessionRow";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -11,6 +10,19 @@ import type { MessageKey } from "../i18n/messages";
 const WEEK = 7 * 86400000;
 export const REPEAT_WEEKS = 8;
 export const REPEAT_MAX = 3;
+
+/** The latest session of each of the most recent distinct sports (AUD-15): after a run, the leg day stays one tap away. */
+export function lastSessionsToRepeat(active: TrainingLog[], max = 3): TrainingLog[] {
+  const out: TrainingLog[] = [];
+  const seen = new Set<string>();
+  for (const l of active) {
+    if (out.length >= max) break;
+    if (!l.sport || seen.has(l.sport) || !Sports.conf(l.sport)) continue;
+    seen.add(l.sport);
+    out.push(l);
+  }
+  return out;
+}
 
 export type Repeat = { key: string; sport: string; name: string; detail: string; params: { sport: string; duplicateOf?: string; routine?: string } };
 

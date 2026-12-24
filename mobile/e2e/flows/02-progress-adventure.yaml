@@ -14,10 +14,10 @@ appId: fr.titanapp.app
 # L3: the week and its sessions live in the Planning, opened from the week of Accueil.
 - scrollUntilVisible:
     element:
-      id: "week-tile"
+      id: "accueil-semaine"
     direction: DOWN
 - tapOn:
-    id: "week-tile"
+    id: "accueil-semaine"
 - assertVisible:
     id: "plan-goals"
 - scrollUntilVisible:
@@ -161,7 +161,7 @@ appId: fr.titanapp.app
     id: "tab-qg"
 - extendedWaitUntil:
     visible:
-      id: "qg-identity"
+      id: "accueil-jours"
     timeout: 20000
 - assertNotVisible:
-    id: "qg-hero-discard"
+    id: "accueil-effacer"

@@ -1,18 +1,15 @@
-/* AUD-27: sessions already recorded by the watch or the phone (Health Connect) are offered on the QG instead of being buried in
-   Profil › Sources. Read only when the permission is already granted (never asked from here), last 48 hours, and only those that
-   have no session of the same sport within 45 minutes in the journal. The import itself stays on the Santé Connect screen, where the
-   server links duplicates and applies the usual rules. */
+/* AUD-27 : une séance déjà enregistrée par la montre ou le téléphone (Santé Connect), et que le carnet n'a pas. Lue seulement quand
+   l'autorisation est déjà donnée, sur quarante-huit heures. L'import se fait sur l'écran Santé Connect, où le serveur relie les doublons. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { Format, SportContracts, Sports } from "../core";
-import * as api from "../data/api";
-import { useOwner } from "../data/auth";
-import type { TrainingLog } from "../core/types";
-import { healthConnect, type SessionCandidate } from "../lib/healthConnect";
-import { t } from "../i18n";
-import { Card } from "./Card";
-import { T } from "./Text";
+import { Format, SportContracts, Sports } from "../../core";
+import type { TrainingLog } from "../../core/types";
+import * as api from "../../data/api";
+import { useOwner } from "../../data/auth";
+import { t } from "../../i18n";
+import { healthConnect, type SessionCandidate } from "../../lib/healthConnect";
+import { ListRow, Sport } from "../../ui/Rows";
 
 const WINDOW_MS = 48 * 3600_000;
 const MATCH_MS = 45 * 60_000;
@@ -28,7 +25,7 @@ export function newHealthSessions(candidates: SessionCandidate[], logs: Training
   });
 }
 
-export function HealthDetectCard({ logs }: { logs: TrainingLog[] }) {
+export function RangeeMontre({ logs }: { logs: TrainingLog[] }) {
   const navigation = useNavigation();
   const owner = useOwner();
   const [found, setFound] = useState<SessionCandidate[]>([]);
@@ -50,7 +47,7 @@ export function HealthDetectCard({ logs }: { logs: TrainingLog[] }) {
         const list = await hc.readSessions();
         if (alive) setFound(newHealthSessions(list, logs));
       } catch {
-        // Health Connect absent or refused: the card simply stays hidden.
+        // Health Connect absent or refused: the row simply stays hidden.
       }
     })();
     return () => {
@@ -58,14 +55,11 @@ export function HealthDetectCard({ logs }: { logs: TrainingLog[] }) {
     };
   }, [logs, tick, owner]);
   if (!found.length) return null;
-  const first = found[0];
+  const first = found[0]!, seule = found.length === 1;
   return (
-    <Card tone="accent" onPress={() => navigation.navigate("HealthConnect")} accessibilityLabel={t("settings.healthDetect.a11y", { count: found.length })} testID="qg-health-detect">
-      <T variant="eyebrow" tone="accent">{t("settings.healthDetect.eyebrow", { count: found.length })}</T>
-      <T variant="bodyStrong">
-        {found.length > 1 ? t("settings.healthDetect.many", { count: found.length }) : `${Sports.label(first.sport)} · ${Format.duration(first.minutes)} · ${Format.relativeDay(first.startedAt)}`}
-      </T>
-      <T variant="small">{t("settings.healthDetect.add")}</T>
-    </Card>
+    <ListRow visual={<Sport icon={Sports.iconOf(first.sport)} family={Sports.familyOf(first.sport)} />}
+      title={seule ? Sports.label(first.sport) : t("accueil.montre.titre", { n: found.length })}
+      detail={seule ? [Format.duration(first.minutes), Format.relativeDay(first.startedAt)].join(", ") : undefined}
+      alert={t(seule ? "accueil.montre.une" : "accueil.montre.plusieurs")} onPress={() => navigation.navigate("HealthConnect")} last testID="qg-health-detect" />
   );
 }

@@ -98,15 +98,14 @@ appId: fr.titanapp.app
 - takeScreenshot: 06-resultat-serveur
 - tapOn:
     id: "result-done"
+# L4: the first session is on Accueil, with the figure of the week above it.
 - extendedWaitUntil:
-    visible: ".*Athlete A.*"
+    visible:
+      id: "accueil-jours"
     timeout: 20000
-- takeScreenshot: 07-qg
+- takeScreenshot: 07-accueil
 - scrollUntilVisible:
     element:
-      id: "qg-details"
+      id: "accueil-dernieres"
     direction: DOWN
-- tapOn:
-    id: "qg-details"
-- scroll
-- takeScreenshot: 07b-suivi-personnel
+- takeScreenshot: 07b-accueil-seance

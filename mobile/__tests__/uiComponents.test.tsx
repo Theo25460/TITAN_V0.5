@@ -133,6 +133,12 @@ describe("rows", () => {
     expect(screen.getByLabelText("Trop").props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100 });
     expect(screen.getByLabelText("Rien").props.accessibilityValue.now).toBe(0);
   });
+  test("on a tinted block, a quiet button is filled with the page, so that its edges are seen (as on the website)", () => {
+    const fond = (id: string) => RN.StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor;
+    render(<><Button kind="secondary" label="Dehors" testID="dehors" /><Block><Button kind="secondary" label="Dedans" testID="dedans" /></Block></>);
+    expect(fond("dehors")).toBe(colors.bg2);
+    expect(fond("dedans")).toBe(colors.bg);
+  });
   it("the text of an amber block takes the dark ink, secondary text included", () => {
     render(<Block tone="record"><Txt>Un</Txt><Txt as="secondary">Deux</Txt></Block>);
     for (const x of ["Un", "Deux"]) expect(flat(screen.getByText(x)).color).toBe(colors.bg);
