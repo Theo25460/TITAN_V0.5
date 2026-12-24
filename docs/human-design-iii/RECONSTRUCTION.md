@@ -11,8 +11,8 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
-| L3 Progrès | Terminé côté code, tous les contrôles verts sauf deux essais iPhone que GitHub n'a pas pu démarrer (voir « Machines Mac ») | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
-| L5 Aventure | Prêt (24/12/2026), à relire puis à fusionner après L7 | | `design/hd3-l5-aventure` |
+| L3 Progrès | PR ouverte, contrôles GitHub en cours sur la version finale | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
+| L5 Aventure | Construit et relu ; journal : `lots/L5.md`. À fusionner après L7, qu'il contient | PR à côté | `design/hd3-l5-aventure` |
 | L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
 | L7 Profil, TITAN+ et aide | Construit et relu ; journal : `lots/L7.md`. À fusionner après L3 | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
 | L9, première partie : connexion, inscription, premier écran, gabarits publics | En cours, parti de L7 | | `design/hd3-l9-entree` |
@@ -399,6 +399,21 @@ des feuilles sur iPhone.
 | Règles de style retirées après la suite complète | Trente écrans comparés au pixel, avant et après : aucune différence |
 
 Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
+
+## Preuves de L5
+
+Suites jouées sur la version réunie avec L3 et L7.
+
+| Vérification | Résultat |
+|---|---|
+| Tests de l'application | 2 236 sur 2 236 |
+| Tests du site | 1 666 sur 1 667. Le rouge venait des anciennes règles de style de l'Aventure, qui citaient une couleur disparue : elles sont retirées, l'essai passe |
+| Parcours dans le navigateur | 1 555 sur 1 557, puis les deux rouges corrigés et rejoués. Un message court restait affiché sous une souris immobile et couvrait un bouton : défaut réel, corrigé. L'essai de l'aide hors ligne comptait les questions avant l'arrivée de la page entière : il l'attend. La suite est rejouée en entier par GitHub sur la version finale |
+| Lectures au serveur, `/adventure` | 28 avant, 19 après |
+| Règles de style des anciens écrans Aventure, Profil et Atelier | 2 100 lignes retirées ; quatorze pages comparées au pixel sur téléphone et ordinateur, avant et après : aucune différence due au style |
+| Images avant et après | `captures/l5/` |
+
+Pas vérifié ici : la carte sur un vrai téléphone (fluidité, retour tactile), le départ de l'aventure avec un vrai compte.
 
 ## Preuves de L7
 
