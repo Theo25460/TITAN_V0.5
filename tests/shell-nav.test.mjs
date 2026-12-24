@@ -26,7 +26,8 @@ function boot(stored, { shell = "", territory = "progres", entree = "", chemin =
   [found[".asc-rail"], found[".asc-topbar"], found[".asc-tabbar"]] = made;
   return { nav: window.titanShellNav, made, store, window, colonne: made[0]?.innerHTML, haut: made[1]?.innerHTML, barre: made[2]?.innerHTML, fire: n => (listeners[n] || []).forEach(f => f()) };
 }
-const liens = (html) => [...html.matchAll(/<a class="([^"]*)" href="([^"]+)"([^>]*)>(?:<svg[\s\S]*?<\/svg>)?(?:<span class="[^"]*"[^>]*>[\s\S]*?<\/span>)?(?:<span>([^<]*)<\/span>)?/g)].map(([, classe, href, attrs, nom]) => ({ classe, href, attrs, nom }));
+// <wbr> dit où un mot peut se couper : il ne se voit pas et ne se lit pas.
+const liens = (html) => [...html.replaceAll("<wbr>", "").matchAll(/<a class="([^"]*)" href="([^"]+)"([^>]*)>(?:<svg[\s\S]*?<\/svg>)?(?:<span class="[^"]*"[^>]*>[\s\S]*?<\/span>)?(?:<span>([^<]*)<\/span>)?/g)].map(([, classe, href, attrs, nom]) => ({ classe, href, attrs, nom }));
 const actif = (html) => liens(html).filter(l => /aria-current/.test(l.attrs)).map(l => l.href);
 
 test("every application page reads icons and the navigation before its content, and the shell after", () => {
@@ -44,6 +45,7 @@ test("every application page reads icons and the navigation before its content, 
 test("NAV-01, NAV-02 : la barre du téléphone a cinq entrées, dans l'ordre, et aucun bouton de menu n'existe", () => {
   const { barre, haut, colonne } = boot(COMPTE);
   assert.deepEqual(liens(barre).map(l => [l.nom, l.href]), [["Accueil", "/aujourdhui"], ["Progrès", "/journal"], ["Séance", "/training"], ["Aventure", "/adventure"], ["Communauté", "/social"]]);
+  assert.match(barre, /<span>Commu<wbr>nauté<\/span>/, "le mot le plus long se coupe proprement quand le texte est agrandi");
   for (const html of [barre, haut, colonne]) assert.doesNotMatch(html, /<button|data-shell-more|Plus de destinations|\/fonctions/);
   assert.doesNotMatch(readFileSync(ROOT + "js/app/shell.js", "utf8"), /data-shell-more|openMore/);
 });
