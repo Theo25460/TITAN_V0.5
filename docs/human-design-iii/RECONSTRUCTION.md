@@ -14,7 +14,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L3 Progrès | Terminé côté code, tous les contrôles verts sauf deux essais iPhone que GitHub n'a pas pu démarrer (voir « Machines Mac ») | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
 | L5 Aventure | Prêt (24/12/2026), à relire puis à fusionner après L7 | | `design/hd3-l5-aventure` |
 | L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
-| L7 Profil, TITAN+ et aide | Prêt et relu, suite navigateur complète en cours. Se fusionne après L3 | | `design/hd3-l7-profil` |
+| L7 Profil, TITAN+ et aide | Construit et relu ; journal : `lots/L7.md`. À fusionner après L3 | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
 | L9, première partie : connexion, inscription, premier écran, gabarits publics | En cours, parti de L7 | | `design/hd3-l9-entree` |
 | L4 Accueil et planning | Site terminé, application en cours. Se fusionne en dernier de ce groupe | | `design/hd3-l4-accueil` |
 | L8 Coaching | Après L4 | | |
@@ -399,6 +399,18 @@ des feuilles sur iPhone.
 | Règles de style retirées après la suite complète | Trente écrans comparés au pixel, avant et après : aucune différence |
 
 Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
+
+## Preuves de L7
+
+| Vérification | Résultat |
+|---|---|
+| Parcours dans le navigateur | 1 516 sur 1 517. Le rouge était l'essai de la limite de 2,5 secondes : son horloge simulée avançait toute seule entre deux gestes. L'horloge est maintenant arrêtée pendant la mesure, et l'essai passe trois fois de suite sur la machine chargée |
+| Tests de l'application | 2 203 sur 2 203 |
+| Lectures au serveur | Profil 19 puis 18, Statistiques 15 puis 14, Personnaliser 20 et 20, Aide 0 |
+| Référencement | P0 0, P1 0 |
+| Images avant et après | `captures/l7/` |
+
+Pas vérifié ici : l'offre TITAN+ avec un vrai compte Google Play ou App Store, la feuille « Choisir les chiffres » de l'application en photo.
 
 ## Reste à faire
 

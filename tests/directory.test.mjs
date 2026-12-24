@@ -71,7 +71,8 @@ test("FF-06: the parts of the Communauté the website alone shows are listed wit
   const closed = D.list("web", () => false).map((e) => e.id);
   for (const [id, flag] of Object.entries(anchors)) {
     const e = D.ENTRIES.find((x) => x.id === id);
-    assert.equal(e.web, `/social#${id === "defis-lien" ? "duels" : id}`);
+    // L7 : les votes sont dans l'Aide.
+    assert.equal(e.web, id === "consultations" ? "/service#voter" : `/social#${id === "defis-lien" ? "duels" : id}`);
     assert.equal(e.app, undefined, id);
     assert.ok(!closed.includes(id), id);
     assert.ok(D.list("web", (k) => k === flag).some((x) => x.id === id), id);

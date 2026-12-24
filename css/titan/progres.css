@@ -5,7 +5,7 @@
 .pg-main > header > h1 { flex: 1 0 auto; white-space: nowrap; }
 .pg-main > header { column-gap: 8px; }
 .pg-main > header > .pg-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
-.pg-outils:not(:empty) { margin-inline-start: auto; }
+.pg-outils { margin-inline-start: auto; }
 .pg-main > header:has(> .pg-outils) > h1 { padding-inline-end: 0; }
 @media (max-width: 999.98px) { .pg-main > header > .pg-outils { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
 .pg-main .puces { margin-block: 12px 0; }
@@ -31,6 +31,10 @@
 .vide:not(:first-child) { margin-top: 20px; }
 .pg-suite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .pg-suite > :last-child { grid-column: 1 / -1; }
+.pg-totaux[data-avant] { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
+.pg-totaux[data-avant] > h2 { text-wrap: balance; }
+.pg-totaux[data-avant] > .totaux { grid-column: 1 / -1; grid-row: 2; }
+.pg-totaux[data-avant] > .ib { margin: 0 -10px 0 0; }
 .repere-plus { font-size: var(--t-12); font-weight: 700; color: var(--encre-2); }
 
 @media (min-width: 1000px) {

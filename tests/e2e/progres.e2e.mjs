@@ -23,6 +23,52 @@ test("PRO-02 et PRO-03 : trois réponses, la première courbe visible sans défi
   } finally { await context.close(); }
 });
 
+test("ABO-04 : un abonné voit la période d'avant à l'ouverture, sans demande de plus ; sans TITAN+, rien ne prend sa place", async () => {
+  for (const width of [360, 390, 1440]) {
+    const { page, context, erreurs } = await ouvrir("abonne", "/stats", { width });
+    try {
+      const zone = page.locator("[data-avant]");
+      await zone.waitFor();
+      const attendu = await page.evaluate(() => { const c = window.TitanReponses.comparaison(window.state.history, { periode: "3m" }); return [c.recent.seances, c.avant.seances]; });
+      const dit = plat(await zone.innerText());
+      assert.match(dit, /^12 semaines entières, contre les 12 d’avant TITAN\+/);
+      assert.ok(attendu[0] > 0 && attendu[1] > 0 && dit.includes(`${attendu[0]} séances contre ${attendu[1]}`), dit);
+      assert.equal(await page.locator(".pg-totaux").count(), 1, "les totaux ne s'affichent qu'une fois");
+      const r = await releve(page);
+      // Mesuré : 94 mots, 1,39 écran ; un mot de marge, car la crête porte trois ou quatre mois selon le jour. Sans TITAN+, le plafond reste 80 mots.
+      if (width === 390) assert.ok(r.mots <= 95 && r.ecrans <= 1.5, `${r.mots} mots, ${r.ecrans.toFixed(2)} écrans`);
+      assert.equal(r.large, 0);
+      // Le détail reste à un toucher, et redessiner l'écran ne demande rien au serveur.
+      const demandes = await page.evaluate(async () => {
+        const vrai = window.titanClient.rpc, noms = [];
+        window.titanClient.rpc = function (nom, ...a) { noms.push(nom); return vrai.call(this, nom, ...a); };
+        dispatchEvent(new CustomEvent("titan:history-updated"));
+        await new Promise((ok) => setTimeout(ok, 300));
+        return noms.filter((n) => /compare|report/.test(n));
+      });
+      assert.deepEqual(demandes, []);
+      assert.equal(await page.locator("[data-comparer], [data-bilan]").count(), 2);
+      await page.evaluate(() => { window.titanHistoryCoverageOf = () => ({ complete: false, oldest: new Date(Date.now() - 40 * 86400000).toISOString() }); dispatchEvent(new CustomEvent("titan:history-updated")); });
+      await zone.waitFor({ state: "detached" });
+      assert.equal(await page.locator(".pg-totaux [data-total]").count(), 4, "les totaux restent, sans la période d'avant");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+  // Les totaux choisis par la personne gardent leur place, chacun avec ce qu'il était.
+  const choisi = await ouvrir("abonne", "/stats");
+  try {
+    await choisi.page.locator("[data-choisir-totaux]").click();
+    await feuille(choisi.page).waitFor();
+    assert.ok(await feuille(choisi.page).locator('[role="switch"], input[type="checkbox"]').count() > 4);
+  } finally { await choisi.context.close(); }
+  const { page, context } = await ouvrir("regulier", "/stats");
+  try {
+    assert.ok(await page.evaluate(() => window.TitanReponses.comparaison(window.state.history, { periode: "3m" })), "le carnet permettrait la comparaison");
+    assert.equal(await page.locator("[data-avant]").count(), 0);
+    assert.equal(await page.locator(".pg-suite .repere-plus").count(), 2, "les deux boutons disent d'où ils viennent");
+  } finally { await context.close(); }
+});
+
 test("PRO-12 : le sport et la période se choisissent dans une feuille et valent pour les trois vues", async () => {
   const { page, context, aller } = await ouvrir("regulier", "/stats");
   try {

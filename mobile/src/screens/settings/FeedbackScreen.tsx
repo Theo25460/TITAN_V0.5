@@ -58,10 +58,10 @@ export function FeedbackScreen({ route }: Partial<NativeStackScreenProps<RootPar
           accessibilityLabel={t("settings.feedback.kind")}
           value={kind}
           onChange={setKind}
-          options={[{ value: "problem", label: t("settings.feedback.problem") }, { value: "idea", label: t("settings.feedback.idea") }]}
+          options={[{ value: "problem", label: t("settings.feedback.problem") }, { value: "idea", label: t("settings.feedback.idea") }, { value: "account", label: t("settings.feedback.account") }]}
         />
         <Field
-          label={kind === "problem" ? t("settings.feedback.whatHappened") : t("settings.feedback.whatIdea")}
+          label={kind === "problem" ? t("settings.feedback.whatHappened") : kind === "idea" ? t("settings.feedback.whatIdea") : t("settings.feedback.whatAccount")}
           hint={t("settings.feedback.hint", { max: String(FEEDBACK_MAX) })}
           value={text}
           onChangeText={(v) => { setText(v); if (error) setError(null); }}

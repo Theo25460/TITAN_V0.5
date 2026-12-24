@@ -8,7 +8,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("FF-10: no link of the shared core points to the missing #maitrises section of the profile", () => {
   assert.doesNotMatch(read("js/core/progress.js"), /#maitrises\b/);
-  assert.match(read("js/app/profil.js"), /id="maitrise"|id=\\?"maitrise/);
+  // L7 : #maitrise ouvre la feuille du niveau, un niveau par sport (tests/e2e/profil.e2e.mjs, « Niveau »).
+  assert.match(read("js/app/profil.js"), /"#maitrise"/);
 });
 
 // The two addresses are also played in a browser: tests/e2e/seances.e2e.mjs (the sport filter, the old links).

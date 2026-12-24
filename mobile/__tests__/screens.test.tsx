@@ -377,16 +377,19 @@ describe("with account data", () => {
     fireEvent.press(screen.getByTestId("plan-goals"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
   });
-  test("Profil, Atelier, carte publique", () => {
+  test("Profil, Personnaliser, carte publique", () => {
     show(<S.Profile />);
     expect(screen.queryByText("Mes objectifs")).toBeNull();
-    expect(screen.getByText(/TN-ABCD/)).toBeTruthy();
+    expect(screen.getByTestId("profile-rows")).toBeTruthy();
+    // Le code d'ami est dans Communauté, où il sert.
+    expect(screen.queryByText(/TN-ABCD/)).toBeNull();
     show(<S.Atelier />);
-    expect(screen.getByText("Cadre Cime")).toBeTruthy();
-    fireEvent.press(screen.getByText("Ambiances"));
+    fireEvent.press(screen.getByTestId("atelier-genre-frame"));
+    expect(screen.getByText("Cime")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("atelier-genre-map"));
     expect(screen.getByText("Brume")).toBeTruthy();
     show(<S.Card />);
-    expect(screen.getByText(/titan-app.fr\/u\/abc123/)).toBeTruthy();
+    expect(screen.getByTestId("card-preview")).toBeTruthy();
   });
   test("Communauté : amis, moments, défis, guilde", () => {
     show(<S.Community />);

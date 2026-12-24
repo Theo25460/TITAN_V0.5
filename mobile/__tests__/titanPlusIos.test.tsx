@@ -9,7 +9,7 @@ const mockProfile = { data: { is_elite: false, is_suspended: false } as { is_eli
 const mockPlan = { own: true, viaCoach: false };
 let mockDiscovery = false;
 jest.mock("../src/data/auth", () => ({ useOwner: () => "00000000-0000-4000-8000-0000000000a1", useAuth: () => ({ isDiscovery: mockDiscovery }) }));
-jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile }));
+jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }) }));
 jest.mock("../src/data/api", () => ({ fetchProfile: async () => mockProfile.data ?? null, fetchMyPlan: async () => ({ titanPlus: true, ...mockPlan }) }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "t", user: { id: "00000000-0000-4000-8000-0000000000a1" } } } }) } } }));
 jest.mock("@tanstack/react-query", () => ({ ...jest.requireActual("@tanstack/react-query"), useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
@@ -55,6 +55,7 @@ test("an iPhone build that sells is flagged, and shows what Apple requires next 
   show();
   // Name, price and billed period of each offer, as the App Store formats them; a product Apple does not return says so.
   expect(await screen.findByText("4,99 € / mois")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("plus-coachs"));
   expect(screen.getByTestId("price-coach").props.children).toBe("19,99 € / mois");
   expect(screen.getByTestId("price-coach_pro").props.children).toBe("Pas encore proposé");
   expect(screen.getByTestId("subscribe-titan_plus")).toBeTruthy();
@@ -105,7 +106,7 @@ test("a plan taken out elsewhere works on iPhone, is said to be managed where it
   fake();
   show();
   expect(await screen.findByTestId("plus-ios-elsewhere")).toBeTruthy();
-  expect(screen.getByText("Formule active sur ton compte")).toBeTruthy();
+  expect(screen.getByText("TITAN+ est actif")).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByTestId("manage-subscription")).toBeNull();
   expect(allText()).not.toMatch(/google|play store|android|paddle/i);
@@ -116,6 +117,7 @@ test("the subscription of this Apple account can be managed and changed; one mad
   fake({}, [{ productId: "titan01", purchaseToken: "jws", purchaseState: "purchased", appAccountToken: OWNER }]);
   const first = show();
   expect(await screen.findByTestId("manage-subscription")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("plus-coachs"));
   expect(screen.getByTestId("change-coach")).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByTestId("plus-ios-elsewhere")).toBeNull();

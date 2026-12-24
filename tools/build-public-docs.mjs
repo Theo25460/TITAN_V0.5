@@ -230,7 +230,7 @@ const helpFaq = [
   ["Quelqu’un me harcèle.", "Bloque la personne depuis Communauté (menu de l’ami), puis écris-nous avec le nom affiché et ce qui s’est passé."],
 ];
 const help = faq(helpFaq, "Les réponses rapides");
-// The help centre (categories, support form wired by js/app/assistance.js) is written in tools/content/service-main.tpl:
+// The help centre (search, ten questions, votes and support form, wired by js/app/assistance.js) is written in tools/content/service-main.tpl:
 // this generator only wraps it in the shared header, footer, metadata and FAQ schema, so a rebuild never reverts it.
 writeFileSync(
   "service.html",
@@ -242,8 +242,8 @@ writeFileSync(
     description: "Assistance de TITAN, l’application de suivi sportif : connexion, séance en attente, XP, TITAN+, données, signalement. Trouve ta réponse ou écris à l’équipe.",
     image: "valley",
     schema: [help.schema],
-    styles: ["/css/assistance.css?v=302.0"],
-    scripts: ["/js/app/analytics.js?v=300.5", "/js/app/assistance.js?v=300.2"],
+    styles: ["/css/assistance.css?v=303.0"],
+    scripts: ["/js/app/analytics.js?v=300.5", "/js/app/assistance.js?v=301.0"],
     body: readFileSync(new URL("./content/service-main.tpl", import.meta.url), "utf8"),
   }),
 );

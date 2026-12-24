@@ -176,7 +176,7 @@ test("card preview: closing during a redraw ignores its result and a retained ch
     await hold(page); await page.locator("[data-qr]").uncheck(); await jobs(page, 1);
     await page.evaluate(() => { window.retainedPreview = document.querySelector(".cd-preview img"); window.retainedQr = document.querySelector("[data-qr]"); window.atClosePreview = window.retainedPreview.getAttribute("src"); });
     const dialog = page.getByRole("dialog", { name: "Image à partager", exact: true }), node = await dialog.elementHandle();
-    await dialog.locator("[data-close]").click(); await page.waitForFunction(el => !el.isConnected, node); await node.dispose();
+    await dialog.locator("[data-fermer]").click(); await page.waitForFunction(el => !el.isConnected, node); await node.dispose();
     await release(page, 0);
     assert.equal(await page.evaluate(() => window.retainedPreview.getAttribute("src") === window.atClosePreview), true);
     await page.evaluate(() => window.retainedQr.dispatchEvent(new Event("change", { bubbles: true }))); await settle(page);
