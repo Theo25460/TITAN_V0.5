@@ -347,6 +347,25 @@ test("320 px de large et texte à 200 % : rien ne déborde, les boutons gardent 
   }
 });
 
+test("la barre du bas, texte à 200 % : les noms grandissent, aucun ne touche son voisin ni ne sort de la barre", async () => {
+  for (const width of [320, 360, 390, 430]) {
+    const { page, context } = await ouvrir({ width });
+    try {
+      const lire = () => page.evaluate(() => {
+        const barre = document.querySelector(".asc-tabbar").getBoundingClientRect();
+        return [...document.querySelectorAll(".asc-tabbar a")].map(a => { const s = a.querySelector("span"), r = document.createRange(); r.selectNodeContents(s); const n = r.getBoundingClientRect(), c = a.getBoundingClientRect();
+          return { nom: s.textContent, taille: parseFloat(getComputedStyle(s).fontSize), dedans: n.left >= c.left - 1 && n.right <= c.right + 1 && n.top >= barre.top && n.bottom <= barre.bottom }; });
+      });
+      const avant = await lire();
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await page.waitForTimeout(100);
+      const apres = await lire();
+      for (const [x, z] of [[avant, 1], [apres, 2]]) assert.deepEqual(x.filter(e => !e.dedans).map(e => e.nom), [], `${width} px, texte × ${z}`);
+      assert.ok(apres.every((e, i) => e.taille >= avant[i].taille * 1.25), `${width} px : les noms grandissent (${apres[0].taille})`);
+    } finally { await context.close(); }
+  }
+});
+
 test("Un visiteur : ses séances, la proposition du jour, et une rangée pour créer un compte", async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "fr-FR", hasTouch: true, isMobile: true });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
