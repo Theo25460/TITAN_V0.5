@@ -27,7 +27,11 @@ jest.mock("../src/screens/progress/ProgressScreen", () => ({ ProgressScreen: moc
 jest.mock("../src/screens/progress/RecordsScreen", () => ({ RecordsScreen: mockStandIn("records") }));
 jest.mock("../src/screens/community/CommunityScreen", () => ({ CommunityScreen: mockStandIn("community") }));
 jest.mock("../src/screens/session/RecordScreen", () => ({ RecordScreen: mockStandIn("record") }));
-jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: mockStandIn("adventure") }));
+/** The map draws its own title under the status bar: it receives the bell and the portrait (its bar: adventureMap.test.tsx). */
+jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: ({ tools }: { tools?: React.ReactNode }) => {
+  const Screen = mockStandIn("adventure");
+  return <>{tools}<Screen /></>;
+} }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { Tabs } = require("../src/navigation/Tabs");
@@ -53,11 +57,14 @@ test("every tab has the same bar: one title, the bell, the portrait, nothing els
     // The centre button opens a sheet (rootNavigation.test.tsx); the page of this tab is reached by a link.
     if (id === "tab-record") act(() => nav.navigate("Record" as never));
     else fireEvent.press(screen.getByTestId(id));
-    expect((await screen.findByTestId(`screen-${name}`)).props.children).toBe(`${name} top=0`);
+    // Aventure takes the whole screen, title included (L5): it receives the height of the status bar, the four others start under the bar.
+    const map = id === "tab-adventure";
+    expect((await screen.findByTestId(`screen-${name}`)).props.children).toBe(`${name} top=${map ? 24 : 0}`);
     expect(lit(id)).toBe(true);
-    const b = within(bar());
-    expect(b.getAllByRole("header")).toHaveLength(1);
-    if (title) expect(b.getByRole("header").props.children).toBe(title);
+    const b = within(map ? screen.getByTestId("tab-adventure-screen") : bar());
+    if (map) expect(screen.queryByTestId("tab-top-bar")).toBeNull();
+    else expect(b.getAllByRole("header")).toHaveLength(1);
+    if (title && !map) expect(b.getByRole("header").props.children).toBe(title);
     expect(b.getAllByRole("button").map((x) => x.props.testID)).toEqual(["tab-inbox-button", "tab-profile-button"]);
     expect(b.getByTestId("tab-inbox-button").props.accessibilityLabel).toBe("Notifications");
     expect(b.getByTestId("tab-profile-button").props.accessibilityLabel).toBe("Profil");
