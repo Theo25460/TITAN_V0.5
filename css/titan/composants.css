@@ -16,7 +16,7 @@
 :where(.titan) :where(h1, h2, h3, p, figure, ol, ul, dl, dd) { margin: 0; padding: 0; }
 :where(.titan) :where(ol, ul) { list-style: none; }
 :where(.titan) :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
-:where(.titan) :where(button) { border: 0; padding: 0; background: none; cursor: pointer; text-align: inherit; }
+:where(.titan) :where(button) { border: 0; padding: 0; background: none; cursor: pointer; text-align: inherit; -webkit-user-select: none; user-select: none; }
 :where(.titan) :where(a) { color: inherit; text-decoration: none; }
 :where(.titan) :where(img, svg) { display: block; }
 .titan :focus-visible { outline: 3px solid var(--espace); outline-offset: 2px; }

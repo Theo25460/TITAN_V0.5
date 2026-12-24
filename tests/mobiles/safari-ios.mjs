@@ -1,9 +1,12 @@
 // PLT-01, sur Safari iOS (simulateur) : le retour de Safari ferme d'abord la feuille, puis rend la page. Le geste depuis le bord gauche
 // et la flèche de Safari parcourent le même historique que la commande « back » de safaridriver, utilisée ici.
+// Le pilote d'iOS 26 oublie le défilement : l'appui tombe plus haut, d'autant de points que la page a défilé. La page note donc où chaque
+// appui arrive ; le premier mesure l'écart, les suivants le corrigent, et un appui n'est compté que si la page a reçu le clic voulu.
 // Usage : node tests/mobiles/safari-ios.mjs <identifiant du simulateur démarré> <dossier des captures>
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { createServer } from "node:http";
+import { loadavg } from "node:os";
 import { attendre, DEMONSTRATION, DEPART, ETAT, pause, servir } from "./serveur.mjs";
 
 const [simulateur, dossier = "test-results/safari-ios"] = process.argv.slice(2);
@@ -65,15 +68,39 @@ try {
   console.log(`${creee.capabilities["safari:deviceName"]}, iOS ${creee.capabilities["safari:platformVersion"] ?? creee.capabilities.browserVersion}`);
   const etat = () => ici("POST", "/execute/sync", { script: `return ${ETAT};`, args: [] }).catch((e) => ({ erreur: e.message }));
   const photo = (nom) => { execFileSync("xcrun", ["simctl", "io", simulateur, "screenshot", `${dossier}/${nom}.png`], { stdio: "ignore" }); };
-  /** Touche un élément et rend la position de la page à cet instant : c'est elle que le retour doit rendre. */
-  const toucher = async (xpath) => {
+  const lire = (script, ...args) => ici("POST", "/execute/sync", { script, args });
+  /** La page défile de 150 points et garde peu de hauteur au-dessus des lignes à toucher : même corrigé, l'appui visé reste dans l'écran. */
+  const DEFILE = 150;
+  const preparerPage = () => lire(`
+    if (!window.appuis) {
+      window.appuis = [];
+      for (const type of ["pointerdown", "pointerup", "pointercancel", "click"]) addEventListener(type, (e) => {
+        const sur = e.target.closest("button, a") || e.target;
+        window.appuis.push({ type, x: Math.round(e.clientX), y: Math.round(e.clientY), t: Math.round(e.timeStamp), sur: (sur.getAttribute("aria-label") || sur.textContent).trim().slice(0, 40) });
+      }, true);
+      document.head.append(Object.assign(document.createElement("style"), { textContent: ".demo-vue > .sec:not(:last-child) { display: none; } main { padding-bottom: 100vh !important; }" }));
+    }
+    window.scrollTo(0, ${DEFILE});`);
+  let ecart = null;
+  /** Touche un élément, jusqu'à ce que la page reçoive le clic. Rend la position de la page à cet instant : c'est elle que le retour doit rendre. */
+  const toucher = async (xpath, nom) => {
     const e = await ici("POST", "/element", { using: "xpath", value: xpath });
-    // La barre flottante de Safari recouvre le bas de la page : la cible est d'abord amenée au milieu.
-    await ici("POST", "/execute/sync", { script: 'arguments[0].scrollIntoView({ block: "center" });', args: [e] });
-    await pause(400);
-    const { y } = await etat();
-    await ici("POST", `/element/${Object.values(e)[0]}/click`);
-    return y;
+    for (let essai = 1; essai <= 6; essai++) {
+      const vise = await lire("const r = arguments[0].getBoundingClientRect(); window.appuis.length = 0; return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), page: Math.round(scrollY) };", e);
+      const plus = (ecart ?? 1) * vise.page;
+      await ici("POST", "/actions", { actions: [{ type: "pointer", id: "doigt", parameters: { pointerType: "touch" }, actions: [
+        { type: "pointerMove", duration: 0, origin: "viewport", x: vise.x, y: vise.y + plus }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 50 }, { type: "pointerUp", button: 0 }] }] });
+      let recus = [];
+      for (const fin = Date.now() + 6000; Date.now() < fin && !recus.some((a) => a.type === "click"); await pause(300)) recus = await lire("return window.appuis;");
+      const pose = recus.find((a) => a.type === "pointerdown"), clic = recus.find((a) => a.type === "click");
+      if (clic?.sur.includes(nom)) { ecart ??= 1; return vise.page; }
+      console.log(`appui ${essai} sur « ${nom} » : visé ${JSON.stringify(vise)}, corrigé de ${plus}, reçu ${JSON.stringify(recus)}`);
+      // Un appui tombé plus bas que visé, d'autant que la correction : ce pilote-là compte bien le défilement.
+      if (ecart === null && pose && Math.abs(pose.y - vise.y - plus) <= 3) ecart = 0;
+      else if (clic) throw new Error(`l'appui sur « ${nom} » est arrivé sur « ${clic.sur} »`);
+      await pause(2000);
+    }
+    throw new Error(`la page ne reçoit aucun appui sur « ${nom} »`);
   };
   const ligne = (nom) => `//main//button[contains(., "${nom}")]`;
   /** La machine de contrôle est lente : chaque lecture peut prendre plusieurs secondes. */
@@ -83,38 +110,34 @@ try {
   await ici("POST", "/url", { url: DEPART });
   await ici("POST", "/url", { url: DEMONSTRATION });
   await verifier("la démonstration est prête", (e) => e.pret && e.adresse === DEMONSTRATION);
-  // Au premier lancement, Safari peut poser sa propre bulle d'aide sur la page, et elle prend le premier appui. On touche donc un choix déjà
-  // fait, sans effet, jusqu'à ce que la page reçoive l'appui. Pas le titre : deux appuis le sélectionnent, et le menu « Copier » prend le suivant.
   photo("0-premier-lancement");
-  await ici("POST", "/execute/sync", { script: 'window.appuisRecus = 0; addEventListener("click", () => { window.appuisRecus++; }, true);', args: [] });
-  for (let essai = 1; !(await ici("POST", "/execute/sync", { script: "return window.appuisRecus;", args: [] })); essai++) {
-    if (essai > 4) throw new Error("la page ne reçoit aucun appui");
-    await toucher(ligne("Déjà faite"));
-    await pause(2000);
-  }
-  console.log("ok : la page reçoit les appuis");
+  // Sur une machine occupée, un appui de 50 ms dure plus d'une demi-seconde, et l'iPhone y voit un appui long.
+  for (const fin = Date.now() + 240000; Date.now() < fin && loadavg()[0] > 6;) await pause(5000);
+  console.log(`charge de la machine : ${loadavg().map((c) => c.toFixed(1)).join(", ")}`);
+  await preparerPage();
   photo("1-page");
 
-  await toucher(ligne("Une feuille"));
+  await toucher(ligne("Une feuille"), "Une feuille");
   const ouverte = await verifier("la feuille s'ouvre", (e) => e.feuilles === 1);
   await pause(500); photo("2-feuille");
   await retour();
   await verifier("le retour ferme la feuille et rend la même page, à la même place", (e) => e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - ouverte.y) <= 2);
   photo("3-apres-retour");
 
-  await toucher(ligne("Une feuille"));
+  await toucher(ligne("Une feuille"), "Une feuille");
   await verifier("la feuille s'ouvre une seconde fois", (e) => e.feuilles === 1);
-  await toucher(`//dialog[@open]//button[@aria-label="Fermer"]`);
+  await toucher(`//dialog[@open]//button[@aria-label="Fermer"]`, "Fermer");
   await verifier("la croix ferme la feuille", (e) => e.feuilles === 0);
   await pause(500);
 
-  await toucher(ligne("Une feuille"));
+  await toucher(ligne("Une feuille"), "Une feuille");
   const avant = await verifier("la feuille s'ouvre avant un rechargement", (e) => e.feuilles === 1);
   await ici("POST", "/execute/sync", { script: "document.documentElement.dataset.pret = ''; setTimeout(() => location.reload(), 0);", args: [] });
   await verifier("la page rechargée revient à sa place, sans la feuille", (e) => e.pret && e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - avant.y) <= 2);
   await pause(500);
+  await preparerPage();
 
-  const place = await toucher(ligne("Un écran complet"));
+  const place = await toucher(ligne("Un écran complet"), "Un écran complet");
   await verifier("l'écran complet s'ouvre", (e) => e.ecran);
   photo("4-ecran-complet");
   await retour();

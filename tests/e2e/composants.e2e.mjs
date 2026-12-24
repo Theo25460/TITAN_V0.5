@@ -133,6 +133,15 @@ test("le ressenti se règle aux flèches et dit son nom ; un curseur sans valeur
   } finally { await contexte.close(); }
 });
 
+// Vu sur iPhone : un appui un peu long sélectionnait le mot et ouvrait « Copier », au lieu d'actionner le bouton. Un champ, lui, se sélectionne.
+test("le texte d'un bouton ne se sélectionne pas, celui d'une page et d'un champ si", async () => {
+  const { page, contexte } = await ouvrir("qg/commandes");
+  try {
+    const lire = (selecteur) => page.$$eval(selecteur, (l) => [...new Set(l.map((e) => getComputedStyle(e).webkitUserSelect || getComputedStyle(e).userSelect))]);
+    assert.deepEqual(await lire(".titan button, .titan button *"), ["none"]);
+    assert.ok(!(await lire(".titan h1, .titan h2, .titan input:not([type=range])")).includes("none"));
+  } finally { await contexte.close(); }
+});
 test("les segments se parcourent aux flèches, et un seul est choisi", async () => {
   const { page, contexte } = await ouvrir("qg/commandes");
   try {

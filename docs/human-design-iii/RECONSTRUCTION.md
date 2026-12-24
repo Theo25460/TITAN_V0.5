@@ -71,6 +71,7 @@ ouvrir un drapeau de production, changer la charte.
 | Après un rechargement, la page glissait d'une dizaine de pixels quand la police Archivo arrivait | Corrigé : la position est tenue jusqu'à l'arrivée des polices |
 | Natif, plus grand texte du téléphone : « Importer » et « Composants » coupés en plein mot | Corrigé : `ButtonRow` empile les boutons, `ScreenHead` et `Txt` laissent un mot long rétrécir juste ce qu'il faut |
 | Natif : le dernier point d'une courbe était rogné à droite | Corrigé dans `Charts.tsx`, avec un essai |
+| Sur iPhone, un appui un peu long sélectionnait le texte d'un bouton au lieu de l'actionner | Corrigé dans `composants.css`, avec un essai |
 | Natif, Android : à mi-hauteur, le bouton principal d'une feuille restait sous le bord de l'écran | Corrigé dans `Sheet.tsx` ; `demonstration-android.sh` vérifie sa place, à mi-hauteur puis feuille relevée |
 | Natif, iPhone, présent aussi dans `main` : les parties teintées des icônes de sport étaient pleines, et le dessin disparaissait (« Bloc », « Muscu ») | Corrigé dans `Icon.tsx` : `react-native-svg` oublie la transparence d'une couleur héritée, la couleur est donc nommée |
 | Essai de base `300_zz_v2_cross_version.sql`, présent aussi dans `main` : rouge entre minuit et 1 h à Paris, car sa course « d'il y a une heure » tombait la veille du départ de l'aventure | L'essai choisit un fuseau où c'est encore le soir ; la règle du serveur est juste et n'est pas touchée |
@@ -90,9 +91,9 @@ ouvrir un drapeau de production, changer la charte.
 - **Chrome Android, premier lancement** : il montre parfois sa grille d'onglets à la place de la page, et le premier « retour » ferme cette grille.
   `chrome-android.mjs` attend donc de voir la barre d'adresse avant d'appuyer.
 - **Safari dans un simulateur neuf** : il s'ouvre pendant que l'iPhone finit de s'installer, et `safaridriver` abandonne au bout de trente
-  secondes. `safari-ios.mjs` lui fait d'abord charger une page vide, puis essaie six fois avec un pilote neuf. Il touche ensuite un choix
-  sans effet jusqu'à ce que la page reçoive l'appui : deux appuis sur un texte le sélectionnent, et le menu « Copier » de l'iPhone prend le
-  suivant.
+  secondes. `safari-ios.mjs` lui fait d'abord charger une page vide, puis essaie six fois avec un pilote neuf.
+- **`safaridriver` sur iOS 26 oublie le défilement** : l'appui tombe plus haut, d'autant de points que la page a défilé. `safari-ios.mjs` fait
+  noter à la page où chaque appui arrive, corrige l'écart mesuré et ne compte que les clics reçus. Un appui trop long y sélectionne du texte.
 - **Machines Mac de GitHub** : il en manque souvent. Un contrôle iPhone « annulé » après quinze minutes n'a rien testé ; relancer le contrôle
   (`gh api -X POST repos/…/actions/runs/<exécution>/rerun-failed-jobs`), sans nouvel envoi.
 - **Entrées sans toucher** : les navigateurs sautent une étape d'historique ajoutée sans geste. Un essai doit donc toucher la page avant.
