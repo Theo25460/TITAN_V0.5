@@ -70,7 +70,11 @@ const tour = read("mobile/src/lib/tour.ts");
 const textes = read("js/textes/fr.js");
 const atelier = [read("js/app/atelier.js"), read("js/app/titan-plus.js"), textes.slice(textes.indexOf("      offre: {"))].join("\n");
 assert.match(atelier, /refusPlay/, "the block of the offer moved in js/textes/fr.js");
-const coaching = read("js/app/coaching.js");
+// L8 : l'espace coach est dans js/app/coach-espace.js et ses phrases dans js/textes/fr.js, bloc « coach ».
+const espace = read("js/app/coach-espace.js");
+const phrasesCoach = textes.slice(textes.indexOf("\n    coach: {"), textes.indexOf("\n    },", textes.indexOf("\n    coach: {")));
+assert.match(phrasesCoach, /SEAT_CHURN_LIMIT/, "the block of the coaching moved in js/textes/fr.js");
+const coaching = [read("js/app/coaching.js"), espace, phrasesCoach].join("\n");
 const seance = read("js/app/seance.js");
 
 test("the server's plans are the ones Android sells, under the same keys", () => {
@@ -82,7 +86,8 @@ test("the server's plans are the ones Android sells, under the same keys", () =>
 });
 
 test("the higher coach offer has one public name everywhere: Coach Ultra", () => {
-  assert.match(coaching, /snapshot\.plan\.plan === "coach_pro" \? "Coach Ultra" : "Coach"/, "the coach workspace names the server plan like the store");
+  assert.match(espace, /a\.offre\.plan === "coach_pro" \? "places\.ultra" : "places\.coach"/, "the coach workspace names the server plan like the store");
+  assert.match(phrasesCoach, /\n        coach: "Coach",\n        ultra: "Coach Ultra",/);
   const texts = { ...PAGES, "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching };
   for (const [name, text] of Object.entries(texts)) assert.doesNotMatch(text, /Coach Pro\b|Coach Premium|TITAN Coach Pro/, `${name}: the offer is called Coach Ultra`);
 });
@@ -132,7 +137,7 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
 
   // Web application.
   assert.ok(atelier.includes(`Avec aussi ${plus} sportifs suivis`), "the offer in the Profil");
-  assert.ok(coaching.includes(`<strong>${free} sportifs suivis gratuitement</strong>, ${plus} avec TITAN+`), "coach workspace");
+  assert.ok(phrasesCoach.includes(`${free} sportifs suivis gratuitement, ${plus} avec TITAN+`), "coach workspace");
 
   // No other number of coached athletes anywhere an offer is described.
   const allowed = new Set(Object.values(SEATS));
@@ -149,7 +154,7 @@ test("the seat rotation limit of the server is published in the terms and explai
   assert.ok(rule, "the rotation rule moved: update the terms with it");
   assert.deepEqual(rule.slice(1).map(Number), [30, 2, 6]);
   assert.ok(page("legal_cgu.html").includes("le nombre de suivis acceptés sur 30 jours glissants est limité à deux fois sa capacité (6 au moins)"));
-  assert.match(coaching, /SEAT_CHURN_LIMIT: "Trop de nouveaux suivis ces 30 derniers jours/);
+  assert.match(coaching, /SEAT_CHURN_LIMIT: "Trop de nouveaux suivis en 30 jours/);
 });
 
 test("no price is written by hand: Google Play shows it (Android texts, web application, every public page)", () => {

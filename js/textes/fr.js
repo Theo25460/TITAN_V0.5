@@ -2263,7 +2263,7 @@ direct: {
       premier: {
         titre: "Accompagne ton premier sportif",
         phrase: "Envoie-lui un code. Il choisit ce qu’il te montre.",
-        gratuit: { un: "Gratuit pour {n} sportif.", plusieurs: "Gratuit jusqu’à {n} sportifs." },
+        gratuit: "3 sportifs suivis gratuitement, 20 avec TITAN+. Eux n’ont pas besoin d’abonnement.",
         offre: { un: "Ton offre compte {n} place.", plusieurs: "Ton offre compte {n} places." },
       },
       places: {
