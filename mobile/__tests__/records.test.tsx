@@ -5,9 +5,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { RecordLu } from "../src/core/reponses";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
+import { dernierRecord, ecrireMarque } from "../src/lib/recordPhrases";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), isFocused: () => true };
 const mockState: { logs: TrainingLog[] } = { logs: [] };
@@ -81,7 +83,7 @@ test("PRO-26 : un coureur sans course de 5 km voit la ligne, sans valeur invent�
   await ouvrir(RecordsScreen);
   expect(textes()).toContain("Encore aucune course sur 5 km");
   expect(screen.getByTestId("record-time:running:5").props.accessibilityRole).toBeUndefined();
-  expect(dit("record-time:running:10")).toBe("10 km, premier, 1 déc., 55 min");
+  expect(dit("record-time:running:10")).toBe("10 km, premier, 1 déc., 55:00");
 });
 
 test("PRO-29 : des lignes de 64 px, six records visibles sur un téléphone de 915 px", async () => {
@@ -148,6 +150,23 @@ test("une cotation n'a pas de gain en nombre : l'ancienne est dite", async () =>
   mockState.logs = [bloc(jour(9, 1), "6B"), bloc(jour(11, 5), "6C")];
   await ouvrir(RecordsScreen);
   expect(dit("dernier-record")).toBe("Dernier record, 5 nov., 6C. Meilleure cotation. Avant : 6B en septembre.");
+});
+
+test("un seul point à la fin, même après un mois ou une unité abrégés, dans les trois langues", () => {
+  const charge = (kg: number, date: Date) => ({ valeur: kg, points: kg, date, log: log({}) });
+  const suite = [charge(80, new Date(2026, 10, 13)), charge(85, new Date(2026, 11, 20))];
+  const r = { id: "weight:squat||", kind: "strength", sport: "muscu_gym", nom: "Squat", km: null, unite: "kg", valeur: 85, contexte: "", log: suite[1].log, date: suite[1].date, avant: suite[0], gain: 5, suite } as RecordLu;
+  expect(plat(dernierRecord(r, AUJOURDHUI).phrase)).toBe("Squat, +5 kg. Avant : 80 kg le 13 nov.");
+  for (const langue of ["fr", "en", "de"] as const) {
+    setLocaleForTests(langue);
+    for (const unite of ["kg", "rép."]) expect(dernierRecord({ ...r, unite }, AUJOURDHUI).phrase).not.toMatch(/\.\./);
+  }
+});
+
+test("un temps garde ses secondes, même rond ; une durée reste en heures et minutes", () => {
+  const temps = { kind: "time", unite: "min" } as const;
+  expect([25, 24.7, 62 + 14 / 60, 180, 59 + 59.7 / 60].map((min) => ecrireMarque(temps, min))).toEqual(["25:00", "24:42", "1:02:14", "3:00:00", "1:00:00"]);
+  expect(plat(ecrireMarque({ kind: "duration", unite: "min" }, 180))).toBe("3 h");
 });
 
 test("sans record : une phrase, un bouton", async () => {

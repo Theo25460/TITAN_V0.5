@@ -7,6 +7,13 @@ import { ecrireValeur, jourMois } from "./progresPhrases";
 
 type Marque = Pick<RecordLu, "kind" | "unite">;
 const UN_JOUR = 86_400_000;
+/** Un temps garde ses secondes, même rond : « 25:00 » parmi des « 24:42 ». */
+function chrono(minutes: number): string {
+  const s = Math.round(minutes * 60), h = Math.floor(s / 3600), deux = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${deux(Math.floor((s % 3600) / 60))}:${deux(s % 60)}` : `${Math.floor(s / 60)}:${deux(s % 60)}`;
+}
+/** « le 13 nov. » finit déjà par un point : la phrase n'en ajoute pas un second. */
+const unSeulPoint = (s: string) => s.replace(/\.\.(?=\s|$)/g, ".");
 
 export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom">): string {
   if (r.kind === "time" && r.km) return `${formatNumber(r.km, 1)} km`;
@@ -17,7 +24,7 @@ export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom">): string {
 
 export function ecrireMarque(r: Marque, valeur: number | string): string {
   if (typeof valeur === "string") return valeur;
-  if (r.kind === "time") return Format.clock(valeur);
+  if (r.kind === "time") return chrono(valeur);
   if (r.unite === "rép.") return ecrireValeur("reps", valeur);
   return r.unite === "min" ? Format.duration(valeur) : Format.recordValue(r.unite, valeur);
 }
@@ -50,7 +57,7 @@ export function dernierRecord(r: RecordLu, maintenant: Date): { quand: string; p
   const date = r.date!, ecart = Math.round((Format.startOfDay(maintenant).getTime() - Format.startOfDay(date).getTime()) / UN_JOUR);
   const quand = ecart <= 0 ? t("progres.marque.nouveauAujourdhui") : ecart < 7 ? t("progres.marque.nouveau", { jour: formatDate(date, { weekday: "long" }) }) : t("progres.marque.dernier", { jour: jourAnnee(date, maintenant) });
   const nom = nomMarque(r);
-  return { quand, phrase: `${r.gain ? t("progres.marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : t("progres.marque.sansGain", { nom })} ${avant(ecrireMarque(r, r.avant!.valeur), r.avant!.date, maintenant)}` };
+  return { quand, phrase: unSeulPoint(`${r.gain ? t("progres.marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : t("progres.marque.sansGain", { nom })} ${avant(ecrireMarque(r, r.avant!.valeur), r.avant!.date, maintenant)}`) };
 }
 
 /** Ce qui distingue deux marques proches, sans la règle : les répétitions et la variante d'une charge, l'échelle d'une cotation. */
