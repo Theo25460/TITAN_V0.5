@@ -5,8 +5,9 @@
 .cm-main > header > .co-vues { display: block; order: 3; flex: 1 0 100%; }
 .cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
 @media (min-width: 700px) {
-  .cm-main > header > .co-vues { order: 1; flex: 0 1 400px; margin-inline: 18px 0; }
+  .cm-main > header > .co-vues { order: 1; flex: 0 1 348px; margin-inline: 18px 0; }
 }
+@media (min-width: 1100px) { .cm-main > header > .co-vues { flex-basis: 400px; } }
 /* Une page ouverte depuis une autre : son titre commence au même pixel que sur les autres pages (tests/e2e/navigation.e2e.mjs). */
 .cm-main > header.fille { min-height: var(--topbar); column-gap: 16px; }
 #coaching { outline: none; }
@@ -18,6 +19,9 @@
 .co-accueil, .co-forme, .co-tete { display: grid; gap: 16px; }
 .co-accueil { max-width: 520px; }
 .co-dits { display: grid; gap: 4px; }
+.feuille-pied > * + * { margin-top: 8px; }
+.signe { color: var(--ambre); }
+.signe > .i { display: inline-block; width: 16px; height: 16px; margin-inline-start: 6px; vertical-align: -2px; }
 .feuille-corps > .co-bloc + .co-bloc, .feuille-corps > * + .co-bloc { margin-top: 28px; }
 
 /* ---------- Mon coach ---------- */
