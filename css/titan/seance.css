@@ -10,7 +10,7 @@
 
 /* ---------- Nouvelle séance ---------- */
 .nouvelle-attente { margin-bottom: 12px; }
-.refaire { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 10px; margin-inline: calc(var(--m-marge) * -1); padding-inline: var(--m-marge); overflow-x: auto; scroll-padding-inline: var(--m-marge); scroll-snap-type: x proximity; scrollbar-width: none; }
+.refaire { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 10px; margin-inline: calc(var(--m-marge) * -1); padding-inline: var(--m-marge); overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--m-marge); scroll-snap-type: x proximity; scrollbar-width: none; }
 .refaire::-webkit-scrollbar { display: none; }
 .refaire > li { scroll-snap-align: start; }
 .titan .refaire a { display: grid; align-content: space-between; gap: 14px; height: 100%; min-height: 104px; padding: 14px; background: var(--creux); border-radius: var(--r-moyen); }
@@ -81,6 +81,7 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
 .saisie-pied { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 8px; margin: auto calc(-1 * var(--marge)) 0; padding: 12px var(--marge) calc(12px + var(--safe-b)); background: var(--fond); border-top: 1px solid var(--trait); transform: translateY(calc(-1 * var(--clavier, 0px))); }
 .saisie-pied [role="status"]:empty, .saisie-pied [data-repos]:empty { display: none; }
 #seance-status[data-kind="err"], #seance-status[data-kind="warn"] { color: var(--erreur); }
+#seance-status[data-kind="envoi"] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 699.98px) {
   body[data-en-seance] { --tabbar: 0px; }
   body[data-en-seance] .asc-tabbar { display: none; }

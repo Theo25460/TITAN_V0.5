@@ -2865,8 +2865,9 @@ async function sessionSavePage({ width = 360 } = {}) {
   await page.locator('[data-act="save"]').waitFor();
   await page.locator('[data-k="distance"]').fill("10");
   await page.locator('[data-k="durM"]').fill("52");
+  await page.locator('[data-ajouter="note"]').click();
   await page.locator('[data-k="note"]').fill("Repère de séance conservé");
-  await page.locator('[data-rpe="6"]').click();
+  await page.locator('[data-rpe]').fill("6");
   return fixture;
 }
 
@@ -2914,14 +2915,14 @@ test("session save: repeated activations create one durable record and one compl
   assert.deepEqual(errors, []);
 });
 
-test("session save: the chrono cannot rebuild an enabled save button while storage is pending", async t => {
+test("session save: no other gesture can rebuild an enabled save button while storage is pending", async t => {
   const { page, context, errors } = await sessionSavePage();
   t.after(() => context.close());
   await page.locator('[data-act="save"]').click();
-  assert.equal(await page.locator('[data-act="chrono"]').isDisabled(), true);
+  assert.equal(await page.locator('[data-act="quand"]').isDisabled(), true);
   assert.equal(await page.locator('[data-act="back"]').isDisabled(), true);
   await page.evaluate(() => {
-    for (const act of ["chrono", "back", "save"]) document.querySelector(`[data-act="${act}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    for (const act of ["quand", "changer", "back", "save"]) document.querySelector(`[data-act="${act}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     window.dispatchEvent(new CustomEvent("titan:history-updated"));
   });
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
@@ -2939,7 +2940,9 @@ test("session save: pending fields and synthetic edits cannot change the submitt
   await page.evaluate(() => {
     const input = document.querySelector('[data-k="distance"]');
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    document.querySelector('[data-rpe="10"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const ressenti = document.querySelector("[data-rpe]");
+    ressenti.value = "10";
+    ressenti.dispatchEvent(new Event("input", { bubbles: true }));
     window.sessionCalls[0].fail(Error("Stockage temporairement indisponible"));
   });
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
@@ -2954,11 +2957,12 @@ test("session save: pending status is visible outside busy controls on mobile an
     const { page, context, errors } = await sessionSavePage({ width });
     t.after(() => context.close());
     await page.locator('[data-act="save"]').click();
-    assert.equal(await page.locator('.seance-form').getAttribute("aria-busy"), "true");
-    const status = page.locator('#seance-status');
-    assert.equal(await status.textContent(), "Enregistrement…");
+    assert.ok(await page.locator('[data-saisie] [aria-busy="true"]').count() >= 1);
+    const bouton = page.locator('[data-act="save"]'), status = page.locator('#seance-status');
+    assert.equal(await bouton.innerText(), "Enregistrement…", "seen on the button itself");
+    assert.equal(await status.textContent(), "Enregistrement…", "and read by a screen reader");
     assert.equal(await status.evaluate(el => !!el.closest('[aria-busy="true"]')), false);
-    const box = await status.boundingBox();
+    const box = await bouton.boundingBox();
     assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(errors, []);
@@ -2971,7 +2975,7 @@ test("session save: storage rejection retains the draft and timer and restores a
   await page.evaluate(() => {
     localStorage.setItem(`titan_seance_timer_v3:${window.state.user.id}`, JSON.stringify({ elapsed: 65000, started: null }));
     document.querySelector('[data-k="durS"]').disabled = true;
-    document.querySelector('.seance-form').setAttribute("aria-busy", "false");
+    document.querySelector("[data-saisie] .principales").setAttribute("aria-busy", "false");
   });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.note === "Repère de séance conservé");
   await page.locator('[data-act="save"]').click();
@@ -2980,7 +2984,7 @@ test("session save: storage rejection retains the draft and timer and restores a
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
   assert.equal(await page.locator('[data-k="note"]').inputValue(), "Repère de séance conservé");
   assert.equal(await page.locator('[data-k="durS"]').isDisabled(), true, "preserve preexisting disabled state");
-  assert.equal(await page.locator('.seance-form').getAttribute("aria-busy"), "false");
+  assert.equal(await page.locator("[data-saisie] .principales").getAttribute("aria-busy"), "false");
   assert.equal(await page.locator('[data-act="save"]').evaluate(el => el === document.activeElement), true);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_timer_v3:${window.state.user.id}`)).elapsed), 65000);
   assert.equal(await page.evaluate(() => window.state.history.length), 0);
@@ -3011,7 +3015,7 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
   await page.locator('[data-act="save"]').click();
   await page.evaluate(() => window.sessionCalls[0].release());
   await page.waitForFunction(() => !document.querySelector('[data-act="save"]').disabled);
-  assert.equal(await page.locator('#seance-status').textContent(), "Séance non enregistrée.");
+  assert.equal(await page.locator('#seance-status').textContent(), "Séance non enregistrée. Réessaie.");
   assert.equal(await page.locator('#seance-status').getAttribute("data-kind"), "err");
   assert.equal(await page.locator('[data-act="save"]').evaluate(el => el === document.activeElement), true);
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
@@ -3031,12 +3035,12 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
 test("session save: the GPX upload label exposes and restores its disabled state", async t => {
   const { page, context, errors } = await sessionSavePage();
   t.after(() => context.close());
-  await page.locator('label[data-intent="gpx"]').evaluate(el => el.setAttribute('aria-disabled', 'false'));
+  await page.locator('label:has([data-gpx])').evaluate(el => el.setAttribute('aria-disabled', 'false'));
   await page.locator('[data-act="save"]').click();
-  assert.equal(await page.locator('label[data-intent="gpx"]').getAttribute('aria-disabled'), 'true');
+  assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'true');
   await page.evaluate(() => window.sessionCalls[0].fail(Error('Stockage temporairement indisponible')));
   await page.locator('#seance-status').filter({ hasText: 'Stockage temporairement' }).waitFor();
-  assert.equal(await page.locator('label[data-intent="gpx"]').getAttribute('aria-disabled'), 'false');
+  assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'false');
   assert.deepEqual(errors, []);
 });
 
@@ -3073,7 +3077,7 @@ test("session save: a refused GPX file read reports an error and retains editabl
   t.after(() => context.close());
   await holdSessionGpx(page);
   await page.evaluate(() => window.failSessionGpx());
-  await page.getByText("Lecture du fichier interrompue", { exact: true }).waitFor({ timeout: 2000 });
+  await page.getByText(/Ce fichier n’a pas pu\s+être\s+lu\./).waitFor({ timeout: 2000 });
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
   assert.equal(await page.locator('[data-act="save"]').isEnabled(), true);
   assert.deepEqual(errors, []);
@@ -3086,8 +3090,8 @@ test("session save: a newer GPX selection wins and its real measures can be reco
   await page.evaluate(() => { window.oldSessionGpx = window.releaseSessionGpx; });
   await holdSessionGpx(page);
   await page.evaluate(() => window.releaseSessionGpx());
-  await page.getByText(/Trace importée :/).waitFor();
-  assert.equal(await page.locator('[data-k="distance"]').inputValue(), "1.11");
+  await page.locator("[data-gpx-summary]").waitFor();
+  assert.equal(await page.locator('[data-k="distance"]').inputValue(), "1,11");
   await page.locator('[data-k="distance"]').fill("5");
   await page.evaluate(() => window.oldSessionGpx());
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "5");
@@ -3107,7 +3111,7 @@ test("guest: record a run, then find it in the journal and the week", async () =
   await page.click('[data-resultats] [data-sport="running"]');
   await page.fill('[data-k="distance"]', "10");
   await page.fill('[data-k="durM"]', "52");
-  await page.click('[data-rpe="6"]');
+  await page.locator("[data-rpe]").fill("6");
   await page.click('[data-act="save"]');
   await page.waitForSelector('[data-test="resultat"][open]', { timeout: 5000 });
   const moment = await page.locator('[data-test="resultat"][open]').innerText();

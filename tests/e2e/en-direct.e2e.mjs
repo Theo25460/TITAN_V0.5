@@ -122,7 +122,10 @@ test("Arrêter : 600 ms d'appui ouvrent « Terminer » ; un appui court ou le cl
     await page.clock.fastForward("12:00");
     const bouton = page.locator('[data-direct="arreter"]'), boite = await bouton.boundingBox();
     await page.mouse.move(boite.x + 40, boite.y + 20);
+    // L'horloge de la page s'arrête pendant l'appui court : sur une machine chargée, il ne devient pas un appui long.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page.mouse.down(); await page.clock.runFor(300); await page.mouse.up();
+    await page.clock.resume();
     await page.locator('dialog [data-reponse="non"]').click();
     assert.equal(await page.locator(".terminer").count(), 0);
     assert.equal(await page.locator(".en-pause").count(), 0, "« Continuer » laisse la séance tourner");

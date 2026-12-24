@@ -1,6 +1,7 @@
 // V1.3.1 web UX and stability checks: a signed-in new account is not covered by a modal, the session page follows the Back button,
 // one double click sends one session, and the result says what was done, what changed (confirmed only) and what comes next.
 // Synthetic account and mocked Supabase: no real account, no real write.
+import { RESULTAT, chercherSport } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -90,17 +91,19 @@ test("session page: Back returns from the form to the list of sports and keeps t
   const { context, page, errors } = await guest();
   try {
     await page.goto(BASE + "/aujourdhui");
-    await page.locator(".qg-hero .asc-btn-primary").click();
-    await page.waitForURL("**/training");
-    await page.locator('#seance [data-sport="yoga"]').first().press("Enter");
+    // « Commencer » de l'Accueil mène à la page Séance ; la page est aussi un lien ordinaire.
+    await page.goto(BASE + "/training");
+    await page.locator("[data-tous]").click();
+    await page.locator("#sport-q").fill("yoga");
+    await page.keyboard.press("Enter");
     await page.waitForURL("**/training?sport=yoga");
     assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-form-title]")), true, "the keyboard continues from the title of the form");
     await page.locator('[data-k="durM"]').fill("25");
     await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.durM === "25");
 
     await page.goBack();
-    await page.locator("#sport-q").waitFor();
-    assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/training", "Back shows the list of sports, on the same page");
+    await page.locator("[data-tous]").waitFor();
+    assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/training", "Back shows the choice of sports, on the same page");
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.durM), "25", "the draft stays on the device");
 
     await page.goForward();
@@ -108,7 +111,7 @@ test("session page: Back returns from the form to the list of sports and keeps t
     assert.equal(await page.locator('[data-k="durM"]').inputValue(), "25", "Forward reopens the form with its measurements");
 
     await page.locator('[data-act="save"]').click();
-    const recap = page.locator('[data-test="resultat"][open]');
+    const recap = page.locator(RESULTAT);
     await recap.waitFor();
     await page.waitForFunction(() => location.pathname + location.search === "/training");
     await page.keyboard.press("Escape");
@@ -120,16 +123,17 @@ test("session page: Back returns from the form to the list of sports and keeps t
   } finally { await context.close(); }
 });
 
-test("session page: the in-page « Changer de sport » button and Back agree, without a dead history step", async () => {
+test("session page: the back arrow of the form and Back agree, without a dead history step; the draft waits in the list", async () => {
   const { context, page, errors } = await guest();
   try {
     await page.goto(BASE + "/aujourdhui");
     await page.goto(BASE + "/training");
-    await page.locator('#seance [data-sport="yoga"]').first().click();
-    await page.locator('[data-k="durM"]').waitFor();
+    await chercherSport(page, "yoga", "yoga");
+    await page.locator('[data-k="durM"]').fill("35");
     await page.locator('[data-act="back"]').click();
-    await page.locator("#sport-q").waitFor();
-    assert.equal(await page.evaluate(() => localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`)), null, "changing sport on purpose drops the draft, as before");
+    await page.locator("[data-tous]").waitFor();
+    // Une saisie commencée ne disparaît plus d'un toucher sur la flèche : elle attend en tête de la page.
+    assert.match(await page.locator('[data-attend="brouillon"]').innerText(), /Yoga/);
     await page.goBack();
     await page.waitForURL("**/aujourdhui");
     assert.deepEqual(errors, []);
@@ -143,7 +147,7 @@ test("a double click on Enregistrer sends one session, and the result reads: spo
     await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').dblclick({ delay: 40 });
-    const recap = page.locator('[data-test="resultat"][open]');
+    const recap = page.locator(RESULTAT);
     await recap.waitFor();
     await recap.locator('[data-xp="confirmee"]').waitFor(); // the server receipt arrived
     assert.equal(count(calls, "titan_submit_training_session"), 1, "one request for one session");
@@ -151,7 +155,7 @@ test("a double click on Enregistrer sends one session, and the result reads: spo
     assert.equal(await page.evaluate(() => window.state.history.length), 1);
 
     const texte = (await recap.innerText()).replace(/\s+/g, " ");
-    assert.ok(texte.indexOf("Yoga") >= 0 && texte.indexOf("30 min") > texte.indexOf("Yoga") && texte.indexOf("+300 XP") > texte.indexOf("30 min"), texte);
+    assert.ok(texte.indexOf("Yoga") >= 0 && texte.search(/30\s?min/) > texte.indexOf("Yoga") && texte.indexOf("+300 XP") > texte.search(/30\s?min/), texte);
     assert.equal(await recap.locator(".bt.j").count(), 1, "one primary action");
     await recap.locator('[data-resultat="terminer"]').press("Enter");
     await page.waitForURL("**/aujourdhui");
@@ -169,7 +173,7 @@ test("a session the server has not confirmed never says its XP is won", async ()
       window.state.user.id = "00000000-0000-4000-8000-000000001313"; window.state.history = [log];
       window.TitanMoment.open(log);
     });
-    const recap = page.locator('[data-test="resultat"][open]');
+    const recap = page.locator(RESULTAT);
     await recap.waitFor();
     assert.doesNotMatch(await recap.innerText(), /\+\s?\d+\s?XP/);
     assert.match(await recap.locator('[data-xp="attente"]').innerText(), /à\sconfirmer/);

@@ -2,6 +2,7 @@
 // established account with the production flags: one of 260 sports is found from the keyboard, the form of a sport says its
 // states (draft found, offline, last session), the journal shows sessions on its first screen and the first-visits note comes
 // after the data, records stand on their plate with the mark they replaced, the career shows the seven ranks as a ladder.
+import { FEUILLE, plat } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -41,61 +42,46 @@ async function open(path, { width = 390 } = {}) {
 }
 const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test("Séance: a sport among 260 is found from the keyboard, families are tabs, and nothing scrolls sideways", async () => {
+test("Séance : un sport parmi 260 se trouve au clavier ; rien ne défile de côté, de 320 à 1440 px", async () => {
   for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await open("/training", { width });
     try {
-      await page.locator(".sp-mine .sp-tile").first().waitFor();
-      assert.ok(await page.locator(".sp-mine .sp-tile").count() >= 3, "the sports already practised come first, as keys");
-      // Searching: the results take the place of the lists, the match is marked, the arrows choose, Enter opens.
-      await page.fill("#sport-q", "foot");
-      await page.locator("#sport-results [role=option]").first().waitFor();
-      assert.equal(await page.locator(".seance-pick").isHidden(), true);
-      assert.ok(await page.locator("#sport-results mark").count() >= 1);
-      assert.match(await page.locator(".sp-count").innerText(), /sport/);
+      await page.locator("[data-refaire]").first().waitFor();
+      assert.ok(await page.locator("[data-refaire], [data-routine]").count() >= 3, "les séances habituelles passent en premier");
       assert.ok(await sideways(page) <= 1);
-      await page.press("#sport-q", "ArrowDown");
-      await page.press("#sport-q", "ArrowDown");
-      const active = await page.getAttribute("#sport-q", "aria-activedescendant");
-      assert.equal(active, "opt-1");
-      const chosen = await page.locator("#opt-1").getAttribute("data-sport");
-      // Another name of a sport finds it and the row says which.
-      await page.fill("#sport-q", "footing");
-      assert.match(await page.locator('#sport-results [data-sport="running"]').innerText(), /footing/);
-      // Nothing found: the empty state and its one action.
-      await page.fill("#sport-q", "zzzz");
-      await page.locator(".sp-none").waitFor();
-      await page.click('[data-act="clear-search"]');
-      assert.equal(await page.inputValue("#sport-q"), "");
-      assert.equal(await page.locator(".seance-pick").isVisible(), true);
-      assert.equal(await page.evaluate(() => document.activeElement.id), "sport-q");
-      // Escape empties the field too.
-      await page.fill("#sport-q", "yo");
-      await page.press("#sport-q", "Escape");
-      assert.equal(await page.inputValue("#sport-q"), "");
-      // Families: one panel at a time, the arrows move between tabs, the whole family unfolds from A to Z.
-      await page.locator('[data-family-tab="jeu"]').click();
-      assert.equal(await page.locator(".sp-panel").getAttribute("id"), "family-jeu");
-      assert.equal(await page.locator('[data-family-tab="jeu"]').getAttribute("aria-selected"), "true");
-      await page.locator('[data-family-tab="jeu"]').press("ArrowRight");
-      assert.equal(await page.evaluate(() => document.activeElement.dataset.familyTab), "mobilite");
-      assert.equal(await page.locator(".sp-panel").getAttribute("id"), "family-mobilite");
-      await page.locator('[data-family-tab="force"]').click();
-      const total = Number(await page.locator('[data-family-tab="force"] small').innerText());
-      await page.locator('[data-family-more="force"]').click();
-      assert.equal(await page.locator(".sp-panel .sp-sport").count(), total, "every sport of the family is listed");
-      assert.ok(await page.locator(".sp-panel .sp-letter").count() > 3);
-      assert.equal(await page.evaluate(() => document.activeElement.dataset.familyMore), "force");
+      const tous = page.locator("[data-tous]"), q = page.locator("#sport-q"), liens = page.locator("[data-resultats] a[data-sport]");
+      await tous.focus();
+      await page.keyboard.press("Enter");
+      await q.waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.id), "sport-q", "on tape tout de suite");
+      const total = await liens.count();
+      assert.ok(total >= 260, `${total} sports, de A à Z`);
+      assert.ok(await page.locator("[data-resultats] .lettre").count() > 15);
+      // La recherche remplace la liste ; un autre nom du sport le trouve, et la ligne dit lequel.
+      await q.fill("footing");
+      assert.match(await page.locator('[data-resultats] [data-sport="running"]').innerText(), /footing/);
+      assert.match(await page.locator("[data-resultats] [role=status]").innerText(), /sport/);
+      await q.fill("zzzz");
+      assert.match(plat(await page.locator("[data-resultats] [role=status]").innerText()), /^Aucun sport trouvé/);
+      // Échap vide d'abord le champ, puis ferme la feuille.
+      await q.press("Escape");
+      assert.equal(await q.inputValue(), "");
+      assert.equal(await liens.count(), total);
+      await q.press("Escape");
+      await page.locator(FEUILLE).waitFor({ state: "detached" });
+      assert.equal(await page.evaluate(() => document.activeElement.matches("[data-tous]")), true, "le clavier revient au bouton");
+      // Les flèches, puis Entrée : la saisie du sport choisi. Retour ramène au choix.
+      await page.keyboard.press("Enter");
+      await q.fill("foot");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      const choisi = await page.evaluate(() => document.activeElement.dataset.sport);
+      assert.equal(choisi, await liens.nth(1).getAttribute("data-sport"));
       assert.ok(await sideways(page) <= 1);
-      // The arrows then Enter open the form of the chosen sport; Back returns to the question.
-      await page.fill("#sport-q", "foot");
-      await page.press("#sport-q", "ArrowDown");
-      await page.press("#sport-q", "ArrowDown");
-      await page.press("#sport-q", "Enter");
+      await page.keyboard.press("Enter");
       await page.locator("[data-form-title]").waitFor();
-      assert.equal(new URL(page.url()).searchParams.get("sport"), chosen);
+      assert.equal(new URL(page.url()).searchParams.get("sport"), choisi);
       assert.equal(await page.evaluate(() => document.activeElement.matches("[data-form-title]")), true);
-      assert.match(await page.locator(".seance-contract").innerText(), /·/);
       await page.goBack();
       await page.locator("[data-pick-title]").waitFor();
       assert.deepEqual(errors, []);
@@ -103,37 +89,27 @@ test("Séance: a sport among 260 is found from the keyboard, families are tabs, 
   }
 });
 
-test("Séance: the form says its states — last session, offline, a draft found on the device", async () => {
+test("Séance : la saisie dit ses états — la dernière fois, hors ligne, un brouillon retrouvé", async () => {
   const { page, context, errors } = await open("/training?sport=running");
   try {
     await page.locator("[data-form-title]").waitFor();
-    // The last session of this sport is a reference and a shortcut.
-    await page.locator("[data-last]").waitFor();
-    assert.match(await page.locator("[data-last]").innerText(), /km/);
-    await page.click('[data-act="repeat-last"]');
-    assert.ok(Number(await page.inputValue('[data-k="distance"]')) > 0);
-    assert.equal(await page.locator("[data-last]").count(), 0);
-    // A favourite is one press, said to assistive technology.
-    const before = await page.getAttribute('[data-act="favorite"]', "aria-pressed");
-    await page.click('[data-act="favorite"]');
-    assert.notEqual(await page.getAttribute('[data-act="favorite"]', "aria-pressed"), before);
-    await page.click('[data-act="favorite"]');
-    assert.equal(await page.getAttribute('[data-act="favorite"]', "aria-pressed"), before);
-    // Offline is a state of the save, not an error.
-    assert.equal(await page.locator("[data-net]").isHidden(), true);
+    // La dernière séance de ce sport se lit en gris ; elle ne se remplit jamais seule.
+    assert.equal(await page.inputValue('[data-k="distance"]'), "");
+    assert.match(await page.getAttribute('[data-k="distance"]', "placeholder"), /^\d+([.,]\d+)?$/);
+    assert.ok(Number((await page.getAttribute('[data-k="distance"]', "placeholder")).replace(",", ".")) > 0);
+    // Hors ligne est un état, pas une erreur : la séance se note quand même.
     await context.setOffline(true);
-    await page.locator("[data-net]").waitFor();
-    assert.match(await page.locator("[data-net]").innerText(), /gardée sur cet appareil/);
+    await page.getByText(/Hors\s+ligne/).first().waitFor();
+    assert.equal(await page.locator('[data-act="save"]').isEnabled(), true);
+    assert.equal(await page.locator("[aria-invalid=true]").count(), 0);
     await context.setOffline(false);
-    await page.waitForFunction(() => document.querySelector("[data-net]").hidden);
-    // A draft found on the device is announced with the way out.
+    // Un brouillon retrouvé se dit, avec le moyen d'en sortir.
     await page.fill('[data-k="distance"]', "8.4");
     await page.reload();
     await page.locator("[data-resume]").waitFor();
-    assert.equal(await page.inputValue('[data-k="distance"]'), "8.4");
-    assert.equal(await page.getByText(/Brouillon repris/).count(), 1);
-    await page.click('[data-act="discard-draft"]');
-    assert.equal(await page.locator("[data-resume]").count(), 0);
+    assert.match(await page.inputValue('[data-k="distance"]'), /^8[.,]4$/);
+    await page.locator("[data-resume]").getByRole("button").click();
+    await page.locator("[data-resume]").waitFor({ state: "detached" });
     assert.equal(await page.inputValue('[data-k="distance"]'), "");
     assert.ok(await sideways(page) <= 1);
     assert.deepEqual(errors, []);

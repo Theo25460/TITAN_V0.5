@@ -71,7 +71,7 @@
 
   /** Le bandeau d'état : hors ligne ou envoi en attente, une ligne sous l'en-tête. */
   const bandeau = ({ texte: phrase, action = "", ton = "attente", attrs = {} }) =>
-    `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau": true } }) : ""}</div>`;
+    `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau-action": true } }) : ""}</div>`;
 
   /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton. image : du HTML déjà dessiné par un composant. */
   const vide = ({ image = "", phrase, bouton: b = null }) =>

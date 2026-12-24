@@ -470,6 +470,7 @@
     }
     const page = root.querySelector(".nouvelle-page");
     if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f) });
+    root.setAttribute("aria-busy", "false"); // l'écran est là : les lecteurs d'écran peuvent dire ce qui y change
     if (garde && document.activeElement === document.body) root.querySelector(garde)?.focus({ preventScroll: true });
     window.titanShell?.refresh?.();
   }
@@ -656,12 +657,14 @@
       task.labels.set(label, label.getAttribute("aria-disabled"));
       label.setAttribute("aria-disabled", "true");
     });
-    for (const region of [form, btn]) {
+    // La ligne d'état reste hors des régions occupées, sinon un lecteur d'écran la tairait.
+    for (const region of [...form.children, btn].filter((r) => !r.querySelector("#seance-status"))) {
       task.busy.set(region, region.getAttribute("aria-busy"));
       region.setAttribute("aria-busy", "true");
     }
     const libelle = btn.querySelector("span"), dit = libelle?.innerHTML;
     if (libelle) libelle.innerHTML = ecrire(t("enregistrement"));
+    status(t("enregistrement"), "envoi"); // Le bouton le montre ; cette ligne le dit aux lecteurs d'écran et efface l'ancienne erreur.
     try {
       const sport = draft.sport;
       const tm = timer();
@@ -1274,7 +1277,7 @@
       recopier(i, j); render();
       return persist();
     }
-    if (d.bandeau !== undefined && b.closest("[data-resume]")) return recommencer();
+    if (d.bandeauAction !== undefined && b.closest("[data-resume]")) return recommencer();
     const i = Number(d.i);
     switch (d.act) {
       case "back": return S.step === "import" ? versChoix() : quitterSaisie();
@@ -1455,30 +1458,29 @@
       if (auCamp && avecDirect()) { root.hidden = true; return; }
       // Rien n'est en cours : cette adresse n'a plus rien à montrer. Un ancien lien qui nomme un sport ouvre sa séance.
       address(() => history.replaceState(null, "", connu(sport) ? adresseDe(sport) : "/training"));
-      if (connu(sport) && !draft) { choose(sport, null, { step: false, enDirect: true }); return root.setAttribute("aria-busy", "false"); }
+      if (connu(sport) && !draft) { choose(sport, null, { step: false, enDirect: true }); return; }
     }
     try { for (const p of JSON.parse(localStorage.getItem(`titan_live_settle_v1:${id}`) || "[]").slice(0, 10)) if (Date.now() - p.addedAt < 3 * 86400000) settleLive(id, p.eventId); } catch { /* rien à relancer */ }
-    const fond = () => { render(); root.setAttribute("aria-busy", "false"); };
     if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport))) {
-      if (draft) fond();
+      if (draft) render();
       if (demande.routine) return ouvrirRoutine(demande.routine, { step: false });
       if (!demande.replaces) return refaire(demande.log, { step: false });
       if (await placeLibre({ step: false })) choose(demande.log.sport, { ...prefillFromLog(demande.log), ...correctionOf(demande.log), replaces: String(demande.replaces) }, { step: false });
       return;
     }
     if (connu(sport)) {
-      if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); fond(); }
+      if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); render(); }
       return ouvrirSport(sport, { step: false });
     }
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».
     if (["import", "hub"].includes(params.get("mode")) && drapeau("screens.activityhub")) {
       S.step = "import";
-      fond();
+      render();
       const attendu = await N().reprendre();
       if (attendu && S?.step === "import" && owner() === id) onGpx(attendu);
       return;
     }
-    fond();
+    render();
   }
 
   let booted = false;

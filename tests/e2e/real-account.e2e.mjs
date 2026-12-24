@@ -100,16 +100,18 @@ test("Communauté of a signed-in account: the optional panels are folded rows un
   } finally { await context.close(); }
 });
 
-test("Séance with the production flags: the sport question first, the header field intact, import one tap away", async () => {
+test("Séance avec les drapeaux de production : le choix du sport d'abord, l'import à un toucher", async () => {
   for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await open("/training", { width, connected: false });
     try {
-      await page.locator("#sport-q").waitFor();
-      assert.equal(await page.locator("[data-activity-hub]").count(), 0, "the page does not open on the import");
-      assert.equal(await page.evaluate(() => document.getElementById("seance").firstElementChild.matches("header.asc-page-head.seance-field")), true, "the page header comes first");
-      const head = await page.locator("#seance > header").boundingBox();
-      const modes = await page.locator(".seance-modes").boundingBox();
-      assert.ok(modes.y >= head.y && modes.y + modes.height <= head.y + head.height + 1, "the switch sits inside the field");
+      await page.locator("[data-tous]").waitFor();
+      assert.equal(await page.locator("[data-import-title]").count(), 0, "la page ne s'ouvre pas sur l'import");
+      assert.equal(await page.locator("#seance h1").count(), 1);
+      assert.equal(await page.locator("#seance a[data-sport]").count(), 8);
+      const importer = page.locator("#seance label:has([data-fichier])");
+      assert.ok((await importer.boundingBox()).height >= 44);
+      const [choix] = await Promise.all([page.waitForEvent("filechooser"), importer.click()]);
+      assert.equal(choix.isMultiple(), false);
       assert.ok(await sideways(page) <= 1);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
