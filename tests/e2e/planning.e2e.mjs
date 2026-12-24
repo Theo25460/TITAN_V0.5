@@ -209,7 +209,7 @@ test("retirer une séance de chaque semaine demande laquelle : cette fois, ou to
 test("chaque semaine, un jour déjà pris : la séance habituelle est nommée ; la remplacer, ou prévoir une seule fois", async () => {
   const { page, context, erreurs } = await semaine(seances("gym-thu"));
   try {
-    const sports = async (k) => W.week(await planning(page), [], { week: W.weekOf(k), today: "2026-11-21", zone: null }).days.find((d) => d.date === k).planned.map((o) => o.actual?.sport || o.sport).sort();
+    const sports = async (k) => W.week(await planning(page), [], { week: W.weekOf(k), today: "2026-11-21", zone: null }).occurrences.filter((o) => o.effective?.day === k).map((o) => o.effective.sport).sort();
     const remplir = async () => {
       await jour(page, "2026-11-27").locator("[data-prevoir]").tap();
       const d = feuille(page);
