@@ -453,9 +453,9 @@ Suites jouées sur la version réunie avec L3, L5, L6 et L7.
 
 | Vérification | Résultat |
 |---|---|
-| Parcours dans le navigateur | @SUITE@ |
-| Tests de l'application | @JEST@ |
-| Tests du site | 1 796 sur 1 796 |
+| Parcours dans le navigateur | 1 582 sur 1 584, puis les deux rouges corrigés et leurs fichiers rejoués (24 sur 24). C'étaient des défauts des essais : l'un comptait les lectures sans fixer l'ordre des réponses, l'autre mesurait deux éléments à deux instants. Un essai ajouté ensuite pour l'import d'historique passe aussi |
+| Tests de l'application | 2 364 sur 2 364 |
+| Tests du site | 1 817 sur 1 817 |
 | Référencement | P0 0, P1 0 |
 | Lectures au serveur | `/aujourdhui` 20 à la fin de L3, puis 14 ; `/prevoir` 14 |
 | Images avant et après | `captures/l4/` |
