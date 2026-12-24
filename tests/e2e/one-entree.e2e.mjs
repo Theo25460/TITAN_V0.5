@@ -75,12 +75,13 @@ test("TITAN's own « Animations réduites » is on the document before the shell
   } finally { await context.close(); }
 });
 
-test("Accueil: the rank is a plate in words, without its crest; nothing leaves a 320 px screen", async () => {
+test("Accueil : ni grade ni écusson, le portrait mène au Profil ; rien ne sort d'un écran de 320 px", async () => {
   const { page, context } = await open("/aujourdhui", { width: 320, height: 700 });
   try {
-    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && document.querySelector(".qg-ascent"));
-    assert.equal(await page.locator(".qg-ascent .crest").count(), 0);
-    assert.match(await page.locator("#qg-ascent").textContent(), /Niveau 1/);
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && document.querySelector('#qg[aria-busy="false"]'));
+    assert.equal(await page.locator('main .crest, main img[src*="/ranks/"]').count(), 0);
+    assert.doesNotMatch(await page.locator("main").innerText(), /Niveau|XP/);
+    assert.equal(await page.locator('.asc-topbar a[href="/profile"]').isVisible(), true);
     assert.ok(await overflow(page) <= 0);
   } finally { await context.close(); }
 });

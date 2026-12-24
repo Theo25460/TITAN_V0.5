@@ -262,6 +262,7 @@ test("Une saisie commencée se reprend, ou s'efface après une question", async 
     await d.getByRole("button", { name: "Effacer" }).tap();
     await page.getByRole("link", { name: "Démarrer" }).waitFor();
     assert.equal(await page.evaluate(() => window.TitanData.sessionDraft()), null);
+    await page.waitForFunction(() => document.activeElement?.id === "ac-titre"); // le clavier reste sur la proposition, pas en haut de la page
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -271,8 +272,19 @@ test("Une séance commencée dans un autre onglet arrive ici sans recharger", as
   try {
     const autre = await context.newPage();
     await autre.goto(BASE + "/training?sport=yoga");
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByRole("link", { name: "Reprendre" }).count(), 0, "un sport ouvert puis laissé n'est pas une séance commencée");
     await autre.locator('[data-k="durM"]').fill("25");
     await page.getByRole("link", { name: "Reprendre" }).waitFor();
+    // Une sortie GPS commencée ailleurs passe avant.
+    const compte = await page.evaluate(() => window.TitanData.owner());
+    await autre.evaluate(c => localStorage.setItem(`titan.gps.marker.v1:${c}`, JSON.stringify({ owner: c, sport: "running", status: "paused", startedAt: Date.now() - 600000 })), compte);
+    await page.locator('[data-reprendre="sortie"]').waitFor();
+    // Celle d'un autre compte ne change rien ici.
+    const avant = await texte(page, '[data-partie="aujourdhui"]');
+    await autre.evaluate(() => localStorage.setItem("titan.gps.marker.v1:quelqu-un-d-autre", JSON.stringify({ owner: "quelqu-un-d-autre", sport: "cycling", status: "ended" })));
+    await page.waitForTimeout(300);
+    assert.equal(await texte(page, '[data-partie="aujourdhui"]'), avant);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

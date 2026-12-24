@@ -8,7 +8,7 @@
 
 .ac { display: grid; gap: var(--m-section); }
 .ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
-.ac [data-partie]:empty, .ac-suite:not(:has(> :not(:empty))) { display: none; }
+.ac [data-partie]:empty, .ac-suite[data-vide] { display: none; }
 .ac-haut { display: grid; gap: 16px; margin-bottom: -12px; }
 .ac-cote { display: grid; gap: 20px; }
 
@@ -53,15 +53,16 @@
 .ac-ami .deux { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ac-ami > .lig > a.c { min-height: var(--m-cible); justify-content: center; color: inherit; }
 
-@media (min-width: 1100px) {
-  .ac-main { --colonne: 380px; }
-  .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); grid-template-rows: auto 1fr; gap: 32px 56px; align-items: start; }
+/* Deux colonnes dès 1 000 px (NAV-21) ; plus de place à partir de 1 100 px, quand la colonne de navigation s'ouvre. */
+@media (min-width: 1000px) {
+  .ac-main { --colonne: 340px; --entre: 40px; }
+  .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); grid-template-rows: auto 1fr; gap: 32px var(--entre); align-items: start; }
   .ac-haut { grid-area: 1 / 1; margin-bottom: 0; }
   .ac-cote { grid-area: 1 / 2 / span 2; }
   .ac > [data-partie="dernieres"] { grid-area: 2 / 1; }
   .ac-cote > [data-partie="aujourdhui"] { order: -1; }
   /* Sans bloc pour aujourd'hui, les jours descendent sous le tableau, là où ils se lisent. */
-  .ac-cote:has(> [data-partie="aujourdhui"]:empty) { padding-top: 64px; }
+  .ac-cote[data-sans-bloc] { padding-top: 64px; }
   .ac-cote > [data-partie="ami"]:not(:empty) { margin-top: -20px; border-top: 1px solid var(--trait); }
   .ac-crete { margin-inline: 0; padding-inline: 0; }
   .ac-chiffres { justify-content: flex-start; gap: 32px; }
@@ -73,3 +74,5 @@
   .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: var(--t-14); }
   .ac-dernieres tbody a { display: flex; align-items: center; gap: 14px; min-height: 24px; color: inherit; white-space: normal; }
 }
+
+@media (min-width: 1100px) { .ac-main { --colonne: 380px; --entre: 56px; } }

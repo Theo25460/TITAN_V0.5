@@ -115,7 +115,7 @@
   /* ---------- La page ---------- */
   const zone = document.getElementById("qg"), titre = document.getElementById("qg-title"), image = /** @type {HTMLImageElement | null} */ (document.getElementById("qg-art"));
   if (!zone) return;
-  const grand = matchMedia("(min-width: 1100px)");
+  const grand = matchMedia("(min-width: 1000px)");
   let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, attendu = false, pousse = true, cadence = null;
 
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D().owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
@@ -191,6 +191,9 @@
     poser("aventure", aventureHtml(av));
     poser("dernieres", dernieresHtml(siennes, { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : amiHtml(A().ami(ami?.moments, { now })));
+    // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».
+    zone.querySelector(".ac-suite").toggleAttribute("data-vide", !partie("objectif").firstChild && !partie("aventure").firstChild);
+    zone.querySelector(".ac-cote").toggleAttribute("data-sans-bloc", !partie("aujourdhui").firstChild);
     zone.setAttribute("aria-busy", "false");
   }
   /** Cinq repères de mois au plus, sous la crête de l'ordinateur. */

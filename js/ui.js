@@ -644,7 +644,7 @@ window.updateGlobalUI = function() {
 };
 
 // V1.3.1: the legacy « Bienvenue dans TITAN OS » modal (eight blocks of retired vocabulary, shown over the QG on a first sign-in,
-// with a profile write on close) is gone. A new account now reads the QG itself: one action and three lines of explanation (js/app/qg.js).
+// with a profile write on close) is gone. A new account now reads the Accueil itself: one sentence and one button (js/app/accueil.js).
 // The entry points stay as harmless functions because older pages and tests still call them.
 (function titanFirstRunGuide() {
     if (window.__titanFirstRunGuideReady) return;

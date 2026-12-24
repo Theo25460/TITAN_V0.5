@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 const require = createRequire(import.meta.url);
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -105,4 +105,11 @@ test("PLA-04 : la semaine vide montre les trois programmes, et rien d'autre ; l'
   assert.match(h, /data-modele/);
   assert.doesNotMatch(h, /data-nouvel-objectif|data-nouveau-programme/);
   assert.match(V.basHtml({ objectifs: [], programme: null }), /data-nouvel-objectif/);
+});
+
+test("PRO-33, NAV-17 : les anciens conseils et l'ancien Planning sont partis, aucune page ne les charge", () => {
+  const racine = new URL("..", import.meta.url).pathname, partis = ["hints", "prevoir", "week-plan-view", "week-review-view", "training-block-view", "block-scenario-view", "qg", "rendez-vous"];
+  for (const nom of partis) assert.equal(existsSync(`${racine}js/app/${nom}.js`), false, nom);
+  const motif = new RegExp(`/js/app/(${partis.join("|")})\\.js`);
+  for (const page of readdirSync(racine).filter((f) => f.endsWith(".html"))) assert.doesNotMatch(readFileSync(racine + page, "utf8"), motif, page);
 });

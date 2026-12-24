@@ -40,6 +40,23 @@ async function juste(page, nom) { assert.equal(await champ(page, nom).getAttribu
 const dates = async (page, debut, fin) => assert.deepEqual([await champ(page, "start_date").inputValue(), await champ(page, "end_date").inputValue()], [debut, fin]);
 const remplir = async (page, debut = "2026-10-17", fin = "2026-11-13") => { await champ(page, "start_date").fill(debut); await champ(page, "end_date").fill(fin); };
 
+test("À 320 px de large : la liste, un objectif et la feuille tiennent sans défiler de côté, et l'avance se dit en mots", async () => {
+  const { page, context, erreurs } = await objectifs("/objectifs", { width: 320, goals: [objectif("g", { title: "Cent vingt kilomètres avant la montagne", metric: "distance", target: 120, sport: "running", end_date: "2026-12-31" })] });
+  try {
+    const large = () => page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll("dialog[open]")].map(d => d.scrollWidth - d.clientWidth)));
+    await rangee(page, "g").waitFor();
+    assert.match(await texte(rangee(page, "g")), /encore 120 km/i);
+    assert.equal(await large(), 0);
+    await rangee(page, "g").click();
+    await page.locator('#objectifs[data-vue="objectif"]').waitFor();
+    assert.equal(await large(), 0);
+    await page.goto(new URL("/objectifs?nouveau", page.url()).href);
+    await champ(page, "target").waitFor();
+    assert.equal(await large(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("PLA-08 : les périodes gardent leurs jours, à l'heure d'hiver comme à l'heure d'été, au téléphone et sur ordinateur", async () => {
   for (const width of [360, 1280]) for (const [now, debut, fins] of [["2026-10-23T22:30:00Z", "2026-10-24", ["2026-10-30", "2026-11-20", "2027-01-21"]], ["2026-03-28T22:30:00Z", "2026-03-28", ["2026-04-03", "2026-04-24", "2026-06-25"]]]) {
     const { page, context, erreurs } = await objectifs("/objectifs?nouveau", { now, width });

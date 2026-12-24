@@ -133,7 +133,8 @@
 }
 
 @media (min-width: 1100px) {
-  .pl-main:not(:has(> [data-vue="programme"])) > .asc-page-head { display: none; }
+  /* Le mois ou la semaine est le titre que l'on voit ; « Planning » reste le titre de la page pour le lecteur d'écran. */
+  .pl-main:not(:has(> [data-vue="programme"])) > .asc-page-head { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .pl { gap: 24px; padding-top: 6px; }
   .pl [data-partie="bas"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 56px; }
   .pl [data-partie="bas"] > .lig + .lig { border-top: 0; }

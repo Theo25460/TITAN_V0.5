@@ -144,7 +144,7 @@
   /** Tant que cet appareil n'a qu'une partie de l'historique, les nombres le disent. */
   function partielle() {
     const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(compte()), { online: navigator.onLine, loading: root.titanHistoryLoading === true });
-    return c ? `<p class="t-secondaire" role="status" data-partielle>${ecrire(c.text)}</p>` : "";
+    return c && c.state !== "complete" ? UI.bandeau({ texte: texte("progres.partielle"), attrs: { "data-coverage": c.state } }) : "";
   }
 
   /* ---------- Écrire ---------- */

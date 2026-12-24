@@ -131,7 +131,7 @@ test("sport intent: someone who already recorded a session goes straight to that
   } finally { await context.close(); }
 });
 
-test("account offer: the QG of discovery asks for an account with a return to the QG; Réglages says where the sessions are and erases them on request", async () => {
+test("account offer: the Accueil of discovery asks for an account with a return to the Accueil; Réglages says where the sessions are and erases them on request", async () => {
   const { page, context, errors } = await open(390);
   try {
     await page.goto(BASE + "/training?sport=running");
@@ -143,7 +143,8 @@ test("account offer: the QG of discovery asks for an account with a return to th
     await page.locator('[data-act="save"]').click();
     await page.locator('[data-test="resultat"][open]').waitFor();
     await page.goto(BASE + "/aujourdhui");
-    assert.equal(await page.locator('.qg-guest a[href^="/login"]').first().getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
+    await page.locator("[data-compte]").waitFor();
+    assert.equal(await page.locator("[data-compte]").getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
     await page.goto(BASE + "/reglages#compte");
     await page.locator('[data-reglage="effacer"]').waitFor();
     assert.match(await page.locator('[data-groupe="compte"]').innerText(), /Tes séances restent sur cet appareil\.\s+Rien n’est envoyé sans compte\./);

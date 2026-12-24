@@ -43,6 +43,20 @@ test("PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la m
   } finally { await context.close(); }
 });
 
+test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » tiennent sans défiler de côté", async () => {
+  const { page, context, erreurs } = await semaine(seances("gym-thu", "run-prev"), { width: 320 });
+  try {
+    const large = () => page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll("dialog[open]")].map(d => d.scrollWidth - d.clientWidth)));
+    assert.equal(await page.locator(".pl-jour").count(), 7);
+    assert.equal(await page.locator(".pl-jour[aria-current=date]").count(), 1);
+    assert.equal(await large(), 0);
+    await page.locator("[data-prevoir]").first().tap();
+    await feuille(page).waitFor();
+    assert.equal(await large(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts, sur un seul écran", async () => {
   const { page, context, erreurs } = await ouvrir("/prevoir");
   try {
