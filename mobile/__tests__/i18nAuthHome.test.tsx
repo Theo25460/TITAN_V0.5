@@ -44,7 +44,7 @@ const tree = () => JSON.stringify(screen.toJSON());
 /** French that must never be left on these screens once the app speaks English or German. */
 const FRENCH = [
   /Tous tes sports/, /Créer mon compte/, /J’ai déjà un compte/, /Gratuit/, /visite guidée/, /Le même compte/,
-  /Bon retour/, /Connecte-toi/, /Mot de passe/, /Se connecter/, /Créer un compte/, /Afficher le mot de passe/,
+  /Connexion/, /Connecte-toi/, /Mot de passe/, /Se connecter/, /Créer un compte/, /Afficher le mot de passe/,
   /Envoyer le lien/, /nous t’envoyons/, /Ta séance/, /Démonstration/, /Passer/, /Continuer/, /Étape/, /Éclaireur/, /Niveau/,
   /\bséance/i, /\bQG\b/,
 ];
@@ -56,8 +56,8 @@ const noFrench = () => {
 afterEach(() => setLocaleForTests("fr"));
 
 describe.each<[Locale, { welcome: string; signup: string; login: string; submit: string; password: string; forgot: string; send: string; home: string }]>([
-  ["en", { welcome: "All your sports. One training log.", signup: "Create my account", login: "Welcome back", submit: "Sign in", password: "Password", forgot: "Forgotten password", send: "Send the link", home: "Home" }],
-  ["de", { welcome: "Dein ganzer Sport. Ein Tagebuch.", signup: "Konto erstellen", login: "Willkommen zurück", submit: "Anmelden", password: "Passwort", forgot: "Passwort vergessen", send: "Link senden", home: "Start" }],
+  ["en", { welcome: "All your sports. One training log.", signup: "Create my account", login: "Sign in", submit: "Sign in", password: "Password", forgot: "Forgotten password", send: "Send the link", home: "Home" }],
+  ["de", { welcome: "Dein ganzer Sport. Ein Tagebuch.", signup: "Konto erstellen", login: "Anmelden", submit: "Anmelden", password: "Passwort", forgot: "Passwort vergessen", send: "Link senden", home: "Start" }],
 ])("auth screens in %s", (locale, want) => {
   beforeEach(() => setLocaleForTests(locale));
 
@@ -69,9 +69,10 @@ describe.each<[Locale, { welcome: string; signup: string; login: string; submit:
     noFrench();
   });
 
+  // L9: the heading of the screen is the title of its header.
   test("Login: heading, fields, buttons and validation messages", () => {
     show(<LoginScreen {...props("Login")} />);
-    expect(screen.getByText(want.login)).toBeTruthy();
+    expect(t("auth.nav.login")).toBe(want.login);
     expect(screen.getByText(want.submit)).toBeTruthy();
     expect(screen.getByText(want.password)).toBeTruthy();
     expect(screen.getByText(t("auth.login.forgot"))).toBeTruthy();
@@ -98,10 +99,11 @@ describe.each<[Locale, { welcome: string; signup: string; login: string; submit:
   });
 });
 
-test("French is unchanged: the same screens still read « Accueil », « Créer mon compte », « Bon retour »", () => {
+test("French is unchanged: the same screens still read « Accueil », « Créer mon compte », « Connexion »", () => {
   setLocaleForTests("fr");
   show(<LoginScreen {...props("Login")} />);
-  expect(screen.getByText("Bon retour")).toBeTruthy();
+  expect(t("auth.nav.login")).toBe("Connexion");
+  expect(screen.getByText("Se connecter")).toBeTruthy();
   expect(screen.getByText("Mot de passe oublié ?")).toBeTruthy();
   expect(t("common.tab.home")).toBe("Accueil");
 });

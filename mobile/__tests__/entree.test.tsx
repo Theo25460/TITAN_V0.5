@@ -24,6 +24,7 @@ jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => 
 const { RootNavigator } = require("../src/navigation/RootNavigator");
 const { WelcomeScreen } = require("../src/screens/auth/WelcomeScreen");
 const { SignupScreen } = require("../src/screens/auth/SignupScreen");
+const { LoginScreen } = require("../src/screens/auth/LoginScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const LANGS = ["fr", "en", "de"] as const;
@@ -132,11 +133,21 @@ describe("ABO-05 and TXT-03: the entry promises nothing", () => {
     }
   });
 
+  // The header of the navigator already says « Connexion » and « Créer un compte », as the title of the website does.
+  test.each(LANGS)("%s: the sign-in and sign-up screens open on their first field, their title is said once, in the header", async (lang) => {
+    setLocaleForTests(lang);
+    for (const [Screen, first] of [[LoginScreen, t("auth.field.email")], [SignupScreen, t("auth.signup.name")]] as const) {
+      const view = render(<SafeAreaProvider initialMetrics={metrics(390)}><Screen navigation={nav as never} route={{} as never} /></SafeAreaProvider>);
+      await act(async () => {});
+      expect(texts()[0]!.said).toBe(first);
+      view.unmount();
+    }
+  });
+
   test("no slogan at the entry: Bienvenue and the sign-up form", async () => {
     render(<SafeAreaProvider initialMetrics={metrics(390)}><SignupScreen navigation={nav as never} route={{} as never} /></SafeAreaProvider>);
     await act(async () => {});
     expect(texts().map((x) => x.said).join(" ")).not.toMatch(/publicité|Rejoins TITAN|aventure/i);
-    expect(screen.getByText("Ton compte fonctionne aussi sur titan-app.fr.")).toBeTruthy();
     for (const lang of LANGS) {
       const all = Object.entries(CATALOGS[lang]).filter(([k]) => k.startsWith("auth.")).map(([, v]) => JSON.stringify(v)).join(" ");
       expect(all).not.toMatch(/deviennent une aventure|become an adventure|wird zum Abenteuer|Rejoins TITAN|Join TITAN/i);

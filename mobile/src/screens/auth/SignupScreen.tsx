@@ -85,7 +85,6 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
 
   return (
     <Screen keyboard>
-      <T tone="muted">{t("auth.signup.pitch")}</T>
       <Field ref={nameRef} label={t("auth.signup.name")} value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} testID="signup-name" />
       <Field ref={emailRef} label={t("auth.field.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="signup-email" />
       <Field ref={passwordRef} label={t("auth.field.password")} value={password} onChangeText={setPassword} error={errors.password} hint={t("auth.signup.passwordHint")} secure autoComplete="new-password" testID="signup-password" />
