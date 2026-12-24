@@ -76,6 +76,8 @@ button.coq-retour { cursor: pointer; }
   .asc-page-head.fille { position: relative; }
   .asc-page-head.fille > .coq-retour { position: absolute; inset: 6px auto auto -44px; margin: 0; }
 }
+/* Choisir un sport : la recherche garde son écart avec les deux boutons du dessus. */
+.asc-page-head.seance-field { row-gap: 12px; }
 /* Le formulaire d'un sport : le titre d'abord, puis une seconde rangée, sa famille à gauche et l'étoile à droite, loin des outils. */
 .asc .asc-main .seance-head > .seance-contract { order: 1; flex: 1 0 calc(100% - 60px); max-inline-size: none; }
 .seance-head > .seance-fav { order: 2; }

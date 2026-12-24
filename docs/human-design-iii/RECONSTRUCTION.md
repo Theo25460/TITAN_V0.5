@@ -78,6 +78,14 @@ Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractè
 - **Application** : `webHub.ts` garde `/profile#compte`. L'adresse marche sur le site d'aujourd'hui comme sur celui de `design/hd3`.
 - **`RecordScreen.tsx`** lit encore `screens.nav_b1` pour la feuille d'un sport : à reprendre en L2.
 
+- **Le point de la cloche sur l'Accueil** : il s'allume avec ce que l'appareil a déjà lu (Communauté, Aventure). La lecture de l'Accueil
+  arrive avec l'Accueil lui-même (section 5 de la mission, une seule lecture de `titan_social_overview` partagée).
+
+## À faire le jour de la publication
+
+- Ajouter `reglages` et `notifications` à la liste `APP` de `tools/audit-live.mjs`. Ce contrôle interroge le **site en ligne** et se lance dès
+  qu'une PR touche ce fichier : avant la publication, il échoue forcément, puisque ces deux pages n'existent pas encore sur titan-app.fr.
+
 ## Écarts avec les maquettes
 
 | Écart | Raison |
