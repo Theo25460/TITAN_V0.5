@@ -387,14 +387,14 @@
       if (s.moved) parts.push(p(s.moved, "déplacée", "déplacées"));
       if (s.replaced) parts.push(p(s.replaced, "remplacée", "remplacées"));
       if (s.skipped) parts.push(p(s.skipped, "écartée", "écartées"));
-      if (s.missed) parts.push(p(s.missed, "non faite", "non faites"));
+      if (s.missed) parts.push(p(s.missed, "sans séance", "sans séance"));
       return `${label(s.sport)} du ${dayName(s.index)} : ${parts.join(", ")}.`;
     });
     if (obs.kind === "moved" || obs.kind === "missed") {
       const s = obs.slot;
       const where = s.days.length ? ` Faite ${s.days.map((d) => `${dayName(d.day)} ${d.n === 1 ? "une fois" : `${d.n} fois`}`).join(", ")}.` : "";
-      const what = obs.kind === "moved" ? `déplacé ${s.moved} fois${s.missed ? ` et non fait ${s.missed} fois` : ""}` : `non fait ${s.missed} fois${s.moved ? ` et déplacé ${s.moved} fois` : ""}`;
-      return { title: `Le créneau du ${dayName(s.index)} (${label(s.sport)}) a été ${what} sur ${weeks}`, text: `${where.trim()}`.trim(), lines };
+      const what = obs.kind === "moved" ? `a été déplacé ${s.moved} fois${s.missed ? ` et est resté vide ${s.missed} fois` : ""}` : `est resté vide ${s.missed} fois${s.moved ? ` et a été déplacé ${s.moved} fois` : ""}`;
+      return { title: `Le créneau du ${dayName(s.index)} (${label(s.sport)}) ${what} sur ${weeks}`, text: `${where.trim()}`.trim(), lines };
     }
     if (obs.kind === "regular") {
       const reg = obs.regular.map((i) => obs.slots.find((s) => s.index === i)).filter(Boolean).map((s) => `${label(s.sport)} du ${dayName(s.index)}`);
@@ -416,7 +416,7 @@
     const name = (s) => (s ? label(s) : "libre");
     const lines = pv.changes.map((c) => `${dayName(c.index)[0].toUpperCase()}${dayName(c.index).slice(1)} : ${name(c.before)} → ${name(c.after)}`);
     let where;
-    if (pv.action.kind === "pause") where = `La semaine du ${dayLong(pv.target)} est mise en pause : la cadence ne la compte pas et ce qui n’est pas fait ne compte aucun écart. Le programme reste affiché, la semaine type ne change pas.`;
+    if (pv.action.kind === "pause") where = `La semaine du ${dayLong(pv.target)} est mise en pause : elle ne compte pas dans ta régularité. Ta semaine type ne change pas.`;
     else if (pv.action.kind === "keep") where = `La semaine du ${dayLong(pv.target)} garde le programme de ta semaine type. Rien n’est modifié ; le choix est noté pour le prochain bilan.`;
     else if (pv.scope === "next") where = `Seulement la semaine du ${dayLong(pv.target)}. Ta semaine type ne change pas.`;
     else where = `Ta semaine type change à partir du ${dayLong(pv.appliesFrom)}${pv.appliesFrom > pv.target ? ` : la semaine du ${dayLong(pv.target)} a déjà commencé et garde son programme de départ` : ""}.`;
@@ -437,16 +437,16 @@
       done: `Observé après : ${sport ? label(sport) : "la séance"} faite le ${at(a.to)}, comme décidé.`,
       replaced: `Observé après : le créneau du ${at(a.to)} a été fait avec un autre sport.`,
       elsewhere: `Observé après : faite, mais le ${f.actualDay !== undefined ? at(f.actualDay) : "un autre jour"} plutôt que le ${at(a.to)}.`,
-      missed: `Observé après : la séance du ${at(a.to)} n’a pas été faite${f.extraDay !== undefined ? ` ; une séance ${sport ? label(sport) : ""} hors programme a eu lieu le ${at(f.extraDay)}` : ""}.`.replace("  ", " "),
+      missed: `Observé après : la séance du ${at(a.to)} n’a pas été faite${f.extraDay !== undefined ? ` ; une séance ${sport ? label(sport) : ""} en plus a eu lieu le ${at(f.extraDay)}` : ""}.`.replace("  ", " "),
       skipped: `Observé après : la séance du ${at(a.to)} a été écartée.`,
-      paused: f.review.action.kind === "pause" ? `Observé après : semaine en pause, ${p(f.summary.done, "séance faite", "séances faites")}, aucun écart compté.` : "Observé après : la semaine a été mise en pause.",
+      paused: f.review.action.kind === "pause" ? `Observé après : semaine en pause, ${p(f.summary.done, "séance faite", "séances faites")}.` : "Observé après : la semaine a été mise en pause.",
       pausing: "La semaine est en pause : le constat viendra quand elle sera finie.",
       unpaused: "Observé après : la pause a été retirée ensuite.",
       ask: `Observé après : une séance attend ton choix pour le créneau du ${at(a.to)}.`,
       upcoming: `À venir : le créneau du ${at(a.to)} n’est pas encore passé.`,
       later: `Ta semaine type change à partir du ${dayLong(f.review.applied?.from)} : cette semaine a gardé son programme de départ.`,
       gone: "Le créneau déplacé n’est plus dans le programme de cette semaine.",
-      kept: `Observé après : ${f.summary.asPlanned}/${f.summary.planned} faites comme prévu, ${p(f.summary.gaps, "écart", "écarts")}.`,
+      kept: `Observé après : ${f.summary.asPlanned}/${f.summary.planned} faites comme prévu.`,
       keeping: `En cours : ${f.summary.done}/${f.summary.planned} faites pour l’instant.`,
     };
     const tone = ["done", "kept", "paused"].includes(f.state) ? "ok" : ["missed", "elsewhere", "skipped", "replaced", "ask"].includes(f.state) ? "warn" : "muted";

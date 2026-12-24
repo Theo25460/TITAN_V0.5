@@ -249,7 +249,7 @@ function Xp({ log, confirmed, refusee, online, visiteur }: { log: TrainingLog; c
   else if (d.historical) dit = t("entry.result.noXp");
   else if (recu?.reward_held) dit = Number(recu.held_xp) > 0 ? t("entry.result.held", { xp: Format.number(Number(recu.held_xp)) }) : t("entry.result.heldSession");
   else if (!xp) dit = t(d.dailyCapped || d.weeklyCapped ? "entry.result.capXp" : "entry.result.noXp");
-  else dit = [`+${Format.number(xp)} XP`, d.dailyCapped || d.weeklyCapped ? t("progres.fiche.plafond") : ""].filter(Boolean).join(", ");
+  else dit = d.dailyCapped || d.weeklyCapped ? t("progres.fiche.plafond", { n: Format.number(xp) }) : `+${Format.number(xp)} XP`;
   return <Txt as="secondary" testID="detail-xp">{dit}</Txt>;
 }
 
