@@ -3,6 +3,7 @@
 // training_logs read-back. Scenarios: a real duplicate shown with both sources, their times and the diverging fields; an uncertain
 // link split into two sessions and joined back (reversible, journaled); a typed session next to a GPX entry asks first and keeps the
 // athlete's « two sessions » decision with the new session. External requests are blocked; no production account is used.
+import { FEUILLE, plat, quand } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -169,7 +170,7 @@ test("a real duplicate is shown with both sources and counts once; an uncertain 
   } finally { await context.close(); }
 });
 
-test("a typed session next to a GPX entry asks first with both sources, then keeps the « two sessions » decision with the new session", async () => {
+test("a typed session next to a GPX entry asks first with what differs, then keeps the « two sessions » decision with the new session", async () => {
   cloud = cloudState();
   cloud.logs.push(row(uuid(9), { sport: "running", unit: "km", val: 12.5, date: at("2026-11-22T17:00:00Z"), created_at: at("2026-11-22T18:30:00Z"), details: { duration: 62, hasGpx: true, gpxStats: { source: "gpx_import", distanceKm: 12.5, movingMinutes: 62 } } }));
   const { page, context, errors } = await device();
@@ -181,20 +182,15 @@ test("a typed session next to a GPX entry asks first with both sources, then kee
       const set = (k, v) => { const el = document.querySelector(`[data-k="${k}"]`); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
       set("distance", "10"); set("durH", "1"); set("durM", "0");
     });
-    const when = page.locator('[data-when="other"], [data-k="when"][value="other"]').first();
-    if (await when.count()) await when.click();
-    await page.evaluate(() => {
-      const set = (k, v) => { const el = document.querySelector(`[data-k="${k}"]`); if (!el) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
-      set("date", "2026-11-22"); set("time", "18:00");
-    });
+    await quand(page, "other", { date: "2026-11-22", heure: "18:00" });
     await page.locator('[data-act="save"]').click();
-    const dialog = page.locator("dialog.asc-sheet[open]");
+    const dialog = page.locator(FEUILLE);
     await dialog.waitFor();
-    const text = await dialog.textContent();
-    for (const words of ["Même séance ? À vérifier", "Dans ton journal", "Fichier GPX", "Cette saisie : Saisie manuelle", "Les distances diffèrent nettement.", "Distance : 12,5 km dans le journal, 10 km ici"])
+    const text = plat(await dialog.textContent());
+    for (const words of ["Déjà dans ton journal ?", "Course à pied, dimanche 22 novembre", "Distance : 12,5 km au journal, 10 km ici", "Garder les deux", "Ne rien ajouter"])
       assert.ok(text.includes(words), `question shows « ${words} »: ${text}`);
     assert.ok(!cloud.calls.some((c) => c.startsWith("submit:")), "nothing saved before the athlete decides");
-    await dialog.locator("[data-ok]").click();
+    await dialog.locator('[data-reponse="oui"]').click();
     for (let i = 0; i < 100 && !cloud.calls.some((c) => c.startsWith("submit:")); i++) await page.waitForTimeout(100);
     const submitted = cloud.calls.find((c) => c.startsWith("submit:"));
     assert.ok(submitted, "the session is saved once the athlete said they are two");

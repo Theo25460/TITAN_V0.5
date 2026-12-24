@@ -2903,8 +2903,9 @@ test("session save: repeated activations create one durable record and one compl
   assert.match(await page.locator('[data-test="resultat"][open]').innerText(), /10\s*km/);
   await page.goBack();
   await page.locator('[data-test="resultat"]').waitFor({ state: "detached" });
+  await page.locator('[data-tous]').click();
   await page.locator('#sport-q').fill("course");
-  await page.locator('#sport-results [data-sport="running"]').click();
+  await page.locator('[data-resultats] [data-sport="running"]').click();
   await page.locator('[data-k="distance"]').fill("2");
   await page.locator('[data-act="save"]').click();
   await releaseSession(page, 1);
@@ -3101,8 +3102,9 @@ test("session save: a newer GPX selection wins and its real measures can be reco
 test("guest: record a run, then find it in the journal and the week", async () => {
   const { page, errors } = await newPage();
   await page.goto(BASE + "/training", { waitUntil: "load" });
+  await page.locator('[data-tous]').click();
   await page.fill("#sport-q", "course");
-  await page.click('#sport-results [data-sport="running"]');
+  await page.click('[data-resultats] [data-sport="running"]');
   await page.fill('[data-k="distance"]', "10");
   await page.fill('[data-k="durM"]', "52");
   await page.click('[data-rpe="6"]');

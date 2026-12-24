@@ -1,4 +1,5 @@
 // Real session form, logActivity and discovery queue; fixed local clocks, no production accounts.
+import { FEUILLE, RESULTAT, plat, quand } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -47,7 +48,7 @@ async function sessionPage(now, width = 360, timezone = "Europe/Paris") {
 }
 async function saveAt(page, expected) {
   await page.locator('[data-act="save"]').click();
-  await page.locator("dialog.asc-sheet[open]").waitFor();
+  await page.locator(RESULTAT).waitFor();
   const saved = await page.evaluate(() => ({
     calls: window.dateSubmissions.length,
     performedAt: window.dateSubmissions[0]?.[1].performedAt,
@@ -57,8 +58,7 @@ async function saveAt(page, expected) {
   assert.deepEqual(saved, { calls: 1, performedAt: expected, date: expected, sport: "running" });
 }
 async function yesterday(page, time) {
-  await page.locator('[data-when="yesterday"]').click();
-  await page.locator('[data-k="time"]').fill(time);
+  await quand(page, "yesterday", { heure: time });
 }
 
 test("session date: Hier uses the preceding local date after the autumn clock change", async () => {
@@ -125,9 +125,7 @@ test("session date: Maintenant starts the duration before the save; explicit dat
     const { page, context, errors } = await sessionPage("2026-10-17T12:00:00Z");
     try {
       if (when === "other") {
-        await page.locator('[data-when="other"]').click();
-        await page.locator('[data-k="date"]').fill("2026-10-15");
-        await page.locator('[data-k="time"]').fill("00:00");
+        await quand(page, "other", { date: "2026-10-15", heure: "00:00" });
       }
       await saveAt(page, when === "now" ? "2026-10-17T11:30:00.000Z" : "2026-10-14T22:00:00.000Z");
       assert.deepEqual(errors, []);
@@ -152,7 +150,7 @@ test("session save: a double tap and a slow durable write store the session once
       window.logActivity = async (...args) => { await new Promise(resolve => setTimeout(resolve, 400)); return log(...args); };
     });
     await page.evaluate(() => { const save = document.querySelector('[data-act="save"]'); save.click(); save.click(); save.click(); });
-    await page.locator("dialog.asc-sheet[open]").waitFor();
+    await page.locator(RESULTAT).waitFor();
     await page.waitForTimeout(1000); // a second write, if any, would land within the slow-write delay
     const stored = await page.evaluate(() => ({ calls: window.dateSubmissions.length, history: window.state.history.length, ids: new Set(window.state.history.map(l => l.client_event_id)).size }));
     assert.deepEqual(stored, { calls: 1, history: 1, ids: 1 });
@@ -165,7 +163,7 @@ test("session save: offline, the session is kept on the device and survives a re
   try {
     await context.setOffline(true);
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.asc-sheet[open]").waitFor();
+    await page.locator(RESULTAT).waitFor();
     const kept = await page.evaluate(() => ({ history: window.state.history.length, pending: window.TitanQueue.list().length, status: window.state.history[0].syncStatus }));
     assert.equal(kept.history, 1);
     assert.ok(kept.pending <= 1 && ["pending", "local"].includes(kept.status), JSON.stringify(kept));
@@ -190,11 +188,11 @@ test("session save: the same effort already in the journal asks once before crea
         created_at: "2026-10-17T11:59:00.000Z", syncStatus: "confirmed", details: { duration: 28, import_source: "garmin" } });
     });
     await page.locator('[data-act="save"]').click();
-    const dialog = page.locator("dialog.asc-sheet[open]");
+    const dialog = page.locator(FEUILLE);
     await dialog.waitFor();
-    assert.match(await dialog.textContent(), /semble déjà dans ton journal/);
+    assert.match(plat(await dialog.textContent()), /Déjà dans ton journal \?/);
     assert.equal(await page.evaluate(() => window.dateSubmissions.length), 0, "nothing saved before the athlete decides");
-    await dialog.locator("[data-ok]").click();
+    await dialog.locator('[data-reponse="oui"]').click();
     await page.waitForFunction(() => window.dateSubmissions.length === 1);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

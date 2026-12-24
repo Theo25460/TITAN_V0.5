@@ -35,8 +35,9 @@ test('a discovery session recap offers a concrete signup action next to « Termi
   const { page, context, errors } = await newPage(390);
   try {
     await page.goto(BASE + '/training', { waitUntil: 'load' });
+    await page.locator('[data-tous]').click();
     await page.locator('#sport-q').fill('course');
-    await page.locator('#sport-results [data-sport="running"]').click();
+    await page.locator('[data-resultats] [data-sport="running"]').click();
     await page.locator('[data-k="distance"]').fill('5');
     await page.locator('[data-k="durM"]').fill('30');
     await page.locator('[data-act="save"]').click();
@@ -59,8 +60,9 @@ test('the sport journal stays complete for someone who ignores the adventure ent
     const adventureRequests = [];
     page.on('request', (r) => { if (/\/adventure|aventure\.js/.test(r.url())) adventureRequests.push(r.url()); });
     await page.goto(BASE + '/training', { waitUntil: 'load' });
+    await page.locator('[data-tous]').click();
     await page.locator('#sport-q').fill('course');
-    await page.locator('#sport-results [data-sport="running"]').click();
+    await page.locator('[data-resultats] [data-sport="running"]').click();
     await page.locator('[data-k="distance"]').fill('6');
     await page.locator('[data-act="save"]').click();
     const dialog = page.locator('[data-test="resultat"][open]');

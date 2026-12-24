@@ -231,7 +231,13 @@ test("la touche N n'emporte pas une séance en cours", async () => {
   for (const chemin of ["/seance-live", "/sortie"]) {
     const { page, context, aller } = await ouvrir({ width: 1280, height: 900 });
     try {
-      await aller(chemin);
+      if (chemin === "/sortie") await aller(chemin);
+      else {
+        await aller("/training?sport=running");
+        await page.getByRole("tab", { name: "En direct" }).click();
+        await page.getByRole("button", { name: "Démarrer" }).click();
+        await page.locator("[data-ecran-direct]").waitFor();
+      }
       await page.keyboard.press("n");
       await page.waitForTimeout(700);
       assert.equal(await page.evaluate(() => location.pathname), chemin);

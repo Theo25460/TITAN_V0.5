@@ -65,8 +65,9 @@ test("B1 § 10.6: an outing kept on this device is said at the head of Séance, 
       assert.ok(top.y + top.height <= 844, "the banner is in the first view");
     }
     // It stays on the form of a sport, and the live way is refused there with the reason.
+    await page.locator('[data-tous]').click();
     await page.locator("#sport-q").fill("course");
-    await page.locator('#sport-results [data-sport="running"]').click();
+    await page.locator('[data-resultats] [data-sport="running"]').click();
     await page.locator("[data-form-title]").waitFor();
     assert.equal(await page.locator("[data-outing]").count(), 1);
     const direct = page.locator('[data-intent="direct"]');
@@ -205,8 +206,9 @@ test("C2-17: the range a number field showed is said again in the help of its te
         { id: "strokes", type: "number", label: "Coups", priority: 4 },
       ];
     });
+    await golf.page.locator('[data-tous]').click();
     await golf.page.locator("#sport-q").fill("golf");
-    await golf.page.locator('#sport-results [data-sport="golf"]').click();
+    await golf.page.locator('[data-resultats] [data-sport="golf"]').click();
     await golf.page.locator("details.seance-more summary").click();
     assert.deepEqual(await hint(golf.page, "extras.cadence"), { by: "seance-extra-hint-cadence", text: "Entre 30 et 170 rpm." });
     assert.deepEqual(await hint(golf.page, "extras.avg_power"), { by: "seance-extra-hint-avg_power", text: "Entre 0 et 700 W." });
@@ -265,8 +267,9 @@ test("SIM-06: a decimal typed with a comma is read as typed, an illegible value 
         { id: "putts", type: "number", label: "Putts", priority: 3 }, { id: "walk_km", type: "number", label: "Marche", unit: "km", priority: 4 },
       ];
     });
+    await golf.page.locator('[data-tous]').click();
     await golf.page.locator("#sport-q").fill("golf");
-    await golf.page.locator('#sport-results [data-sport="golf"]').click();
+    await golf.page.locator('[data-resultats] [data-sport="golf"]').click();
     const more = golf.page.locator("details.seance-more");
     await more.locator("summary").click();
     await golf.page.locator('[data-k="extras.walk_km"]').fill("6,5,1");
@@ -437,8 +440,9 @@ test("E4.1 (REPO-B2-09): « En direct » finds a LIVE session already open on th
   const { page, context, errors } = await open("/training", { flags: { "screens.live": true } });
   try {
     await page.locator("[data-pick-title]").waitFor();
+    await page.locator('[data-tous]').click();
     await page.locator("#sport-q").fill("course");
-    await page.locator('#sport-results [data-sport="running"]').click();
+    await page.locator('[data-resultats] [data-sport="running"]').click();
     await page.locator("[data-form-title]").waitFor();
     assert.equal(await page.locator('[data-intent="direct"]').getAttribute("data-state"), null, "no LIVE open: the live way is offered");
     // Another tab opened a LIVE cycling session (the live page's own store), then this page is opened again.
@@ -449,8 +453,9 @@ test("E4.1 (REPO-B2-09): « En direct » finds a LIVE session already open on th
     await page.reload({ waitUntil: "load" });
     await page.locator("[data-form-title], [data-pick-title]").first().waitFor();
     if (await page.locator("[data-pick-title]").count()) {
+      await page.locator('[data-tous]').click();
       await page.locator("#sport-q").fill("course");
-      await page.locator('#sport-results [data-sport="running"]').click();
+      await page.locator('[data-resultats] [data-sport="running"]').click();
     }
     await page.locator("[data-form-title]").waitFor();
     const direct = page.locator('[data-intent="direct"]');

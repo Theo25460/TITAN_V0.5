@@ -625,7 +625,7 @@
       duplicateAccepted = X_id(twin);
       return save(btn);
     }
-    if (twin && duplicateAccepted === X_id(twin) && X_id(twin)) b.data.match = { v: 1, distinct_from: X_id(twin) };
+    if (twin && duplicateAccepted === X_id(twin)) b.data.match = { distinct_from: [...new Set([X_id(twin), twin.id].filter(Boolean).map(String))], decided_at: new Date().toISOString() };
     if (b.errors.length) return montrerErreur(b.errors[0], b.fields[0]);
     effacerErreurs();
     const form = zone.querySelector("[data-saisie]") || zone;
