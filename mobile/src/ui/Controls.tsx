@@ -1,5 +1,5 @@
 import { Children, useRef, useState, type ReactNode, type Ref } from "react";
-import { Pressable, StyleSheet, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { t } from "../i18n";
@@ -89,15 +89,18 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
   const typed = !!(value.h || value.m || value.s);
   const fields = useRef<Partial<Record<keyof Time, TextInput | null>>>({});
   // The figure is as wide as its digits, its unit right behind it; both, together, are the target.
+  // Android keeps `selectTextOnFocus` for the first layout after the focus. This field changes its width with its digits: the first digit
+  // typed was selected, and the second replaced it (« 20 » became « 0 »). There, the selection is asked here, once.
+  const android = Platform.OS === "android";
   const part = (key: keyof Time, name: string, unit: string, ref?: Ref<TextInput>, shown = true) => {
     const grey = (typed ? "" : last?.[key]) || (key === "h" ? "0" : "00");
     return (
       <Pressable accessible={false} disabled={!shown} onPress={() => fields.current[key]?.focus()} style={[styles.time, !shown && { opacity: 0 }]} accessibilityElementsHidden={!shown} importantForAccessibility={shown ? "auto" : "no-hide-descendants"}>
         <TextInput
           ref={(node) => { fields.current[key] = node; if (typeof ref === "function") ref(node); else if (ref) ref.current = node; }}
-          testID={`${testID}-${key}`} editable={shown} value={value[key]} onChangeText={(v) => onChange({ [key]: v })} keyboardType="number-pad" maxLength={key === "m" ? 4 : 2} selectTextOnFocus
+          testID={`${testID}-${key}`} editable={shown} value={value[key]} onChangeText={(v) => onChange({ [key]: v })} keyboardType="number-pad" maxLength={key === "m" ? 4 : 2} selectTextOnFocus={!android}
           placeholder={grey} placeholderTextColor={colors.tx2} maxFontSizeMultiplier={cap} selectionColor={space.accent} cursorColor={space.accent}
-          accessibilityLabel={`${label}, ${name}`} accessibilityHint={error} onFocus={() => { setFocused(true); onFocus?.(); }} onBlur={() => setFocused(false)}
+          accessibilityLabel={`${label}, ${name}`} accessibilityHint={error} onFocus={() => { setFocused(true); if (android && value[key]) fields.current[key]?.setSelection(0, value[key].length); onFocus?.(); }} onBlur={() => setFocused(false)}
           style={{ ...face, lineHeight: undefined, width: Math.ceil((value[key] || grey).length * digits * 0.41) + 3, padding: 0, color: colors.tx, fontVariant: ["tabular-nums"], height: Math.round(digits * 1.16) }}
         />
         <Txt as="secondary" accessible={false} maxFontSizeMultiplier={cap}>{unit}</Txt>

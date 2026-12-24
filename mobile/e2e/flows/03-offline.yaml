@@ -37,6 +37,9 @@ appId: fr.titanapp.app
 - tapOn:
     id: "duration-m"
 - inputText: "20"
+- assertVisible:
+    id: "duration-m"
+    text: "20"
 # L2 (SEA-05): the note is one of the « + » buttons; its field opens at the first touch, with the focus.
 - scrollUntilVisible:
     element:
