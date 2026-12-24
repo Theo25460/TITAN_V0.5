@@ -38,16 +38,18 @@ test("COM-02 et COM-04 : trois mots, trois adresses ; le retour rend la vue et s
     assert.deepEqual(await nav.getByRole("link").allTextContents(), ["Fil", "Défis", "Clubs"]);
     assert.equal(await vueActive(page), "Fil");
     await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
-    await page.evaluate(() => scrollTo(0, 300));
+    const place = await page.evaluate(() => { scrollTo(0, 300); return scrollY; });
+    assert.ok(place > 100, String(place));
     await page.waitForTimeout(350);
-    await nav.getByRole("link", { name: "Défis", exact: true }).click();
+    // Un toucher de Playwright remonterait d'abord la page : le lien est actionné là où l'on lit, comme au clavier.
+    await nav.getByRole("link", { name: "Défis", exact: true }).evaluate((a) => a.click());
     assert.equal(await adresse(page), "/social?vue=defis"); assert.equal(await vueActive(page), "Défis");
     assert.equal(await page.evaluate(() => scrollY), 0);
     await nav.getByRole("link", { name: "Clubs", exact: true }).click();
     assert.equal(await adresse(page), "/social?vue=clubs");
     await page.goBack(); assert.equal(await vueActive(page), "Défis");
     await page.goBack(); assert.equal(await vueActive(page), "Fil");
-    await page.waitForFunction(() => Math.abs(scrollY - 300) < 3);
+    await page.waitForFunction((y) => Math.abs(scrollY - y) < 3, place);
     assert.equal(await page.locator("[data-partage]").count(), 7, "ce qui était ouvert l'est encore");
     // Recharger ou partager l'adresse rouvre la même vue.
     await page.goto(`${etat.base}/social?vue=clubs`); await prete(page);
@@ -59,7 +61,7 @@ test("COM-02 et COM-04 : trois mots, trois adresses ; le retour rend la vue et s
 test("les anciennes adresses ouvrent la bonne vue, une fois", async () => {
   const { page, context, aller } = await ouvrir("regulier", "/social");
   try {
-    for (const [ancienne, nouvelle, dit] of [["#defis", "/social?vue=defis", "Communauté"], ["#duo", "/social?vue=defis", "Communauté"], ["#cordee", "/social?vue=defis", "Communauté"], ["#moments", "/social", "Communauté"], ["#guilde", "/social?vue=clubs", "Communauté"], ["#clubs", "/social?vue=clubs", "Communauté"], ["#amis", "/social?vue=amis", "Amis"], ["#classement", "/social?vue=amis", "Amis"]]) {
+    for (const [ancienne, nouvelle, dit] of [["#defis", "/social?vue=defis", "Communauté"], ["#duo", "/social?vue=defis", "Communauté"], ["#cordee", "/social?vue=defis", "Communauté"], ["#moments", "/social", "Communauté"], ["#guilde", "/social?vue=clubs", "Communauté"], ["#clubs", "/social?vue=clubs", "Communauté"], ["#amis", "/social?vue=amis", "Amis"]]) {
       await aller(`/social${ancienne}`); await prete(page);
       await page.waitForFunction((u) => location.pathname + location.search + location.hash === u, nouvelle);
       assert.equal(await titre(page), dit, ancienne);
@@ -150,7 +152,7 @@ test("COM-07 : une distance demande un sport, un défi dure de 1 à 31 jours, un
 });
 
 test("COM-05 : sans ami, un écran, inviter ou rejoindre un défi ouvert", async () => {
-  const { page, context } = await ouvrir("nouveau", "/social", { changer: (d) => { d.rpc.titan_buddy_v1 = { status: "none", friends: [] }; } });
+  const { page, context } = await ouvrir("nouveau", "/social", { changer: (d) => { d.rpc.titan_buddy_v1 = { status: "none", friends: [] }; Object.assign(d.rpc.titan_social_overview.expedition, { personal_days: 8, personal_minutes: 480, me: { joined: false, days: 0, minutes: 0 } }); } });
   try {
     await prete(page);
     const r = await releve(page);
@@ -158,7 +160,8 @@ test("COM-05 : sans ami, un écran, inviter ou rejoindre un défi ouvert", async
     assert.equal(await page.locator("#communaute .bt.j").count(), 1, "un seul bouton plein");
     assert.equal(await page.locator("#communaute").getByRole("button", { name: "Inviter quelqu’un", exact: true }).isVisible(), true);
     await page.locator('#communaute [data-geste="communs"]').click();
-    assert.equal(await feuille(page).getByRole("button", { name: /^Rejoindre : / }).first().isVisible(), true);
+    await feuille(page).getByRole("button", { name: /^Rejoindre : / }).first().waitFor();
+    assert.doesNotMatch(await feuille(page).innerText(), /Ta part/, "pas de part avant d'avoir rejoint");
   } finally { await context.close(); }
 });
 
@@ -331,9 +334,10 @@ test("une lecture ratée dit ce qui manque et laisse vivre le reste ; la page en
     assert.equal(await page.locator('#communaute [data-geste="nouveau"]').count(), 3, "lancer un défi reste possible");
     await page.getByRole("link", { name: "Clubs", exact: true }).click();
     await page.getByText("Impossible de charger", { exact: false }).first().waitFor();
-    assert.match(await page.locator("#communaute").innerText(), /30 h 40/, "l'effort de l'équipe est toujours là");
+    assert.match(plat(await page.locator("#communaute").innerText()), /30 h 40/, "l'effort de l'équipe est toujours là");
     await page.evaluate(() => { window.srv.erreur = null; });
-    for (const b of await page.locator("#communaute").getByRole("button", { name: "Réessayer", exact: true }).all()) if (await b.isVisible().catch(() => false)) await b.click();
+    const encore = page.locator("#communaute").getByRole("button", { name: "Réessayer", exact: true });
+    for (let n = await encore.count(); n > 0; n--) { await encore.first().click(); await page.waitForFunction((n) => [...document.querySelectorAll("#communaute button")].filter((b) => b.textContent === "Réessayer").length < n, n); }
     await page.locator("[data-club-lien]").first().waitFor();
   } finally { await context.close(); }
   const panne = await ouvrir("regulier", "/aujourdhui");

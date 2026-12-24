@@ -2,7 +2,8 @@
 // (« alice », puis « bob ») dont chaque réponse du serveur peut attendre, échouer ou arriver trop tard. Réseau coupé, aucun vrai compte.
 import { readFileSync } from "node:fs";
 import { etat, ouvrir } from "./_progres.mjs";
-export { demarrer, etat, ouvrir, pret, plat, feuille, releve, tenirServeur } from "./_progres.mjs";
+import { tenirServeur as tenir } from "./_progres.mjs";
+export { demarrer, etat, ouvrir, pret, plat, feuille, releve } from "./_progres.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 
 /** Les scripts de la page, dans son ordre : ceux qui lisent ou montrent la Communauté. */
@@ -61,6 +62,19 @@ export async function compteTenu({ hold = [], equipe = false, wrongOwner = false
   await page.waitForFunction(() => window.communityCalls.length > 0);
   if (!hold.includes("titan_social_overview")) await page.waitForFunction(() => document.querySelector("#communaute").getAttribute("aria-busy") === "false" && window.TitanCommunaute.etat() === "pret" || window.communityWrongOwner);
   return { page, context, errors: erreurs };
+}
+/** Le serveur simulé tenu en main (window.srv), avec l'en-tête du compte que la Communauté pose sur chaque appel. */
+export async function tenirServeur(page, motif) {
+  await tenir(page, motif);
+  await page.evaluate(() => {
+    const rpc = window.titanClient.rpc;
+    window.titanClient.rpc = (nom, p) => {
+      const r = rpc(nom, p);
+      if (r?.setHeader) return r;
+      const q = { setHeader: () => q, abortSignal: () => q, then: (oui, non) => Promise.resolve(r).then(oui, non) };
+      return q;
+    };
+  });
 }
 export const appels = (page, nom) => page.evaluate((nom) => window.communityCalls.filter((c) => c.name === nom).length, nom);
 export const appele = (page, nom, n = 1) => page.waitForFunction(({ nom, n }) => window.communityCalls.filter((c) => c.name === nom).length >= n, { nom, n });

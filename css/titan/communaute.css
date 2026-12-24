@@ -166,7 +166,7 @@
 
 /* ---------- Ordinateur : la vue à gauche, le reste de la Communauté à droite ---------- */
 @media (min-width: 1100px) {
-  .cm-page:has(> aside:not([hidden])) { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .cm-page:has(> aside:not([hidden])) { display: grid; grid-template-columns: minmax(0, 640px) minmax(300px, 1fr); gap: 48px; align-items: start; }
   .cm-page:not(:has(> aside:not([hidden]))) > #communaute { max-width: 640px; }
-  .cm-ecrire { inset-inline: auto; width: 640px; padding-inline: 0; }
+  .cm-ecrire { inset-inline: auto; width: min(640px, 100vw - var(--rail) - 2 * var(--marge) - 348px); padding-inline: 0; }
 }

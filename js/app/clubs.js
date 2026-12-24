@@ -45,7 +45,7 @@
   /* ---------- Dans la vue Clubs : une rangée par club, avec sa dernière annonce ---------- */
   function rangHtml(c) {
     const a = (c.announcements || [])[0];
-    return UI.rangee({ visuel: C.icone("flag"), titre: c.name, detail: a ? a.body : T("membres", { n: Number(c.members) || 0 }), href: `/social?vue=club&id=${encodeURIComponent(c.id)}`, attrs: { "data-club-lien": c.id } });
+    return UI.rangee({ visuel: C.icone("flag"), titre: c.name, detail: a ? C.debut(a.body) : T("membres", { n: Number(c.members) || 0 }), href: `/social?vue=club&id=${encodeURIComponent(c.id)}`, attrs: { "data-club-lien": c.id } });
   }
   function html() {
     if (!lu.ouverte()) return "";

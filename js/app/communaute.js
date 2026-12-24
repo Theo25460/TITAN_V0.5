@@ -338,6 +338,8 @@
     if (cible) cible.focus({ preventScroll: true });
     else { if (!el.hasAttribute("tabindex")) el.tabIndex = -1; el.focus({ preventScroll: true }); }
   }
+  /** Le début d'un message ou d'une annonce, coupé à un mot : la suite est dans sa page. */
+  const debut = (texte, max = 48) => { const s = String(texte || "").replace(/\s+/g, " ").trim(); return s.length <= max ? s : `${s.slice(0, max).replace(/[\s,;:.!?—-]*\s\S*$/, "")}…`; };
   const prenom = (nom) => String(nom || "").trim().split(/\s+/)[0] || T("ami");
   /** Une personne : son portrait choisi dans l'aventure ; sans portrait connu, son initiale. */
   const portrait = (p, classe = "") => (p && AVATARS.includes(p.avatar)
@@ -555,7 +557,7 @@
     return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null });
   };
   root.TitanCommunaute = {
-    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, confirmer, feuille, dire, aller, dessiner, portrait, prenom, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
+    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, confirmer, feuille, dire, aller, dessiner, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
     donnees: () => donnees, job: () => job, ici: () => ici, grand, etat: () => etat, occupe,
     invitation: (v) => { if (v !== undefined) { invitation = v; if (v?.faite) { codes = { ...codes, invitation: "" }; history.replaceState(history.state, "", adresse(ici.vue)); } } return codes.invitation || invitation?.faite ? invitation : null; },
     jeton: () => codes.invitation,
