@@ -19,6 +19,7 @@ import { Block, Sport } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 
 type ButtonProps = Omit<ComponentProps<typeof Button>, "style">;
+const COURT = 10;
 /** « 8 km, 44 min » : la mesure et le temps d'une séance faite. */
 function resume(log: TrainingLog): string {
   const { minutes, estimated } = Progress.minutesOf(log), temps = minutes && !estimated ? Format.duration(minutes) : "";
@@ -69,6 +70,8 @@ export function Aujourdhui({ propose: r }: { propose: Proposition }) {
     const dit = Format.relativeDay(r.log.date), jour = /^\d/.test(dit) ? t("accueil.le", { jour: dit }) : dit;
     return bloc(r.log.sport, Sports.label(r.log.sport), t("accueil.comme", { jour, mesures: resume(r.log) }), [
       { session: true, label: t("accueil.refaire"), onPress: () => navigation.navigate("SessionForm", { sport: r.log.sport, duplicateOf: r.log.id }), testID: "accueil-refaire" },
+      // Peu de temps : le même sport, dix minutes pour but.
+      { kind: "secondary", label: Format.duration(COURT), accessibilityLabel: t("accueil.courtNom", { sport: minuscule(Sports.label(r.log.sport)) }), onPress: () => demarrer({ sport: r.log.sport, minutes: COURT }), testID: "accueil-court" },
     ]);
   }
   // Prévue, ou une reprise courte : la même séance se démarre ou se note.

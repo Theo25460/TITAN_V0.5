@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Format } from "../src/core";
+import { Format, Sports } from "../src/core";
 import type { Goal, TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 
@@ -102,6 +102,19 @@ test("ACC-04 : la séance prévue aujourd'hui part en un toucher, ou se note ave
   expect(mockNav.navigate).toHaveBeenLastCalledWith("LiveSession", { sport: "running", start: expect.objectContaining({ goal: { kind: "time", value: 90 } }) });
   fireEvent.press(within(bloc).getByTestId("accueil-deja"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running", mode: "done", prevue: { minutes: 90, km: null } });
+});
+
+test("ACC-01 : rien de prévu, « Refaire » reprend la séance habituelle ; « 10 min » démarre le même sport, dix minutes pour but", async () => {
+  await ouvrir();
+  const bloc = screen.getByTestId("accueil-aujourdhui");
+  fireEvent.press(within(bloc).getByTestId("accueil-refaire"));
+  const [, refaite] = mockNav.navigate.mock.calls.at(-1)!;
+  expect(refaite).toEqual({ sport: expect.any(String), duplicateOf: expect.any(String) });
+  const court = within(bloc).getByTestId("accueil-court");
+  expect(textes()).toMatch(/10 min/);
+  expect(plat(court.props.accessibilityLabel)).toBe(`10 minutes, ${Sports.label(refaite.sport).toLocaleLowerCase("fr-FR")}`);
+  fireEvent.press(court);
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("LiveSession", { sport: refaite.sport, start: expect.objectContaining({ goal: { kind: "time", value: 10 } }) });
 });
 
 test("ACC-04 : sans séance en direct, un sport de distance ouvre le GPS, les autres le chronomètre du formulaire", async () => {

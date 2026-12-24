@@ -774,6 +774,7 @@ direct: {
       le: "le {jour}",
       demarrer: "Démarrer",
       dejaFait: "Déjà fait",
+      courtNom: "10 minutes, {sport}",
       reprendre: "Reprendre",
       ecarter: "Effacer",
       ecarterTitre: "Effacer cette séance ?",

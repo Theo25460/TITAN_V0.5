@@ -48,8 +48,11 @@ test("ACC-01 : une séance prévue se démarre ou se note ; un seul bouton citro
 
 test("ACC-01 : rien de prévu, « Refaire » ; déjà faite, aucun bloc ; une séance commencée passe avant", () => {
   const refaire = V.aujourdhuiHtml({ etat: "refaire", log: course() });
-  assert.match(plat(refaire), /^Course à pied Comme \S+ : 8 km, 45 min Refaire$/);
-  assert.equal(boutons(refaire).length, 1);
+  assert.match(plat(refaire), /^Course à pied Comme \S+ : 8 km, 45 min Refaire 10 min$/);
+  assert.equal(boutons(refaire).length, 2);
+  // Peu de temps aujourd'hui : la même séance, dix minutes (ordre de mission, table des fonctions).
+  assert.match(refaire, /href="\/seance-live\?sport=running"[^>]*data-demarrer="running" data-minutes="10"/);
+  assert.match(refaire, /aria-label="10 minutes, course à pied"/);
   assert.match(plat(V.aujourdhuiHtml({ etat: "refaire", log: course({ date: new Date(Date.now() - 9 * 86400000).toISOString() }) })), /Comme le \d/);
   assert.equal(V.aujourdhuiHtml(null), "");
   assert.equal(plat(V.aujourdhuiHtml({ etat: "reprendre", quoi: "brouillon", statut: null, sport: "running" })), "Séance à terminer Course à pied Reprendre Effacer");

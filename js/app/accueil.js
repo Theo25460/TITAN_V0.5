@@ -8,7 +8,7 @@
   const T = (cle, v) => texte(`accueil.${cle}`, v);
   const F = () => root.TitanFormat, P = () => root.TitanProgress, D = () => root.TitanData, A = () => root.TitanAccueil, K = () => root.TitanFiche, SP = () => root.TitanSports, N = () => root.TitanNouvelle;
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
-  const IMAGE = /^[a-z]+$/;
+  const IMAGE = /^[a-z]+$/, COURT = 10;
 
   /* ---------- Écrire : chaque partie reçoit ce qu'elle montre et rend du HTML ---------- */
   const visuel = (id) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id) });
@@ -50,8 +50,10 @@
       return bloc(r.sport, texte(`nouvelle.attente.${r.quoi === "brouillon" ? "brouillon" : r.statut}`), SP().label(r.sport), [{ libelle: T("reprendre"), seance: true, href: adresse, attrs: { "data-reprendre": r.quoi } }, ...(r.quoi === "brouillon" ? [{ libelle: T("ecarter"), genre: "second", attrs: { "data-ecarter": true } }] : [])]);
     }
     if (r.etat === "refaire") {
-      const j = F().relativeDay(r.log.date), jour = /^\d/.test(j) ? T("le", { jour: j }) : j, id = K().idOf(r.log);
-      return bloc(r.log.sport, SP().label(r.log.sport), T("comme", { jour, mesures: N().resume(r.log) }), [{ libelle: texte("nouvelle.refaire"), seance: true, href: `/training?sport=${encodeURIComponent(r.log.sport)}`, attrs: { "data-refaire": id } }]);
+      const j = F().relativeDay(r.log.date), jour = /^\d/.test(j) ? T("le", { jour: j }) : j, id = K().idOf(r.log), court = V().liens({ sport: r.log.sport, minutes: COURT }).demarrer;
+      return bloc(r.log.sport, SP().label(r.log.sport), T("comme", { jour, mesures: N().resume(r.log) }), [{ libelle: texte("nouvelle.refaire"), seance: true, href: `/training?sport=${encodeURIComponent(r.log.sport)}`, attrs: { "data-refaire": id } },
+        // Peu de temps : le même sport, dix minutes pour but.
+        { libelle: F().duration(COURT), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
     }
     // Prévue, ou une reprise courte : la même séance se démarre ou se note.
     const p = r.etat === "retour" ? { sport: r.sport, minutes: r.minutes, km: null, note: "" } : r.prevue, nom = SP().label(p.sport), mesure = V().mesure(p);

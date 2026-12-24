@@ -115,11 +115,24 @@ test("ACC-01 : rien de prévu, « Refaire » reprend la séance habituelle avec 
   const { page, context, erreurs } = await ouvrir({ prevue: null });
   try {
     const bloc = partie(page, "aujourdhui");
-    assert.match(plat(await bloc.innerText()), /Comme .+ : .+ Refaire$/);
+    assert.match(plat(await bloc.innerText()), /Comme .+ : .+ Refaire 10 min$/);
     await bloc.getByRole("link", { name: "Refaire" }).tap();
     await page.locator("[data-form-title]").waitFor();
     const rempli = await page.evaluate(() => { const b = JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null"); return b && Boolean(b.durM || b.durH || b.dist || b.exercises?.length); });
     assert.equal(rempli, true, "les mesures de la dernière fois sont là");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("ACC-01 : rien de prévu et peu de temps, « 10 min » démarre le même sport avec dix minutes pour but", async () => {
+  const { page, context, erreurs } = await ouvrir({ prevue: null });
+  try {
+    const bloc = partie(page, "aujourdhui"), sport = await bloc.locator("[data-demarrer]").getAttribute("data-demarrer");
+    await bloc.getByRole("link", { name: /^10 minutes, / }).tap();
+    await page.locator("[data-ecran-direct]").waitFor();
+    const direct = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /live|direct/i.test(k))));
+    assert.ok(direct.includes(sport), `la séance en cours est celle de ${sport}`);
+    assert.match(plat(await page.locator("[data-ecran-direct]").innerText()), /10 min/, "le but de dix minutes se lit");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
