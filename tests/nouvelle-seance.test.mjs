@@ -81,6 +81,8 @@ test("ce qui attend sur l'appareil passe en premier : une séance en cours, une 
   assert.match(html, /href="\/seance-live"/);
   assert.match(html, /href="\/training\?sport=swimming"/);
   assert.match(html, /href="\/journal#attente"/);
+  // Loin de sa page, une sortie n'enregistre plus rien : elle se reprend, elle n'est pas « en cours ».
+  assert.match(plat(N.contenu({ now, attente: { sortie: { sport: "running", status: "recording" } } })), /^Séance à reprendre Course à pied/);
   assert.match(plat(N.contenu({ now, attente: { file: [{ status: "pending" }, { status: "pending" }] } })), /^2 séances à envoyer/);
 });
 

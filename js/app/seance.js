@@ -225,10 +225,21 @@
     // dropped (a weight read as 0, a distance read as unknown).
     const unreadable = (k) => zone?.querySelector(`[data-k="${k}"]`)?.validity?.badInput === true || illegible(S[k]);
     for (const k of ["distance", "meters", "elevation", "value"]) if (unreadable(k)) fail(t("erreurs.nombre"), k);
+    // SEA-06 : la limite ne se dit qu'une fois dépassée, dans l'erreur. Avant, la valeur était ramenée à la limite sans un mot.
+    const limite = (v, min, max, unite, champ) => {
+      const n = num(v), borne = (x) => x !== null && x !== undefined && x !== "" && Number.isFinite(Number(x)), dit = (x, u = unite) => `${F().number(Number(x), 2)}${u ? ` ${u}` : ""}`;
+      if (n === null || !((borne(min) && n < Number(min)) || (borne(max) && n > Number(max)))) return;
+      fail(borne(min) && borne(max) ? t("erreurs.entre", { min: dit(min, ""), max: dit(max) }) : borne(min) ? t("erreurs.auMoins", { min: dit(min) }) : t("erreurs.auPlus", { max: dit(max) }), champ);
+    };
+    limite(S.elevation, 0, 12000, "m", "elevation");
     if (["strength", "bodyweight"].includes(form)) S.exercises.forEach((e, i) => (e.sets || []).forEach((x, j) => {
+      limite(x.weight, 0, 1000, "kg", `exercises.${i}.sets.${j}.weight`);
       if (illegible(x.weight)) fail(t("erreurs.nombre"), `exercises.${i}.sets.${j}.weight`);
     }));
-    for (const f of mesuresDuSport()) if (f.type === "number" && V.visible(f, S.extras) && illegible(S.extras[f.id])) fail(t("erreurs.nombre"), `extras.${f.id}`);
+    for (const f of mesuresDuSport()) if (f.type === "number" && V.visible(f, S.extras)) {
+      if (illegible(S.extras[f.id])) fail(t("erreurs.nombre"), `extras.${f.id}`);
+      else limite(S.extras[f.id], f.min, f.max, f.unit, `extras.${f.id}`);
+    }
     let unit = S_().unitOf(sport);
     if (form === "distance") {
       if (S.gpx && (S.gpx.kind !== "recorded" || !(S.gpx.movingMinutes > 0))) fail(t("erreurs.gpx"), "distance");
@@ -1313,7 +1324,7 @@
   /** Une autre séance attend sur cet appareil : elle se termine d'abord. */
   function autreEnAttente() {
     const { direct: d, sortie } = N().etat().attente || {}, statut = d?.statut || sortie?.status;
-    return statut ? (["paused", "ended"].includes(statut) ? statut : "running") : "";
+    return statut ? (["paused", "ended", "recording"].includes(statut) ? statut : "running") : "";
   }
   function habitudes(sport) {
     const logs = parDate(window.state?.history).filter((l) => l.sport === sport), dernier = logs[0] ? prefillFromLog(logs[0]) : {}, systeme = dernier.climbing?.system || (fresh(sport).climbing.system);
