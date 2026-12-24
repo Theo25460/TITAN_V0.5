@@ -4,7 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, screen } from "@testing-library/react-native";
 import type { Goal } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
-import { attendre, dans, dit, ecrits, mockNav, monde, montrer, muscu, objectifsEcrits, partir, poser, seance, textes } from "../test-fixtures/planning";
+import { attendre, dans, dit, ecrits, mockNav, mockRelire, monde, montrer, muscu, objectifsEcrits, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/planning").monde.compte, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
@@ -220,6 +220,15 @@ test("sans connexion, rien ne part et la feuille le dit", async () => {
   await toucher("oj-enregistrer");
   expect(dans("oj-erreur")).toBe("Pas de réseau. Réessaie dès qu’il revient.");
   expect(objectifsEcrits).toHaveLength(0);
+});
+
+test.each([[undefined], [{ objectif: "g1" }]])("les objectifs ne se lisent pas, sans réseau ni copie : la phrase, « Réessayer », et rien d'un débutant (%j)", async (params) => {
+  poser({ panne: { objectifs: "reseau" } });
+  await ouvrir(params);
+  expect(textes()).toMatch(/Impossible de charger tes objectifs\./);
+  expect(textes()).not.toMatch(/n’existe plus|jours de sport/);
+  fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
 });
 
 test("un objectif qui n'existe plus ramène à la liste", async () => {

@@ -16,7 +16,7 @@ import { Bars } from "../../ui/Charts";
 import { MeasureField, TextField } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
-import { Skeleton } from "../../ui/Skeleton";
+import { Attente } from "../../ui/Panne";
 import { Txt } from "../../ui/Txt";
 import { Erreur, Page, Puces, RangeeJour, Tete, TuilesSports, ecrit, nombre } from "./Commun";
 import { usePlanning, type Planning } from "./donnees";
@@ -29,7 +29,7 @@ export function ProgrammeNouveauScreen(props: Props) {
   return (
     <Page>
       <Tete titre={t("programme.nouveau")} />
-      {plan.pret ? <Questions {...props} plan={plan} /> : <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={4} /></Screen>}
+      {plan.pret ? <Questions {...props} plan={plan} /> : <Screen contentContainerStyle={{ paddingTop: 4 }}><Attente q={plan.journal} rows={4} phrase={t("accueil.panne")} /></Screen>}
     </Page>
   );
 }

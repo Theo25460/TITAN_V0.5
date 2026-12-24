@@ -11,8 +11,8 @@ import { setLocaleForTests } from "../src/i18n";
 export const mockNav = { navigate: jest.fn(), push: jest.fn(), replace: jest.fn(), goBack: jest.fn(), canGoBack: jest.fn(() => true), popTo: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
 
 type Prefs = { schedule: Schedule; cadencePauses: string[]; favoriteSports: string[]; weeklyGoalSessions: number };
-type Monde = { compte: string; prefs: Prefs; logs: TrainingLog[]; goals: Goal[]; charge: boolean; coverage: object | null; enLigne: boolean; refus: Error | null; fusion: boolean };
-const DEPART: Monde = { compte: "owner-a", prefs: { schedule: {}, cadencePauses: [], favoriteSports: [], weeklyGoalSessions: 4 }, logs: [], goals: [], charge: false, coverage: null, enLigne: true, refus: null, fusion: false };
+type Monde = { compte: string; prefs: Prefs; logs: TrainingLog[]; goals: Goal[]; charge: boolean; /** Une lecture sans réponse ni copie : refusée par le serveur, ou en attente du réseau. */ panne: { journal?: Error | "reseau"; objectifs?: Error | "reseau" }; coverage: object | null; enLigne: boolean; refus: Error | null; fusion: boolean };
+const DEPART: Monde = { compte: "owner-a", prefs: { schedule: {}, cadencePauses: [], favoriteSports: [], weeklyGoalSessions: 4 }, logs: [], goals: [], charge: false, panne: {}, coverage: null, enLigne: true, refus: null, fusion: false };
 export const monde: Monde = { ...DEPART };
 /** Ce qui a été envoyé, dans l'ordre. */
 export const ecrits: { prefs: Partial<Prefs> }[] = [];
@@ -27,12 +27,16 @@ const vus = new WeakMap<object, TrainingLog[]>();
 const actives = (l: TrainingLog[]) => { if (!vus.has(l)) vus.set(l, Progress.activeLogs(l)); return vus.get(l)!; };
 const calme = { isLoading: false, isRefetching: false, isFetching: false, error: null, refetch: jest.fn(async () => {}) };
 
+/** Ce que rend TanStack Query quand rien n'est arrivé : une erreur, ou une pause sans erreur tant que le réseau manque. */
+const sansReponse = (p: Error | "reseau") => ({ data: undefined, error: p === "reseau" ? null : p, fetchStatus: p === "reseau" ? "paused" : "idle", refetch: mockRelire });
+export const mockRelire = jest.fn(async () => {});
+
 /** À la place de src/data/hooks. */
 export const hooks = () => ({
   ...jest.requireActual("../src/data/hooks"),
-  useLogs: () => { const m = useMonde(); return { ...calme, data: m.charge ? undefined : m.logs, isLoading: m.charge, logs: m.logs, active: actives(m.logs), archived: [], coverage: m.coverage }; },
+  useLogs: () => { const m = useMonde(); return { ...calme, data: m.charge ? undefined : m.logs, isLoading: m.charge, isFetching: m.charge, ...(m.panne.journal ? sansReponse(m.panne.journal) : {}), logs: m.logs, active: actives(m.logs), archived: [], coverage: m.coverage }; },
   usePrefs: () => useMonde().prefs,
-  useGoals: () => ({ ...calme, data: useMonde().goals }),
+  useGoals: () => { const m = useMonde(); return { ...calme, data: m.goals, ...(m.panne.objectifs ? sansReponse(m.panne.objectifs) : {}) }; },
   useSavePrefs: () => ({ isPending: false, mutateAsync: async ({ prefs }: { prefs: Partial<Prefs> }) => {
     if (monde.refus) throw monde.refus;
     ecrits.push(JSON.parse(JSON.stringify({ prefs })));

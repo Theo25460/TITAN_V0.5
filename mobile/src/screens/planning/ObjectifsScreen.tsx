@@ -7,7 +7,6 @@ import { CoverageNote } from "../../components/CoverageNote";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
-import { ErrorState } from "../../components/States";
 import { Format, HistoryWindow, Insights, Sports, WeekPlan } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
 import type { Goal } from "../../core/types";
@@ -22,7 +21,7 @@ import type { RootParams } from "../../navigation/types";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
-import { Skeleton } from "../../ui/Skeleton";
+import { Attente, enPanne } from "../../ui/Panne";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
 import { Choisir, Page, Signe, Tete, VisuelSport } from "./Commun";
@@ -77,10 +76,10 @@ export function ObjectifsScreen({ navigation, route }: Props) {
   return (
     <Page>
       <Tete titre={g ? g.title : t(archives ? "objectifs.archives" : "objectifs.titre")}>
-        {g ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setMenu(true)} testID="objectif-menu" /> : <IconButton icon="plus" label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectifs-nouveau" />}
+        {g ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setMenu(true)} testID="objectif-menu" /> : enPanne(lecture) ? null : <IconButton icon="plus" label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectifs-nouveau" />}
       </Tete>
       <Screen footer={geste} refreshing={lecture.isRefetching} onRefresh={() => { void lecture.refetch(); void plan.journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
-        {!buts ? (lecture.error ? <ErrorState error={lecture.error} onRetry={() => { void lecture.refetch(); }} /> : <Skeleton rows={3} />) : (
+        {!buts ? <Attente q={lecture} rows={3} phrase={t("objectifs.panne")} /> : (
           <View style={{ gap: layout.section }}>
             {partielle ? <CoverageNote coverage={plan.coverage} loading={plan.journal.isFetching} /> : null}
             {g && etat ? <Detail g={g} e={etat} logs={logs} onSeance={(s) => navigation.navigate("SessionDetail", { id: s })} />

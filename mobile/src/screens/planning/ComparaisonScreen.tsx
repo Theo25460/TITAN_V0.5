@@ -16,7 +16,7 @@ import { Button, IconButton } from "../../ui/Button";
 import { Chip, Segmented, TextField } from "../../ui/Controls";
 import { ListRow, Table } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
-import { Skeleton } from "../../ui/Skeleton";
+import { Attente } from "../../ui/Panne";
 import { LARGE, Txt } from "../../ui/Txt";
 import { Bascule, Choisir, Confirmer, type DemandeConfirmer, Erreur, Page, Puces, RangeeJour, Signe, Tete, useDemande } from "./Commun";
 import { usePlanning, type Planning } from "./donnees";
@@ -55,7 +55,7 @@ export function ComparaisonScreen({ navigation, route }: Props) {
     return (
       <Page>
         <Tete titre={t("comparer.titre")} />
-        {!pret ? <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={4} /></Screen> : id ? null : <Nouvelle plan={plan} de={de} onCree={(neuf) => { setVersion("a"); navigation.setParams({ id: neuf }); }} />}
+        {!pret ? <Screen contentContainerStyle={{ paddingTop: 4 }}><Attente q={plan.journal} rows={4} phrase={t("accueil.panne")} /></Screen> : id ? null : <Nouvelle plan={plan} de={de} onCree={(neuf) => { setVersion("a"); navigation.setParams({ id: neuf }); }} />}
       </Page>
     );
   }

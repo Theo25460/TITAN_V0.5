@@ -3,19 +3,22 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Format, Sports } from "../src/core";
 import type { Goal, TrainingLog } from "../src/core/types";
+import { queryClient } from "../src/data/queryClient";
 import { setLocaleForTests } from "../src/i18n";
+import { enPanne } from "../src/ui/Panne";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
-type Etat = { logs: TrainingLog[]; charge: boolean; goals: Goal[]; aventure: object | null; amis: object | null; prefs: object; sortie: object | null; direct: object | null; brouillon: object | null; avecDirect: boolean; decouverte: boolean; avis: object | null };
-const mockState: Etat = { logs: [], charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
+type Etat = { logs: TrainingLog[]; charge: boolean; /** Le carnet n'a rien rendu : refusé, ou en attente du réseau. */ panne: Error | "reseau" | null; goals: Goal[]; aventure: object | null; amis: object | null; prefs: object; sortie: object | null; direct: object | null; brouillon: object | null; avecDirect: boolean; decouverte: boolean; avis: object | null };
+const mockState: Etat = { logs: [], charge: false, panne: null, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
+const mockRelire = jest.fn(async () => {});
 const mockTenue = jest.fn((): object | null => null);
 const mockCheer = jest.fn(async (_id: string): Promise<unknown> => ({ cheered: true, count: 1 })), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: mockState.decouverte }) }));
-jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
+jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mockState.panne !== "reseau", isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
 jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), momentCheer: (id: string) => mockCheer(id), ownerRpc: async (_o: string, nom: string) => (nom === "titan_my_review_state_v1" ? mockState.avis : nom === "titan_cadence_week_status_v1" ? mockTenue() : null) }));
 jest.mock("../src/data/steps", () => ({ useSteps: () => ({ connected: false, refresh: jest.fn(async () => {}) }) }));
@@ -29,7 +32,7 @@ jest.mock("../src/data/hooks", () => {
   const rien = { isLoading: false, isRefetching: false, isFetching: false, error: null, refetch: jest.fn() };
   return {
     ...actual,
-    useLogs: () => ({ ...rien, data: mockState.charge ? undefined : mockState.logs, isLoading: mockState.charge, logs: mockState.logs, active: actives(mockState.logs), archived: [], coverage: null }),
+    useLogs: () => ({ ...rien, data: mockState.charge ? undefined : mockState.logs, isLoading: mockState.charge, ...(mockState.panne ? { data: undefined, error: mockState.panne === "reseau" ? null : mockState.panne, fetchStatus: mockState.panne === "reseau" ? "paused" : "idle", refetch: mockRelire } : {}), logs: mockState.logs, active: actives(mockState.logs), archived: [], coverage: null }),
     usePrefs: () => ({ weeklyGoalSessions: 4, cadencePauses: [], favoriteSports: [], schedule: {}, onboardedAt: "x", notifications: {}, routines: [], ...mockState.prefs }),
     useGoals: () => ({ ...rien, data: mockState.goals }),
     useAdventure: () => ({ ...rien, data: mockState.aventure }),
@@ -65,7 +68,7 @@ const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_ta
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
   setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); mockCheer.mockImplementation(async () => ({ cheered: true, count: 1 })); await AsyncStorage.clear();
-  Object.assign(mockState, { logs: REGULIER(), charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
+  Object.assign(mockState, { logs: REGULIER(), charge: false, panne: null, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -216,6 +219,35 @@ test("un bravo déjà donné dans la Communauté n'est pas retiré, et la Commun
   expect(mockCheer).toHaveBeenCalledTimes(2);
   expect(screen.queryByTestId("accueil-bravo")).toBeNull();
   expect(garde.getQueryData(["social", "owner-a"])).toEqual({ moments: [expect.objectContaining({ id: "p1", cheered: true, cheers: 1 })] });
+});
+
+test.each([["refusé par le serveur", new Error("panne")], ["sans réseau ni copie", "reseau" as const]])("le carnet ne se lit pas (%s) : une phrase, « Réessayer », et le reste vit ; rien d'un débutant, aucun chiffre inventé", async (_nom, panne) => {
+  Object.assign(mockState, { logs: [], panne, aventure: { campaign: CAMPAGNE }, goals: [{ id: "g1", user_id: "owner-a", title: "100 km en décembre", metric: "distance", sport: "running", target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null, revision: 1 }] });
+  await ouvrir();
+  expect(textes()).toMatch(/Impossible de charger tes séances\./);
+  expect(textes()).not.toMatch(/Commence par|0 jour|100 km|Dernières séances/);
+  expect(screen.getByTestId("accueil-aventure")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
+});
+
+test("une séance prévue aujourd'hui se lance même si le carnet ne se lit pas", async () => {
+  Object.assign(mockState, { logs: [], panne: "reseau", prefs: { schedule: { thursday: { sport: "running", minutes: 45, note: "Footing" } } } });
+  await ouvrir();
+  expect(textes()).toMatch(/Footing/);
+  expect(textes()).not.toMatch(/Commence par|sur 1/);
+});
+
+test("sans réseau ni copie, une lecture s'arrête sans erreur : c'est une panne, ni une attente ni une liste vide", async () => {
+  onlineManager.setOnline(false);
+  try {
+    const garde = new QueryClient({ defaultOptions: queryClient.getDefaultOptions() }), lecture = new QueryObserver(garde, { queryKey: ["x"], queryFn: async () => { throw new TypeError("Network request failed"); } }), arreter = lecture.subscribe(() => {});
+    expect(enPanne(lecture.getCurrentResult())).toBe(false);
+    await act(async () => { await jest.advanceTimersByTimeAsync(5000); });
+    expect(lecture.getCurrentResult()).toMatchObject({ data: undefined, error: null, isLoading: false, fetchStatus: "paused" });
+    expect(enPanne(lecture.getCurrentResult())).toBe(true);
+    arreter();
+  } finally { onlineManager.setOnline(true); }
 });
 
 test("ACC-17 : première visite, une phrase, un bouton, une crête en pointillé ; aucun chiffre inventé", async () => {

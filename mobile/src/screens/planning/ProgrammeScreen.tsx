@@ -16,7 +16,7 @@ import { Bars } from "../../ui/Charts";
 import { TextField } from "../../ui/Controls";
 import { Banner, ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
-import { Skeleton } from "../../ui/Skeleton";
+import { Attente } from "../../ui/Panne";
 import { LARGE, Txt } from "../../ui/Txt";
 import { Choisir, Confirmer, type DemandeConfirmer, Erreur, Page, Puces, RangeeJour, Signe, Tete, ecrit, nombre, useDemande } from "./Commun";
 import { usePlanning, type Planning } from "./donnees";
@@ -54,7 +54,7 @@ export function ProgrammeScreen({ navigation, route }: NativeStackScreenProps<Ro
   };
   const comparer = () => navigation.navigate("Comparaison", { de: id });
 
-  if (!v) return <Page><Tete titre="" />{pret ? null : <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={5} /></Screen>}</Page>;
+  if (!v) return <Page><Tete titre="" />{pret ? null : <Screen contentContainerStyle={{ paddingTop: 4 }}><Attente q={plan.journal} rows={5} phrase={t("accueil.panne")} /></Screen>}</Page>;
   const libre = ouvert(v), minutes = v.weeks.map(minutesDe), total = minutes.reduce((a, b) => a + b, 0), suite = v.weeks.find((w) => w.state === "upcoming");
   const sports = new Set(v.weeks.flatMap((w) => w.days.filter(Boolean)));
   const menu = [...(libre && suite ? [{ id: "decaler", libelle: t("programme.decaler") }] : []), { id: "refaire", libelle: t("programme.refaire") }, ...(libre ? [{ id: "comparer", libelle: t("programme.comparer") }] : []), { id: "historique", libelle: t("programme.historique") }, { id: "tous", libelle: t("programme.tous") }, { id: "nouveau", libelle: t("planning.nouveauProgramme") }, ...(libre ? [{ id: "retirer", libelle: t("programme.retirer"), danger: true }] : [])];

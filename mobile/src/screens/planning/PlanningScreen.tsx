@@ -3,7 +3,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { ErrorState } from "../../components/States";
 import { Screen } from "../../components/Screen";
 import { BlockScenario, Format, HistoryWindow, Progress as Regles, TrainingBlock, WeekPlan, WeekReview } from "../../core";
 import { Accueil, Prevision, Programmes, type Prevue } from "../../core/planning";
@@ -16,7 +15,7 @@ import type { RootParams } from "../../navigation/types";
 import { layout, colors, radius } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
-import { Skeleton } from "../../ui/Skeleton";
+import { Attente, enPanne } from "../../ui/Panne";
 import { LARGE, Txt } from "../../ui/Txt";
 import { Bilan, ChoixDuLundi, type DemandeBilan } from "./Bilan";
 import { Choisir, Page, Signe, Tete } from "./Commun";
@@ -32,7 +31,7 @@ type Props = NativeStackScreenProps<RootParams, "Plan">;
 export function PlanningScreen({ navigation, route }: Props) {
   useLocale();
   const plan = usePlanning(), { schedule, logs, active, today, zone, pauses, coverage, lire, options, pret, journal } = plan;
-  const { data: buts } = useGoals(), depart = useDemarrer();
+  const lecture = useGoals(), { data: buts } = lecture, depart = useDemarrer();
   const ceLundi = WeekPlan.weekOf(today), bornes = { min: WeekPlan.addDays(ceLundi, -7 * LOIN), max: WeekPlan.addDays(ceLundi, 7 * LOIN) };
   const borner = (k: string) => (k < bornes.min ? bornes.min : k > bornes.max ? bornes.max : k);
   // Vide : la semaine ou le mois d'aujourd'hui, même si minuit passe pendant que l'écran est ouvert.
@@ -104,7 +103,7 @@ export function PlanningScreen({ navigation, route }: Props) {
         {pret ? <IconButton icon="plus" label={t("planning.ajouter")} onPress={() => setAjout(true)} testID="planning-ajouter" /> : null}
       </Tete>
       <Screen ref={defile} refreshing={journal.isRefetching} onRefresh={() => { void journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
-        {!pret && journal.error ? <ErrorState error={journal.error} onRetry={() => { void journal.refetch(); }} /> : !pret ? <Skeleton rows={7} /> : (
+        {!pret ? <Attente q={journal} rows={7} phrase={t("accueil.panne")} /> : (
           <>
             {derniere?.faites && ici && !enMois ? <ListRow title={t("planning.lundi", { fait: [derniere.sur > derniere.faites ? t("planning.sur", { n: derniere.faites, de: derniere.sur }) : t("planning.faites", { count: derniere.faites }), derniere.minutes ? Format.duration(derniere.minutes) : ""].filter(Boolean).join(", ") })} onPress={() => { setBilan({ semaine: WeekPlan.addDays(today, -7), nombres: derniere }); noter(); }} testID="planning-lundi" /> : null}
             <View style={styles.barre}>
@@ -139,7 +138,8 @@ export function PlanningScreen({ navigation, route }: Props) {
                 <>
                   {o ? <ListRow visual={<Signe icone="target" />} title={o.objectif.title} detail={o.mene ? t("planning.objectifMene", { count: o.mene.seances, valeur: valeur(o.etat.mesure, o.mene.valeur) }) : reste(o.etat)} onPress={() => navigation.navigate("Goals", { objectif: o.objectif.id })} testID="planning-objectif" /> : null}
                   {enCours.length > 1 ? <ListRow visual={<Signe icone="flag" />} title={t("planning.tousObjectifs", { count: enCours.length - 1 })} onPress={() => navigation.navigate("Goals", undefined)} testID="planning-objectifs" /> : null}
-                  {!o && !modeles.length ? <ListRow visual={<Signe icone="target" />} title={t("planning.nouvelObjectif")} detail={t("planning.nouvelObjectifDetail")} onPress={() => navigation.navigate("Goals", { nouveau: true })} testID="planning-nouvel-objectif" /> : null}
+                  {enPanne(lecture) ? <ListRow visual={<Signe icone="target" />} title={t("objectifs.panne")} detail={t("common.retry")} onPress={() => void lecture.refetch()} testID="planning-objectifs-panne" />
+                    : !o && !modeles.length ? <ListRow visual={<Signe icone="target" />} title={t("planning.nouvelObjectif")} detail={t("planning.nouvelObjectifDetail")} onPress={() => navigation.navigate("Goals", { nouveau: true })} testID="planning-nouvel-objectif" /> : null}
                   {programme ? <RangeeProgramme b={programme} onPress={() => navigation.navigate("Programme", { id: programme.id })} />
                     : modeles.length ? <Modeles liste={modeles} onChoisir={(modele) => navigation.navigate("ProgrammeNouveau", { modele })} />
                     : <ListRow visual={<Signe icone="route" />} title={t("planning.nouveauProgramme")} detail={t("planning.nouveauProgrammeDetail")} last onPress={() => navigation.navigate("ProgrammeNouveau", undefined)} testID="planning-nouveau-programme" />}

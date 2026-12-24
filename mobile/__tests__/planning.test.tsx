@@ -5,7 +5,7 @@ import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Prevision, Programmes } from "../src/core/planning";
 import { TrainingBlock, WeekPlan, type Schedule } from "../src/core";
 import type { Goal } from "../src/core/types";
-import { attendre, dans, dit, ecrits, mockNav, monde, montrer, muscu, partir, poser, seance, textes } from "../test-fixtures/planning";
+import { attendre, dans, dit, ecrits, mockNav, mockRelire, monde, montrer, muscu, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/planning").monde.compte, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
@@ -241,6 +241,27 @@ test("un autre appareil a changé le planning au même moment : la personne le l
   fireEvent.press(screen.getByTestId("pv-poser"));
   await attendre();
   expect(textes()).toMatch(/autre appareil/);
+});
+
+test.each([["refusé par le serveur", new Error("panne")], ["sans réseau ni copie", "reseau" as const]])("le journal ne se lit pas (%s) : une phrase et « Réessayer », jamais des places vides sans fin", async (_nom, panne) => {
+  poser({ panne: { journal: panne } });
+  await ouvrir();
+  expect(textes()).toMatch(/Impossible de charger tes séances\./);
+  expect(textes()).not.toMatch(/Repos|Créer un programme/);
+  fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
+});
+
+test("les objectifs ne se lisent pas : le Planning le dit au lieu de proposer un premier objectif", async () => {
+  poser({ panne: { objectifs: "reseau" } });
+  await ouvrir();
+  expect(screen.queryByTestId("planning-nouvel-objectif")).toBeNull();
+  expect(dans("planning-objectifs-panne")).toBe("Impossible de charger tes objectifs. Réessayer");
+  fireEvent.press(screen.getByTestId("planning-objectifs-panne"));
+  expect(mockRelire).toHaveBeenCalledTimes(1);
+  // Lus, et il n'y en a pas : la proposition revient.
+  poser({ panne: {} });
+  expect(screen.getByTestId("planning-nouvel-objectif")).toBeTruthy();
 });
 
 test("pendant le chargement, sept places vides ; un journal vide ne se dit pas avant d'être lu", async () => {
