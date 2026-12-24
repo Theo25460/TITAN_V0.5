@@ -72,7 +72,7 @@
   }
   gestes["rdv-agir"] = (b) => {
     const { id, rdv, action, answer = null } = b.dataset, on = b.dataset.on == null ? null : b.dataset.on === "true";
-    return apres(A().confirmText(action), () => jouer(b.isConnected ? b : null, "agenda", id, "titan_club_agenda_act_v1", args(id, action, { p_slot: rdv, p_answer: answer, p_on: on }), (r) => (answer === "yes" && A().answered(r)) || A().result(action, answer)));
+    return apres(A().confirmText(action), () => jouer(b.isConnected ? b : null, "agenda", id, "titan_club_agenda_act_v1", args(id, action, { p_slot: rdv, p_answer: answer, p_on: on }), () => (answer === "yes" && A().answered(trouver(id, rdv))) || A().result(action, answer)));
   };
   gestes["rdv-serie"] = (b) => { const { id, action, event } = b.dataset; return apres(A().confirmText(action), () => jouer(b.isConnected ? b : null, "agenda", id, "titan_club_agenda_act_v1", args(id, action, { p_event: event }), A().result(action))); };
   gestes["rdv-associer"] = (b) => jouer(b, "agenda", b.dataset.id, "titan_club_agenda_act_v1", args(b.dataset.id, "link", { p_slot: b.dataset.rdv, p_log: b.dataset.log }), A().result("link"));
@@ -85,7 +85,7 @@
     const { id, rdv } = f.dataset, le = A().parisInstant(champ("date"), champ("heure"));
     if (!le) return erreur(f, A().MESSAGES.AGENDA_INVALID);
     const { ok } = await jouer(f.querySelector("[type=submit]"), "agenda", id, "titan_club_agenda_act_v1", args(id, "move", { p_slot: rdv, p_starts_at: le }), A().result("move"));
-    return ok && f.closest("dialog")?.close();
+    return ok && C.fermer(f);
   };
   let hebdo = false;
   gestes["rdv-proposer"] = (b) => {
@@ -99,7 +99,7 @@
     const refus = A().validate(forme, Date.now());
     if (refus) return erreur(f, A().MESSAGES[refus]);
     const { ok } = await jouer(f.querySelector("[type=submit]"), "agenda", id, "titan_club_agenda_act_v1", args(id, "create", { p_form: A().payload(forme) }), A().result("create"));
-    return ok && f.closest("dialog")?.close();
+    return ok && C.fermer(f);
   };
   /** Le lien d'un rendez-vous (/social?rdv=CODE), lu une fois : il ouvre le rendez-vous d'un de mes clubs, ou dit pourquoi il n'ouvre rien. */
   async function invitation() {
@@ -156,7 +156,7 @@
     const id = f.dataset.id, forme = { title: champ("titre"), startsOn: champ("depart"), weeks: Number(champ("semaines")), pace: choix.allure }, refus = S().validate(forme, dans(0));
     if (refus) return erreur(f, S().MESSAGES[refus]);
     const { ok } = await saison(f.querySelector("[type=submit]"), id, "create", { p_title: forme.title, p_pace: forme.pace, p_weeks: forme.weeks, p_starts_on: forme.startsOn }, S().result("create"));
-    return ok && f.closest("dialog")?.close();
+    return ok && C.fermer(f);
   };
 
   /* ---------- La rencontre avec un autre club ---------- */
@@ -198,7 +198,7 @@
     const id = f.dataset.id, forme = { format: choix.format, startsOn: champ("depart"), weeks: Number(choix.semaines), pace: choix.allure }, refus = M().validate(forme, dans(0));
     if (refus) return erreur(f, M().MESSAGES[refus]);
     const { ok } = await match(f.querySelector("[type=submit]"), id, "propose", { p_format: forme.format, p_pace: forme.pace, p_weeks: forme.weeks, p_starts_on: forme.startsOn }, M().result("propose"));
-    return ok && f.closest("dialog")?.close();
+    return ok && C.fermer(f);
   };
   gestes["rencontre-code"] = (b) => {
     const id = b.dataset.id;
@@ -220,7 +220,7 @@
   gestes["rencontre-repondre"] = (b) => {
     const { id, action } = b.dataset, laquelle = proposition?.id;
     if (!laquelle) return null;
-    return apres(action === "refuse" ? M().confirmText("refuse") : null, () => match(b.isConnected ? b : null, id, action, { p_match: laquelle }, M().result(action))).then((r) => { if (r?.ok) { proposition = null; b.closest("dialog")?.close(); } });
+    return apres(action === "refuse" ? M().confirmText("refuse") : null, () => match(b.isConnected ? b : null, id, action, { p_match: laquelle }, M().result(action))).then((r) => { if (r?.ok) { proposition = null; C.fermer(b); } });
   };
 
   root.addEventListener("titan:account-changing", () => { lues = {}; avis = ""; proposition = null; choix = {}; });

@@ -10,7 +10,7 @@
   const { esc, ecrire } = UI;
   const FLAG = "screens.clubs";
   const CODES = {
-    NOT_ELIGIBLE: "Ce sera possible un jour après la création du compte.", BAD_NAME: "Un nom de club fait de 3 à 60 caractères.", BAD_DESCRIPTION: "300 caractères au plus pour la description.",
+    BAD_NAME: "Un nom de club fait de 3 à 60 caractères.", BAD_DESCRIPTION: "300 caractères au plus pour la description.",
     BAD_ANNOUNCEMENT: "Écris ton annonce, 500 caractères au plus.", BAD_REASON: "Choisis un motif.", TOO_MANY_CREATED: "Tu as déjà créé trois clubs.", TOO_MANY_CLUBS: "Tu fais déjà partie de cinq clubs.",
     CLUB_FULL: "Ce club est complet.", CLUB_NOT_FOUND: "Aucun club à rejoindre avec ce code.", CANNOT_REMOVE_ADMIN: "Un responsable ne peut pas être retiré ici.", ADMIN_REQUIRED: "Seul un responsable peut faire cela.",
     CLUB_GOAL_INVALID: "Un objectif va de 60 à 100 000 minutes par semaine.", CLUB_ADMIN_REQUIRED: "Seul un responsable règle l’objectif.", RATE_LIMITED: "Beaucoup d’actions en peu de temps. Réessaie dans un instant.",
@@ -66,17 +66,17 @@
         <section class="cm-groupe">${UI.bouton({ libelle: T("creer"), genre: "second", attrs: { "data-geste": "club-creer", "aria-haspopup": "dialog" } })}<p class="t-secondaire">${ecrire(T("creerPhrase"))}</p></section>`;
     } });
   };
-  const entrer = (b, params) => jouer(b, (j) => appeler("titan_club_join_v1", params, j), T("rejoint")).then(({ ok }) => { if (ok) { ouverts.oublier(); b.closest("dialog")?.close(); } });
+  const entrer = (b, params) => jouer(b, (j) => appeler("titan_club_join_v1", params, j), T("rejoint")).then(({ ok }) => { if (ok) { ouverts.oublier(); C.fermer(b); } });
   formes["club-code"] = (f, champ) => (champ("code") ? entrer(f.querySelector("[type=submit]"), { p_code: champ("code"), p_club: null }) : f.elements.namedItem("code").focus());
   gestes["club-entrer"] = (b) => entrer(b, { p_code: null, p_club: b.dataset.id });
   gestes["club-creer"] = (b) => {
-    b.closest("dialog")?.close();
+    C.fermer(b);
     C.feuille({ titre: T("creer"), attrs: { "data-club-creer": "" }, html: () => `<form class="cm-forme" data-forme="club-creer" novalidate><p class="t-texte">${ecrire(T("creerPhrase"))}</p>${UI.champ({ id: "cm-club-nom", libelle: T("nomChamp"), taille: "texte", clavier: "text", attrs: { name: "nom", maxlength: 60 } })}${UI.champ({ id: "cm-club-description", libelle: T("descriptionChamp"), taille: "texte", clavier: "text", attrs: { name: "description", maxlength: 300 } })}${UI.interrupteur({ libelle: T("liste"), attrs: { name: "liste" } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("creerOui"), envoi: true })}</form>` });
   };
   formes["club-creer"] = async (f, champ) => {
     if (champ("nom").length < 3) { f.querySelector("[data-erreur]").textContent = CODES.BAD_NAME; return f.elements.namedItem("nom").focus(); }
     const { ok } = await jouer(f.querySelector("[type=submit]"), (j) => appeler("titan_club_create_v1", { p_name: champ("nom"), p_description: champ("description") || null, p_discoverable: f.elements.namedItem("liste").checked }, j), T("cree"));
-    if (ok) f.closest("dialog")?.close();
+    if (ok) C.fermer(f);
   };
 
   /* ---------- La page d'un club ---------- */
@@ -153,7 +153,7 @@
     const id = f.dataset.id, minutes = Number(champ("minutes").replace(/\s/g, ""));
     if (!Number.isInteger(minutes) || minutes < 60 || minutes > 100000) { f.querySelector("[data-erreur]").textContent = CODES.CLUB_GOAL_INVALID; return; }
     const { ok } = await faire(f.querySelector("[type=submit]"), (j) => appeler("titan_club_goal_set_v1", { p_club: id, p_minutes: minutes }, j).then(() => semaine(id).demander(true)), { relire: false, dit: T("objectifRegle") });
-    if (ok) { f.closest("dialog")?.close(); C.dessiner(); }
+    if (ok) { C.fermer(f); C.dessiner(); }
   };
 
   /* ---------- Les annonces : écrire, retirer, signaler ---------- */
@@ -165,7 +165,7 @@
     const id = f.dataset.id;
     if (!champ("corps")) { f.querySelector("[data-erreur]").textContent = CODES.BAD_ANNOUNCEMENT; return f.elements.namedItem("corps").focus(); }
     const { ok } = await jouer(f.querySelector("[type=submit]"), (j) => appeler("titan_club_announce_v1", { p_club: id, p_body: champ("corps") }, j), T("publiee"));
-    if (ok) { delete brouillon[id]; f.closest("dialog")?.close(); }
+    if (ok) { delete brouillon[id]; C.fermer(f); }
   };
   gestes["club-annonce"] = (b) => {
     const { id, annonce } = b.dataset;
@@ -185,7 +185,7 @@
     const motif = f.querySelector("[data-choix][aria-checked=true]")?.dataset.choix;
     if (!motif) { f.querySelector("[data-erreur]").textContent = CODES.BAD_REASON; return; }
     const { ok } = await faire(f.querySelector("[type=submit]"), (j) => appeler("titan_club_report_v1", { p_club: f.dataset.id, p_announcement: f.dataset.annonce || null, p_reason: motif, p_details: champ("precision") || null }, j), { relire: false, dit: T("signale") });
-    if (ok) f.closest("dialog")?.close();
+    if (ok) C.fermer(f);
   };
 
   root.addEventListener("titan:account-changing", () => { semaines = {}; brouillon = {}; tropheesPour = null; lu.oublier(); ouverts.oublier(); });

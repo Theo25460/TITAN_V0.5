@@ -103,7 +103,7 @@
     if (!code) { f.querySelector("[data-erreur]").textContent = C.dire("INVALID_FRIEND_CODE"); return f.elements.namedItem("code").focus(); }
     const { ok, valeur } = await faire(f.querySelector("[type=submit]"), (j) => rpc("titan_social_request", { p_code: code }, j));
     if (!ok) return;
-    f.closest("dialog")?.close();
+    C.fermer(f);
     UI.message({ texte: T(valeur?.status === "friends" ? "code.amis" : "code.envoyee") });
   };
   gestes["annuler-demande"] = (b) => faire(b, (j) => rpc("titan_social_remove", { p_user: b.dataset.id }, j), { dit: T("amiPage.annulee") });
@@ -163,13 +163,13 @@
         <div class="cm-liste">${UI.rangee({ titre: T("personneFeuille.retirer"), action: true, chevron: false, attrs: { "data-geste": "retirer", "data-id": id } })}${UI.rangee({ titre: T("personneFeuille.bloquer"), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": id } })}${signalerOuvert() ? UI.rangee({ titre: T("personneFeuille.signaler"), action: true, attrs: { "data-geste": "signaler-personne", "data-id": id, "aria-haspopup": "dialog" } }) : UI.rangee({ titre: T("personneFeuille.signaler"), href: "/regles-communaute" })}</div>`;
     } });
   }
-  gestes.defier = (b) => { b.closest("dialog")?.close(); vues.defis?.nouveau?.("face", b.dataset.id); };
+  gestes.defier = (b) => { C.fermer(b); vues.defis?.nouveau?.("face", b.dataset.id); };
   gestes.retirer = (b) => { const p = ami(b.dataset.id); return p && C.confirmer({ titre: T("personneFeuille.retirerTitre", { nom: p.name }), phrase: T("personneFeuille.retirerPhrase"), oui: T("personneFeuille.retirerOui") }, (j) => rpc("titan_social_remove", { p_user: p.id }, j), { dit: T("personneFeuille.retire", { nom: p.name }) }); };
   gestes.bloquer = async (b) => {
-    const p = ami(b.dataset.id);
+    const p = ami(b.dataset.id), k = C.job();
     if (!p) return;
     const { ok } = await C.confirmer({ titre: T("personneFeuille.bloquerTitre", { nom: p.name }), phrase: T("personneFeuille.bloquerPhrase"), oui: T("personneFeuille.bloquerOui") }, (j) => rpc("titan_block_user", { p_blocked_id: p.id, p_reason: "blocked_from_community" }, j));
-    if (ok) UI.message({ texte: T("personneFeuille.bloque", { nom: p.name }), action: { libelle: T("personneFeuille.debloquer"), faire: () => faire(null, (j) => rpc("titan_unblock_user", { p_blocked_id: p.id }, j), { dit: T("personneFeuille.debloque") }) } });
+    if (ok) UI.message({ texte: T("personneFeuille.bloque", { nom: p.name }), action: { libelle: T("personneFeuille.debloquer"), faire: () => C.courant(k) && faire(null, (j) => rpc("titan_unblock_user", { p_blocked_id: p.id }, j), { dit: T("personneFeuille.debloque") }) } });
   };
   /** Les quatre motifs d'un signalement, partout les mêmes. */
   const motifs = () => ["spam", "harassment", "inappropriate", "other"].map((id) => ({ id, libelle: T(`motifs.${id}`) }));

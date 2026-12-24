@@ -66,11 +66,11 @@
     let choisi = libres[0].id;
     const d = C.feuille({ titre: T("choisir"), html: () => `<form class="cm-forme" data-forme="duo" novalidate>${UI.choix({ nom: T("choisir"), liste: true, actif: choisi, options: libres.map((f) => ({ id: f.id, libelle: f.name, visuel: portrait(C.connue(f.id) || f) })) })}<ul class="cm-lignes t-secondaire"><li>${ecrire(T("proposePhrase"))}</li></ul><p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyer"), envoi: true })}</form>` });
     d?.addEventListener("titan:choix", (e) => { choisi = e.detail.choix; });
-    formes.duo = (f) => jouer(f.querySelector("[type=submit]"), (j) => rpc("titan_buddy_invite_v1", { p_friend: choisi }, j)).then(({ ok }) => { if (ok) f.closest("dialog")?.close(); });
+    formes.duo = (f) => jouer(f.querySelector("[type=submit]"), (j) => rpc("titan_buddy_invite_v1", { p_friend: choisi }, j)).then(({ ok }) => { if (ok) C.fermer(f); });
     return d;
   }
   gestes["duo-ouvrir"] = () => ouvrir();
-  gestes["duo-choisir"] = (b) => { b.closest("dialog")?.close(); choisir(); };
+  gestes["duo-choisir"] = (b) => { C.fermer(b); choisir(); };
   gestes["duo-repondre"] = (b) => jouer(b, (j) => rpc("titan_buddy_respond_v1", { p_id: lu.valeur()?.id, p_accept: b.dataset.oui === "true" }, j));
   gestes["duo-bravo"] = (b) => jouer(b, (j) => rpc("titan_buddy_nudge_v1", { p_id: lu.valeur()?.id }, j));
   gestes["duo-repartir"] = (b) => jouer(b, (j) => rpc("titan_buddy_invite_v1", { p_friend: b.dataset.id }, j));

@@ -1,18 +1,14 @@
 // La Communauté, lot L6 : trois vues avec leur adresse (Fil, Défis, Clubs), une page Amis, et les critères COM-01 à COM-15.
 // Comptes de démonstration, réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import { demarrer, etat, fermee, feuille, ouvrir, plat, releve, tenirServeur } from "./_communaute.mjs";
+import { demarrer, etat, fautes, fermee, feuille, ouvrir, plat, releve, tenirServeur } from "./_communaute.mjs";
 demarrer();
-const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const VUES = [["Fil", "/social"], ["Défis", "/social?vue=defis"], ["Clubs", "/social?vue=clubs"]];
 const adresse = (page) => page.evaluate(() => location.pathname + location.search + location.hash);
 const vueActive = (page) => page.locator('nav[aria-label="Vues de la Communauté"] [aria-current="page"]').textContent();
 const prete = (page) => page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
 const titre = (page) => page.locator("#contenu h1").textContent();
-const violations = (page) => page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((v) => `${v.id} : ${v.nodes.slice(0, 3).map((n) => n.html.slice(0, 120)).join(" | ")}`));
 const appels = (page, motif) => page.evaluate((motif) => window.__connected.rpcCalls.map(([nom]) => nom).filter((nom) => new RegExp(motif).test(nom)), motif);
 
 test("COM-01 : chaque vue tient sous 90 mots, 1,2 écran et 16 commandes, avec des cibles de 44 px", async () => {
@@ -375,12 +371,11 @@ test("accessibilité : aucune faute axe dans les vues, les pages et les feuilles
   try {
     for (const [ou, gestes] of [["/social", ["mon-partage"]], ["/social?vue=defis", ["nouveau", "communs", "defi", "duo-ouvrir", "termines"]], ["/social?vue=clubs", ["equipe-reglages", "equipe-membres", "club-rejoindre"]], ["/social?vue=amis", ["inviter", "chercher", "personne", "options-amis"]], ["/social?vue=equipe", []]]) {
       await aller(ou); await prete(page); await page.waitForTimeout(300);
-      await page.evaluate(axe);
-      assert.deepEqual(await violations(page), [], ou);
+      assert.deepEqual(await fautes(page), [], ou);
       for (const g of gestes) {
         await page.locator(`#contenu [data-geste="${g}"]`).first().click();
         await page.locator("dialog[open]").waitFor(); await page.waitForTimeout(250);
-        assert.deepEqual(await violations(page), [], `${ou} ${g}`);
+        assert.deepEqual(await fautes(page), [], `${ou} ${g}`);
         await page.locator("dialog[open] [data-fermer]").last().click(); await fermee(page);
       }
       await page.addStyleTag({ content: "html{font-size:32px}" });

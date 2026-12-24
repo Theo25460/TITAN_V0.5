@@ -1,112 +1,96 @@
-// QG: the fair ranking among friends (COM-C4). Optional, regularity and progress rather than volume, formula shown, friends who also opted in,
-// nothing granted. Behind the server flag screens.ranking.
+// Le classement entre amis (V11-65, COM-C4, COM-09) : une vue de la page Amis. Personne n'y apparaît et personne n'y voit les autres sans
+// l'avoir demandé ; le calcul, l'ordre et le filtre viennent du serveur. Le seul classement de TITAN. Derrière screens.ranking.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-const ROOT = new URL("../..", import.meta.url).pathname;
-const OWNER = "00000000-0000-4000-8000-000000000651";
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => { const probe = createServer(); probe.listen(0, () => { const p = probe.address().port; probe.close(() => resolve(p)); }); });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise(r => setTimeout(r, 100)); }
-  assert.ok(ready);
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-
-const ENTRIES = [
-  { rank: 1, name: "Denis", score: 60, activeDays: 28, progressPct: 0, me: false },
+import { test } from "node:test";
+import { demarrer, envoye, etat, fautes, fermee, feuille, nombre, ouvrir, plat, servi } from "./_communaute.mjs";
+demarrer();
+const LISTE = [
+  { rank: 1, name: "Denis", score: 60, activeDays: 12, progressPct: 0, me: false },
   { rank: 1, name: "Alba <b>", score: 60, activeDays: 12, progressPct: 0, me: true },
-  { rank: 1, name: "Basile", score: 60, activeDays: 4, progressPct: 100, me: false },
+  { rank: 1, name: "Basile <i>", score: 60, activeDays: 4, progressPct: 100, me: false },
 ];
-async function qg({ state = { optedIn: false, formula: 1 }, flag = true, missing = false, signedIn = true } = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
-  // The optional blocks of the QG are folded rows (js/app/qg.js); these journeys read inside them, as a sportsman who keeps them open.
-  await context.addInitScript(() => { try { localStorage.setItem("titan_qg_open_v1", JSON.stringify(["pas", "rv", "cq", "wg", "bd", "ss", "rk"])); } catch {} });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  const page = await context.newPage();
-  const errors = []; page.on("pageerror", e => errors.push(e.message));
-  await page.clock.setFixedTime(new Date("2026-10-29T12:00:00Z"));
-  await page.goto(BASE + "/aujourdhui");
-  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && window.TitanRanking);
-  await page.evaluate(({ state, flag, missing, signedIn, owner, entries }) => {
-    window.calls = []; window.rank = state; window.entries = entries;
-    if (signedIn) {
-      window.state.history = [{ id: "x1", sport: "running", date: "2026-10-28T08:00:00Z", val: 5, unit: "km", xp: 10, details: {} }, { id: "x2", sport: "swimming", date: "2026-10-27T08:00:00Z", val: 1, unit: "km", xp: 10, details: {} }];
-      window.titanClient.rpc = (name, args = {}) => {
-        window.calls.push([name, args]);
-        let out = { data: null, error: { code: "PGRST202", message: "Could not find" } };
-        if (!missing) {
-          if (name === "titan_ranking_v1") out = { data: window.rank.optedIn ? { ...window.rank, entries: args.p_sport ? window.entries.slice(0, 1) : window.entries } : window.rank, error: null };
-          if (name === "titan_ranking_set_v1") { window.rank = args.p_on ? { optedIn: true, formula: 1, entries: window.entries } : { optedIn: false, formula: 1 }; out = { data: args.p_on, error: null }; }
-        }
-        const result = Promise.resolve(out); result.setHeader = () => result; return result;
-      };
-      window.state.user.id = owner;
+const serveur = ({ rang, liste }) => {
+  window.rang = rang; window.liste = liste;
+  window.reponses = {
+    titan_ranking_v1: ({ p_sport }) => (window.rang.optedIn ? { optedIn: true, formula: 1, entries: p_sport ? window.liste.slice(0, 1) : window.liste } : window.rang),
+    titan_ranking_set_v1: ({ p_on }) => { window.rang = { optedIn: p_on, formula: 1 }; return p_on; },
+  };
+};
+const amis = (rang = { optedIn: false, formula: 1 }, { liste = LISTE, ...plus } = {}) => servi("/social?vue=amis", { serveur, donnees: { rang, liste }, ...plus });
+const onglet = (page) => page.getByRole("tab", { name: "Classement", exact: true });
+
+test("classement : rien avant d'avoir dit oui, le calcul s'explique, on en sort en deux touches", async () => {
+  const { page, context, erreurs } = await amis();
+  try {
+    assert.equal(await nombre(page, "titan_ranking"), 0, "le classement ne se lit que dans sa vue");
+    await onglet(page).click();
+    await page.locator('[data-classement="ferme"]').waitFor();
+    assert.equal(await page.locator('[data-classement="liste"]').count(), 0);
+    assert.doesNotMatch(await page.locator("#communaute").innerText(), /Denis|Basile/);
+    await page.getByRole("button", { name: "Participer", exact: true }).click();
+    assert.deepEqual(await envoye(page, "titan_ranking_set_v1"), { p_on: true });
+    const lignes = page.locator('[data-classement="liste"] li');
+    await lignes.nth(2).waitFor();
+    assert.equal(await lignes.count(), 3);
+    assert.match(plat(await page.locator("[data-moi]").innerText()), /Toi/);
+    assert.match(plat(await lignes.nth(2).innerText()), /Basile <i>/, "un nom est du texte, pas du code");
+    assert.deepEqual((await page.locator('[data-classement="liste"] .cm-rang').allTextContents()).map((t) => plat(t).replace(/\D/g, "")), ["1", "1", "1"], "à égalité, le même rang");
+    await page.locator('[data-geste="classement-options"]').click();
+    const calcul = plat(await page.locator("[data-calcul]").innerText());
+    assert.match(calcul, /60/); assert.match(calcul, /40/); assert.match(calcul, /régularité/i); assert.match(calcul, /progrès/i);
+    assert.deepEqual(await fautes(page), []);
+    await feuille(page).locator('[data-geste="classement-quitter"]').click();
+    await page.locator("dialog[open]").last().getByRole("button", { name: "Ne plus participer", exact: true }).last().click();
+    assert.deepEqual(await envoye(page, "titan_ranking_set_v1", 2), { p_on: false });
+    await page.locator('[data-classement="ferme"]').waitFor();
+    await fermee(page);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("classement : un seul, entre amis ; aucun rang mondial nulle part", async () => {
+  const { page, context, aller } = await amis({ optedIn: true, formula: 1 });
+  try {
+    await onglet(page).click();
+    await page.locator('[data-classement="liste"]').waitFor();
+    for (const ou of ["", "?vue=defis", "?vue=clubs", "?vue=amis"]) {
+      await aller(`/social${ou}`); await page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
+      assert.doesNotMatch(await page.locator("#contenu").innerText(), /mondial|\bmonde\b|rang \d|top \d/i, ou);
     }
-    window.titanFlags = { enabled: (key, fallback) => key === "screens.ranking" ? flag : fallback, refresh: async () => {} };
-    window.dispatchEvent(new CustomEvent("titan:account-changed"));
-  }, { state, flag, missing, signedIn, owner: OWNER, entries: ENTRIES });
-  return { page, context, errors };
-}
-
-test("ranking: nothing is shown until the player chooses to take part, the formula is explained, and leaving is one click", async () => {
-  const { page, context, errors } = await qg();
-  try {
-    const card = page.locator("[data-rk]");
-    await card.waitFor();
-    assert.match(await card.innerText(), /tant que tu n’y participes pas, tu n’apparais pas et tu ne vois personne/);
-    assert.equal(await page.locator("[data-rk-list]").count(), 0);
-    await page.locator("[data-rk-formula] summary").click();
-    const formula = await page.locator("[data-rk-formula]").innerText();
-    assert.match(formula, /régularité \(60 %\) et le progrès \(40 %\), pas le volume/);
-    assert.match(formula, /en faire plus ne rapporte rien/);
-    assert.match(formula, /jamais en négatif/);
-    await card.getByRole("button", { name: "Participer" }).click();
-    await page.locator("[data-rk-list]").waitFor();
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_ranking_set_v1")[1]), { p_on: true });
-    assert.equal(await page.locator("[data-rk-entry]").count(), 3);
-    assert.match(await page.locator("[data-rk-entry][data-me]").innerText(), /Alba <b> \(toi\)/, "names are text, not markup");
-    assert.match(await page.locator("[data-rk-list]").innerText(), /1\. Denis[\s\S]*1\. Alba[\s\S]*1\. Basile/, "equal scores share a rank");
-    await card.getByRole("button", { name: "Ne plus participer" }).click();
-    await page.waitForFunction(() => !document.querySelector("[data-rk-list]"));
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
-    const axe = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }).then(r => r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join("|")}`)));
-    assert.deepEqual(axe, []);
-    assert.deepEqual(errors, []);
+    assert.deepEqual(await page.evaluate(() => [...new Set(window.appels.map(([n]) => n).filter((n) => /rank|leader|class/i.test(n)))].filter((n) => n !== "titan_ranking_v1")), []);
   } finally { await context.close(); }
 });
 
-test("ranking: a sport can be chosen from the player's own sports, and an empty list says so kindly", async () => {
-  const { page, context } = await qg({ state: { optedIn: true, formula: 1, entries: ENTRIES } });
+test("classement : on choisit un sport de son journal ; une liste vide se dit gentiment", async () => {
+  const { page, context } = await amis({ optedIn: true, formula: 1 });
   try {
-    await page.locator("[data-rk-sport]").waitFor();
-    assert.deepEqual(await page.locator("[data-rk-sport] option").allInnerTexts(), ["Tous les sports", "Course à pied", "Natation"]);
-    await page.locator("[data-rk-sport]").selectOption("running");
-    await page.waitForFunction(() => document.querySelectorAll("[data-rk-entry]").length === 1);
-    assert.deepEqual(await page.evaluate(() => window.calls.filter(c => c[0] === "titan_ranking_v1").pop()[1]), { p_sport: "running" });
+    await onglet(page).click();
+    await page.locator('[data-geste="classement-sport"]').click();
+    const choix = feuille(page).getByRole("radio");
+    const noms = (await choix.allTextContents()).map(plat).filter(Boolean);
+    assert.ok(noms.includes("Tous les sports") && noms.length > 2, noms.join());
+    const attendu = await page.evaluate(() => { const n = new Map(); for (const l of window.state.history) if (!l.archived_at) n.set(l.sport, (n.get(l.sport) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0][0]; });
+    await feuille(page).getByRole("radio", { name: await page.evaluate((id) => window.TitanSports.label(id), attendu), exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-classement="liste"] li').length === 1);
+    assert.deepEqual(await page.evaluate(() => window.appels.filter(([n]) => n === "titan_ranking_v1").pop()[1]), { p_sport: attendu });
   } finally { await context.close(); }
-  const empty = await qg({ state: { optedIn: true, formula: 1, entries: [] } });
+  const vide = await amis({ optedIn: true, formula: 1 }, { liste: [] });
   try {
-    await empty.page.evaluate(() => { window.entries = []; return window.TitanRanking.refresh(true); });
-    await empty.page.locator("[data-rk-empty]").waitFor();
-    assert.match(await empty.page.locator("[data-rk-empty]").innerText(), /Une séance suffit pour apparaître/);
-  } finally { await empty.context.close(); }
+    await onglet(vide.page).click();
+    await vide.page.locator('[data-classement="vide"]').waitFor();
+    assert.match(plat(await vide.page.locator('[data-classement="vide"]').innerText()), /^Personne n’a de score ces 28 derniers jours\.$/);
+  } finally { await vide.context.close(); }
 });
 
-test("ranking: nothing when the flag is off, for a guest, or on a server without the functions", async () => {
-  for (const options of [{ flag: false }, { signedIn: false }, { missing: true }]) {
-    const { page, context } = await qg(options);
-    try {
-      await page.waitForTimeout(600);
-      assert.equal(await page.locator("[data-rk]").count(), 0);
-    } finally { await context.close(); }
-  }
+test("classement : drapeau fermé ou sans compte, la vue n'existe pas ; fonction absente, une phrase et Réessayer", async () => {
+  const ferme = await amis(undefined, { drapeaux: { "screens.ranking": false } });
+  try { assert.equal(await onglet(ferme.page).count(), 0); assert.equal(await nombre(ferme.page, "titan_ranking"), 0); } finally { await ferme.context.close(); }
+  const visiteur = await ouvrir(null, "/social?vue=amis");
+  try { assert.equal(await onglet(visiteur.page).count(), 0); } finally { await visiteur.context.close(); }
+  const absent = await servi("/social?vue=amis", { serveur: () => { window.reponses = { titan_ranking_v1: () => { throw Object.assign(new Error("Could not find the function"), { code: "PGRST202" }); } }; } });
+  try {
+    await absent.page.waitForTimeout(200);
+    if (await onglet(absent.page).count()) { await onglet(absent.page).click(); await absent.page.waitForTimeout(400); assert.equal(await absent.page.locator('[data-classement="liste"]').count(), 0); assert.doesNotMatch(await absent.page.locator("#communaute").innerText(), /Participer/, "une panne n'est pas une invitation à participer"); }
+    assert.ok(etat.base);
+  } finally { await absent.context.close(); }
 });

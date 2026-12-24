@@ -76,6 +76,10 @@
     CHALLENGE_TRANSITION_INVALID: "Ce défi a déjà changé.",
     CHALLENGE_NOT_FOUND: "Ce défi n’existe plus.",
     CHALLENGE_ENDED: "Ce défi est terminé.",
+    CHALLENGE_RUNNING: "Ce défi n’est pas encore terminé.",
+    QUEST_ENDED: "Cette semaine est terminée.",
+    GOAL_ENDED: "Cet objectif est terminé.",
+    NOT_ELIGIBLE: "Ce sera possible un jour après la création du compte.",
     MOMENT_NOT_FOUND: "Ce partage n’est plus visible.",
     LINK_INVALID: "Ce lien ne marche plus. Demande-en un nouveau.",
     LINK_OWN: "C’est ton propre lien. Envoie-le à un ami.",
@@ -125,6 +129,10 @@
 
   /* ---------- Une action à la fois ---------- */
   const occupe = () => Boolean(envoi && courant(envoi.job));
+  /** Fermer la feuille d'où part un geste, même si une lecture a redessiné ce bouton ou ce formulaire entre-temps. */
+  const origines = new WeakMap();
+  const origine = (el) => { const d = el.closest("dialog"); if (d) origines.set(el, d); return el; };
+  const fermer = (el) => (el?.closest?.("dialog") || origines.get(el))?.close();
   /** Joue une action du serveur. b : ce qui a été touché ; tout ce qui agit autour attend la réponse. Rend { ok, valeur } ; l'erreur se
       dit dans la feuille si elle a une ligne [data-erreur], sinon dans un message. */
   async function faire(b, action, { dit = "", relire = true, muet = false } = {}) {
@@ -476,7 +484,7 @@
       if (b.hasAttribute("data-support-report")) { if (etat === "erreur" && !bientot && courant(demande)) root.TitanSupportReports?.open(rapport, demande, b); return; }
       if (["reessayer", "revenir"].includes(b.dataset.geste)) return gestes[b.dataset.geste](b);
       if (!courant(job)) return autreCompte();
-      if (!occupe()) gestes[b.dataset.geste]?.(b, e);
+      if (!occupe()) gestes[b.dataset.geste]?.(origine(b), e);
       return;
     }
     // Un lien vers une autre vue de la Communauté ne recharge pas la page.
@@ -494,10 +502,10 @@
     if (!(f instanceof HTMLFormElement) || !f.dataset.forme || !(page.contains(f) || f.closest("dialog"))) return;
     e.preventDefault();
     if (!courant(job)) return autreCompte();
-    if (!occupe()) formes[f.dataset.forme]?.(f, (nom) => String(f.elements.namedItem(nom)?.value || "").trim());
+    if (!occupe()) formes[f.dataset.forme]?.(origine(f), (nom) => String(f.elements.namedItem(nom)?.value || "").trim());
   }
 
-  const confirmees = () => (root.state?.history || []).filter((l) => l?.syncStatus === "confirmed").length;
+  const enAttente = () => (root.state?.history || []).filter((l) => l?.syncStatus && l.syncStatus !== "confirmed").length;
   let commence = false;
   function commencer() {
     zone = document.getElementById("communaute");
@@ -532,12 +540,13 @@
     root.addEventListener("pagehide", garderPlace);
     grand.addEventListener("change", quandDonnees);
     ["titan:flags-updated"].forEach((nom) => root.addEventListener(nom, () => { if (etat === "pret") { Object.values(vues).forEach((v) => v.veiller?.()); vues[ici.vue]?.lire?.(false); dessiner(); } }));
-    // Une séance confirmée pendant que la page est ouverte change le duo, la cordée et les défis : on relit. Sinon, rien.
-    let dejaLues = confirmees();
+    // Une séance qui attendait et que le serveur vient de confirmer change le duo, la cordée et les défis : on relit. Le journal qui
+    // arrive au chargement n'apprend rien au serveur : aucune lecture de plus.
+    let attendaient = enAttente();
     root.addEventListener("titan:history-updated", () => {
-      const n = confirmees();
-      if (etat !== "pret" || n === dejaLues) { dejaLues = n; return quandDonnees(); }
-      dejaLues = n;
+      const n = enAttente(), parties = n < attendaient;
+      attendaient = n;
+      if (etat !== "pret" || !parties) return quandDonnees();
       Object.values(vues).forEach((v) => v.veiller?.(true));
       vues[ici.vue]?.lire?.(true);
       quandDonnees();
@@ -557,7 +566,7 @@
     return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null });
   };
   root.TitanCommunaute = {
-    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, confirmer, feuille, dire, aller, dessiner, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
+    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, dire, aller, dessiner, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
     donnees: () => donnees, job: () => job, ici: () => ici, grand, etat: () => etat, occupe,
     invitation: (v) => { if (v !== undefined) { invitation = v; if (v?.faite) { codes = { ...codes, invitation: "" }; history.replaceState(history.state, "", adresse(ici.vue)); } } return codes.invitation || invitation?.faite ? invitation : null; },
     jeton: () => codes.invitation,

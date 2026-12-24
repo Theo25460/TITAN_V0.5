@@ -31,7 +31,7 @@
   gestes["classement-participer"] = (b) => faire(b, (j) => rpc("titan_ranking_set_v1", { p_on: true }, j).then(() => lu.demander(true)), { relire: false }).then(() => C.dessiner());
   gestes["classement-quitter"] = async (b) => {
     const { ok } = await C.confirmer({ titre: T("quitterTitre"), phrase: T("quitterPhrase"), oui: T("quitter") }, (j) => rpc("titan_ranking_set_v1", { p_on: false }, j).then(() => lu.demander(true)), { relire: false });
-    if (ok) b.closest("dialog")?.close();
+    if (ok) C.fermer(b);
     C.dessiner();
   };
   gestes["classement-sport"] = async () => {

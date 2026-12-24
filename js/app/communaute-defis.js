@@ -227,8 +227,8 @@
     const corde = Corde()?.ouverte?.() ? UI.rangee({ visuel: icone("route"), titre: C.T("cordee.nom"), detail: C.T("cordee.detail"), action: true, attrs: { "data-geste": "cordee-former", "aria-haspopup": "dialog" } }) : "";
     return duo || corde ? `<section class="cm-groupe"><h3 class="t-ligne">${ecrire(N("autres"))}</h3><div class="cm-liste">${duo}${corde}</div></section>` : "";
   }
-  gestes.nouveau = (b) => { b.closest("dialog")?.close(); nouveau(b.dataset.sorte, b.dataset.id || ""); };
-  gestes["defi-inviter"] = (b) => { b.closest("dialog")?.close(); C.inviter(); };
+  gestes.nouveau = (b) => { C.fermer(b); nouveau(b.dataset.sorte, b.dataset.id || ""); };
+  gestes["defi-inviter"] = (b) => { C.fermer(b); C.inviter(); };
   const change = () => { const o = document.getElementById("cm-objectif"); if (o && n.ecrit === null) o.value = o.defaultValue = ""; C.redessinerFeuilles(); };
   gestes["defi-ami"] = (b) => { if (n.amis.has(b.dataset.id)) n.amis.delete(b.dataset.id); else n.amis.add(b.dataset.id); change(); };
   gestes["defi-tous-amis"] = () => { n.tous = true; change(); };
