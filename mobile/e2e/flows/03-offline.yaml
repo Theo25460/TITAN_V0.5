@@ -68,8 +68,10 @@ appId: fr.titanapp.app
     direction: DOWN
     timeout: 30000
     visibilityPercentage: 100
+- takeScreenshot: 16b-avant-enregistrer
 - tapOn:
     id: "session-save"
+- takeScreenshot: 16c-apres-enregistrer
 - extendedWaitUntil:
     visible: "XP comptée à la prochaine connexion"
     timeout: 30000
