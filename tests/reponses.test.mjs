@@ -225,3 +225,12 @@ test("les autres mesures : seulement celles qui ont une valeur, avec les sommes 
   assert.deepEqual([tout("denivele").forme, tout("denivele").mesure, tout("denivele").tranches.length], ["barres", "m", 12]);
   assert.equal(R.mesure(logs, "inconnue", {}), null);
 });
+
+test("PRO-03 : une sortie longue ne fait pas disparaître la courbe d'allure des sorties habituelles", () => {
+  const logs = [course(3, 15.8, 88), course(10, 10, 52), course(17, 10, 55), course(24, 10, 56), course(31, 10, 57), course(38, 5, 27)];
+  const a = de(lire(logs, { sport: "running" }), "allure");
+  assert.deepEqual([a.valeurs.length, a.de, a.a, a.valeurs.at(-1)], [4, 10, 10, 5.2]);
+  // La dernière sortie reste le repère dès qu'elle ressemble à deux autres.
+  const b = de(lire([course(1, 5, 26), course(8, 5, 27), course(12, 5.2, 28), ...logs.slice(1, 5).map((l) => ({ ...l, id: `${l.id}b` }))], { sport: "running" }), "allure");
+  assert.deepEqual([b.valeurs.length, b.de, b.a], [3, 5, 5.2]);
+});

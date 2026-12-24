@@ -19,6 +19,7 @@
   const SEUIL = 3; // séances du sport choisi avant de tracer une première courbe
   const POINTS = 16; // au-delà, une ligne se lit par tranche et non par séance
   const LIGNES = 4; // sports montrés dans le programme
+  const REPERES = 20; // sorties essayées comme repère d'une courbe d'allure
   const FENETRE = 26; // semaines que TitanProgram sait dessiner
   const JOUR = 86400000;
 
@@ -91,17 +92,20 @@
     return t?.enough ? { sens: SENS[t.direction] || "pareil", recent: t.after, avant: t.before, recentTexte: t.afterDisplay ?? null, avantTexte: t.beforeDisplay ?? null } : null;
   }
 
-  /** Allure ou vitesse, sur les seules sorties que la règle de comparaison rapproche de la dernière. */
+  /** Allure ou vitesse, sur les seules sorties que la règle de comparaison rapproche. Le repère est la dernière sortie qui ressemble
+      à deux autres : une sortie longue, seule de son espèce, ne fait pas disparaître la courbe des sorties habituelles. */
   function allure(logs, sport, decoupage, now) {
-    const mesurees = logs.map((l) => ({ l, f: G().figureOf(l) })).filter((p) => p.f && p.f.kind !== "duration");
-    if (!mesurees.length) return null;
-    const derniere = mesurees.reduce((a, b) => (quand(b.l) > quand(a.l) ? b : a));
-    const choix = G().comparables(derniere.l, mesurees.map((p) => p.l));
-    const gardees = new Set([derniere.l, ...(choix?.retained || []).map((r) => r.log)]);
-    const points = mesurees.filter((p) => gardees.has(p.l));
+    const mesurees = logs.map((l) => ({ l, f: G().figureOf(l) })).filter((p) => p.f && p.f.kind !== "duration").sort((a, b) => quand(b.l) - quand(a.l));
+    const candidates = mesurees.map((p) => p.l);
+    let points = [];
+    for (const repere of mesurees.slice(0, REPERES)) {
+      const gardees = new Set([repere.l, ...(G().comparables(repere.l, candidates)?.retained || []).map((r) => r.log)]);
+      if (gardees.size > points.length) points = mesurees.filter((p) => gardees.has(p.l));
+      if (points.length > 2) break;
+    }
     if (points.length < 2) return null;
-    const tailles = points.map((p) => p.f.size);
-    return ligne({ id: "allure", mesure: derniere.f.unit, inverse: derniere.f.better === "lower", de: Math.min(...tailles), a: Math.max(...tailles), tendance: tendanceDe(logs, sport, decoupage, now) }, points.map((p) => ({ t: quand(p.l), v: p.f.value })), decoupage, Q().median);
+    const tailles = points.map((p) => p.f.size), f = points[0].f;
+    return ligne({ id: "allure", mesure: f.unit, inverse: f.better === "lower", de: Math.min(...tailles), a: Math.max(...tailles), tendance: tendanceDe(points.map((p) => p.l), sport, decoupage, now) }, points.map((p) => ({ t: quand(p.l), v: p.f.value })), decoupage, Q().median);
   }
 
   /** La charge la plus lourde de l'exercice le plus fait. Un exercice au poids du corps se lit en répétitions, à part. */
