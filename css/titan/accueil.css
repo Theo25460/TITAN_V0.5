@@ -1,0 +1,67 @@
+/* TITAN · L'Accueil (HUMAN DESIGN III, lot L4). Le tableau du monde s'assombrit et se fond dans la nuit ; la semaine se lit dessus.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+.ac-main { position: relative; isolation: isolate; }
+.asc .ac-tete { position: static; }
+.ac-tete > h1 { flex: 1 1 auto; }
+.ac-ciel { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 196px; object-fit: cover; object-position: 60% 34%; mask-image: linear-gradient(rgb(0 0 0 / .56), rgb(0 0 0 / .5) 45%, transparent); }
+
+.ac { display: grid; gap: var(--m-section); }
+.ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
+.ac [data-partie]:empty, .ac-suite:not(:has(> :not(:empty))) { display: none; }
+.ac-haut { display: grid; gap: 16px; }
+.ac-cote { display: grid; gap: 20px; }
+
+/* ---------- La semaine ---------- */
+.ac-chiffres { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.ac-jours { min-height: var(--m-cible); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.ac-temps { display: flex; flex-direction: column; margin: 0 0 6px; text-align: end; }
+.ac-habitude { margin: 8px 0 0; }
+.ac-crete { display: block; margin-inline: calc(-1 * var(--pad)); padding-inline: 2px; color: inherit; }
+.ac-crete > .gr { display: block; }
+.ac-crete .gr-dessin { display: block; }
+.ac-crete .gr-x { display: block; }
+.ac-haut:has(.ac-crete.vide) { margin-top: 36px; }
+.ac-crete.vide { height: 96px; padding: 0; }
+.ac-crete.vide svg { width: 100%; height: 100%; }
+.ac-crete.vide path { fill: none; stroke: var(--encre); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.ac-crete.vide .promis { stroke-dasharray: 6 5; }
+
+/* ---------- Aujourd'hui ---------- */
+.ac-quoi { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.ac-quoi > .c { flex: 1; min-width: 0; }
+.ac-quoi p, .ac-quoi h2 { margin: 0; }
+.ac-quoi > .sp { width: 44px; height: 44px; border-radius: var(--r-moyen); background: var(--fond); }
+.ac-premiere { display: grid; gap: 10px; }
+.ac-premiere > :is(h2, p) { margin: 0; }
+.ac-premiere > p { margin-block: -6px 6px; }
+.ac-reunir { display: grid; gap: 8px; justify-items: start; }
+.ac-reunir > :is(h2, p) { margin: 0; }
+
+/* ---------- Objectif, aventure, séances, ami ---------- */
+.ac-objectif > .c { gap: 6px; }
+.ac-monde { width: 56px; height: 56px; flex: none; border-radius: var(--r-moyen); object-fit: cover; }
+.ac-suite > * + * > .lig { border-top: 1px solid var(--trait); }
+.ac-suite > [data-partie="objectif"]:empty + * > .lig { border-top: 0; }
+.ac-dernieres > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ac-dernieres h2 { margin: 0; }
+.ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 650 var(--t-14)/1.3 var(--police); }
+.ac-ami > .lig > a.c { min-height: var(--m-cible); justify-content: center; color: inherit; }
+
+@media (min-width: 1100px) {
+  .ac-main { --colonne: 380px; }
+  .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); grid-template-rows: auto 1fr; gap: 32px 56px; align-items: start; }
+  .ac-haut { grid-area: 1 / 1; }
+  .ac-cote { grid-area: 1 / 2 / span 2; }
+  .ac > [data-partie="dernieres"] { grid-area: 2 / 1; }
+  .ac-cote > [data-partie="aujourdhui"] { order: -1; }
+  .ac-crete { margin-inline: 0; padding-inline: 0; }
+  .ac-chiffres { justify-content: flex-start; gap: 32px; }
+  .ac-temps { text-align: start; }
+  .ac-dernieres table { width: 100%; border-collapse: collapse; }
+  .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-weight: 500; white-space: nowrap; }
+  .ac-dernieres :is(th, td):is(:first-child, :nth-child(2)) { text-align: start; }
+  .ac-dernieres :is(th, td):last-child { padding-inline-end: 0; }
+  .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: var(--t-14); }
+  .ac-dernieres tbody a { display: flex; align-items: center; gap: 14px; min-height: 24px; color: inherit; white-space: normal; }
+}
