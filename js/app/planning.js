@@ -33,7 +33,9 @@
   const texteDe = (titre, detail, plus = "") => `<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}${plus}</span>`;
   const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), N().resume(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
   function prevue(p) {
-    const dedans = `${visuel(p.sport, p.etat !== "manquee")}${texteDe(V().nom(p), V().detail(p), cache(T(p.etat === "manquee" ? "manquee" : "prevue")))}`;
+    // Une séance qui a un nom montre son sport par l'icône ; le lecteur d'écran l'entend en toutes lettres.
+    const sport = p.note ? S().label(p.sport).toLocaleLowerCase("fr-FR") : "";
+    const dedans = `${visuel(p.sport, p.etat !== "manquee")}${texteDe(V().nom(p), V().mesure(p), cache([sport, T(p.etat === "manquee" ? "manquee" : "prevue")].filter(Boolean).join(", ")))}`;
     // Une séance non faite : grise, sans phrase. La toucher ouvre « Déplacée ? ».
     if (p.etat === "manquee") return `<button type="button" class="lig pl-seance manquee" data-manquee="${esc(p.id)}" aria-haspopup="dialog">${dedans}</button>`;
     if (p.etat !== "aujourdhui") return `<button type="button" class="lig pl-seance prevue" data-seance="${esc(p.id)}" aria-haspopup="dialog">${dedans}${UI.icone("chevron", "fin")}</button>`;
@@ -82,14 +84,18 @@
       illisibles : les objectifs ne se sont pas lus, ce qui n'est pas « aucun objectif ». */
   function basHtml({ objectifs = [], programme = null, modeles = "", perdu = false, illisibles = false }) {
     const o = objectifs[0], rangs = [];
-    if (o) rangs.push(UI.rangee({ visuel: signe("target"), titre: o.objectif.title, detail: perdu ? "" : o.mene ? T("objectifMene", { n: o.mene.seances, valeur: O().valeur(o.etat.mesure, o.mene.valeur) }) : O().reste(o.etat), href: `/objectifs?objectif=${encodeURIComponent(o.objectif.id)}`, attrs: { "data-objectif": o.objectif.id } }));
-    if (objectifs.length > 1) rangs.push(UI.rangee({ visuel: signe("flag"), titre: T("tousObjectifs", { n: objectifs.length - 1 }), href: "/objectifs", attrs: { "data-objectifs": true } }));
+    if (o) {
+      // Plusieurs objectifs : la rangée ouvre leur liste, et le dit au lecteur d'écran.
+      const autres = objectifs.length - 1, titre = o.objectif.title, detail = perdu ? "" : o.mene ? T("objectifMene", { n: o.mene.seances, valeur: O().valeur(o.etat.mesure, o.mene.valeur) }) : O().reste(o.etat);
+      rangs.push(UI.rangee({ visuel: signe("target"), titre, detail, href: autres ? "/objectifs" : `/objectifs?objectif=${encodeURIComponent(o.objectif.id)}`,
+        attrs: { "data-objectif": o.objectif.id, ...(autres ? { "aria-label": [titre, detail, T("tousObjectifs", { n: autres })].filter(Boolean).join(", ") } : {}) } }));
+    }
     if (illisibles) rangs.push(UI.rangee({ visuel: signe("target"), titre: texte("objectifs.panne"), detail: texte("commun.reessayer"), action: true, attrs: { "data-relire-objectifs": true } }));
     else if (!o && !modeles) rangs.push(UI.rangee({ visuel: signe("target"), titre: T("nouvelObjectif"), detail: T("nouvelObjectifDetail"), href: "/objectifs?nouveau", attrs: { "data-nouvel-objectif": true } }));
     if (programme) {
       const p = programme, ici = p.state === "active" && p.currentIndex >= 0, n = ici ? (p.weeks[p.currentIndex].days || []).filter(Boolean).length : 0;
       rangs.push(UI.rangee({ visuel: signe("route"), titre: ici ? T("programme", { nom: p.title, n: p.currentIndex + 1, de: p.weeks.length }) : p.title, detail: ici ? (n ? T("programmeSeances", { n }) : "") : T("programmeAvenir", { jour: V().jourLong(p.start) }), href: `/prevoir?programme=${encodeURIComponent(p.id)}`, attrs: { "data-programme": p.id } }));
-    } else rangs.push(modeles || UI.rangee({ visuel: signe("route"), titre: T("nouveauProgramme"), detail: T("nouveauProgrammeDetail"), href: "/prevoir?programme=nouveau", attrs: { "data-nouveau-programme": true } }));
+    } else rangs.push(modeles || UI.rangee({ visuel: signe("route"), titre: T("nouveauProgramme"), href: "/prevoir?programme=nouveau", attrs: { "data-nouveau-programme": true } }));
     return rangs.join("");
   }
   /** « Semaine dernière : 3 sur 4, 3 h 10 » : une ligne, le lundi, jusqu'à ce qu'elle soit ouverte. */

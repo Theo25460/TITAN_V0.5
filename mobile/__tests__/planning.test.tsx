@@ -42,6 +42,7 @@ test("PLA-01, PLA-03 : sept lignes ; chaque jour dit ce qui est fait, prévu ou 
   expect(dit("faite-s2")).toMatch(/^mardi 22 décembre, Course à pied, 11,3 km.*, faite$/);
   expect(dit("prevue-2026-12-21/2")).toBe("mercredi 23 décembre, Vélo, 1 h, non faite");
   expect(dit("prevue-2026-12-21/3")).toBe("jeudi 24 décembre, Fractionné, 45 min, course à pied, prévue");
+  expect(dans("prevue-2026-12-21/3")).toBe("Fractionné 45 min"); // l'icône montre le sport : il ne se lit pas deux fois
   expect(dit("prevue-2026-12-21/5")).toBe("samedi 26 décembre, Trail, 14 km, prévue");
   expect(dit("repos-2026-12-25")).toBe("Prévoir une séance vendredi 25 décembre");
   fireEvent.press(screen.getByTestId("faite-s2"));
@@ -162,15 +163,22 @@ test("en bas : l'objectif et ce qu'il devient avec les séances prévues, puis l
   const { schedule, block } = TrainingBlock.create({}, p.input, { today: JEU });
   poser({ goals: [but(), but({ id: "g2", title: "8 séances", metric: "sessions", sport: null, target: 8, end_date: "2027-01-10" })], prefs: { ...monde.prefs, schedule } });
   await ouvrir();
-  expect(dit("planning-objectif")).toMatch(/^100 km en décembre, 11,3 km, encore 89 en 8 jours$/);
-  expect(dit("planning-objectifs")).toBe("1 autre objectif");
+  // Deux objectifs : une seule rangée, qui ouvre la liste.
+  expect(dit("planning-objectif")).toBe("100 km en décembre, 11,3 km, encore 89 en 8 jours, 1 autre objectif");
+  expect(screen.queryByText("1 autre objectif")).toBeNull();
   expect(dit("planning-programme")).toBe("Course, 20 km, Commence lundi 28 décembre");
   fireEvent.press(screen.getByTestId("planning-objectif"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
-  fireEvent.press(screen.getByTestId("planning-objectifs"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", undefined);
   fireEvent.press(screen.getByTestId("planning-programme"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Programme", { id: block.id });
+});
+
+test("un seul objectif : sa rangée l'ouvre", async () => {
+  poser({ goals: [but()] });
+  await ouvrir();
+  expect(dit("planning-objectif")).toBe("100 km en décembre, 11,3 km, encore 89 en 8 jours");
+  fireEvent.press(screen.getByTestId("planning-objectif"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
 });
 
 test("une séance prévue qui compte pour l'objectif dit où il en sera", async () => {

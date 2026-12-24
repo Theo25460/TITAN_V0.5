@@ -29,18 +29,19 @@ export const pret = async (page) => {
   await page.locator("#contenu [aria-busy=false]").first().waitFor();
 };
 
-/** nom : un profil de démonstration, ou null pour une personne sans compte. */
-export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null } = {}) {
+/** nom : un profil de démonstration, ou null pour une personne sans compte. now : le jour de l'essai, quand ce que dit l'écran en dépend. */
+export async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null, now = null } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700, acceptDownloads: true });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
   if (nom) {
-    const data = profil(nom, { flags: "production" });
+    const data = profil(nom, { flags: "production", ...(now ? { now } : {}) });
     changer?.(data);
     const script = connectedScript(data);
     await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
   }
   const page = await context.newPage(), erreurs = [];
+  if (now) await page.clock.setFixedTime(now);
   page.on("pageerror", e => erreurs.push(e.message));
   const aller = async (ou) => { await page.goto(etat.base + ou, { waitUntil: "load" }); if (nom) await pret(page); else await page.locator("#contenu [aria-busy=false]").first().waitFor(); };
   await aller(chemin);
@@ -53,11 +54,15 @@ export const feuille = (page) => page.locator("dialog[open]").last();
     et c'est lui qui retire la feuille puis redessine l'écran, d'un seul coup. */
 export const rangee = (page) => page.locator("dialog.feuille").waitFor({ state: "detached" });
 
-/** Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal. */
+/** Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal.
+    vus : les mots qu'on voit, sans ceux dits seulement au lecteur d'écran ; « 11,3 » compte pour un, comme à l'Accueil. */
 export const releve = (page, racine = "main") => page.evaluate((racine) => {
   const main = document.querySelector(racine), vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== "hidden" && c.display !== "none" && +c.opacity > 0.05; };
   const commandes = [...main.querySelectorAll("a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab]")].filter(vu);
-  return { mots: (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: commandes.length,
+  const dits = [...main.querySelectorAll(".hors-ecran")], mots = (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length;
+  dits.forEach((e) => { e.style.display = "none"; });
+  const vus = main.innerText.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length; dits.forEach((e) => { e.style.display = ""; });
+  return { mots, vus, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: commandes.length,
     petites: commandes.filter((e) => { const r = e.getBoundingClientRect(), autour = -2 * (parseFloat(getComputedStyle(e, "::after").top) || 0) * Number(e.classList.contains("puce")); return r.height + autour < 44 || r.width < 44; }).map((e) => e.outerHTML.slice(0, 90)), large: document.documentElement.scrollWidth - innerWidth };
 }, racine);
 

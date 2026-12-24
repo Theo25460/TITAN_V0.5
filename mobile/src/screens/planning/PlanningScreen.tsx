@@ -96,6 +96,8 @@ export function PlanningScreen({ navigation, route }: Props) {
   const avecSemaine = !enMois || !mois;
   const suivi = !avecSemaine ? null : BlockScenario.followUp(schedule, logs, { ...options, week: lundi });
   const o = enCours[0], bas = enMois || lundi >= ceLundi, modeles = rien && !enMois ? Programmes.modeles({ logs, favoris: plan.favoris, schedule, today }) : [];
+  // Plusieurs objectifs : la rangée du plus proche ouvre leur liste, et le dit au lecteur d'écran.
+  const autres = enCours.length - 1, but = !o ? "" : o.mene ? t("planning.objectifMene", { count: o.mene.seances, valeur: valeur(o.etat.mesure, o.mene.valeur) }) : reste(o.etat);
   const retour = aujourdhui ? null : <Button kind="text" label={t("planning.retour")} onPress={() => { setSemaine(""); setMois(""); }} testID="planning-ici" />;
   const enLarge = fontScale > LARGE;
   const arrivent = partielle ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="planning-partielle">{t(enMois ? "planning.partielleMois" : "planning.partielle")}</Txt> : null;
@@ -139,13 +141,12 @@ export function PlanningScreen({ navigation, route }: Props) {
               {suivi && !suivi.undone ? <ListRow visual={<Signe icone="chart" />} title={t("comparer.choisie", { nom: suivi.name })} detail={suivi.title} onPress={() => navigation.navigate("Comparaison", { id: suivi.id })} testID="planning-suivi" /> : null}
               {!bas ? null : (
                 <>
-                  {o ? <ListRow visual={<Signe icone="target" />} title={o.objectif.title} detail={o.mene ? t("planning.objectifMene", { count: o.mene.seances, valeur: valeur(o.etat.mesure, o.mene.valeur) }) : reste(o.etat)} onPress={() => navigation.navigate("Goals", { objectif: o.objectif.id })} testID="planning-objectif" /> : null}
-                  {enCours.length > 1 ? <ListRow visual={<Signe icone="flag" />} title={t("planning.tousObjectifs", { count: enCours.length - 1 })} onPress={() => navigation.navigate("Goals", undefined)} testID="planning-objectifs" /> : null}
+                  {o ? <ListRow visual={<Signe icone="target" />} title={o.objectif.title} detail={but} accessibilityLabel={[o.objectif.title, but, autres ? t("planning.tousObjectifs", { count: autres }) : ""].filter(Boolean).join(", ")} onPress={() => navigation.navigate("Goals", autres ? undefined : { objectif: o.objectif.id })} testID="planning-objectif" /> : null}
                   {enPanne(lecture) ? <ListRow visual={<Signe icone="target" />} title={t("objectifs.panne")} detail={t("common.retry")} onPress={() => void lecture.refetch()} testID="planning-objectifs-panne" />
                     : !o && !modeles.length ? <ListRow visual={<Signe icone="target" />} title={t("planning.nouvelObjectif")} detail={t("planning.nouvelObjectifDetail")} onPress={() => navigation.navigate("Goals", { nouveau: true })} testID="planning-nouvel-objectif" /> : null}
                   {programme ? <RangeeProgramme b={programme} onPress={() => navigation.navigate("Programme", { id: programme.id })} />
                     : modeles.length ? <Modeles liste={modeles} onChoisir={(modele) => navigation.navigate("ProgrammeNouveau", { modele })} />
-                    : <ListRow visual={<Signe icone="route" />} title={t("planning.nouveauProgramme")} detail={t("planning.nouveauProgrammeDetail")} last onPress={() => navigation.navigate("ProgrammeNouveau", undefined)} testID="planning-nouveau-programme" />}
+                    : <ListRow visual={<Signe icone="route" />} title={t("planning.nouveauProgramme")} last onPress={() => navigation.navigate("ProgrammeNouveau", undefined)} testID="planning-nouveau-programme" />}
                 </>
               )}
             </View>

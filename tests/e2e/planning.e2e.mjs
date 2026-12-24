@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { carnetLocal, feuille, fermee, focus, images, jusqua, plat, poser, texte } from "./_carnet.mjs";
+import { demarrer, ouvrir as ouvrirCompte, releve } from "./_progres.mjs";
 const require = createRequire(import.meta.url);
 for (const m of ["format.js", "../training-store.js", "sports-catalog.js", "sports.js"]) require(`../../js/core/${m}`);
 globalThis.TitanSports.ensure();
@@ -14,6 +15,7 @@ const W = require("../../js/core/week-plan.js"), B = require("../../js/core/trai
 const lire = (nom) => JSON.parse(readFileSync(new URL(`../fixtures/${nom}`, import.meta.url), "utf8"));
 const SEMAINE = lire("week-plan-v172.json"), BILAN = lire("week-review-v173.json");
 const { ouvrir } = carnetLocal();
+demarrer();
 const seances = (...ids) => SEMAINE.logs.filter((l) => ids.includes(l.id));
 const jour = (page, k) => page.locator(`.pl-jour[data-jour="${k}"]`);
 const carnet = (page) => page.evaluate(() => JSON.stringify(window.state.history));
@@ -39,6 +41,30 @@ test("PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la m
     assert.equal(await jour(page, "2026-11-18").locator("button").count(), 0);
     assert.equal(await jour(page, "2026-11-22").getByRole("button", { name: "Prévoir une séance dimanche 22 novembre" }).count(), 1);
     assert.equal(await page.locator('[data-partie="bas"] .lig').count(), 2);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("L10 : une semaine de huit séances, trois objectifs : 90 mots et 1,2 écran au plus ; le sport ne se lit pas deux fois", async () => {
+  const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir", { now: new Date("2026-12-24T12:00:00+01:00") });
+  try {
+    await page.locator('[data-partie="bas"] [data-objectif]').waitFor();
+    assert.equal(await page.locator(".pl-seance").count(), 8);
+    const r = await releve(page);
+    assert.ok(r.vus <= 90, `${r.vus} mots`);
+    assert.ok(r.ecrans <= 1.2, `${r.ecrans} écrans`);
+    // Écart accepté : chaque séance s'ouvre et chaque jour libre garde son « + » ; avec huit séances, 17 commandes pour 14.
+    assert.ok(r.commandes <= 17, `${r.commandes} commandes`);
+    assert.deepEqual([r.petites, r.large], [[], 0]);
+    // « Sortie longue » : l'icône montre la course, la ligne donne la durée ; le lecteur d'écran entend toujours le sport.
+    const longue = page.locator("[data-seance]").filter({ hasText: "Sortie longue" });
+    assert.equal(await texte(longue.locator(".t-secondaire")), "1 h 20");
+    assert.match(plat(await longue.textContent()), /, course à pied, prévue$/);
+    // La rangée de l'objectif ouvre la liste quand il y en a plusieurs, et le dit.
+    const but = page.locator('[data-partie="bas"] [data-objectif]');
+    assert.match(await but.getAttribute("aria-label"), /, 2 autres objectifs$/);
+    await but.tap();
+    await page.waitForURL(/\/objectifs$/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

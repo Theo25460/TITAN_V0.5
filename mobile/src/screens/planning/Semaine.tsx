@@ -9,7 +9,7 @@ import type { JourLu, MoisLu, Prevue, SemaineLue } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
 import { formatDate, getLocale, t } from "../../i18n";
 import { mesureSeance } from "../../lib/ligneSeance";
-import { dateDe, detailPrevue, jourLong, majuscule, nomPrevue } from "../../lib/prevoir";
+import { dateDe, detailPrevue, jourLong, majuscule, mesureDite, nomPrevue } from "../../lib/prevoir";
 import { useSpace } from "../../theme/space";
 import { colors, familyColors, layout, radius } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
@@ -60,10 +60,11 @@ function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide:
   const dit = (...mots: string[]) => [long, ...mots].filter(Boolean).join(", ");
   const demarrer = t("planning.demarrer");
   const prevue = (p: Prevue) => {
-    const titre = nomPrevue(p), detail = detailPrevue(p), auj = p.etat === "aujourdhui";
+    // L'icône montre le sport d'une séance qui a un nom ; TalkBack et VoiceOver l'entendent en toutes lettres.
+    const titre = nomPrevue(p), auj = p.etat === "aujourdhui";
     // Sur un petit téléphone, « Démarrer » passe sous la séance au lieu d'en couper le nom.
     const place = Math.min(width, 720) - 2 * layout.margin - DATE - (40 + 14) - 36 - 90, serre = auj && !dessous && fits("row", titre, place) >= 1;
-    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={detail} dit={dit(titre, detail, t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"))} fin={auj || p.etat === "manquee" ? null : chevron} serre={serre} onPress={() => gestes.ouvrirPrevue(p)} testID={`prevue-${p.id}`} />;
+    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={mesureDite(p)} dit={dit(titre, detailPrevue(p), t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"))} fin={auj || p.etat === "manquee" ? null : chevron} serre={serre} onPress={() => gestes.ouvrirPrevue(p)} testID={`prevue-${p.id}`} />;
     if (!auj) return ligne;
     return (
       <View key={p.id} style={serre ? styles.aujourdhui : { paddingBottom: 12 }}>

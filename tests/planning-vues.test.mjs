@@ -36,7 +36,7 @@ test("PLA-01, PLA-03 : sept lignes, le fait et le prévu au même endroit, un se
   assert.match(lignes[0], /Lun 21 , lundi 21 décembre Musculation en salle 1 h 05 , faite/i);
   assert.match(lignes[1], /Course à pied 11,3 km, 1 h 02 , faite/);
   assert.match(lignes[2], /Repos$/, "un jour passé sans séance n'appelle rien");
-  assert.match(lignes[3], /Footing 45 min, course à pied , prévue Démarrer/);
+  assert.match(lignes[3], /Footing 45 min , course à pied, prévue Démarrer/, "l'icône montre le sport, le lecteur d'écran l'entend");
   assert.match(lignes[4], /Repos/);
   assert.match(h, /data-prevoir="2026-12-25"[^>]*aria-label="Prévoir une séance vendredi 25 décembre"/);
   assert.match(lignes[5], /Course à pied 12 km/);
@@ -78,7 +78,9 @@ test("en bas : l'objectif et où il mène, le programme et sa semaine ; sinon de
   assert.match(h, /href="\/prevoir\?programme=p1"/);
   assert.match(plat(V.basHtml({ objectifs: [{ objectif: goal, etat, mene: null }], programme: null })), /72 km, encore 28 en 8 jours Créer un programme/);
   assert.match(plat(V.basHtml({ objectifs: [], programme: null })), /^Nouvel objectif .* Créer un programme/);
-  assert.match(plat(V.basHtml({ objectifs: [1, 2, 3].map((n) => ({ objectif: { ...goal, id: `g${n}` }, etat, mene: null })), programme: null })), /2 autres objectifs/);
+  const trois = V.basHtml({ objectifs: [1, 2, 3].map((n) => ({ objectif: { ...goal, id: `g${n}` }, etat, mene: null })), programme: null });
+  assert.match(trois, /<a class="lig" href="\/objectifs"[^>]*aria-label="100 km en décembre, .*, 2 autres objectifs"/, "plusieurs objectifs : la rangée ouvre leur liste");
+  assert.equal(plat(trois), "100 km en décembre 72 km, encore 28 en 8 jours Créer un programme");
 });
 
 test("PLA-07 : le lundi, une ligne sur la semaine dernière", () => {

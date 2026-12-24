@@ -50,6 +50,12 @@
 .pl-jours.rien + .bt { margin-top: 8px; }
 .pl:has(.pl-jours.rien) { gap: 16px; }
 
+/* Au téléphone, la semaine et ses deux rangées tiennent en 1,2 écran, même avec huit séances. */
+@media (max-width: 699.98px) {
+  .asc-main.pl-main { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 8px); }
+  .pl:has(.pl-jours:not(.rien)) { gap: 24px; }
+}
+
 /* ---------- Le mois ---------- */
 .pl-mois { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .pl-mois th { padding: 0 0 8px; color: var(--encre-2); font: 500 var(--t-14)/1.3 var(--police); text-align: center; }
