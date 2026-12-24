@@ -52,6 +52,7 @@
       message: "{coach} t’a écrit",
       voir: "Voir",
       vide: "Rien ne t’attend.",
+      inviter: "Inviter un ami",
       visiteur: "Les demandes d’amis et les défis arrivent ici.",
       erreur: "Tes notifications n’ont pas pu être chargées.",
       horsLigne: "Tes notifications reviennent avec le réseau.",

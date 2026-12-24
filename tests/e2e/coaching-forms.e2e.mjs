@@ -158,7 +158,7 @@ test("coaching forms: preview completion opens a fresh consent form without impl
 test("coaching forms: proposal text survives a rejection and becomes editable again",async()=>{
   const f=await fixture({hold:["assign"]}),{page}=f;
   try{
-    await page.getByRole("tab",{name:"J’accompagne",exact:true}).click();await page.locator('[data-propose]').click();const dialog=page.getByRole("dialog");
+    await page.getByRole("tab",{name:"Espace coach",exact:true}).click();await page.locator('[data-propose]').click();const dialog=page.getByRole("dialog");
     await dialog.locator('[name="title"]').fill("Séance de reprise");await dialog.locator('[name="instructions"]').fill("Courir doucement 20 min.");await send(dialog);await f.calls("assign");
     assert.equal(await dialog.locator('textarea').isDisabled(),true);await release(f,{status:503,body:{message:"UNAVAILABLE"}});
     await dialog.getByRole("alert").getByText("La demande n’a pas été confirmée. Réessaie.",{exact:true}).waitFor();

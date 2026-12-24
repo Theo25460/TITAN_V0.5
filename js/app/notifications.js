@@ -62,6 +62,8 @@
   async function lireCoach(job) {
     const portail = (action, donnees = {}) => rpc(job, "titan_coach_portal", { p_action: action, p_data: donnees });
     const s = await portail("snapshot");
+    // Même règle que l'espace coach (coaching.js, coachAccess) : une offre, ou un suivi actif où j'accompagne.
+    if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner && !l.paused));
     const liens = liste(s?.links).filter((l) => l.athlete_id === job.owner && !l.paused).slice(0, 3);
     return { liens: await Promise.all(liens.map(async (l) => {
       const [taches, messages] = await Promise.allSettled([portail("assignments", { link_id: l.id, offset: 0 }), rpc(job, "titan_coach_messages_v1", { p_link: l.id, p_before: null })]);
@@ -103,7 +105,7 @@
     const html = visiteur() ? vide({ phrase: t("visiteur"), bouton: { libelle: root.titanTexte("reglages.creer"), href: "/login?mode=signup&next=%2Fnotifications" } })
       : etat === "attente" ? squelette({ forme: "rangees", nombre: 3 })
       : etat === "horsLigne" || etat === "erreur" ? vide({ phrase: t(etat), bouton: reessayer })
-      : l.length ? `<ul>${l.map(ligneHtml).join("")}</ul>` : vide({ phrase: t("vide") });
+      : l.length ? `<ul>${l.map(ligneHtml).join("")}</ul>` : vide({ phrase: t("vide"), bouton: { libelle: t("inviter"), genre: "second", href: "/social#inviter" } });
     if (hote.__html === html) return;
     const vise = hote.contains(document.activeElement) ? document.activeElement.closest("[data-notification]")?.dataset.notification : null;
     hote.__html = html;

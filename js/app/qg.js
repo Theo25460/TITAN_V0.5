@@ -93,7 +93,7 @@
           ${w.distance ? `<div class="asc-stat"><span class="asc-stat-value">${f.number(w.distance, 1)}<small>km</small></span><span class="asc-stat-label">distance</span></div>` : ""}
         </div>${change}` : "";
     return `<section class="asc-section asc-appear" aria-labelledby="qg-week">
-      <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
+      <div class="asc-section-head"><h2 id="qg-week">Cette semaine</h2><a class="asc-btn asc-btn-ghost asc-btn-sm" href="/prevoir">Planning ${icon("chevron")}</a></div>
       <div class="qg-week${hasSessions ? "" : " is-new"}">
         ${stats}
         ${hasSessions ? pulseHtml(cad, recapNow) : '<p class="asc-small asc-muted">Ta première séance apparaîtra ici.</p>'}
@@ -119,7 +119,7 @@
     const held = hasSessions ? `<span class="asc-faint">${cad.held} semaine${cad.held > 1 ? "s" : ""} tenue${cad.held > 1 ? "s" : ""} sur les ${cad.window} dernières · ${f.number(cad.lifetimeHeld)} au total</span>`
       : `<span class="asc-faint">Une semaine est tenue quand tu atteins ta semaine type. Le repos ne coûte rien.</span>`;
     return `<section class="asc-section" aria-labelledby="qg-routine">
-      <div class="asc-section-head"><h2 id="qg-routine">Rythme d’entraînement</h2></div>
+      <div class="asc-section-head"><h2 id="qg-routine">Rythme d’entraînement</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-action="cadence">Objectif · ${cad.target} jour${cad.target > 1 ? "s" : ""} ${icon("edit")}</button></div>
       ${programHtml(hasSessions)}
       <div class="qg-cadence">
         <div class="asc-notches" aria-label="Cadence des 8 dernières semaines">${notches}</div>

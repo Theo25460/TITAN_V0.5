@@ -646,7 +646,7 @@ body.asc {
   display: grid;
   gap: var(--s6);
 }
-@media (min-width: 860px) {
+@media (min-width: 1000px) {
   .asc-grid-2 {
     grid-template-columns: 1.35fr 1fr;
     align-items: start;

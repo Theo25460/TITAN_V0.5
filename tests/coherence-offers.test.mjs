@@ -261,7 +261,7 @@ test("TITAN LIVE is off by default and never presented as available to everyone"
 });
 
 test("Garmin is behind its flag: the public changelog and the Android screen say so", () => {
-  assert.match(read("js/app/profil.js"), /enabled\?\.\("screens\.garmin", false\) === true/);
+  assert.match(read("js/app/reglages.js"), /enabled\?\.\("screens\.garmin", false\) === true/);
   assert.match(read("mobile/src/lib/nativeConnections.ts"), /enabled: flags\?\.flags\?\.\["screens\.garmin"\] === true/);
   assert.match(read("mobile/src/lib/sources.ts"), /label: "Bientôt", tone: "default", detail: "Pas encore activé pour cette version\."/);
   for (const [name, text] of Object.entries(PAGES)) {

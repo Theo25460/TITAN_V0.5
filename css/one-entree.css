@@ -175,7 +175,7 @@ a.auth-store svg { fill: var(--cy); }
 .qg-main .qg-ascent { padding: 0; }
 .qg-ascent-foot { margin-block: 4px; }
 .qg-main .qg-cadence { margin-top: var(--s4); }
-@media (min-width: 760px) {
+@media (min-width: 1000px) {
   .qg-main .qg-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
 @media (min-width: 1000px) and (max-width: 1059px) {

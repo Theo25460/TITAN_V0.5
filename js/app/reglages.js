@@ -139,8 +139,8 @@
   /* ---------- Une action sur une source ---------- */
   const garminOn = () => !guest() && root.titanFlags?.enabled?.("screens.garmin", false) === true;
   const garminDailiesOn = () => garminOn() && root.titanFlags?.enabled?.("screens.garmin_dailies", false) === true;
-  const GARMIN_WITHDRAWN = "Garmin est déconnecté : TITAN a été retiré de ton compte Garmin et plus aucune activité n’est importée. Les séances déjà importées restent dans ton journal.";
-  const GARMIN_UNCONFIRMED = "L’autorisation Garmin a été retirée dans TITAN : plus aucune activité n’est importée. Garmin n’a pas confirmé le retrait de son côté : pour le terminer, retire TITAN des applications connectées de ton compte Garmin Connect. Les séances déjà importées restent dans ton journal.";
+  const GARMIN_WITHDRAWN = "Garmin est déconnecté. TITAN n’importe plus aucune activité. Les séances déjà importées restent dans ton journal.";
+  const GARMIN_UNCONFIRMED = "TITAN n’importe plus aucune activité Garmin. Garmin n’a pas confirmé le retrait de son côté. Pour finir, ouvre Garmin Connect et retire TITAN des applications connectées. Les séances déjà importées restent dans ton journal.";
   const garminWithdrawalMessage = (provider) => (provider === "withdrawn" ? GARMIN_WITHDRAWN : GARMIN_UNCONFIRMED);
   /** Après une réponse du serveur : tout redessiner, puis rendre le clavier à la commande qui l'avait. */
   function finir(job, liberer) {
@@ -344,7 +344,7 @@
     body.className = "asc-stack";
     const plusActive = Boolean(root.TitanAdventure?.snapshot?.plus || root.state?.user?.is_elite);
     body.innerHTML = `<p>Ton compte, tes séances, tes objectifs et ta progression seront supprimés définitivement. Exporte d’abord tes données si tu veux les garder.</p>
-      ${plusActive ? `<p class="asc-note" data-delete-plus>${icone("info")}<span>Si tu as un abonnement TITAN+ payant, il n’est pas résilié automatiquement par la suppression du compte. Résilie-le d’abord (lien du reçu Paddle, ou Google Play si tu t’es abonné dans l’application) pour ne plus être facturé.</span></p>` : ""}
+      ${plusActive ? `<p class="asc-note" data-delete-plus>${icone("info")}<span>Supprimer ton compte ne résilie pas un abonnement TITAN+ payant. Résilie-le d’abord, pour ne plus être facturé. Le lien est dans ton reçu Paddle, ou dans Google Play.</span></p>` : ""}
       <label class="asc-field"><span>Écris SUPPRIMER pour confirmer</span><input class="asc-input" name="confirm" autocomplete="off" autocapitalize="characters"></label>
       <p class="asc-small jr-edit-error" role="alert"></p>
       <p class="asc-small asc-muted" role="status" data-delete-progress></p>
@@ -482,7 +482,7 @@
   function signOut() {
     return root.titanShell.confirm({
       title: "Se déconnecter ?",
-      message: envois().length ? "Des séances attendent encore l’envoi : elles restent sur cet appareil et partiront à ta prochaine connexion." : "Tu retrouveras tout en te reconnectant.",
+      message: envois().length ? "Des séances attendent encore l’envoi. Elles restent sur cet appareil et partiront à ta prochaine connexion." : "Tu retrouveras tout en te reconnectant.",
       confirmLabel: "Se déconnecter",
       action: async () => {
         await root.titanClient?.auth.signOut().catch(() => {});
@@ -717,7 +717,7 @@
   const GARMIN_RESULTS = {
     ok: ["info", "Garmin : confirmation requise", "Connecte-toi à ton compte TITAN pour vérifier la liaison dans Réglages, Sources."],
     refused: ["warn", "Liaison annulée", "Tu as refusé l’accès sur l’écran Garmin : rien n’a été relié."],
-    permission: ["warn", "Accès aux activités manquant", "Garmin n’a pas accordé l’accès aux activités : coche-le sur l’écran Garmin et réessaie."],
+    permission: ["warn", "Accès aux activités manquant", "Garmin n’a pas accordé l’accès aux activités. Coche-le sur l’écran Garmin et réessaie."],
     conflict: ["warn", "Compte Garmin déjà relié", "Ce compte Garmin est déjà relié à un autre compte TITAN. Retire d’abord la liaison de l’autre compte."],
     consent: ["warn", "Autorisation manquante", "Autorise d’abord Garmin dans TITAN, puis recommence la liaison."],
     error: ["warn", "Liaison impossible", "La liaison avec Garmin n’a pas abouti. Réessaie dans un moment."],

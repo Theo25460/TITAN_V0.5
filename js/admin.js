@@ -2711,7 +2711,7 @@
         const ends = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
         const { error } = await state.client.rpc('titan_world_goal_admin_save_v1', { p_id: null, p_starts: starts, p_ends: ends, p_title: value('title'), p_detail: value('detail') || null, p_level1: l1, p_level2: l2, p_level3: l3 });
         if (error) { notify('Objectif refusé', consultationError(error), 'danger'); return; }
-        notify('Objectif créé', 'Il apparaît au QG dès son début si le drapeau « screens.worldgoal » est actif.', 'success');
+        notify('Objectif créé', 'Il apparaît à l’Accueil dès son début si le drapeau « screens.worldgoal » est actif.', 'success');
         if (state.currentView === 'consultations') await renderConsultations();
     }
 
@@ -2738,7 +2738,7 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(starts) || new Date(starts + 'T12:00:00').getDay() !== 1) { notify('Début', 'Choisis un lundi.', 'warning'); return; }
         const { error } = await state.client.rpc('titan_season_admin_save_v1', { p_id: null, p_starts: starts, p_name: value('name'), p_rules: value('rules') || null });
         if (error) { notify('Saison refusée', consultationError(error), 'danger'); return; }
-        notify('Saison créée', 'Elle apparaît au QG une semaine avant son début si le drapeau « screens.seasons » est actif.', 'success');
+        notify('Saison créée', 'Elle apparaît à l’Accueil une semaine avant son début si le drapeau « screens.seasons » est actif.', 'success');
         if (state.currentView === 'consultations') await renderConsultations();
     }
 
@@ -2752,7 +2752,7 @@
         if (!Number.isInteger(target) || target < 100 || target > 1000000) { notify('Objectif', 'Entre 100 et 1 000 000 minutes.', 'warning'); return; }
         const { error } = await state.client.rpc('titan_common_quest_admin_save_v1', { p_id: null, p_week: week, p_title: value('title'), p_detail: value('detail') || null, p_target: target });
         if (error) { notify('Quête refusée', consultationError(error), 'danger'); return; }
-        notify('Quête créée', 'Elle apparaît au QG le lundi si le drapeau « screens.commonquest » est actif.', 'success');
+        notify('Quête créée', 'Elle apparaît à l’Accueil le lundi si le drapeau « screens.commonquest » est actif.', 'success');
         if (state.currentView === 'consultations') await renderConsultations();
     }
 

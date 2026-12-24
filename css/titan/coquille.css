@@ -21,8 +21,9 @@
   margin: 0 0 0 var(--rail);
   padding: calc(var(--safe-t) + var(--haut)) var(--pad) calc(var(--tabbar) + var(--safe-b) + 48px);
 }
-/* Une ligne se lit : jamais plus de 75 caractères. */
-:where(.asc-main) :where(p) { max-inline-size: 62ch; }
+/* Une ligne se lit : jamais plus de 75 caractères. « ch » est la largeur d'un zéro ; un texte français d'Archivo tient à peu près
+   1,45 caractère dans cette largeur, d’où 51. Une feuille plus ancienne ne peut pas élargir la ligne. */
+.asc .asc-main :is(p, dd, li > span:not(:has(*)), li:not(:has(a, button, img, svg, div))) { max-inline-size: min(100%, 51ch); }
 [data-gabarit="lecture"] .asc-main > :not(header) { max-inline-size: var(--lecture); }
 
 /* ---------- L'en-tête ----------

@@ -246,7 +246,7 @@ guide({
   sections: [
     ["accueil", "1. Quatre questions", `<p>Tes sports (cinq au plus), ta cadence (jours actifs visés par semaine), ta confidentialité, et ta première séance. Tu peux essayer sans compte : tout reste sur ton appareil, clairement signalé comme découverte.</p>`],
     ["seance", "2. Enregistrer ce que tu as vraiment fait", `<p>Choisis le sport, la date, puis les champs utiles : distance et durée pour une course, exercices et séries en musculation, cotations en escalade. Une durée réelle vaut mieux qu’une distance inventée.</p><p class="pub-note">Sans réseau ? Enregistre quand même : la séance part toute seule au retour de la connexion.</p>`],
-    ["qg", "3. Lire ton QG", `<p>Le QG montre une seule chose importante à la fois : la prochaine action utile, ta semaine par rapport à ta cadence, et ce qui a bougé depuis ta dernière visite. Chaque recommandation dit pourquoi elle t’est proposée.</p>`],
+    ["qg", "3. Lire ton accueil", `<p>L’accueil montre une seule chose importante à la fois : la prochaine action utile, ta semaine par rapport à ta cadence, et ce qui a bougé depuis ta dernière visite. Chaque recommandation dit pourquoi elle t’est proposée.</p>`],
     ["semaine", "4. Comprendre ta semaine", `<p>Dans Progrès, le récap répond à des questions concrètes : est-ce que je progresse, où va mon temps, ma semaine est-elle chargée. Chaque réponse cite les séances sur lesquelles elle repose.</p>`],
     ["compte", "5. Garder tes séances", `<p>Crée un compte quand tu veux : tes séances de découverte peuvent le rejoindre. Le compte synchronise tes appareils et rend ta progression officielle. Tu peux exporter ou supprimer tes données à tout moment depuis Profil.</p>`],
   ],
@@ -366,7 +366,7 @@ writeFileSync(
     body: `<header class="pub-page-head pub-journey"><div class="pub-wrap"><p class="pub-eyebrow">Fonctionnalités</p><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans le Journal la séance qui a fait la différence.</p><a class="asc-btn asc-btn-primary" href="/#essayer">Essayer une séance</a></div></header>
       <section class="pub-section pub-chapter"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">S’entraîner</p><h2>Enregistrer et préparer</h2></div>${cards([
         ["plus", "Séance", "260 sports, champs adaptés à chacun, durée à la seconde, séries détaillées, import GPX, brouillon conservé.", "/suivi-sportif"],
-        ["calendar", "Prévoir", "Ta semaine type sport par sport ; le QG te rappelle ce qui est prévu aujourd’hui."],
+        ["calendar", "Prévoir", "Ta semaine type sport par sport ; l’accueil te rappelle ce qui est prévu aujourd’hui."],
         ["layers", "Routines", "Mémorise tes séances de musculation et recharge-les en un geste."],
         ["offline", "Hors ligne", "Une séance sans réseau reste sur l’appareil et se synchronise toute seule."],
       ], 4)}</div></section>

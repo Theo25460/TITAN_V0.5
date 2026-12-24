@@ -359,17 +359,17 @@ async function coaching(snapshot, { width = 390 } = {}) {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }).catch(() => {});
   });
   await p.addScriptTag({ path: ROOT + "/js/app/coaching.js" });
-  await p.getByRole("tab", { name: "Mes suivis", exact: true }).waitFor();
+  await p.getByRole("tab", { name: "Mon coach", exact: true }).waitFor();
   return f;
 }
 
-test("coaching: « Mes suivis » names the athlete's side; without an offer or anyone followed, the coach side is « accès limité » with its way out", async () => {
+test("coaching: « Mon coach » names the athlete's side; without an offer or anyone followed, the coach side is « accès limité » with its way out", async () => {
   const { page: p, context, errors, calls } = await coaching({ owner: CO, capacity: 3, plan: null, seatsUsed: 0, invites: [], links: [athleteLink] });
   try {
     assert.equal(await p.getByRole("tab", { name: "Je suis sportif" }).count(), 0);
-    assert.equal(await p.getByRole("tab", { name: "Mes suivis", exact: true }).getAttribute("aria-selected"), "true");
+    assert.equal(await p.getByRole("tab", { name: "Mon coach", exact: true }).getAttribute("aria-selected"), "true");
     assert.equal(await p.locator("[data-co-limited]").count(), 0, "nothing about the coach side on the athlete's side");
-    await p.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await p.getByRole("tab", { name: "Espace coach", exact: true }).click();
     const limited = p.locator("[data-co-limited]");
     await limited.waitFor();
     assert.match(await limited.innerText(), /Accès limité[\s\S]*Accompagner un sportif[\s\S]*jusqu’à 3/);
@@ -387,7 +387,7 @@ test("coaching: an offer that ended pauses the follow-ups beyond the places, say
   const links = [athleteLink, coached(1), coached(2), coached(3), coached(4, true)];
   const { page: p, context, errors } = await coaching({ owner: CO, capacity: 3, plan: null, seatsUsed: 4, invites: [], links });
   try {
-    await p.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await p.getByRole("tab", { name: "Espace coach", exact: true }).click();
     const note = p.locator("[data-co-paused-offer]");
     await note.waitFor();
     assert.match(await note.innerText(), /1 suivi en pause\.[\s\S]*Sans offre Coach active, tu as 3 places[\s\S]*Rien n’est supprimé/);
@@ -400,14 +400,14 @@ test("coaching: an offer that ended pauses the follow-ups beyond the places, say
 test("coaching: an active offer is the coach side even before a first athlete; a proposal names its one recipient before sending", async () => {
   const withPlan = await coaching({ owner: CO, capacity: 5, plan: { plan: "coach", seats: 5, endsAt: null }, seatsUsed: 0, invites: [], links: [athleteLink] });
   try {
-    await withPlan.page.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await withPlan.page.getByRole("tab", { name: "Espace coach", exact: true }).click();
     await withPlan.page.locator("[data-co-plan]").waitFor();
     assert.equal(await withPlan.page.locator("[data-co-limited], [data-co-paused-offer]").count(), 0);
     assert.deepEqual(withPlan.errors, []);
   } finally { await withPlan.context.close(); }
   const { page: p, context, errors } = await coaching({ owner: CO, capacity: 3, plan: null, seatsUsed: 1, invites: [], links: [athleteLink, coached(1)] });
   try {
-    await p.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await p.getByRole("tab", { name: "Espace coach", exact: true }).click();
     await p.locator("[data-propose]").click();
     const dialog = p.getByRole("dialog", { name: "Proposer une séance" });
     await dialog.waitFor();

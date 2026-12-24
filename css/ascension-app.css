@@ -1914,7 +1914,7 @@
   display: grid;
   gap: 0 var(--s8);
 }
-@media (min-width: 860px) {
+@media (min-width: 1000px) {
   .wk-questions {
     grid-template-columns: 1fr 1fr;
   }
