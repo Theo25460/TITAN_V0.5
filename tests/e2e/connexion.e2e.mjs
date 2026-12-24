@@ -111,7 +111,7 @@ for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1440, 900]]
     await page.locator("[data-google]").waitFor();
     const vus = await mots(page);
     assert.ok(vus.length <= 40, `${vus.length} mots : ${vus.join(" ")}`);
-    const taille = await page.evaluate(() => ({ haut: document.documentElement.scrollHeight - innerHeight, large: document.documentElement.scrollWidth - innerWidth }));
+    const taille = await page.evaluate((w) => ({ haut: document.documentElement.scrollHeight - innerHeight, large: document.documentElement.scrollWidth - w }), page.viewportSize().width);
     assert.ok(taille.haut <= 0 && taille.large <= 0, JSON.stringify(taille));
     const ordre = await page.evaluate(() => [...document.querySelectorAll("#auth :is(button, input)")].map((e) => e.name || e.textContent.trim() || e.getAttribute("aria-label")));
     assert.deepEqual(ordre, ["Continuer avec Google", "email", "password", "Afficher le mot de passe", "Se connecter", "Mot de passe oublié\u202f?", "Créer un compte"]);
@@ -142,7 +142,7 @@ test("ENT-02 : créer un compte demande deux champs et une case, et envoie le no
     const { page, context, errors } = await authPage({ signup: true, width });
     assert.deepEqual(await page.locator("#auth-form input").evaluateAll((l) => l.map((i) => [i.name, i.type])), [["email", "email"], ["password", "password"], ["terms", "checkbox"]]);
     assert.equal(await page.locator('[name="terms"]').isChecked(), false, "la case n'est jamais cochée d'avance");
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    assert.equal(await page.evaluate((w) => document.documentElement.scrollWidth - w, width), 0);
     await fillAuth(page, true);
     await page.locator(".auth-submit").click();
     await page.locator(".auth-sent").waitFor();

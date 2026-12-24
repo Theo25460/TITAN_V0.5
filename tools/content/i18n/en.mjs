@@ -3,7 +3,7 @@
 // (support, account deletion, privacy policy). Keep the meaning, figures and data categories of the French text; never add a fact.
 // Glossary (mobile/src/i18n/glossary.ts): session, log, HQ, XP, level, credits, adventure, world, guardian, quest, chronicle, guild,
 // rope team, record, goal, offline, sync, account deletion, workshop, recap. British spelling. Informal "you".
-export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPORT, docLayout, guideLayout, finalCta, table, frLink }) {
+export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPORT, layouts, table, frLink }) {
   const nb = (n) => n.toLocaleString("en-GB");
   const months = (m) => (m < 1.5 ? "a few weeks" : m < 12 ? `${Math.round(m)} months` : ((y) => `${String(y)} ${y < 2 ? "year" : "years"}`)(Math.round((m / 12) * 2) / 2));
   const chrome = {
@@ -14,19 +14,20 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     login: "Sign in",
     start: "Get started",
     nav: { start: "Getting started", support: "Support", privacy: "Privacy", deletion: "Delete your account" },
-    tagline: "Your real sport, a long, visible and honest progression. Made in France.",
-    foot: { help: "Help", trust: "Trust", terms: "Terms of use (in French)", notice: "Legal notice (in French)", rules: "Community rules (in French)", french: "In French", features: "Features", levels: "Levels and XP", changelog: "What’s new" },
+    foot: { help: "Help", trust: "Trust", terms: "Terms of use (in French)", notice: "Legal notice (in French)", rules: "Community rules (in French)", hub: "Trust centre (in French)", french: "In French", features: "Features", levels: "Levels and XP", changelog: "What’s new" },
     play: "Get it on Google Play",
     machine: "The English pages of this website are a machine translation of the French pages, not yet reviewed by a person. The French version prevails.",
     copyright: "© 2026 TITAN · Ad-free website",
+    images: { home: "Two TITAN screens, in French: statistics across all sports, and the list of sessions.", entry: "Logging a run in TITAN, in French: distance, duration and effort.", settings: "The privacy settings in TITAN, in French.", settingsLink: "My privacy settings (in French)" },
     onThisPage: "On this page",
     inFrench: "in French",
-    final: { eyebrow: "Two minutes to start", h2: "Your next session<br>already counts.", lead: "Choose your sports and your pace, log your first session. No account needed to try, no credit card to stay.", start: "Get started", login: "I have an account" },
+    final: { h2: "Your next session<br>already counts.", lead: "Choose your sports and your pace, log your first session. No account needed to try, no credit card to stay.", start: "Get started", login: "I have an account" },
   };
   const t = { ...chrome, chrome };
+  const { docLayout, guideLayout, homeLayout } = layouts(t);
   const inFrench = "The TITAN web app and the other pages of this website are in French for now.";
   const legalNotice = (fr) => `<p class="pub-note" data-i18n-notice><strong>Translation notice.</strong> This page is a machine translation of the <a href="${fr}" hreflang="fr" lang="fr">French original</a>, not yet reviewed by a person. In case of any discrepancy, the French version prevails.</p>`;
-  const legalNav = `<nav class="pub-toc" aria-label="Documents" style="margin-bottom:32px"><a href="${R["/legal_privacy"]}">Privacy</a><a href="/legal_cgu" hreflang="fr">Terms of use (in French)</a><a href="/legal_mentions" hreflang="fr">Legal notice (in French)</a><a href="/legal_hub" hreflang="fr">Trust centre (in French)</a><a href="/regles-communaute" hreflang="fr">Community rules (in French)</a><a href="${R["/supprimer-mon-compte"]}">Delete your account</a></nav>`;
+  const legalNav = `<nav class="pub-toc" aria-label="Documents"><a href="${R["/legal_privacy"]}">Privacy</a><a href="/legal_cgu" hreflang="fr">Terms of use (in French)</a><a href="/legal_mentions" hreflang="fr">Legal notice (in French)</a><a href="/legal_hub" hreflang="fr">Trust centre (in French)</a><a href="/regles-communaute" hreflang="fr">Community rules (in French)</a><a href="${R["/supprimer-mon-compte"]}">Delete your account</a></nav>`;
   const mail = `<a href="mailto:${SUPPORT}">${SUPPORT}</a>`;
 
   /* ------------------------------------------------------------------ Landing */
@@ -45,8 +46,6 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     ["Does it work offline?", "Yes. A session saved without a network stays on your phone and is sent on its own when the connection returns. The app can be installed on the home screen."],
     ["Can you cheat?", "It earns nothing. Rewards are calculated by the server and capped, and a session logged more than 30 days after its date joins your history without XP. Your log stays yours; the progression stays fair."],
   ], "The questions people ask us");
-  const l11 = E.levelRequirement(11);
-  const record = `<div class="pub-record"><span>Example · fictitious data · 10 km</span><strong>47:12</strong><span>Previous best · 49:03</span><b>${icon("star")} 1 min 51 s faster</b></div>`;
   const FREE = [
     "Complete multisport log: 260 sports, list, calendar, editing, CSV and JSON export",
     "Records with their source session, dated goals, weekly recap",
@@ -67,83 +66,75 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Never any ads, even if a free version of the Android app with ads ever comes out",
   ];
   const check = (items) => `<ul>${items.map((x) => `<li>${icon("check")}<span>${x}</span></li>`).join("")}</ul>`;
-  const offers = `<div class="pub-grid cols-2" style="margin-bottom:16px">
+  const offers = `<div class="pub-grid cols-2">
   <article class="pub-card" data-availability="now"><h3>To start now</h3><p>Try it without an account: your multisport log and your first markers stay on this device. Then create an account for free to find your sessions elsewhere. The log and its exports do not require TITAN+.</p></article>
   <article class="pub-card" data-availability="android"><h3>Subscriptions</h3><p>TITAN+ and the Coach offers can only be bought in the Android app, with Google Play: the website sells nothing and shows no ads. Everything listed under “Classic” is available now.</p></article>
-</div><div class="pub-grid cols-2" style="margin-bottom:16px">
+</div><div class="pub-grid cols-2">
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach</p><h3>Support 5 athletes.</h3><p class="pub-price">Price shown by Google Play</p>${check(["You + 5 athletes with TITAN+ included as long as they are linked to you", "The whole Coach suite: followed athletes, calendar, suggested sessions, messages, check-ins, reviews", "TITAN+ for you"])}</article>
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Support 15 athletes.</h3><p class="pub-price">Price shown by Google Play</p>${check(["You + 15 athletes with TITAN+ included as long as they are linked to you", "Exactly the same suite as Coach: you pay for capacity, not for features", "TITAN+ for you"])}</article>
-</div><p class="pub-fine" style="margin-bottom:16px">A TITAN+ seat is active only while the athlete accepts being followed and the coach’s offer is active; after that, the athlete gets their personal rights back, without losing any of their history. With Coach or Coach Ultra, the number of athletes followed is the one of the offer (5 or 15); TITAN+ alone lets you follow 20, without TITAN+ for them. A coach sees no private data without the athlete’s consent, for each piece of data shared. The price that applies to your account is shown by Google Play before any purchase.</p><div class="pub-grid cols-2">
+</div><p class="pub-fine">A TITAN+ seat is active only while the athlete accepts being followed and the coach’s offer is active; after that, the athlete gets their personal rights back, without losing any of their history. With Coach or Coach Ultra, the number of athletes followed is the one of the offer (5 or 15); TITAN+ alone lets you follow 20, without TITAN+ for them. A coach sees no private data without the athlete’s consent, for each piece of data shared. The price that applies to your account is shown by Google Play before any purchase.</p><div class="pub-grid cols-2">
   <article class="pub-card"><p class="pub-eyebrow">Classic</p><h3>Everything that helps you progress.</h3><p class="pub-price">€0 <small>with no time limit</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Start for free</a></article>
-  <article class="pub-card is-plus"><p class="pub-eyebrow" style="color:var(--am)">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">Price shown by Google Play</p>${check(PLUS)}<p class="pub-fine">The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
+  <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">Price shown by Google Play</p>${check(PLUS)}<p class="pub-fine">The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
 </div>
-<div class="pub-card" style="margin-top:12px"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or expeditions. We don’t sell progression.</p></div>`;
+<div class="pub-card"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or expeditions. We don’t sell progression.</p></div>`;
   const home = {
     title: "TITAN — Free multisport training log and sports tracker",
     description: "A free sports tracking app: a log for 260 sports, your stats, your records and an RPG-style progression. Private by default.",
     schema: [homeFaq.schema],
-    body: `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
-  <div class="pub-wrap"><div class="pub-hero-copy"><h1>Your sport.<br><em>Your ascent.</em></h1>
-    <p class="pub-lead">Track your workouts, beat your records and explore four worlds at your own pace.</p></div>${record}<div class="pub-start"><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Get started · 2 minutes ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="#loop">How it works</a></div>
-    <p class="pub-fine">Free · Ad-free website · No credit card · Try without an account</p><p class="pub-fine">${inFrench}</p></div></div></section>
-  <div class="pub-wrap"><div class="pub-promises"><span>${icon("layers")} 260 sports, each with its own measures</span><span>${icon("offline")} Works offline</span><span>${icon("lock")} Private by default</span><span>${icon("shield")} No progression for sale</span></div></div>
-
-  <section class="pub-section" id="loop"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">The loop</p><h2>Plan. Move. Understand.<br>And come back keen.</h2><p class="pub-lead">Every session turns the same loop, with no needless screen between you and your training.</p></div>
-    <ol class="pub-loop"><li><div><strong>I plan</strong><span>A typical week, sport by sport. HQ tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Rank, mastery per sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, an expedition moves forward with the others.</span></div></li></ol></div></section><details class="pub-wrap pub-expand"><summary>Explore the training log, stats and community</summary>
-
-  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">A real log</p><h2>Each sport keeps<br>its own measures.</h2><p class="pub-lead">A missing value stays missing: TITAN invents nothing to fill a chart.</p></div>
-    ${cards([
+    gabarit: "vitrine accueil",
+    body: homeLayout({
+      h1: "Your sport.<br>Your ascent.",
+      lead: "TITAN Ascent is a free multisport training log. Note a run, a climb or a strength session in seconds. See what improves.",
+      cta: "Log my first session",
+      free: `Free, no account needed to try. ${inFrench}`,
+      atouts: ["260 sports, each with its own measures", "Works offline", "Private by default", "No progression for sale"],
+      sports: { id: "sports", h2: "Each sport keeps<br>its own measures.", lead: "A missing value stays missing: TITAN invents nothing to fill a chart.", body: cards([
       ["weight", "Strength training", "Exercises, sets, loads, reps, RIR. Reusable routines, progression per exercise and per variant."],
       ["run", "Running", "Distance, duration to the second, pace and GPX import. Records over 1, 5, 10, 21.1 and 42.2 km with the source session."],
       ["mountain", "Climbing", "Bouldering or routes, French grades, Fontainebleau and V-scale kept separate. Attempts and sends."],
       ["wave", "And 250 more", "Swimming, padel, yoga, combat sports, skiing… Each sport has its family, its fields and its markers."],
-    ], 4)}</div></section>
-
-  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Stats that answer</p><h2>Not charts.<br>Answers.</h2><p class="pub-lead">Every week, TITAN answers the questions you actually ask yourself, and says what the answer is based on.</p></div>
-    <div class="pub-grid cols-3">${[
+    ], 4) },
+      adventure: { h2: "Four worlds.<br>Your sport lights them up again.", lead: "Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent cadence. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day." },
+      faq: homeFaq,
+      details: [
+        { id: "offers", summary: "Free and TITAN+: compare the plans", body: `<h3>The core is free. For good.</h3><p>TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p>${offers}` },
+        { id: "loop", summary: "Everything TITAN does", body: `<h3>Plan. Move. Understand. And come back keen.</h3><p>Every session turns the same loop, with no needless screen between you and your training.</p><ol class="pub-loop"><li><div><strong>I plan</strong><span>A typical week, sport by sport. HQ tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Rank, mastery per sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, an expedition moves forward with the others.</span></div></li></ol>
+    <h3>Not charts. Answers.</h3><p>Every week, TITAN answers the questions you actually ask yourself, and says what the answer is based on.</p><div class="pub-grid cols-2">${[
       ["Am I making progress?", "“5 h 20 over the last 4 weeks, 40 min more than the 4 before.”"],
       ["Where does my time go?", "“Endurance takes 62% of your time over 12 weeks, then strength (24%).”"],
       ["Is my week heavy?", "“Load comparable to your average: nothing unusual.”"],
       ["Is my pace improving?", "“On your 8 to 12 km runs, 5:02 /km against 5:14 two months ago.”"],
       ["Is my strength improving?", "“Barbell squat: best set at 85 kg × 5, against 80 kg × 5 in August.”"],
       ["Am I keeping my cadence?", "“3 active days out of 3 aimed for, 6 weeks kept out of the last 8.”"],
-    ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine" style="margin-top:16px">Examples of wording, with fictitious values.</p></div></section>
-
-  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">A long and honest progression</p><h2>Five layers.<br>None can be bought.</h2></div>
-    ${cards([
+    ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine">Examples of wording, with fictitious values.</p>
+    <h3>Five layers. None can be bought.</h3>${cards([
       ["crown", "Rank", `Seven ranks, from ${RANKS["Éclaireur"]} to ${RANKS["Légende"]}. At three 45-minute sessions a week: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
       ["target", "Mastery", "Ten tiers per sport, which take hours <strong>and</strong> weeks of practice. Reference: 160 hours over 90 weeks."],
       ["calendar", "Cadence", "You choose how many active days to aim for. A paused week counts neither for nor against you. No toxic streak."],
       ["compass", "Adventure", "Four worlds, thirty-six beacons, four guardians who ask for consistency rather than a feat."],
       ["star", "Collection", "Badges, milestones, records, expedition titles, rank frames: your journey, told without inflating anything."],
       ["shield", "Fairness", "The same caps for everyone, subscribers included. A session logged more than 30 days after its date enters the log without XP."],
-    ])}</div></section>
-
-  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">The adventure</p><h2>Four worlds.<br>Your sport lights them up again.</h2><p class="pub-lead">Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent cadence. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day.</p></div>
-    <div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "FREE"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div></div></section>
-
-  <section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Together, without pressure</p><h2>Move forward with others.<br>Without showing everything.</h2></div>
-    ${cards([
+    ], 2)}
+    <h3>The adventure</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Free"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div>
+    <h3>Move forward with others. Without showing everything.</h3>${cards([
       ["send", "Moments", "A record, a beacon, a great week: you choose what your friends see, one Moment at a time. They can cheer you on."],
       ["flag", "No-stakes challenges", "Between friends, in minutes of effort or in active days. No credits at stake, 90 minutes counted at most per day."],
       ["mountain", "Expeditions", "One season, one guardian, the whole community. Every minute of effort counts the same, whatever the sport."],
       ["group", "Guild", "A shared weekly effort goal and a discussion thread, with no entry cost."],
       ["shield", "Coaching with consent", "The athlete chooses the period, the sport and the details shared. The coach suggests, and never edits the log."],
       ["lock", "Private by default", "Friends on accepted request, public profile off, usage statistics linked to your account only with your consent."],
-    ])}</div></section>
-
-</details>  <section class="pub-section" id="offers"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Free and TITAN+</p><h2>The core is free.<br>For good.</h2><p class="pub-lead">TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p></div><details class="pub-expand"><summary>Compare plans</summary>${offers}</details></div></section>
-  ${homeFaq.html}${finalCta(t, "valley")}`,
+    ], 2)}` },
+      ],
+    }),
   };
 
   /* ------------------------------------------------------------------ Getting started */
-  const start = guideLayout(t, {
-    eyebrow: "Getting started",
+  const start = guideLayout("/debuter-titan", {
     h1: "Your first day,<br>in two minutes",
-    lead: "No need to set everything up. Four questions, one session, and TITAN can already help you.",
+    lead: "No need to set everything up. One sport, one session, and TITAN can already help you.",
     note: `<p class="pub-note">${inFrench} On titan-app.fr, HQ is called “QG”, Progress “Progrès” and Profile “Profil”.</p>`,
     sections: [
-      ["welcome", "1. Four questions", "<p>Your sports (five at most), your cadence (active days you aim for each week), your privacy, and your first session. You can try without an account: everything stays on your device, clearly marked as a discovery.</p>"],
+      ["welcome", "1. Two steps", "<p>Your sport, then your first session. That is all TITAN asks for at the start. Your other sports, your sport days per week and your privacy are set later, whenever you like, in the settings. You can try without an account: everything stays on your device, clearly marked as a discovery.</p>"],
       ["session", "2. Log what you really did", `<p>Choose the sport, the date, then the useful fields: distance and duration for a run, exercises and sets for strength training, grades for climbing. A real duration is worth more than an invented distance.</p><p class="pub-note">No network? Save anyway: the session is sent on its own when the connection returns.</p>`],
       ["hq", "3. Read your HQ", "<p>HQ shows one important thing at a time: the next useful action, your week compared with your cadence, and what has changed since your last visit. Each recommendation says why it is suggested to you.</p>"],
       ["week", "4. Understand your week", "<p>In Progress, the recap answers concrete questions: am I making progress, where does my time go, is my week heavy. Each answer cites the sessions it is based on.</p>"],
@@ -162,7 +153,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
         <div class="pub-head"><h2 id="help-${id}" tabindex="-1">${title}</h2><p class="pub-lead">${lead}</p></div>
         ${items.length ? `<div class="pub-faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>` : ""}${extra}
         ${actions ? `<div class="pub-cta">${actions}</div>` : ""}
-        <div class="pub-cta help-contact-row"><a class="asc-btn asc-btn-primary" href="${subject(title)}">Email the team</a><a class="asc-btn asc-btn-ghost" href="#help-categories">Back to the categories</a></div>
+        <div class="pub-cta help-contact-row"><a class="asc-btn asc-btn-secondary" href="${subject(title)}">Email the team</a><a class="asc-btn asc-btn-ghost" href="#help-categories">Back to the categories</a></div>
       </div></section>`;
   const HELP = {
     bug: ["Bug or technical problem", "A session waiting to be sent, installation or a measure to correct.", [
@@ -192,7 +183,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     title: "TITAN support: sign-in, help and contact for the sports app",
     description: "Help for TITAN, the sports tracking app: sign-in, sessions waiting to be sent, XP, TITAN+, data, reporting. Find your answer or write to the team.",
     schema: [helpSchema],
-    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">Help and contact</p><h1>Support</h1><p class="pub-lead">Support for TITAN, the sports tracking app. Choose the topic that concerns you: you’ll find the answers and the available actions, then you can write to the team if you still need help.</p>
+    body: `<header class="pub-page-head"><div class="pub-wrap"><h1>Support</h1><p class="pub-lead">Support for TITAN, the sports tracking app. Choose the topic that concerns you: you’ll find the answers and the available actions, then you can write to the team if you still need help.</p>
       <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="#help-categories">Choose a category</a><a class="asc-btn asc-btn-secondary" href="#help-contact">Contact us</a></div><p class="pub-fine">${inFrench}</p></div></header>
       <section class="pub-section" aria-labelledby="help-categories"><div class="pub-wrap"><div class="pub-head"><h2 id="help-categories" tabindex="-1">What do you need?</h2></div><nav class="pub-grid cols-3 help-topics" aria-label="Choose a category">${Object.entries(HELP).map(([id, [title, lead]]) => `<a class="pub-card" href="#help-${id}"><h3>${title}</h3><p>${lead}</p></a>`).join("")}<a class="pub-card" href="#help-other"><h3>Other question</h3><p>Understand a feature or ask another question.</p></a></nav></div></section>
       ${topic("bug", ...HELP.bug, "", `<a class="asc-btn asc-btn-secondary" href="${R["/debuter-titan"]}">Installation and first steps</a>`)}
@@ -201,7 +192,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ${topic("data", ...HELP.data, "", `<a class="asc-btn asc-btn-secondary" href="${R["/supprimer-mon-compte"]}">Delete your account</a><a class="asc-btn asc-btn-secondary" href="${R["/legal_privacy"]}">Read the privacy policy</a>`)}
       ${topic("community", ...HELP.community, "", "")}
       ${topic("other", "Other question", "Understand a feature or ask another question.", [], `<p class="pub-lead">The guides can help you find a feature. If your question remains unanswered, describe it to the team by email.</p>`, `<a class="asc-btn asc-btn-secondary" href="${R["/debuter-titan"]}">Getting started</a>`)}
-      <section class="pub-section" aria-labelledby="help-contact"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Contact</p><h2 id="help-contact" tabindex="-1">Write to the team</h2></div><div class="help-contact-copy">
+      <section class="pub-section" aria-labelledby="help-contact"><div class="pub-wrap"><div class="pub-head"><h2 id="help-contact" tabindex="-1">Write to the team</h2></div><div class="help-contact-copy">
         <p class="pub-lead">The link opens your email app with the chosen subject. Nothing is sent before you send the email yourself. If no app opens, copy the address below into your email.</p>
         <p>${mail}</p>
         <p class="pub-fine">Describe the problem and what you were trying to do. Never send a card number, password, token or secret key. If you add a screenshot, hide any personal information.</p>
@@ -210,13 +201,14 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
 
   /* ------------------------------------------------------------------ Account deletion */
   const deletion = {
+    gabarit: "legal",
     title: "Delete your TITAN account and your data | TITAN",
     description: "How to delete your TITAN account and your data from the app or by email, what is erased straight away, what is kept and for how long.",
-    body: docLayout({
-      eyebrow: "Trust",
+    body: docLayout("/supprimer-mon-compte", {
+      nav: legalNav,
       h1: "Delete your TITAN account",
       ref: "Version 5 of the French text · updated on 26 November 2026",
-      body: `${legalNotice("/supprimer-mon-compte")}${legalNav}
+      body: `${legalNotice("/supprimer-mon-compte")}
 <h2>From the app or the website</h2>
 <ol><li>Sign in to TITAN (Android app or <a href="/login" hreflang="fr">titan-app.fr</a>).</li><li>Open <strong>Profile</strong>, then the <strong>Account and data</strong> section (“Profil”, “Compte et données” in French).</li><li>If you want to keep a copy, first choose <strong>Export all my data</strong>.</li><li>Choose <strong>Delete my account</strong>, type the confirmation word shown on screen (<strong>SUPPRIMER</strong> in the French version) to confirm, then validate.</li></ol>
 <p>Deletion is immediate and permanent: it cannot be undone.</p>
@@ -242,13 +234,14 @@ ${table("Table", ["Data", "What remains", "Period"], [
 
   /* ------------------------------------------------------------------ Privacy policy */
   const privacy = {
+    gabarit: "legal",
     title: "Privacy policy | TITAN",
     description: "What data TITAN processes, why, for how long, who can see it and how to exercise your rights: private by default, no ads on the website.",
-    body: docLayout({
-      eyebrow: "Trust",
+    body: docLayout("/legal_privacy", {
+      nav: legalNav,
       h1: "Privacy policy",
       ref: "Version 19 of the French text · updated on 23 December 2026",
-      body: `${legalNotice("/legal_privacy")}${legalNav}
+      body: `${legalNotice("/legal_privacy")}
 <h2>1. In short</h2>
 <ul><li>TITAN is <strong>private by default</strong>: your log, your notes and your statistics are visible only to you until you decide otherwise.</li><li>We sell no data. <strong>No ads are loaded on the website</strong>, and the Android app shows no ads today. If a free version with Google AdMob ads is released, they will only appear after your consent, never during a session, and never with TITAN+ or a Coach offer.</li><li>Usage statistics are linked to your account only with your consent; you can refuse them entirely.</li><li>You can <strong>export</strong> or <strong>delete</strong> all your data from Profile, at any time.</li></ul>
 <h2>2. Data controller</h2>
@@ -339,11 +332,11 @@ ${table("Table", ["Data", "Period"], [
     chrome,
     ogImageAlt: "TITAN — Your real sport. Progress that lasts.",
     pages: {
-      "/": { ...home, image: "valley" },
-      "/debuter-titan": { title: "Getting started with TITAN: 2 minutes and a first session", description: "Choose your sports and your cadence, log a first session, read your HQ and your week: the first-day guide to TITAN.", image: "valley", ...start },
-      "/service": { ...support, image: "valley" },
-      "/supprimer-mon-compte": { ...deletion, image: "forge" },
-      "/legal_privacy": { ...privacy, image: "forge" },
+      "/": { ...home },
+      "/debuter-titan": { title: "Getting started with TITAN: 2 minutes and a first session", description: "Choose your sports and your cadence, log a first session, read your HQ and your week: the first-day guide to TITAN.", ...start },
+      "/service": { ...support },
+      "/supprimer-mon-compte": { ...deletion },
+      "/legal_privacy": { ...privacy },
     },
   };
 }

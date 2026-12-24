@@ -2,6 +2,7 @@ import {writeFileSync} from "node:fs";
 import engine from "../../js/public-sports-tools.js";
 import {tools,hub} from "./sports-catalogue.mjs";
 import {esc,page,breadcrumbTrail,SITE} from "./public-template.mjs";
+import {ecran} from "./public-images.mjs";
 
 const styles=["/css/sports-tools.css?v=2"];
 const all=[...tools,
@@ -36,7 +37,6 @@ function calculator(t){
   const [main,...rows]=engine.formulas[t.id](t.fields.map(([,v,...rest])=>engine.parseField(v,...rest)));
   const crumb=breadcrumbTrail(t.path,t.name,[hub,"Outils sportifs"]);
   const body=`<article class="pub-wrap st">${crumb.html}
-    <p class="pub-eyebrow">${t.category} · Gratuit sans compte</p>
     <h1>${esc(t.title)}</h1><p class="st-intro">${esc(t.intro)}</p>
     <div class="st-calc" data-sport-tool="${t.id}">
       <div data-fields hidden><div class="st-fields">${t.fields.map(field).join("")}</div>
@@ -47,10 +47,10 @@ function calculator(t){
       </div>
     </div>
     <noscript>Le résultat affiché correspond à l’exemple ci-dessous. Active JavaScript pour changer les valeurs.</noscript>
-    <p class="pub-fine">Le calcul se fait sur cet appareil. Tes valeurs ne sont ni envoyées ni ajoutées au journal.</p>
+    <p class="pub-fine">Le calcul est gratuit, sans compte, et se fait sur cet appareil. Tes valeurs ne sont ni envoyées ni ajoutées au journal.</p>
     <div class="st-notes"><div><h2>Comment retrouver ce résultat ?</h2><p>${esc(t.how)}</p><p>${esc(t.example)}</p>
       <h2>${esc(t.question)}</h2><p>${esc(t.answer)}</p></div>
-      <aside><h2>Dans ton journal TITAN Ascent</h2><p>${esc(t.tip)}</p>
+      <aside><h2>Dans ton journal TITAN Ascent</h2>${ecran(t.path,{sport:t.sport})}<p>${esc(t.tip)}</p>
       <p>Essaie le <a href="${t.guide}">${t.guideName}</a> sans compte. Tu peux ensuite créer ton compte gratuit pour retrouver tes séances.</p>
       ${join(t.id==="tapis"?"treadmill":t.sport,t.cta)}</aside></div>
     <nav class="st-next" aria-label="Autres calculs">${links(t.more)} · <a href="${hub}">Tous les outils</a></nav></article>`;
@@ -60,12 +60,11 @@ tools.forEach(calculator);
 const groups=[...new Set(all.map(t=>t.category))];
 const sorted=groups.map(label=>all.filter(t=>t.category===label));
 const breadcrumb=breadcrumbTrail(hub,"Outils sportifs");
-const body=`<article class="pub-wrap st">${breadcrumb.html}<p class="pub-eyebrow">TITAN Ascent · Libre accès</p>
-  <h1>${all.length} outils sportifs gratuits</h1>
+const body=`<article class="pub-wrap st">${breadcrumb.html}<h1>${all.length} outils sportifs gratuits</h1>
   <p class="st-intro">Prépare tes temps de passage, compare deux braquets ou fais le point après ta séance. Choisis ton sport et modifie les valeurs de l’exemple, sans créer de compte.</p>
   <nav class="st-index" aria-label="Choisir un sport">${groups.map((label,i)=>`<a href="#${sorted[i][0].id}">${label}</a>`).join("")}</nav>
   ${sorted.map(group=>`<section class="st-group" id="${group[0].id}"><h2>${group[0].category}</h2><ul>${group.map(t=>`<li><a href="${t.path}"><strong>${esc(t.name)}</strong><span>${esc(t.metric)}</span></a></li>`).join("")}</ul></section>`).join("")}
-  <section class="st-close"><h2>Quel calcul pour un 10 km en 50 minutes ?</h2>
+  <section class="st-close">${ecran(hub)}<h2>Quel calcul pour un 10 km en 50 minutes ?</h2>
   <p>Avec l’<a href="/calcul-allure-course">allure</a>, tu obtiens 5 minutes par kilomètre. Les <a href="/temps-passage-course">temps de passage</a> donnent un repère à mi-course, 25 minutes au cinquième kilomètre. Sur une <a href="/temps-tour-piste">piste de 400 m</a>, le même rythme correspond à un tour en 2 minutes.</p>
   <h2>Un journal pour tes différents sports</h2><p>Le lundi, tu notes les charges de chaque série. Le samedi, tu veux retrouver ton dernier temps sur 10 km. Le <a href="/journal-entrainement">journal multisport</a> réunit les deux séances et garde les unités propres à chaque discipline.</p>
   <p>Les calculs restent ici. Pour conserver une trace, saisis la séance réalisée dans TITAN Ascent. L’enregistrement et le suivi de tes records sont gratuits. <a href="/titan-plus">TITAN+</a> est facultatif et permet notamment de comparer jusqu’à 26 semaines d’entraînement.</p>${join(null,"Essayer le journal")}</section></article>`;

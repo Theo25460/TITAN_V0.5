@@ -29,7 +29,8 @@ async function ouvrir(width = 390, height = width > 900 ? 900 : 844) {
   page.setDefaultTimeout(6000);
   return { page, context, errors };
 }
-const debord = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+// La largeur demandée, pas innerWidth : un téléphone élargit sa page quand elle déborde, et l’écart serait alors nul.
+const debord = (page) => page.evaluate((w) => document.documentElement.scrollWidth - w, page.viewportSize().width);
 
 for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], [1440, 900]]) {
   test(`ENT-03 : neuf sports, une recherche, Importer, aucun paragraphe, à ${width} × ${height}`, async (t) => {

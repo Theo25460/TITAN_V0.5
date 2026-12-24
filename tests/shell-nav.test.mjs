@@ -144,12 +144,13 @@ test("NAV-05, NAV-06, NAV-07 : Progrès a un titre et trois segments, écrits da
 });
 
 test("every page that opts in to page transitions reads passage.js in its head, and only the two page families opt in", () => {
-  const sheets = readdirSync(ROOT + "css").filter(f => f.endsWith(".css") && /@view-transition/.test(readFileSync(ROOT + "css/" + f, "utf8")));
-  assert.deepEqual(sheets.sort(), ["public.css", "signature.css"]);
+  // L9: the public pages opt in from css/titan/public.css, the sheet they all load, so the folders under css/ are read too.
+  const sheets = readdirSync(ROOT + "css", { recursive: true }).filter(f => f.endsWith(".css") && /@view-transition/.test(readFileSync(ROOT + "css/" + f, "utf8")));
+  assert.deepEqual(sheets.sort(), ["signature.css", "titan/public.css"]);
   let count = 0;
   for (const page of readdirSync(ROOT).filter(f => f.endsWith(".html"))) {
     const html = readFileSync(ROOT + page, "utf8");
-    if (!/css\/(signature|public)\.css/.test(html)) continue;
+    if (!/css\/(signature|titan\/public)\.css/.test(html)) continue;
     count++;
     const head = html.slice(0, html.indexOf("</head>"));
     assert.match(head, /<script src="\/js\/passage\.js\?v=[^"]+"><\/script>/, `${page}: passage.js is read before the page is shown`);

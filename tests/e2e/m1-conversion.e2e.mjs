@@ -49,8 +49,10 @@ for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await open(width);
     try {
       await page.goto(BASE + "/");
-      assert.equal(await page.locator('.pub-hero .pub-cta a[href="#essayer"]').textContent(), "Essayer un exemple");
-      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/play-store.js", "/js/public-worlds.js", "/js/pwa.js"], "only the local landscape and Play listing loaders in addition to the shared scripts");
+      // L9 (PUB-02): the first button logs a session; the example is the next section, without a button to reach it.
+      assert.equal(await page.locator('.pub-hero .pub-cta a[href="/onboarding"]').textContent(), "Noter ma première séance");
+      assert.equal(await page.evaluate(() => document.querySelector(".pub-hero ~ .pub-section").id), "essayer");
+      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/play-store.js", "/js/pwa.js"], "only the Play listing loader in addition to the shared scripts");
       const requests = [];
       page.on("request", (r) => requests.push(r.url()));
       // Default: the first sport, a moderate effort, the adventure layer closed (sport value first).
@@ -207,7 +209,10 @@ for (const [consent, expected] of [["granted", ["m1_example_used", "m1_example_a
   });
 }
 
-test("the world links remain usable without JavaScript and the four illustrations load on approach", async () => {
+// L9 (PUB-03): the four world links left the home page, whose adventure section shows one landscape and one link. The four worlds, their
+// anchors and their illustrations are on /aventures-sportives: the same protections (no script needed, nothing loaded before it is near)
+// are checked there, from the home page's link.
+test("the four worlds are one link away from the home page, without JavaScript, and their illustrations load on approach", async () => {
   for (const javaScriptEnabled of [true, false]) {
     const context = await browser.newContext({ javaScriptEnabled, viewport:{ width:390, height:844 }, serviceWorkers:"block" });
     try {
@@ -218,14 +223,20 @@ test("the world links remain usable without JavaScript and the four illustration
         if (r.ok() && /\/renaissance\/[^/]+-xs\.webp$/.test(r.url())) scenes.add(r.url());
       });
       await page.goto(BASE + "/");
-      const links = page.locator(".pub-realms a");
-      assert.equal(await links.count(), 4);
-      if (javaScriptEnabled) assert.equal(scenes.size, 0);
-      await links.first().scrollIntoViewIfNeeded();
+      const link = page.locator('#aventure a[href="/aventures-sportives"]');
+      assert.equal(await link.count(), 1);
+      if (javaScriptEnabled) assert.equal(scenes.size, 0, "the home page asks for none of the four illustrations");
+      await link.click();
+      assert.equal(new URL(page.url()).pathname, "/aventures-sportives");
+      const images = page.locator(".pub-world img");
+      assert.equal(await images.count(), 4);
+      assert.deepEqual(await images.evaluateAll((l) => l.map((i) => i.loading)), Array(4).fill("lazy"));
+      for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
       for (let n=0; n<50 && scenes.size<4; n++) await page.waitForTimeout(50);
       assert.equal(scenes.size, 4);
-      await links.nth(1).click();
-      assert.equal(new URL(page.url()).hash, "#marees");
+      await page.goto(BASE + "/aventures-sportives#marees");
+      const top = (await page.locator("#marees").boundingBox()).y;
+      assert.ok(top >= 0 && top < 844, `the world asked for is in view (${top} px)`);
     } finally { await context.close(); }
   }
 });
@@ -235,7 +246,7 @@ test("catalogue filters accents, recovers from no matches, and keeps sport URLs"
   try {
     const scenes = [];
     page.on("response", r => {
-      if (r.ok() && r.url().endsWith("/assets/renaissance/valley-small.webp")) scenes.push(r.url());
+      if (r.ok() && r.url().endsWith("/image/produit/saisie.webp")) scenes.push(r.url()); // L9 (PUB-04): the closing picture is the product
     });
     await page.goto(BASE + "/sports");
     const rows = page.locator(".catalog-family .pub-prose a:visible");

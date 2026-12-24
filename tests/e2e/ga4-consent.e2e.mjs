@@ -139,7 +139,7 @@ const MAIN = [
   ["/", 'main a[href="/onboarding"]'], ["/sports", "main .public-sport-option, main a[href^='/onboarding']"],
   ["/login", ".auth-submit"], ["/login?mode=signup", ".auth-submit"], ["/onboarding", ".entree-sports a"], ["/onboarding?sport=cycling", "[data-intent-sport] a"],
   ["/training?sport=running", '[data-act="save"]'],
-  ...["/suivi-course-a-pied", "/suivi-velo", "/carnet-musculation", "/suivi-escalade", "/debuter-titan", "/journal-entrainement", "/fonctionnalites"].map((p) => [p, 'main a[href^="/onboarding"]']),
+  ...["/journal-course-a-pied", "/suivi-velo", "/carnet-musculation", "/suivi-escalade", "/debuter-titan", "/journal-entrainement", "/fonctionnalites"].map((p) => [p, 'main a[href^="/onboarding"]']),
 ];
 for (const [path, selector] of MAIN) {
   test(`ENT-04: the question never covers the main button of ${path} at 360 × 640`, async () => {
@@ -167,7 +167,7 @@ test("ENT-04: a refusal and a yes weigh the same, in two lines, at every width; 
       assert.equal(look[0], look[1], "same colour, same weight, same size");
       const lines = await page.locator(".titan-ga4-banner p").evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
       assert.ok(lines <= (width < 360 ? 3 : 2), `${width}: ${lines} lines`);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      assert.equal(await page.evaluate((w) => document.documentElement.scrollWidth > w, width), false);
       const last = page.locator(".titan-ga4-settings");
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       await page.waitForTimeout(100);
