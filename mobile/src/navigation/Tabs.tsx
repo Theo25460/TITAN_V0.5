@@ -69,9 +69,7 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
       const focused = state.index === index;
       const color = focused ? spaceOfRoute(route.name).accent : colors.tx3;
       const label = typeof options.tabBarLabel === "string" ? options.tabBarLabel : options.title ?? route.name;
-      const badge = options.tabBarBadge;
-      const base = options.tabBarAccessibilityLabel ?? label;
-      const accessibilityLabel = badge != null ? t("common.tab.pending", { label: base, count: Number(badge) }) : base;
+      const badge = options.tabBarBadge, accessibilityLabel = options.tabBarAccessibilityLabel ?? label;
       return <Tap key={route.key} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={accessibilityLabel} testID={options.tabBarButtonTestID} style={[styles.adaptiveTab, { width: `${100 / layout.columns}%`, minHeight: layout.itemHeight }]} onPress={() => {
         const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
         if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
@@ -91,6 +89,8 @@ export function Tabs() {
   const queue = useQueue();
   const owner = useOwner();
   const pending = owner === queue.owner ? queue.items.length : 0;
+  // The badge is drawn by the library or by AccessibleTabBar: what it counts is said once, here, for both.
+  const progressLabel = pending ? t("common.tab.pending", { label: t("common.tab.progressA11y"), count: pending }) : t("common.tab.progressA11y");
   const pendingBadge = { tabBarBadge: pending ? pending : undefined, tabBarBadgeStyle: { backgroundColor: colors.warn, color: "#1D1302", fontFamily: fonts.textBold } };
   return (
     <Tab.Navigator
@@ -123,7 +123,7 @@ export function Tabs() {
       screenListeners={{ tabPress: () => haptic("selection") }}
     >
       <Tab.Screen name="QG" component={HomeTab} options={{ title: t("common.tab.home"), tabBarAccessibilityLabel: t("common.tab.homeA11y"), tabBarButtonTestID: "tab-qg" }} />
-      <Tab.Screen name="Progress" component={ProgressTab} options={{ title: t("common.tab.progress"), tabBarAccessibilityLabel: t("common.tab.progressA11y"), tabBarButtonTestID: "tab-progress", ...pendingBadge }} />
+      <Tab.Screen name="Progress" component={ProgressTab} options={{ title: t("common.tab.progress"), tabBarAccessibilityLabel: progressLabel, tabBarButtonTestID: "tab-progress", ...pendingBadge }} />
       {/* The centre button opens Nouvelle séance over the screen the person is on. The page of this tab is only where a link arrives. */}
       <Tab.Screen name="Record" component={RecordTab} listeners={({ navigation }) => ({ tabPress: (e) => { if (navigation.isFocused()) return; e.preventDefault(); navigation.getParent()?.navigate("NewSession"); } })} options={{ title: t("common.tab.record"), tabBarAccessibilityLabel: t("common.tab.recordA11y"), tabBarButtonTestID: "tab-record" }} />
       <Tab.Screen name="Adventure" component={AdventureTab} options={{ title: t("common.tab.adventure"), tabBarAccessibilityLabel: t("common.tab.adventureA11y"), tabBarButtonTestID: "tab-adventure" }} />

@@ -4,14 +4,15 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createNavigationContainerRef, NavigationContainer } from "@react-navigation/native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Platform, StyleSheet } from "react-native";
+import { Dimensions, Platform, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { keys } from "../src/data/hooks";
 import { TARGET } from "../src/ui/Button";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ owner: "a", status: "signedIn" }) }));
-jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: [] }) }));
+const mockQueue: { items: object[] } = { items: [] };
+jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: mockQueue.items }) }));
 function mockStandIn(name: string) {
   return function StandIn({ route }: { route?: { params?: object } }) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -142,4 +143,25 @@ test("the bell has a dot, and says it, when the data already on the phone holds 
   view.unmount();
   show();
   expect(screen.queryByTestId("inbox-dot")).toBeNull();
+});
+
+test("la pastille de Progrès est aussi dite : le nombre de séances qui attendent leur envoi, puis plus rien", () => {
+  // At the usual text size the library draws the bar; at large sizes it is AccessibleTabBar (tabLabels.test.tsx).
+  const window = Dimensions.get("window"), screenSize = Dimensions.get("screen");
+  Dimensions.set({ window: { ...window, width: 390, height: 844, fontScale: 1 }, screen: screenSize });
+  mockQueue.items = [{}];
+  try {
+    show();
+    expect(screen.queryByTestId("accessible-tab-bar")).toBeNull();
+    expect(screen.getByTestId("tab-progress").props.accessibilityLabel).toBe("Progrès : séances, statistiques, records, 1 séance en attente");
+    screen.unmount();
+    Dimensions.set({ window: { ...window, width: 390, height: 844, fontScale: 2 }, screen: screenSize });
+    show();
+    expect(screen.getByTestId("accessible-tab-bar")).toBeTruthy();
+    expect(screen.getByTestId("tab-progress").props.accessibilityLabel).toBe("Progrès : séances, statistiques, records, 1 séance en attente");
+    screen.unmount();
+    mockQueue.items = [];
+    show();
+    expect(screen.getByTestId("tab-progress").props.accessibilityLabel).toBe("Progrès : séances, statistiques, records");
+  } finally { mockQueue.items = []; Dimensions.set({ window, screen: screenSize }); }
 });
