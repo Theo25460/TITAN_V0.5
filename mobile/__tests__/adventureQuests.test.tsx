@@ -84,8 +84,8 @@ test("l’atelier oublié, both routes of the vallée: a wrong mark corrected, a
     Object.assign(mockServer, { facts: [`aube:${route}:${outcome}`, `aube:${route}:${outcome}:access`], rows: {}, calls: [], days: 0 });
     const phone = device();
     const seen = await inWorld(phone, "aube");
-    expect(text(`quest-clue-${clue}`)).toMatch(/trouvé/);
-    expect(text("quest-atelier-oublie-state")).toBe("indice trouvé");
+    expect(text(`quest-clue-${clue}`)).toMatch(/Trouvé/);
+    expect(text("quest-atelier-oublie-state")).toBe("Indice trouvé");
     // The clue leads to the Forge: one tap shows that world.
     fireEvent.press(screen.getByTestId(`quest-clue-${clue}`));
     expect(onGo).toHaveBeenCalledWith("forge");
@@ -111,7 +111,7 @@ test("l’atelier oublié, both routes of the vallée: a wrong mark corrected, a
     expect(screen.queryByTestId("quest-atelier-oublie-progress")).toBeNull();
     await press("quest-atelier-oublie-resolve");
     expect(text(`quest-atelier-oublie-outcome-${manner === "cle" ? "cle_forgee" : "motifs_transmis"}`)).toMatch(scene);
-    expect(text(`quest-clue-${clue}`)).toMatch(/utilisé/);
+    expect(text(`quest-clue-${clue}`)).toMatch(/Utilisé/);
     expect(writes()).toEqual([["atelier-oublie", "start"], ["atelier-oublie", "link", wrong], ["atelier-oublie", "link", mark], ["atelier-oublie", "choose", manner], ["atelier-oublie", "resolve"]]);
   }
 });

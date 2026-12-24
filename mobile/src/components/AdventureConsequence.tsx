@@ -10,6 +10,7 @@ import { WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
 import { agree } from "../lib/encounters";
 import { onReconnect, useOnline } from "../lib/network";
 import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { layout } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
 
@@ -55,6 +56,7 @@ export function AdventureConsequence({ owner, world }: { owner: string; world: A
   };
   const open = v.state === "open", fb = v.feedback;
   return (
+    <View style={{ marginTop: layout.section }}>
     <Step title={v.title ?? ""} text={open ? v.access?.text : v.intro} testID="consequence">
       <View style={{ gap: 4 }}><Txt as="row">{v.item?.name}</Txt><Txt>{v.item?.text}</Txt></View>
       {fb ? <Reply text={fb.text} right={fb.correct} testID={`consequence-feedback-${fb.correct ? "right" : "wrong"}`} /> : null}
@@ -75,5 +77,6 @@ export function AdventureConsequence({ owner, world }: { owner: string; world: A
       )}
       {notice ? <Txt as="secondary" tone="attention" testID="consequence-notice" accessibilityLiveRegion="polite">{notice}</Txt> : null}
     </Step>
+    </View>
   );
 }

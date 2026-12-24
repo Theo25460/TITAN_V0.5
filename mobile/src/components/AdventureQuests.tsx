@@ -8,6 +8,7 @@ import { WEB_PREFIX, webLocale, type WebStrings } from "../lib/adventureAccess";
 import { agree } from "../lib/encounters";
 import { onReconnect, useOnline } from "../lib/network";
 import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { layout } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { ListRow } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
@@ -25,6 +26,8 @@ export type ChainView = {
   action?: { kind: string; label?: string; note?: string; title?: string; ready?: boolean; marks?: Mark[];
     select?: { id: string; label: string }[]; confirm?: { id: string; title: string; body: string; label: string; back: string } | null } | null;
 };
+/** A state alone on its line starts like a sentence. */
+const capital = (word = "") => word.charAt(0).toUpperCase() + word.slice(1);
 type ClueView = { id: string; chain: string; state: string; stateLabel: string; name: string; text: string; origin: string; destination: string; destinationWorld: string; go: string };
 // i18n-dynamic: "adventure.web.quests." (table registered for the app language)
 export const quests = require("../core/web/adventure-quests.js") as WebStrings & {
@@ -38,7 +41,7 @@ function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (
   const a = v.action, fb = v.feedback, e = v.encounter, chosen = v.manners?.find((m) => m.id === a?.confirm?.id);
   return (
     <Step title={v.title} testID={`quest-${v.id}`}>
-      <Txt as="secondary" testID={`quest-${v.id}-state`}>{v.stateLabel}</Txt>
+      <Txt as="secondary" testID={`quest-${v.id}-state`}>{capital(v.stateLabel)}</Txt>
       <Txt>{v.intro}</Txt>
       {v.state === "locked" ? (
         <View testID={`quest-${v.id}-opens`}>
@@ -111,10 +114,10 @@ export function AdventureQuests({ owner, world, onGo }: { owner: string; world?:
     });
   };
   return (
-    <View testID="quests" style={{ gap: 28 }}>
+    <View testID="quests" style={{ gap: 28, marginTop: layout.section }}>
       <View style={{ gap: 4 }}>
         <Txt as="screen">{n.title}</Txt>
-        {n.clues.length ? <View>{n.clues.map((c, i) => <ListRow key={c.id} last={i === n.clues.length - 1} title={c.name} detail={c.text} note={c.stateLabel} onPress={onGo && c.destinationWorld !== world ? () => onGo(c.destinationWorld) : undefined} testID={`quest-clue-${c.id}`} />)}</View>
+        {n.clues.length ? <View>{n.clues.map((c, i) => <ListRow key={c.id} last={i === n.clues.length - 1} title={c.name} detail={c.text} note={capital(c.stateLabel)} onPress={onGo && c.destinationWorld !== world ? () => onGo(c.destinationWorld) : undefined} testID={`quest-clue-${c.id}`} />)}</View>
           : <Txt as="secondary" testID="quests-empty">{n.empty}</Txt>}
       </View>
       {n.chains.map((v) => (

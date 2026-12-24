@@ -35,13 +35,16 @@ export function EncountersScreen({ navigation, route }: NativeStackScreenProps<R
   );
   return (
     <Screen ref={scroller} onScrollBeginDrag={() => setGoal(null)}>
-      <View style={{ gap: layout.section }} testID="encounters-page">
-        {begun.length > 1 ? (
-          <View accessibilityRole="radiogroup" accessibilityLabel={t("adventure.meet.worlds")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {begun.map((w) => <Chip key={w.id} label={w.name} selected={w.id === world.id} onPress={() => navigation.setParams({ id: w.id, focus: undefined })} testID={`encounters-world-${w.id}`} />)}
-          </View>
-        ) : null}
-        {open ? <AdventureEncounters owner={owner} world={world.id as AdventureWorld} /> : <Txt testID="encounters-none">{t("adventure.meet.none")}</Txt>}
+      <View testID="encounters-page">
+        <View style={{ gap: layout.section }}>
+          {begun.length > 1 ? (
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("adventure.meet.worlds")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {begun.map((w) => <Chip key={w.id} label={w.name} selected={w.id === world.id} onPress={() => navigation.setParams({ id: w.id, focus: undefined })} testID={`encounters-world-${w.id}`} />)}
+            </View>
+          ) : null}
+          {open ? <AdventureEncounters owner={owner} world={world.id as AdventureWorld} /> : <Txt testID="encounters-none">{t("adventure.meet.none")}</Txt>}
+        </View>
+        {/* Each part brings its own space above it: a part with nothing to say leaves no hole. */}
         <View onLayout={here("retour")}><AdventureConsequence owner={owner} world={world.id as AdventureWorld} /></View>
         <View onLayout={here("indices")}><AdventureQuests owner={owner} world={world.id} onGo={(id) => navigation.setParams({ id, focus: "indices" })} /></View>
         <View onLayout={here("chroniques")}><AdventureChronicles owner={owner} world={world.id} /></View>

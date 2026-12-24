@@ -29,6 +29,7 @@ import { LARGE, Txt } from "../../ui/Txt";
 import { BadgesSheet, FaceSheet, RanksSheet, SeasonSheet, seasonLine, TaleSheet, type Face } from "./notebook";
 import { Mark, PlacesSheet } from "./sheets";
 import { useReadyEncounter } from "./useNotebook";
+import { useCapsules } from "../profile/CapsuleScreen";
 
 type Open = { name: "ranks" | "badges" | "season" | "places" } | { name: "tale"; world: string } | { name: "face"; face: Face } | null;
 
@@ -44,6 +45,8 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
   const ready = useReadyEncounter(owner, world.id as AdventureWorld, (partOf(world.id)?.chapter ?? 0) > 0);
   const steps = useMemo(() => journalSteps(logs, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses }), [logs, prefs.weeklyGoalSessions, prefs.cadencePauses]);
   const model = journeyModel(journey.snapshot, owner), line = seasonLine(season);
+  // The letters to oneself are read here; the notebook does not offer to write one (09, « Où va chaque fonction »).
+  const mail = useCapsules().data, letters = mail ? mail.delivered.length + mail.waiting.length : 0;
   // A link may ask for one sheet: it opens once, as soon as what it shows is there.
   const asked = useRef(route.params?.sheet ?? null);
   useEffect(() => {
@@ -108,10 +111,10 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
         <View testID="carnet-lines">
           {ready ? null : encounters()}
           {live ? <ListRow visual={<Mark name="mountain" />} title={t("adventure.notebook.camp")} detail={t("adventure.notebook.campHelp")} onPress={() => navigation.navigate("Camp")} testID="carnet-camp" /> : null}
-          <ListRow visual={<Mark name="medal" />} title={t("adventure.notebook.badges")} note={Format.number(badges)} onPress={() => setOpen({ name: "badges" })} testID="carnet-badges" />
-          {line ? <ListRow visual={<Mark name="calendar" />} title={t("adventure.notebook.season")} detail={line} onPress={() => setOpen({ name: "season" })} testID="carnet-season" /> : null}
-          {model ? <ListRow visual={<Mark name="pin" />} title={t("adventure.notebook.places")} note={Format.number(model.earned.length)} onPress={() => setOpen({ name: "places" })} testID="carnet-places" /> : null}
-          <ListRow last visual={<Mark name="send" />} title={t("adventure.notebook.letters")} onPress={() => navigation.navigate("Capsules")} testID="carnet-letters" />
+          <ListRow last={!line && !model && !letters} visual={<Mark name="medal" />} title={t("adventure.notebook.badges")} note={Format.number(badges)} onPress={() => setOpen({ name: "badges" })} testID="carnet-badges" />
+          {line ? <ListRow last={!model && !letters} visual={<Mark name="calendar" />} title={t("adventure.notebook.season")} detail={line} onPress={() => setOpen({ name: "season" })} testID="carnet-season" /> : null}
+          {model ? <ListRow last={!letters} visual={<Mark name="pin" />} title={t("adventure.notebook.places")} note={Format.number(model.earned.length)} onPress={() => setOpen({ name: "places" })} testID="carnet-places" /> : null}
+          {letters ? <ListRow last visual={<Mark name="send" />} title={t("common.nav.capsules")} note={Format.number(letters)} onPress={() => navigation.navigate("Capsules")} testID="carnet-letters" /> : null}
         </View>
       </View>
       {open?.name === "ranks" ? <RanksSheet level={s.level} xp={s.xp} total={s.next_level_xp} onClose={shut} /> : null}

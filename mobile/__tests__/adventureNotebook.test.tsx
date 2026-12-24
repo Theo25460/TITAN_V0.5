@@ -4,13 +4,18 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { opened, textIn } from "../test-fixtures/adventure";
 import { REFERENCE_NOW, logs } from "../test-fixtures/data";
+import { EffortRules } from "../src/core";
 import { setLocaleForTests } from "../src/i18n";
 
 const camp = (id: string, chapter = 0) => ({ id, tier: "free", chapter, route: "rhythm", started_at: chapter ? "2026-10-01T08:00:00Z" : null, completed_at: null, target: chapter ? 3 : 0, effort_target: 0, evidence: { days: 1, effort: 40, source_ids: [] } });
 const rewards = [{ world: "aube", chapter: 1, earned_at: "2026-11-02T08:00:00Z", source_ids: [String(logs[0]!.id)] }, { world: "aube", chapter: 2, earned_at: "2026-11-10T08:00:00Z", source_ids: ["gone"] }];
 const snap = (campaigns = [camp("aube", 3), camp("marees"), camp("forge"), camp("aurores")], o: object = {}) => ({ version: 2, owner: "owner-a", generated_at: "2026-11-15T18:00:00Z", level: 4, xp: 820, credits: 10, next_level_xp: 3027, plus: false, avatar: "keeper", selected_world: "aube", revision: 5, campaigns, rewards, ...o });
 const SEASON = { current: { id: "s1", name: "Saison des neiges", rules: "Chaque jour de sport compte.", startsOn: "2026-11-01", endsOn: "2026-11-30", state: "running", participants: 12, joined: false, myMinutes: 0, myDays: 0 }, archive: [{ id: "s0", name: "Saison des feuilles", startsOn: "2026-10-01", endsOn: "2026-10-31", participants: 9, minutes: 900, mine: { minutes: 120, days: 4 } }] };
-const mockServer = { snapshot: snap() as unknown, season: null as unknown, titles: [] as unknown[], open: true, live: true, calls: [] as string[] };
+const letters = (delivered: number, waiting: number) => ({
+  delivered: Array.from({ length: delivered }, (_, i) => ({ id: `d${i}`, message: "Continue.", months: 3, writtenOn: "2026-08-10", deliverOn: "2026-11-10", opened: false, then: { minutes: 60, days: 2 }, now: { minutes: 90, days: 3 } })),
+  waiting: Array.from({ length: waiting }, (_, i) => ({ id: `w${i}`, months: 6, deliverOn: "2027-05-10" })),
+});
+const mockServer = { snapshot: snap() as unknown, season: null as unknown, titles: [] as unknown[], letters: null as unknown, open: true, live: true, calls: [] as string[] };
 function mockServe(name: string, args: Record<string, unknown>) {
   const s = mockServer; s.calls.push(name);
   const data = (x: unknown) => ({ data: JSON.parse(JSON.stringify(x)), error: null });
@@ -19,6 +24,7 @@ function mockServe(name: string, args: Record<string, unknown>) {
     case "titan_periodic_quests_v1": return data({ version: 1, week: null, month: null, souvenirs: { weeks: 2, months: 1 } });
     case "titan_season_v1": return data(s.season);
     case "titan_season_join_v1": Object.assign((s.season as typeof SEASON).current, { joined: args.p_join, myDays: 3, myMinutes: 90 }); return data({ ok: true });
+    case "titan_capsules_v1": return s.letters ? data(s.letters) : { data: null, error: { message: "NETWORK", code: "NETWORK" } };
     case "titan_expedition_titles": return data(s.titles);
     case "titan_journey_snapshot_v1": return data({ version: 1, owner: "owner-a", configVersion: 1, totalSteps: 12000, goal: 30000000, today: null, career: { level: 4, milestones: [] }, discoveries: [{ id: "a", steps: 10000, world: "aube", name: "La première trace", story: "Une trace dans la neige.", kind: "milestone", earnedAt: "2026-11-05T12:00:00Z" }] });
     default: return { data: null, error: { message: `Could not find the function public.${name}`, code: "PGRST202" } };
@@ -51,13 +57,13 @@ beforeAll(() => { jest.useFakeTimers({ now: REFERENCE_NOW, doNotFake: ["nextTick
 afterAll(() => { jest.useRealTimers(); });
 beforeEach(async () => {
   await AsyncStorage.clear();
-  Object.assign(mockServer, { snapshot: snap(), season: null, titles: [], open: true, live: true, calls: [] });
+  Object.assign(mockServer, { snapshot: snap(), season: null, titles: [], letters: letters(0, 0), open: true, live: true, calls: [] });
   mockLogs = [logs[0]]; nav.navigate.mockClear(); nav.setParams.mockClear();
 });
 afterEach(() => setLocaleForTests("fr"));
 
 test("the notebook says what has been lived, and no condition", async () => {
-  mockServer.season = SEASON;
+  Object.assign(mockServer, { season: SEASON, letters: letters(1, 1) });
   await show();
   const said = `${textIn("carnet")}`;
   expect(said).toMatch(/2 sur 9/);
@@ -86,9 +92,10 @@ test("a world tells its beacons with their day and their session, which opens; a
 test("the seven ranks, the one of the person marked, and what is missing said only there", async () => {
   await show();
   fireEvent.press(screen.getByTestId("carnet-rank"));
-  const rows = within(screen.getByTestId("ranks-sheet")).getAllByTestId(/^rank-/);
-  expect(rows).toHaveLength(7);
-  expect(rows.filter((_, i) => /Ton grade|Toi|ici/i.test(textIn(rows[i]!.props.testID)))).toHaveLength(1);
+  const said = EffortRules.RANKS.map((r) => textIn(`ranks-row-${r.id}`));
+  expect(said).toHaveLength(7);
+  expect(said.filter((x) => /Ton grade/.test(x))).toHaveLength(1);
+  expect(said.filter((x) => /Encore \d+ niveau/.test(x)).length).toBeGreaterThan(0);
 });
 
 test("badges: beacons, expeditions, quests and the journal, all in one sheet; none gives one sentence", async () => {
@@ -117,7 +124,25 @@ test("the live sessions closed by their flag: the line of the base camp goes, th
   mockServer.live = false;
   await show();
   expect(screen.queryByTestId("carnet-camp")).toBeNull();
-  expect(screen.getByTestId("carnet-encounters")).toBeTruthy(); expect(screen.getByTestId("carnet-letters")).toBeTruthy();
+  expect(screen.getByTestId("carnet-encounters")).toBeTruthy(); expect(screen.getByTestId("carnet-badges")).toBeTruthy();
+});
+
+test("the letters to oneself: one line for who has a letter, arrived or on its way; none without one, and nothing invites to write", async () => {
+  for (const [answer, count] of [[letters(1, 0), "1"], [letters(0, 2), "2"]] as const) {
+    mockServer.letters = answer;
+    const view = await show();
+    expect(textIn("carnet-letters")).toBe(`Lettres à moi-même | ${count}`);
+    fireEvent.press(screen.getByTestId("carnet-letters"));
+    expect(nav.navigate).toHaveBeenLastCalledWith("Capsules");
+    view.unmount();
+  }
+  for (const answer of [letters(0, 0), null]) { // none, then an answer that does not come
+    mockServer.letters = answer;
+    const view = await show();
+    expect(screen.queryByTestId("carnet-letters")).toBeNull();
+    expect(textIn("carnet")).not.toMatch(/lettre/i);
+    view.unmount();
+  }
 });
 
 test("the faces: the characters of this level and the guardians met; a guardian that is not met yet is not announced", async () => {
@@ -131,12 +156,12 @@ test("the faces: the characters of this level and the guardians met; a guardian 
 test("opening the notebook a second time within ten minutes reads nothing more", async () => {
   mockServer.season = SEASON;
   const view = await show();
-  const before = mockServer.calls.filter((n) => /season|titles|periodic|journey/.test(n));
-  expect([...before].sort()).toEqual(["titan_expedition_titles", "titan_journey_snapshot_v1", "titan_periodic_quests_v1", "titan_season_v1"]);
+  const before = mockServer.calls.filter((n) => /season|titles|periodic|journey|capsules/.test(n));
+  expect([...before].sort()).toEqual(["titan_capsules_v1", "titan_expedition_titles", "titan_journey_snapshot_v1", "titan_periodic_quests_v1", "titan_season_v1"]);
   view.rerender(<></>); view.rerender(page());
   await screen.findByTestId("carnet");
   await act(async () => { await new Promise((go) => setTimeout(go, 20)); });
-  expect(mockServer.calls.filter((n) => /season|titles|periodic|journey/.test(n))).toHaveLength(before.length);
+  expect(mockServer.calls.filter((n) => /season|titles|periodic|journey|capsules/.test(n))).toHaveLength(before.length);
 });
 
 test("the encounters: a page of their own, the worlds begun as a choice, nothing for a world that has not begun", async () => {
@@ -157,7 +182,7 @@ test("in English and German, the notebook keeps no French", async () => {
   for (const lang of ["en", "de"] as const) {
     setLocaleForTests(lang);
     const view = await show();
-    for (const fr of [/Rencontres/, /Insignes/, /Saison$/, /balises?/i, /sur 9/, /La vallée/, /Lettres/]) expect(screen.queryAllByText(fr)).toHaveLength(0);
+    for (const fr of [/Rencontres/, /Insignes/, ...(lang === "en" ? [/Saison$/] : []), /balises?/i, /sur 9/, /La vallée/, /Lettres/]) expect(screen.queryAllByText(fr)).toHaveLength(0);
     view.unmount();
   }
 });

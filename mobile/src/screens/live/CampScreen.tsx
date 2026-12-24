@@ -94,7 +94,7 @@ export function CampScreen({ navigation }: Partial<NativeStackScreenProps<RootPa
                 {!plan ? <Txt as="secondary">{t("adventure.camp.complete")}</Txt> : plan.affordable ? (
                   <>
                     <Txt as="secondary">{cost}</Txt>
-                    <Button kind="secondary" label={t("adventure.camp.rebuild")} accessibilityLabel={t("adventure.camp.rebuildName", { name: nameOf(id) })} disabled={build.isPending && build.variables !== id} loading={build.isPending && build.variables === id} onPress={() => raise(id)} testID={`camp-build-${id}`} style={{ marginTop: 4 }} />
+                    <Button kind="secondary" label={t("adventure.camp.rebuild")} accessibilityLabel={t("adventure.camp.rebuildName", { name: nameOf(id) })} disabled={build.isPending && build.variables !== id} loading={build.isPending && build.variables === id} onPress={() => raise(id)} testID={`camp-build-${id}`} style={styles.inside} />
                   </>
                 ) : <Txt as="secondary" testID={`camp-missing-${id}`}>{t("adventure.camp.missing", { count: left(plan) })}</Txt>}
               </View>
@@ -147,6 +147,8 @@ const styles = StyleSheet.create({
   art: { width: "100%", height: 150, borderRadius: radius.r3, marginBottom: 8 },
   building: { gap: 6, padding: 16, borderRadius: radius.r3, backgroundColor: colors.bg2 },
   name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12 },
+  /** On the ground of a card, the second button takes the next grey. */
+  inside: { marginTop: 4, backgroundColor: colors.bg4 },
   steps: { flexDirection: "row", gap: 4, marginVertical: 4 },
   step: { flex: 1, height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4 },
 });

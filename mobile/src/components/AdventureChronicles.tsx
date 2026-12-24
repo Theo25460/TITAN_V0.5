@@ -10,7 +10,7 @@ import { boundModule, localRpg, rpgWorldName, WEB_PREFIX, webLocale, type WebStr
 import { onReconnect, useOnline } from "../lib/network";
 import { agree, remaining } from "../lib/encounters";
 import { Answer, Reply, Step } from "../screens/adventure/parts";
-import { colors } from "../theme/tokens";
+import { colors, layout } from "../theme/tokens";
 import { Button } from "../ui/Button";
 import { Txt } from "../ui/Txt";
 import { Token } from "./AdventureMechanic";
@@ -186,7 +186,7 @@ export function AdventureChronicles({ owner, world }: { owner: string; world: st
     return run && step ? remaining({ effort: run.effortSince, days: run.daysSince, effortTarget: step.effortTarget, daysTarget: step.daysTarget }) : "";
   };
   return (
-    <View testID="chronicles" style={{ gap: 16 }}>
+    <View testID="chronicles" style={{ gap: 16, marginTop: layout.section }}>
       <Txt as="screen">{v.title}</Txt>
       {v.state === "empty" ? <Txt as="secondary">{v.empty}</Txt> : <>
         <Txt as="section">{v.arcTitle}</Txt>

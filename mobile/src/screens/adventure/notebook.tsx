@@ -29,7 +29,7 @@ export function RanksSheet({ level, xp, total, onClose }: Shut & { level: number
         <View>
           {EffortRules.RANKS.map((r, i) => (
             <ListRow key={r.id} last={i === EffortRules.RANKS.length - 1} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} glow={false} /></View>} title={rankName(r.level, r.name)}
-              detail={t("adventure.ranks.level", { level: r.level })} note={r.id === mine ? t("adventure.ranks.here") : level < r.level ? t("adventure.ranks.left", { count: r.level - level }) : undefined} testID={`rank-${r.id}`} />
+              detail={t("adventure.ranks.level", { level: r.level })} note={r.id === mine ? t("adventure.ranks.here") : level < r.level ? t("adventure.ranks.left", { count: r.level - level }) : undefined} testID={`ranks-row-${r.id}`} />
           ))}
         </View>
       </View>
