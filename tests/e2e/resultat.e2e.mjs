@@ -83,8 +83,13 @@ test("un écran, dans l'ordre : le sport, la mesure, la phrase, l'XP, « Termine
     await noter(page);
     await ecran(page).locator('[data-xp="confirmee"]').waitFor();
     const texte = (await ecran(page).innerText()).replace(/\s+/g, " ");
-    const ordre = ["Course à pied", "8,2", "44", "Allure", "+312 XP", "Niveau 14", "Terminer"].map(m => texte.indexOf(m));
-    assert.ok(ordre.every((n, i) => n >= 0 && (!i || n > ordre[i - 1])), texte);
+    // Chacun se cherche après le précédent : l'heure de départ (« 21:44 ») peut contenir le même nombre que la durée.
+    let place = 0;
+    for (const m of ["Course à pied", "8,2", "44", "Allure", "+312 XP", "Niveau 14", "Terminer"]) {
+      const n = texte.indexOf(m, place);
+      assert.ok(n >= 0, `« ${m} » à sa place dans : ${texte}`);
+      place = n + m.length;
+    }
     assert.equal(await ecran(page).locator(".bt.j").count(), 1);
     assert.equal(await ecran(page).locator("img").count(), 0, "aucune image de décor");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "resultat-titre");
