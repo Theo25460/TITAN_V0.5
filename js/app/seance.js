@@ -1465,6 +1465,8 @@
       if (draft) render();
       if (demande.routine) return ouvrirRoutine(demande.routine, { step: false });
       if (!demande.replaces) return refaire(demande.log, { step: false });
+      // Cette correction est déjà commencée : elle se reprend telle quelle, sans question.
+      if (draft?.replaces === String(demande.replaces)) return ouvrirSport(draft.sport, { step: false });
       if (await placeLibre({ step: false })) choose(demande.log.sport, { ...prefillFromLog(demande.log), ...correctionOf(demande.log), replaces: String(demande.replaces) }, { step: false });
       return;
     }
