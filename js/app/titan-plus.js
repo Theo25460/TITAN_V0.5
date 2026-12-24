@@ -1,0 +1,241 @@
+/* TITAN · TITAN+ dans le Profil (L7 : ABO-01, 02, 03) : /profile#titan-plus. La crête de l'année, quatre avantages, un bouton, une phrase.
+   Le prix vient toujours de la boutique. Un navigateur mène à Google Play ; un iPhone ne voit ni prix ni boutique, il ouvre la page des
+   offres. L'achat dans l'application Android (Digital Goods) et l'ancien achat du site (Paddle) restent derrière leurs interrupteurs de
+   js/config.js, fermés. Le serveur seul dit qui est abonné : un reçu gardé sur l'appareil ne donne aucun droit.
+   js/app/atelier.js partage ce module : il lui remet l'état lu avec le catalogue (recevoir). */
+(function (root) {
+  "use strict";
+  const UI = root.TitanUI;
+  const { esc, ecrire, texte, icone, bouton, rangee } = UI;
+  const T = (cle, v) => texte(`profil.offre.${cle}`, v);
+  const BOUTIQUE = "https://play.google.com/store/apps/details?id=fr.titanapp.app", CAISSE = "https://play.google.com/billing";
+  const RECU = "titan_checkout_started_v3:";
+  const guest = () => root.TitanData.isGuest();
+  const dire = (phrase, action) => UI.message({ texte: phrase, ...(action ? { action } : {}) });
+
+  /* ---------- Qui est abonné ---------- */
+  const contexte = () => ({ owner: root.state?.user?.id, client: root.titanClient, epoch: root.titanAccountTransition?.epoch });
+  const tient = (c) => c.owner === root.state?.user?.id && c.client === root.titanClient && c.epoch === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
+  /** L'état lu au serveur dans cette page : { active, renews_at, ends_at }. */
+  let plus = null, plusDe = null, lecture = null;
+  const lu = () => (plusDe === root.state?.user?.id ? plus : null);
+  /** Abonné ou non, d'après ce que le serveur a dit dans cette page. Un réglage gardé sur l'appareil n'annonce jamais un accès. */
+  const actif = () => { const v = root.TitanAdventure?.snapshot; return !guest() && (lu() ? lu().active === true : v?.plus === true && !v.local && v.owner === root.state?.user?.id); };
+
+  /** Ce que le serveur vient de dire : solde, accès et apparence rejoignent l'état local, puis un achat en attente est constaté. */
+  function recevoir(d, c) {
+    const u = root.state?.user;
+    if (!d || !u || !tient(c)) return;
+    plus = d.plus || { active: false }; plusDe = c.owner;
+    if (d.appearance !== undefined) { u.credits = Number(d.credits) || 0; u.appearance = d.appearance || {}; }
+    u.is_elite = plus.active === true;
+    if (d.appearance !== undefined) root.titanApplyAtelierAppearance?.(d, u.id);
+    root.titanShell?.refresh?.();
+    void constater(c);
+  }
+  /** Avant l'arrivée du catalogue sur un serveur, l'accès se lit dans le profil (lecture seule). */
+  async function lireProfil(c, vaut = () => true) {
+    try {
+      const { data: p } = await c.client.from("profiles").select("is_elite, elite_renews_at, elite_ends_at, elite_refunded_at").eq("id", c.owner).maybeSingle();
+      if (!p || !tient(c) || !vaut()) return;
+      recevoir({ plus: { active: p.is_elite === true && !p.elite_refunded_at && (!p.elite_ends_at || Date.parse(p.elite_ends_at) > Date.now()), renews_at: p.elite_renews_at, ends_at: p.elite_ends_at } }, c);
+    } catch { /* l'état déjà connu reste affiché */ }
+  }
+  /** Relit l'accès : les dates d'un abonné, ou la confirmation d'un achat. Une lecture à la fois. */
+  function lire() {
+    const c = contexte();
+    if (guest() || !c.client || !navigator.onLine || !tient(c)) return Promise.resolve();
+    if (lecture && tient(lecture.c)) return lecture.fini;
+    const job = { c, fini: null };
+    lecture = job;
+    job.fini = (async () => {
+      let minuterie;
+      try {
+        const { data, error } = await Promise.race([Promise.resolve(c.client.rpc("titan_atelier")), new Promise((_, non) => { minuterie = setTimeout(() => non(new Error("PLUS_TIMEOUT")), 15000); })]);
+        if (!tient(c)) return;
+        if (error?.code === "PGRST202" || /Could not find/.test(error?.message || "")) await lireProfil(c);
+        else if (!error && data && (!data.owner || data.owner === c.owner)) recevoir(data, c);
+      } catch { /* l'état déjà connu reste affiché */ } finally {
+        clearTimeout(minuterie);
+        if (lecture === job) lecture = null;
+        if (tient(c)) root.TitanProfil?.rendre();
+      }
+    })();
+    return job.fini;
+  }
+
+  /* ---------- Le reçu d'un achat commencé ici ----------
+     Il ne sert qu'à dire « TITAN+ est actif » une fois, puis à compter une activation si la personne l'accepte. */
+  const enCours = new Set(), dits = new Map();
+  /** Un achat commencé ici attend encore sa confirmation : l'accès se relit à l'ouverture. */
+  const attendu = () => { try { const o = root.state?.user?.id; return Boolean(localStorage.getItem(RECU + o) || localStorage.getItem("titan_checkout_started_v2:" + o)); } catch { return false; } };
+  const verrou = (owner, action) => (navigator.locks?.request ? navigator.locks.request("titan_checkout_receipt:" + owner, () => action(true)) : Promise.resolve(action(false)));
+  async function constater(c) {
+    if (!tient(c)) return;
+    const cle = RECU + c.owner;
+    if (enCours.has(cle)) return;
+    enCours.add(cle);
+    try {
+      const attente = await verrou(c.owner, (ecrit) => {
+        if (!tient(c)) return;
+        // L'ancien horodatage n'a pas de propriétaire : il ne passe jamais d'un compte à l'autre.
+        if (ecrit) { try { localStorage.removeItem("titan_checkout_started_v1"); } catch { /* sans effet */ } }
+        // La version 2 n'a pas gardé le choix de mesure : la confirmation reste, aucun accord n'est supposé.
+        let gardee = cle, brut = localStorage.getItem(cle);
+        const ancienne = "titan_checkout_started_v2:" + c.owner;
+        if (!brut) { gardee = ancienne; brut = localStorage.getItem(ancienne); }
+        if (!brut) return;
+        const retirer = () => { if (ecrit && tient(c) && localStorage.getItem(gardee) === brut) { localStorage.removeItem(gardee); dits.delete(gardee); } };
+        let recu;
+        try { recu = JSON.parse(brut); } catch { /* illisible : retiré plus bas */ }
+        const now = Date.now();
+        if (!recu || ![2, 3].includes(recu.v) || recu.owner !== c.owner || !Number.isSafeInteger(recu.at) || recu.at <= 0 || recu.at > now || now - recu.at >= 3 * 86400000 || typeof recu.notified !== "boolean") return void retirer();
+        if (!actif()) return;
+        if (!recu.notified) {
+          if (localStorage.getItem(gardee) !== brut) return;
+          const dejaDit = dits.get(gardee) === brut;
+          dits.set(gardee, brut);
+          if (ecrit) {
+            recu.notified = true;
+            const suivant = JSON.stringify(recu);
+            try { localStorage.setItem(gardee, suivant); brut = suivant; } catch { /* le message ne se répète pas dans cette page */ }
+          }
+          if (!dejaDit) dire(T("active"));
+        }
+        // Sans verrou entre les onglets, la confirmation reste en lecture seule et rien n'est compté.
+        if (!ecrit) return;
+        const accord = typeof recu.consent === "string" && recu.consent === root.TitanAnalytics?.consentSnapshot?.();
+        if (recu.v !== 3 || !accord || root.TitanAnalytics?.consent() === "denied") return void retirer();
+        return { brut, consent: recu.consent };
+      });
+      if (attente && tient(c)) {
+        // Aucun réseau ne se fait sous le verrou.
+        const compte = await root.TitanAnalytics?.track("premium_activated", { source: "atelier" });
+        await verrou(c.owner, (ecrit) => {
+          if (ecrit && tient(c) && (compte === true || attente.consent !== root.TitanAnalytics?.consentSnapshot?.() || root.TitanAnalytics?.consent() === "denied") && localStorage.getItem(cle) === attente.brut) {
+            localStorage.removeItem(cle);
+            dits.delete(cle);
+          }
+        });
+      }
+    } catch { /* un reçu n'empêche jamais la page */ } finally { enCours.delete(cle); }
+  }
+
+  /* ---------- S'abonner : ce que cet appareil permet ---------- */
+  const playPossible = () => root.TITAN_PLAY_BILLING?.enabled === true && root.titanInAndroidApp?.() === true && typeof root.getDigitalGoodsService === "function" && typeof root.PaymentRequest === "function";
+  const sitePossible = () => root.TITAN_PAYMENTS?.webCheckout === true && !root.titanInAndroidApp?.();
+  const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let prix = null;
+  const details = async () => (await (await root.getDigitalGoodsService(CAISSE)).getDetails([root.TITAN_PLAY_BILLING.productId]))[0];
+  /** Le prix de Google Play, dans sa monnaie, et sa période quand la boutique la dit. */
+  async function lirePrix() {
+    if (prix || !playPossible()) return;
+    try {
+      const d = await details(), montant = Number(d?.price?.value);
+      if (!Number.isFinite(montant)) return;
+      const somme = montant.toLocaleString("fr-FR", { style: "currency", currency: d.price.currency });
+      prix = d.subscriptionPeriod === "P1M" ? T("parMois", { prix: somme }) : d.subscriptionPeriod === "P1Y" ? T("parAn", { prix: somme }) : somme;
+      root.TitanProfil?.rendre();
+    } catch { /* la boutique dira le prix avant le paiement */ }
+  }
+  function actionHtml() {
+    const offres = (genre) => bouton({ libelle: T("offres"), genre, href: "/titan-plus#concret", attrs: { "data-offres": true } });
+    if (guest()) return bouton({ libelle: texte("profil.creer"), href: "/login?mode=signup&next=%2Fprofile%23titan-plus" }) + offres("texte");
+    if (playPossible()) return bouton({ libelle: prix ? T("abonnerPrix", { prix }) : T("abonner"), attrs: { "data-play-checkout": true }, inactif: occupe }) + offres("texte");
+    if (sitePossible()) return bouton({ libelle: T("abonner"), attrs: { "data-checkout": true }, inactif: occupe }) + offres("texte");
+    if (iphone() || root.titanInAndroidApp?.()) return offres("principal");
+    return `<p class="t-secondaire pf-prix">${ecrire(T("prixPlay"))}</p>${bouton({ libelle: T("play"), href: `${BOUTIQUE}&referrer=${encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=profil")}`, attrs: { rel: "noopener", "data-play": true } })}${offres("texte")}`;
+  }
+  /** L'achat dans l'application Android, par la caisse de Google. Le serveur vérifie le jeton auprès de Google : seul, il ne donne rien. */
+  let occupe = false;
+  async function acheterPlay() {
+    const c = contexte();
+    if (occupe || guest() || !tient(c) || !playPossible()) return;
+    occupe = true;
+    root.TitanProfil?.rendre();
+    const sku = root.TITAN_PLAY_BILLING.productId;
+    let reponse = null, paye = false;
+    try {
+      const d = await details();
+      if (!d?.price) throw new Error("PLAY_PRODUCT_UNAVAILABLE");
+      const demande = new root.PaymentRequest([{ supportedMethods: CAISSE, data: { sku } }], { total: { label: d.title || "TITAN+", amount: { currency: d.price.currency, value: d.price.value } } });
+      reponse = await demande.show();
+      const jeton = reponse?.details?.purchaseToken;
+      if (typeof jeton !== "string" || !jeton) throw new Error("PLAY_NO_TOKEN");
+      paye = true;
+      const session = (await c.client.auth.getSession())?.data?.session;
+      if (!session?.access_token || !tient(c)) throw new Error("ACCOUNT_CHANGED");
+      const r = await fetch("/functions/play-billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ purchase_token: jeton, product_id: sku }) });
+      const resultat = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error("PLAY_SERVER_REFUSED"), { phrase: T(`refusPlay.${{ purchase_already_used: "dejaPris", authentication_required: "session", product_not_allowed: "inconnu" }[resultat?.error] || "attente"}`) });
+      await reponse.complete("success");
+      reponse = null;
+      dire(T(resultat.active ? "active" : "pasEncore"));
+      if (tient(c)) await lire();
+    } catch (e) {
+      if (reponse) await reponse.complete("fail").catch(() => {});
+      // Fermer la caisse de Google est un choix, pas une erreur.
+      if (e?.name !== "AbortError" && tient(c)) dire(e?.phrase || T(paye ? "refusPlay.attente" : "refusPlay.rate"));
+    } finally {
+      occupe = false;
+      root.TitanProfil?.rendre();
+    }
+  }
+  /** L'ancien achat du site : fermé depuis la décision du 21/10/2026, gardé avec son reçu. */
+  async function acheterSite(b) {
+    const c = contexte(), consent = root.TitanAnalytics?.consentSnapshot?.() ?? null;
+    if (!sitePossible() || guest() || !tient(c)) return;
+    b.disabled = true;
+    // L'événement compte un appui sur « S'abonner », même si la caisse ne s'ouvre pas.
+    root.TitanAnalytics?.track("premium_checkout_started", { source: "atelier" });
+    try {
+      if ((await root.openEliteCheckout?.({ button: b })) === true && tient(c)) {
+        await verrou(c.owner, (ecrit) => {
+          if (!ecrit || !tient(c)) return;
+          localStorage.setItem(RECU + c.owner, JSON.stringify({ v: 3, owner: c.owner, at: Date.now(), notified: false, consent }));
+          localStorage.removeItem("titan_checkout_started_v2:" + c.owner);
+        }).catch(() => {});
+      }
+    } finally { b.disabled = false; }
+  }
+
+  /* ---------- L'écran ---------- */
+  const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
+  /** L'année de cette personne, en deux moitiés ; sans séance, un dessin d'exemple qui le dit. */
+  function dessin() {
+    const a = root.TitanProfil.annee(), vraie = a.seances > 0;
+    const nom = vraie ? T("dessin") : texte("profil.exemple");
+    // Une image : les valeurs se lisent dans le Profil et les Statistiques, pas ici.
+    return `<figure class="pf-deux" role="img" aria-label="${esc(nom)}"><figcaption><span class="t-legende">${ecrire(T("avant"))}</span><span class="t-legende">${ecrire(T("recentes"))}</span></figcaption><div inert>${UI.crete({ nom, minutes: vraie ? a.minutes : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], tableau: false })}</div></figure>`;
+  }
+  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
+  const avantages = () => `<div class="pf-avantages">${AVANTAGES.map(([id, dessinIcone]) => rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`), detail: id === "pub" ? "" : T(`avantages.${id}Detail`), attrs: { "data-avantage": id } })).join("")}</div>`;
+  const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  function html() {
+    if (actif()) {
+      const p = lu() || {};
+      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif"))}</h2><p class="t-secondaire">${ecrire(p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
+        ${dessin()}${avantages()}<p class="t-secondaire">${ecrire(T("aussi"))} ${ecrire(T("equite"))}</p>
+        <div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: "/stats" })}<a class="bt t" href="/legal_cgu">${ecrire(T("resilier"))}</a></div></section>`;
+    }
+    return `<section class="pf-offre" data-plus="offre"><h2 class="t-titre">${ecrire(T("titre"))}</h2>${dessin()}${avantages()}
+      <p class="t-secondaire">${ecrire(T("aussi"))}</p><div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(T("equite"))}</p></section>`;
+  }
+
+  /* Paddle annonce un paiement fini ; le serveur ouvre l'accès quelques secondes plus tard. On relit un peu. */
+  root.addEventListener("titan:paddle", (e) => {
+    if (/** @type {CustomEvent} */ (e).detail?.name !== "checkout.completed") return;
+    let essais = 0;
+    const relire = () => lire().then(() => { if (!actif() && ++essais < 8) setTimeout(relire, 4000); });
+    setTimeout(relire, 3000);
+  });
+  // Le réseau revient pendant que l'offre est ouverte : un achat a pu être confirmé entre-temps.
+  root.addEventListener("online", () => { if (location.hash === "#titan-plus") void lire(); });
+  root.addEventListener("titan:account-changing", () => { plus = null; plusDe = null; lecture = null; });
+
+  root.TitanPlus = {
+    id: "titan-plus", titre: () => T("nom"), html, actif, etat: lu, contexte, tient, recevoir, lireProfil,
+    ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true || attendu()) void lire(); },
+    toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); },
+  };
+})(window);

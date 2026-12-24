@@ -11,7 +11,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
-| L3 Progrès | En cours | | `design/hd3-l3-progres` |
+| L3 Progrès | PR ouverte, contrôles GitHub en cours | 179 | `design/hd3-l3-progres` |
 | L5 Aventure | En cours, à côté de L3 | | `design/hd3-l5-aventure` |
 | L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
 | L7 Profil, TITAN+ et aide | En cours, à côté de L3 | | `design/hd3-l7-profil` |
@@ -223,6 +223,8 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 
 - Ajouter `reglages` et `notifications` à la liste `APP` de `tools/audit-live.mjs`. Ce contrôle interroge le **site en ligne** et se lance dès
   qu'une PR touche ce fichier : avant la publication, il échoue forcément, puisque ces deux pages n'existent pas encore sur titan-app.fr.
+- Dans le même fichier, `/carriere` ne répond plus 200 mais 301 vers les Statistiques : remplacer le cas 404 par ce cas. Essayé en L3, puis
+  retiré pour la même raison.
 
 ## Écarts avec les maquettes
 
@@ -382,6 +384,7 @@ des feuilles sur iPhone.
 | Requêtes au serveur, six pages | Autant qu'à la fin de L2, une de moins sur Statistiques |
 | Carnet de 10 000 séances, réseau faible (`bench-web.mjs`) | La première ligne arrive en 2 s ; une vieille séance s'ouvre en 0,4 s |
 | Bouclier SEO, audit, types | Verts, P0 0, P1 0 |
+| Moteur de Safari, la liste après un retour | Un échec sur GitHub : l'essai mesurait la place avant que l'outil fasse défiler la page (le bandeau de consentement couvrait la ligne). Rejoué hors ligne avec WebKitGTK : 511 px avant, 511 px après. L'essai mesure maintenant la place au moment du toucher |
 | Règles de style retirées après la suite complète | Trente écrans comparés au pixel, avant et après : aucune différence |
 
 Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.

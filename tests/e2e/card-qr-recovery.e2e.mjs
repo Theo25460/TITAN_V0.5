@@ -177,7 +177,7 @@ test("QR recovery: closing while the QR waits ignores its eventual failure", asy
     await open(page); await requests(network, 1);
     const dialog = page.getByRole("dialog", { name: "Image à partager", exact: true }), node = await dialog.elementHandle();
     await page.evaluate(() => { window.retainedError = document.querySelector("[data-card-error]"); });
-    await dialog.locator("[data-close]").click(); await page.waitForFunction(el => !el.isConnected, node); await node.dispose();
+    await dialog.locator("[data-fermer]").click(); await page.waitForFunction(el => !el.isConnected, node); await node.dispose();
     await network.held.pop().abort("internetdisconnected"); await page.evaluate(() => window.qrOpen);
     assert.equal(await page.evaluate(() => window.retainedError.hidden), true);
     assert.equal(await page.evaluate(() => window.qrFiles.length), 0);

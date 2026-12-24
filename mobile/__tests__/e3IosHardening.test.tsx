@@ -90,25 +90,27 @@ test("REPO-C2-03 (LIVE): the twenty voies have their name and tagline in English
   }
 });
 
-test("E3: when no mail app opens (iPhone without a mail account), Help and account deletion give the address instead of nothing", async () => {
+test("E3: when no mail app opens (iPhone without a mail account), the one way to write to us gives the address instead of nothing", async () => {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const RN = require("react-native");
-  const { render, fireEvent, waitFor } = require("@testing-library/react-native");
-  const Dialog = require("../src/components/Dialog");
+  const { render, fireEvent } = require("@testing-library/react-native");
   const { HelpScreen } = require("../src/screens/settings/HelpScreen");
+  const { FeedbackScreen } = require("../src/screens/settings/FeedbackScreen");
   /* eslint-enable @typescript-eslint/no-require-imports */
   const open = jest.spyOn(RN.Linking, "openURL").mockRejectedValue(new Error("no mail"));
-  const alert = jest.spyOn(Dialog.Alert, "alert").mockImplementation(() => undefined);
+  const show = (el: React.ReactElement) => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>{el}</SafeAreaProvider>);
   try {
+    // L7: « Aide » keeps a single button; it leads to the screen that writes the mail.
     const nav = { navigate: jest.fn() };
-    const screen = render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><HelpScreen navigation={nav} route={{ key: "h", name: "Help" }} /></SafeAreaProvider>);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { t } = require("../src/i18n");
-    fireEvent.press(screen.getByText(t("settings.help.bug")));
-    await waitFor(() => expect(alert).toHaveBeenCalled());
-    expect(String(alert.mock.calls[0][1])).toContain("@");
+    const help = show(<HelpScreen navigation={nav} route={{ key: "h", name: "Help" }} />);
+    fireEvent.press(help.getByTestId("help-write"));
+    expect(nav.navigate).toHaveBeenCalledWith("Feedback");
+    help.unmount();
+    const screen = show(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByTestId("feedback-text"), "Je ne peux plus ouvrir mon compte.");
+    fireEvent.press(screen.getByTestId("feedback-send"));
+    expect(String((await screen.findByTestId("feedback-failed")).props.children)).toContain("@");
   } finally {
     open.mockRestore();
-    alert.mockRestore();
   }
 });

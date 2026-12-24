@@ -47,14 +47,15 @@
     { id: "camp", group: "jeu", label: "Camp de base", hint: "Un lieu à rebâtir avec tes séances en direct", web: "/seance-live?vue=camp", app: { screen: "Camp" }, flag: { web: "screens.live", app: "screens.live" }, words: ["camp", "base", "preparation"] },
     { id: "communaute", group: "jeu", label: "Communauté", hint: "Amis, défis, guilde, clubs, moments", web: "/social", app: { screen: "Community" }, words: ["communaute", "amis", "social", "defis", "guilde", "clubs", "moments", "cordee", "duo", "inviter"] },
     // FF-06 : ce que le site montre seul, chaque partie derrière son drapeau. Faction et Distinctions s'ouvrent dans le Carnet de
-    // l'Aventure (js/app/aventure-carnet.js), les deux autres dans la Communauté (consultations.js, duels.js).
+    // l'Aventure (js/app/aventure-carnet.js), les votes dans l'Aide (consultations.js), les défis par lien
+    // dans la Communauté (duels.js).
     { id: "factions", group: "jeu", label: "Factions", hint: "Trois camps pour porter une identité commune", web: "/adventure#faction", flag: { web: "screens.factions" }, words: ["factions", "faction", "camp", "equipe", "clan"] },
     { id: "pantheon", group: "jeu", label: "Distinctions", hint: "Des distinctions datées, jamais un classement", web: "/adventure#distinctions", flag: { web: "screens.pantheon" }, words: ["pantheon", "distinctions", "honneur", "hall of fame"] },
-    { id: "consultations", group: "jeu", label: "Votes et idées", hint: "Les décisions de l’équipe, la feuille de route", web: "/social#consultations", flag: { web: "screens.consultations" }, words: ["consultations", "consultation", "vote", "voter", "idees", "sondage", "feuille de route"] },
+    { id: "consultations", group: "jeu", label: "Votes et idées", hint: "Les décisions de l’équipe, la feuille de route", web: "/service#voter", flag: { web: "screens.consultations" }, words: ["consultations", "consultation", "vote", "voter", "idees", "sondage", "feuille de route"] },
     { id: "defis-lien", group: "jeu", label: "Défis par lien et résultats", hint: "Les liens d’invitation de tes défis et le résultat figé des défis terminés", web: "/social#duels", flag: { web: "screens.duels" }, words: ["defi par lien", "lien de defi", "resultats", "duel", "duels", "resultat du defi"] },
     { id: "evenements", group: "jeu", label: "Quêtes et événements", hint: "Ce qui se joue cette semaine", web: "/social", app: { screen: "Events" }, words: ["evenements", "quetes", "saison", "agenda"] },
     { id: "atelier", group: "jeu", label: "Atelier — Personnalisation", hint: "Cadres, ambiances et cartes, avec tes crédits", web: "/boutique", app: { screen: "Atelier" }, words: ["atelier", "boutique", "magasin", "shop", "cadre", "ambiance", "credits", "personnaliser", "apparence", "cosmetique"] },
-    { id: "titanplus", group: "jeu", label: "TITAN+", hint: "Ce que l’offre ajoute, et son état", web: "/boutique#plus", app: { screen: "TitanPlus" }, words: ["titan+", "titan plus", "abonnement", "premium", "offre"] },
+    { id: "titanplus", group: "jeu", label: "TITAN+", hint: "Ce que l’offre ajoute, et son état", web: "/profile#titan-plus", app: { screen: "TitanPlus" }, words: ["titan+", "titan plus", "abonnement", "premium", "offre"] },
     { id: "coaching", group: "jeu", label: "Coaching", hint: "Partager tes séances avec un coach, ou accompagner un sportif", web: "/coaching", app: { screen: "WebHub" }, words: ["coaching", "coach", "entraineur", "suivi", "accompagner", "partager avec un coach"] },
 
     { id: "profil", group: "compte", label: "Profil", hint: "Ton personnage et ta collection", web: "/profile", app: { tab: "Profile" }, words: ["profil", "moi", "personnage", "avatar", "collection", "maitrise", "adn"] },

@@ -37,12 +37,12 @@ const iosNoSteps = () => ({
   own: { supported: false, enabled: false, permission: "unknown", live: false, startedAt: null, partialFirstDay: false, estimatedToday: 0, enable: jest.fn(), disable: jest.fn(), clear: jest.fn() },
 });
 /** Words that must never stay in French on these screens once the language is English or German. */
-const FRENCH = /Supprimer|Questions fréquentes|Contacter|séance|Aucune formule|Pas de chiffre|Pas encore disponible|Santé Connect|Objectif/;
+const FRENCH = /Supprimer|Nous écrire|Chercher|Contacter|séance|Aucune formule|Pas de chiffre|Pas encore disponible|Santé Connect|Objectif/;
 const allText = () => JSON.stringify(screen.toJSON());
 
 const LANGS: { lang: Locale; text: Record<string, string> }[] = [
-  { lang: "en", text: { deleteTitle: "Permanently delete your account", deleteButton: "Delete my account", pending: "2 unsent sessions will also be erased from this phone.", word: "DELETE", faq: "Frequently asked questions", contact: "Contact the team", plusNone: "No plan is active on your account.", plusActive: "Plan active on your account", stepsIos: "No pedometer on this iPhone" } },
-  { lang: "de", text: { deleteTitle: "Dein Konto endgültig löschen", deleteButton: "Mein Konto löschen", pending: "2 nicht gesendete Einheiten werden auch von diesem Telefon gelöscht.", word: "LÖSCHEN", faq: "Häufige Fragen", contact: "Das Team kontaktieren", plusNone: "Auf deinem Konto ist kein Abo aktiv.", plusActive: "Abo auf deinem Konto aktiv", stepsIos: "Kein Schrittzähler auf diesem iPhone" } },
+  { lang: "en", text: { deleteTitle: "Permanently delete your account", deleteButton: "Delete my account", pending: "2 unsent sessions will also be erased from this phone.", word: "DELETE", help: "How is XP calculated?", write: "Write to us", plusNone: "No plan is active on your account.", plusActive: "Plan active on your account", stepsIos: "No pedometer on this iPhone" } },
+  { lang: "de", text: { deleteTitle: "Dein Konto endgültig löschen", deleteButton: "Mein Konto löschen", pending: "2 nicht gesendete Einheiten werden auch von diesem Telefon gelöscht.", word: "LÖSCHEN", help: "Wie werden XP berechnet?", write: "Schreib uns", plusNone: "Auf deinem Konto ist kein Abo aktiv.", plusActive: "Abo auf deinem Konto aktiv", stepsIos: "Kein Schrittzähler auf diesem iPhone" } },
 ];
 
 beforeEach(() => { mockProfile.data = { is_elite: false }; mockSteps.value = iosNoSteps(); });
@@ -68,8 +68,8 @@ describe.each(LANGS)("settings in $lang", ({ lang, text }) => {
 
   test("help: questions and contact are translated, the platform is not called Android on iPhone", () => {
     show(<HelpScreen {...nav} />);
-    expect(screen.getByText(text.faq)).toBeTruthy();
-    expect(screen.getByText(text.contact)).toBeTruthy();
+    expect(screen.getByText(text.help)).toBeTruthy();
+    expect(screen.getAllByText(text.write)).toHaveLength(1);
     expect(allText()).not.toMatch(FRENCH);
     expect(allText()).not.toMatch(/TITAN Android/);
   });

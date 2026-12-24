@@ -98,7 +98,7 @@ test("sans TITAN+ : une phrase et un bouton, après le toucher seulement ; sans 
       await page.locator(bouton).click();
       const lien = feuille(page).getByRole("link", { name: "Voir TITAN+" });
       await lien.waitFor();
-      assert.equal(await lien.getAttribute("href"), "/titan-plus#concret");
+      assert.equal(await lien.getAttribute("href"), "/profile#titan-plus");
       assert.match(plat(await feuille(page).locator("[data-corps]").innerText()), phrase);
       assert.equal(await feuille(page).locator(".puces button, [data-garder]").count(), 0, "rien à régler ni à garder");
       await feuille(page).getByRole("button", { name: "Fermer" }).click();

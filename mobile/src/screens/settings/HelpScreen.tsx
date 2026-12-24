@@ -1,64 +1,61 @@
+/* L'Aide (L7 : AID-01), la même que service.html sur le site : chercher, dix questions dont la réponse s'ouvre dans une feuille, un seul
+   « Nous écrire ». Les réponses sont dans l'app : elles se lisent hors ligne. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Linking, Platform } from "react-native";
-import { Card } from "../../components/Card";
-import { Alert } from "../../components/Dialog";
-import { Group, ListRow } from "../../components/ListRow";
+import { useState } from "react";
+import { Linking, View } from "react-native";
+import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
-import { Section } from "../../components/Section";
-import { T } from "../../components/Text";
+import { exerciseKey as sansAccent } from "../../core/session";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { SITE_URL, SUPPORT_EMAIL } from "../../lib/config";
-import { localizedWebUrl } from "../../lib/webHub";
+import { SITE_URL } from "../../lib/config";
+import { localizedWebUrl, webUrl } from "../../lib/webHub";
 import type { RootParams } from "../../navigation/types";
+import { colors } from "../../theme/tokens";
+import { Button } from "../../ui/Button";
+import { SearchField } from "../../ui/Controls";
+import { ListRow, Section } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Txt } from "../../ui/Txt";
 
-const FAQ: [MessageKey, MessageKey][] = [
-  ["settings.help.q1", "settings.help.a1"],
-  ["settings.help.q2", "settings.help.a2"],
-  ["settings.help.q3", "settings.help.a3"],
-  ["settings.help.q4", "settings.help.a4"],
-  ["settings.help.q5", "settings.help.a5"],
-];
-
-/** The subject names the real system (P2-3): « TITAN Android — … » or « TITAN iOS — … ». */
-function mail(topic: string) {
-  const platform = Platform.OS === "ios" ? "iOS" : "Android";
-  // E3: an iPhone without a mail account (or without the Mail app) refuses mailto: the athlete is given the address instead of nothing.
-  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`TITAN ${platform} — ${topic}`)}`)
-    .catch(() => Alert.alert(t("settings.help.contact"), t("settings.feedback.failed", { email: SUPPORT_EMAIL })));
-}
+const QUESTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
+// i18n-dynamic: "settings.help.q"
+// i18n-dynamic: "settings.help.a"
+const question = (n: number) => t(`settings.help.q${n}` as MessageKey);
+const reponse = (n: number) => t(`settings.help.a${n}` as MessageKey);
+const visuel = (name: IconName) => <Icon name={name} size={24} color={colors.tx2} />;
 
 export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "Help">) {
   useLocale();
-  const service = localizedWebUrl(`${SITE_URL}/service`);
+  const [cherche, setCherche] = useState("");
+  const [ouverte, setOuverte] = useState<number | null>(null);
+  const mots = sansAccent(cherche).split(/\s+/).filter(Boolean);
+  const vues = QUESTIONS.filter((n) => { const texte = sansAccent(`${question(n)} ${reponse(n)}`); return mots.every((m) => texte.includes(m)); });
+  const ouvrir = (path: string) => void Linking.openURL(localizedWebUrl(webUrl(path)));
   return (
-    <Screen>
-      <Group title={t("settings.help.firstSteps")}>
-        <ListRow icon="compass" title={t("settings.help.tour")} subtitle={t("settings.help.tourHint")} onPress={() => navigation.navigate("Tour", { replay: true })} testID="help-tour" />
-        <ListRow icon="play" title={t("settings.help.guide")} subtitle={t("settings.help.guideHint")} onPress={() => navigation.navigate("Guide")} />
-        <ListRow icon="edit" title={t("settings.help.feedback")} subtitle={t("settings.help.feedbackHint")} onPress={() => navigation.navigate("Feedback")} last />
-      </Group>
-      <Section title={t("settings.help.faq")}>
-        {FAQ.map(([q, a]) => (
-          <Card key={q} style={{ gap: 6 }}>
-            <T variant="bodyStrong">{t(q)}</T>
-            <T variant="small">{t(a)}</T>
-          </Card>
-        ))}
-      </Section>
-      <Group title={t("settings.help.contact")}>
-        <ListRow icon="alert" title={t("settings.help.bug")} onPress={() => mail(t("settings.help.bugSubject"))} />
-        <ListRow icon="user" title={t("settings.help.account")} onPress={() => mail(t("settings.help.account"))} />
-        <ListRow icon="shield" title={t("settings.help.data")} onPress={() => mail(t("settings.help.data"))} />
-        <ListRow icon="globe" title={t("settings.help.center")} subtitle={service.replace(/^https:\/\//, "")} onPress={() => Linking.openURL(service)} last />
-      </Group>
-      <Group title={t("settings.help.more")}>
-        <ListRow icon="globe" title={t("common.nav.webHub")} onPress={() => navigation.navigate("WebHub")} testID="help-web" />
-        <ListRow icon="info" title={t("common.nav.about")} onPress={() => navigation.navigate("About")} testID="help-about" last />
-      </Group>
-      <T variant="caption" tone="faint">
-        {t("settings.help.replyNote", { email: SUPPORT_EMAIL })}
-      </T>
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Screen keyboard>
+        <SearchField label={t("settings.help.search")} value={cherche} onChangeText={setCherche} testID="help-search" />
+        <View>
+          {vues.map((n, i) => <ListRow key={n} dense title={question(n)} onPress={() => setOuverte(n)} last={i === vues.length - 1} testID={`help-q${n}`} />)}
+          {vues.length ? null : <Txt accessibilityRole="alert" testID="help-none">{t("settings.help.none")}</Txt>}
+        </View>
+        <Button icon="send" label={t("settings.help.write")} onPress={() => navigation.navigate("Feedback")} testID="help-write" />
+        {mots.length ? null : (
+          <Section first>
+            <ListRow dense visual={visuel("compass")} title={t("settings.help.tour")} onPress={() => navigation.navigate("Tour", { replay: true })} testID="help-tour" />
+            <ListRow dense visual={visuel("play")} title={t("common.nav.guide")} onPress={() => navigation.navigate("Guide")} testID="help-guide" />
+            <ListRow dense visual={visuel("help")} title={t("settings.help.center")} detail={t("settings.help.centerHint")} onPress={() => ouvrir("/service")} testID="help-center" />
+            <ListRow dense visual={visuel("shield")} title={t("settings.help.contest")} detail={t("settings.help.contestHint")} onPress={() => ouvrir("/recours")} testID="help-contest" />
+            <ListRow dense visual={visuel("globe")} title={t("common.nav.webHub")} onPress={() => navigation.navigate("WebHub")} testID="help-web" />
+            <ListRow dense visual={visuel("info")} title={t("common.nav.about")} onPress={() => navigation.navigate("About")} testID="help-about" last />
+          </Section>
+        )}
+      </Screen>
+      <LocalSheet visible={ouverte !== null} onClose={() => setOuverte(null)} title={ouverte ? question(ouverte) : ""}>
+        {ouverte ? <Txt testID="help-answer">{reponse(ouverte)}</Txt> : null}
+        {ouverte === 3 ? <Button kind="text" label={t("settings.help.rules")} onPress={() => void Linking.openURL(`${SITE_URL}/niveaux-et-xp`)} testID="help-xp-rules" /> : null}
+      </LocalSheet>
+    </View>
   );
 }

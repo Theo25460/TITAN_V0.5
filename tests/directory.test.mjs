@@ -67,7 +67,7 @@ test("FF-14: a function one platform alone has is listed on that platform, under
 });
 
 test("FF-06: the parts the website shows behind a flag are listed with their address, and hidden while their flag is closed", () => {
-  const anchors = { factions: ["screens.factions", "/adventure#faction"], pantheon: ["screens.pantheon", "/adventure#distinctions"], consultations: ["screens.consultations", "/social#consultations"], "defis-lien": ["screens.duels", "/social#duels"], camp: ["screens.live", "/seance-live?vue=camp"] };
+  const anchors = { factions: ["screens.factions", "/adventure#faction"], pantheon: ["screens.pantheon", "/adventure#distinctions"], consultations: ["screens.consultations", "/service#voter"], "defis-lien": ["screens.duels", "/social#duels"], camp: ["screens.live", "/seance-live?vue=camp"] };
   const closed = D.list("web", () => false).map((e) => e.id);
   for (const [id, [flag, adresse]] of Object.entries(anchors)) {
     const e = D.ENTRIES.find((x) => x.id === id);

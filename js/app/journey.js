@@ -9,8 +9,7 @@
   const visiteur = (id) => !id || String(id).startsWith("guest_");
   let account, snapshot, pending, echec = false, lastRead = -Infinity, essaye = "";
   let generation = 0;
-  const hosts = new Set();
-  const dire = (nouveau = null) => { hosts.forEach(paint); root.dispatchEvent(new CustomEvent("titan:journey-updated", { detail: nouveau })); };
+  const dire = (nouveau = null) => root.dispatchEvent(new CustomEvent("titan:journey-updated", { detail: nouveau }));
 
   function reset() {
     generation++;
@@ -18,8 +17,6 @@
     echec = false;
     essaye = "";
     lastRead = -Infinity;
-    for (const host of hosts) host.replaceChildren();
-    hosts.clear();
   }
   function suivre() {
     const now = context();
@@ -80,26 +77,6 @@
     if (!pending && (force || Date.now() - lastRead >= FRAIS)) await request(false);
   }
 
-  /* Les jalons du Profil d'avant : la page les demande encore tant que le lot L7 n'est pas fusionné. Ensuite, seul le Carnet les montre. */
-  const esc = value => root.titanEsc(String(value ?? ""));
-  const date = value => new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  function paint(host) {
-    if (!host.isConnected) { hosts.delete(host); return; }
-    const m = lire();
-    host.setAttribute("aria-busy", String(!!pending));
-    if (!m) { if (!pending) host.replaceChildren(); return; }
-    const next = m.nextCareer;
-    host.innerHTML = `<section class="journey-career"><p class="asc-eyebrow">Jalons de carrière</p>
-      ${next ? `<h3>Niveau ${next.level} · ${esc(next.title)}</h3><p class="asc-small">${esc(next.description)}</p>` : "<h3>Tous les jalons de cette carrière sont acquis.</h3>"}
-      <ol>${m.careerEarned.map(d => `<li>${root.titanIcon("medal")}<strong>${esc(d.title)}</strong><small>Niveau ${d.level}, ${date(d.earnedAt)}</small><p>${esc(d.description)}</p></li>`).join("")}</ol></section>`;
-  }
-  function mount(host) {
-    if (!host || root.titanAccountTransition?.active || visiteur(suivre().owner)) return;
-    hosts.add(host);
-    paint(host);
-    void charger();
-  }
-
-  root.TitanJourneyPanel = { lire, etat, charger, reset, mount };
+  root.TitanJourneyPanel = { lire, etat, charger, reset };
   root.addEventListener("titan:account-changing", reset);
 })(window);

@@ -8,15 +8,15 @@ const log = (id: string, date: Date, minutes: number, sport = "running"): Traini
 
 test("a session exactly one year ago wins over one a month ago; nothing without history", () => {
   const logs = [log("m", new Date(2026, 9, 15, 18), 40), log("y", new Date(2025, 10, 15, 18), 50), log("other", new Date(2025, 10, 14, 18), 90)];
-  expect(memoryOfTheDay(logs, now)).toMatchObject({ yearsAgo: 1, label: "Il y a un an, jour pour jour" });
+  expect(memoryOfTheDay(logs, now)).toMatchObject({ yearsAgo: 1, label: "Il y a un an" });
   expect(memoryOfTheDay(logs, now)!.log.id).toBe("y");
-  expect(memoryOfTheDay([logs[0]], now)).toMatchObject({ monthsAgo: 1, label: "Il y a un mois, jour pour jour" });
+  expect(memoryOfTheDay([logs[0]], now)).toMatchObject({ monthsAgo: 1, label: "Il y a un mois" });
   expect(memoryOfTheDay([], now)).toBeNull();
 });
 
 test("the oldest anniversary is preferred and the longest session of that day is shown", () => {
   const logs = [log("a", new Date(2024, 10, 15, 7), 20), log("b", new Date(2024, 10, 15, 18), 60), log("y", new Date(2025, 10, 15, 18), 50)];
-  expect(memoryOfTheDay(logs, now)).toMatchObject({ yearsAgo: 2, label: "Il y a 2 ans, jour pour jour" });
+  expect(memoryOfTheDay(logs, now)).toMatchObject({ yearsAgo: 2, label: "Il y a 2 ans" });
   expect(memoryOfTheDay(logs, now)!.log.id).toBe("b");
 });
 

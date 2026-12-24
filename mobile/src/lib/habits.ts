@@ -1,8 +1,7 @@
 /* Lot 8 « habitudes » — pure, local helpers behind the habit features (H1–H10). Nothing here is sent; nothing grants anything.
    They read the journal (and the player's own preferences) to make the habit visible, planned, easy to start and easy to resume. */
-import { Progress, type Cadence } from "../core";
+import { Progress } from "../core";
 import type { TrainingLog } from "../core/types";
-import { t } from "../i18n";
 
 const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -38,26 +37,6 @@ export function comebackDates(logs: TrainingLog[], now = new Date()): Date[] {
   return [5, 10].map((n) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + n, 18, 0, 0)).filter((d) => d.getTime() > now.getTime());
 }
 
-/** H9 (reworded 18 Nov 2026, no-pressure rule): held weeks among the last `span` complete weeks. It never "breaks": a quiet week
- *  only stops counting once it is older than the window, a declared pause is not counted against it. */
-export function heldRecent(cadence: Cadence | null | undefined, span = 8): number {
-  if (!cadence?.weeks?.length) return 0;
-  const complete = cadence.weeks.filter((w) => w.state !== "current");
-  return complete.slice(-span).filter((w) => w.state === "held").length;
-}
-
-/** Former H9: consecutive held weeks (a week in pause is skipped). Kept for tests of the cadence data; no longer shown to the player. */
-export function heldStreak(cadence: Cadence | null | undefined): number {
-  if (!cadence?.weeks?.length) return 0;
-  let n = 0;
-  for (const w of cadence.weeks.slice().reverse()) {
-    if (w.state === "current" || w.state === "pause") continue;
-    if (w.state === "held") n++;
-    else break;
-  }
-  return n;
-}
-
 /** H10: hours of effort this calendar year and the projection at the current pace to 31 December. */
 export function yearProjection(logs: TrainingLog[], now = new Date()): { hours: number; projected: number; year: number } | null {
   const start = new Date(now.getFullYear(), 0, 1).getTime();
@@ -66,13 +45,4 @@ export function yearProjection(logs: TrainingLog[], now = new Date()): { hours: 
   const elapsed = Math.max(14, (now.getTime() - start) / DAY);
   const total = (new Date(now.getFullYear() + 1, 0, 1).getTime() - start) / DAY;
   return { hours: Math.round(minutes / 60), projected: Math.round((minutes / elapsed) * total / 60), year: now.getFullYear() };
-}
-
-/** H8: what today's energy suggests (1 = épuisé … 5 = en pleine forme), never a reproach. */
-export function energyAdvice(level: number): string {
-  if (level <= 1) return t("home.habits.advice1");
-  if (level === 2) return t("home.habits.advice2");
-  if (level === 3) return t("home.habits.advice3");
-  if (level === 4) return t("home.habits.advice4");
-  return t("home.habits.advice5");
 }

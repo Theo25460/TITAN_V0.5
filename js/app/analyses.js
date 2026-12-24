@@ -190,7 +190,7 @@
         if (j?.version !== 1 || j.owner !== c.owner) throw new Error("REPONSE");
         if (j.available === false && j.reason === "premium_required") {
           acces = false; dire("");
-          return montrerRefus({ phrase: T(G.plus), bouton: { libelle: T("voirPlus"), genre: "second", href: "/titan-plus#concret" } });
+          return montrerRefus({ phrase: T(G.plus), bouton: { libelle: T("voirPlus"), genre: "second", href: "/profile#titan-plus" } });
         }
         if (!G.valide(j, demande, c.owner)) throw new Error("REPONSE");
         acces = true; resultat = j;

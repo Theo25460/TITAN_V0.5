@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps } from "react";
+import { createContext, useContext, useRef, type ComponentProps } from "react";
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
@@ -8,6 +8,9 @@ import { LARGE, Txt } from "./Txt";
 
 /** 44 pt on iOS, 48 dp on Android. */
 export const TARGET = Platform.OS === "android" ? layout.targetAndroid : layout.target;
+
+/** What a quiet button or a hollow square is filled with. On a tinted block, the page shows through it, as on the website (.bloc .bt.c). */
+export const FillContext = createContext<string>(colors.bg2);
 
 /** While an asynchronous action started here still runs, a second press is a double tap, not a second intention (V12-41). */
 function useOnce(onPress?: () => void | Promise<unknown>) {
@@ -31,10 +34,11 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
   const here = useSpace();
   const space = session ? spaces.seance : here;
   const press = useOnce(onPress);
+  const fill = useContext(FillContext);
   const off = loading || disabled;
   const { bg, fg } = {
     primary: { bg: space.accent, fg: space.ink },
-    secondary: { bg: colors.bg2, fg: colors.tx },
+    secondary: { bg: fill, fg: colors.tx },
     text: { bg: "transparent", fg: space.accent },
     danger: { bg: colors.errSoft, fg: colors.err },
   }[kind];

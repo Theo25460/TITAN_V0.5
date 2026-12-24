@@ -6,7 +6,9 @@
 import { t } from "../i18n";
 import { SUPPORT_EMAIL } from "./config";
 
-export type FeedbackKind = "problem" | "idea";
+/** account: the account, a payment or the personal data (L7: « Nous écrire » is the only way in). */
+export type FeedbackKind = "problem" | "idea" | "account";
+const SUBJECTS = { problem: "settings.feedback.subjectProblem", idea: "settings.feedback.subjectIdea", account: "settings.feedback.subjectAccount" } as const;
 /** `android` holds the system version line (its historical name): Android's release and API level, or the iOS version. */
 export type TechnicalInfo = { app: string; android: string; device: string };
 /** The system named in the subject and in the technical lines. */
@@ -26,7 +28,7 @@ export function problemWith(text: string): string | null {
 }
 
 export function composeMail(kind: FeedbackKind, text: string, info: TechnicalInfo | null, platform: PlatformName = "Android", seance = ""): { to: string; subject: string; body: string; url: string } {
-  const subject = kind === "problem" ? t("settings.feedback.subjectProblem", { platform }) : t("settings.feedback.subjectIdea", { platform });
+  const subject = t(SUBJECTS[kind], { platform });
   const body = [clean(text).slice(0, FEEDBACK_MAX), seance ? `\n\n${seance}` : "", info ? t("settings.feedback.infoBlock", { app: info.app, platform, system: info.android, device: info.device }) : ""].join("");
   const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return { to: SUPPORT_EMAIL, subject, body, url };

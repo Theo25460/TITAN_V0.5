@@ -63,9 +63,10 @@ test('campaign access offer follows four free regions with an explicit server ro
   const html=generated(name);assert.match(html,/quatre campagnes|Quatre campagnes/);
   assert.doesNotMatch(html,/2 campagnes de plus|deux campagnes supplémentaires|campagnes TITAN\+ ne peuvent plus être poursuivies|viennent avec TITAN\+|sont gratuits : 18 chapitres/);
  }
- const atelier=readFileSync(join(root,'js/app/atelier.js'),'utf8');
- assert.doesNotMatch(atelier,/2 campagnes en plus|deux premières campagnes/);
- assert.match(atelier,/quatre campagnes/);
+ // L7 : l'offre du Profil ne vend aucune campagne ; les quatre sont gratuites, la page publique le dit.
+ const textes=readFileSync(join(root,'js/textes/fr.js'),'utf8'),offre=textes.slice(textes.indexOf('      offre: {'))+['atelier','titan-plus'].map(f=>readFileSync(join(root,`js/app/${f}.js`),'utf8')).join('');
+ assert.match(offre,/Aucun avantage dans l’aventure ni dans les défis\./);
+ assert.doesNotMatch(offre,/campagnes?/i);
 });
 
 test("generated report offer explains aggregated CSV, provisional periods and free journal exports", () => {

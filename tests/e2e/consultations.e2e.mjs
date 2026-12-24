@@ -1,4 +1,6 @@
-// Communauté: votes and roadmap (COM-F3, COM-F4). Behind the server flag screens.consultations; a vote is a preference, results only after the close.
+// Communauté: votes and roadmap (COM-F3, COM-F4), as long as the page still carries them: L7 moved them to the Aide, where tests/e2e/aide.e2e.mjs
+// (« Aide, votes ») replays the same protections. This file leaves with the row of /social.
+// Behind the server flag screens.consultations; a vote is a preference, results only after the close.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -70,7 +72,7 @@ test("consultations: an open poll hides the counts, a vote is one choice and can
     assert.equal(await open.locator("input[type=radio]").count(), 3);
     assert.doesNotMatch(await open.innerText(), /voix au total/);
     await p.getByRole("button", { name: "Voter" }).click();
-    assert.match(await p.locator("[data-cs-notice]").innerText(), /Choisis une option/);
+    assert.match(await p.locator("[data-cs-notice]").innerText(), /Choisis une réponse avant de voter/);
     await open.getByLabel("Force").check();
     await p.getByRole("button", { name: "Voter" }).click();
     await p.getByRole("button", { name: "Changer mon vote" }).waitFor();
@@ -79,7 +81,8 @@ test("consultations: an open poll hides the counts, a vote is one choice and can
     assert.match(await closed.innerText(), /Montagne/);
     assert.match(await closed.innerText(), /ton vote/);
     assert.match(await closed.innerText(), /12 voix au total/);
-    assert.match(await closed.innerText(), /un vote éclaire, il n’engage pas/);
+    assert.match(await p.locator("#consultations").innerText(), /Ton vote dit ta préférence\. L’équipe décide ensuite\./);
+    assert.match(await closed.innerText(), /Terminé le 10 octobre 2026/);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
@@ -94,8 +97,8 @@ test("consultations: the roadmap groups ideas by honest status, supports a prefe
   try {
     const road = p.locator("[data-roadmap]");
     await road.waitFor();
-    assert.match(await road.innerText(), /à l’étude[\s\S]*Duels entre amis/i);
-    assert.match(await road.innerText(), /jusqu’à cinq idées/);
+    assert.match(await road.innerText(), /Duels entre amis[\s\S]*À l’étude, 4 soutiens/);
+    assert.match(await road.innerText(), /cinq à la fois/);
     assert.equal(await road.locator("[data-item=i2] button").count(), 0, "a shipped idea has no vote button");
     assert.match(await road.locator("[data-item=i2]").innerText(), /Livré/);
     await road.locator("[data-item=i1] button").click();
@@ -107,7 +110,7 @@ test("consultations: the roadmap groups ideas by honest status, supports a prefe
     await road.locator("[data-item=i1] button").click();
     await p.locator("[data-cs-notice]").waitFor();
     assert.match(await p.locator("[data-cs-notice]").innerText(), /cinq idées/);
-    assert.match(await p.locator("#consultations").innerText(), /un statut n’est pas une date/);
+    assert.match(await p.locator("#consultations").innerText(), /L’équipe décide ensuite/);
   } finally { await context.close(); }
 });
 

@@ -41,6 +41,20 @@ test("course : le volume est une somme de kilomètres par semaine, la tendance e
   assert.equal(v.moyenne, 18, "le repère pointillé est le nombre de la phrase");
 });
 
+test("comparaison : des semaines entières contre autant d'avant, sans celle en cours, et rien d'inventé", () => {
+  // Une sortie par semaine depuis 24 semaines : 60 min dans les douze dernières entières, 40 dans les douze d'avant ; plus une ce mercredi.
+  const logs = [course(0, 20, 200), ...Array.from({ length: 24 }, (_, k) => course(k * 7 + 3, 10, k < 12 ? 60 : 40))];
+  const c = R.comparaison(logs, { now: MAINTENANT });
+  assert.deepEqual([c.semaines, c.recent.seances, c.recent.minutes, c.recent.jours], [12, 12, 720, 12], "la sortie de cette semaine ne compte pas");
+  assert.deepEqual([c.avant.seances, c.avant.minutes, c.avant.jours], [12, 480, 12]);
+  assert.equal(c.debut.getTime(), new Date(2026, 6, 6).getTime(), "24 semaines avant le lundi 21 décembre");
+  assert.deepEqual([4, 12, 26], ["4s", "3m", "6m"].map((periode) => R.comparaison([...logs, course(300, 5, 30)], { periode, now: MAINTENANT }).semaines), "les longueurs de « Comparer »");
+  assert.equal(R.comparaison(logs, { sport: "muscu_gym", now: MAINTENANT }), null, "un autre sport");
+  for (const periode of ["1a", "tout"]) assert.equal(R.comparaison(logs, { periode, now: MAINTENANT }), null, periode);
+  assert.equal(R.comparaison(logs.slice(0, 8), { now: MAINTENANT }), null, "un carnet plus jeune que la période d'avant");
+  assert.equal(R.comparaison([course(3, 10, 60), course(300, 5, 30)], { now: MAINTENANT }).avant.seances, 0, "après une longue pause, zéro est vrai");
+});
+
 test("sans assez de recul, il n'y a pas de tendance mais une moyenne des semaines complètes", () => {
   const v = de(lire([course(1, 5, 30), course(8, 10, 55), course(15, 8, 44)], { sport: "running", periode: "4s" }), "volume");
   assert.equal(v.tendance, null);
