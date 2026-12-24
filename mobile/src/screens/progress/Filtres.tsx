@@ -14,7 +14,7 @@ import { LocalSheet } from "../../ui/Sheet";
 /** Une seule rangée : les étiquettes à gauche, deux ou trois icônes à droite. */
 export function RangeeFiltres({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
-    <View style={styles.rangee}>
+    <View style={styles.rangee} testID="rangee-filtres">
       <View style={styles.etiquettes}>{children}</View>
       {actions}
     </View>

@@ -17,8 +17,7 @@ export function navigateHref(navigation: Nav, href: string) {
       return navigation.navigate("Tabs", { screen: "Record" });
     case "/journal":
       if (fragment === "attente") return navigation.navigate("Pending");
-      if (params.sport) return navigation.navigate("Journal", { sport: params.sport });
-      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } });
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions", ...(params.sport ? { sport: params.sport } : {}) } });
     case "/records":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "records" } });
     case "/objectifs":

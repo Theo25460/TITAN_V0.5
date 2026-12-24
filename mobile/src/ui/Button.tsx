@@ -58,11 +58,11 @@ export function ButtonRow({ buttons, testID }: { buttons: readonly Omit<Componen
 }
 
 /** An icon alone always has a name. `dot`: something is waiting behind it, and the name says so. */
-export function IconButton({ icon, label, onPress, dot = false, color = colors.tx, testID, dotTestID }: { icon: IconName; label: string; onPress?: () => void; dot?: boolean; color?: string; testID?: string; dotTestID?: string }) {
+export function IconButton({ icon, label, onPress, dot = false, disabled = false, color = colors.tx, testID, dotTestID }: { icon: IconName; label: string; onPress?: () => void; dot?: boolean; disabled?: boolean; color?: string; testID?: string; dotTestID?: string }) {
   const space = useSpace();
   return (
-    <Tap testID={testID} onPress={onPress} accessibilityLabel={label} borderless style={styles.icon}>
-      <Icon name={icon} size={24} color={color} />
+    <Tap testID={testID} onPress={onPress} disabled={disabled} accessibilityLabel={label} accessibilityState={disabled ? { disabled } : undefined} borderless style={styles.icon}>
+      <Icon name={icon} size={24} color={disabled ? colors.tx4 : color} />
       {dot ? <View testID={dotTestID} style={[styles.dot, { backgroundColor: space.accent }]} /> : null}
     </Tap>
   );
