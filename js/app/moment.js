@@ -349,11 +349,8 @@
         .then((f) => { if (f?.open) f.addEventListener("close", rendreFocus, { once: true }); else rendreFocus(); });
     }
     function amis() {
-      const l = actuelle(log), r = records(l).find((x) => !x.first && x.previous), v = (x, n = x.value) => F().recordValue(x.unit, n), nom = S().label(l.sport);
-      const chiffres = metrics(l).filter(([k]) => k !== "Ressenti").slice(0, 3).map(([, x]) => x).join(" · ");
-      root.TitanShare.open({
-        kind: r ? "record" : "session", title: r ? `${nom} : ${r.label.toLowerCase()} ${v(r)}` : `${nom} · ${chiffres}`, detail: r ? `avant : ${v(r, r.previous.value)}` : "", sport: l.sport, logId: l.syncStatus === "confirmed" ? l.id : null,
-      }).then(rendreFocus);
+      const l = actuelle(log), r = records(l).find((x) => !x.first && x.previous);
+      root.TitanShare.open({ ...root.TitanShare.preparer(l, r), sport: l.sport, logId: l.syncStatus === "confirmed" ? l.id : null }).then(rendreFocus);
     }
     function partager() {
       if (!parAmis()) return image();

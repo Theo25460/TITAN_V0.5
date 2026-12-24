@@ -1,94 +1,103 @@
-/* TITAN 300 — share a Moment with friends, on purpose. Nothing is shared automatically.
-   Accounts only; the server checks ownership of the session and rate-limits shares. */
+/* TITAN — partager une séance ou un record dans le Fil de ses amis, exprès. Rien ne part tout seul.
+   Avec un compte seulement ; le serveur vérifie que la séance est à soi et limite le nombre de partages par jour. */
 (function () {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  const owner = () => window.state?.user?.id || null;
+  const root = /** @type {any} */ (window), ui = () => root.TitanUI, t = (cle, vars) => ui().texte(`communaute.partage.${cle}`, vars);
+  const owner = () => root.state?.user?.id || null;
   const isGuest = () => !owner() || String(owner()).startsWith("guest_");
-  const context = () => ({ owner: owner(), client: window.titanClient, epoch: window.titanAccountTransition?.epoch });
-  const current = (job) => job.owner === owner() && job.client === window.titanClient && job.epoch === window.titanAccountTransition?.epoch && !isGuest() && !window.titanAccountTransition?.active;
-  const failure = code => Object.assign(new Error(code), { code });
-  let opened = null;
+  const context = () => ({ owner: owner(), client: root.titanClient, epoch: root.titanAccountTransition?.epoch });
+  const current = (job) => job.owner === owner() && job.client === root.titanClient && job.epoch === root.titanAccountTransition?.epoch && !isGuest() && !root.titanAccountTransition?.active;
+  const failure = (code) => Object.assign(new Error(code), { code });
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const LABEL = { record: "Record", goal: "Objectif", chapter: "Aventure", milestone: "Jalon", session: "Séance", challenge: "Défi", expedition: "Expédition", week: "Semaine" };
+  const TITRE = 90, DETAIL = 140;
+  let opened = null;
 
   function available() {
-    return !isGuest() && Boolean(window.titanClient) && !window.titanAccountTransition?.active;
+    return !isGuest() && Boolean(root.titanClient) && !root.titanAccountTransition?.active;
   }
 
-  /** Opens a confirmation sheet; resolves true when the Moment is shared. */
+  /* ---------- Ce que la feuille propose déjà ---------- */
+  /** Coupe à un mot entier : le serveur refuse 90 et 140 caractères dépassés. */
+  function couper(texte, max) {
+    const s = String(texte || "").trim();
+    if (s.length <= max) return s;
+    const debut = s.slice(0, max), espace = debut.lastIndexOf(" ");
+    return (espace > max / 2 ? debut.slice(0, espace) : debut).replace(/[\s,.:;]+$/, "");
+  }
+  /** « 62 km en 2 h 41, 1 180 m de dénivelé » : les chiffres de la séance, dans une phrase. */
+  function chiffres(log) {
+    const m = new Map(root.TitanMoment.metrics(log)), v = (nom) => (m.get(nom) && m.get(nom) !== "—" ? String(m.get(nom)) : ""), duree = v("Durée"), n = (nom) => Number(String(m.get(nom) || "").replace(/\D/g, ""));
+    if (v("Distance")) return [duree ? t("en", { quoi: v("Distance"), duree }) : v("Distance"), v("Dénivelé") && t("denivele", { valeur: v("Dénivelé").replace(/^\+/, "") })].filter(Boolean).join(", ");
+    const [reussis, essais] = v("Réussites").split("/");
+    const faits = [v("Exercices") && t("exercices", { n: n("Exercices") }), v("Volume") && t("volume", { valeur: v("Volume") }), v("Répétitions") && t("repetitions", { n: n("Répétitions") }), v("Meilleure"), reussis && (essais ? t("reussites", { reussis, essais }) : t("reussis", { n: Number(reussis) })), !duree && v("Valeur")].filter(Boolean);
+    return faits.length ? (duree ? t("en", { quoi: faits.join(", "), duree }) : faits.join(", ")) : duree;
+  }
+  /** Titre et détail d'une séance, ou du record qu'elle vient d'établir. Tout reste modifiable dans la feuille. */
+  function preparer(log, record = null) {
+    const F = root.TitanFormat, nom = root.TitanSports.label(log.sport), dit = chiffres(log);
+    if (!record) return { kind: "session", title: couper(nom, TITRE), detail: couper(dit, DETAIL) };
+    const avant = record.previous ? t("avant", { valeur: F.recordValue(record.unit, record.previous.value) }) : "";
+    return { kind: "record", title: couper(`${nom} : ${record.label.toLowerCase()} ${F.recordValue(record.unit, record.value)}`, TITRE), detail: couper(avant || dit, DETAIL) };
+  }
+
+  /** Ouvre la feuille ; la promesse vaut vrai quand le partage est confirmé par le serveur. */
   function open({ kind = "session", title = "", detail = "", sport = null, logId = null } = {}) {
     if (opened && !current(opened.job)) opened.dialog.close();
     if (!available()) {
-      window.titanShell?.toast({ type: "info", title: "Compte requis", message: "Les Moments se partagent avec tes amis depuis un compte." });
+      ui().message({ texte: t("compte") });
       return Promise.resolve(false);
     }
     if (opened?.dialog.open) {
       opened.dialog.querySelector("[name=title]")?.focus();
       return opened.promise;
     }
-    const job = context();
-    let d;
+    const job = context(), UI = ui();
+    /** @type {any} */ let d;
     const promise = new Promise((resolve) => {
       let done = false, pending = false, closed = false, uncertain = false, attempt = null;
-      const body = document.createElement("form");
-      body.className = "asc-stack";
-      body.setAttribute("aria-busy", "false");
-      body.innerHTML = `<div class="sh-preview"><span class="asc-chip">${icon(kind === "record" ? "star" : kind === "chapter" ? "compass" : kind === "goal" ? "flag" : "bolt")}${esc(LABEL[kind] || "Moment")}</span>
-          <label class="asc-field"><span>Titre</span><input class="asc-input" name="title" maxlength="90" value="${esc(title)}" required></label>
-          <label class="asc-field"><span>Détail <small class="asc-faint">facultatif</small></span><input class="asc-input" name="detail" maxlength="140" value="${esc(detail)}"></label></div>
-        <p class="asc-small asc-muted">${icon("lock")} Visible uniquement par tes amis acceptés. Jamais de note, de santé, de poids ni de GPS. Tu peux le supprimer à tout moment.</p>
-        <p class="asc-small jr-edit-error" role="alert" hidden></p>
-        <a class="asc-small" href="/social#moments" data-review-share hidden>Vérifier mes Moments dans Communauté</a>
-        <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cancel>Annuler</button><button type="submit" class="asc-btn asc-btn-primary">${icon("send")} Partager</button></div>`;
-      const wrapper = document.createElement("div");
-      const status = document.createElement("p");
-      status.className = "asc-small asc-muted";
-      status.setAttribute("role", "status");
-      wrapper.append(status, body);
       const cancelForAccount = () => d.close();
-      d = window.titanShell.sheet({ title: "Partager un Moment", eyebrow: "Communauté", body: wrapper, onClose: () => {
-        closed = true;
-        if (attempt) { attempt.expired = true; clearTimeout(attempt.timer); attempt.controller.abort(); }
-        window.removeEventListener("titan:account-changing", cancelForAccount);
-        window.removeEventListener("titan:account-changed", cancelForAccount);
-        if (opened?.dialog === d) opened = null;
-        if (!done) resolve(false); // Unconfirmed does not mean an already sent write was cancelled.
-      } });
+      d = UI.feuille({
+        titre: t("titre"),
+        contenu: `<form class="reglages-seance" id="partage-form" data-partage-fil aria-busy="false">${UI.champ({ id: "partage-titre", libelle: t("champTitre"), valeur: couper(title, TITRE), taille: "texte", clavier: "text", attrs: { name: "title", maxlength: TITRE } })}${UI.champ({ id: "partage-detail", libelle: t("champDetail"), valeur: couper(detail, DETAIL), taille: "texte", clavier: "text", attrs: { name: "detail", maxlength: DETAIL } })}<p class="t-secondaire">${UI.ecrire(t("visible"))}</p></form><div role="alert" data-partage-erreur></div>`,
+        pied: UI.bouton({ libelle: t("bouton"), envoi: true, attrs: { form: "partage-form", "data-partage-envoyer": "" } }),
+        surFermeture: () => {
+          closed = true;
+          if (attempt) { attempt.expired = true; clearTimeout(attempt.timer); attempt.controller.abort(); }
+          window.removeEventListener("titan:account-changing", cancelForAccount);
+          window.removeEventListener("titan:account-changed", cancelForAccount);
+          if (opened?.dialog === d) opened = null;
+          if (!done) resolve(false); // Sans confirmation, on ne sait pas si l'envoi déjà parti a été reçu.
+        },
+      });
       window.addEventListener("titan:account-changing", cancelForAccount);
       window.addEventListener("titan:account-changed", cancelForAccount);
+      const body = d.querySelector("[data-partage-fil]"), err = d.querySelector("[data-partage-erreur]"), btn = d.querySelector("[data-partage-envoyer]"), libelle = btn.innerHTML;
+      // Partage incertain : le lien mène au Fil, où l'on voit s'il y est.
+      const refus = (cle) => { err.innerHTML = cle ? UI.bandeau({ texte: t(cle), ton: "erreur" }) + (cle === "incertain" ? UI.bouton({ libelle: t("verifier"), genre: "texte", href: "/social" }) : "") : ""; };
       const live = () => !closed && d.isConnected && d.open && current(job);
-      d.addEventListener("cancel", e => { if (pending) e.preventDefault(); });
-      d.addEventListener("click", e => {
-        if (pending && e.target === d) { e.preventDefault(); e.stopImmediatePropagation(); }
-      }, true);
-      body.querySelector("[data-cancel]").addEventListener("click", () => { if (!pending) d.close(); });
       body.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (pending || uncertain || done || closed || !d.open || !d.isConnected) return;
         if (!current(job)) { d.close(); return; }
-        const err = body.querySelector(".jr-edit-error");
-        const btn = body.querySelector("[type=submit]");
-        const titleField = body.querySelector("[name=title]");
-        const t = titleField.value.trim();
-        err.textContent = ""; err.hidden = true;
-        if (!t) { err.textContent = "Donne un titre à ce Moment."; err.hidden = false; titleField.focus(); return; }
-        if (!navigator.onLine) { err.textContent = "Hors ligne : ton brouillon reste ici. Reconnecte-toi avant de partager."; err.hidden = false; return; }
+        const titleField = body.querySelector("[name=title]"), texte = titleField.value.trim();
+        refus("");
+        if (!texte) { refus("sansTitre"); titleField.focus(); return; }
+        if (!navigator.onLine) { refus("horsLigne"); return; }
         const params = {
-          p_kind: kind, p_title: t,
+          p_kind: kind, p_title: texte,
           p_detail: body.querySelector("[name=detail]").value.trim() || null,
           p_sport: sport || null,
           p_log_id: UUID.test(String(logId || "")) ? logId : null,
           p_visibility: "friends",
         };
         pending = true;
-        const focused = document.activeElement;
-        const controls = [...d.querySelectorAll("button,input")].map(el => [el, el.disabled]);
+        const focused = /** @type {any} */ (document.activeElement);
+        const controls = [...d.querySelectorAll("button,input")].map((el) => [el, el.disabled]);
         controls.forEach(([el]) => { el.disabled = true; });
         body.setAttribute("aria-busy", "true");
-        status.textContent = "Partage en cours…";
-        const task = { expired: false, sent: false, controller: new AbortController(), timer: null };
+        d.setAttribute("aria-busy", "true"); // La feuille reste ouverte tant que la réponse n'est pas là.
+        btn.textContent = t("envoi");
+        const task = { expired: false, sent: false, controller: new AbortController(), timer: /** @type {any} */ (null) };
         attempt = task;
         try {
           const work = (async () => {
@@ -98,7 +107,7 @@
             const session = auth?.session;
             if (!session?.access_token || session.user?.id !== job.owner) throw failure("SHARE_SESSION_CHANGED");
             task.sent = true;
-            // The SDK looks up the session again inside fetchWithAuth: preserve this draft's owner.
+            // Le SDK relit la session au moment d'envoyer : le jeton du compte qui a écrit ce brouillon est imposé ici.
             const { data, error, status: httpStatus } = await job.client.rpc("titan_moment_share", params)
               .setHeader("Authorization", `Bearer ${session.access_token}`).abortSignal(task.controller.signal);
             if (error) throw Object.assign(new Error(error.message || "Share failed"), {
@@ -114,31 +123,28 @@
           if (task.expired || !live()) { if (!closed) d.close(); return; }
           done = true;
           resolve(true);
+          d.removeAttribute("aria-busy");
           d.close();
-          window.titanShell.toast({ type: "ok", title: "Moment partagé", message: "Tes amis le verront dans Communauté." });
+          ui().message({ texte: t("fait") });
         } catch (error) {
           if (!live()) { if (!closed) d.close(); return; }
           if (error?.code === "SHARE_SESSION_CHANGED") { d.close(); return; }
-          // No server idempotency key exists here. A lost response must not invite a blind replay.
+          // Aucune clé d'unicité côté serveur : une réponse perdue ne doit pas inviter à renvoyer à l'aveugle.
           uncertain = task.sent && !error?.confirmedRejection;
           const m = String(error?.message || "");
-          err.textContent = uncertain ? "Le partage n’a pas pu être confirmé. Vérifie tes Moments dans Communauté avant de le renvoyer."
-            : m.includes("SOCIAL_RATE_LIMIT") ? "Tu as déjà partagé beaucoup de Moments aujourd’hui. Réessaie demain."
-            : m.includes("Could not find") || error?.code === "PGRST202" ? "Les Moments sont momentanément indisponibles. Réessaie dans un instant."
-            : "Partage impossible pour le moment. Ton brouillon est conservé. Vérifie ta connexion puis réessaie.";
-          err.hidden = false;
-          body.querySelector("[data-review-share]").hidden = !uncertain;
+          refus(uncertain ? "incertain" : m.includes("SOCIAL_RATE_LIMIT") ? "tropDePartages" : m.includes("Could not find") || error?.code === "PGRST202" ? "indisponible" : "rate");
         } finally {
           clearTimeout(task.timer);
           task.expired = true;
           if (attempt === task) attempt = null;
           pending = false;
           controls.forEach(([el, disabled]) => { el.disabled = disabled; });
+          btn.innerHTML = libelle;
           btn.disabled = uncertain;
           body.setAttribute("aria-busy", "false");
-          status.textContent = "";
+          d.removeAttribute("aria-busy");
           if (live() && [document.body, d].includes(document.activeElement) && [...document.querySelectorAll("dialog[open]")].at(-1) === d) {
-            (focused?.isConnected && !focused.disabled ? focused : body.querySelector("[data-cancel]")).focus({ preventScroll: true });
+            (focused?.isConnected && !focused.disabled ? focused : body.querySelector("[name=title]")).focus({ preventScroll: true });
           }
         }
       });
@@ -147,5 +153,5 @@
     return promise;
   }
 
-  window.TitanShare = { open, available };
+  root.TitanShare = { open, available, preparer };
 })();
