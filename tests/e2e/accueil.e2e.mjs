@@ -322,6 +322,34 @@ test("Un ami : une rangée et « Bravo », envoyé une fois ; une seule lecture 
   } finally { await context.close(); }
 });
 
+test("Un bravo donné dans la Communauté ne se propose plus sur l'Accueil, et rien ne le retire", async () => {
+  // Le vrai serveur bascule : un second bravo retire le premier.
+  const bascule = `const donnes = () => JSON.parse(localStorage.getItem("essai_bravos") || "[]"), avant = c.rpc, tenir = (p) => { const q = Promise.resolve(p); q.setHeader = () => q; q.abortSignal = () => q; return q; };
+    c.rpc = (n, a) => {
+      if (n === "titan_moment_cheer") { const d = donnes(), i = d.indexOf(a.p_id); if (i < 0) d.push(a.p_id); else d.splice(i, 1); localStorage.setItem("essai_bravos", JSON.stringify(d)); return tenir({ data: { cheered: i < 0, count: i < 0 ? 1 : 0 }, error: null }); }
+      if (n !== "titan_social_overview") return avant(n, a);
+      return tenir(Promise.resolve(avant(n, a)).then((r) => { const v = structuredClone(r.data); for (const m of v.moments) if (!m.mine) m.cheered = donnes().includes(m.id); return { data: v, error: null }; }));
+    };`;
+  const { page, context, erreurs, aller } = await ouvrir({ script: bascule, preparer: d => d.rpc.titan_social_overview.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - 3600000).toISOString(); }) });
+  try {
+    const bravo = page.locator("[data-bravo]"), id = await bravo.getAttribute("data-bravo"), donnes = () => page.evaluate(() => JSON.parse(localStorage.getItem("essai_bravos") || "[]"));
+    await aller("/social");
+    await page.locator(`[data-geste="bravo"][data-id="${id}"]`).tap();
+    await page.locator(`[data-geste="bravo"][data-id="${id}"][aria-pressed="true"]`).waitFor();
+    assert.deepEqual(await donnes(), [id]);
+    await aller("/aujourdhui");
+    await page.waitForFunction(() => document.querySelector('[data-partie="ami"]')?.textContent !== undefined && window.__appels.some(([n]) => n === "titan_social_overview"));
+    await page.waitForTimeout(200);
+    assert.notEqual(await bravo.getAttribute("data-bravo", { timeout: 500 }).catch(() => null), id, "déjà félicité : la rangée passe à un autre");
+    // Une page gardée par le navigateur revient avec ce qu'elle savait : elle relit.
+    const lectures = () => page.evaluate(() => window.__appels.filter(([n]) => n === "titan_social_overview").length), n = await lectures();
+    await page.evaluate(() => { sessionStorage.removeItem("titan_cercle_v1"); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+    await page.waitForFunction((x) => window.__appels.filter(([n]) => n === "titan_social_overview").length > x, n);
+    assert.deepEqual(await donnes(), [id]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("Sans nouvelle de moins de 48 heures, ou quand la lecture échoue, la rangée n'existe pas et l'écran ne l'attend pas", async () => {
   for (const cas of [{ preparer: d => d.rpc.titan_social_overview.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - 3 * JOUR).toISOString(); }) }, { script: 'const avant = c.rpc; c.rpc = (n, a) => n === "titan_social_overview" ? { setHeader: () => new Promise(() => {}), then: () => {} } : avant(n, a);' }]) {
     const { page, context, erreurs } = await ouvrir(cas);

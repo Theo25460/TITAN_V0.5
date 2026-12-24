@@ -330,6 +330,8 @@
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };
   root.addEventListener("storage", (e) => { if (e.key === null || cles().includes(e.key)) redessiner(); });
+  // Le navigateur rend une page gardée telle quelle : un bravo a pu partir entre-temps.
+  root.addEventListener("pageshow", (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) void lireAmis(); });
   root.addEventListener("titan:history-updated", () => { lire(); redessiner(); });
   root.addEventListener("titan:history-error", () => { panne = "oui"; redessiner(); });
   root.addEventListener("titan:adventure-updated", redessiner);

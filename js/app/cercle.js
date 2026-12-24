@@ -1,6 +1,6 @@
 /* TITAN · Une lecture de la vue d'ensemble de la Communauté (HUMAN DESIGN III, lot L4) : la nouvelle d'un ami sur l'Accueil et le point
-   de la cloche viennent du même appel. Elle est gardée cinq minutes dans cet onglet, pour ce compte seulement ; la Communauté, qui lit
-   toujours la sienne, la remplace. Rien n'est gardé d'une réponse qui arrive après un changement de compte. */
+   de la cloche viennent du même appel. Elle est gardée cinq minutes dans cet onglet, pour ce compte seulement ; un geste fait dans la
+   Communauté, qui lit toujours la sienne, l'oublie. Rien n'est gardé d'une réponse qui arrive après un changement de compte. */
 (function (root) {
   "use strict";
   const CLE = "titan_cercle_v1", FRAICHE = 5 * 60000, PATIENCE = 12000;
@@ -45,14 +45,17 @@
     tour.promesse = Promise.race([appel, new Promise((ok) => root.setTimeout(() => ok(null), PATIENCE))]).finally(() => { if (vol === tour) vol = null; });
     return tour.promesse;
   }
-  /** « Bravo » sur un partage : la même écriture que la Communauté. @returns {Promise<boolean>} */
+  /** « Bravo » sur un partage : la même écriture que la Communauté, qui bascule. D'ici, un bravo se donne et ne se retire jamais : s'il
+      l'était déjà, donné ailleurs entre-temps, il est rendu aussitôt. @returns {Promise<boolean>} */
   async function feliciter(id) {
     const j = contexte();
     if (!courant(j)) return false;
     try {
       const { data: auth } = await j.client.auth.getSession(), session = auth?.session;
       if (!session?.access_token || session.user?.id !== j.owner || !courant(j)) return false;
-      const { data, error } = await j.client.rpc("titan_moment_cheer", { p_id: id }).setHeader("Authorization", `Bearer ${session.access_token}`);
+      const basculer = () => j.client.rpc("titan_moment_cheer", { p_id: id }).setHeader("Authorization", `Bearer ${session.access_token}`);
+      let { data, error } = await basculer();
+      if (!error && data?.cheered === false) ({ data, error } = await basculer());
       if (error || !courant(j)) return false;
       const v = memoire(), m = v?.moments.find((x) => x.id === id);
       if (m) { m.cheered = data?.cheered === true; try { sessionStorage.setItem(CLE, JSON.stringify({ compte: j.owner, le: Date.now(), vue: v })); } catch { /* la page suivante relira */ } }

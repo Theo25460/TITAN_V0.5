@@ -12,7 +12,7 @@ const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(),
 type Etat = { logs: TrainingLog[]; charge: boolean; goals: Goal[]; aventure: object | null; amis: object | null; prefs: object; sortie: object | null; direct: object | null; brouillon: object | null; avecDirect: boolean; decouverte: boolean; avis: object | null };
 const mockState: Etat = { logs: [], charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
 const mockTenue = jest.fn((): object | null => null);
-const mockCheer = jest.fn(async (_id: string) => {}), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
+const mockCheer = jest.fn(async (_id: string): Promise<unknown> => ({ cheered: true, count: 1 })), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: mockState.decouverte }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
@@ -55,14 +55,16 @@ const lire = (x: unknown, out: string[] = []): string[] => { if (typeof x === "s
 const textes = () => plat(lire(screen.toJSON()).join(" ")).replace(/ +/g, " ");
 const dit = (id: string) => plat(screen.getByTestId(id).props.accessibilityLabel);
 const ouvrir = async () => {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SafeAreaProvider initialMetrics={metrics}><HomeScreen navigation={mockNav} /></SafeAreaProvider></QueryClientProvider>);
+  const garde = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={garde}><SafeAreaProvider initialMetrics={metrics}><HomeScreen navigation={mockNav} /></SafeAreaProvider></QueryClientProvider>);
   await act(async () => { jest.advanceTimersByTime(50); });
+  return garde;
 };
 const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_target: 180, evidence: { days: 2, effort: 95 } };
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
-  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); await AsyncStorage.clear();
+  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); mockCheer.mockImplementation(async () => ({ cheered: true, count: 1 })); await AsyncStorage.clear();
   Object.assign(mockState, { logs: REGULIER(), charge: false, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
 });
 afterEach(() => jest.useRealTimers());
@@ -200,6 +202,20 @@ test("ACC-09 : un ami, et un bravo qui part une fois", async () => {
   await act(async () => { fireEvent.press(b); fireEvent.press(b); });
   expect(mockCheer).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId("accueil-bravo")).toBeNull();
+});
+
+test("un bravo déjà donné dans la Communauté n'est pas retiré, et la Communauté apprend celui de l'Accueil", async () => {
+  const amis = { moments: [{ id: "p1", kind: "session", title: "12 km de trail", detail: "1 h 20", sport: "trail", created_at: jour(0), mine: false, visibility: "friends", author: { id: "u2", name: "Hélène", avatar: "scout" }, cheers: 0, cheered: false }] };
+  mockState.amis = amis;
+  let donne = true;
+  mockCheer.mockImplementation(async () => { donne = !donne; return { cheered: donne, count: donne ? 1 : 0 }; });
+  const garde = await ouvrir();
+  garde.setQueryData(["social", "owner-a"], amis);
+  await act(async () => { fireEvent.press(screen.getByTestId("accueil-bravo")); });
+  expect(donne).toBe(true);
+  expect(mockCheer).toHaveBeenCalledTimes(2);
+  expect(screen.queryByTestId("accueil-bravo")).toBeNull();
+  expect(garde.getQueryData(["social", "owner-a"])).toEqual({ moments: [expect.objectContaining({ id: "p1", cheered: true, cheers: 1 })] });
 });
 
 test("ACC-17 : première visite, une phrase, un bouton, une crête en pointillé ; aucun chiffre inventé", async () => {
