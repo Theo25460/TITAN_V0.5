@@ -19,7 +19,7 @@ let mockOwner = "owner-a", mockOnline = true, mockVend = false;
 const mockTitresLus: boolean[] = [];
 const mockQ = (nom: string) => ({ isLoading: false, isRefetching: false, isFetching: false, error: null, refetch: mockRelire, data: undefined, ...(mockEtat[nom] as Lu) });
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate, setOptions: mockSetOptions }) }));
-jest.mock("../src/components/JourneyCard", () => ({ CareerMilestones: () => null }));
+jest.mock("../src/components/JourneyCard", () => ({ CareerMilestones: ({ owner }: { owner: string }) => { const { View } = require("react-native"); return <View testID="career-milestones" accessibilityLabel={owner} />; } }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline }));
 jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
 jest.mock("../src/lib/appleBilling", () => Object.defineProperty({}, "IOS_BILLING_BUILD", { get: () => mockVend }));
@@ -143,6 +143,13 @@ test("TITAN+ : une rangée sur Android et sur un iPhone qui vend ; un iPhone qui
   expect(screen.getByTestId("profile-subscription").props.accessibilityLabel).toBe("TITAN+");
   fireEvent.press(screen.getByTestId("profile-subscription"));
   expect(mockNavigate).toHaveBeenLastCalledWith("TitanPlus");
+});
+
+test("jusqu'au Carnet (L5), les Lettres et les jalons du niveau restent dans le Profil", async () => {
+  await ouvrir();
+  expect(screen.getByTestId("career-milestones").props.accessibilityLabel).toBe("owner-a");
+  fireEvent.press(screen.getByTestId("profile-letters"));
+  expect(mockNavigate).toHaveBeenLastCalledWith("Capsules");
 });
 
 test("le niveau s'ouvre : ce qui manque, le prochain grade, un niveau par sport, puis les paliers", async () => {

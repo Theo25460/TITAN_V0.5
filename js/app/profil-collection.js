@@ -13,7 +13,8 @@
     const insignes = aventure.map((r) => insigne({ key: `chapter:${r.world}:${r.chapter}` })).filter((i) => i.nom).map((i) => rangee({ visuel: medaille(i), titre: i.nom }));
     const titres = (root.TitanProfilServeur.etat().titres || []).map((t) => rangee({ visuel: icone("mountain"), titre: t.title, detail: t.expedition || "" }));
     const jalons = [...SEANCES.filter((n) => liste.length >= n).map((n) => T("seances", { n })), ...HEURES.filter((n) => heures >= n).map((n) => `${n} h`), ...(tenues ? [T("tenues", { n: tenues })] : [])];
-    return `<section class="pf-sec" id="collection"><h2 class="t-section">${ecrire(T("titre"))}</h2>${insignes.join("")}${titres.join("")}${jalons.length ? `<p class="t-secondaire">${esc(jalons.join(", "))}</p>` : ""}</section><div data-profile-career></div>`;
+    const rien = !insignes.length && !titres.length && !jalons.length;
+    return rien ? "<div data-profile-career></div>" : `<section class="pf-sec" id="collection"><h2 class="t-section">${ecrire(T("titre"))}</h2>${insignes.join("")}${titres.join("")}${jalons.length ? `<p class="t-secondaire">${esc(jalons.join(", "))}</p>` : ""}</section><div data-profile-career></div>`;
   }
   root.TitanProfilCollection = { html, monter: (zone) => root.TitanJourneyPanel?.mount(zone.querySelector("[data-profile-career]"), "career") };
 })(window);

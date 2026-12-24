@@ -1,5 +1,6 @@
 /* The offers screen reads store prices and gates new purchases and replacements on the account and Play inventory. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 process.env.EXPO_PUBLIC_TITAN_BILLING = "1";
 const mockProfile = { data: { is_elite: false } as { is_elite: boolean } | undefined };
@@ -181,6 +182,15 @@ test("when Google Play is unreachable the screen stays honest: coming soon, noth
   expect(await screen.findByText(/Google Play n’est pas joignable/)).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.getAllByText("Bientôt disponible").length).toBeGreaterThan(0);
+});
+
+test("a price reads as a figure; the sentence that replaces it stays a sentence", async () => {
+  fake([{ id: "titan02", price: "19,99 € / mois" }]);
+  show();
+  await coachs();
+  const police = (id: string) => (StyleSheet.flatten(screen.getByTestId(id).props.style) as { fontFamily?: string; fontSize?: number });
+  expect(police("price-titan_plus")).toEqual(police("price-coach_pro"));
+  expect(police("price-coach").fontSize).toBeGreaterThan(police("price-coach_pro").fontSize!);
 });
 
 test("restore is available even while the store is still loading prices", async () => {

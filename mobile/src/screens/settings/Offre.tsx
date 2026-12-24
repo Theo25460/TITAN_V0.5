@@ -95,7 +95,8 @@ const detail = (id: Avantage) => (id === "pub" ? undefined : t(`profil.offre.ava
 function Prix({ p, bloque }: { p: Plan; bloque: boolean }) {
   return (
     <View style={{ gap: 8 }} testID={p.plan === "titan_plus" ? "plan-titan_plus" : undefined}>
-      <Txt as="figureMid" testID={`price-${p.plan}`}>{p.prix}</Txt>
+      {/* Un prix se lit comme un chiffre ; la phrase qui le remplace reste une phrase. */}
+      <Txt as={/\d/.test(p.prix) ? "figureMid" : "secondary"} testID={`price-${p.plan}`}>{p.prix}</Txt>
       {p.detecte ? <Txt as="secondary">{p.detecte}</Txt> : null}
       {p.geste ? <Button label={p.geste.libelle} loading={p.geste.occupe} disabled={bloque && !p.geste.occupe} onPress={p.geste.onPress} testID={p.geste.id} /> : null}
     </View>

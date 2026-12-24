@@ -71,6 +71,17 @@ test("PRF-08, AVE-16 : l'aperçu reste en haut, à 160 points au moins ; quatre 
   }
 });
 
+test("PRF-08 : trois colonnes ; deux sur un écran étroit ou en grand texte", () => {
+  const ecran = jest.spyOn(require("react-native"), "useWindowDimensions");
+  for (const [width, fontScale, largeur] of [[412, 1, "33.33%"], [360, 1, "33.33%"], [320, 1, "50%"], [412, 2, "50%"]] as const) {
+    ecran.mockReturnValue({ width, height: 800, scale: 2, fontScale });
+    const v = ouvrir();
+    expect(StyleSheet.flatten(screen.getByTestId("atelier-preview-scout").props.style).width).toBe(largeur);
+    v.unmount();
+  }
+  ecran.mockRestore();
+});
+
 test("PRF-09, 10 : une mention par objet, et aucune liste de ce que l'objet ne donne pas", () => {
   ouvrir("frame");
   const dits = screen.getAllByTestId(/^atelier-preview-/).map((x) => x.props.accessibilityLabel);

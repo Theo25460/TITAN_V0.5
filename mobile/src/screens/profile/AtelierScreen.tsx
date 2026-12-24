@@ -54,6 +54,8 @@ function mention(o: Objet) {
   if (o.etat === "niveau") return t("common.level", { level: o.niveau });
   return o.etat === "ferme" ? t("profil.objets.ferme") : "TITAN+";
 }
+/** Sous cette largeur, les noms des objets se touchent sur trois colonnes : la grille passe à deux, comme sur le site. */
+const ETROIT = 340;
 
 export function AtelierScreen() {
   useLocale();
@@ -67,7 +69,7 @@ export function AtelierScreen() {
   const portraitAction = useAdventureAction();
   const dire = useMessage();
   const online = useOnline();
-  const { height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const [genre, setGenre] = useState<Genre>("portrait");
   const [essai, setEssai] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -170,7 +172,7 @@ export function AtelierScreen() {
                       const choisi = o === vu;
                       return (
                         <Tap key={o.id} onPress={() => setEssai(o.id)} accessibilityRole="radio" accessibilityState={{ checked: choisi }} accessibilityLabel={`${o.nom}, ${mention(o)}`} testID={`atelier-preview-${o.id}`}
-                          style={[styles.objet, { width: fontScale > LARGE ? "50%" : "33.33%" }, choisi && styles.choisi]}>
+                          style={[styles.objet, { width: fontScale > LARGE || width < ETROIT ? "50%" : "33.33%" }, choisi && styles.choisi]}>
                           <View style={styles.vue} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Vignette genre={genre} o={o} avatar={avatar} monde={monde} /></View>
                           <Txt as="row" center>{o.nom}</Txt>
                           <View style={styles.mention}>{o.etat === "porte" ? <Icon name="check" size={16} color={colors.tx} strokeWidth={2} /> : null}<Txt as="secondary" center>{mention(o)}</Txt></View>
