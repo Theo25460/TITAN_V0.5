@@ -454,7 +454,7 @@
     sc.applied = { at, variant, name: v.name, from, block: blockId, created, prior, written: at, stats, undone: null };
     sc.log = { ...keyed(sc.log), [`${at}#apply`]: { at, kind: "apply", variant, name: v.name, from, block: blockId } };
     sc.at = at;
-    return { schedule: prune(next, today), scenario: sc, preview: pv };
+    return { schedule: prune(W.keepPoses(schedule, next, { today, at }), today), scenario: sc, preview: pv };
   }
 
   /** Undo the application. The layout in force before is written back from the first week that has not begun; a week begun since keeps
@@ -492,7 +492,7 @@
     sc.applied = { ...ap, undone: { at, from: key } };
     sc.log = { ...keyed(sc.log), [`${at}#undo`]: { at, kind: "undo", variant: ap.variant, name: ap.name, from: key, block: ap.block } };
     sc.at = at;
-    return { schedule: next, scenario: sc, preview: pv };
+    return { schedule: W.keepPoses(schedule, next, { today, at }), scenario: sc, preview: pv };
   }
 
   /* ---------- At the bilan: the decision and what happened in the week ---------- */

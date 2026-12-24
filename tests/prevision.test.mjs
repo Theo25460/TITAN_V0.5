@@ -346,3 +346,22 @@ test("« Annuler » rend à la séance ce qu'elle avait avant : rien, un autre j
   assert.equal(du(liee, JEUDI, [mardi]).prevues.length, 0);
   assert.equal(du(P.retablir(liee, id, TYPE, quand("09:11")).schedule, JEUDI, [mardi]).prevues.length, 1);
 });
+
+test("l'horloge d'un appareil avance : la décision prise ailleurs sur la séance posée compte quand même", () => {
+  const pose = P.prevoir({}, { jour: "2026-12-29", sport: "running", minutes: 45 }, quand("10:30")), sans = P.retirer(pose.schedule, pose.id, quand("10:00")).schedule;
+  assert.deepEqual(sports(sans, "2026-12-29"), []);
+  assert.deepEqual(sports(W.merge(pose.schedule, sans), "2026-12-29"), []);
+});
+
+test("deux appareils posent au même endroit, l'un retire ou déplace la sienne ensuite : l'autre n'est pas touchée", () => {
+  const a = P.prevoir({}, { jour: "2026-12-29", sport: "running", minutes: 45 }, quand("10:00")), b = P.prevoir({}, { jour: "2026-12-29", sport: "yoga", minutes: 30 }, quand("10:05"));
+  const retiree = P.retirer(a.schedule, a.id, quand("10:10")).schedule, bougee = P.reporter(a.schedule, a.id, "2027-01-01", quand("10:10")).schedule;
+  for (const m of [W.merge(retiree, b.schedule), W.merge(b.schedule, retiree)]) assert.deepEqual(sports(m, "2026-12-29"), ["yoga"]);
+  for (const m of [W.merge(bougee, b.schedule), W.merge(b.schedule, bougee)]) assert.deepEqual([sports(m, "2026-12-29"), sports(m, "2027-01-01")], [["yoga"], ["running"]]);
+});
+
+test("une version publiée qui réécrit la semaine n'y ramène pas une séance retirée", () => {
+  const pose = P.prevoir({}, { jour: "2026-12-29", sport: "running", minutes: 45 }, quand("10:00")), sans = P.retirer(pose.schedule, pose.id, quand("10:05")).schedule;
+  const ancienne = { ...sans, weeks: Object.fromEntries(Object.entries(sans.weeks).map(([k, { v, ref, occ }]) => [k, { v, ref, occ }])) };
+  assert.deepEqual(sports(ancienne, "2026-12-29"), []);
+});

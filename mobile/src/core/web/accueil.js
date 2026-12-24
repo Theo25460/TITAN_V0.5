@@ -113,11 +113,13 @@
     return { jours, valeurs, attendu, aujourdhui, rythme: p.value >= aujourdhui * 1.05 ? "avance" : p.value >= aujourdhui * 0.85 ? "dedans" : "apres" };
   }
   /** Où mènent les séances déjà prévues avant l'échéance. Une séance sans la mesure de l'objectif ne compte pas : rien n'est supposé.
+      Un objectif en jours ne compte pas deux fois un jour où une séance est déjà faite (logs).
       @returns {{ seances: number, valeur: number } | null} */
-  function avecPrevues(goal, e, prevues) {
+  function avecPrevues(goal, e, prevues, logs = []) {
     if (e.etat !== "encours") return null;
     const siennes = (prevues || []).filter((p) => ["aujourdhui", "avenir"].includes(p.etat) && p.jour <= goal.end_date && (!goal.sport || p.sport === goal.sport));
-    const comptees = e.mesure === "distance" ? siennes.filter((p) => p.km) : e.mesure === "minutes" ? siennes.filter((p) => p.minutes) : siennes;
+    const faits = new Set(e.mesure === "days" ? root.TitanInsights.goalProgress(goal, logs || []).contributors.map((l) => cle(new Date(l.date))) : []);
+    const comptees = e.mesure === "days" ? siennes.filter((p) => !faits.has(p.jour)) : e.mesure === "distance" ? siennes.filter((p) => p.km) : e.mesure === "minutes" ? siennes.filter((p) => p.minutes) : siennes;
     if (!comptees.length) return null;
     const plus = e.mesure === "distance" ? comptees.reduce((n, p) => n + p.km, 0) : e.mesure === "minutes" ? comptees.reduce((n, p) => n + p.minutes, 0) : e.mesure === "days" ? new Set(comptees.map((p) => p.jour)).size : comptees.length;
     return { seances: comptees.length, valeur: rond(e.valeur + plus) };
