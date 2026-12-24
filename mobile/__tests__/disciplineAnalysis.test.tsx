@@ -1,22 +1,24 @@
 /* V1.7.5 — Analyse avancée par discipline on Android: the shared test set of the website (tests/fixtures/discipline-analysis-v175.json)
    gives, through the copied module, exactly the views and readings the website produces (discipline-analysis-v175.expected.json),
-   and the Progrès card shows them side by side with the period before, a real V1.7.4 block and one session, with the missing values
-   shown missing and every source session opening its sheet. */
+   and the page « Analyse par discipline » shows them side by side with the period before, a real V1.7.4 block and one session, with the
+   missing values shown missing and every session opening its sheet. L3 (PRO-18, PRO-31): no rule, no source, no verdict on a drop. */
 process.env.TZ = "UTC"; // the views print local dates; the expected output was written in UTC
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { DisciplineAnalysisCard } from "../src/components/DisciplineAnalysisCard";
+import { fireEvent, render as rendre, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Discipline } from "../src/screens/progress/DisciplineScreen";
 import { DisciplineAnalysis, TrainingBlock, type AnalysisDiscipline, type AnalysisReference, type Schedule } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const render = (e: React.JSX.Element) => rendre(<SafeAreaProvider initialMetrics={metrics}>{e}</SafeAreaProvider>);
 const read = (p: string) => JSON.parse(readFileSync(join(__dirname, p), "utf8"));
 type Case = { name: string; options: { discipline: AnalysisDiscipline; sport?: string; group?: string; reference?: AnalysisReference } };
 const FIXTURE = read("../../tests/fixtures/discipline-analysis-v175.json") as { version: string; now: string; weeks: number; schedule: Schedule; history: TrainingLog[]; cases: Case[] };
 const EXPECTED = read("../../tests/fixtures/discipline-analysis-v175.expected.json") as { version: string; cases: { name: string; view: unknown; reading: string[] }[] };
 const H = FIXTURE.history;
 const NOW = new Date(FIXTURE.now);
-const reading = () => screen.getAllByTestId(/^analysis-line-\d+$/).map((n) => n.props.children[1]);
 const blocks = () => TrainingBlock.list(FIXTURE.schedule, H, { today: "2026-11-20", zone: "UTC" }).map((b) => ({ id: b.id, title: b.title, start: b.start, end: b.end }));
 
 test("the Android copy of the module is the website's, with the same rules version", () => {
@@ -36,43 +38,58 @@ test("the block of the shared schedule is the V1.7.4 block « Base aérobie », 
   expect(blocks()).toEqual([{ id: "blk-base", title: "Base aérobie", start: "2026-09-14", end: "2026-10-11" }]);
 });
 
-test("endurance: long gravel outings against the period before, the block and one outing; a gap stays « non mesurée »; a source opens", () => {
+const plat = (x: unknown) => String(x ?? "").replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");
+const lire = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(lire).join(" ") : n && typeof n === "object" ? lire((n as { children?: unknown }).children) : "");
+const ecran = () => plat(lire(screen.toJSON()));
+const rangee = (id: string) => { const lireNoeud = (x: { children: unknown[] }): string => x.children.map((c) => (typeof c === "string" ? c : lireNoeud(c as { children: unknown[] }))).join(" "); return plat(lireNoeud(screen.getByTestId(id) as unknown as { children: unknown[] })); };
+const choisir = (etiquette: string, option: string) => { fireEvent.press(screen.getByTestId(etiquette)); fireEvent.press(screen.getByTestId(`${etiquette}-${option}`)); };
+/** Aucune règle, aucune source, aucun verdict : seulement des nombres et des séances. */
+const SANS_METHODE = /Règle|Source|médiane|verdict|retrait|insuffisant|÷|Écart-type|référence/;
+
+test("endurance : les sorties longues de gravel face à la période d'avant, au bloc et à une sortie ; un trou reste « non mesurée » ; une séance s'ouvre", () => {
   const onOpen = jest.fn();
-  render(<DisciplineAnalysisCard logs={H} blocks={blocks()} now={NOW} onOpen={onOpen} />);
-  fireEvent.press(screen.getByLabelText("6 sem."));
-  expect(screen.getByTestId("analysis-title").props.children).toBe("Gravel · ≈ 78 km · Chemin roulant");
-  expect(reading()).toEqual(EXPECTED.cases[0].reading);
-  expect(screen.getByTestId("analysis-value-speed").props.children.join("")).toBe("20,9 km/h (3/4 séances) · référence 19,6 km/h (3/3 séances) · en progrès");
-  expect(screen.getByText("7 nov. · non mesurée")).toBeTruthy();
-  fireEvent.press(screen.getByTestId("analysis-rules-toggle"));
-  fireEvent.press(screen.getByTestId("analysis-source-speed-g-c1"));
+  render(<Discipline logs={H} blocs={blocks()} now={NOW} onOpen={onOpen} />);
+  choisir("analysis-weeks", "6");
+  expect(plat(screen.getByTestId("analysis-group").props.accessibilityLabel)).toBe("Gravel · ≈ 78 km · Chemin roulant");
+  expect(rangee("analysis-row-speed")).toBe("Vitesse moyenne 20,9 km/h avant 19,6 km/h, en progrès, mesuré 3 fois sur 4");
+  expect(ecran()).toMatch(/7 novembre non mesurée/);
+  expect(ecran()).not.toMatch(SANS_METHODE);
+  fireEvent.press(screen.getByTestId("analysis-point-g-c1"));
   expect(onOpen).toHaveBeenCalledWith("g-c1");
-  fireEvent.press(screen.getByTestId("analysis-ref-block:blk-base"));
-  expect(reading()).toEqual(EXPECTED.cases[1].reading);
-  fireEvent.press(screen.getByTestId("analysis-ref-period"));
-  fireEvent.press(screen.getByTestId("analysis-compare-g-r2"));
-  expect(reading()).toEqual(EXPECTED.cases[2].reading);
+  // Les valeurs suivent la référence choisie, celles du site (cas 0, 1 et 2).
+  const attendu = (cas: number) => plat((EXPECTED.cases[cas].view as { rows: { id: string; reference: { display: string } | null }[] }).rows.find((r) => r.id === "speed")!.reference?.display);
+  choisir("analysis-ref", "block:blk-base");
+  expect(rangee("analysis-row-speed")).toContain(`avant ${attendu(1)}`);
+  choisir("analysis-ref", "period");
+  choisir("analysis-ref", "session:g-r2");
+  expect(rangee("analysis-row-speed")).toContain(`avant ${attendu(2)}`);
+  choisir("analysis-ref", "none");
+  expect(rangee("analysis-row-speed")).not.toContain("avant");
 });
 
-test("endurance: a history too short gives the values of its one run, without verdict, and names what is not measured", () => {
-  render(<DisciplineAnalysisCard logs={H} now={NOW} onOpen={() => undefined} />);
-  fireEvent.press(screen.getByLabelText("6 sem."));
-  fireEvent.press(screen.getByTestId("analysis-sport-running"));
-  expect(screen.getByTestId("analysis-status").props.children).toBe("Données insuffisantes pour une tendance");
-  expect(reading()).toEqual(EXPECTED.cases[5].reading);
-  expect(screen.getByTestId("analysis-value-hold").props.children.join("")).toBe("— (0/1 séance)");
+test("endurance : un historique trop court donne les valeurs de sa seule course, sans comparaison ; ce qui n'est pas mesuré le dit", () => {
+  render(<Discipline logs={H} now={NOW} onOpen={() => undefined} />);
+  choisir("analysis-weeks", "6");
+  choisir("analysis-sport", "running");
+  expect(rangee("analysis-row-hold")).toBe("Tenue de l’effort — mesuré 0 fois sur 1");
+  expect(ecran()).not.toMatch(/en progrès|stable/);
+  expect(ecran()).not.toMatch(SANS_METHODE);
 });
 
-test("force and escalade: variants and scales stay apart, levels in Fontainebleau bloc, YDS without levels", () => {
-  render(<DisciplineAnalysisCard logs={H} now={NOW} onOpen={() => undefined} />);
-  fireEvent.press(screen.getByLabelText("Force"));
-  fireEvent.press(screen.getByLabelText("6 sem."));
-  expect(reading()).toEqual(EXPECTED.cases[6].reading);
+test("force et escalade : variantes et échelles restent à part, niveaux en Fontainebleau, YDS sans niveaux", () => {
+  render(<Discipline logs={H} now={NOW} onOpen={() => undefined} />);
+  choisir("analysis-discipline", "strength");
+  choisir("analysis-weeks", "6");
+  fireEvent.press(screen.getByTestId("analysis-group"));
   expect(screen.getByTestId("analysis-group-strength:muscu_gym|squat|front|")).toBeTruthy();
-  fireEvent.press(screen.getByLabelText("Escalade"));
-  expect(reading()).toEqual(EXPECTED.cases[10].reading);
-  expect(screen.getByText("7A · 0 réussie · 1 tentée")).toBeTruthy();
-  fireEvent.press(screen.getByTestId("analysis-group-climbing:bouldering|YDS|bloc"));
-  expect(reading()).toEqual(EXPECTED.cases[12].reading);
+  fireEvent.press(screen.getByTestId("sheet-close"));
+  choisir("analysis-discipline", "climbing");
+  expect(rangee("analysis-level-7A")).toBe("7A 0 réussie, 1 tentée");
+  choisir("analysis-group", "climbing:bouldering|YDS|bloc");
   expect(screen.queryByTestId("analysis-levels")).toBeNull();
+});
+
+test("sans séance mesurée, une phrase et rien d'inventé", () => {
+  render(<Discipline logs={[]} now={NOW} onOpen={() => undefined} />);
+  expect(screen.getByTestId("analysis-empty")).toBeTruthy();
 });

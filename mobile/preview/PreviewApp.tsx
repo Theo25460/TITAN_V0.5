@@ -21,7 +21,8 @@ import { flagsKey } from "../src/data/flags";
 import { keys } from "../src/data/hooks";
 import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
-import { adventure, profile, social } from "./fixtures";
+import { adventure, logs, profile, social } from "./fixtures";
+import { traceInventee } from "./trace";
 import { previewState } from "./state";
 
 // #QG&state=steps: TITAN's own step counter switched on, with a simulated sensor that keeps walking, so the live card and the steps screen can be reviewed.
@@ -61,6 +62,8 @@ if (!previewState.empty) {
   client.setQueryData(keys.profile("owner-a"), profile);
   client.setQueryData(keys.adventure("owner-a"), adventure);
   client.setQueryData(keys.social("owner-a"), social);
+  const course = logs.find((l) => l.sport === "running");
+  if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], { id: "apercu", track: traceInventee(course) });
 }
 const theme: Theme = {
   ...DarkTheme,
@@ -76,6 +79,8 @@ const theme: Theme = {
 function open() {
   const { route } = previewState;
   // The share preview takes a whole request (not URL strings): #ShareStory?case=gps picks one of the story cases.
+  // #SessionDetail?sport=running : la dernière séance de ce sport.
+  if (route === "SessionDetail" && previewState.params.sport) previewState.params.id = logs.find((l) => l.sport === previewState.params.sport)?.id ?? "";
   const params = route === "ShareStory" ? (STORY_CASES[previewState.params.case ?? "gps"] ?? STORY_CASES.gps).request : previewState.params;
   const nav = ref as unknown as { navigate: (name: string, params?: object) => void };
   if (previewState.signedOut) {

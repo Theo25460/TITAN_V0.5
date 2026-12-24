@@ -31,12 +31,14 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const show = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <SafeAreaProvider initialMetrics={metrics}>
-      <JournalScreen navigation={{ navigate: jest.fn(), setParams: jest.fn() }} route={{ key: "j", name: "Journal", params: {} }} />
+      <JournalScreen navigation={{ navigate: jest.fn(), setParams: jest.fn(), setOptions: jest.fn() }} route={{ key: "j", name: "Journal", params: {} }} />
     </SafeAreaProvider>
   </QueryClientProvider>,
 );
 
 beforeEach(() => { mockMatches.mockReset(); mockState.logs = [row(1, "2026-11-16T08:00:00Z"), row(2, "2026-11-17T08:00:00Z"), row(3, "2026-11-18T08:00:00Z")]; });
+
+const rangee = (i: number) => String(screen.getByTestId(`seance-${id(i)}`).props.accessibilityLabel);
 
 test("the list shows « À vérifier », « Séparée » and « 2 sources » from one call", async () => {
   mockMatches.mockResolvedValue([
@@ -45,21 +47,21 @@ test("the list shows « À vérifier », « Séparée » and « 2 sources » fro
     link({ external_id: "z", linked_log_id: id(3) }),
   ]);
   show();
-  await waitFor(() => expect(screen.getByTestId("journal-match-review")).toBeTruthy());
-  expect(screen.getByText("À vérifier")).toBeTruthy();
-  expect(screen.getByText("Séparée")).toBeTruthy();
-  expect(screen.getByText("2 sources")).toBeTruthy();
+  // What waits for the athlete stands out under the row; the other two are a detail of it.
+  await waitFor(() => expect(screen.getByText("À vérifier")).toBeTruthy());
+  expect(rangee(1)).toMatch(/, À vérifier$/);
+  expect(rangee(2)).toMatch(/^Course à pied, .+, Séparée, 30/);
+  expect(rangee(3)).toMatch(/^Course à pied, .+, 2 sources, 30/);
   expect(mockMatches).toHaveBeenCalledTimes(1);
   expect(mockMatches.mock.calls[0][0]).toBe("owner-a");
   expect(mockMatches.mock.calls[0][1]).toBeUndefined();
-  expect(screen.getByLabelText(/une source importée est à confirmer/)).toBeTruthy();
 });
 
 test("no link, no badge; an unreadable answer shows nothing", async () => {
   mockMatches.mockRejectedValue(new Error("offline"));
   show();
   await waitFor(() => expect(mockMatches).toHaveBeenCalled());
-  expect(screen.queryByTestId(/^journal-match-/)).toBeNull();
+  for (const i of [1, 2, 3]) expect(rangee(i)).not.toMatch(/vérifier|Séparée|sources/);
   expect(matchBadge(id(9), [link({ linked_log_id: id(1) })])).toBeNull();
   expect(matchBadge(undefined, [link({})])).toBeNull();
 });

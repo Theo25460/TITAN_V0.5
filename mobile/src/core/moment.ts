@@ -1,5 +1,5 @@
 /* The "moment" after a session, same rules as the website (js/app/moment.js): what was done, the records it set. */
-import { Format, Insights, Progress, Sports, Training, type RecordEntry } from ".";
+import { Format, Progress, Sports, Training, type RecordEntry } from ".";
 import type { TrainingLog } from "./types";
 import { getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -73,11 +73,5 @@ export function sessionRecords(logs: TrainingLog[], log: TrainingLog, now = Date
     .slice(0, 3);
 }
 
-export const recordText = (r: RecordEntry, value: number | string = r.value) => Format.recordValue(r.unit, Number(value));
-
-/** Sessions that hold one of the athlete's current records (one pass of the website's record rules). */
-export function recordHolders(logs: TrainingLog[], now = Date.now()): Set<string> {
-  const ids = new Set<string>();
-  for (const r of Insights.records(Progress.activeLogs(logs, now), "all", now)) if (r.kind !== "duration") ids.add(r.log.id);
-  return ids;
-}
+/** A climbing grade is a word (« 6b+ »): it is written as it is, never read as a number. */
+export const recordText = (r: RecordEntry, value: number | string = r.value) => (typeof value === "string" && !Number.isFinite(Number(value)) ? value : Format.recordValue(r.unit, Number(value)));

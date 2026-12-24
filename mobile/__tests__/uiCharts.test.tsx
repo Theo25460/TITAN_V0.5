@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import Svg, { Circle, Polyline } from "react-native-svg";
-import { Bars, LineChart, niceTop, Programme, Ridge, ridge, ridgeAt } from "../src/ui/Charts";
+import { StyleSheet, Text, View } from "react-native";
+import { Bars, LineChart, niceTop, Parts, Programme, Ridge, ridge, ridgeAt } from "../src/ui/Charts";
+import { TARGET } from "../src/ui/Button";
 
 /** The website's own files, read as they are served (plain scripts, not modules of this application). */
 function website(...files: string[]) {
@@ -94,5 +96,56 @@ it("no point of a curve leaves its drawing, the last and largest one included", 
   for (const { props } of points) {
     expect(Number(props.cx) - Number(props.r)).toBeGreaterThanOrEqual(0);
     expect(Number(props.cx) + Number(props.r)).toBeLessThanOrEqual(Number(svg.props.width));
+  }
+});
+
+/* Vu sur les photos : « 5:33 /km » se coupait au bord droit, et la première valeur était barrée par la courbe. */
+it("sur la courbe, la première et la dernière valeur s'écrivent sans leur unité, du côté où la courbe ne va pas", () => {
+  const haut = (texte: string) => Number(StyleSheet.flatten(screen.getByText(texte, { includeHiddenElements: true }).props.style).top);
+  const points = () => screen.UNSAFE_getAllByType(Circle).map(({ props }) => Number(props.cy));
+  const dessiner = (values: number[]) => { render(<LineChart sentence="Allure" values={values} labels={["a", "b"]} format={(v) => `${v} /km`} short={String} />); lay(); };
+  dessiner([10, 20]);
+  expect(haut("10")).toBeGreaterThan(points()[0]);
+  expect(chart().props.accessibilityValue).toEqual({ text: "b, 20 /km" });
+  screen.unmount();
+  dessiner([20, 10]);
+  expect(haut("20")).toBeLessThan(points()[0]);
+});
+
+it("la marge d'une grande échelle grandit avec son nombre : « 16 000 » tient sur une ligne", () => {
+  const largeur = (values: number[], texte: string) => { render(<Bars sentence="Pas" values={values} labels={["a", "b"]} format={String} />); lay(); const w = Number(StyleSheet.flatten(screen.getByText(texte, { includeHiddenElements: true }).props.style).width); screen.unmount(); return w; };
+  const petite = largeur([12, 30], "30");
+  expect(largeur([8000, 15000], "16\u202f000")).toBeGreaterThanOrEqual(petite * 1.4);
+});
+
+/* L3 : le temps par sport, et le bouton « Voir les valeurs » à côté de la phrase de chaque graphique (ACS-02). */
+it("le bouton des valeurs s'aligne sur la marge et n'agrandit pas la phrase ; un nom ne touche pas sa première semaine", () => {
+  const ecran = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale: 1 });
+  render(<Programme sentence="Phrase" labels={["a"]} marks={[{ index: 0, text: "oct." }]} action={<View testID="bouton" />} rows={[{ name: "Musculation en salle", family: "force", strengths: [1] }]} />);
+  const style = (n: { props: { style?: unknown } } | null) => StyleSheet.flatten(n!.props.style as never) as Record<string, number>;
+  expect(style(screen.getByTestId("bouton-valeurs"))).toEqual({ marginVertical: (24 - TARGET) / 2, marginRight: (24 - TARGET) / 2 });
+  const ligne = style(screen.getByLabelText("Musculation en salle, a 1/4")), nom = style(screen.getByText("Musculation en salle", { includeHiddenElements: true }));
+  expect(ligne.gap).toBe(12);
+  expect(style(screen.getByTestId("programme-axe", { includeHiddenElements: true })).marginLeft).toBe(nom.width + ligne.gap);
+  ecran.mockRestore();
+});
+
+it("les parts partent de zéro : la plus longue prend toute la place, le nom et la valeur sont écrits", () => {
+  render(<Parts sentence="Course à pied en tête : 60 % de ton temps" rows={[{ name: "Course à pied", family: "endurance", value: 120, text: "2 h" }, { name: "Yoga", family: "mobilite", value: 30, text: "30 min" }]} />);
+  expect(screen.getByRole("header", { name: "Course à pied en tête : 60 % de ton temps" })).toBeTruthy();
+  expect(screen.getByLabelText("Course à pied, 2 h")).toBeTruthy();
+  const longueur = (k: number) => StyleSheet.flatten(screen.getAllByTestId("part", { includeHiddenElements: true })[k].props.style).width;
+  expect([longueur(0), longueur(1)]).toEqual(["100%", "25%"]);
+});
+
+it("chaque graphique reçoit le bouton de ses valeurs et sa mesure à côté de sa phrase", () => {
+  const action = <Text>valeurs</Text>, commun = { sentence: "Phrase", detail: "Mesure", labels: ["a", "b"], action };
+  for (const dessin of [
+    <Ridge key="1" {...commun} minutes={[1, 2]} />, <Bars key="2" {...commun} values={[1, 2]} format={String} />, <LineChart key="3" {...commun} values={[1, 2]} format={String} />,
+    <Programme key="4" {...commun} rows={[{ name: "Course", family: "endurance", strengths: [1, 2] }]} />, <Parts key="5" sentence="Phrase" detail="Mesure" action={action} rows={[]} />,
+  ]) {
+    render(dessin);
+    expect([screen.getByText("Phrase"), screen.getByText("Mesure"), screen.getByText("valeurs")]).toHaveLength(3);
+    screen.unmount();
   }
 });

@@ -395,15 +395,15 @@
   "longues": 101
  },
  "mobile/src/i18n/messages/progress.ts": {
-  "bannies": 20,
-  "longues": 72
+  "bannies": 18,
+  "longues": 45
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 15
+  "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
   "bannies": 2,
-  "longues": 105
+  "longues": 104
  },
  "social.html": {
   "volets": 5

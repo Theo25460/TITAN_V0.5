@@ -16,12 +16,12 @@ const measure = ([id, text]: [MetricId, string]): Measure => {
 };
 const LEADS: MetricId[] = ["distance", "best", "volume", "reps", "duration"];
 
-/** The measure that tells the session first, then three others at most. The effort was given a moment ago: it is not repeated. */
-export function resultMeasures(log: TrainingLog): Measure[] {
+/** The measure that tells the session first, then the others: three at most on the result, more on the session's own page. The effort is left out. */
+export function resultMeasures(log: TrainingLog, others = 3): Measure[] {
   const all = measuresOf(log), said = all.filter(([id, v]) => id !== "rpe" && v && v !== "—");
   const lead = LEADS.map((id) => said.find((m) => m[0] === id)).find(Boolean) ?? said[0] ?? all[0];
   const rest = said.filter((m) => m !== lead).sort((a, b) => Number(b[0] === "duration") - Number(a[0] === "duration"));
-  return [lead, ...rest.slice(0, 3)].filter(Boolean).map((m) => measure(m!));
+  return [lead, ...rest.slice(0, others)].filter(Boolean).map((m) => measure(m!));
 }
 
 export type Sentence = { strong: string; rest: string };

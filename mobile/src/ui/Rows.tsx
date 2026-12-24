@@ -19,21 +19,24 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
-export function ListRow({ visual, title, detail, value, unit, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
-  visual?: ReactNode; title: string; detail?: string; value?: string; unit?: string; /** A short text at the end, instead of a figure. */ note?: string;
+export function ListRow({ visual, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
+  visual?: ReactNode; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
+  value?: string; unit?: string; /** La seconde mesure, sous la première. */ under?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
-  onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; accessibilityLabel?: string; testID?: string;
+  onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
   const large = useWindowDimensions().fontScale > LARGE;
-  const figure = value ? <Figure value={value} unit={unit} /> : null;
-  const name = <Txt as="row" tone={danger ? "error" : undefined} style={note && !value ? styles.name : undefined}>{title}</Txt>;
+  const figure = !value ? null : under ? <View style={large ? undefined : styles.figures}><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
+  const word = <Txt as="row" tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
+  const name = mark ? <View style={styles.marked}>{word}<View testID="row-mark"><Icon name={mark.icon} size={18} color={colors.am} /></View></View> : word;
   const body = (
     <>
       {visual}
       <View style={styles.main}>
         {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary">{note}</Txt></View> : name}
         {detail ? <Txt as="secondary">{detail}</Txt> : null}
+        {alert ? <Txt as="secondary" tone="attention">{alert}</Txt> : null}
         {large ? figure : null}
       </View>
       {large ? null : figure}
@@ -41,9 +44,9 @@ export function ListRow({ visual, title, detail, value, unit, note, control, dan
       {selected ? <Icon name="check" size={22} color={space.accent} strokeWidth={2} /> : onPress && chevron ? <Icon name="chevron" size={20} color={colors.tx2} /> : null}
     </>
   );
-  const box = [styles.row, !last && styles.line];
+  const box = [styles.row, dense && styles.dense, !last && styles.line];
   if (!onPress) return <View accessible={!control} accessibilityLabel={accessibilityLabel} style={box} testID={testID}>{body}</View>;
-  const said = accessibilityLabel ?? [title, detail, value ? `${value}${unit ? ` ${unit}` : ""}` : note].filter(Boolean).join(", ");
+  const said = accessibilityLabel ?? [title, mark?.label, detail, value ? `${value}${unit ? ` ${unit}` : ""}` : note, under, alert].filter(Boolean).join(", ");
   return (
     <Tap onPress={onPress} testID={testID} style={box} accessibilityLabel={said} accessibilityRole={selected === undefined ? "button" : "radio"} accessibilityState={selected === undefined ? undefined : { checked: selected }}>
       {body}
@@ -86,6 +89,21 @@ export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record";
   );
 }
 
+/** Un petit tableau à lire : la première colonne nomme la ligne, les autres sont alignées à droite. Une ligne se lit d'un trait. */
+export function Table({ head, rows, testID }: { head: string[]; rows: string[][]; testID?: string }) {
+  const cell = (text: string, k: number, as: "legend" | "label" | "secondary") => <Txt key={k} as={as} style={[styles.cell, k > 0 && styles.right]}>{text}</Txt>;
+  return (
+    <View accessibilityRole="list">
+      <View style={styles.tableRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{head.map((h, k) => cell(h, k, "legend"))}</View>
+      {rows.map((r, i) => (
+        <View key={i} accessible accessibilityLabel={r.map((v, k) => (v ? `${head[k]} ${v}` : "")).filter(Boolean).join(", ")} style={styles.tableRow} testID={testID ? `${testID}-${i + 1}` : undefined}>
+          {r.map((v, k) => cell(v, k, k ? "label" : "secondary"))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Progress, 8 points high. Cyan for the level and a goal, the colour of the space for a mission or a challenge, grey for others. */
 export function Progress({ value, max, label, tone = "progress" }: { value: number; max: number; label: string; tone?: "progress" | "space" | "other" }) {
   const space = useSpace();
@@ -124,12 +142,19 @@ const styles = StyleSheet.create({
   framed: { width: 44, height: 44, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
+  dense: { minHeight: 64, paddingVertical: 8 },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "45%", gap: 2 },
   names: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   name: { flexGrow: 1 },
+  marked: { flexDirection: "row", alignItems: "center", gap: 6 },
+  shrink: { flexShrink: 1 },
+  figures: { alignItems: "flex-end", gap: 2, maxWidth: "45%" },
   section: { marginTop: layout.section, gap: layout.titleGap },
   block: { borderRadius: radius.r3, padding: 20, gap: 4 },
+  tableRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
+  cell: { flex: 1 },
+  right: { textAlign: "right" },
   track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
   fill: { height: "100%", borderRadius: layout.bar / 2 },
   banner: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: TARGET, paddingLeft: layout.margin, paddingRight: 8, backgroundColor: colors.bg2 },

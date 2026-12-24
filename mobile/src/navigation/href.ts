@@ -17,8 +17,7 @@ export function navigateHref(navigation: Nav, href: string) {
       return navigation.navigate("Tabs", { screen: "Record" });
     case "/journal":
       if (fragment === "attente") return navigation.navigate("Pending");
-      if (params.sport) return navigation.navigate("Journal", { sport: params.sport });
-      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } });
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions", ...(params.sport ? { sport: params.sport } : {}) } });
     case "/records":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "records" } });
     case "/objectifs":
@@ -26,7 +25,9 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/prevoir":
       return navigation.navigate("Plan");
     case "/stats":
-      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } });
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", ...(params.sport ? { sport: params.sport } : {}), ...(params.periode ? { periode: params.periode } : {}) } });
+    case "/carriere":
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
     case "/adventure":
       if (fragment === "sentiers") return navigation.navigate("Sentiers");
       if (params.world) return navigation.navigate("World", fragment === "retour" ? { id: params.world, focus: "retour" } : { id: params.world });

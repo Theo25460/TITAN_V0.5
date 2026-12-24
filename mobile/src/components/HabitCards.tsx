@@ -1,17 +1,17 @@
-/* Lot 8 « habitudes » — the habit features shown on the QG and in Progress:
+/* Lot 8 « habitudes » — the habit features shown on the QG:
    H4 « Mon créneau » (implementation intention), H5 « Juste 10 minutes », H7 the Sunday ritual, H8 the daily energy check-in,
-   H9 the run of held weeks, H1 the year in squares and H10 the year projection. All local; nothing sent, nothing granted. */
+   H9 the run of held weeks. All local; nothing sent, nothing granted. */
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Format, Sports, type Cadence } from "../core";
+import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
+import { Sports, type Cadence } from "../core";
 import type { TrainingLog } from "../core/types";
 import { useOwner } from "../data/auth";
 import { t } from "../i18n";
-import { dayKey, energyAdvice, heldRecent, yearGrid, yearProjection } from "../lib/habits";
+import { dayKey, energyAdvice, heldRecent } from "../lib/habits";
 import { readIntention, writeIntention } from "../lib/intention";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
-import { colors, space } from "../theme/tokens";
+import { space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Chip } from "./Chip";
@@ -97,32 +97,3 @@ export function EnergyCheckIn({ now = new Date() }: { now?: Date }) {
     </Card>
   );
 }
-
-/** H1 + H10: the last 53 weeks in squares, and the year projected at the current pace. */
-export function YearSquares({ logs, now = new Date() }: { logs: TrainingLog[]; now?: Date }) {
-  const grid = useMemo(() => yearGrid(logs, now), [logs, now]);
-  const proj = useMemo(() => yearProjection(logs, now), [logs, now]);
-  const shade = (m: number) => (m <= 0 ? colors.bg4 : m < 30 ? "#1F5E66" : m < 60 ? "#2A8F99" : m < 90 ? "#33B8C4" : colors.cy);
-  return (
-    <Card tone="ruled" style={{ gap: space.s2 }} testID="year-squares">
-      <T variant="title">{t("home.habits.yearTitle")}</T>
-      <View style={styles.grid} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {grid.weeks.map((w, i) => (
-          <View key={i} style={styles.col}>
-            {w.map((d) => (
-              <View key={d.key} style={[styles.cell, { backgroundColor: d.future ? "transparent" : shade(d.minutes) }]} />
-            ))}
-          </View>
-        ))}
-      </View>
-      <T variant="small">{t("home.habits.yearActive", { count: grid.activeDays })}</T>
-      {proj ? <T variant="small" tone="muted" testID="year-projection">{t("home.habits.yearProjection", { year: proj.year, hours: Format.number(proj.hours), projected: Format.number(proj.projected) })}</T> : null}
-    </Card>
-  );
-}
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: "row", gap: 2, justifyContent: "space-between" },
-  col: { flex: 1, gap: 2 },
-  cell: { aspectRatio: 1, borderRadius: 1.5 },
-});

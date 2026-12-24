@@ -5,7 +5,8 @@ appId: fr.titanapp.app
     id: "tab-progress"
 - tapOn:
     id: "progress-view-stats"
-- assertVisible: "Tes statistiques commencent ici"
+- assertVisible:
+    id: "progres-vide"
 - tapOn:
     id: "tab-record"
 - assertVisible:

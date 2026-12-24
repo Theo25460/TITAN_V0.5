@@ -1,262 +1,267 @@
+/* La page d'une séance (L3, PRO-16 à PRO-23) : le tracé s'il existe, le nom, six mesures au plus, une phrase ou rien, le découpage, la
+   note, « Refaire ». Corriger, archiver, les sources et l'assistance sont dans le menu. Rien ne parle de serveur, de règle ni d'identifiant. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { recordLabel } from "../../lib/recordBook";
-import { StyleSheet, View } from "react-native";
-import { SessionRoute } from "./RoutesScreen";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
-import { Screen } from "../../components/Screen";
-import { Section, Stat, StatRow } from "../../components/Section";
-import { sessionHeadline } from "../../components/SessionRow";
-import { Icon } from "../../components/Icon";
-import { EmptyState, ErrorState, LoadingCards } from "../../components/States";
-import { ChangesCard } from "../../components/ChangesCard";
-import { ComparisonCard } from "../../components/ComparisonCard";
-import { MatchCard } from "../../components/MatchCard";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState, type ReactNode } from "react";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChangesCard, useChanges } from "../../components/ChangesCard";
+import { Icon, type IconName } from "../../components/Icon";
+import { MatchCard, useMatches } from "../../components/MatchCard";
+import { Tap } from "../../components/Pressable";
+import { RouteTrace } from "../../components/RouteTrace";
+import { ErrorState } from "../../components/States";
 import { SyncCard, useSyncView } from "../../components/SyncCard";
-import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Progress, Sports, Training } from "../../core";
-import { recordText, sessionRecords } from "../../core/moment";
-import { climbLabel, exerciseLabel, rpeText } from "../../core/session";
-import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel } from "../../core/sportMetrics";
-import { formatNumber, getLocale, t } from "../../i18n";
+import { Format, Progression, Sports } from "../../core";
+import { Reponses } from "../../core/reponses";
 import { sessionStory } from "../../core/shareStory";
-import { useLogs, useProfile, useUpdateSession } from "../../data/hooks";
-import { useOwner } from "../../data/auth";
-import { CoachFeedbackList } from "../community/CoachFeedback";
-import { errorMessage } from "../../lib/errors";
-import { useOnline } from "../../lib/network";
-import type { RootParams } from "../../navigation/types";
 import type { TrainingLog } from "../../core/types";
-import { colors, space } from "../../theme/tokens";
+import { useAuth, useOwner } from "../../data/auth";
+import { useLogs, useProfile, useUpdateSession } from "../../data/hooks";
+import { formatDate, t, useLocale } from "../../i18n";
+import { exercices, kilometres, lieuEscalade, mesuresDetail, phraseSeance } from "../../lib/detailSeance";
+import { errorMessage } from "../../lib/errors";
+import { mesureSeance } from "../../lib/ligneSeance";
+import { useOnline } from "../../lib/network";
+import { jourLong } from "../../lib/progresPhrases";
+import { ecrireMarque, gainDit, nomMarque, recordsSeance } from "../../lib/recordPhrases";
+import { resultXp } from "../../lib/result";
+import { sessionRoute } from "../../lib/storyRoute";
+import type { RootParams } from "../../navigation/types";
+import { SpaceProvider } from "../../theme/space";
+import { colors, layout, radius } from "../../theme/tokens";
+import { Button, IconButton } from "../../ui/Button";
+import { Kilometres } from "../../ui/Charts";
+import { ListRow, Section, Sport, Table } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Skeleton } from "../../ui/Skeleton";
+import { Figure, Txt } from "../../ui/Txt";
+import { CoachFeedbackList } from "../community/CoachFeedback";
+import { routeKey } from "./RoutesScreen";
 
-export function SessionDetailScreen(props: NativeStackScreenProps<RootParams, "SessionDetail">) {
+type Props = NativeStackScreenProps<RootParams, "SessionDetail">;
+/** Ce qui se lit d'un coup d'œil ; au-delà, la liste entière est derrière un bouton. */
+const KM_VISIBLES = 12;
+const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+
+export function SessionDetailScreen(props: Props) {
+  useLocale();
   const { navigation, route } = props;
   const q = useLogs();
   const online = useOnline();
   const { logs, archived } = q;
   const log = [...logs, ...archived].find((l) => l.id === route.params.id || l.client_event_id === route.params.id);
-  /* B2 (SIM-10, SIM-16): a link to a session this phone does not hold yet is not « introuvable » while the journal is still
-     loading, says what failed when it cannot load, and otherwise leads to the journal and to its archives. */
+  if (log) return <Fiche {...props} log={log} logs={logs} />;
+  /* Un lien vers une séance que ce téléphone n'a pas encore : elle n'est « introuvable » qu'une fois toutes les séances lues. */
   const partial = q.coverage?.complete === false;
-  if (!log && ((q.data === undefined && q.isError) || (partial && !q.isFetching)))
-    return (
-      <Screen>
-        {/* E4.1 (R-21): the website's words — offline it cannot be checked; online it is unavailable for now (js/app/journal.js). */}
-        <ErrorState error={q.error} title={online ? t("session.detail.unavailable") : t("session.detail.offlineCheck")} onRetry={() => void q.refetch()} />
-      </Screen>
-    );
-  if (!log && (q.data === undefined || partial))
-    return (
-      <Screen>
-        <LoadingCards count={2} label={t("session.detail.loading")} />
-      </Screen>
-    );
-  if (!log)
-    return (
-      <Screen>
-        <EmptyState
-          icon="journal"
-          title={t("session.detail.notFound")}
-          text={t("session.detail.notFoundText")}
-          action={t("session.detail.openJournal")}
-          onAction={() => navigation.replace("Journal")}
-        />
-        <Button label={t("session.detail.seeArchives")} icon="archive" kind="ghost" onPress={() => navigation.replace("Journal", { archived: true })} testID="detail-missing-archives" />
-      </Screen>
-    );
-  return <SessionSheet {...props} log={log} logs={logs} />;
+  const panne = (q.data === undefined && q.isError) || (partial && !q.isFetching);
+  return (
+    <Cadre navigation={navigation}>
+      <View style={styles.colonne}>
+        {panne ? <ErrorState error={q.error} title={online ? t("session.detail.unavailable") : t("session.detail.offlineCheck")} onRetry={() => void q.refetch()} />
+          : q.data === undefined || partial ? <View accessible accessibilityLabel={t("session.detail.loading")}><Skeleton rows={6} /></View>
+          : (
+            <View style={{ gap: 12, alignItems: "flex-start" }}>
+              <Txt as="screen" accessibilityRole="header">{t("session.detail.notFound")}</Txt>
+              <Txt>{t("session.detail.notFoundText")}</Txt>
+              <Button label={t("session.detail.openJournal")} onPress={() => navigation.replace("Journal")} />
+              <Button kind="text" label={t("session.detail.seeArchives")} onPress={() => navigation.replace("Journal", { archived: true })} testID="detail-missing-archives" />
+            </View>
+          )}
+      </View>
+    </Cadre>
+  );
 }
 
-function SessionSheet({ navigation, log, logs }: NativeStackScreenProps<RootParams, "SessionDetail"> & { log: TrainingLog; logs: TrainingLog[] }) {
+/** Le haut de la page : le retour, puis les actions. Sur un tracé, les boutons flottent dessus. */
+function Cadre({ navigation, actions, dessus = false, children }: { navigation: Props["navigation"]; actions?: ReactNode; dessus?: boolean; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const rond = (x: ReactNode) => <View style={dessus ? styles.rond : undefined}>{x}</View>;
+  return (
+    <SpaceProvider space="progres">
+      <View style={styles.page}>
+        <View pointerEvents="box-none" style={[styles.barre, { paddingTop: insets.top + 4 }, dessus && styles.dessus]}>
+          {rond(<IconButton icon="chevronLeft" label={t("common.back")} onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Tabs", { screen: "Progress" }))} testID="detail-retour" />)}
+          <View style={styles.actions}>{actions}</View>
+        </View>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + layout.section }}>{children}</ScrollView>
+      </View>
+    </SpaceProvider>
+  );
+}
+
+type Feuille = "menu" | "km" | "comparables" | "modifications" | "sources" | null;
+
+function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: TrainingLog[] }) {
+  const langue = useLocale();
   const update = useUpdateSession();
   const online = useOnline();
   const owner = useOwner();
+  const { isDiscovery } = useAuth();
   const toast = useToast();
+  const insets = useSafeAreaInsets();
+  const { height, width, fontScale } = useWindowDimensions();
   const username = useProfile().data?.username ?? null;
-  const sync = useSyncView(log).view;
+  const envoi = useSyncView(log).view.state;
+  const sources = useMatches(log), modifications = useChanges(log);
+  const [feuille, setFeuille] = useState<Feuille>(null);
 
-  const d = log.details || {};
-  const effort = Progress.effortOf(log);
-  const minutes = Training.duration(log);
-  const confirmed = log.syncStatus === "confirmed";
-  const ex = d.exercises || [];
-  const extras = (d.extras || {}) as Record<string, unknown>;
-  const records = confirmed && !log.archived_at ? sessionRecords(logs, log) : [];
+  const d = log.details ?? {}, confirmed = log.syncStatus === "confirmed", archivee = Boolean(log.archived_at);
+  const eventId = log.client_event_id ?? null;
+  const trace = useQuery({ queryKey: [...routeKey(owner), "event", eventId], queryFn: () => sessionRoute(owner, eventId), enabled: !!eventId, staleTime: 60_000 });
+  const track = trace.data?.track ?? null, parcours = trace.data?.id ?? null;
+  // Une séance qui annonce une trace lui garde sa place pendant la lecture.
+  const dessine = !!track || (trace.isLoading && Boolean(d.gpxStats || (d as { gps?: unknown }).gps));
 
-  /* Archiving and restoring are reversible: no "are you sure?", the action happens and "Annuler" is one tap away (V12-17). */
-  async function archive() {
-    if (!log) return;
-    const toArchive = !log.archived_at;
+  const { grille, autres } = useMemo(() => mesuresDetail(log), [log, langue]);
+  const records = useMemo(() => (confirmed && !archivee ? recordsSeance(logs, log) : []), [confirmed, archivee, logs, log]);
+  const phrase = useMemo(() => (archivee ? null : phraseSeance(Reponses.seance(log, logs), log)), [archivee, log, logs, langue]);
+  const comparables = useMemo(() => (archivee ? [] : Progression.comparables(log, logs)?.retained ?? []), [archivee, log, logs]);
+  const km = useMemo(() => kilometres(log, track), [log, track, langue]);
+  const series = useMemo(() => exercices(log), [log, langue]);
+  const lieu = lieuEscalade(log), famille = Sports.familyOf(log.sport);
+
+  /* Archiver et restaurer se défont : l'action se fait tout de suite, « Annuler » est dans le message (V12-17). */
+  async function archiver() {
+    setFeuille(null);
     try {
-      const row = await update.mutateAsync({ log, patch: { archived: toArchive } });
+      const row = await update.mutateAsync({ log, patch: { archived: !archivee } });
       toast({
         kind: "ok",
-        title: toArchive ? t("session.detail.archived") : t("session.detail.restored"),
-        message: toArchive ? t("session.detail.archivedText") : t("session.detail.restoredText"),
-        action: toArchive
-          ? {
-              label: t("common.cancel"),
-              onPress: () =>
-                update
-                  .mutateAsync({ log: row, patch: { archived: false } })
-                  .then(() => toast({ kind: "ok", title: t("session.detail.restored") }))
-                  .catch((e) => toast({ kind: "err", title: t("session.detail.restoreFailed"), message: errorMessage(e) })),
-            }
-          : undefined,
+        title: archivee ? t("session.detail.restored") : t("session.detail.archived"),
+        message: archivee ? t("session.detail.restoredText") : t("session.detail.archivedText"),
+        action: archivee ? undefined : {
+          label: t("common.cancel"),
+          onPress: () => update.mutateAsync({ log: row, patch: { archived: false } })
+            .then(() => toast({ kind: "ok", title: t("session.detail.restored") }))
+            .catch((e) => toast({ kind: "err", title: t("session.detail.restoreFailed"), message: errorMessage(e) })),
+        },
       });
-      if (toArchive) navigation.goBack();
+      if (!archivee) navigation.goBack();
     } catch (e) {
       toast({ kind: "err", title: t("session.detail.updateFailed"), message: errorMessage(e) });
     }
   }
 
+  const aller = (vers: () => void) => () => { setFeuille(null); vers(); };
+  const liee = !online ? t("progres.fiche.connexion") : undefined;
+  const menu: { id: string; icon: IconName; titre: string; detail?: string; note?: string; faire?: () => void }[] = [
+    ...(confirmed ? [{ id: "corriger", icon: "edit" as const, titre: t("session.detail.correct"), detail: liee, faire: online ? aller(() => navigation.navigate("SessionEdit", { id: log.id })) : undefined }] : []),
+    ...(parcours ? [{ id: "parcours", icon: "route" as const, titre: t("progres.fiche.voirParcours"), faire: aller(() => navigation.navigate("Route", { id: parcours })) }] : []),
+    ...(comparables.length ? [{ id: "comparables", icon: "chart" as const, titre: t("progres.fiche.comparables"), note: String(comparables.length), faire: () => setFeuille("comparables") }] : []),
+    ...(sources.length ? [{ id: "sources", icon: "link" as const, titre: t("community.match.title"), faire: () => setFeuille("sources") }] : []),
+    ...(modifications.length ? [{ id: "modifications", icon: "clock" as const, titre: t("common.changes.title"), faire: () => setFeuille("modifications") }] : []),
+    ...(confirmed ? [{ id: "archiver", icon: archivee ? "restore" as const : "archive" as const, titre: archivee ? t("session.detail.restore") : t("session.detail.archive"), detail: liee, faire: online && !update.isPending ? () => void archiver() : undefined }] : []),
+    { id: "anomalie", icon: "alert", titre: t("progres.fiche.anomalie"), faire: aller(() => navigation.navigate("Feedback", { seance: { id: eventId ?? log.id, sport: log.sport, date: log.date } })) },
+  ];
+  const partageable = !archivee && log.syncStatus !== "error" && envoi !== "refused";
+  const partager = () => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) });
+  const rond = dessine ? styles.rond : undefined, longue = grille.some((m) => (m.valeur + m.unite).length > 11), colonnes = fontScale > 1.3 || width < 340 || longue ? 2 : 3;
+
   return (
-    <Screen>
-      <View style={{ gap: 6 }}>
-        <T variant="eyebrow" tone="accent">
-          {Sports.label(log.sport)}
-        </T>
-        <T variant="display">{sessionHeadline(log)}</T>
-        <T tone="muted">
-          {t("session.detail.dateTime", { date: Format.longDate(log.date), time: Format.time(log.date) })}
-        </T>
-        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-          {log.archived_at ? <Chip label={t("session.detail.archivedChip")} tone="warn" /> : null}
-          {!confirmed ? <Chip label={sync.label} tone={sync.tone === "muted" ? "default" : sync.tone} icon={sync.state === "refused" ? "alert" : "offline"} /> : null}
-          {d.historical ? <Chip label={t("session.detail.historicalChip")} /> : null}
-        </View>
-      </View>
-
-      <StatRow flat>
-        <Stat label={t("session.detail.statDuration")} value={minutes ? Format.duration(minutes) : effort.estimated ? `≈ ${Format.duration(effort.minutes)}` : "—"} />
-        {log.unit === "km" && minutes ? <Stat label={Sports.paceMode(log.sport) === "pace" ? t("session.detail.statPace") : t("session.detail.statSpeed")} value={Sports.paceMode(log.sport) === "pace" ? Format.pace(Number(log.val), minutes) : Format.speed(Number(log.val), minutes)} /> : <Stat label={t("session.detail.statEffort")} value={String(Math.round(effort.effortMinutes))} />}
-        <Stat label={confirmed ? t("session.detail.xpConfirmed") : t("session.detail.xpEstimated")} value={confirmed ? Format.number(log.xp) : `≈ ${Format.number(effort.xp)}`} tone="accent" />
-      </StatRow>
-
-      {confirmed && !d.historical ? (
-        <Card tone="flat" style={{ gap: 4 }}>
-          <T variant="small">
-            {t(d.dailyCapped || d.weeklyCapped ? "session.detail.grantedCapped" : "session.detail.granted", { xp: Format.number(log.xp), credits: Format.number(Number(d.credits) || 0) })}
-          </T>
-          <T variant="caption" tone="faint">
-            {t(effort.rpe ? "session.detail.counted" : "session.detail.countedDefault", { minutes: Math.round(effort.counted), intensity: getLocale() === "fr" ? String(effort.intensity).replace(".", ",") : formatNumber(Number(effort.intensity), 2), rpe: effort.rpe })}
-          </T>
-        </Card>
+    <Cadre navigation={navigation} dessus={dessine} actions={<>
+      {partageable ? <View style={rond}><IconButton icon="share" label={t("session.detail.share")} onPress={partager} testID="detail-share" /></View> : null}
+      <View style={rond}><IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="detail-menu" /></View>
+    </>}>
+      {dessine ? (
+        <Tap testID="detail-trace" onPress={parcours ? () => navigation.navigate("Route", { id: parcours }) : undefined} disabled={!parcours} accessibilityLabel={parcours ? t("progres.fiche.voirParcours") : t("entry.result.route")} style={{ alignItems: "stretch" }}>
+          <RouteTrace track={track} height={Math.max(insets.top + 160, Math.min(270, Math.round(height * 0.32)))} top={insets.top + 48} />
+        </Tap>
       ) : null}
-
-      {records.length ? (
-        <Card tone="amber" style={{ gap: space.s2 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <T variant="eyebrow" tone="amber">
-              {records.length > 1 ? t("session.detail.recordsThatDay") : t("session.detail.recordThatDay")}
-            </T>
-            <Icon name="trophy" size={18} color={colors.am} />
-          </View>
-          {records.map((r) => (
-            <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: space.s3 }}>
-              <T variant="small" tone="default" style={{ flex: 1 }}>
-                {recordLabel(r)}
-              </T>
-              <T variant="bodyStrong" tone="amber">
-                {recordText(r)}
-              </T>
-              <T variant="caption" tone="faint">
-                {r.previous ? t("session.detail.before", { value: recordText(r, r.previous.value) }) : t("session.detail.firstMark")}
-              </T>
+      <View style={styles.colonne}>
+        {dessine ? null : <View testID="detail-sport" style={{ marginBottom: 12 }}><Sport icon={Sports.iconOf(log.sport)} family={famille} framed /></View>}
+        <View style={{ gap: 4 }} testID="detail-titre">
+          <Txt as="screen" accessibilityRole="header">{Sports.label(log.sport)}</Txt>
+          <Txt as="secondary">{`${dateDite(log.date)}, ${Format.time(log.date)}`}</Txt>
+          {lieu ? <Txt as="secondary">{lieu}</Txt> : null}
+          {archivee ? <Txt as="secondary" color={colors.warn}>{t("progres.fiche.archivee")}</Txt> : null}
+          <Xp log={log} confirmed={confirmed} refusee={envoi === "refused"} online={online} visiteur={isDiscovery} />
+        </View>
+        <View style={styles.grille} testID="detail-mesures">
+          {grille.map((m) => (
+            <View key={m.id} testID={`mesure-${m.id}`} accessible accessibilityLabel={[m.nom, m.unite ? `${m.valeur} ${m.unite}` : m.valeur, m.dit].filter(Boolean).join(", ")} style={{ width: `${100 / colonnes}%`, paddingRight: 8 }}>
+              <Figure value={m.valeur} unit={m.unite || undefined} />
+              <Txt as="secondary">{m.nom}</Txt>
             </View>
           ))}
-        </Card>
-      ) : null}
-
-      {d.elevation || d.bio?.rpe ? (
-        <StatRow flat>
-          {d.elevation ? <Stat label={t("session.detail.statElevation")} value={`${Format.number(Number(d.elevation))} m`} /> : null}
-          {d.bio?.rpe ? <Stat label={rpeText(Number(d.bio.rpe)) ?? t("session.detail.rpe")} value={`${d.bio.rpe}/10`} /> : null}
-        </StatRow>
-      ) : null}
-
-      {ex.length ? (
-        <Section title={t("session.detail.exercises")}>
-          {ex.map((e, i) => (
-            <Card key={i} style={{ gap: 6 }}>
-              <T variant="bodyStrong">
-                {exerciseLabel(e.name)}
-                {e.variant ? ` · ${e.variant}` : ""}
-              </T>
-              {(e.setRows || []).map((s, k) => (
-                <View key={k} style={styles.set}>
-                  <T variant="caption" tone="faint" style={{ width: 56 }}>
-                    {t("session.detail.set", { n: k + 1 })}
-                  </T>
-                  <T variant="small" tone="default">
-                    {s.seconds ? `${s.seconds} s` : s.weight ? t("session.detail.setLoad", { weight: Format.number(s.weight, 1), reps: s.reps }) : t("session.detail.setReps", { reps: s.reps })}
-                    {s.rir !== null && s.rir !== undefined ? ` · RIR ${s.rir}` : ""}
-                  </T>
-                </View>
-              ))}
-              {e.volume ? (
-                <T variant="caption" tone="muted">
-                  {t("session.detail.volume", { volume: Format.number(e.volume) })}
-                </T>
-              ) : null}
-            </Card>
-          ))}
-        </Section>
-      ) : null}
-
-      {extras.climbing_discipline ? (
-        <Card style={{ gap: 4 }}>
-          <T variant="bodyStrong">
-            {climbLabel(String(extras.climbing_discipline))} · {climbLabel(String(extras.location || ""))} · {climbLabel(String(extras.grade_system || ""))}
-          </T>
-          <T variant="small">{[extras.attempts !== undefined ? t("session.detail.attempts", { n: String(extras.attempts) }) : null, extras.successful_routes !== undefined ? t("session.detail.successes", { n: String(extras.successful_routes) }) : null, extras.max_done ? t("session.detail.bestGrade", { grade: String(extras.max_done) }) : null, extras.belay ? climbLabel(String(extras.belay)) : null].filter(Boolean).join(" · ")}</T>
-        </Card>
-      ) : null}
-
-      {d.note ? (
-        <Section title={t("session.edit.note")}>
-          <Card tone="flat">
-            <T>{d.note}</T>
-          </Card>
-        </Section>
-      ) : null}
-
-      {/* V1.7.1: the comparison and the selection behind it (rule, sample, sources, limits), shared rule with the website. */}
-      <ComparisonCard log={log} logs={logs} onOpen={(id) => navigation.push("SessionDetail", { id })} />
-
-      {metricFields(log.sport, true).some((f) => extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "") ? <Section title={t("session.detail.measures")}>
-        <Card tone="flat" style={{ gap: 8 }}>
-          {metricFields(log.sport, true).filter((f) => extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "").map((f) => <View key={f.id} style={{ gap: 2 }}><T variant="caption" tone="muted">{metricLabel(f)}</T><T variant="small">{typeof extras[f.id] === "boolean" ? extras[f.id] ? t("common.yes") : t("common.no") : f.type === "select" ? metricOptionLabel(String(extras[f.id])) : String(extras[f.id])}{f.unit ? ` ${metricUnitLabel(f.unit)}` : ""}</T></View>)}
-          <T variant="caption" tone="faint">{t("session.detail.measuresNote")}</T>
-        </Card>
-      </Section> : null}
-
-      {/* V1.9.2: the coach's feedback on this very session, read from it (nothing when the flag is closed or there is none). */}
-      {confirmed && /^[0-9a-f-]{36}$/i.test(log.id) ? <CoachFeedbackList owner={owner} online={online} sessionId={log.id} /> : null}
-      <View style={{ gap: space.s3 }}>
-        {/* « Partager » (before V2): a story card of this session, opened on its preview; nothing is sent without the person's choice. */}
-        {!log.archived_at && log.syncStatus !== "error" ? <Button label={t("session.detail.share")} icon="share" kind="secondary" onPress={() => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) })} testID="detail-share" /> : null}
-        <Button label={t("session.detail.redo")} icon="copy" kind="secondary" onPress={() => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: log.id })} />
-        {confirmed ? <Button label={t("session.detail.correct")} icon="edit" kind="secondary" disabled={!online} onPress={() => navigation.navigate("SessionEdit", { id: log.id })} /> : null}
-        {confirmed ? <Button label={log.archived_at ? t("session.detail.restore") : t("session.detail.archive")} icon={log.archived_at ? "restore" : "archive"} kind={log.archived_at ? "secondary" : "danger"} disabled={!online} loading={update.isPending} onPress={archive} /> : null}
-        {!online && confirmed ? (
-          <T variant="caption" tone="faint" center>
-            {t("session.detail.needsConnection")}
-          </T>
+        </View>
+        {!confirmed ? <View style={styles.bloc}><SyncCard log={log} onCorrect={(item) => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: item.payload.details.client_event_id!, replaces: item.key })} onRemoved={() => navigation.goBack()} onPending={() => navigation.navigate("Pending")} /></View> : null}
+        {sources.some((s) => s.needs_review) ? <View style={styles.bloc}><ListRow visual={<Icon name="alert" size={24} color={colors.warn} />} title={t("progres.fiche.aVerifier")} last onPress={() => setFeuille("sources")} testID="detail-verifier" /></View> : null}
+        {records.length ? (
+          <View style={styles.bloc} testID="detail-records">
+            {records.map((r, k) => (
+              <ListRow key={r.id} visual={<Icon name="trophy" size={24} color={colors.am} />} title={nomMarque(r)} detail={gainDit(r, new Date()) || t("session.detail.firstMark")} value={ecrireMarque(r, r.valeur!)}
+                last={k === records.length - 1} onPress={() => navigation.navigate("RecordPage", { sport: log.sport, id: r.id })} testID={`detail-record-${r.id}`} />
+            ))}
+          </View>
         ) : null}
-        {!confirmed ? <Button label={t("session.detail.seePending")} kind="ghost" onPress={() => navigation.navigate("Pending")} /> : null}
+        {phrase ? <Txt style={styles.bloc} testID="detail-phrase"><Txt as="row">{phrase.strong}</Txt>{phrase.rest}</Txt> : null}
+        {km.length ? (
+          <View testID="detail-km">
+            <Section title={t("live.sum.splits")}>
+              <Kilometres rows={km.slice(0, KM_VISIBLES)} family={famille} />
+              {km.length > KM_VISIBLES ? <Button kind="text" style={styles.serre} label={t("progres.fiche.tousKm", { n: km.length })} onPress={() => setFeuille("km")} /> : null}
+            </Section>
+          </View>
+        ) : null}
+        {series.length ? (
+          <View testID="detail-series">
+            {series.map((e, k) => (
+              <Section key={k}>
+                <View style={styles.exercice}><Txt as="row" style={{ flex: 1 }}>{e.nom}</Txt>{e.volume ? <Txt as="secondary">{e.volume}</Txt> : null}</View>
+                {e.lignes.length ? <Table head={e.tete} rows={e.lignes} testID="serie" /> : null}
+              </Section>
+            ))}
+          </View>
+        ) : null}
+        {autres.length ? <Section title={t("progres.autres")}><View>{autres.map((m, k) => <ListRow key={m.id} title={m.nom} note={m.valeur} last={k === autres.length - 1} testID={`autre-${m.id}`} />)}</View></Section> : null}
+        {d.note ? <View testID="detail-note"><Section title={t("progres.fiche.note")}><Txt>{d.note}</Txt></Section></View> : null}
+        {/* Le retour du coach sur cette séance ; rien si son drapeau est fermé ou s'il n'a rien écrit. */}
+        {confirmed && /^[0-9a-f-]{36}$/i.test(log.id) ? <CoachFeedbackList owner={owner} online={online} sessionId={log.id} /> : null}
+        <Button kind="secondary" style={[styles.serre, { marginTop: 20 }]} label={t("session.detail.redo")} onPress={() => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: log.id })} testID="detail-refaire" />
       </View>
-      <SyncCard log={log} onCorrect={(item) => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: item.payload.details.client_event_id!, replaces: item.key })} onRemoved={() => navigation.goBack()} />
-      <MatchCard log={log} logs={logs} />
-      <ChangesCard log={log} />
-      <T variant="caption" tone="faint" center style={{ color: colors.tx3 }}>
-        {t("session.detail.noRewardChange")}
-      </T>
-      {log.client_event_id ? <SessionRoute eventId={log.client_event_id} onOpen={(id) => navigation.navigate("Route", { id })} /> : null}
-    </Screen>
+
+      <LocalSheet visible={feuille === "menu"} onClose={() => setFeuille(null)} title={t("progres.menu")}>
+        {menu.map((m, k) => <ListRow key={m.id} visual={<Icon name={m.icon} size={24} color={m.faire ? colors.tx : colors.tx4} />} title={m.titre} detail={m.detail} note={m.note} chevron={false} last={k === menu.length - 1} onPress={m.faire} testID={`menu-${m.id}`} />)}
+      </LocalSheet>
+      <LocalSheet visible={feuille === "km"} onClose={() => setFeuille(null)} tall title={t("live.sum.splits")}><Kilometres rows={km} family={famille} /></LocalSheet>
+      <LocalSheet visible={feuille === "comparables"} onClose={() => setFeuille(null)} tall title={t("progres.fiche.comparables")}>
+        {comparables.map((c, k) => { const m = mesureSeance(c.log); return <ListRow key={c.id} title={jourLong(new Date(c.date))} detail={m.duree || undefined} value={m.valeur} under={m.sous} last={k === comparables.length - 1} onPress={aller(() => navigation.push("SessionDetail", { id: c.log.id }))} testID={`comparable-${k + 1}`} />; })}
+      </LocalSheet>
+      <LocalSheet visible={feuille === "sources"} onClose={() => setFeuille(null)} tall title={t("community.match.title")}><MatchCard log={log} logs={logs} /></LocalSheet>
+      <LocalSheet visible={feuille === "modifications"} onClose={() => setFeuille(null)} tall title={t("common.changes.title")}><ChangesCard log={log} /></LocalSheet>
+    </Cadre>
   );
 }
 
-const styles = StyleSheet.create({ set: { flexDirection: "row", alignItems: "center", gap: 8 } });
+function dateDite(iso: string): string {
+  const d = new Date(iso), an = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
+  return majuscule(formatDate(d, { weekday: "long", day: "numeric", month: "long", ...an }));
+}
+
+/** « +886 XP », et rien d'autre : le montant gagné est celui du compte. Avant sa réponse, aucun « + » (PRO-22). */
+function Xp({ log, confirmed, refusee, online, visiteur }: { log: TrainingLog; confirmed: boolean; refusee: boolean; online: boolean; visiteur: boolean }) {
+  const d = log.details ?? {}, recu = d.serverReward as { reward_held?: boolean; held_xp?: number } | undefined, xp = Number(log.xp) || 0;
+  let dit: string;
+  if (refusee) return null;
+  if (!confirmed) { const r = resultXp({ log, status: "pending", online, visitor: visiteur }); dit = r.state === "historical" ? r.title : [r.title, r.note].filter(Boolean).join(", "); }
+  else if (d.historical) dit = t("entry.result.noXp");
+  else if (recu?.reward_held) dit = Number(recu.held_xp) > 0 ? t("entry.result.held", { xp: Format.number(Number(recu.held_xp)) }) : t("entry.result.heldSession");
+  else if (!xp) dit = t(d.dailyCapped || d.weeklyCapped ? "entry.result.capXp" : "entry.result.noXp");
+  else dit = [`+${Format.number(xp)} XP`, d.dailyCapped || d.weeklyCapped ? t("progres.fiche.plafond") : ""].filter(Boolean).join(", ");
+  return <Txt as="secondary" testID="detail-xp">{dit}</Txt>;
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg },
+  barre: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, zIndex: 1 },
+  dessus: { position: "absolute", top: 0, left: 0, right: 0 },
+  actions: { flexDirection: "row", gap: 8 },
+  rond: { borderRadius: radius.pill, backgroundColor: colors.bg },
+  colonne: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: layout.margin, paddingTop: 20 },
+  grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 20, marginTop: 20 },
+  bloc: { marginTop: 20 },
+  exercice: { flexDirection: "row", alignItems: "baseline", gap: 12 },
+  serre: { alignSelf: "flex-start" },
+});

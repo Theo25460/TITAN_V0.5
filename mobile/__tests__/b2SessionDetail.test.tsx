@@ -59,17 +59,18 @@ test("a session known to be absent leads to the journal and to its archives", ()
   mockState = { logs: [mockConfirmed], archived: [], data: [mockConfirmed], isError: false, refetch: mockRefetch };
   show("absent-id");
   expect(screen.getByText("Séance introuvable")).toBeTruthy();
-  expect(screen.getByText(/reste dans les archives du journal/)).toBeTruthy();
+  expect(screen.getByText(/reste dans les archives/)).toBeTruthy();
   fireEvent.press(screen.getByText("Voir mes séances"));
   expect(nav.replace).toHaveBeenLastCalledWith("Journal");
   fireEvent.press(screen.getByTestId("detail-missing-archives"));
   expect(nav.replace).toHaveBeenLastCalledWith("Journal", { archived: true });
 });
 
-test("archiving says the session stays restorable; an archived one offers « Restaurer dans le journal »", async () => {
+test("archiving says the session stays restorable; an archived one offers « Restaurer »", async () => {
   mockState = { logs: [mockConfirmed], archived: [], data: [mockConfirmed], isError: false, refetch: mockRefetch };
   mockUpdate.mockResolvedValueOnce({ ...mockConfirmed, archived_at: "2026-11-04T10:00:00Z", revision: 4 });
   show(mockConfirmed.id);
+  fireEvent.press(screen.getByTestId("detail-menu"));
   fireEvent.press(screen.getByRole("button", { name: "Archiver" }));
   await waitFor(() => expect(screen.getByText(/restaurable à tout moment/)).toBeTruthy());
 
@@ -77,7 +78,9 @@ test("archiving says the session stays restorable; an archived one offers « Res
   mockState = { logs: [], archived: [archived], data: [archived], isError: false, refetch: mockRefetch };
   screen.unmount();
   show(archived.id);
-  expect(screen.getByRole("button", { name: "Restaurer dans le journal" })).toBeTruthy();
+  expect(screen.getByText("Archivée")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("detail-menu"));
+  expect(screen.getByRole("button", { name: "Restaurer" })).toBeTruthy();
 });
 
 test("E4.1 (R-21): offline, the sheet says the session cannot be checked offline, as the website does", () => {

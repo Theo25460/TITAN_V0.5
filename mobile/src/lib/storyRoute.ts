@@ -17,16 +17,19 @@ export function toPlanar(track: Track): { segs: number[][][] } | null {
 }
 
 /** The track of a session: from the phone's route outbox (`routeId`: a session still waiting to be sent), else from the account. */
-export async function sessionTrack(owner: string, eventId: string | null | undefined, routeId?: string): Promise<Track | null> {
+export const sessionTrack = async (owner: string, eventId: string | null | undefined, routeId?: string): Promise<Track | null> => (await sessionRoute(owner, eventId, routeId))?.track ?? null;
+
+/** Le même tracé avec son parcours, quand le compte l'a déjà : la fiche l'ouvre d'un toucher. */
+export async function sessionRoute(owner: string, eventId: string | null | undefined, routeId?: string): Promise<{ id: string | null; track: Track } | null> {
   if (!owner || !eventId) return null;
   const waiting = routeId ?? (await pendingLinks(owner).catch(() => [])).find((l) => l.eventId === eventId)?.clientRouteId;
   if (waiting) {
     const pending = (await pendingRoutes(owner).catch(() => [])).find((r) => r.clientRouteId === waiting);
-    if (pending) return decodeTrack(pending.track);
+    if (pending) return { id: null, track: decodeTrack(pending.track) };
   }
   const meta = await api.routeForEvent(owner, eventId).catch(() => null);
   const full = meta?.id ? await api.routeGet(owner, meta.id).catch(() => null) : null;
-  return full?.track ? decodeTrack(full.track) : null;
+  return meta?.id && full?.track ? { id: meta.id, track: decodeTrack(full.track) } : null;
 }
 
 export async function storyRoute(owner: string, eventId: string | null | undefined): Promise<{ segs: number[][][] } | null> {

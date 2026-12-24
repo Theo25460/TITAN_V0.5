@@ -1,159 +1,97 @@
+/* Progrès, Records : un sport à la fois, le dernier record en grand, puis la liste compacte avec le gain et la date (PRO-25, PRO-26,
+   PRO-29). Les records et leurs gains viennent du module commun (core/reponses.ts) ; un toucher ouvre l'histoire d'une marque. */
 import { useNavigation } from "@react-navigation/native";
-import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
+import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
 import { CoverageNote } from "../../components/CoverageNote";
-import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
-import { Section } from "../../components/Section";
-import { EmptyState } from "../../components/States";
-import { T } from "../../components/Text";
-import { Format, Insights, Sports, type RecordEntry } from "../../core";
+import { ErrorState } from "../../components/States";
+import { Reponses, type RecordLu } from "../../core/reponses";
 import { recordStory } from "../../core/shareStory";
+import { useOwner } from "../../data/auth";
 import { useLogs, useProfile } from "../../data/hooks";
-import { recordContext, recordHistory, recordLabel } from "../../lib/recordBook";
 import { t, useLocale } from "../../i18n";
-import { colors, space, TOUCH } from "../../theme/tokens";
+import { useFiltre } from "../../lib/progresFiltre";
+import { dernierRecord, ecrireMarque, nomMarque, pourPartage, quandEtGain } from "../../lib/recordPhrases";
+import { layout } from "../../theme/tokens";
+import { Button, IconButton } from "../../ui/Button";
+import { Block, ListRow } from "../../ui/Rows";
+import { Skeleton } from "../../ui/Skeleton";
+import { Figure, Txt } from "../../ui/Txt";
+import { EtiquetteSport, RangeeFiltres } from "./Filtres";
 
-// i18n-dynamic: "progress.records.kind."
-const kindLabel = (kind: RecordEntry["kind"]) => t(`progress.records.kind.${kind}`);
-
-/** Standard cautions of the record rules: shown once under the list instead of under every card. A changed wording just stays on its card.
-    C2: the cautions are read in the app language (the record's context is rebuilt in that language too, lib/recordBook.ts). */
-const notes = (): { text: string; label: string }[] => [
-  { text: t("progress.records.noteDurationText"), label: t("progress.records.noteDuration") },
-  { text: t("progress.records.noteWeightText"), label: t("progress.records.noteWeight") },
-  { text: t("progress.records.noteTimeText"), label: t("progress.records.noteTime") },
-  { text: t("progress.records.noteDistanceText"), label: t("progress.records.noteDistance") },
-];
-
-/** The card keeps what is specific to this record; the standard cautions go to the notes below. */
-export function specific(context: string, used: Set<string>) {
-  let rest = context;
-  for (const n of notes())
-    if (rest.includes(n.text)) {
-      rest = rest.replace(n.text, "");
-      used.add(n.label);
-    }
-  return rest.replace(/\s+/g, " ").replace(/^[\s.·]+|[\s·]+$/g, "").trim();
+/** Partager un record : la carte existante, avec la valeur qu'il a battue. */
+export function usePartagerRecord() {
+  const navigation = useNavigation();
+  const name = useProfile().data?.username ?? null;
+  return (r: RecordLu) => navigation.navigate("ShareStory", { kind: "achievement", input: recordStory(pourPartage(r), { previous: r.avant?.valeur ?? null, name }) });
 }
 
-/** Records only between comparable values, always linked to the source session (same rules as the website). */
-export function RecordsScreen({ tab = false }: { /** Shown as a view of the Progrès tab, over the tab bar. */ tab?: boolean } = {}) {
-  const navigation = useNavigation();
+export function RecordsScreen({ tab = false }: { /** Une vue de l'onglet Progrès, au-dessus de la barre du bas. */ tab?: boolean } = {}) {
   useLocale();
-  const { active, coverage, isFetching } = useLogs();
-  const [sport, setSport] = useState<string | null>(null);
-  const records = useMemo(() => Insights.records(active, "all", Date.now()), [active]);
-  const sports = useMemo(() => [...new Set(records.map((r) => r.sport))], [records]);
-  const history = useMemo(() => recordHistory(active), [active]);
-  const [opened, setOpened] = useState<string | null>(null);
-  const username = useProfile().data?.username ?? null;
-  const shown = records.filter((r) => !sport || r.sport === sport);
-  const grouped = useMemo(() => {
-    const m = new Map<string, RecordEntry[]>();
-    for (const r of shown) {
-      if (!m.has(r.sport)) m.set(r.sport, []);
-      m.get(r.sport)!.push(r);
-    }
-    return [...m.entries()];
-  }, [shown]);
-
-  const used = new Set<string>();
-  const details = new Map(shown.map((r) => [r.id, specific(recordContext(r), used)]));
-
-  if (!records.length)
-    return (
-      <Screen tab={tab}>
-        <EmptyState brand icon="trophy" title={t("progress.records.emptyTitle")} text={t("progress.records.emptyText")} action={t("progress.shared.recordSession")} onAction={() => navigation.navigate("Tabs", { screen: "Record" })} />
-      </Screen>
-    );
+  const navigation = useNavigation();
+  const q = useLogs();
+  const [filtre, choisir] = useFiltre(useOwner());
+  const partager = usePartagerRecord();
+  const maintenant = new Date();
+  const sports = useMemo(() => Reponses.sports(q.active), [q.active]);
+  // « Tous les sports » n'a pas de sens ici : les marques de deux sports ne se comparent pas. Sans choix, le plus pratiqué.
+  const sport = filtre.sport ?? sports[0]?.sport ?? null;
+  const { liste, dernier } = useMemo(() => (sport ? Reponses.records(q.active, { sport }) : { liste: [], dernier: null }), [q.active, sport]);
+  const ouvrir = (r: RecordLu) => navigation.navigate("RecordPage", { sport: r.sport, id: r.id });
+  const lignes = liste.filter((r) => r !== dernier);
 
   return (
-    <Screen tab={tab}>
-      {/* V1.6.6: records of a partial copy are the records of the sessions this phone holds; the note says so. */}
-      <CoverageNote coverage={coverage} loading={isFetching} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.s4 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.s4 }}>
-        <Chip label={t("progress.records.all")} selected={!sport} onPress={() => setSport(null)} />
-        {sports.map((s) => (
-          <Chip key={s} label={Sports.label(s)} selected={sport === s} onPress={() => setSport(sport === s ? null : s)} />
-        ))}
-      </ScrollView>
-      {grouped.map(([s, list]) => (
-        <Section key={s} title={Sports.label(s)}>
-          {list.map((r) => (
-            <Card key={r.id} onPress={() => navigation.navigate("SessionDetail", { id: r.log.id })} accessibilityLabel={t("progress.records.cardA11y", { label: recordLabel(r), value: typeof r.value === "number" ? Format.recordValue(r.unit, r.value) : r.value, date: Format.longDate(r.log.date) })} style={{ gap: 6 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space.s3 }}>
-                <Icon name="trophy" size={20} color={colors.am} />
-                <View style={{ flex: 1 }}>
-                  <T variant="caption" tone="faint">
-                    {kindLabel(r.kind)}
-                  </T>
-                  <T variant="bodyStrong">{recordLabel(r)}</T>
-                </View>
-                <T variant="num" tone="amber">
-                  {typeof r.value === "number" ? Format.recordValue(r.unit, r.value) : r.value}
-                </T>
+    <Screen tab={tab} padded={false} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
+      {q.isLoading && !q.data ? <View style={styles.corps}><Skeleton rows={6} /></View> : q.error && !q.data ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
+        <>
+          {sports.length ? (
+            <RangeeFiltres actions={dernier ? <IconButton icon="share" label={t("progres.marque.partager")} onPress={() => partager(dernier)} testID="record-partager" /> : null}>
+              <EtiquetteSport sports={sports} sport={sport} tous={false} onChange={(s) => choisir({ sport: s })} />
+            </RangeeFiltres>
+          ) : null}
+          <View style={styles.corps}>
+            <CoverageNote coverage={q.coverage} loading={q.isFetching} />
+            {dernier ? <Dernier r={dernier} maintenant={maintenant} onPress={() => ouvrir(dernier)} /> : null}
+            {lignes.length ? (
+              <View>
+                {lignes.map((r, k) => {
+                  const last = k === lignes.length - 1, testID = `record-${r.id}`;
+                  return r.valeur === null
+                    ? <ListRow key={r.id} dense title={nomMarque(r)} detail={t("progres.marque.aucune", { km: r.km! })} last={last} testID={testID} />
+                    : <ListRow key={r.id} dense title={nomMarque(r)} detail={quandEtGain(r, maintenant)} value={ecrireMarque(r, r.valeur)} onPress={() => ouvrir(r)} last={last} testID={testID} />;
+                })}
               </View>
-              <T variant="caption" tone="faint">
-                {Format.longDate(r.log.date)}
-                {details.get(r.id) ? ` · ${details.get(r.id)}` : ""}
-              </T>
-              {(history.get(r.id)?.length ?? 0) > 1 ? (
-                opened === r.id ? (
-                  <View style={{ gap: 2, paddingTop: 4 }} testID={`record-book-${r.id}`}>
-                    <T variant="caption" tone="amber">{t("progress.records.book", { count: history.get(r.id)!.length })}</T>
-                    {history.get(r.id)!.map((h) => (
-                      <T key={h.logId} variant="caption" tone="muted">
-                        {Format.longDate(h.date)} · {typeof h.value === "number" ? Format.recordValue(h.unit, h.value) : h.value}
-                      </T>
-                    ))}
-                  </View>
-                ) : (
-                  // A 48 dp target for a one-line link; the negative margins take that room from the card's own padding, so the card stays compact.
-                  <Tap onPress={() => setOpened(r.id)} accessibilityLabel={t("progress.records.seeSteps", { count: history.get(r.id)!.length })} testID={`record-book-open-${r.id}`} style={styles.bookLink}>
-                    <T variant="caption" tone="accent">
-                      {t("progress.records.seeSteps", { count: history.get(r.id)!.length })}
-                    </T>
-                  </Tap>
-                )
-              ) : null}
-              {/* « Partager » (before V2): this record as a success card; the step before it comes from its own history. */}
-              <Tap
-                onPress={() => {
-                  const steps = history.get(r.id) ?? [];
-                  const previous = steps.length > 1 && steps[steps.length - 1]?.logId === r.log.id ? steps[steps.length - 2]?.value ?? null : null;
-                  navigation.navigate("ShareStory", { kind: "achievement", input: recordStory(r, { previous, name: username }) });
-                }}
-                accessibilityLabel={t("progress.records.shareA11y", { label: recordLabel(r) })}
-                testID={`record-share-${r.id}`}
-                style={styles.bookLink}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Icon name="share" size={16} color={colors.cy} />
-                  <T variant="caption" tone="accent">{t("progress.records.share")}</T>
-                </View>
-              </Tap>
-            </Card>
-          ))}
-        </Section>
-      ))}
-      {used.size ? (
-        <Card tone="flat" style={{ gap: 6 }}>
-          <T variant="eyebrow">{t("progress.records.goodToKnow")}</T>
-          {[...used].map((n) => (
-            <T key={n} variant="caption" tone="muted">
-              {n}
-            </T>
-          ))}
-        </Card>
-      ) : null}
+            ) : null}
+            {liste.length ? null : (
+              <View style={styles.vide}>
+                <Txt>{t("progres.marque.vide")}</Txt>
+                <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="records-noter" />
+              </View>
+            )}
+          </View>
+        </>
+      )}
     </Screen>
   );
 }
 
+function Dernier({ r, maintenant, onPress }: { r: RecordLu; maintenant: Date; onPress: () => void }) {
+  const { quand, phrase } = dernierRecord(r, maintenant), valeur = ecrireMarque(r, r.valeur!);
+  const [, nombre, unite] = /^(.*\d)(?:\s(\D+))?$/.exec(valeur) ?? [null, valeur, undefined];
+  return (
+    <Tap onPress={onPress} accessibilityLabel={`${quand}, ${valeur}. ${phrase}`} testID="dernier-record">
+      <Block tone="record">
+        <Txt as="row">{quand}</Txt>
+        <Figure value={nombre!} unit={unite} size={valeur.length > 8 ? "mid" : "big"} />
+        <Txt>{phrase}</Txt>
+      </Block>
+    </Tap>
+  );
+}
+
 const styles = StyleSheet.create({
-  bookLink: { minHeight: TOUCH, justifyContent: "center", alignSelf: "flex-start", paddingRight: space.s3, marginTop: -space.s2, marginBottom: -space.s3 },
+  corps: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 },
+  vide: { gap: 16 },
 });

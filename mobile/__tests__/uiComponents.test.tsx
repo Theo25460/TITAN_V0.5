@@ -112,6 +112,12 @@ describe("rows", () => {
     fireEvent.press(screen.getByRole("button", { name: "Course à pied, Mardi 22, 11,3 km" }));
     expect(open).toHaveBeenCalledTimes(1);
   });
+  it("une séance dit sa seconde mesure, son signe et ce qu'elle attend, à l'œil comme à l'oreille", () => {
+    render(<ListRow title="Course à pied" detail="Mardi 22, 1 h 02" value="11,3 km" under="5:29 /km" mark={{ icon: "trophy", label: "record" }} alert="À vérifier" onPress={() => {}} />);
+    expect(screen.getByRole("button", { name: "Course à pied, record, Mardi 22, 1 h 02, 11,3 km, 5:29 /km, À vérifier" })).toBeTruthy();
+    expect([screen.getByText("5:29 /km"), screen.getByText("À vérifier")]).toHaveLength(2);
+    expect(screen.getByTestId("row-mark")).toBeTruthy();
+  });
   it("a short text at the end goes under the name when both do not fit, instead of being squeezed", () => {
     render(<ListRow title="Notifications" note="Désactivées" onPress={() => {}} />);
     expect(flat(screen.getByTestId("row-names")).flexWrap).toBe("wrap");

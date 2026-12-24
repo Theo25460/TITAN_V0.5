@@ -1,3 +1,4 @@
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as Application from "expo-application";
 import { useState } from "react";
 import { Linking, Platform } from "react-native";
@@ -9,9 +10,11 @@ import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
 import { Segmented } from "../../components/Segmented";
 import { T } from "../../components/Text";
-import { t, useLocale } from "../../i18n";
+import { Sports } from "../../core";
+import { formatDate, t, useLocale } from "../../i18n";
 import { SUPPORT_EMAIL } from "../../lib/config";
 import { composeMail, FEEDBACK_MAX, problemWith, type FeedbackKind, type PlatformName, type TechnicalInfo } from "../../lib/feedback";
+import type { RootParams } from "../../navigation/types";
 
 /** The technical lines, from the real system (P2-3): Android's release and API level and the phone model, or the iOS version and
     the kind of Apple device (iOS gives no model name without another library). */
@@ -27,8 +30,9 @@ function technicalInfo(): { platform: PlatformName; info: TechnicalInfo } {
 }
 
 /** V11-79: a problem or an idea, written in the application and sent by the user from their mail app. No server ticket, no confirmation made up. */
-export function FeedbackScreen() {
+export function FeedbackScreen({ route }: Partial<NativeStackScreenProps<RootParams, "Feedback">>) {
   useLocale();
+  const seance = route?.params?.seance, dite = seance ? `${Sports.label(seance.sport)}, ${formatDate(seance.date, { day: "numeric", month: "long", year: "numeric" })}` : "";
   const [kind, setKind] = useState<FeedbackKind>("problem");
   const [text, setText] = useState("");
   const [withInfo, setWithInfo] = useState(false);
@@ -39,7 +43,7 @@ export function FeedbackScreen() {
     const problem = problemWith(text);
     setError(problem);
     if (problem) return;
-    const mail = composeMail(kind, text, withInfo ? info : null, platform);
+    const mail = composeMail(kind, text, withInfo ? info : null, platform, seance ? t("settings.feedback.seanceLigne", { seance: dite, reference: seance.id }) : "");
     try {
       await Linking.openURL(mail.url);
       setOpened(true);
@@ -68,6 +72,7 @@ export function FeedbackScreen() {
           error={error}
           testID="feedback-text"
         />
+        {dite ? <T variant="small" testID="feedback-seance">{t("settings.feedback.seance", { seance: dite })}</T> : null}
         <Checkbox checked={withInfo} onChange={setWithInfo} accessibilityLabel={t("settings.feedback.addInfo")}>
           <T variant="small">{platform === "iOS" ? t("settings.feedback.addInfoIos") : t("settings.feedback.addInfoAndroid")}</T>
         </Checkbox>

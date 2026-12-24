@@ -100,6 +100,9 @@ const show = (el: ReactElement) =>
       </SafeAreaProvider>
     </QueryClientProvider>,
   );
+/** Tout ce qui est écrit à l'écran, sans les espaces insécables. */
+const lire = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(lire).join(" ") : n && typeof n === "object" ? lire((n as { children?: unknown }).children) : "");
+const dit = () => lire(screen.toJSON()).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "").replace(/ +/g, " ");
 const props = (params: object = {}) => ({ navigation: nav, route: { key: "k", name: "x", params } });
 
 beforeAll(() => {
@@ -252,39 +255,39 @@ describe("with account data", () => {
       await discard("owner-a", item.key);
     }
   });
-  test("Progrès : semaine, tendances, maîtrise", async () => {
+  test("Statistiques : deux étiquettes, des réponses, quatre totaux, les autres mesures ; ni aventure, ni maîtrise (PRO-10, PRO-32)", () => {
     show(<S.Progress />);
-    expect(screen.getByText("Cette semaine")).toBeTruthy();
+    expect(screen.getAllByTestId(/^reponse-/).length).toBeLessThanOrEqual(3);
+    expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
+    expect(dit()).toMatch(/Tu as bougé 4 semaines sur 12/);
+    expect(dit()).not.toMatch(/Tendances|Maîtrise|chapitre|semaine tenue/i);
+    fireEvent.press(screen.getByTestId("mesure-pas"));
+    expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
+  });
+  test("Planning : la semaine et son bilan ouvrent les séances de cette semaine-là", () => {
+    show(<S.Plan />);
+    expect(screen.getAllByText("Cette semaine").length).toBeGreaterThan(0);
     expect(screen.getByText("Ma semaine, mon chapitre")).toBeTruthy();
     expect(screen.getAllByText("2 séances confirmées · 2 jours actifs.")).toHaveLength(2);
-    fireEvent.press(screen.getByText("Tendances"));
-    expect(screen.getByText("Tes questions")).toBeTruthy();
-    expect(screen.getByText("Où va mon temps ?")).toBeTruthy();
-    // The secondary figures are computed after the first paint (src/lib/deferred.ts): wait for them instead of reading them at once.
-    expect(await screen.findByText("Combien de semaines ai-je tenues ?")).toBeTruthy();
-    expect(screen.getByText("Sur la durée")).toBeTruthy();
-    fireEvent.press(screen.getByText("Maîtrise"));
-    expect(screen.getByText("Maîtrise par discipline")).toBeTruthy();
-  });
-  test("le bilan ouvre le journal limité aux séances de sa semaine", () => {
-    show(<S.Progress />);
     fireEvent.press(screen.getAllByText("Voir les séances de la semaine")[0]);
     const weekStart = new Date(2026, 9, 26).getTime();
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Journal", { weekStart });
     show(<S.Journal {...props({ weekStart })} />);
-    expect(screen.getAllByText(/Course à pied/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Natation/)).toBeNull();
-    expect(screen.getByText(/2 séances ·/)).toBeTruthy();
+    expect(dit()).toMatch(/Course à pied/);
+    expect(dit()).not.toMatch(/Natation/);
+    expect(dit()).toMatch(/2 séances,/);
     expect(screen.getByText("Voir toutes les séances")).toBeTruthy();
   });
   test("Journal, Records, Objectifs, Semaine type", () => {
-    show(<S.Journal {...props()} />);
-    expect(screen.getAllByText(/Course à pied/).length).toBeGreaterThan(0);
-    fireEvent.press(screen.getByText(/Archives/));
-    expect(screen.getAllByText(/Marche/).length).toBeGreaterThan(0);
+    show(<S.Journal tab {...props()} />);
+    expect(dit()).toMatch(/Course à pied/);
+    fireEvent.press(screen.getByTestId("seances-menu"));
+    fireEvent.press(screen.getByTestId("journal-archives"));
+    expect(nav.navigate).toHaveBeenLastCalledWith("Journal", { archived: true });
+    show(<S.Journal {...props({ archived: true })} />);
+    expect(dit()).toMatch(/Marche/);
     show(<S.Records />);
-    expect(screen.getByText("Plus longue distance")).toBeTruthy();
-    expect(screen.getByText("6B+")).toBeTruthy();
+    expect(dit()).toMatch(/Plus longue distance|6B\+/);
     show(<S.Goals />);
     expect(screen.getByText("Un mois en mouvement")).toBeTruthy();
     show(<S.Plan />);
@@ -306,7 +309,7 @@ describe("with account data", () => {
     expect(screen.queryByText(/\+\d+\sXP/)).toBeNull();
     show(<S.Detail {...props({ id: logs[1].id })} />);
     expect(screen.getAllByText(/Squat/).length).toBeGreaterThanOrEqual(2); // exercise + the record it set
-    expect(screen.getByText(/Records? établis? ce jour-là/)).toBeTruthy();
+    expect(screen.getByTestId("detail-records")).toBeTruthy();
     show(<S.Edit {...props({ id: logs[0].id })} />);
     expect(screen.getByText("Enregistrer la correction")).toBeTruthy();
     show(<S.Pending />);
@@ -356,16 +359,18 @@ describe("with account data", () => {
     show(<S.World {...props({ id: "forge" })} />);
     expect(screen.getByText("Disponibilité à confirmer")).toBeTruthy();
   });
-  test("Progrès : « Objectifs » ouvre les objectifs, pas la semaine (B2 FF-04)", () => {
-    show(<S.Profile />);
-    // One entry per destination: the goals are in Progrès, Statistiques, and open their own screen; Profil no longer repeats them.
-    expect(screen.queryByText("Mes objectifs")).toBeNull();
-    show(<S.Progress />);
-    fireEvent.press(screen.getByLabelText("Objectifs"));
+  test("la semaine de l’Accueil ouvre le Planning, et le Planning ouvre les objectifs (B2 FF-04)", () => {
+    // One entry per destination: the goals open from the Planning, their place in the new architecture; Profil does not repeat them (next test).
+    show(<S.Home />);
+    fireEvent.press(screen.getByTestId("week-tile"));
+    expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan");
+    show(<S.Plan />);
+    fireEvent.press(screen.getByTestId("plan-goals"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
   });
   test("Profil, Atelier, carte publique", () => {
     show(<S.Profile />);
+    expect(screen.queryByText("Mes objectifs")).toBeNull();
     expect(screen.getByText(/TN-ABCD/)).toBeTruthy();
     show(<S.Atelier />);
     expect(screen.getByText("Cadre Cime")).toBeTruthy();
@@ -478,13 +483,13 @@ describe("new account (no data)", () => {
     show(<S.Home />);
     expect(screen.getByText("Ta première séance")).toBeTruthy();
     show(<S.Progress />);
-    expect(screen.getByText("Tes statistiques commencent ici")).toBeTruthy();
+    expect(dit()).toMatch(/Encore \d+ séances/);
     show(<S.Records />);
-    expect(screen.getByText("Pas encore de record")).toBeTruthy();
+    expect(dit()).toMatch(/Tes meilleures marques apparaîtront ici/);
     show(<S.Goals />);
     expect(screen.getByText("Fixe-toi un cap")).toBeTruthy();
-    show(<S.Journal {...props()} />);
-    expect(screen.getByText("Ton journal est vide")).toBeTruthy();
+    show(<S.Journal tab {...props()} />);
+    expect(screen.getByTestId("seances-noter")).toBeTruthy();
     show(<S.World {...props({ id: "aube" })} />);
     expect(screen.getByText("Commencer la campagne")).toBeTruthy();
     show(<S.Community />);
@@ -513,7 +518,7 @@ describe("discipline-specific native entry", () => {
 
 describe("V1.3.1 · unités, confidentialité et coaching", () => {
   test("les kilomètres ne sont jamais un total anonyme entre sports", () => {
-    const { kmBySport } = require("../src/screens/progress/ProgressScreen");
+    const { kmBySport } = require("../src/components/WeekRecap");
     const day = (n: number) => new Date(2026, 10, n, 12).toISOString();
     const rows = [
       { sport: "running", unit: "km", val: 10, date: day(3) },
@@ -525,8 +530,8 @@ describe("V1.3.1 · unités, confidentialité et coaching", () => {
     const km = kmBySport(rows, new Date(2026, 10, 1).getTime(), new Date(2026, 10, 8).getTime());
     expect(km.map((k: { sport: string; km: number }) => [k.sport, k.km])).toEqual([["cycling", 42], ["running", 15.5]]);
   });
-  test("Progrès : une seule discipline en kilomètres garde le libellé simple", () => {
-    show(<S.Progress />);
+  test("Planning : une seule discipline en kilomètres garde le libellé simple", () => {
+    show(<S.Plan />);
     expect(screen.getAllByText("parcourus").length).toBeGreaterThan(0);
     expect(screen.queryByTestId("km-detail")).toBeNull();
   });
@@ -534,7 +539,7 @@ describe("V1.3.1 · unités, confidentialité et coaching", () => {
     const held = ["rejected", "flagged", "pending_review"].map((status, n) => ({ ...logs[0], id: `held-${status}`, client_event_id: `held-${status}`, sport: "cycling", val: 40 + n, status }));
     mockState.logs = [...logs, ...held];
     try {
-      show(<S.Progress />);
+      show(<S.Plan />);
       expect(screen.queryByTestId("km-detail")).toBeNull();
       expect(screen.queryByText("parcourus, tous sports")).toBeNull();
       expect(screen.queryByLabelText(new RegExp(`${Sports.label("cycling")} :`))).toBeNull();
@@ -658,9 +663,9 @@ describe("V1.6.1 · état de synchronisation", () => {
     nav.navigate.mockClear();
     try {
       const detail = show(<S.Detail {...props({ id: "refused-1" })} />);
-      expect(screen.getAllByText("Refusée : à corriger")).toHaveLength(2); // header chip + « Synchronisation »
-      expect(within(screen.getByTestId("sync-card")).getByTestId("sync-state").props.children).toBe("Refusée : à corriger");
-      expect(screen.getByText("La valeur saisie est hors des limites acceptées.")).toBeTruthy();
+      expect(screen.getAllByText("Refusée : à corriger")).toHaveLength(1); // said once, on the sheet
+      expect(within(screen.getByTestId("sync-card")).getByTestId("sync-state")).toHaveTextContent(/^Refusée\s: à corriger$/);
+      expect(dit()).toContain("La valeur saisie est hors des limites acceptées.");
       expect(screen.queryByText("Corriger")).toBeNull(); // the server edit needs a confirmed row
       fireEvent.press(screen.getByTestId("sync-correct"));
       expect(nav.navigate).toHaveBeenLastCalledWith("SessionForm", { sport: "gravel", duplicateOf: "refused-1", replaces: "owner-a:refused-1" });
@@ -677,12 +682,12 @@ describe("V1.6.1 · état de synchronisation", () => {
     }
   });
 
-  test("fiche confirmée : « Confirmée dans ton compte », le reçu du serveur et la référence de la séance", () => {
+  test("fiche confirmée : rien à dire de l’envoi, ni serveur, ni référence (PRO-22, PRO-23)", () => {
     show(<S.Detail {...props({ id: logs[0].id })} />);
-    const card = within(screen.getByTestId("sync-card"));
-    expect(card.getByTestId("sync-state").props.children).toBe("Confirmée dans ton compte");
-    expect(card.getByText("Reçu du serveur")).toBeTruthy();
-    expect(card.getByText("Référence")).toBeTruthy();
-    expect(screen.getAllByText("Confirmée dans ton compte")).toHaveLength(1); // no header chip once confirmed
+    expect(screen.queryByTestId("sync-card")).toBeNull();
+    expect(screen.queryByTestId("sync-state")).toBeNull();
+    expect(dit()).not.toMatch(/serveur|officiel|référence|confirmée/i);
+    expect(dit()).not.toContain(logs[0].id);
+    expect(dit()).not.toContain(logs[0].client_event_id);
   });
 });

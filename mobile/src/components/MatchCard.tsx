@@ -1,6 +1,6 @@
-/* V1.6.2 — « Sources » block of the session sheet: which imports the server linked to this session (or split from it), what each
-   source says, the fields that differ, the rule applied, the decisions made, and the athlete's reversible choice. Same words and
-   rules as the website journal (src/core/web/session-match.js); the server decides (titan_resolve_session_match_v1). */
+/* Les sources d'une séance, dans une feuille de sa fiche : quels imports y sont rattachés, ce que dit chacun, ce qui diffère, et le choix,
+   réversible, d'en faire une ou deux séances. Mêmes mots que le site (src/core/web/session-match.js) ; le compte décide
+   (titan_resolve_session_match_v1). La règle appliquée ne se montre pas (PRO-17). */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
@@ -11,11 +11,10 @@ import { useOwner } from "../data/auth";
 import { keys, matchesQuery } from "../data/hooks";
 import { hasMessage, t, useLocale } from "../i18n";
 import { useOnline } from "../lib/network";
-import { space } from "../theme/tokens";
-import { Button } from "./Button";
-import { Card } from "./Card";
+import { colors } from "../theme/tokens";
+import { Button } from "../ui/Button";
+import { Txt } from "../ui/Txt";
 import { Alert } from "./Dialog";
-import { T } from "./Text";
 import { useToast } from "./Toast";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -29,6 +28,14 @@ const errorText = (code: string) =>
 
 export const matchKey = (owner: string, id: string) => ["session-matches", owner, id] as const;
 
+/** Les imports rattachés à cette séance ; aucun tant que le compte n'a pas répondu. */
+export function useMatches(log: TrainingLog): SessionMatchRow[] {
+  const owner = useOwner(), online = useOnline();
+  const enabled = !!owner && log.syncStatus === "confirmed" && UUID.test(String(log.id));
+  const q = useQuery({ queryKey: matchKey(owner, log.id), queryFn: () => api.sessionMatches(owner, log.id), enabled: enabled && online, staleTime: 60_000 });
+  return enabled && Array.isArray(q.data) ? q.data : [];
+}
+
 export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[] }) {
   useLocale();
   const owner = useOwner();
@@ -36,10 +43,8 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
   const qc = useQueryClient();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const enabled = !!owner && log.syncStatus === "confirmed" && UUID.test(String(log.id));
-  const q = useQuery({ queryKey: matchKey(owner, log.id), queryFn: () => api.sessionMatches(owner, log.id), enabled: enabled && online, staleTime: 60_000 });
-  const rows: SessionMatchRow[] = Array.isArray(q.data) ? q.data : [];
-  if (!enabled || !rows.length) return null;
+  const rows = useMatches(log);
+  if (!rows.length) return null;
 
   function decide(row: SessionMatchRow, decision: MatchDecision) {
     const c = confirmText(decision);
@@ -66,7 +71,7 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
   }
 
   return (
-    <View style={{ gap: space.s3 }}>
+    <View style={{ gap: 32 }}>
       {rows.map((row) => (
         <MatchView key={`${row.source}:${row.external_id}`} view={SessionMatch.describe(row, log, logs)} limit={Ledger.sourceLimit(row.source)} busy={busy} online={online} onDecide={(d) => decide(row, d)} />
       ))}
@@ -77,81 +82,32 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
 function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; limit: string | null; busy: boolean; online: boolean; onDecide: (d: MatchDecision) => void }) {
   const diverging = new Set(view.divergences.map((d) => d.field));
   const line = (label: string, field: string, pick: (s: MatchView["sources"][number]) => string) => (
-    <View key={field} style={{ flexDirection: "row", gap: space.s2 }} testID={`match-row-${field}`}>
-      <T variant="caption" tone="muted" style={{ flex: 1 }}>
-        {diverging.has(field) ? t("community.match.differs", { label }) : label}
-      </T>
-      {view.sources.map((s) => (
-        <T key={s.role} variant={diverging.has(field) ? "bodyStrong" : "caption"} style={{ flex: 1.2 }}>
-          {pick(s)}
-        </T>
-      ))}
+    <View key={field} style={{ flexDirection: "row", gap: 12 }} testID={`match-row-${field}`}>
+      <Txt as="secondary" style={{ flex: 1 }}>{diverging.has(field) ? t("community.match.differs", { label }) : label}</Txt>
+      {view.sources.map((s) => <Txt key={s.role} as={diverging.has(field) ? "label" : "secondary"} style={{ flex: 1.2 }}>{pick(s)}</Txt>)}
     </View>
   );
   return (
-    <Card tone="flat" style={{ gap: space.s2 }} testID="match-card" accessibilityLabel={t("community.match.a11y", { title: view.title })}>
-      <T variant="eyebrow" tone="faint">
-        {t("community.match.title")}
-      </T>
-      <T variant="bodyStrong" tone={view.tone === "warn" ? "warn" : "default"} testID="match-title">
-        {view.title}
-      </T>
-      <T variant="small">{view.text}</T>
+    <View style={{ gap: 12 }} testID="match-card">
+      <Txt as="row" color={view.tone === "warn" ? colors.warn : colors.tx} testID="match-title">{view.title}</Txt>
+      <Txt as="secondary">{view.text}</Txt>
       {view.sources.length > 1 ? (
         <View style={{ gap: 4 }}>
-          <View style={{ flexDirection: "row", gap: space.s2 }}>
-            <T variant="caption" tone="faint" style={{ flex: 1 }}>
-              {" "}
-            </T>
-            {view.sources.map((s) => (
-              <View key={s.role} style={{ flex: 1.2 }}>
-                <T variant="caption" tone="default">
-                  {s.label}
-                </T>
-                <T variant="caption" tone="faint">
-                  {s.saved}
-                </T>
-              </View>
-            ))}
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flex: 1 }} />
+            {view.sources.map((s) => <View key={s.role} style={{ flex: 1.2 }}><Txt as="label">{s.label}</Txt><Txt as="legend">{s.saved}</Txt></View>)}
           </View>
           {line(t("community.match.start"), "start", (s) => s.at)}
           {line(t("community.match.duration"), "duration", (s) => s.duration)}
           {line(t("community.match.distance"), "distance", (s) => s.distance)}
         </View>
       ) : null}
-      {view.reasons.map((r) => (
-        <T key={r} variant="caption" tone="warn">
-          {r}
-        </T>
-      ))}
-      {view.rows.filter((r) => r.shownOnly).map((r) => (
-        <T key={r.field} variant="caption" tone="faint">
-          {t("community.match.shownOnly", { label: r.label, source: view.sources[1]?.label || t("community.match.theSource") })}
-        </T>
-      ))}
-      {view.sources.length > 1 ? (
-        <T variant="caption" tone="faint">
-          {view.overlap ? t("community.match.ruleOverlap", { rule: view.rule, overlap: view.overlap }) : t("community.match.rule", { rule: view.rule })}
-        </T>
-      ) : null}
-      {view.events.map((e, i) => (
-        <T key={`${e.at}-${i}`} variant="caption" tone="muted">
-          {t("community.match.event", { at: e.at, text: e.text, by: e.by })}
-        </T>
-      ))}
-      {/* V1.6.3: a source whose later edits never come back says so; the athlete corrects the session here. */}
-      {limit ? (
-        <T variant="caption" tone="muted" testID="match-source-limit">
-          {limit}
-        </T>
-      ) : null}
-      {view.actions.length ? (
-        <View style={{ gap: space.s2 }}>
-          {view.actions.map((a, i) => (
-            <Button key={a.id} small kind={i === 0 && view.state === "review" ? "primary" : "secondary"} label={a.label} disabled={!online || busy} loading={busy} onPress={() => onDecide(a.id)} testID={`match-${a.id}`} />
-          ))}
-        </View>
-      ) : null}
-    </Card>
+      {view.reasons.map((r) => <Txt key={r} as="secondary" color={colors.warn}>{r}</Txt>)}
+      {view.rows.filter((r) => r.shownOnly).map((r) => <Txt key={r.field} as="secondary">{t("community.match.shownOnly", { label: r.label, source: view.sources[1]?.label || t("community.match.theSource") })}</Txt>)}
+      {view.events.map((e, i) => <Txt key={`${e.at}-${i}`} as="secondary">{t("community.match.event", { at: e.at, text: e.text, by: e.by })}</Txt>)}
+      {/* Une source dont les changements ne reviennent jamais le dit : la séance se corrige ici. */}
+      {limit ? <Txt as="secondary" testID="match-source-limit">{limit}</Txt> : null}
+      {view.actions.map((a, i) => <Button key={a.id} kind={i === 0 && view.state === "review" ? "primary" : "secondary"} label={a.label} disabled={!online || busy} loading={busy} onPress={() => onDecide(a.id)} testID={`match-${a.id}`} />)}
+    </View>
   );
 }
