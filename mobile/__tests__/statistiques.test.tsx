@@ -2,17 +2,20 @@
    30, 31, 32, 37, ACS-02, NAV-23). Les vrais écrans et les vraies règles, sur des séances inventées. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 import { Reponses } from "../src/core/reponses";
+import { oublierTotaux, totauxKey } from "../src/lib/totauxChoisis";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
 const mockState: { logs: TrainingLog[]; isLoading: boolean; abonne: boolean; coverage: object | null } = { logs: [], isLoading: false, abonne: false, coverage: null };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
+let mockOwner = "owner-a";
+jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner, useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true, isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
 jest.mock("../src/data/career", () => ({ useCareer: () => ({ career: jest.requireActual("../src/core").CareerRules.build(mockState.logs, { range: "all" }), loading: false, stepsLoading: false, error: null }) }));
@@ -48,7 +51,7 @@ const ouvrir = async (Ecran: React.ComponentType<object>, params?: object) => {
   await act(async () => {});
 };
 
-beforeEach(async () => { setLocaleForTests("fr"); jest.clearAllMocks(); oublierFiltres(); await AsyncStorage.clear(); mockState.isLoading = false; mockState.abonne = false; mockState.coverage = null; mockState.logs = REGULIER(); });
+beforeEach(async () => { setLocaleForTests("fr"); jest.clearAllMocks(); oublierFiltres(); oublierTotaux(); await AsyncStorage.clear(); mockState.isLoading = false; mockState.abonne = false; mockState.coverage = null; mockState.logs = REGULIER(); });
 
 test("PRO-13, PRO-14 : trois réponses au plus, chacune une phrase courte et une courbe ; quatre totaux", async () => {
   await ouvrir(ProgressScreen);
@@ -236,6 +239,78 @@ test("un journal vide garde le même exemple, sans chiffre inventé ; une pério
   fireEvent.press(screen.getByTestId("progres-tout"));
   expect(screen.getByTestId("progres-periode")).toHaveProp("accessibilityLabel", "Depuis le début");
   expect(screen.getAllByTestId("chart").length).toBeGreaterThan(0);
+});
+
+test("les chiffres des totaux se choisissent, quatre au plus, et restent choisis ; ceux de l'ancien Profil valent au départ", async () => {
+  const montres = () => screen.getAllByTestId(/^total-/).map((x) => x.props.testID);
+  await ouvrir(ProgressScreen);
+  expect(montres()).toEqual(["total-seances", "total-temps", "total-distance", "total-souleve"]);
+  fireEvent.press(screen.getByTestId("choisir-totaux"));
+  expect(screen.getByTestId("choix-total-jours")).toBeDisabled();
+  fireEvent(screen.getByTestId("choix-total-souleve"), "valueChange", false);
+  fireEvent(screen.getByTestId("choix-total-jours"), "valueChange", true);
+  expect(montres()).toEqual(["total-seances", "total-temps", "total-distance", "total-jours"]);
+  await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem(totauxKey("owner-a")))!)).toEqual(["seances", "temps", "distance", "jours"]));
+  screen.unmount();
+  oublierTotaux();
+  await ouvrir(ProgressScreen);
+  await waitFor(() => expect(montres()).toEqual(["total-seances", "total-temps", "total-distance", "total-jours"]));
+  screen.unmount();
+  oublierTotaux();
+  await AsyncStorage.removeItem(totauxKey("owner-a"));
+  await AsyncStorage.setItem("titan.profile-metrics.v1:owner-a", JSON.stringify(["favorite", "weeks", "time"]));
+  await ouvrir(ProgressScreen);
+  await waitFor(() => expect(montres()).toEqual(["total-jours", "total-temps"]));
+});
+
+test("les chiffres choisis sont ceux du compte ouvert : l'autre compte ne les voit pas et n'y écrit pas", async () => {
+  const montres = () => screen.getAllByTestId(/^total-/).map((x) => x.props.testID);
+  const garde = async (o: string) => JSON.parse((await AsyncStorage.getItem(totauxKey(o))) ?? "null");
+  await AsyncStorage.setItem(totauxKey("owner-a"), JSON.stringify(["jours"]));
+  const Page = () => <QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ProgressScreen navigation={mockNav} route={{ key: "x", name: "x" }} /></SafeAreaProvider></QueryClientProvider>;
+  const client = new QueryClient();
+  const vue = render(<Page />);
+  try {
+    await waitFor(() => expect(montres()).toEqual(["total-jours"]));
+    fireEvent.press(screen.getByTestId("choisir-totaux"));
+    expect(screen.getByTestId("choix-total-jours")).toBeTruthy();
+    mockOwner = "owner-b";
+    vue.rerender(<Page />);
+    // Dès le premier dessin : les quatre chiffres de départ, et la feuille ouverte par l'autre compte est fermée.
+    expect(montres()).toEqual(["total-seances", "total-temps", "total-distance", "total-souleve"]);
+    await waitFor(() => expect(screen.queryByTestId("choix-total-jours")).toBeNull());
+    fireEvent.press(screen.getByTestId("choisir-totaux"));
+    fireEvent(screen.getByTestId("choix-total-temps"), "valueChange", false);
+    await waitFor(async () => expect(await garde("owner-b")).toEqual(["seances", "distance", "souleve"]));
+    expect(await garde("owner-a")).toEqual(["jours"]);
+    mockOwner = "owner-a";
+    vue.rerender(<Page />);
+    expect(montres()).toEqual(["total-jours"]);
+  } finally { mockOwner = "owner-a"; }
+});
+
+test("un ancien choix illisible, inconnu ou d'une autre forme rend les quatre chiffres d'aujourd'hui", async () => {
+  for (const ancien of ["{pas du json", '"sessions"', "{}", "42", "null", '["favorite"]', '[null, 7, "inconnu"]']) {
+    oublierTotaux();
+    await AsyncStorage.clear();
+    await AsyncStorage.setItem("titan.profile-metrics.v1:owner-a", ancien);
+    await AsyncStorage.setItem(totauxKey("owner-a"), '["rien de connu"]');
+    await ouvrir(ProgressScreen);
+    expect(screen.getAllByTestId(/^total-/).map((x) => x.props.testID)).toEqual(["total-seances", "total-temps", "total-distance", "total-souleve"]);
+    screen.unmount();
+  }
+});
+
+test("la roue des totaux se nomme dans les trois langues et se touche sans viser (44 points au moins)", async () => {
+  for (const [langue, nom] of [["fr", "Choisir les chiffres"], ["en", "Choose the figures"], ["de", "Zahlen auswählen"]] as const) {
+    setLocaleForTests(langue);
+    await ouvrir(ProgressScreen);
+    const roue = screen.getByRole("button", { name: nom });
+    expect(roue.props.testID).toBe("choisir-totaux");
+    const { width, height } = StyleSheet.flatten(roue.props.style);
+    expect(Math.min(Number(width), Number(height))).toBeGreaterThanOrEqual(44);
+    screen.unmount();
+  }
 });
 
 test("trois langues : aucune accolade, aucun mot français resté", async () => {

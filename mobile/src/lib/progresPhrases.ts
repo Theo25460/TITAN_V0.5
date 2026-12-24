@@ -157,17 +157,24 @@ const TOTAUX: Record<string, (x: Faits["totaux"]) => [number, string]> = {
   seances: (x) => [x.seances, Format.number(x.seances)],
   temps: (x) => [x.minutes, ecrireValeur("min", x.minutes)],
   distance: (x) => [x.km + x.metres / 1000, ecrireValeur("km", x.km + x.metres / 1000)],
+  denivele: (x) => [x.denivele, ecrireValeur("m", x.denivele)],
+  longue: (x) => [x.plusLongue, ecrireValeur("km", x.plusLongue)],
   souleve: (x) => [x.volume, ecrireValeur("kg", x.volume)],
   series: (x) => [x.series, Format.number(x.series)],
   jours: (x) => [x.jours, Format.number(x.jours)],
   sports: (x) => [x.sports, Format.number(x.sports)],
 };
-/** Les quatre premiers qui ont une valeur, comme sur le site. « 14 h 20 » reste entier ; « 86 km » sépare le nombre de son unité.
+export const TOTAUX_IDS = ["seances", "temps", "jours", "distance", "denivele", "longue", "souleve", "series", "sports"];
+const DE_BASE = ["seances", "temps", "distance", "souleve", "series", "jours", "sports"];
+/** Les chiffres choisis ; sans choix, les quatre premiers qui ont une valeur, comme sur le site. Un zéro n'apparaît que si la personne l'a demandé. */
+export const totauxMontres = (f: Faits, face: Comparaison | null, choix: string[]) =>
+  choix.length ? choix : DE_BASE.filter((id) => (id !== "sports" || !f.sport) && TOTAUX[id]!((face ? face.recent : f.totaux))[0] > 0).slice(0, 4);
+/** « 14 h 20 » reste entier ; « 86 km » sépare le nombre de son unité.
     face : les dernières semaines entières et celles d'avant ; chaque total dit alors ce qu'il était. */
-export function totaux(f: Faits, face: Comparaison | null = null): Total[] {
+export function totaux(f: Faits, face: Comparaison | null = null, choix: string[] = []): Total[] {
   const x = face ? face.recent : f.totaux;
-  return Object.entries(TOTAUX).filter(([id, de]) => (id !== "sports" || !f.sport) && de(x)[0] > 0).slice(0, 4).map(([id, de]) => {
-    const [count, ecrit] = de(x), [, valeur, unite] = /^(.*\d)(?:\s(\D+))?$/.exec(ecrit) ?? [null, ecrit, ""];
+  return totauxMontres(f, face, choix).map((id) => {
+    const de = TOTAUX[id]!, [count, ecrit] = de(x), [, valeur, unite] = /^(.*\d)(?:\s(\D+))?$/.exec(ecrit) ?? [null, ecrit, ""];
     return { id, valeur, unite: unite ?? "", nom: T(`total.${id}`, { count: id === "seances" || id === "jours" || id === "series" || id === "sports" ? count : 2 }), avant: face ? t("progres.avantValeur", { valeur: sansRepeter(de(face.avant)[1], ecrit) }) : undefined };
   });
 }
