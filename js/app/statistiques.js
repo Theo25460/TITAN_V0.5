@@ -18,10 +18,13 @@
   let filtre = null, proprietaire = null, faits = null;
   /** Entre deux comptes, puis jusqu'à l'arrivée des séances du suivant : rien à l'écran. panne : elles ne sont pas arrivées. */
   let attend = false, panne = false;
+  /** Ce que la page montre déjà n'est pas réécrit : le bouton sous le doigt reste le même quand le carnet donne une nouvelle. */
+  let ecrit = "";
+  function poser(html) { if (html !== ecrit) zone.innerHTML = ecrit = html; }
   function effacer() {
     attend = true; panne = false; filtre = null; faits = null; pas = { ...SANS_PAS };
     for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
-    if (zone) { zone.innerHTML = UI.squelette(); zone.setAttribute("aria-busy", "true"); }
+    if (zone) { poser(UI.squelette()); zone.setAttribute("aria-busy", "true"); }
   }
   /** Rien n'est encore arrivé dans ce compte : ni « première courbe », ni total. */
   const inconnu = () => mesure !== "pas" && !logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
@@ -69,11 +72,11 @@
     lire();
     if (inconnu()) {
       const absentes = panne || !navigator.onLine;
-      zone.innerHTML = absentes ? `<p class="t-texte" role="status">${ecrire(T("nonArrivees"))}</p>` : UI.squelette();
+      poser(absentes ? `<p class="t-texte" role="status">${ecrire(T("nonArrivees"))}</p>` : UI.squelette());
       return zone.setAttribute("aria-busy", String(!absentes));
     }
     const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage", "data-reessayer"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
-    zone.innerHTML = mesure ? pageMesure() : ecran();
+    poser(mesure ? pageMesure() : ecran());
     zone.setAttribute("aria-busy", "false");
     if (garde) zone.querySelector(garde)?.focus({ preventScroll: true });
     periodeDemandee();

@@ -18,11 +18,14 @@
   let vu = null, montree = null;
   /** Entre deux comptes, puis jusqu'à l'arrivée de ses séances : rien. */
   let attend = false;
+  /** Ce que la page montre déjà n'est pas réécrit : la ligne sous le doigt reste la même quand le carnet donne une nouvelle. */
+  let ecrit = "";
+  function poser(html) { if (html !== ecrit) zone.innerHTML = ecrit = html; }
   function effacer() {
     attend = true; vu = null; montree = null; filtre = null;
     for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
     outils();
-    if (zone) { zone.innerHTML = UI.squelette(); zone.setAttribute("aria-busy", "true"); }
+    if (zone) { poser(UI.squelette()); zone.setAttribute("aria-busy", "true"); }
   }
 
   /* ---------- Le sport, partagé avec les Statistiques et les Séances ---------- */
@@ -95,12 +98,12 @@
     const garde = dedans?.dataset.record ? `[data-record="${CSS.escape(dedans.dataset.record)}"]` : dedans?.dataset.filtre ? "[data-filtre]" : dedans ? "[data-marque] a" : "";
     V.entete(page, seule ? { vue: "marque", titre: T("marque.titre"), retour: "/records" } : null);
     outils();
-    if (seule) zone.innerHTML = choisie ? marque(choisie) : `<p class="t-texte" data-disparu>${ecrire(T("marque.disparu"))}</p>`;
-    else if (!marques.length) zone.innerHTML = `${V.couverture()}${sport ? V.etiquettes({ sport }, { periode: false }) : ""}${UI.vide({ phrase: T("marque.vide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: sport ? `/training?sport=${encodeURIComponent(sport)}` : "/training" } })}`;
+    if (seule) poser(choisie ? marque(choisie) : `<p class="t-texte" data-disparu>${ecrire(T("marque.disparu"))}</p>`);
+    else if (!marques.length) poser(`${V.couverture()}${sport ? V.etiquettes({ sport }, { periode: false }) : ""}${UI.vide({ phrase: T("marque.vide"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: sport ? `/training?sport=${encodeURIComponent(sport)}` : "/training" } })}`);
     else {
       const autres = liste.filter((r) => r.id !== recent?.id).map(ligne).join("");
       const vue = `${V.couverture()}${V.etiquettes({ sport }, { periode: false })}${recent ? dernier(recent) : ""}<div data-marques>${autres}</div>`;
-      zone.innerHTML = large.matches ? `<div class="pg-deux"><div>${vue}</div><aside aria-label="${esc(T("marque.suite"))}">${marque(montree)}</aside></div>` : vue;
+      poser(large.matches ? `<div class="pg-deux"><div>${vue}</div><aside aria-label="${esc(T("marque.suite"))}">${marque(montree)}</aside></div>` : vue);
     }
     zone.setAttribute("aria-busy", "false");
     if (garde) /** @type {HTMLElement | null} */ (zone.querySelector(garde))?.focus({ preventScroll: true });
@@ -161,7 +164,7 @@
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
   for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
   root.addEventListener("titan:history-updated", () => { if (root.titanAccountTransition?.active) return effacer(); attend = false; partir(); });
-  root.addEventListener("titan:history-error", () => { if (attend && zone) { zone.innerHTML = `<p class="t-texte" role="status">${ecrire(T("nonArrivees"))}</p>`; zone.setAttribute("aria-busy", "false"); } });
+  root.addEventListener("titan:history-error", () => { if (attend && zone) { poser(`<p class="t-texte" role="status">${ecrire(T("nonArrivees"))}</p>`); zone.setAttribute("aria-busy", "false"); } });
   for (const ev of ["online", "offline"]) root.addEventListener(ev, () => { if (vu) plusTard(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(window);

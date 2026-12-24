@@ -184,6 +184,27 @@ test("DES-12 : les animations durent moins de 200 ms, et disparaissent quand le 
   }
 });
 
+test("le message court s'efface même s'il apparaît sous une souris immobile ; une souris qui vient le lire le garde", async () => {
+  const { page, contexte } = await ouvrir("progres/commandes", { largeur: 1000 });
+  try {
+    const montrer = () => page.evaluate(() => { window.TitanUI.message({ texte: "Séance enregistrée", duree: 400 }); });
+    await montrer();
+    const r = await page.locator(".toast").boundingBox();
+    await page.locator(".toast").waitFor({ state: "detached" });
+    // La souris attend là où le message va apparaître, comme après un clic sur le bouton d'une feuille.
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await montrer();
+    await page.locator(".toast").waitFor({ state: "detached", timeout: 3000 });
+    await page.mouse.move(5, 5);
+    await montrer();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator(".toast").count(), 1, "le message reste tant que la souris est dessus");
+    await page.mouse.move(5, 5);
+    await page.locator(".toast").waitFor({ state: "detached", timeout: 3000 });
+  } finally { await contexte.close(); }
+});
+
 test("le message court : une phrase, une action, au-dessus d'une feuille ouverte", async () => {
   const { page, contexte } = await ouvrir("qg/commandes");
   try {
