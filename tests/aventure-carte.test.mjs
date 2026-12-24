@@ -79,3 +79,12 @@ test("les quêtes : trois au plus, les ouvertes d'abord comptées, une récompen
   assert.equal(K.ouvertes(lignes), 2);
   assert.deepEqual(K.quetes({ semaine: null, mois: q("month", "inconnu", {}, {}), libre: null }), []);
 });
+
+test("une fin entre parenthèses suit le dernier nombre écrit, dans les trois langues", () => {
+  assert.equal(K.accorder("1 essai(s) dans cette partie."), "1 essai dans cette partie.");
+  assert.equal(K.accorder("0 passage(s)"), "0 passage"); assert.equal(K.accorder("0 visit(s)", "en"), "0 visits");
+  assert.equal(K.accorder("Une séance modifiée ne compte plus : 20 point(s) en moins."), "Une séance modifiée ne compte plus : 20 points en moins.");
+  assert.equal(K.accorder("3 indice(s) trouvé(s), 1 histoire(s)"), "3 indices trouvés, 1 histoire");
+  assert.equal(K.accorder("2 Einheit(en), 1 Versuch(e), 4 Geschichte(n)", "de"), "2 Einheiten, 1 Versuch, 4 Geschichten");
+  assert.equal(K.accorder("La corniche (jamais suivie)"), "La corniche (jamais suivie)"); assert.equal(K.accorder(null), "");
+});

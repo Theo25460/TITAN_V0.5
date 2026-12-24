@@ -59,7 +59,7 @@
  }
  /* ---------- Ce qui se voit : une seule étape à la fois, puis le chemin complet dans une feuille ---------- */
  const UI=()=>root.TitanUI,T=(cle,v)=>UI().texte(`aventure.rencontres.${cle}`,v);
- const ecrire=x=>UI().ecrire(x);
+ const ecrire=x=>UI().ecrire(root.TitanCarte.accorder(x));
  const bt=(libelle,attrs,{genre='principal',inactif=false}={})=>UI().bouton({libelle,genre,inactif,attrs});
  const etape=(titre,texte)=>`<h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2>${texte?`<p class="t-texte">${ecrire(texte)}</p>`:''}`;
  const ligne=(texte,attrs='')=>texte?`<p class="t-secondaire"${attrs}>${ecrire(texte)}</p>`:'';

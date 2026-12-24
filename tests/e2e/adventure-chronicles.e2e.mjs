@@ -171,7 +171,7 @@ test('the scenario: the chronicle of the ruins, then a new run on the corniche p
   await page.locator('[data-chronicle-token="gravure"]').click();
   await act(page,a,'[data-chronicle-action="solve"]');
   assert.match(plat(await page.locator('[data-chronicle-feedback="wrong"]').innerText()),/Ce n’est pas encore ça \(case 1\)/);
-  assert.match(plat(await page.locator('[data-chronicle-attempts]').innerText()),/1 essai\(s\) dans cette partie/);
+  assert.match(plat(await page.locator('[data-chronicle-attempts]').innerText()),/1 essai dans cette partie/);
   await shot(page,'04-mecanique-erreur','[data-chronicle-run="2"]');
   await page.locator('[data-chronicle-token="fissure"]').click();
   await act(page,a,'[data-chronicle-action="solve"]');

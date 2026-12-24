@@ -8,7 +8,7 @@
  let owner=null,generation=0,api=true,payload=null,pending=null;
  const selection=new Map(),notice=new Map(),opened=new Set(),readSent=new Set(),abandoning=new Set(),hosts=new Set();
  const esc=s=>root.titanEsc(String(s??''));
- const UI=()=>root.TitanUI,ecrire=x=>UI().ecrire(x);
+ const UI=()=>root.TitanUI,ecrire=x=>UI().ecrire(root.TitanCarte.accorder(x));
  const bt=(libelle,attrs,{genre='principal',inactif=false}={})=>UI().bouton({libelle,genre,inactif,attrs});
  const reponse=(titre,texte,attrs,choisie=false)=>`<button type="button" class="cr-reponse${choisie?' choisie':''}"${UI().attributs(attrs)}><span class="t-ligne">${ecrire(titre)}</span>${texte?`<span class="t-secondaire">${ecrire(texte)}</span>`:''}</button>`;
  const T=(cle,v)=>UI().texte(`aventure.rencontres.${cle}`,v);
