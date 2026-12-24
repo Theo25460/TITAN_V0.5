@@ -235,7 +235,7 @@ export function HomeScreen() {
                 online={online}
                 grid={grid}
                 previous={previousGrid}
-                onWeek={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })}
+                onWeek={() => navigation.navigate("Plan")}
                 onChapter={() => (chapter && world ? navigation.navigate("World", { id: world.id }) : navigation.navigate("Tabs", { screen: "Adventure" }))}
               />
             </Reveal>

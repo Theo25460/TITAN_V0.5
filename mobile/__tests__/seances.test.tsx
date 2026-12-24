@@ -128,6 +128,16 @@ test("Archives et Mes parcours sont dans le menu", async () => {
   expect(navigation.navigate).toHaveBeenLastCalledWith("Routes");
 });
 
+test("toutes les séances archivées : le menu reste, avec les archives et les parcours", async () => {
+  mockState.logs = [];
+  const n = nav();
+  await show(n);
+  expect(within(screen.getByTestId("rangee-filtres")).getAllByRole("button").map((b) => b.props.testID)).toEqual(["seances-menu"]);
+  fireEvent.press(screen.getByTestId("seances-menu"));
+  fireEvent.press(screen.getByTestId("journal-archives"));
+  expect(n.navigate).toHaveBeenCalledWith("Journal", { archived: true });
+});
+
 test("les archives ont leur page et leur titre ; le retour ramène aux séances", async () => {
   const navigation = nav();
   await show(navigation, { archived: true });

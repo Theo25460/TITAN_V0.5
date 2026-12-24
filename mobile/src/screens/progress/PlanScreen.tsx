@@ -126,6 +126,7 @@ export function PlanScreen() {
       <View style={styles.weekNav}>
         <Button small kind="ghost" icon="chevronLeft" label={t("progress.week.previous")} disabled={weekBack >= WeekPlan.MAX_WEEKS - 1} onPress={() => setWeekBack((n) => Math.min(WeekPlan.MAX_WEEKS - 1, n + 1))} testID="week-previous" />
         {weekBack ? <Button small kind="ghost" label={t("progress.main.thisWeek")} onPress={() => setWeekBack(0)} testID="week-current" /> : null}
+        <Button small kind="ghost" icon="target" label={t("common.nav.goals")} onPress={() => navigation.navigate("Goals")} testID="plan-goals" />
       </View>
       <WeekPlanCard
         view={view}

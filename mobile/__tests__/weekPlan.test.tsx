@@ -112,6 +112,8 @@ jest.mock("@react-navigation/native", () => {
 });
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "u1" }));
+// Le bilan de la semaine (L3 : venu de Statistiques) a ses essais dans screens.test.tsx.
+jest.mock("../src/components/WeekRecap", () => ({ WeekRecap: () => null }));
 jest.mock("../src/data/hooks", () => ({
   usePrefs: () => ({ weeklyGoalSessions: 3, favoriteSports: [], onboardedAt: null, notifications: {}, ...mockPrefs }),
   useSavePrefs: () => ({ isPending: false, mutateAsync: jest.fn(async ({ prefs }: { prefs: unknown }) => { mockSaved.push(prefs); return {}; }) }),

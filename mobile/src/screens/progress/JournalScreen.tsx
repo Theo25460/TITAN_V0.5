@@ -99,20 +99,21 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
           refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} colors={[theme.accent]} progressBackgroundColor={colors.bg3} />}
           ListHeaderComponent={
             <View style={styles.entete}>
-              {vide ? null : recherche !== null ? (
+              {recherche !== null && !vide ? (
                 <View style={styles.recherche} testID="rangee-filtres">
                   <View style={styles.champ}><SearchField label={t("progres.chercher")} value={recherche} onChangeText={setRecherche} autoFocus testID="seances-recherche" /></View>
                   <IconButton icon="close" label={t("progres.fermerRecherche")} onPress={() => setRecherche(null)} testID="seances-fermer-recherche" />
                 </View>
-              ) : (
+              ) : vide && !tab ? null : (
                 <RangeeFiltres actions={
                   <>
-                    <IconButton icon="search" label={t("progres.chercher")} onPress={() => setRecherche("")} testID="seances-chercher" />
-                    <IconButton icon="calendar" label={t("progres.calendrier")} onPress={() => setFeuille("calendrier")} testID="seances-calendrier" />
+                    {vide ? null : <IconButton icon="search" label={t("progres.chercher")} onPress={() => setRecherche("")} testID="seances-chercher" />}
+                    {vide ? null : <IconButton icon="calendar" label={t("progres.calendrier")} onPress={() => setFeuille("calendrier")} testID="seances-calendrier" />}
+                    {/* Même sans séance : les archives et les parcours s'ouvrent d'ici. */}
                     {tab ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="seances-menu" /> : null}
                   </>
                 }>
-                  <EtiquetteSport sports={sports} sport={sport} onChange={changer} />
+                  {vide ? null : <EtiquetteSport sports={sports} sport={sport} onChange={changer} />}
                 </RangeeFiltres>
               )}
               <View style={styles.notes}>

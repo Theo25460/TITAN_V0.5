@@ -23,7 +23,7 @@ test.each([["fr", /\bAteliers?\b|\bAssistance depuis\b/], ["en", /\bWorkshop\b/]
 test("NAV-14: in the list of functions, a place carries the name of its tab or of its screen", () => {
   const names: Record<string, string> = {
     accueil: "common.tab.home", journal: "common.tab.sessions", progres: "common.tab.stats", records: "common.tab.records", aventure: "common.tab.adventure", communaute: "common.tab.community",
-    prevoir: "common.nav.plan", carriere: "common.nav.career", atelier: "common.nav.atelier", assistance: "common.nav.help", profil: "common.nav.profile",
+    prevoir: "common.nav.plan", carriere: "progres.periodes.tout", atelier: "common.nav.atelier", assistance: "common.nav.help", profil: "common.nav.profile",
   };
   const known = new Set(Directory.list("app", () => true).map((e) => e.id));
   for (const locale of ["fr", "en", "de"] as const) for (const [id, key] of Object.entries(names)) {
