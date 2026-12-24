@@ -2184,7 +2184,10 @@ async function sessionSavePage({ width = 360 } = {}) {
   return fixture;
 }
 
+/** L'enregistrement part juste après l'appui, pas pendant : on attend qu'il soit demandé avant d'y répondre. */
+const enregistre = (page, index = 0) => page.waitForFunction(index => Boolean(window.sessionCalls[index]), index);
 async function releaseSession(page, index = 0) {
+  await enregistre(page, index);
   await page.evaluate(index => window.sessionCalls[index].release(), index);
   await page.locator('[data-test="resultat"][open]').waitFor();
 }
@@ -2243,6 +2246,8 @@ test("session save: no other gesture can rebuild an enabled save button while st
   });
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
+  await enregistre(page);
+  await page.evaluate(() => new Promise(done => setTimeout(done, 100)));
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
   await releaseSession(page);
   assert.deepEqual(errors, []);
@@ -2253,6 +2258,7 @@ test("session save: pending fields and synthetic edits cannot change the submitt
   t.after(() => context.close());
   await page.locator('[data-act="save"]').click();
   for (const control of await page.locator('#seance input, #seance textarea, #seance select, #seance button').all()) assert.equal(await control.isDisabled(), true);
+  await enregistre(page);
   await page.evaluate(() => {
     const input = document.querySelector('[data-k="distance"]');
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -2263,6 +2269,7 @@ test("session save: pending fields and synthetic edits cannot change the submitt
   });
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
   await page.locator('[data-act="save"]').click();
+  await enregistre(page, 1);
   assert.equal(await page.evaluate(() => window.sessionCalls[1].log.val), 10);
   assert.equal(await page.evaluate(() => window.sessionCalls[1].log.details.bio.rpe), 6);
   assert.deepEqual(errors, []);
@@ -2295,6 +2302,7 @@ test("session save: storage rejection retains the draft and timer and restores a
   });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.note === "Repère de séance conservé");
   await page.locator('[data-act="save"]').click();
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].fail(Error("Stockage temporairement indisponible")));
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
@@ -2329,6 +2337,7 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
     };
   });
   await page.locator('[data-act="save"]').click();
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].release());
   await page.waitForFunction(() => !document.querySelector('[data-act="save"]').disabled);
   assert.equal(await page.locator('#seance-status').textContent(), "Séance non enregistrée. Réessaie.");
@@ -2354,6 +2363,7 @@ test("session save: the GPX upload label exposes and restores its disabled state
   await page.locator('label:has([data-gpx])').evaluate(el => el.setAttribute('aria-disabled', 'false'));
   await page.locator('[data-act="save"]').click();
   assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'true');
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].fail(Error('Stockage temporairement indisponible')));
   await page.locator('#seance-status').filter({ hasText: 'Stockage temporairement' }).waitFor();
   assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'false');
@@ -2381,9 +2391,11 @@ test("session save: a GPX read started before recording cannot replace the pendi
   // The file read continuation has run before this page round trip.
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].fail(Error("Stockage temporairement indisponible")));
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
   await page.locator('[data-act="save"]').click();
+  await enregistre(page, 1);
   assert.equal(await page.evaluate(() => window.sessionCalls[1].log.val), 10);
   assert.deepEqual(errors, []);
 });
@@ -2412,6 +2424,7 @@ test("session save: a newer GPX selection wins and its real measures can be reco
   await page.evaluate(() => window.oldSessionGpx());
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "5");
   await page.locator('[data-act="save"]').click();
+  await enregistre(page);
   assert.equal(await page.evaluate(() => window.sessionCalls[0].log.val), 5);
   assert.equal(await page.evaluate(() => window.sessionCalls[0].log.details.hasGpx), true);
   await releaseSession(page);
