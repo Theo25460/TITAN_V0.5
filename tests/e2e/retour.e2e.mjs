@@ -489,13 +489,19 @@ test("les séances au téléphone : le retour quitte la séance et laisse la lis
   const { page, contexte, erreurs } = await ecran("/journal");
   try {
     await remplir(page);
-    await page.locator('[data-liste] [data-open="essai-9"]').scrollIntoViewIfNeeded();
-    const y = await page.evaluate(() => Math.round(scrollY));
-    assert.ok(y > 100, "la liste défile");
+    // Au milieu de l'écran : au bord, le bandeau de consentement la couvre dans Safari et l'outil fait défiler la page avant de la toucher.
+    const rangee = page.locator('[data-liste] [data-open="essai-9"]');
+    await rangee.evaluate(async (e) => { await document.fonts.ready; e.scrollIntoView({ block: "center" }); });
+    const place = () => rangee.evaluate((e) => ({ y: Math.round(scrollY), haut: Math.round(e.getBoundingClientRect().top) }));
+    const avant = await place();
+    assert.ok(avant.y > 100, "la liste défile");
     await vers(page, "essai-9");
     await page.goBack();
-    await page.locator('[data-liste] [data-open="essai-9"]').waitFor();
-    await page.waitForFunction((y) => Math.abs(scrollY - y) <= 1, y);
+    await rangee.waitFor();
+    const memePlace = (p) => Math.abs(p.y - avant.y) <= 1 && Math.abs(p.haut - avant.haut) <= 1;
+    let rendue = await place();
+    for (let i = 0; i < 40 && !memePlace(rendue); i++) { await page.waitForTimeout(100); rendue = await place(); }
+    assert.ok(memePlace(rendue), `la liste et la séance ouverte sont à la même place : ${JSON.stringify({ avant, rendue })}`);
     assert.doesNotMatch(page.url(), /session=/);
     await parti(page);
     assert.deepEqual(erreurs, []);
