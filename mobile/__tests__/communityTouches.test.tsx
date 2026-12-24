@@ -146,7 +146,7 @@ test("COM-04: a view that was opened stays as it was left; another account start
 });
 
 test("what the phone keeps: the messages of the team never, and nothing about other people that was not kept before", async () => {
-  flags = { "screens.clubs": true, "screens.club_agenda": true, "screens.buddy": true, "screens.ranking": true, "screens.cordee": true, "screens.commonquest": true, "screens.worldgoal": true, "screens.friendlinks": true, "screens.digest": true };
+  flags = { "screens.clubs": true, "screens.club_agenda": true, "screens.buddy": true, "screens.ranking": true, "screens.cordee": true, "screens.commonquest": true, "screens.worldgoal": true, "screens.friendlinks": true, "screens.digest": true, guild_report_v1: true };
   const base = mockRpc.getMockImplementation()!;
   const texts: Record<string, unknown> = {
     titan_list_guild_messages: [{ id: "m1", sender_id: "f1", sender_name: "Léa", content: "un mot pour l’équipe", created_at: new Date().toISOString() }],
