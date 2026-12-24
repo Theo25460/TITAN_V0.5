@@ -388,7 +388,7 @@
       for (const [nom, f] of ecoutes) root.removeEventListener(nom, f);
       d.remove();
       // La page se redessine derrière : si l'élément qui avait le focus a disparu, le titre de la page le reçoit.
-      setTimeout(() => { if (document.activeElement === document.body && !document.querySelector("dialog[open]")) document.querySelector("[data-pick-title], [data-hub-title]")?.focus({ preventScroll: true }); }, 0);
+      setTimeout(() => { if (document.activeElement === document.body && !document.querySelector("dialog[open]")) document.querySelector("[data-pick-title]")?.focus({ preventScroll: true }); }, 0);
     });
 
     const battus = records(actuelle(log)).filter((r) => !r.first);

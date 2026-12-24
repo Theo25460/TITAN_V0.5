@@ -94,6 +94,11 @@ test("Terminer une escalade : les réussites notées remplissent les compteurs d
   assert.deepEqual([d.durH, d.durM], ["1", "0"]);
 });
 
+test("« Terminer » ne propose pas de fichier GPX : il remplacerait la durée mesurée sans se montrer", () => {
+  const html = TitanSaisie.terminer({ S: { ...saisieVide, sport: "running", durM: "42" }, optionnelles: [], reference: null, cotations: [], importer: true });
+  assert.doesNotMatch(html, /data-gpx/);
+});
+
 test("la voix ne dit que le repos, l'objectif, les étapes, l'eau et une longue pause", () => {
   for (const id of ["goal_half", "goal_done", "rest_over", "hydrate", "long_pause"]) assert.ok(D.voix({ id }, depart("running", { objectif: "time", valeur: "40" }), T0).length > 5, id);
   for (const id of ["echo_level", "echo_ahead", "discovery", "beyond_baseline", "feel_high", "recovery"]) assert.equal(D.voix({ id }, depart("running"), T0), "", id);

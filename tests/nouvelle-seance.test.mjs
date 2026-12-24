@@ -101,6 +101,14 @@ test("SEA-28 : la recherche d'un fichier ne propose que les sports de distance",
   assert.doesNotMatch(html, /data-sport="(yoga|muscu_gym|judo)"/);
 });
 
+test("une séance en direct laissée sur une autre page se nomme, jamais par le mot du moteur", () => {
+  for (const statut of ["active", "paused", "ended"]) {
+    const html = N.contenu({ logs: [], attente: { direct: { sport: "running", statut } } });
+    assert.match(html, /data-attend="direct"/);
+    assert.doesNotMatch(html, /nouvelle\.attente/, statut);
+  }
+});
+
 test("SEA-26 : le sport d'un fichier vient du fichier, sinon du dernier sport de distance, sinon de la course", () => {
   const gpx = (type) => `<gpx><trk><name>x</name>${type ? `<type>${type}</type>` : ""}<trkseg></trkseg></trk></gpx>`;
   assert.equal(N.sportDuFichier(gpx("running")), "running");

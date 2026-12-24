@@ -103,6 +103,23 @@ test("SEA-10 : sans exercice, la page propose d'en ajouter un ; aucune suggestio
   assert.doesNotMatch(plat(html), /Squat|Tractions/);
 });
 
+test("escalade : une réussite sans cotation se voit, se corrige, et ne s'efface jamais en comptant une cotation", () => {
+  const systeme = "Fontainebleau bloc", c = { system: systeme, successes: "5", best: "6B" };
+  assert.equal(V.sansCotation(c, { "6A": 1, "6B": 1 }), 3);
+  assert.equal(V.sansCotation({ successes: "" }, {}), 0);
+  assert.deepEqual(V.compterCotation(c, { "6A": 1, "6B": 1 }, "6A", 1), { cotes: { "6A": 2, "6B": 1 }, successes: "6", best: "6B" });
+  assert.deepEqual(V.compterCotation(c, { "6A": 1, "6B": 1 }, "6B", -1), { cotes: { "6A": 1, "6B": 0 }, successes: "4", best: "6A" });
+  assert.deepEqual(V.compterCotation(c, { "6A": 1, "6B": 1 }, "sans", -1), { cotes: { "6A": 1, "6B": 1 }, successes: "4", best: "6B" });
+  // Une meilleure cotation tapée dans l'ancien formulaire, sans compteur, reste la meilleure.
+  assert.deepEqual(V.compterCotation({ system: systeme, successes: "", best: "7A" }, {}, "6A", 1), { cotes: { "6A": 1 }, successes: "1", best: "7A" });
+  assert.deepEqual(V.compterCotation({ system: systeme, successes: "1", best: "6A" }, { "6A": 1 }, "6A", -1), { cotes: { "6A": 0 }, successes: "", best: "" });
+  const m = modele("bouldering", {}, { cotations: [{ cote: "6A", n: 1 }, { cote: "6B", n: 1 }] });
+  m.S.climbing = { ...m.S.climbing, successes: "5" }; m.S.cotes = { "6A": 1, "6B": 1 };
+  const html = plat(V.formulaire(m));
+  assert.match(html, /Sans cotation/);
+  assert.match(html, /5 réussis/);
+});
+
 test("SEA-11 : l'escalade se note par cotation, avec − et +, et un total", () => {
   const html = V.formulaire(modele("bouldering", {}, { cotations: [{ cote: "6A", n: 4 }, { cote: "6B", n: 3 }, { cote: "6C", n: 0 }] }));
   assert.equal((html.match(/data-cote="/g) || []).length, 6);

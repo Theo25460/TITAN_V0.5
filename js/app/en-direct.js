@@ -168,7 +168,7 @@
 
   /* ---------- Sur la page ----------
      hote : ce que js/app/seance.js prête. racine(), compte(), logs(), habitudes(sport), terminer(etat, saisie), partie(sport), finie(). */
-  let hote = null, etat = null, absence = null, saisie = {}, affichee = false, minuterie = 0, dernier = 0, veille = null, ecrite = "";
+  let hote = null, etat = null, absence = null, /** @type {any} */ rapport = null, saisie = {}, affichee = false, minuterie = 0, dernier = 0, veille = null, ecrite = "";
   /** @type {Record<string, any>} */
   let reglages = {};
   let suivre = true, refusee = false, permission = null;
@@ -207,21 +207,29 @@
     if (!etat || (!tout && m - dernier < 10000)) return;
     dernier = m;
     ecrite = etat.seed;
-    try { localStorage.setItem(cle(), JSON.stringify({ state: etat, savedAt: m })); } catch { /* sans place, la séance continue à l'écran */ }
+    try { localStorage.setItem(cle(), JSON.stringify({ state: etat, savedAt: m, ...(rapport ? { rapport } : {}) })); } catch { /* sans place, la séance continue à l'écran */ }
+  }
+  /** Ce qui est tapé dans « Terminer » se garde à côté de la séance, jusqu'à l'enregistrement. */
+  function rapporter(graine, valeurs) {
+    if (etat?.seed !== graine) return;
+    rapport = valeurs;
+    garder();
   }
   /** La séance est enregistrée ou abandonnée : cet appareil ne la garde plus. */
   function oublier(compte = hote.compte(), graine = etat?.seed) {
     const k = cle(compte);
     if (lire(k)?.state?.seed === graine) { try { localStorage.removeItem(k); } catch { /* rien à retirer */ } }
-    if (etat?.seed === graine) { etat = null; absence = null; saisie = {}; masquer(); }
+    if (etat?.seed === graine) { etat = null; absence = null; rapport = null; saisie = {}; masquer(); }
   }
   async function reprendre() {
-    const garde = lire(cle());
+    const compte = hote.compte(), garde = lire(cle(compte));
     if (!garde?.state || garde.state.v !== 1 || Date.now() - garde.savedAt > GARDEE_MS || !root.SPORTS_CONFIG?.[garde.state.sport]) return "";
     await charger();
+    if (hote.compte() !== compte) return "";
     const r = L().resume(garde.state, Date.now());
     if (!r) return "";
     etat = r.state;
+    rapport = garde.rapport || null;
     absence = r.out.find((o) => o.type === "interrupted") || null;
     // Une séance arrêtée par l'ancien écran attendait son rapport : elle se rouvre en pause, avec « Arrêter » pour la terminer.
     if (etat.status === "ended") Object.assign(etat, { status: "paused", ended: null, pausedAt: Date.now() });
@@ -291,12 +299,14 @@
   /* ---------- Les gestes ---------- */
   async function demarrer(sport) {
     if (avecGps(sport)) return hote.sortir(sport, { partir: true });
-    const m = Date.now();
+    const m = Date.now(), compte = hote.compte();
     try { await charger(); } catch { UI.message({ texte: t("indisponible") }); return; }
-    if (etat || lire(cle())?.state) return hote.redessiner();
-    const pret = creer(sport, reglages, { logs: hote.logs(), graine: crypto.randomUUID(), proprietaire: hote.compte(), maintenant: m });
+    // Une séance gardée qui peut encore se rouvrir passe d'abord ; une séance oubliée depuis des jours laisse la place.
+    if (hote.compte() !== compte || etat || hote.attente()) return hote.redessiner();
+    const pret = creer(sport, reglages, { logs: hote.logs(), graine: crypto.randomUUID(), proprietaire: compte, maintenant: m });
     etat = L().step(pret, { type: "start", missions: [] }, m).state;
     absence = null;
+    rapport = null;
     saisie = depart(sport);
     reglages = {};
     garder();
@@ -312,7 +322,7 @@
       if (r === false) { oublier(); return hote.finie(); }
       if (r === null) return;
     }
-    hote.terminer(etat, versSaisie(etat, m));
+    hote.terminer(etat, versSaisie(etat, m), rapport);
   }
   async function demanderArret() {
     if (await UI.demander({ titre: t("question"), oui: t("arreter"), non: t("continuer"), espace: "seance" })) arreter();
@@ -460,16 +470,16 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && affichee) envoyer({ type: "tick" }), eveiller(etat?.status === "active"); });
     window.addEventListener("pagehide", () => { if (affichee) garder(); });
     // La même séance terminée dans un autre onglet : elle disparaît aussi d'ici, elle ne s'enregistre pas deux fois.
-    window.addEventListener("storage", (e) => { if (etat && e.key === cle() && ecrite === etat.seed && lire(cle())?.state?.seed !== etat.seed) { etat = null; masquer(); hote.finie(); } });
+    window.addEventListener("storage", (e) => { if (etat && e.key === cle() && ecrite === etat.seed && lire(cle())?.state?.seed !== etat.seed) { etat = null; rapport = null; masquer(); hote.finie(); } });
   }
 
   Object.assign(root.TitanDirect, {
-    brancher, charger, reprendre, oublier, masquer, dessiner,
+    brancher, charger, reprendre, rapporter, oublier, masquer, dessiner,
     /** Une séance est ouverte sur cette page. */
     ouverte: () => Boolean(etat), affiche: () => affichee,
     reprendreEffort: () => envoyer({ type: "resume" }),
     preparer(racine, m) { lirePermission(); racine.innerHTML = preparation({ ...m, gps: avecGps(m.sport) }); },
     /** Un autre compte prend la place : rien de cette séance ne reste à l'écran, elle reste gardée pour le sien. */
-    quitterCompte() { if (etat) garder(); etat = null; absence = null; saisie = {}; reglages = {}; masquer(); },
+    quitterCompte() { if (etat) garder(); etat = null; absence = null; rapport = null; saisie = {}; reglages = {}; masquer(); },
   });
 })(typeof window === "undefined" ? globalThis : window);
