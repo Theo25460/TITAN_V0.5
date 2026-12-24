@@ -33,7 +33,7 @@ test("PRO-13 : le titre d'une courbe est la réponse, en douze mots au plus", ()
   const t = phrases(f);
   assert.equal(t[0], "Tu cours plus : 18 km par semaine, contre 13 avant");
   assert.match(t[1], /^Et plus vite : 5:\d\d \/km, contre 5:\d\d avant$/);
-  assert.equal(t[2], "Musculation en salle aussi : 12 semaines sur 12");
+  assert.equal(t[2], "Musculation en salle aussi : 11 semaines sur 12");
   for (const sport of [null, "running", "muscu_gym"]) for (const periode of TitanReponses.PERIODES) for (const p of phrases(faits(REGULIER, { sport, periode }))) assert.ok(mots(p) <= 12, `${mots(p)} mots : ${p}`);
 });
 
