@@ -1,10 +1,14 @@
 // Les liens d'un défi (V11-66 : COM-C1, COM-E2, COM-16, COM-17) : la page /defi, qui n'accepte rien toute seule et ne nomme personne, et ce
 // que l'auteur du défi voit dans la Communauté : ses liens, à retirer, et le résultat figé. Drapeau screens.duels. Réseau coupé.
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { devices } from "playwright";
+import { after, before, test } from "node:test";
+import { chromium, devices } from "playwright";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 import { demarrer, envoye, etat, fautes, fermerTout, feuille, nombre, plat, servi } from "./_communaute.mjs";
 demarrer();
+let navigateur;
+before(async () => { navigateur = await chromium.launch({ args: HORS_LIGNE }); });
+after(async () => { await navigateur?.close(); });
 const JETON = "a".repeat(64), COMPTE = "00000000-0000-4000-8000-000000000a66", dans = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const APERCU = { valid: true, title: "Course du week-end <b>", metric: "effort_minutes", sport: null, target: 120, endsAt: dans(7), participants: 2 };
 const CORDEE = { valid: true, title: "Les crêtes de l’Aube", metric: "pitches", sport: null, target: 10, endsAt: dans(10), kind: "cordee", route: "aube", pace: "reguliere", participants: 3 };
@@ -24,7 +28,7 @@ function poser({ apercu, accepte }) {
   Object.defineProperty(window, "titanClient", { configurable: true, get: () => client, set() {} });
 }
 async function arrivee({ jeton = JETON, apercu = APERCU, accepte = "ok", appareil = { viewport: { width: 390, height: 844 } } } = {}) {
-  const context = await etat.browser.newContext({ ...appareil, timezoneId: "Europe/Paris", locale: "fr-FR", serviceWorkers: "block", reducedMotion: "reduce" });
+  const context = await navigateur.newContext({ ...appareil, timezoneId: "Europe/Paris", locale: "fr-FR", serviceWorkers: "block", reducedMotion: "reduce" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   const page = await context.newPage(), erreurs = [], vus = [];
   page.on("pageerror", (e) => erreurs.push(e.message));
@@ -42,7 +46,7 @@ test("arrivée par un lien : les règles et aucun nom ; se connecter ou créer u
     await page.locator("[data-defi-card]").waitFor();
     const texte = plat(await page.locator("[data-defi-card]").innerText());
     assert.match(texte, /Course du week-end <b>/, "un titre est du texte, pas du code");
-    assert.match(texte, /2 h/); assert.match(texte, /Les participants voient/i, "ce que les autres verront est dit avant");
+    assert.match(texte, /2 h/); assert.match(texte, /Les participants verront ton nom et ta progression/, "ce que les autres verront est dit avant");
     assert.deepEqual(appels(vus), ["titan_challenge_link_preview_v1"], "seul l'aperçu est lu");
     assert.equal(await page.locator("[data-defi-join]").count(), 0, "pas de bouton pour rejoindre sans compte");
     const suite = encodeURIComponent(`/defi?t=${JETON}`);
@@ -100,7 +104,7 @@ for (const [ou, appareil] of [["un ordinateur", { viewport: { width: 1280, heigh
       await carte.waitFor();
       if (appareil.userAgent) assert.match(await page.evaluate(() => navigator.userAgent), /Android/);
       const texte = plat(await carte.innerText());
-      assert.match(texte, /Les crêtes de l’Aube/); assert.match(texte, /10 longueurs/); assert.match(texte, /allure régulière/); assert.match(texte, /La première lumière ne franchit les crêtes/); assert.match(texte, /3 membres/);
+      assert.match(texte, /Les crêtes de l’Aube/); assert.match(texte, /10 longueurs/); assert.match(texte, /allure régulière/); assert.match(texte, /La première lumière ne franchit les crêtes/); assert.match(texte, /3 personnes/);
       assert.equal(await page.locator("[data-defi-signup]").getAttribute("href"), `/login?mode=signup&next=${encodeURIComponent(`/defi?t=${JETON}`)}`);
       assert.deepEqual(appels(vus), ["titan_challenge_link_preview_v1"]);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

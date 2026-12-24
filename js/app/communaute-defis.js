@@ -164,11 +164,13 @@
       const fini = c.status === "ended", liste = [...(c.members || [])].sort((a, b2) => (b2.id === C.compte()) - (a.id === C.compte()) || (Number(b2.progress) || 0) - (Number(a.progress) || 0));
       const but = `${T("objectif", { valeur: valeur(c.metric, c.target) })}${c.sport ? `, ${(SP()?.label?.(c.sport) || c.sport).toLowerCase()}` : ""}${fini ? "" : `, ${fin(c.ends_at)}`}`;
       const total = estEnsemble(c) ? `${avance(somme(c), Number(c.target), T("progressionEnsemble"))}<p class="t-texte">${ecrire(ensembleCarte(c).phrase)}</p>` : "";
-      const partager = fini && Liens()?.resultat?.(id)?.valeur && root.TitanCard ? UI.bouton({ libelle: C.T("partager"), genre: "second", icone: "share", attrs: { "data-geste": "resultat-partager", "data-id": id } }) : "";
+      const fige = fini ? Liens()?.resultat?.(id)?.valeur : null, partager = fige && root.TitanCard ? UI.bouton({ libelle: C.T("partager"), genre: "second", icone: "share", attrs: { "data-geste": "resultat-partager", "data-id": id } }) : "";
       const reponse = !fini && c.my_status === "invited" ? `<div class="duo">${recuDefi(c).boutons(true)}</div>` : "";
-      return `<p class="t-texte">${ecrire(but)}</p>${total}<ul class="cm-liste">${liste.map((m) => partHtml(c, m)).join("")}</ul>${reponse}${partager}${!fini && c.mine ? Liens()?.html?.(id) || "" : ""}${!fini && c.my_status === "joined" ? UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "defi-repondre", "data-id": id, "data-action": "leave" } }) : ""}`;
+      return `<p class="t-texte">${ecrire(but)}</p>${total}<ul class="cm-liste">${fige ? resultatHtml(fige) : liste.map((m) => partHtml(c, m)).join("")}</ul>${reponse}${partager}${!fini && c.mine ? Liens()?.html?.(id) || "" : ""}${!fini && c.my_status === "joined" ? UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "defi-repondre", "data-id": id, "data-action": "leave" } }) : ""}`;
     } });
   }
+  /** Le résultat figé par le serveur à la fin du défi : lui seul fait foi. */
+  const resultatHtml = (v) => `${(v.results || []).map((m) => `<li class="lig cm-part${m.me ? " moi" : ""}"><span class="c"><span class="t-ligne">${ecrire(m.me ? C.T("toi") : m.name)}${m.reached ? `<span class="signe">${UI.icone("check")}<span class="hors-ecran">, ${esc(T("atteint"))}</span></span>` : ""}</span>${UI.barre({ valeur: m.progress, max: v.target, nom: T("progression", { nom: m.me ? C.T("toi") : m.name }), ton: m.me ? "espace" : "autre" })}</span><span class="t-secondaire">${ecrire(valeur(v.metric, m.progress))}</span></li>`).join("")}`;
   /** Le résultat figé d'un défi qui n'est plus dans la lecture de la Communauté. */
   gestes["defi-resultat"] = (b) => {
     const id = b.dataset.id, c = (Liens()?.finis?.() || []).find((x) => x.id === id);
@@ -179,7 +181,7 @@
       if (r?.erreur) return C.enPanne(C.T("liens.erreurResultat"), "resultat");
       if (!r?.valeur) return UI.squelette({ nombre: 2 });
       const v = r.valeur;
-      return `<p class="t-texte">${ecrire(T("objectif", { valeur: valeur(v.metric, v.target) }))}</p><ul class="cm-liste">${(v.results || []).map((m) => `<li class="lig cm-part${m.me ? " moi" : ""}"><span class="c"><span class="t-ligne">${ecrire(m.me ? C.T("toi") : m.name)}${m.reached ? `<span class="signe">${UI.icone("check")}<span class="hors-ecran">, ${esc(T("atteint"))}</span></span>` : ""}</span>${UI.barre({ valeur: m.progress, max: v.target, nom: T("progression", { nom: m.me ? C.T("toi") : m.name }), ton: m.me ? "espace" : "autre" })}</span><span class="t-secondaire">${ecrire(valeur(v.metric, m.progress))}</span></li>`).join("")}</ul>${root.TitanCard && (v.results || []).some((x) => x.me) ? UI.bouton({ libelle: C.T("partager"), genre: "second", icone: "share", attrs: { "data-geste": "resultat-partager", "data-id": id } }) : ""}`;
+      return `<p class="t-texte">${ecrire(T("objectif", { valeur: valeur(v.metric, v.target) }))}</p><ul class="cm-liste">${resultatHtml(v)}</ul>${root.TitanCard && (v.results || []).some((x) => x.me) ? UI.bouton({ libelle: C.T("partager"), genre: "second", icone: "share", attrs: { "data-geste": "resultat-partager", "data-id": id } }) : ""}`;
     } });
   };
 

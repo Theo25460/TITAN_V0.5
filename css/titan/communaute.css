@@ -104,7 +104,7 @@
 .cm-equipe-bloc { display: grid; gap: 12px; }
 .cm-equipe-bloc > ul, .cm-parts { display: grid; gap: 14px; margin-top: 8px; }
 /* Portrait, nom, barre, minutes : une ligne par personne. Le nom entier est dans « Voir les personnes ». */
-.cm-equipe-bloc > ul { grid-template-columns: auto minmax(3em, 1fr) minmax(40px, 1.4fr) auto; }
+.cm-equipe-bloc > ul { grid-template-columns: auto fit-content(6.5em) minmax(40px, 1fr) auto; }
 .cm-equipe-bloc .cm-part-equipe { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 12px; }
 .cm-equipe-bloc .cm-part-equipe > .t-texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-parts .cm-part-equipe { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }

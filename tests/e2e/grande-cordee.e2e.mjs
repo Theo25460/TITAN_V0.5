@@ -56,7 +56,7 @@ test("former une cordée : une route, une allure, une durée, des amis ; la part
   } finally { await context.close(); }
 });
 
-test("une invitation ne fait entrer que sur « S'encorder » ; au sommet, le titre se porte et le partage part ; on quitte après un oui", async () => {
+test("une invitation ne fait entrer que sur « Rejoindre » ; au sommet, le titre se porte et le partage part ; on quitte après un oui", async () => {
   const recue = { ...EN_COURS, id: "k2", mine: false, myStatus: "invited", me: null, members: EN_COURS.members.slice(1) };
   const sommet = { ...EN_COURS, id: "k3", status: "summited", summitedAt: dans(-1), total: 30, percent: 100, camps: 4, earned: true };
   const { page, context, erreurs } = await cordeeServie({ cordees: [recue, sommet] });
@@ -64,9 +64,9 @@ test("une invitation ne fait entrer que sur « S'encorder » ; au sommet, le tit
     await page_(page, "k2").waitFor();
     assert.equal(await nombre(page, "titan_challenge_respond"), 0, "rien n'est accepté en ouvrant");
     assert.match(plat(await page_(page, "k2").innerText()), /Rejoins la cordée pour y apporter tes longueurs/);
-    await page_(page, "k2").getByRole("button", { name: "S’encorder", exact: true }).click();
+    await page_(page, "k2").getByRole("button", { name: "Rejoindre", exact: true }).click();
     assert.deepEqual(await envoye(page, "titan_challenge_respond"), { p_id: "k2", p_action: "join" });
-    await page_(page, "k2").getByRole("button", { name: "S’encorder", exact: true }).waitFor({ state: "detached" });
+    await page_(page, "k2").getByRole("button", { name: "Rejoindre", exact: true }).waitFor({ state: "detached" });
     await page.locator('[data-geste="cordee-quitter"]').click();
     const oui = page.locator("dialog[open]").last();
     assert.match(await oui.innerText(), /restent acquises/);

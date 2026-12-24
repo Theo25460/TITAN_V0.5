@@ -19,7 +19,7 @@ const base = (o, plus) => ({ me: o.me, friends: [{ ...AMI, id: "u-lea", name: `L
 async function ouvre(chemin, plus = {}, options = {}) {
   let vue;
   const donnees = { get vue() { return vue; } };
-  return servi(chemin, { serveur, donnees, drapeaux: { "screens.cordee": false, "screens.buddy": false }, ...options, changer: (d) => { vue = base(d.rpc.titan_social_overview, plus); } });
+  return servi(chemin, { serveur, donnees, drapeaux: { "screens.cordee": false, "screens.buddy": false, content_report_v1: true }, ...options, changer: (d) => { vue = base(d.rpc.titan_social_overview, plus); } });
 }
 
 test("une demande se répond d'un pouce : l'écran reste en place pendant l'attente, puis l'ami est là", async () => {
@@ -49,6 +49,11 @@ test("toucher un ami ouvre ce qu'on peut faire avec lui ; un blocage se confirme
     for (const geste of ["defier", "retirer", "bloquer", "signaler-personne"]) assert.equal(await d.locator(`[data-geste="${geste}"]`).count(), 1, geste);
     assert.doesNotMatch(await d.innerText(), /santé|poids|GPS|notes/i);
     assert.deepEqual(await fautes(page), []);
+    // Signaler : un motif choisi dans une liste, puis un seul envoi à l'équipe TITAN ; la personne n'en sait rien.
+    await d.locator('[data-geste="signaler-personne"]').click();
+    await page.locator("dialog[open]").last().getByText("Harcèlement", { exact: false }).click();
+    assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "profile", p_target_user: "u-sam", p_target_id: null, p_reason: "harassment", p_details: null });
+    await page.waitForFunction(() => document.querySelectorAll("dialog[open]").length === 1);
     await d.locator('[data-geste="bloquer"]').click();
     const oui = page.locator("dialog[open]").last();
     assert.match(await oui.innerText(), /Sam Petit/, "la confirmation nomme la personne");

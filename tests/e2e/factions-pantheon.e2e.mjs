@@ -32,14 +32,12 @@ const PANTHEON = { mine: false, hiddenByTeam: false, profilePublic: true, entrie
   { name: `Alba ${evil}`, kind: "pioneer", label: "Pionnier de TITAN", at: "2026-10-20T10:00:00Z", me: false, userId: null },
   { name: "Basile", kind: "season", label: "A mené Saison d’automne jusqu’au bout", at: "2026-10-26T00:00:00Z", me: false, userId: null },
 ] };
-async function page_({ flags = { factions: true, pantheon: true }, missing = false, signedIn = true } = {}) {
+async function page_({ ancre = "factions", flags = { factions: true, pantheon: true }, missing = false, signedIn = true } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
-  // The optional panels of the Communauté are folded rows (js/app/communaute-extras.js); these journeys read inside them.
-  await context.addInitScript(() => { try { localStorage.setItem("titan_cm_open_v1", JSON.stringify(["consultations", "duels", "clubs", "factions", "pantheon"])); } catch {} });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));
-  await page.goto(BASE + "/social");
+  await page.goto(BASE + "/social#" + ancre); // seul leur lien les montre, en attendant leur place dans le Carnet (lot L5)
   await page.waitForFunction(() => window.TitanFactions && window.TitanPantheon && window.state?.user);
   await page.evaluate(async () => { await window.syncWithSupabase?.(); window.syncWithSupabase = async () => {}; });
   await page.evaluate(({ flags, missing, signedIn, owner, factions, pantheon }) => {
@@ -75,10 +73,6 @@ test("factions: three camps, counts only from five members, joined on purpose, a
   try {
     const forge = page.locator("[data-faction=forge]");
     await forge.waitFor();
-    const extras = page.locator("#communaute-extras");
-    await extras.waitFor();
-    assert.deepEqual(await extras.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Factions", "Panthéon"], "« Plus loin » lists only the panels that are shown");
-    assert.equal(await extras.locator("details.asc-fold[data-extra=factions]").evaluate(d => d.open), true, "the device remembers an opened row");
     assert.equal(await page.locator("[data-faction]").count(), 3);
     assert.match(await forge.innerText(), /12 membres · 3\s?400 min d’effort cette semaine/);
     assert.match(await page.locator("[data-faction=aube]").innerText(), /à partir de cinq membres/);
@@ -113,7 +107,7 @@ test("factions: a refusal by the server is explained", async () => {
 });
 
 test("pantheon: names are text, most recent first, no ranking; appearing is a choice that can be withdrawn at once", async () => {
-  const { page, context, errors } = await page_();
+  const { page, context, errors } = await page_({ ancre: "pantheon" });
   try {
     const list = page.locator("[data-pantheon-list]");
     await list.waitFor();
@@ -143,7 +137,6 @@ test("factions and pantheon: nothing when the flag is off, for a guest, or on a 
     try {
       await page.waitForTimeout(400);
       assert.equal(await page.locator("#factions").isVisible(), false, JSON.stringify(options));
-      assert.equal(await page.locator("#communaute-extras").isVisible(), false, "no panel, no row: " + JSON.stringify(options));
       assert.equal(await page.locator("#pantheon").isVisible(), false, JSON.stringify(options));
       assert.deepEqual(errors, []);
     } finally { await context.close(); }

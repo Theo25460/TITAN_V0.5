@@ -31,12 +31,10 @@ const ITEMS = [
 ];
 async function page({ flag = true, missing = false, signedIn = true } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block" });
-  // The optional panels of the Communauté are folded rows (js/app/communaute-extras.js); these journeys read inside them.
-  await context.addInitScript(() => { try { localStorage.setItem("titan_cm_open_v1", JSON.stringify(["consultations", "duels", "clubs", "factions", "pantheon"])); } catch {} });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   const p = await context.newPage();
   const errors = []; p.on("pageerror", e => errors.push(e.message));
-  await p.goto(BASE + "/social");
+  await p.goto(BASE + "/social#consultations"); // seul leur lien les montre, en attendant leur place dans l'Aide (lot L7)
   await p.waitForFunction(() => window.TitanConsultations && window.state?.user);
   await p.evaluate(({ flag, missing, signedIn, owner, polls, items }) => {
     window.calls = [];

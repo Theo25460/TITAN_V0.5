@@ -14,9 +14,15 @@ const MODULES = [...page_.matchAll(/src="(\/js\/app\/(?:communaute[a-z-]*|classe
 
 /** La Communauté d'Alice. hold : les fonctions du serveur dont la réponse attend communityCalls[i].release(). */
 export async function compteTenu({ hold = [], equipe = false, wrongOwner = false, width = 360, overview = {}, query = "", hash = "" } = {}) {
-  const f = await ouvrir(null, "/journal", { width }), { page, context, erreurs } = f;
-  await context.route((url) => MODULES.includes(url.pathname), (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(`${etat.base}/social${query}${hash}`, { waitUntil: "load" });
+  const { page, context, erreurs } = await ouvrir(null, "/journal", { width });
+  await tenirCommunaute(page, { base: etat.base, hold, equipe, wrongOwner, overview, query, hash });
+  return { page, context, errors: erreurs };
+}
+/** Pose ce compte tenu sur une page déjà ouverte, réseau déjà coupé : la page se charge sans ses scripts, le serveur simulé est posé, puis
+    ses scripts arrivent d'un bloc. Sert aussi aux essais du rapport d'aide (smoke.e2e.mjs). */
+export async function tenirCommunaute(page, { base, hold = [], equipe = false, wrongOwner = false, overview = {}, query = "", hash = "" }) {
+  await page.context().route((url) => MODULES.includes(url.pathname), (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  await page.goto(`${base}/social${query}${hash}`, { waitUntil: "load" });
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
   await page.evaluate(({ hold, equipe, wrongOwner, overview }) => {
     Object.assign(window, { communityCalls: [], communityHold: hold, communityGuild: equipe, communityWrongOwner: wrongOwner });
@@ -63,7 +69,6 @@ export async function compteTenu({ hold = [], equipe = false, wrongOwner = false
   await page.addScriptTag({ content: MODULES.map((m) => readFileSync(ROOT + m.slice(1), "utf8")).join("\n;\n") });
   await page.waitForFunction(() => window.communityCalls.length > 0);
   if (!hold.includes("titan_social_overview")) await page.waitForFunction(() => document.querySelector("#communaute").getAttribute("aria-busy") === "false" && window.TitanCommunaute.etat() === "pret" || window.communityWrongOwner);
-  return { page, context, errors: erreurs };
 }
 /** Le serveur simulé tenu en main (window.srv), avec l'en-tête du compte que la Communauté pose sur chaque appel. */
 export async function tenirServeur(page, motif) {

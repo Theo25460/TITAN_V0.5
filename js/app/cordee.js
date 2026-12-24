@@ -22,12 +22,16 @@
   const trouver = (id) => cordees().find((c) => c.id === id) || null;
   const n = (v) => root.TitanFormat.number(Number(v) || 0);
   const jour = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); };
+  /** Les phrases du cœur séparent par des points ; à l'écran, une virgule. */
+  const phrase = (x) => ecrire(String(x || "").replace(/ · /g, ", "));
   const jours = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86400000));
   const reste = (iso) => { const x = jours(iso); return x <= 1 ? C.T("defis.dernier") : C.T("defis.reste", { n: x }); };
   /** Chaque route traverse un monde de l'Aventure : son paysage est la vue de la route. */
   const VUES = { aube: "valley", marees: "archipelago", forge: "forge", aurores: "aurora" };
   const paysage = (route) => VUES[route] || "valley";
-  const jouer = (b, action, dit = "") => { let recue = null; return faire(b, (j) => action(j).then((r) => { recue = r; return lu.demander(true).then(() => r); }), { relire: false, dit: typeof dit === "string" ? dit : "" }).then((r) => { if (r.ok && typeof dit === "function") { const m = dit(recue); if (m) UI.message({ texte: m.message ? `${m.title}. ${m.message}` : m.title }); } C.dessiner(); return r; }); };
+  const jouer = (b, action, dit = "") => { let recue = null; return faire(b, (j) => action(j).then((r) => { recue = r; return lu.demander(true).then(() => r); }), { relire: false, dit: typeof dit === "string" ? dit : "" }).then((r) => { if (r.ok && typeof dit === "function") { const m = dit(recue); if (m) UI.message({ texte: m.message ? `${m.title}. ${m.message}` : m.title }); }
+    // Un refus veut souvent dire qu'un autre membre vient d'agir : on relit la cordée, l'écran montre où elle en est.
+    if (!r.ok && navigator.onLine) void lu.demander(true); C.dessiner(); return r; }); };
 
   /* ---------- Dans la vue Défis ---------- */
   const adresse = (id) => `/social?vue=cordee&id=${encodeURIComponent(id)}`;
@@ -60,7 +64,7 @@
     const r = K().relay?.(c);
     if (!r) return "";
     const tours = r.turns.map((t) => UI.bouton({ libelle: t.label, genre: "second", petit: true, attrs: { "data-geste": "cordee-tour", "data-id": c.id, "data-action": t.action } })).join("");
-    return `<section class="cm-vues" data-cordee-relay-step="${esc(r.status)}" aria-labelledby="cm-relais"><h2 class="t-section" id="cm-relais">${ecrire(r.name)}</h2><p class="t-texte" data-cordee-relay-shared>${ecrire(r.shared)}</p>${r.holder ? `<p class="t-texte" data-cordee-relay-holder>${ecrire(r.holder)}</p>` : ""}${r.handover ? `<p class="t-texte" data-cordee-relay-handover>${ecrire(r.handover)}</p>` : ""}<p class="t-secondaire" data-cordee-relay-mine>${ecrire(r.mine)}</p>${r.can || tours ? `<div class="cm-boutons">${r.can ? UI.bouton({ libelle: r.label, attrs: { "data-geste": "cordee-relais", "data-id": c.id, "data-action": r.can } }) : ""}${tours}</div>` : ""}</section>`;
+    return `<section class="cm-vues" data-cordee-relay-step="${esc(r.status)}" aria-labelledby="cm-relais"><h2 class="t-section" id="cm-relais">${ecrire(r.name)}</h2><p class="t-texte" data-cordee-relay-shared>${ecrire(r.shared)}</p>${r.holder ? `<p class="t-texte" data-cordee-relay-holder>${ecrire(r.holder)}</p>` : ""}${r.handover ? `<p class="t-texte" data-cordee-relay-handover>${ecrire(r.handover)}</p>` : ""}<p class="t-secondaire" data-cordee-relay-mine>${ecrire(r.mine)}</p>${r.turns.some((t) => t.action === "take") ? `<p class="t-secondaire" data-cordee-relay-optional>${ecrire(T("facultatif", { heures: K().RULE.holdHours }))}</p>` : ""}${r.can || tours ? `<div class="cm-boutons">${r.can ? UI.bouton({ libelle: r.label, attrs: { "data-geste": "cordee-relais", "data-id": c.id, "data-action": r.can } }) : ""}${tours}</div>` : ""}</section>`;
   }
   const histoire = (c) => (c.status === "active" ? [] : K().story?.(c) || []);
   /** Repartir ensemble : les itinéraires proposés, qui a accepté, ce que je peux répondre. Un refus est un nombre, jamais un nom. */
@@ -71,8 +75,8 @@
     const ouverte = suiteOuverte(), liste = ouverte ? s.proposals : s.proposals.filter((p) => p.actions.some((a) => a.action === "withdraw"));
     if (!ouverte && !liste.length) return "";
     const premiere = liste.find((p) => p.actions.some((a) => a.action === "accept"));
-    return `<section class="cm-vues" data-cordee-suite="${esc(c.id)}" aria-labelledby="cm-suite"><h2 class="t-section" id="cm-suite">${ecrire(T("suite"))}</h2>${ouverte ? `<p class="t-texte" data-cordee-suite-hint>${ecrire(s.hint)}</p>` : ""}${ouverte && s.choice ? `<p class="t-texte" data-cordee-suite-choice>${ecrire(s.choice)}</p>` : ""}
-      ${liste.length ? `<ul class="cm-liste">${liste.map((p) => `<li class="cm-proposition" data-suite="${esc(p.id)}" data-suite-status="${esc(p.status)}"><p class="t-ligne">${ecrire(p.title)}</p><p class="t-secondaire">${ecrire(p.by)}</p><p class="t-secondaire" data-suite-counts>${ecrire(p.counts)}</p>${p.accepted ? `<p class="t-secondaire" data-suite-accepted>${ecrire(p.accepted)}</p>` : ""}${p.mine ? `<p class="t-secondaire" data-suite-mine>${ecrire(p.mine)}</p>` : ""}${p.expiresAt ? `<p class="t-secondaire">${ecrire(T("jusquau", { jour: jour(p.expiresAt) }))}</p>` : ""}${p.actions.length ? `<div class="cm-boutons">${p.actions.map((a) => UI.bouton({ libelle: a.label, genre: a.action === "accept" && p === premiere ? "principal" : "second", petit: true, attrs: { "data-geste": "cordee-suite", "data-id": c.id, "data-suite-id": p.id, "data-action": a.action } })).join("")}</div>` : ""}</li>`).join("")}</ul>` : ""}
+    return `<section class="cm-vues" data-cordee-suite="${esc(c.id)}" aria-labelledby="cm-suite"><h2 class="t-section" id="cm-suite">${ecrire(T("suite"))}</h2>${ouverte ? `<p class="t-texte" data-cordee-suite-hint>${phrase(s.hint)}</p>` : ""}${ouverte && s.choice ? `<p class="t-texte" data-cordee-suite-choice>${phrase(s.choice)}</p>` : ""}
+      ${liste.length ? `<ul class="cm-liste">${liste.map((p) => `<li class="cm-proposition" data-suite="${esc(p.id)}" data-suite-status="${esc(p.status)}"><p class="t-ligne">${phrase(p.title)}</p><p class="t-secondaire">${phrase(p.by)}</p><p class="t-secondaire" data-suite-counts>${phrase(p.counts)}</p>${p.accepted ? `<p class="t-secondaire" data-suite-accepted>${phrase(p.accepted)}</p>` : ""}${p.mine ? `<p class="t-secondaire" data-suite-mine>${phrase(p.mine)}</p>` : ""}${p.expiresAt ? `<p class="t-secondaire">${ecrire(T("jusquau", { jour: jour(p.expiresAt) }))}</p>` : ""}${p.actions.length ? `<div class="cm-boutons">${p.actions.map((a) => UI.bouton({ libelle: a.label, genre: a.action === "accept" && p === premiere ? "principal" : "second", petit: true, attrs: { "data-geste": "cordee-suite", "data-id": c.id, "data-suite-id": p.id, "data-action": a.action } })).join("")}</div>` : ""}</li>`).join("")}</ul>` : ""}
       ${ouverte && s.can ? UI.bouton({ libelle: s.label, genre: premiere ? "second" : "principal", attrs: { "data-geste": "cordee-proposer", "data-id": c.id, "aria-haspopup": "dialog" } }) : ""}</section>`;
   }
   /** Le lien qui vient d'être créé, montré une fois quand les liens de défi sont fermés. */
@@ -88,11 +92,13 @@
     const mots = K().explain(c), actif = c.status === "active", dedans = c.myStatus === "joined", invite = actif && c.myStatus === "invited";
     const etat = c.status === "summited" ? T("sommet") : actif ? reste(c.endsAt) : T("terminee");
     const repondre = invite ? `<div class="duo">${recues().find((x) => x.id === id)?.boutons(true) || ""}</div>` : "";
-    const fierte = c.status === "summited" && c.earned ? `<div class="cm-boutons">${UI.bouton({ libelle: T("partager"), icone: "share", attrs: { "data-geste": "cordee-partager", "data-id": id } })}${UI.bouton({ libelle: T("porter", { titre: mots.title }), genre: "second", icone: "medal", attrs: { "data-geste": "cordee-porter", "data-route": c.route } })}</div>` : "";
+    const repartir = suiteHtml(c);
+    // Un seul bouton plein par écran : repartir ensemble passe avant partager.
+    const fierte = c.status === "summited" && c.earned ? `<div class="cm-boutons">${UI.bouton({ libelle: T("partager"), icone: "share", genre: /class="bt j/.test(repartir) ? "second" : "principal", attrs: { "data-geste": "cordee-partager", "data-id": id } })}${UI.bouton({ libelle: T("porter", { titre: mots.title }), genre: "second", icone: "medal", attrs: { "data-geste": "cordee-porter", "data-route": c.route } })}</div>` : "";
     return `<article class="cm-cordee" data-cordee="${esc(id)}" data-status="${esc(c.status)}" data-route="${esc(mots.route.id)}">
       <img class="cm-paysage" src="/assets/renaissance/${paysage(c.route)}-small.webp" srcset="/assets/renaissance/${paysage(c.route)}-xs.webp 480w, /assets/renaissance/${paysage(c.route)}-small.webp 800w" sizes="(min-width: 1100px) 640px, 100vw" alt="" width="800" height="450" decoding="async">
-      ${repondre}<section class="cm-vues"><p class="cm-ligne-tete"><span class="t-section">${ecrire(longueurs(c))}</span><span class="t-secondaire">${ecrire(etat)}</span></p>${UI.barre({ valeur: c.total, max: c.target, nom: T("progression"), ton: "espace" })}<p class="t-texte" data-cordee-goal>${ecrire(mots.goal)}</p><p class="t-texte" data-cordee-mine>${ecrire(mots.mine)}</p>${mots.kept ? `<p class="t-secondaire" data-cordee-kept>${ecrire(mots.kept)}</p>` : ""}${mots.together ? `<p class="t-secondaire" data-cordee-alone>${ecrire(mots.together)}</p>` : ""}${campsHtml(c, mots)}</section>
-      ${fierte}${suiteHtml(c)}
+      ${repondre}<section class="cm-vues"><p class="cm-ligne-tete"><span class="t-section">${ecrire(longueurs(c))}</span><span class="t-secondaire">${ecrire(etat)}</span></p>${UI.barre({ valeur: c.total, max: c.target, nom: T("progression"), ton: "espace" })}${actif ? `<p class="t-texte" data-cordee-goal>${ecrire(mots.goal)}</p><p class="t-texte" data-cordee-mine>${ecrire(mots.mine)}</p>` : ""}${mots.kept ? `<p class="t-secondaire" data-cordee-kept>${ecrire(mots.kept)}</p>` : ""}${mots.together ? `<p class="t-secondaire" data-cordee-alone>${ecrire(mots.together)}</p>` : ""}${campsHtml(c, mots)}</section>
+      ${repartir}${fierte}
       <section class="cm-vues" aria-labelledby="cm-membres"><h2 class="t-section" id="cm-membres">${ecrire(T("membres"))}</h2>${membresHtml(c)}${actif && dedans && c.mine ? liensHtml(c) : ""}</section>
       ${relaisHtml(c)}
       <div class="cm-suite">${histoire(c).length ? UI.bouton({ libelle: T("histoire"), genre: "texte", petit: true, attrs: { "data-geste": "cordee-histoire", "data-id": id, "aria-haspopup": "dialog" } }) : ""}${UI.bouton({ libelle: T("compter"), genre: "texte", petit: true, attrs: { "data-geste": "cordee-regles", "data-id": id, "aria-haspopup": "dialog" } })}${actif && dedans ? UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "cordee-quitter", "data-id": id } }) : ""}</div></article>`;
@@ -103,7 +109,7 @@
     lire: (force) => { lu.demander(force); if (trouver(C.ici().id)?.mine) root.TitanDuels?.demander?.(force); },
     oublier: () => { frais = null; },
   };
-  gestes["cordee-histoire"] = (b) => { const id = b.dataset.id; C.feuille({ titre: T("histoire"), attrs: { "data-cordee-story": "" }, html: () => { const c = trouver(id); return c ? `<ol class="cm-liste">${histoire(c).map((l) => `<li class="lig" data-kind="${esc(l.kind)}"><span class="c"><span class="t-texte">${ecrire(l.text)}</span>${l.at ? `<span class="t-secondaire">${ecrire(jour(l.at))}</span>` : ""}</span></li>`).join("")}</ol>` : null; } }); };
+  gestes["cordee-histoire"] = (b) => { const id = b.dataset.id; C.feuille({ titre: T("histoire"), attrs: { "data-cordee-story": "" }, html: () => { const c = trouver(id); return c ? `<ol class="cm-liste">${histoire(c).map((l) => `<li class="lig" data-kind="${esc(l.kind)}"><span class="c"><span class="t-texte">${phrase(l.text)}</span>${l.at ? `<span class="t-secondaire">${ecrire(jour(l.at))}</span>` : ""}</span></li>`).join("")}</ol>` : null; } }); };
   gestes["cordee-regles"] = (b) => {
     const c = trouver(b.dataset.id), suit = c && K().follows?.(c);
     C.feuille({ titre: T("compter"), html: () => `<ul class="cm-lignes t-texte">${["compterJour", "compterDeux", "compterSports", "compterAmis", "compterAutres"].map((x) => `<li>${ecrire(T(x))}</li>`).join("")}</ul>${c && Number(c.variety) ? `<p class="t-secondaire" data-cordee-group>${ecrire(T("variete", { n: Number(c.variety) }))}</p>` : ""}${suit ? `<p class="t-secondaire" data-cordee-follows>${ecrire(suit)}</p>` : ""}` });
@@ -146,8 +152,8 @@
 
   /* ---------- Former une cordée, ou repartir : la route, l'allure, la durée ---------- */
   let forme = null;
-  const routes = (conseil) => UI.choix({ nom: T("route"), liste: true, actif: forme.route, options: Object.values(K().ROUTES).map((r) => ({ id: r.id, libelle: r.name, note: r.id === conseil ? T("derniere") : "" })), attrs: { "data-cordee-choix": "route" } });
-  const allures = (conseillee, derniere) => UI.choix({ nom: T("allure"), liste: true, actif: forme.pace, options: Object.values(K().PACES).map((p) => ({ id: p.id, libelle: p.label, note: [T("parSemaine", { n: p.perWeek }), p.id === conseillee ? T("conseillee") : "", p.id === derniere ? T("derniere") : ""].filter(Boolean).join(", ") })), attrs: { "data-cordee-choix": "pace" } });
+  const routes = () => UI.choix({ nom: T("route"), liste: true, actif: forme.route, options: Object.values(K().ROUTES).map((r) => ({ id: r.id, libelle: r.name })), attrs: { "data-cordee-choix": "route" } });
+  const allures = (conseillee) => UI.choix({ nom: T("allure"), liste: true, actif: forme.pace, options: Object.values(K().PACES).map((p) => ({ id: p.id, libelle: p.label, note: [T("parSemaine", { n: p.perWeek }), p.id === conseillee ? T("conseillee") : ""].filter(Boolean).join(", ") })), attrs: { "data-cordee-choix": "pace" } });
   const durees = () => UI.choix({ nom: T("duree"), actif: String(forme.days), options: K().DAYS.map((d) => ({ id: String(d), libelle: C.T("nouveau.jour", { n: d }) })), attrs: { "data-cordee-choix": "days", "data-moyen": true } });
   const groupe = (titre, corps) => `<section class="cm-groupe"><h3 class="t-ligne">${ecrire(titre)}</h3>${corps}</section>`;
   const ecouter = (d) => d?.addEventListener("titan:choix", (e) => { const nom = e.target.dataset.cordeeChoix; if (nom) { forme[nom] = nom === "days" ? Number(e.detail.choix) : e.detail.choix; C.redessinerFeuilles(); } });
@@ -172,7 +178,7 @@
     const c = trouver(b.dataset.id), s = c && K().suite(c), avant = s?.previous || {};
     if (!s) return;
     forme = { route: c.route === "aube" ? "marees" : "aube", pace: s.pace, days: Number(avant.days) || 14, amis: new Set(), suite: c.id };
-    ecouter(C.feuille({ titre: T("suite"), attrs: { "data-cordee-proposer": "" }, html: () => `<div class="cm-forme"><p class="t-texte">${ecrire(T("suitePhrase"))}</p>${groupe(T("route"), routes(c.route))}${groupe(T("allure"), allures(s.pace, avant.pace))}${groupe(T("duree"), durees())}<p class="t-secondaire e" role="alert" data-erreur></p></div>`, pied: () => UI.bouton({ libelle: T("proposer"), attrs: { "data-geste": "cordee-envoyer-suite" } }) }));
+    ecouter(C.feuille({ titre: T("suite"), attrs: { "data-cordee-proposer": "" }, html: () => `<div class="cm-forme"><p class="t-texte">${ecrire(T("suitePhrase"))}</p><p class="t-secondaire" data-derniere>${ecrire(T("derniere", { route: K().ROUTES[c.route]?.name || c.title, allure: (K().PACES[avant.pace]?.label || "").toLowerCase() }))}</p>${groupe(T("route"), routes())}${groupe(T("allure"), allures(s.pace))}${groupe(T("duree"), durees())}<p class="t-secondaire e" role="alert" data-erreur></p></div>`, pied: () => UI.bouton({ libelle: T("proposer"), attrs: { "data-geste": "cordee-envoyer-suite" } }) }));
   };
   gestes["cordee-envoyer-suite"] = async (b) => {
     const d = b.closest("dialog");
