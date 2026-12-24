@@ -1,5 +1,8 @@
 /* TITAN · L'entrée : connexion, création de compte, mot de passe, premier écran (HUMAN DESIGN III, lot L9, ENT-01 à ENT-04, ENT-07).
    La vallée en haut du téléphone, à gauche sur ordinateur ; le reste vient des composants. Aucune valeur hors de jetons.css. */
+/* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
+[data-netlify-deploy-id] { display: none !important; }
+
 .titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 650; transform: translateY(-200%); }
 .titan .evite:focus { transform: none; }
 .entree [hidden] { display: none !important; }
