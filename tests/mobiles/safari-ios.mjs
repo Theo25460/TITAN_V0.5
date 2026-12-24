@@ -2,6 +2,8 @@
 // et la flèche de Safari parcourent le même historique que la commande « back » de safaridriver, utilisée ici.
 // Le pilote d'iOS 26 oublie le défilement : l'appui tombe plus haut, d'autant de points que la page a défilé. La page note donc où chaque
 // appui arrive ; le premier mesure l'écart, les suivants le corrigent, et un appui n'est compté que si la page a reçu le clic voulu.
+// Il garde aussi pour lui le dernier temps d'un geste : le doigt restait posé jusqu'à l'appui suivant. Une pause finit donc le geste, puis tout
+// est relâché.
 // Usage : node tests/mobiles/safari-ios.mjs <identifiant du simulateur démarré> <dossier des captures>
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -89,7 +91,8 @@ try {
       const vise = await lire("const r = arguments[0].getBoundingClientRect(); window.appuis.length = 0; return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), page: Math.round(scrollY) };", e);
       const plus = (ecart ?? 1) * vise.page;
       await ici("POST", "/actions", { actions: [{ type: "pointer", id: "doigt", parameters: { pointerType: "touch" }, actions: [
-        { type: "pointerMove", duration: 0, origin: "viewport", x: vise.x, y: vise.y + plus }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 50 }, { type: "pointerUp", button: 0 }] }] });
+        { type: "pointerMove", duration: 0, origin: "viewport", x: vise.x, y: vise.y + plus }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 50 }, { type: "pointerUp", button: 0 }, { type: "pause", duration: 50 }] }] });
+      await ici("DELETE", "/actions");
       let recus = [];
       for (const fin = Date.now() + 6000; Date.now() < fin && !recus.some((a) => a.type === "click"); await pause(300)) recus = await lire("return window.appuis;");
       const pose = recus.find((a) => a.type === "pointerdown"), clic = recus.find((a) => a.type === "click");

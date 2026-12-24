@@ -312,7 +312,7 @@ declare c1 uuid := pg_temp.club('1'); s1 uuid := pg_temp.slot('1'); v jsonb; log
 begin
   reset role;
   update private.titan_club_event_slots set starts_at = now() - interval '3 hours', planned_at = now() - interval '3 hours' where id = s1;
-  d0 := now() - interval '2 hours';
+  d0 := now() - interval '3 hours'; -- the very start of the ride: one hour later was the next day, every night between 2 and 3 in Paris
   set local session_replication_role = replica;
   insert into public.training_logs(id, user_id, sport, val, unit, xp, date, details, created_at) values
     (lb, pg_temp.uid('b'), 'cycling', 42, 'km', 10, d0, '{"serverReward":true,"effort":{"effort_minutes":110}}', d0),
