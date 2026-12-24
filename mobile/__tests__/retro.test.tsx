@@ -1,7 +1,7 @@
 /* AUD-26: « TITAN Rétro » — the year in story cards, computed on the phone; a card without data is left out. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Progress } from "../src/core";
+import { Format, Progress } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 import { buildRetro, compareWithPrevious, periodBounds, retroMonth, retroYear } from "../src/lib/retro";
 
@@ -65,4 +65,22 @@ test("a month tells its own sessions and compares itself with the month before (
   const feb = compareWithPrevious(Progress.activeLogs(mockLogs), { year, month: 1 });
   expect(feb).toMatch(/% d’effort qu’en janvier/);
   expect(compareWithPrevious(Progress.activeLogs(mockLogs), { year, month: 0 })).toBeNull();
+});
+
+test("L3, PRO-15 : la semaine se partage avec les mêmes cartes, comparée à celle d'avant", () => {
+  const logs = Progress.activeLogs(mockLogs), lundi = Format.weekStart(new Date(year, 0, 12)).getTime();
+  const cartes = buildRetro(logs, { week: lundi });
+  const dedans = logs.filter((l) => new Date(l.date).getTime() >= lundi && new Date(l.date).getTime() < Format.addDays(new Date(lundi), 7).getTime());
+  expect(cartes[0].eyebrow).toMatch(/^TITAN Rétro · semaine du \d/);
+  expect(cartes[0].caption).toContain(`${dedans.length} séance`);
+  expect(cartes.map((c) => c.eyebrow)).not.toContain("Ma plus grosse semaine");
+  expect(buildRetro(logs, { week: new Date(year, 5, 1).getTime() })).toEqual([]);
+  const deux = [log("x", "running", at(2, 10), 30), log("y", "running", at(2, 17), 60)], suivante = Format.weekStart(new Date(year, 2, 17)).getTime();
+  expect(compareWithPrevious(deux, { week: suivante })).toMatch(/^\+100 % d’effort par rapport à la semaine d’avant/);
+});
+
+test("la semaine a son titre", () => {
+  const lundi = Format.weekStart(new Date(year, 0, 12)).getTime();
+  render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><RetroScreen route={{ params: { week: lundi } }} /></SafeAreaProvider>);
+  expect(screen.getByText(/^Ma semaine du \d/)).toBeTruthy();
 });

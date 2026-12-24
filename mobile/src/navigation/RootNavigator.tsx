@@ -33,6 +33,10 @@ import { PlacesScreen } from "../screens/session/PlacesScreen";
 import { WebHubScreen } from "../screens/settings/WebHubScreen";
 import { SourcesScreen } from "../screens/settings/SourcesScreen";
 import { CareerScreen } from "../screens/progress/CareerScreen";
+import { CompareScreen } from "../screens/progress/CompareScreen";
+import { DisciplineScreen } from "../screens/progress/DisciplineScreen";
+import { MeasureScreen } from "../screens/progress/MeasureScreen";
+import { MomentsScreen } from "../screens/progress/MomentsScreen";
 import { StepsScreen } from "../screens/steps/StepsScreen";
 import { GpsRecordScreen } from "../screens/session/GpsRecordScreen";
 import { AllSportsScreen } from "../screens/session/AllSportsScreen";
@@ -163,7 +167,11 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Pending" component={PendingScreen} options={{ title: t("common.nav.pending") }} />
       <Stack.Screen name="Journal" component={JournalScreen} options={{ title: t("common.nav.journal") }} />
       <Stack.Screen name="Records" component={RecordsScreen} options={{ title: t("common.nav.records") }} />
-      <Stack.Screen name="Career" component={CareerScreen} options={{ title: t("common.nav.career") }} />
+      <Stack.Screen name="Career" component={CareerScreen} options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="Measure" component={MeasureScreen} options={{ title: "" }} />
+      <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />
+      <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
+      <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
       <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t("common.nav.goals") }} />
       <Stack.Screen name="Plan" component={PlanScreen} options={{ title: t("common.nav.plan") }} />
       <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world") }} />

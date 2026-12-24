@@ -10,7 +10,7 @@ import { formatDate, getLocale, t, useLocale } from "../i18n";
 import { space } from "../theme/tokens";
 import { Button } from "./Button";
 import { Card } from "./Card";
-import { directionText, formatProgressionValue, progressionLabel, reasonText } from "./ProgressionCards";
+import { directionText, formatProgressionValue, progressionLabel, reasonText } from "../lib/progressionText";
 import { Tap } from "./Pressable";
 import { Section } from "./Section";
 import { T } from "./Text";

@@ -18,6 +18,7 @@ import { WeekPlanCard } from "../../components/WeekPlanCard";
 import { AdjustmentsCard, WeekReviewCard, dayLong } from "../../components/WeekReviewCard";
 import { TrainingBlockCard } from "../../components/TrainingBlockCard";
 import { ScenarioCard } from "../../components/ScenarioCard";
+import { WeekRecap } from "../../components/WeekRecap";
 import { dayTitle, deviceZone, todayKey, useWeekPlan, useWeekReview } from "../../lib/weekPlan";
 import { formatDate, t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
@@ -173,6 +174,7 @@ export function PlanScreen() {
       />
       {weekBack === 0 ? <AdjustmentsCard list={adjustNow} title={t("progress.week.adjustNow")} today={todayKey()} busy={!online || save.isPending} onUndo={undoReview} /> : null}
       {weekBack === 0 ? <AdjustmentsCard list={adjustNext} title={t("progress.week.adjustNext")} today={todayKey()} busy={!online || save.isPending} onUndo={undoReview} /> : null}
+      {weekBack === 0 ? <WeekRecap /> : null}
       <Section title={t("progress.week.cadence")}>
         <Card style={{ gap: space.s3 }}>
           <T>{t("progress.week.cadenceQ")}</T>

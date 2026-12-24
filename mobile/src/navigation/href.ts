@@ -26,7 +26,9 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/prevoir":
       return navigation.navigate("Plan");
     case "/stats":
-      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } });
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", ...(params.sport ? { sport: params.sport } : {}), ...(params.periode ? { periode: params.periode } : {}) } });
+    case "/carriere":
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
     case "/adventure":
       if (fragment === "sentiers") return navigation.navigate("Sentiers");
       if (params.world) return navigation.navigate("World", fragment === "retour" ? { id: params.world, focus: "retour" } : { id: params.world });

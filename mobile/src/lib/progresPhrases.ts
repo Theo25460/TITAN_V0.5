@@ -24,6 +24,7 @@ const VALEUR: Record<string, (v: number) => string> = {
   sur10: (v) => t("ui.effort.value", { n: Format.number(v), name: effortName(v) }),
   seances: (v) => t("common.sessions", { count: v }),
   series: (v) => t("progres.series", { count: v }),
+  charge: (v) => t("progres.charge10", { n: Format.number(v) }),
 };
 export const ecrireValeur = (mesure: string, v: number): string => (VALEUR[mesure] ?? ((x: number) => Format.number(x)))(v);
 
@@ -105,15 +106,54 @@ export function reperes(f: Decoupage): Mark[] {
 export const libelle = (d: Date, pas: Pas) => (pas === "semaine" ? t("progres.semaineDu", { jour: jourMois(d) }) : pas === "mois" ? formatDate(d, { month: "long", year: "numeric" }) : String(d.getFullYear()));
 export const libelles = (f: Decoupage) => f.tranches.map((x) => libelle(x.debut, f.pas));
 
+/** Sous une ligne, dont les points ne sont pas réguliers : des jours, puis des mois, puis des mois et leur année. */
+export function reperesDates(dates: Date[]): Mark[] {
+  if (dates.length && dates.at(-1)!.getTime() - dates[0].getTime() > 300 * 86_400_000) return troisAuPlus(dates.map((d, index) => ({ index, text: moisCourt(d, true) })));
+  const mois = dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }]));
+  return mois.length > 2 ? troisAuPlus(mois) : [...new Set([0, dates.length - 1])].filter((k) => dates[k]).map((index) => ({ index, text: jourMois(dates[index]) }));
+}
 /** Une ligne : ses repères, le nom et le texte de chacun de ses points. */
 export function traits(r: Ligne): { marks: Mark[]; labels: string[]; texts: string[] } {
-  const long = r.dates.length > 0 && r.dates.at(-1)!.getTime() - r.dates[0].getTime() > 300 * 86_400_000;
-  const marks = troisAuPlus(r.dates.map((d, index) => ({ index, text: long ? moisCourt(d, true) : jourMois(d) })));
   return {
-    marks: r.dates.length > 4 ? marks : marks.filter((_, k) => k === 0 || k === marks.length - 1),
+    marks: reperesDates(r.dates),
     labels: r.dates.map((d) => (r.par === "seance" ? jourLong(d) : libelle(d, r.par))),
     texts: r.valeurs.map((v, k) => r.textes[k] || (r.mesure === "sur10" ? Format.number(v, 1) : ecrireValeur(r.mesure, v))),
   };
+}
+
+/* ---------- Les valeurs d'une courbe, en tableau (ACS-02) ---------- */
+export type LigneDeTableau = { nom: string; valeur: string };
+/** La plus ancienne d'abord, comme sur la courbe. Le temps par sport garde son ordre ; le programme nomme les sports de chaque semaine. */
+export function tableau(r: Reponse, f: Decoupage): LigneDeTableau[] {
+  if (r.forme === "parts") return r.parts.map((p) => ({ nom: Sports.label(p.sport), valeur: ecrireValeur("min", p.minutes) }));
+  if (r.forme === "programme") return r.debuts.map((cle, k) => ({ nom: libelle(new Date(`${cle}T12:00:00`), "semaine"), valeur: r.lignes.filter((l) => l.forces[k] > 0).map((l) => Sports.label(l.sport)).join(", ") || t("progres.rien") }));
+  if (r.forme === "ligne") { const { labels, texts } = traits(r); return labels.map((nom, k) => ({ nom, valeur: texts[k] })); }
+  return libelles(f).map((nom, k) => ({ nom, valeur: r.valeurs[k] > 0 ? ecrireValeur(r.mesure, r.valeurs[k]) : t("progres.rien") }));
+}
+/** Une autre mesure : les nombres seuls, sans verbe. */
+export function phraseMesure(r: Barres & { pas: Pas }): string {
+  const par = T(`par.${r.pas}`);
+  if (!r.tendance) return T("moyenne", { valeur: ecrireValeur(r.mesure, r.moyenne || 0), par });
+  return T(r.tendance.sens === "pareil" ? "pareil" : "moins", { par, ...comparer(r.tendance, (v) => ecrireValeur(r.mesure, v)) });
+}
+
+/* ---------- Les totaux de la période ---------- */
+export type Total = { id: string; valeur: string; unite: string; nom: string };
+const TOTAUX: Record<string, (x: Faits["totaux"]) => [number, string]> = {
+  seances: (x) => [x.seances, Format.number(x.seances)],
+  temps: (x) => [x.minutes, ecrireValeur("min", x.minutes)],
+  distance: (x) => [x.km + x.metres / 1000, ecrireValeur("km", x.km + x.metres / 1000)],
+  souleve: (x) => [x.volume, ecrireValeur("kg", x.volume)],
+  series: (x) => [x.series, Format.number(x.series)],
+  jours: (x) => [x.jours, Format.number(x.jours)],
+  sports: (x) => [x.sports, Format.number(x.sports)],
+};
+/** Les quatre premiers qui ont une valeur, comme sur le site. « 14 h 20 » reste entier ; « 86 km » sépare le nombre de son unité. */
+export function totaux(f: Faits): Total[] {
+  return Object.entries(TOTAUX).filter(([id, de]) => (id !== "sports" || !f.sport) && de(f.totaux)[0] > 0).slice(0, 4).map(([id, de]) => {
+    const [count, ecrit] = de(f.totaux), [, valeur, unite] = /^(.*\d)(?:\s(\D+))?$/.exec(ecrit) ?? [null, ecrit, ""];
+    return { id, valeur, unite: unite ?? "", nom: T(`total.${id}`, { count: id === "seances" || id === "jours" || id === "series" || id === "sports" ? count : 2 }) };
+  });
 }
 
 /* ---------- Trop peu de séances ---------- */

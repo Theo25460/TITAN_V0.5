@@ -8,13 +8,14 @@ import type { ShareCardData } from "../components/ShareCard";
 import { formatDate, getLocale, t } from "../i18n";
 import { recordLabel } from "./recordBook";
 
-export type RetroPeriod = { year: number; month?: number | null };
+/** Une année, un mois, ou la semaine qui commence à `week`. */
+export type RetroPeriod = { year: number; month?: number | null; week?: undefined } | { week: number; year?: undefined; month?: undefined };
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 /** C2: French keeps its month names; English and German take the calendar's (« November », « November »). */
 const monthName = (m: number) => (getLocale() === "fr" ? MONTHS[m] : formatDate(new Date(2024, m, 15), { month: "long" }));
 
-/** The yearly Rétro is offered from 1 December to 31 January (the previous year in January), and always from the Career screen. */
+/** The yearly Rétro is offered from 1 December to 31 January (the previous year in January), and always from Statistiques, « Partager ». */
 export function retroYear(now = new Date()): number | null {
   const m = now.getMonth();
   if (m === 11) return now.getFullYear();
@@ -29,7 +30,14 @@ export function retroMonth(now = new Date()): { year: number; month: number } | 
   return { year: prev.getFullYear(), month: prev.getMonth() };
 }
 
-export function periodBounds({ year, month }: RetroPeriod): { from: Date; to: Date; label: string; previous: RetroPeriod; previousLabel: string } {
+const dayAndMonth = (d: Date) => formatDate(d, { day: "numeric", month: "long" });
+
+export function periodBounds(p: RetroPeriod): { from: Date; to: Date; label: string; previous: RetroPeriod; previousLabel: string } {
+  if (p.week !== undefined) {
+    const from = Format.weekStart(new Date(p.week)), before = Format.addDays(from, -7);
+    return { from, to: Format.addDays(from, 7), label: t("progress.retro.weekLabel", { date: dayAndMonth(from) }), previous: { week: before.getTime() }, previousLabel: "" };
+  }
+  const { year, month } = p;
   if (month == null) return { from: new Date(year, 0, 1), to: new Date(year + 1, 0, 1), label: String(year), previous: { year: year - 1 }, previousLabel: String(year - 1) };
   const prev = new Date(year, month - 1, 1);
   return {
@@ -58,18 +66,18 @@ export function compareWithPrevious(logs: TrainingLog[], p: RetroPeriod): string
   if (before.empty || !before.totals.minutes || cur.empty) return null;
   const ratio = cur.totals.minutes / before.totals.minutes - 1;
   const pct = Math.round(ratio * 100);
+  if (p.week !== undefined) return t(Math.abs(pct) < 3 ? "progress.retro.sameWeek" : pct > 0 ? "progress.retro.moreWeek" : "progress.retro.lessWeek", { pct });
   if (Math.abs(pct) < 3) return t("progress.retro.same", { previous: previousLabel });
   return pct > 0 ? t("progress.retro.more", { pct, previous: previousLabel }) : t("progress.retro.less", { pct, previous: previousLabel });
 }
 
-export function buildRetro(logs: TrainingLog[], { year, month = null, cadence, rank }: RetroPeriod & { cadence?: Cadence | null; rank?: { name: string; level: number } | null }): ShareCardData[] {
-  const period: RetroPeriod = { year, month };
+export function buildRetro(logs: TrainingLog[], { cadence, rank, ...period }: RetroPeriod & { cadence?: Cadence | null; rank?: { name: string; level: number } | null }): ShareCardData[] {
   const { from, to, label } = periodBounds(period);
   const subset = inPeriod(logs, period);
   const now = Math.min(Date.now(), to.getTime() - 1);
   const career = CareerRules.build(subset, { now, range: "all" });
   if (career.empty || !career.totals.sessions) return [];
-  const isMonth = month != null;
+  const isWeek = period.week !== undefined, isMonth = period.month != null;
   const tot = career.totals;
   const cards: ShareCardData[] = [];
   const comparison = compareWithPrevious(logs, period);
@@ -92,7 +100,7 @@ export function buildRetro(logs: TrainingLog[], { year, month = null, cadence, r
       icon: Sports.iconOf(top.sport),
     });
   }
-  const weeks = Questions.weeklySeries(subset, { weeks: isMonth ? 6 : 53, now: new Date(now) }).filter((w) => w.start.getTime() < to.getTime() && w.start.getTime() + 7 * 86400000 > from.getTime());
+  const weeks = isWeek ? [] : Questions.weeklySeries(subset, { weeks: isMonth ? 6 : 53, now: new Date(now) }).filter((w) => w.start.getTime() < to.getTime() && w.start.getTime() + 7 * 86400000 > from.getTime());
   const best = weeks.reduce<(typeof weeks)[number] | null>((b, w) => (!b || w.minutes > b.minutes ? w : b), null);
   if (best && best.minutes > 0) {
     cards.push({
@@ -106,7 +114,7 @@ export function buildRetro(logs: TrainingLog[], { year, month = null, cadence, r
   if (career.records.length) {
     const r = career.records[0];
     cards.push({
-      eyebrow: t(isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: career.records.length }),
+      eyebrow: t(isWeek ? "progress.retro.recordsWeek" : isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: career.records.length }),
       title: `${Sports.label(r.sport)} · ${recordLabel({ id: r.id, kind: r.kind, label: r.label })}`,
       value: `${typeof r.value === "number" ? Format.number(r.value) : r.value}${r.unit ? ` ${r.unit === "rép." ? t("progress.figure.repsUnit") : r.unit}` : ""}`,
       icon: "trophy",
