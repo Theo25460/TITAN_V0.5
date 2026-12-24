@@ -1,119 +1,160 @@
-// Real QG UI with synthetic account-scoped reads/actions; no live accounts or writes.
+// Les éclats de balise et les objectifs personnels, décidés par le serveur (L5 : dans la feuille de la balise, puis dans le Carnet).
+// Compte de démonstration et serveur simulé : aucun compte réel, aucune écriture.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-const ROOT = new URL("../..", import.meta.url).pathname;
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => {
-    const probe = createServer();
-    probe.listen(0, () => { const port = probe.address().port; probe.close(() => resolve(port)); });
-  });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let attempt = 0; attempt < 50; attempt++) {
-    try { if ((await fetch(BASE + "/")).ok) { ready = true; break; } } catch {}
-    await new Promise(resolve => setTimeout(resolve, 100));
+import { test } from "node:test";
+import { demarrer, feuille, ouvrir, plat, posee, refermee } from "./_aventure.mjs";
+demarrer();
+const texte = async (l) => plat(await l.innerText());
+const DATE = "2026-10-01T12:00:00Z";
+const QUETES = { version: 1, profile: { days: 8, daysTarget: 2, effortTarget: 35, windowDays: 28, frozen_at: DATE }, items: [{ id: "days", value: 2, target: 2, complete: true }, { id: "effort", value: 35, target: 35, complete: true }, { id: "note", value: 0, target: 1, complete: false }] };
+/** Le compte marche dans un monde ; fige : le relevé donné n'est pas recalculé par le serveur simulé. */
+async function compte(monde, partie, options = {}) {
+  const f = await ouvrir("regulier", `/adventure?world=${monde}`, { ...options, changer: (d) => {
+    const s = d.rpc.titan_adventure_snapshot;
+    s.quest_rewards = [];
+    s.rewards = s.rewards.filter((r) => r.world !== monde);
+    for (const c of s.campaigns) if (c.id === monde) Object.assign(c, { chapter: 2, route: "rhythm", target: 2, effort_target: 0, started_at: DATE, completed_at: null, main_objective: null, evidence: { days: 1, effort: 35, source_ids: [] }, quests: structuredClone(QUETES), fige: true }, partie);
+    options.serveurDe?.(s);
+  } });
+  await posee(f.page);
+  return f;
+}
+const ouvrirBalise = async (page, n) => { await page.locator(`[data-balise="${n}"]`).click(); const d = feuille(page); await d.waitFor(); return d; };
+const fermer = async (page) => { await page.keyboard.press("Escape"); await refermee(page); };
+/** Les éclats gardés d'un monde, lus dans son récit du Carnet. */
+async function gardes(page, monde) {
+  await page.locator('[data-vers="carnet"]').click();
+  await page.locator(`[data-recit="${monde}"]`).click();
+  const lignes = await feuille(page).locator("[data-eclats-gardes] > *").allInnerTexts();
+  await fermer(page);
+  return lignes.map(plat);
+}
+
+test("server quests: frozen targets and planned souvenirs at both widths", async () => {
+  for (const width of [360, 1280]) {
+    const { page, context, erreurs } = await compte("aube", {}, { width });
+    try {
+      const d = await ouvrirBalise(page, 2), bloc = d.locator("[data-eclats]"), avant = await texte(bloc);
+      assert.match(avant, /^Bouger 2 jours Éclat de constance Bouger 35 minutes .* Écrire une note Éclat de mémoire 0 \/ 1$/);
+      assert.deepEqual(await bloc.locator("[data-eclat]").evaluateAll((l) => l.map((e) => [e.dataset.eclat, e.dataset.complet])), [["days", "true"], ["effort", "true"], ["note", "false"]]);
+      // Les objectifs sont ceux du serveur : l'historique de l'appareil n'y change rien.
+      await page.evaluate(() => { window.state.history = []; window.dispatchEvent(new Event("titan:history-updated")); });
+      await page.waitForTimeout(200);
+      assert.equal(await texte(bloc), avant);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await fermer(page);
+      assert.deepEqual(await gardes(page, "aube"), [], "planned, not kept");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
   }
-  assert.ok(ready, "local athlete server started");
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-async function newPage(width = 360) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  const page = await context.newPage();
-  const errors = []; page.on("pageerror", error => errors.push(error.message));
-  return { context, page, errors };
-}
-
-const quests={version:1,profile:{days:8,daysTarget:2,effortTarget:35,windowDays:28,frozen_at:'2026-10-01T12:00:00Z'},items:[{id:'days',value:2,target:2,complete:true},{id:'effort',value:35,target:35,complete:true},{id:'note',value:0,target:1,complete:false}]};
-async function accountPage(width=360,world='aube',version=3){
- const f=await newPage(width),{page}=f;page.setDefaultTimeout(3000);
- await page.goto(BASE+'/adventure');await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
- await page.evaluate(({quests,world,version})=>{
-  const a=window.TitanAdventure;window.state.user.id='quest-test-account';
-  a.snapshot={...a.snapshot,version,owner:'quest-test-account',plus:false,selected_world:world,quest_rewards:[],campaigns:window.TitanCodex.worlds.map(w=>({id:w.id,tier:'free',route:'rhythm',chapter:w.id===world?2:0,target:2,effort_target:0,started_at:'2026-10-01T12:00:00Z',evidence:{days:2,effort:35,source_ids:['synthetic-source']},quests:w.id===world?quests:null}))};
-  a.refresh=async()=>{};dispatchEvent(new Event('titan:adventure-updated'));
- },{quests,world,version});
- if(world!=='aube')await page.locator(`[data-world="${world}"]`).click();
- return f;
-}
-test('server quests: frozen targets and planned souvenirs at both widths',async()=>{
- for(const width of [360,1280]){const {page,context,errors}=await accountPage(width);try{
-  const panel=page.locator('[data-rpg-quests]');await panel.locator('summary').click();
-  assert.match(await panel.textContent(),/figées/);assert.match(await panel.textContent(),/35/);assert.match(await panel.textContent(),/Éclat de constance/);
-  assert.equal(await page.locator('[data-quest-souvenir]').count(),0);
-  if(process.env.TITAN_QA_SCREENSHOTS)await page.screenshot({path:`/tmp/titan-server-quests-${width}.png`,fullPage:true,animations:'disabled'});
-  const before=await panel.textContent();await page.evaluate(()=>{window.state.history=[];dispatchEvent(new Event('titan:history-updated'));});assert.equal(await panel.textContent(),before);
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
- }finally{await context.close();}}
-});
-test('server quests: refusal leaves no souvenir, confirmation and refresh retain one',async()=>{
- const {page,context,errors}=await accountPage();try{
-  await page.evaluate(()=>{window.TitanAdventure.action=async()=>{throw Error('QUEST_INCOMPLETE');};});
-  await page.locator('[data-claim="2"]').click();await page.waitForFunction(()=>document.querySelector('#av-error')?.textContent);assert.equal(await page.locator('[data-quest-souvenir]').count(),0);
-  await page.evaluate(()=>{const a=window.TitanAdventure;a.action=async()=>{a.snapshot.campaigns.find(c=>c.id==='aube').chapter=3;a.snapshot.quest_rewards=[{world:'aube',chapter:2,quest_id:'days',earned_at:'2026-10-02T12:00:00Z'}];dispatchEvent(new Event('titan:adventure-updated'));};});
-  await page.locator('[data-claim="2"]').click();await page.locator('[data-quest-souvenir]').waitFor({state:'attached'});assert.match(await page.locator('[data-quest-souvenir]').textContent(),/Éclat de constance/);
-  await page.evaluate(()=>dispatchEvent(new Event('titan:adventure-updated')));assert.equal(await page.locator('[data-quest-souvenir]').count(),1);assert.deepEqual(errors,[]);
- }finally{await context.close();}
-});
-test('server quests: personal rewards withdraw on account transition and foreign owner',async()=>{
- const {page,context,errors}=await accountPage();try{
-  await page.evaluate(()=>{window.TitanAdventure.snapshot.quest_rewards=[{world:'aube',chapter:1,quest_id:'note',earned_at:'2026-10-02'}];dispatchEvent(new Event('titan:adventure-updated'));});await page.locator('[data-quest-souvenir]').waitFor({state:'attached'});
-  assert.equal(await page.evaluate(()=>{window.titanAccountTransition={active:true};dispatchEvent(new Event('titan:account-changing'));return document.querySelectorAll('[data-quest-souvenir]').length;}),0);
-  await page.evaluate(()=>{window.titanAccountTransition={active:false};window.TitanAdventure.snapshot.owner='foreign';dispatchEvent(new Event('titan:adventure-updated'));});assert.equal(await page.locator('[data-quest-souvenir]').count(),0);assert.deepEqual(errors,[]);
- }finally{await context.close();}
-});
-test('server quests: forge is free and uses server quests, legacy server explains update',async()=>{
- const {page,context,errors}=await accountPage(360,'forge');try{
-  await page.locator('[data-rpg-quests]').waitFor();assert.equal(await page.getByRole('link',{name:'Découvrir TITAN+'}).count(),0);
-  await page.evaluate(()=>{const a=window.TitanAdventure;a.snapshot.version=2;Object.assign(a.snapshot.campaigns.find(c=>c.id==='forge'),{chapter:0,tier:'plus'});dispatchEvent(new Event('titan:adventure-updated'));});
-  await page.getByText('Cette région n’est pas accessible pour le moment. Tes acquis sont conservés.').waitFor();
-  assert.match(await page.locator('[role="tab"][data-world="forge"]').textContent(),/Indisponible/);
-  assert.match(await page.locator('.av-panel').first().textContent(),/pas accessible pour le moment/);assert.equal(await page.locator('[data-start]').count(),0);assert.deepEqual(errors,[]);
- }finally{await context.close();}
-});
-test('server quests: a malformed server contract leaves the campaign usable without invented rewards',async()=>{
- const {page,context,errors}=await accountPage();try{
-  await page.locator('[data-rpg-quests]').waitFor();
-  await page.evaluate(()=>{window.TitanAdventure.snapshot.campaigns.find(c=>c.id==='aube').quests.items[0]=null;dispatchEvent(new Event('titan:adventure-updated'));});
-  await page.waitForFunction(()=>!document.querySelector('[data-rpg-quests]'));
-  assert.equal(await page.locator('[data-claim="2"]').isVisible(),true);assert.equal(await page.locator('[data-quest-souvenir]').count(),0);assert.deepEqual(errors,[]);
- }finally{await context.close();}
 });
 
-test('personal targets: current server goals agree in mission, details and guardian at both widths',async()=>{
- for(const width of [360,1280]){const {page,context,errors}=await accountPage(width,'forge',4);try{
-  await page.evaluate(()=>{const c=window.TitanAdventure.snapshot.campaigns.find(c=>c.id==='forge');Object.assign(c,{chapter:9,target:2,effort_target:70,main_objective:{version:1,days:2,effort:70,frozen_at:'2026-10-01'},evidence:{days:1,effort:35,source_ids:[]}});dispatchEvent(new Event('titan:adventure-updated'));});
-  await page.waitForFunction(()=>document.querySelector('.av-mission-head')?.textContent.includes('Chapitre 9 / 9'));
-  assert.match(await page.locator('[data-campaign-encounter] [data-guardian-goal]').textContent(),/2 jours actifs et 70 minutes/);
-  assert.match(await page.locator('[data-rpg-remaining]').textContent(),/1 jour.*35 min/);
-  await page.getByRole('button',{name:'Détails du chapitre'}).click();
-  assert.match(await page.getByRole('dialog').textContent(),/Mission : 2 jours actifs et 70 minutes/);
-  assert.doesNotMatch(await page.getByRole('dialog').textContent(),/150 minutes/);
-  await page.keyboard.press('Escape');
-  if(process.env.TITAN_QA_SCREENSHOTS){await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,0);});await page.screenshot({path:`/tmp/titan-personal-targets-${width}.png`,fullPage:true,animations:'disabled'});}
-  assert.match(await page.locator('[data-personal-target]').textContent(),/28 jours.*figée/);
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
- }finally{await context.close();}}
+test("server quests: refusal leaves no souvenir, confirmation and refresh retain one", async () => {
+  const quests = structuredClone(QUETES);
+  quests.items[1] = { id: "effort", value: 20, target: 35, complete: false };
+  const { page, context, erreurs } = await compte("aube", { evidence: { days: 2, effort: 20, source_ids: ["s1", "s2"] }, quests }, { modes: { claim: "QUEST_INCOMPLETE" } });
+  try {
+    // La balise se demande seule, une fois ; le refus se dit, le bouton revient et rien n'est gardé.
+    await page.locator("[data-allumer]").waitFor();
+    assert.match(await texte(page.locator("[data-mission] [role=alert]")), /La mission n’est pas encore finie/);
+    assert.deepEqual(await gardes(page, "aube"), []);
+    await page.goBack();
+    await page.evaluate(() => window.srv.mode("claim", null));
+    await page.locator("[data-allumer]").click();
+    await page.locator('[data-test="balise"] [data-continuer]').click();
+    assert.deepEqual(await gardes(page, "aube"), ["Éclat de constance Balise 2"]);
+    await page.evaluate(() => window.TitanAdventure.refresh({ force: true }));
+    await page.goBack();
+    assert.deepEqual(await gardes(page, "aube"), ["Éclat de constance Balise 2"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });
-test('personal targets: future and past chapters do not invent a personal target',async()=>{
- const {page,context,errors}=await accountPage(360,'aube',4);try{
-  await page.locator('.av-node[data-chapter="9"]').click();
-  assert.match(await page.getByRole('dialog').textContent(),/fixée au départ/);
-  assert.doesNotMatch(await page.getByRole('dialog').textContent(),/Mission : 3 jours|150 minutes/);
-  await page.keyboard.press('Escape');await page.locator('.av-node[data-chapter="1"]').click();
-  assert.doesNotMatch(await page.getByRole('dialog').textContent(),/Mission :/);assert.deepEqual(errors,[]);
- }finally{await context.close();}
+
+test("server quests: personal rewards withdraw on account transition and foreign owner", async () => {
+  const { page, context, erreurs } = await compte("aube", {}, { serveurDe: (s) => { s.quest_rewards = [{ world: "aube", chapter: 1, quest_id: "note", earned_at: "2026-10-02" }]; } });
+  try {
+    await page.locator('[data-vers="carnet"]').click();
+    await page.locator('[data-recit="aube"]').click();
+    await page.locator("[data-eclats-gardes]").waitFor();
+    // Tout de suite, dans le même geste : rien de l'autre compte ne reste à l'écran.
+    assert.equal(await page.evaluate(() => {
+      window.titanAccountTransition = { active: true, epoch: 1 };
+      window.dispatchEvent(new Event("titan:account-changing"));
+      return document.querySelectorAll("[data-eclats-gardes], [data-eclat]").length;
+    }), 0);
+    await page.evaluate(() => { window.titanAccountTransition = { active: false, epoch: 2 }; window.TitanAdventure.snapshot.owner = "foreign"; window.dispatchEvent(new Event("titan:adventure-updated")); });
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator("[data-eclats-gardes], [data-recit]").count(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });
-test('personal targets: grandfathered guardian keeps its fixed conditions visible',async()=>{
- const {page,context,errors}=await accountPage(360,'forge',4);try{
-  await page.evaluate(()=>{Object.assign(window.TitanAdventure.snapshot.campaigns.find(c=>c.id==='forge'),{chapter:9,target:3,effort_target:150,main_objective:{version:0,days:3,effort:150}});dispatchEvent(new Event('titan:adventure-updated'));});
-  assert.match(await page.locator('[data-personal-target]').textContent(),/conditions.*conservées/);
-  assert.match(await page.locator('[data-campaign-encounter] [data-guardian-goal]').textContent(),/3 jours actifs et 150 minutes/);assert.deepEqual(errors,[]);
- }finally{await context.close();}
+
+test("server quests: forge is free and uses server quests, a legacy server closes it without selling anything", async () => {
+  const f = await compte("forge", {});
+  try {
+    assert.match(await texte((await ouvrirBalise(f.page, 2)).locator("[data-eclats]")), /Bouger 35 minutes/);
+    assert.equal(await f.page.locator('a[href*="titan-plus"]:visible').count(), 0);
+    assert.deepEqual(f.erreurs, []);
+  } finally { await f.context.close(); }
+  const g = await compte("forge", { chapter: 0, target: 0, tier: "plus", quests: null, evidence: { days: 0, effort: 0, source_ids: [] } }, { serveurDe: (s) => { s.version = 2; } });
+  try {
+    assert.equal(await g.page.locator("[data-mission]").getAttribute("data-mission"), "ferme");
+    assert.match(await texte(g.page.locator("[data-mission]")), /Ce monde est fermé pour le moment/);
+    assert.equal(await g.page.locator("[data-depart]").count(), 0);
+    await g.page.locator('[data-ouvrir="mondes"]').click();
+    assert.match(await texte(feuille(g.page).locator('[data-etat="ferme"]')), /Les forges d’Obsidienne Fermé/);
+    assert.equal(await g.page.locator('main a[href*="titan-plus"], dialog a[href*="titan-plus"]').count(), 0);
+    assert.deepEqual(g.erreurs, []);
+  } finally { await g.context.close(); }
+});
+
+test("server quests: a malformed server contract leaves the campaign usable without invented rewards", async () => {
+  const quests = structuredClone(QUETES);
+  quests.items[0] = null;
+  const { page, context, erreurs } = await compte("aube", { quests });
+  try {
+    assert.match(await texte(page.locator("[data-mission]")), /Encore 1 jour de sport pour la balise 2\./);
+    const d = await ouvrirBalise(page, 2);
+    assert.equal(await d.locator("[data-eclats], [data-eclat]").count(), 0);
+    await fermer(page);
+    assert.deepEqual(await gardes(page, "aube"), []);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("personal targets: current server goals agree in the mission and the guardian's sheet at both widths", async () => {
+  for (const width of [360, 1280]) {
+    const { page, context, erreurs } = await compte("forge", { chapter: 9, target: 2, effort_target: 70, main_objective: { version: 1, days: 2, effort: 70, frozen_at: DATE }, evidence: { days: 1, effort: 35, source_ids: [] }, quests: null }, { width });
+    try {
+      assert.match(await texte(page.locator("[data-mission]")), /Encore 1 jour de sport pour la balise 9\./);
+      const d = await ouvrirBalise(page, 9);
+      assert.match(await texte(d.locator("[data-conditions]")), /^Jours de sport 1 jour sur 2 Minutes d’effort 35 min sur 70$/);
+      assert.doesNotMatch(await texte(d), /150/);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await fermer(page);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("personal targets: future and past chapters do not invent a personal target", async () => {
+  const { page, context, erreurs } = await compte("aube", {});
+  try {
+    // Une balise à venir n'a ni bouton ni objectif : son nombre se fixe au départ.
+    assert.equal(await page.locator('[data-balise="9"]').count(), 0);
+    assert.equal(await page.locator('[data-etat="suite"]').count(), 7);
+    assert.doesNotMatch(await page.locator('[data-etat="suite"]').last().getAttribute("aria-label"), /jour|min/);
+    const d = await ouvrirBalise(page, 1);
+    assert.equal(await d.locator("[data-conditions], [data-eclats]").count(), 0);
+    assert.doesNotMatch(await texte(d), /\d+ (?:jours? sur|min)/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("personal targets: grandfathered guardian keeps its fixed conditions visible", async () => {
+  const { page, context, erreurs } = await compte("forge", { chapter: 9, target: 3, effort_target: 150, main_objective: { version: 0, days: 3, effort: 150 }, evidence: { days: 1, effort: 35, source_ids: [] }, quests: null });
+  try {
+    assert.match(await texte((await ouvrirBalise(page, 9)).locator("[data-conditions]")), /^Jours de sport 1 jour sur 3 Minutes d’effort 35 min sur 150$/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });

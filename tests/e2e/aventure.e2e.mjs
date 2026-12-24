@@ -1,10 +1,8 @@
 // L5 : l'Aventure sur le site. Une carte plein écran, une mission, un bouton (AVE-01, 04, 05, 06, 08, 14, 17, 18) ; ses feuilles, ses
 // adresses et ses états. Le Carnet et les Rencontres sont dans aventure-carnet.e2e.mjs, le départ dans aventure-depart.e2e.mjs.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import { changerDeCompte, demarrer, etat, feuille, ouvrir, plat, posee, refermee, releve } from "./_aventure.mjs";
-const AXE = createRequire(import.meta.url).resolve("axe-core");
+import { axe, changerDeCompte, demarrer, etat, feuille, ouvrir, plat, posee, refermee, releve } from "./_aventure.mjs";
 demarrer();
 
 const carte = (page) => page.locator("[data-carte]");
@@ -12,11 +10,6 @@ const mission = (page) => page.locator("[data-mission]");
 const boite = (page, sel) => page.locator(sel).first().evaluate((e) => e.getBoundingClientRect().toJSON());
 const large = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const monde = (data, id) => data.rpc.titan_adventure_snapshot.campaigns.find((c) => c.id === id);
-async function axe(page, ou) {
-  await page.addScriptTag({ path: AXE });
-  const r = await page.evaluate(() => window.axe.run(document, { resultTypes: ["violations"] }));
-  assert.deepEqual(r.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id} : ${v.nodes.map((n) => n.target).join(" ; ")}`), [], ou);
-}
 
 test("un écran : la carte, une mission, un bouton, sous les plafonds de l'audit (AVE-01, AVE-04, AVE-15)", async () => {
   const { page, context, erreurs } = await ouvrir("regulier", "/adventure");

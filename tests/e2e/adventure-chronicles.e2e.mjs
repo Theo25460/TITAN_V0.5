@@ -122,10 +122,12 @@ async function open(d,a,world,hash=''){
  await page.waitForTimeout(150);
  return page;
 }
+// Les espaces insécables du français valent une espace ordinaire pour comparer deux phrases.
+const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
 const writes=a=>a.calls.filter(([n,x])=>n==='titan_adventure_chronicle_action_v1'&&x.p_action!=='read').map(([,x])=>[x.p_action,...[x.p_run,x.p_route,x.p_step].filter(v=>v!=null),...(x.p_answer||[])]);
 const host=page=>page.locator('[data-chronicle-host]');
 const run=(page,n)=>page.locator(`[data-chronicle-host] [data-chronicle-run="${n}"]`);
-const entries=(page,n)=>run(page,n).locator('[data-chronicle-entry] strong').allInnerTexts();
+const entries=async(page,n)=>(await run(page,n).locator('[data-chronicle-entry] .t-ligne').allTextContents()).map(plat);
 const hide=page=>page.evaluate(()=>document.querySelectorAll('body *').forEach(el=>{if(['fixed','sticky'].includes(getComputedStyle(el).position))el.style.visibility='hidden';}));
 const shot=async(page,name,selector='[data-chronicle-host]')=>{if(!SHOTS)return;await hide(page);await page.locator(selector).first().screenshot({path:`${SHOTS}/${name}.png`});};
 const noScroll=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
@@ -137,28 +139,28 @@ test('the scenario: the chronicle of the ruins, then a new run on the corniche p
  try{
   const page=await open(d,a,'aube','#chroniques');
   await page.waitForFunction(()=>document.activeElement?.id==='chroniques-title');
-  assert.equal(await page.locator('[data-av-view="carnet"]').isVisible(),true,'#chroniques opens the Carnet view');
+  assert.equal(await page.locator('main').getAttribute('data-vue'),'rencontres','#chroniques opens the Rencontres page');
   assert.equal(await host(page).isHidden(),false);
   // Why the ruins, the clue used, the passage unlocked: run 1, read from the server facts of the arcs.
   const one=await entries(page,1);
-  for(const x of ['Entrée dans l’arc','Décision : les ruines','Le poste des passeurs','Le fragment du serment','Observation : Le Veilleur de pierre','La mécanique résolue','Issue : le serment restitué','Accès découvert : L’archive des passeurs','Indice suivi : Le symbole du cerf'])
+  for(const x of ['Début de l’histoire','Décision : les ruines','Le poste des passeurs','Le fragment du serment','Observation : Le Veilleur de pierre','L’énigme résolue','Fin : le serment restitué','Accès découvert : L’archive des passeurs','Indice suivi : Le symbole du cerf'])
    assert.ok(one.includes(x),`${x} in ${one.join(' | ')}`);
-  assert.match(await page.locator('[data-chronicle-active]').innerText(),/Issue active dans le monde : le serment restitué \(partie 1\)/);
+  assert.match(plat(await page.locator('[data-chronicle-active]').innerText()),/Ce monde garde cette fin : le serment restitué \(partie 1\)/);
   assert.equal(await page.locator('[data-chronicle-discovered="corniche"]').getAttribute('data-scene'),'false');
   await shot(page,'01-chronique-partie-1');
   // A new run: explicit start, then an explicit and definitive route for this run.
   await act(page,a,'[data-chronicle-action="start"]');
   assert.equal(await run(page,2).getAttribute('data-chronicle-state'),'active');
-  assert.match(await run(page,2).innerText(),/jamais parcourue[\s\S]*Ouvrir la corniche[\s\S]*déjà parcourue[\s\S]*Enquêter dans les ruines/);
+  {const choix=(await run(page,2).locator('[data-chronicle-action="select"]').allInnerTexts()).map(plat);assert.equal(choix.length,2);assert.match(choix[0],/^Ouvrir la corniche/);assert.doesNotMatch(choix[0],/déjà suivi/);assert.match(choix[1],/^Enquêter dans les ruines[\s\S]*\(déjà suivi\)/);}
   const n=a.calls.length;
   await page.locator('[data-chronicle-action="select"][data-chronicle-route="corniche"]').click();
   assert.equal(a.calls.length,n,'selecting sends nothing');
-  assert.match(await run(page,2).locator('.av-branch-confirm').innerText(),/Parcourir la corniche dans cette partie \?[\s\S]*définitif pour cette partie/);
+  assert.match(plat(await run(page,2).locator('[data-confirmer]').innerText()),/Suivre la corniche dans cette partie \?[\s\S]*définitif pour cette partie/);
   await shot(page,'02-nouvelle-partie-choix','[data-chronicle-run="2"]');
   await act(page,a,'[data-chronicle-action="choose"]');
   // No session since the choice: the scene waits, nothing older counts.
   assert.equal(await page.locator('[data-chronicle-action="advance"]').isDisabled(),true);
-  assert.match(await page.locator('[data-chronicle-progress]').innerText(),/0\/15 points · 0\/1 jours actifs depuis ton choix/);
+  assert.match(plat(await page.locator('[data-chronicle-progress]').innerText()),/^Encore 1 jour de sport\.$/);
   await shot(page,'03-attente-seances','[data-chronicle-run="2"]');
   // Four confirmed sessions later, the refresh imports them (the campaign's own sync) and the steps open one by one.
   a.effort=80;a.days=4;
@@ -168,32 +170,32 @@ test('the scenario: the chronicle of the ruins, then a new run on the corniche p
   // The mechanic: a wrong sign is recorded and corrected without effort.
   await page.locator('[data-chronicle-token="gravure"]').click();
   await act(page,a,'[data-chronicle-action="solve"]');
-  assert.match(await page.locator('[data-chronicle-feedback="wrong"]').innerText(),/Ce n’est pas encore ça \(case 1\)/);
-  assert.match(await page.locator('[data-chronicle-attempts]').innerText(),/1 essai\(s\) dans cette partie/);
+  assert.match(plat(await page.locator('[data-chronicle-feedback="wrong"]').innerText()),/Ce n’est pas encore ça \(case 1\)/);
+  assert.match(plat(await page.locator('[data-chronicle-attempts]').innerText()),/1 essai\(s\) dans cette partie/);
   await shot(page,'04-mecanique-erreur','[data-chronicle-run="2"]');
   await page.locator('[data-chronicle-token="fissure"]').click();
   await act(page,a,'[data-chronicle-action="solve"]');
   await act(page,a,'[data-chronicle-action="resolve"]');
   // Two stories, two routes, the world keeps run 1.
   assert.equal(await run(page,2).getAttribute('data-chronicle-state'),'resolved');
-  assert.deepEqual(await entries(page,2),['Nouvelle partie','Décision : la corniche','La corniche effondrée','La prise dans la roche','Observation : Le Veilleur de pierre','La mécanique résolue','Issue : le passage rouvert']);
-  assert.match(await page.locator('[data-chronicle-active]').innerText(),/le serment restitué \(partie 1\)/);
+  assert.deepEqual(await entries(page,2),['Nouvelle partie','Décision : la corniche','La corniche effondrée','La prise dans la roche','Observation : Le Veilleur de pierre','L’énigme résolue','Fin : le passage rouvert']);
+  assert.match(plat(await page.locator('[data-chronicle-active]').innerText()),/le serment restitué \(partie 1\)/);
   assert.equal(await page.locator('[data-chronicle-discovered="corniche"]').getAttribute('data-outcome'),'true');
   assert.equal(await page.locator('[data-chronicle-action="start"]').count(),1,'an achieved arc can be replayed again');
-  assert.match(await host(page).innerText(),/ni XP, ni crédits, ni balise, ni récompense/);
+  assert.match(plat(await host(page).innerText()),/sans gain de plus/);
   await shot(page,'05-deux-histoires');
   assert.deepEqual(writes(a),[['start'],['choose','corniche'],['sync'],['advance','scene'],['advance','clue'],['advance','observe'],['solve','gravure'],['solve','fissure'],['resolve']]);
   // Measure: reopening a finished story sends one read, once.
-  await page.locator('[data-chronicle-run="1"] summary').click();await page.waitForTimeout(50);
-  await page.locator('[data-chronicle-run="1"] summary').click();await page.waitForTimeout(150);
+  await page.locator('[data-chronicle-run="1"] [data-partie-ouvrir]').click();await page.waitForTimeout(50);
+  await page.locator('[data-chronicle-run="1"] [data-partie-ouvrir]').click();await page.waitForTimeout(150);
   assert.deepEqual(a.reads,[1],'one read for run 1');
   // Reinstalled (a new browser profile, nothing stored) and at 320 px: the same two distinct stories from the server.
   const fresh=await device(a,{width:320});
   try{
    const p2=await open(fresh,a,'aube','#partie-aube-1');
-   assert.equal(await run(p2,1).getAttribute('open'),'','the address of a run opens it');
+   assert.equal(await run(p2,1).locator('[data-partie-ouvrir]').getAttribute('aria-expanded'),'true','the address of a run opens it');
    assert.deepEqual(await entries(p2,2),await entries(page,2));
-   assert.ok((await entries(p2,1)).includes('Issue : le serment restitué'));
+   assert.ok((await entries(p2,1)).includes('Fin : le serment restitué'));
    assert.equal(await noScroll(p2),true,'no horizontal scroll at 320 px');
    await shot(p2,'06-reinstallation-320');
    assert.deepEqual(fresh.errors,[]);
@@ -209,8 +211,8 @@ test('an old campaign, an abandoned run, then another one; two devices starting 
   const p1=await open(one,a,'aube','#chroniques'),p2=await open(two,a,'aube','#chroniques');
   const legacy=await entries(p1,1);
   assert.deepEqual(legacy.slice(0,3),['Départ','La clairière des lucioles','Choix : Écouter le passeur'],'the v1 journal as it was played');
-  assert.match(await run(p1,1).innerText(),/campagne historique · journal v1/);
-  assert.match(await p1.locator('[data-chronicle-active]').innerText(),/garde ses acquis tels quels/);
+  assert.match(plat(await run(p1,1).innerText()),/première aventure/);
+  assert.match(plat(await p1.locator('[data-chronicle-active]').innerText()),/reste telle que tu l’as vécue/);
   await shot(p1,'07-campagne-historique');
   // Both devices tap "Rejouer" from the same screen: the server keeps one run, the second device reads it back.
   await act(p1,a,'[data-chronicle-action="start"]');
@@ -222,18 +224,18 @@ test('an old campaign, an abandoned run, then another one; two devices starting 
   await act(p1,a,'[data-chronicle-action="choose"]');
   await p2.locator('[data-chronicle-action="select"][data-chronicle-route="corniche"]').click();
   await act(p2,a,'[data-chronicle-action="choose"]');
-  assert.match(await p2.locator('[data-chronicle-notice]').innerText(),/Cette partie suivait déjà les ruines, choisie depuis un autre appareil/);
+  assert.match(plat(await p2.locator('[data-chronicle-notice]').innerText()),/Tu avais déjà choisi sur un autre appareil : les ruines/);
   assert.equal(a.runs[0].route,'ruines');
   await shot(p2,'08-deux-appareils','[data-chronicle-run="2"]');
   // Abandon in two steps: the run stays readable, a new one can start.
   await p1.locator('[data-chronicle-action="ask-abandon"]').click();
-  assert.match(await p1.locator('[data-chronicle-run="2"] .av-branch-confirm').innerText(),/Abandonner la partie 2 \?[\s\S]*reste lisible/);
+  assert.match(plat(await p1.locator('[data-chronicle-run="2"] [data-confirmer]').innerText()),/Abandonner la partie 2 \?[\s\S]*reste lisible/);
   await act(p1,a,'[data-chronicle-action="abandon"]');
   assert.equal(await run(p1,2).getAttribute('data-chronicle-state'),'abandoned');
   assert.ok((await entries(p1,2)).includes('Partie abandonnée'));
   await act(p1,a,'[data-chronicle-action="start"]');
   assert.equal(await run(p1,3).getAttribute('data-chronicle-state'),'active');
-  assert.match(await run(p1,2).innerText(),/abandonnée/);
+  assert.match(plat(await run(p1,2).innerText()),/abandonnée/);
   await shot(p1,'09-partie-abandonnee');
   assert.deepEqual(writes(a),[['start'],['start'],['choose','ruines'],['choose','corniche'],['abandon',2],['start']]);
   assert.deepEqual([...one.errors,...two.errors],[]);
@@ -249,8 +251,8 @@ test('offline nothing is sent and the screen keeps the last state; without the V
   const n=writes(a).length;
   await page.locator('[data-chronicle-action="start"]').click();await page.waitForTimeout(150);
   assert.equal(writes(a).length,n,'offline: nothing is sent');
-  assert.match(await page.locator('[data-chronicle-notice]').innerText(),/Hors ligne : la partie n’avance qu’avec le serveur/);
-  assert.ok((await entries(page,1)).includes('Issue : le serment restitué'),'the chronicle already read stays readable');
+  assert.match(plat(await page.locator('[data-chronicle-notice]').innerText()),/Tu es hors ligne/);
+  assert.ok((await entries(page,1)).includes('Fin : le serment restitué'),'the chronicle already read stays readable');
   await shot(page,'10-hors-ligne');
   // Another device started a run meanwhile: back online, the server state is read again, no action is replayed.
   serve(a,'titan_adventure_chronicle_action_v1',{p_world:'aube',p_action:'start'});
@@ -261,9 +263,9 @@ test('offline nothing is sent and the screen keeps the last state; without the V
   assert.equal(a.runs.length,1);
   const m=account('00000000-0000-4000-8000-000000000504','original',{missing:true}),d2=await device(m);
   try{
-   const p=await open(d2,m,'aube','#carnet');
+   const p=await open(d2,m,'aube','#rencontres');
    assert.equal(await host(p).isHidden(),true,'no chronicle without the V1.5.5 server');
-   assert.equal(await p.locator('.av-carnet').count(),1,'the Carnet view is intact');
+   assert.equal(await p.locator('.cr-rencontres [data-rpg-host]').count(),1,'the Rencontres page is intact');
    assert.deepEqual(d2.errors,[]);
   }finally{await d2.context.close();}
   assert.deepEqual(d.errors,[]);
