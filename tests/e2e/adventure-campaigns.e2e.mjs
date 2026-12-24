@@ -201,13 +201,13 @@ test('Marées first: the full arc on both routes, same sessions, same thresholds
  const [a,b]=[runs.carte,runs.gardienne];
  for(const r of [a,b]){assert.deepEqual(r.errors,[]);assert.equal(r.noScroll,true,'no horizontal scroll');assert.equal(r.mechanic,'chart');assert.match(r.phase,/^Tracer la carte/);}
  assert.equal(a.sceneProgress,b.sceneProgress);assert.equal(a.observe,b.observe);assert.equal(a.waiting,b.waiting);
- assert.equal(a.sceneProgress,'Encore 1 jour de sport.');assert.equal(a.waiting,'Encore 1 jour de sport.');assert.match(a.observe,/observe la Gardienne/);
+ assert.equal(a.sceneProgress,'Encore 1 jour de sport.');assert.equal(a.waiting,'Encore 10 points d’effort.');assert.match(a.observe,/observe la Gardienne/);
  assert.deepEqual(a.writes,b.writes,'same server actions in the same order');
  assert.notEqual(a.scene,b.scene);assert.equal(a.scene,'La crique des cartes');assert.equal(b.scene,'Le ponton des pêcheurs');
  assert.match(a.clue,/au nord, le courant porte vers l’est.*Au sud, les bouées dérivent vers l’ouest/);
  assert.equal(a.wrongSlot,'sud');assert.match(a.wrong,/bouées du sud/);assert.equal(b.wrongSlot,'passage');
  assert.match(a.board,/Courant au nord de la crique : vers l’est, Courant au sud de la crique : vers l’est, Passage vers l’île : le chenal du nord/);
- assert.match(a.outcome,/le chenal ouvert/);assert.match(b.outcome,/le large franchi/);assert.notEqual(a.caption,b.caption);
+ assert.match(a.outcome,/^Le chenal ouvert/);assert.match(b.outcome,/^Le large franchi/);assert.notEqual(a.caption,b.caption);
  assert.match(a.resume,/Carte tracée : vers l’est, vers l’ouest, le chenal du nord/);
 });
 
@@ -219,18 +219,19 @@ test('the same engine in the Forge and the Aurores: order of pieces and beacons 
  assert.equal(out.soufflet.mechanic,'sequence');assert.equal(out.constellations.mechanic,'link');
  assert.match(out.soufflet.phase,/^Assembler/);assert.match(out.histoire.phase,/^Relier les balises/);
  assert.deepEqual(out.soufflet.writes,out.histoire.writes,'same engine, same server actions');
- assert.equal(out.soufflet.observe,out.constellations.observe,'same thresholds in two worlds');
+ for(const k of ['sceneProgress','waiting'])assert.equal(out.soufflet[k],out.constellations[k],`same thresholds in two worlds (${k})`);
+ for(const r of [out.soufflet,out.constellations])assert.match(r.observe,/^La suite est ouverte/);
  assert.match(out.soufflet.board,/1\. la charnière, 2\. la buse, 3\. le cuir/);assert.equal(out.soufflet.wrongSlot,'p2');
  assert.match(out.artisans.wrong,/tout commence/);assert.match(out.constellations.board,/la balise du cairn, la balise du rocher, la balise du col/);
  assert.equal(out.histoire.wrongSlot,'arrivee');
- assert.match(out.soufflet.outcome,/le foyer ranimé/);assert.match(out.artisans.outcome,/l’enclume qui chante/);
- assert.match(out.constellations.outcome,/les balises rallumées/);assert.match(out.histoire.outcome,/le récit transmis/);
+ assert.match(out.soufflet.outcome,/^Le foyer ranimé/);assert.match(out.artisans.outcome,/^L’enclume qui chante/);
+ assert.match(out.constellations.outcome,/^Les balises rallumées/);assert.match(out.histoire.outcome,/^Le récit transmis/);
  assert.match(out.artisans.resume,/Ordre de montage : l’axe → le ressort → la tête du marteau/);
 });
 
 test('the Vallée keeps its routes and clues: the Veilleur is played through the common API (solve = one sign)',async()=>{
  const {run,a}=await playArc('aube','ruines',{wrong:['fissure']}).catch(e=>{throw e;});
- assert.deepEqual(run.errors,[]);assert.equal(run.scene,'Le poste des passeurs');assert.match(run.outcome,/le serment restitué/);
+ assert.deepEqual(run.errors,[]);assert.equal(run.scene,'Le poste des passeurs');assert.match(run.outcome,/^Le serment restitué/);
  const solves=a.calls.filter(([n,x])=>x.p_action==='solve').map(([n,x])=>[n,x.p_answer]);
  assert.deepEqual(solves,[['titan_adventure_campaign_action_v1',['fissure']],['titan_adventure_campaign_action_v1',['gravure']]]);
 });

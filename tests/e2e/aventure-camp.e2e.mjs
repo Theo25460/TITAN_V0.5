@@ -4,27 +4,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { axe, changerDeCompte, demarrer, feuille, ouvrir, plat, refermee } from "./_aventure.mjs";
 demarrer();
-const MONDE = { wallet: { eclats: 30, essences: { souffle: 0, acier: 96, prisme: 0, ardeur: 0, seve: 0 } }, buildings: { halle: 1 }, voies: { forge: { sessions: 4, days: 4 } }, days: 4, distinctVoies: 1, collection: ["forge:1", "forge:5"] };
+const MONDE = { wallet: { eclats: 30, essences: { souffle: 0, acier: 220, prisme: 0, ardeur: 0, seve: 0 } }, buildings: { halle: 1 }, voies: { forge: { sessions: 4, days: 4 } }, days: 4, distinctVoies: 1, collection: ["forge:1", "forge:5"] };
 const texte = async (l) => plat(await l.innerText());
 /** reponses : ce que le serveur rend à chaque lecture du camp, dans l'ordre ; la dernière se répète. Un texte est une erreur. */
 async function camp({ nom = "regulier", chemin = "/seance-live?vue=camp", reponses = [MONDE], batir = null, attente = 0, fermes = [], ...options } = {}) {
   const f = await ouvrir(nom, null, { ...options, changer: (d) => { for (const liste of [d.flags, d.rpc.titan_feature_flags_v1.flags]) for (const k of fermes) delete liste[k]; } });
   await f.context.addInitScript(({ reponses, batir, attente }) => {
     window.demandes = [];
+    // Le client du compte arrive avec js/config.js, et le serveur simulé prend sa place : les deux fonctions du camp répondent ici.
     let client;
-    // Le client du compte arrive avec js/config.js : ses deux fonctions du camp répondent ici, les autres au serveur simulé.
     Object.defineProperty(window, "titanClient", { configurable: true, get: () => client, set: (c) => {
       client = c;
-      if (!c?.rpc || c.campSimule) return;
-      const avant = c.rpc.bind(c);
-      c.campSimule = true;
-      c.rpc = (n, a) => {
-        if (!/^titan_live_(world|build)_v1$/.test(n)) return avant(n, a);
+      if (!c?.rpc) return;
+      let suite = c.rpc.bind(c);
+      const camp = (n, a) => {
+        if (!/^titan_live_(world|build)_v1$/.test(n)) return suite(n, a);
         window.demandes.push([n, a || null]);
         const r = n === "titan_live_build_v1" ? batir : reponses.length > 1 ? reponses.shift() : reponses[0];
         const out = typeof r === "string" ? { data: null, error: { message: r } } : { data: structuredClone(r), error: null };
         return new Promise(ok => setTimeout(() => ok(out), attente));
       };
+      Object.defineProperty(c, "rpc", { configurable: true, get: () => camp, set: (f) => { suite = f; } });
     } });
   }, { reponses, batir, attente });
   await f.aller(chemin);
@@ -37,16 +37,16 @@ test("depuis le Carnet : une page fille de l'Aventure ; ce qui se rebâtit est u
     await page.locator('[data-ligne="camp"]').click();
     await page.waitForURL(/\/seance-live\?vue=camp$/);
     await page.locator("[data-batiment]").first().waitFor();
-    assert.equal(await page.locator("main h1").innerText(), "Camp de base");
+    assert.equal(await page.locator("main h1:visible").innerText(), "Camp de base");
     // L'onglet Aventure reste allumé : le Camp est une page de l'Aventure, pas de la séance.
-    assert.equal(await page.locator('nav [aria-current="page"]').first().getAttribute("href"), "/adventure");
+    assert.equal(await page.locator('nav [aria-current="true"]').first().getAttribute("href"), "/adventure");
     assert.equal(await page.locator("[data-batiment]").count(), 6);
     assert.equal(await page.locator("[data-batiment] button[disabled]").count(), 0, "jamais un bouton mort");
     assert.equal(await page.locator('[data-batiment] [data-act="build"]').count() + await page.locator("[data-batiment] [data-manque], [data-batiment] [data-complet]").count(), 6);
     assert.equal(await page.locator("[data-batiment]").first().getAttribute("data-batiment"), "halle", "ce qui se rebâtit maintenant passe devant");
     assert.match(await texte(page.locator('[data-batiment="phare"]')), /Encore \d+ éclats?\./);
     // Les quatre collections se lisent dans une feuille.
-    for (const [nom, motif] of [["ressources", /30.*96/], ["cordee", /./], ["marches", /./], ["trouvailles", /Rare/]]) {
+    for (const [nom, motif] of [["ressources", /30.*220/], ["cordee", /./], ["marches", /./], ["trouvailles", /Rare/]]) {
       await page.locator(`[data-camp-voir="${nom}"]`).click();
       assert.match(await texte(feuille(page)), motif, nom);
       await page.keyboard.press("Escape");
@@ -92,7 +92,7 @@ test("sans compte, drapeau fermé, compte changé : rien du camp d'un autre, auc
   const invite = await camp({ nom: null });
   try {
     await invite.page.evaluate(() => { localStorage.setItem("titan_flags_v1:anon", JSON.stringify({ at: Date.now(), flags: { "screens.live": true } })); });
-    await invite.page.reload();
+    await invite.aller("/seance-live?vue=camp");
     await invite.page.getByText("Le camp demande un compte.").waitFor();
     assert.deepEqual(await invite.page.evaluate(() => window.demandes), []);
     assert.deepEqual(invite.erreurs, []);

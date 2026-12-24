@@ -252,7 +252,7 @@ test('reduced motion: the Veilleur changes pose without transition and the capti
   const transform=await fig.evaluate(el=>getComputedStyle(el).transform);
   assert.notEqual(transform,'none','final pose applied at once');
   assert.equal(plat(await page.locator('[data-guardian-caption]').innerText()),'Le Veilleur s’est écarté sur le côté. La paroi tient : le passage est ouvert.');
-  assert.match(plat(await page.locator('[data-guardian-feedback-live]').innerText()),/le passage rouvert/,'the outcome is announced');
+  assert.match(plat(await page.locator('[data-guardian-feedback-live]').innerText()),/^Le passage rouvert/,'the outcome is announced');
   await shot(page,'06-mouvement-reduit');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}

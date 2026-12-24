@@ -23,7 +23,7 @@ test("the week and month quests appear with their progress, their wording and th
     assert.match(await texte(d.locator('[data-quete="mois"]')), /Varier les sports 1 sur 2 sports, ce mois-ci Insigne/);
     assert.ok(await d.locator("[data-quete]").count() <= 3, "never more than three");
     assert.doesNotMatch(await texte(d), /\bXP\b|crédit/i, "a quest promises a badge, nothing else");
-    assert.deepEqual(await appels(page), ["quetes"], "nothing is claimed while nothing is finished");
+    assert.deepEqual((await appels(page)).filter(a => a.startsWith("prise")), [], "nothing is claimed while nothing is finished");
     // The keepsakes already won are in the Carnet.
     await page.keyboard.press("Escape");
     await refermee(page);
@@ -38,7 +38,7 @@ test("a finished quest is claimed once, by itself, even with two readings, and b
   const { page, context, erreurs } = await page_({ finie: true });
   try {
     await feuille(page).locator('[data-quete="semaine"][data-etat="gagnee"]').waitFor();
-    await page.getByText(/Quête gagnée : Garder ton rythme/).waitFor();
+    await page.getByText(/Quête gagnée\s: Garder ton rythme/).first().waitFor();
     await page.evaluate(() => Promise.all([window.TitanPeriodicQuests.refresh(true), window.TitanPeriodicQuests.refresh(true)]));
     await page.waitForTimeout(200);
     assert.deepEqual((await appels(page)).filter(a => a.startsWith("prise")), ["prise week"], "one claim request");

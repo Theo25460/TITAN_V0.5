@@ -14,7 +14,7 @@ test("première visite à 1440 × 900 : le monde, la mission et son bouton se vo
   const { page, context, erreurs } = await ouvrir(null, "/adventure", { width: 1440, height: 900 });
   try {
     await page.locator('[data-mission="depart"]').waitFor();
-    const vus = await page.evaluate(() => Object.fromEntries(["main h1", "[data-mission] h2", "[data-mission] .t-secondaire", "[data-mission] .bt.p", '[data-ouvrir="mondes"]', '[data-vers="carnet"]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight]; })));
+    const vus = await page.evaluate(() => Object.fromEntries(["main h1", "[data-mission] h2", "[data-mission] .t-secondaire", "[data-mission] .bt.s", '[data-ouvrir="mondes"]', '[data-vers="carnet"]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight]; })));
     assert.deepEqual(Object.values(vus), Array(6).fill(true), JSON.stringify(vus));
     assert.match(await texte(mission(page)), /^Le premier signal Ta prochaine séance compte pour la première balise\./);
     // Les quatre mondes, chacun avec son état en mots.
@@ -35,7 +35,7 @@ test("petit téléphone (320 × 640) : la mission et son bouton tiennent dans le
   const { page, context, erreurs } = await ouvrir(null, "/adventure", { width: 320, height: 640 });
   try {
     await page.locator('[data-mission="depart"]').waitFor();
-    const { bouton, barre } = await page.evaluate(() => ({ bouton: document.querySelector("[data-mission] .bt.p").getBoundingClientRect().toJSON(), barre: document.querySelector("nav.asc-tabbar, .asc-tabs, body > nav")?.getBoundingClientRect().toJSON() }));
+    const { bouton, barre } = await page.evaluate(() => ({ bouton: document.querySelector("[data-mission] .bt.s").getBoundingClientRect().toJSON(), barre: document.querySelector("nav.asc-tabbar, .asc-tabs, body > nav")?.getBoundingClientRect().toJSON() }));
     assert.ok(bouton.top > 0 && bouton.bottom <= (barre?.top || 640), JSON.stringify({ bouton, barre }));
     assert.equal(await large(page), true);
     assert.deepEqual(erreurs, []);
@@ -146,9 +146,9 @@ test("au clavier : un monde neuf se choisit, sa question se répond, et le clavi
       await page.keyboard.press("Enter");
       await page.locator('[data-mission="encours"]').waitFor();
       await page.waitForFunction(() => document.activeElement?.closest("[data-mission]") && document.activeElement.matches("h2"));
-      assert.equal(await mission(page).locator(".bt.p").count(), 1, "one primary action in the mission");
-      assert.equal(await mission(page).locator(".bt.p").getAttribute("href"), "/training");
-      const ordre = await page.evaluate(() => ["[data-mission] h2", "[data-mission] .t-secondaire", "[data-mission] .bt.p"].map((s) => document.querySelector(s).getBoundingClientRect().top));
+      assert.equal(await mission(page).locator(".bt.s").count(), 1, "one primary action in the mission");
+      assert.equal(await mission(page).locator(".bt.s").getAttribute("href"), "/training");
+      const ordre = await page.evaluate(() => ["[data-mission] h2", "[data-mission] .t-secondaire", "[data-mission] .bt.s"].map((s) => document.querySelector(s).getBoundingClientRect().top));
       assert.ok(ordre[0] < ordre[1] && ordre[1] < ordre[2], "what to do, then the action");
       assert.deepEqual(await defauts(), []);
       assert.equal(await large(page), true);

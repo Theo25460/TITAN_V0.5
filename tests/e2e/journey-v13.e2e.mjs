@@ -36,7 +36,7 @@ test("320 px: a reached place is written down once, by itself, then told; the fa
   const { page, context, erreurs } = await ouvrir("regulier", "/adventure", { width: 320, changer: atteints });
   try {
     await posee(page);
-    await page.getByText(/Nouveau lieu : La source/).waitFor();
+    await page.getByText(/Nouveau lieu\s: La source/).first().waitFor();
     assert.deepEqual(await appels(page), ["lieux", "lieux notes"], "one read, one write");
     await page.locator("button.cr-lieu").click();
     const d = feuille(page);

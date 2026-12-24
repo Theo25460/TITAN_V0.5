@@ -233,7 +233,8 @@
   }
   document.querySelector(".cr-main")?.addEventListener("click", surClic);
   root.addEventListener("titan:season-updated", suivre);
-  root.addEventListener("titan:account-changing", () => { feuille?.d.close(); lu = ""; titres = []; monte = ""; attendue = ""; dessine = ""; s = null; });
+  // Rien d'un compte ne reste dans la page, pas même dans une feuille qui se ferme.
+  root.addEventListener("titan:account-changing", () => { feuille?.d.querySelector(".cr-feuille").replaceChildren(); feuille?.d.close(); lu = ""; titres = []; monte = ""; attendue = ""; dessine = ""; s = null; });
 
   root.TitanCarnet = { dessiner, pret, arriver: (nom) => { attendue = nom; } };
 })(window);

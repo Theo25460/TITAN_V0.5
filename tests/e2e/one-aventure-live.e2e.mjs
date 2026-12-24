@@ -38,7 +38,7 @@ test("aventure: the map edge to edge, one mission on its foot, the notebook and 
     assert.equal(await page.locator("[data-start], [data-depart]").count(), 0);
 
     // The map is seen first and runs edge to edge; the mission stands on its foot, its action on the first screen.
-    const [carte, mission, bouton] = await Promise.all(["[data-carte]", "[data-mission]", "[data-mission] .bt.p"].map((x) => page.locator(x).first().boundingBox()));
+    const [carte, mission, bouton] = await Promise.all(["[data-carte]", "[data-mission]", "[data-mission] .bt.s"].map((x) => page.locator(x).first().boundingBox()));
     assert.equal(Math.round(carte.width), 390, "the scene runs edge to edge on a phone");
     assert.ok(carte.y < mission.y && mission.y < carte.y + carte.height, "the mission sits on the foot of the scene");
     assert.ok(bouton.y + bouton.height < 844 - 56, "the action of the mission is on the first screen");
@@ -73,11 +73,14 @@ test("aventure: the map edge to edge, one mission on its foot, the notebook and 
       await page.setViewportSize({ width, height: 800 });
       assert.equal(await noOverflow(page), true, `no horizontal scroll at ${width}`);
     }
-    // Wide screen: the map on the left, the mission beside it.
+    // Wide screen: the map fills the height, the mission stands on its right and hides no beacon.
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(200);
     const [wideMap, wideMission] = await Promise.all([page.locator("[data-carte]").boundingBox(), page.locator("[data-mission]").boundingBox()]);
-    assert.ok(wideMission.x >= wideMap.x + wideMap.width - 1, "the mission stands beside the scene");
-    assert.ok(wideMap.width > wideMission.width, "the scene takes the width");
+    assert.equal(wideMap.height, 900, "the scene takes the whole height");
+    assert.ok(wideMission.x > wideMap.x + wideMap.width / 2, "the mission stands on the right");
+    const caches = await page.locator("[data-balise]").evaluateAll((l, m) => l.filter((e) => { const r = e.getBoundingClientRect(); return r.right > m.x && r.left < m.x + m.width && r.bottom > m.y && r.top < m.y + m.height; }).length, wideMission);
+    assert.equal(caches, 0, "no beacon under the mission");
     assert.equal(await noOverflow(page), true);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

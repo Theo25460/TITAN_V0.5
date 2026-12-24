@@ -454,6 +454,7 @@
   root.addEventListener("popstate", () => { if (location.search !== recherche) arriver(); });
   // Un autre compte arrive : la carte, la feuille et tout ce qui attendait une réponse disparaissent avec le premier.
   root.addEventListener("titan:account-changing", () => {
+    feuille?.d.querySelector(".cr-feuille").replaceChildren();
     feuille?.d.close();
     envoi = ""; refus = null; depart = ""; tentees = new Set(); centree = ""; lues.clear();
     // Au premier chargement aucun compte n'a encore de carte : le monde nommé par l'adresse attend le sien.
