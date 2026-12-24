@@ -2,7 +2,7 @@
    other side at any moment: nothing read here is written on the phone (data/queryClient.ts), only the short memory of
    data/coachMemory.ts. Rights, sharing and limits are the server's; the same calls as the website (js/app/coach-lectures.js). */
 import { type QueryClient, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Format, Sports, Training } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { ownerRpc } from "../../data/api";
@@ -11,6 +11,7 @@ import { useServerFlag } from "../../data/flags";
 import { formatDate, getLocale, hasMessage, t } from "../../i18n";
 import { useOnline } from "../../lib/network";
 import { dateDe, jourLong, majuscule } from "../../lib/prevoir";
+import { useMessage } from "../../ui/Message";
 
 export type CoachLink = {
   id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string; paused: boolean; sport?: string | null;
@@ -165,3 +166,30 @@ export type Share = keyof typeof SHARES;
 /** The one place where this account accepts a coach: the code, the day it starts, the choice, the explicit consent. */
 export const acceptCoach = (owner: string, token: string, choice: Share, since = serverDay()) =>
   portal<{ id?: string } | null>(owner, "accept", { token, since_date: since, sport: null, ...SHARES[choice], consent: true });
+
+/* ---------- One gesture ---------- */
+/** Sends one thing: it needs the network, a second tap while it runs is the same gesture, and what the server changed is read again.
+    Gives back the sentence of a refusal, empty when it is done: a sheet shows it itself, a screen says it. */
+export function useGesture(owner: string) {
+  const qc = useQueryClient(), online = useOnline(), say = useMessage();
+  const running = useRef<Promise<string> | null>(null), [busy, setBusy] = useState("");
+  const run = useCallback((id: string, send: () => Promise<unknown>, { done = "", read = [["suivis"]] }: { /** Said when it is done. */ done?: string; /** The parts read again. */ read?: string[][] } = {}): Promise<string> => {
+    if (running.current) return running.current;
+    if (!online) return Promise.resolve(t("community.offline"));
+    setBusy(id);
+    const again = () => { for (const part of read) void refresh(qc, owner, ...part); };
+    const going = (async () => {
+      try {
+        await send();
+        if (done) say({ text: done });
+        return "";
+      } catch (e) {
+        // A refusal often means that the other side moved first: the screen shows where things are now.
+        return coachRefusal(e);
+      } finally { running.current = null; setBusy(""); again(); }
+    })();
+    running.current = going;
+    return going;
+  }, [online, owner, qc, say]);
+  return { run, busy, online, say };
+}

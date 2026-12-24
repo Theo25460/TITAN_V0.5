@@ -27,7 +27,7 @@ const measure = (val?: number, unit?: string | null, duration?: number | null) =
   [unit === "km" ? `${String(val).replace(".", ",")} km` : val !== undefined ? `${val} ${unit ?? ""}`.trim() : "", duration ? `${Math.round(duration)} min` : ""].filter(Boolean).join(" · ");
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
 
-export function CoachProposals({ owner, online }: { owner: string; online: boolean }) {
+export function CoachProposals({ owner, online }: { owner: string; online: boolean; discuss?: (about: string) => void }) {
   useLocale();
   const enabled = useServerFlag("screens.coach_followup");
   const qc = useQueryClient();

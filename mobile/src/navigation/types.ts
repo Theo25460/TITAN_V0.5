@@ -36,7 +36,8 @@ export type RootParams = {
   Profile: undefined;
   /** Behind the bell of every tab: what waits for an answer, and the good news. */
   Inbox: undefined;
-  MyCoach: undefined;
+  /** `partage` : le suivi dont on ouvre « Ce que mon coach voit ». */
+  MyCoach: { partage?: string } | undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
   /** The sheet of the centre button: Nouvelle séance, over the current screen. */
   NewSession: undefined;
@@ -133,8 +134,10 @@ export type RootParams = {
   About: undefined;
   /** B2: « Toutes les fonctions », the directory with synonyms. */
   Fonctions: undefined;
-  /** B2 P0-4: the minimal native coach space (read-only; decisions on the website). */
+  /** L8 : les sportifs que ce compte accompagne ; proposer et inviter se font sur un grand écran. */
   Coach: undefined;
+  /** L8 : la conversation d'un suivi, des deux côtés. */
+  CoachTalk: { suivi: string };
   TitanPlus: undefined;
   DeleteAccount: undefined;
   Pending: undefined;

@@ -1,0 +1,59 @@
+/* « Ce que mon coach voit » (L8, COA-04): what is shared, how to change it, the exact list the coach reads, and the end of the follow. The
+   sharing itself is the server's; every change says its new state after the server answered. */
+import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { t } from "../../i18n";
+import { Button } from "../../ui/Button";
+import { sheetsClosed } from "../../ui/modalTurn";
+import { ListRow, Section } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Bascule, Confirmer, type DemandeConfirmer, Erreur, RangeeJour, TousSports } from "../planning/Commun";
+import { SharedList, sharing, useStop, Values, Words } from "./CoachParts";
+import { type CoachLink, nameOf, portal, serverDay, sportName, useGesture } from "./coachReads";
+
+export function ShareSheet({ owner, link, visible, onClose, onStopped }: { owner: string; link: CoachLink; visible: boolean; onClose: () => void; onStopped?: () => void }) {
+  const [editing, setEditing] = useState(false), [asked, setAsked] = useState<DemandeConfirmer | null>(null), stop = useStop(owner, "athlete");
+  const then = async (next: () => void) => { onClose(); await sheetsClosed(); next(); };
+  return (
+    <>
+      <LocalSheet visible={visible} onClose={onClose} title={t("coach.partage.titre")} tall footer={<Button kind="danger" label={t("coach.arreter.oui")} onPress={() => then(() => setAsked(stop.ask(link, onStopped)))} testID={`coach-revoke-${link.id}`} />}>
+        <View style={styles.body} testID="coach-share">
+          <Words>{t("coach.partage.aide", { nom: nameOf(link, "athlete") })}</Words>
+          <Values rows={sharing(link)} testID="coach-share-scope" />
+          <Button kind="secondary" label={t("coach.partage.modifier")} onPress={() => then(() => setEditing(true))} testID="coach-share-edit" />
+          {link.paused ? null : <Section title={t("coach.partage.exacte")}><SharedList owner={owner} link={link} side="athlete" enabled={visible} /></Section>}
+        </View>
+      </LocalSheet>
+      <ScopeSheet owner={owner} link={link} visible={editing} onClose={() => setEditing(false)} />
+      <Confirmer demande={asked} occupe={stop.busy} onClose={() => setAsked(null)} />
+    </>
+  );
+}
+
+/** The day it starts, the sport, the detail, the notes: the four settings of the server, nothing else. */
+function ScopeSheet({ owner, link, visible, onClose }: { owner: string; link: CoachLink; visible: boolean; onClose: () => void }) {
+  const { run, busy } = useGesture(owner), today = serverDay();
+  const now = { since: link.since_date ?? today, sport: link.sport ?? null, details: !!link.share_details, notes: !!link.share_notes };
+  const [v, setV] = useState(now), [sports, setSports] = useState(false), [error, setError] = useState("");
+  useEffect(() => { if (visible) { setV(now); setError(""); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = async () => {
+    const refused = await run("scope", () => portal(owner, "scope", { link_id: link.id, revision: link.revision ?? null, since_date: v.since, sport: v.sport, share_details: v.details, share_notes: v.notes }), { done: t("coach.partage.modifie"), read: [["suivis"], [link.id]] });
+    if (refused) setError(refused); else onClose();
+  };
+  return (
+    <LocalSheet visible={visible} onClose={onClose} title={t("coach.partage.modifier")} footer={
+      <View style={styles.foot}><Erreur testID="coach-scope-error">{error}</Erreur><Button label={t("coach.enregistrer")} loading={busy === "scope"} onPress={save} testID="coach-scope-save" /></View>
+    }>
+      <View testID="coach-scope">
+        <RangeeJour libelle={t("coach.partage.aPartir")} jour={v.since} max={today} onChange={(since) => setV((x) => ({ ...x, since }))} testID="coach-scope-since" />
+        <ListRow title={t("coach.seance.sport")} note={sportName(v.sport)} onPress={() => setSports(true)} testID="coach-scope-sport" />
+        {v.sport ? <Button kind="text" label={t("coach.tousSports")} onPress={() => setV((x) => ({ ...x, sport: null }))} style={styles.start} testID="coach-scope-all" /> : null}
+        <Bascule label={t("coach.partage.details")} hint={t("coach.partage.detailsAide")} value={v.details} onChange={(details) => setV((x) => ({ ...x, details }))} testID="coach-scope-details" />
+        <Bascule label={t("coach.partage.notes")} hint={t("coach.partage.notesAide")} value={v.notes} onChange={(notes) => setV((x) => ({ ...x, notes }))} last testID="coach-scope-notes" />
+      </View>
+      <TousSports visible={sports} onClose={() => setSports(false)} onChoisir={(sport) => setV((x) => ({ ...x, sport }))} />
+    </LocalSheet>
+  );
+}
+
+const styles = StyleSheet.create({ body: { gap: 16, paddingBottom: 8 }, foot: { gap: 8 }, start: { alignSelf: "flex-start", marginLeft: -12 } });
