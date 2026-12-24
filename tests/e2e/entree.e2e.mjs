@@ -175,8 +175,9 @@ for (const suite of ["", "&code=synthetic-code"]) {
 
 /* ---------- Retour arrière : la page gardée en mémoire par le navigateur redevient utilisable ---------- */
 test("ENT-03 : revenu par le bouton Retour, le premier écran rend ses sports au doigt", async (t) => {
-  // Playwright coupe ce cache ; un vrai navigateur ne le fait pas.
-  const vrai = await chromium.launch({ ignoreDefaultArgs: ["--disable-back-forward-cache"] });
+  // Playwright coupe ce cache ; un vrai navigateur ne le fait pas. Le Chromium allégé des essais (chrome-headless-shell) ne garde jamais une
+  // page pour le retour, quelles que soient ses options : cet essai ouvre donc le Chromium complet.
+  const vrai = await chromium.launch({ channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"], ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM_COMPLET || process.env.PW_CHROMIUM } : {}) });
   t.after(() => vrai.close());
   const context = await vrai.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
