@@ -519,6 +519,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     titan_daily_activity_v1: { __rows: steps, __range: { field: "day", from: "p_from", to: "p_to" } },
     titan_buddy_v1: buddy, titan_season_v1: season, titan_common_quest_v1: commonQuest, titan_world_goal_v1: worldGoal, titan_intents_v1: intents, titan_ranking_v1: ranking,
     titan_social_digest_v1: {}, // rien de neuf depuis la dernière visite
+    titan_route_for_event_v1: null, // aucun tracé gardé pour la séance que Séances ouvre à droite, sur grand écran
     titan_cordees_v1: { cordees: [], titles: [] }, // aucune Grande Cordée en cours : la fonction est ouverte en production
     titan_social_overview: social, titan_get_my_guild: guild, titan_challenge_links_v1: duels,
     titan_club_trophy_sync_v1: 0, titan_club_my_v1: clubs, titan_club_discover_v1: clubsFound,

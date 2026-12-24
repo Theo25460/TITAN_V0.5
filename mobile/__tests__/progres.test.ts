@@ -7,7 +7,7 @@ import type { TrainingLog } from "../src/core/types";
 import { CATALOGS } from "../src/i18n/messages";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, filtreKey, lireFiltre, oublierFiltres } from "../src/lib/progresFiltre";
-import { ecrireValeur, libelles, phrase, phraseManque, reperes, sansUnite, traits } from "../src/lib/progresPhrases";
+import { ecrireValeur, jourMois, libelles, phrase, phraseManque, reperes, sansUnite, traits } from "../src/lib/progresPhrases";
 
 const NOW = new Date(2026, 11, 23, 20);
 const jour = (recul: number) => { const d = new Date(2026, 11, 23, 12); d.setDate(d.getDate() - recul); return d.toISOString(); };
@@ -144,4 +144,19 @@ test("l'application dit les mêmes phrases que le site", () => {
   lire(site, "progres");
   expect(ecarts).toEqual([]);
   expect(CATALOGS.fr["progres.plus"]).toBeDefined();
+});
+
+test("PRO-22 : une séance ne parle jamais de serveur, dans aucune langue", () => {
+  const { entry, common, progres } = { entry: require("../src/i18n/messages/entry"), common: require("../src/i18n/messages/common"), progres: require("../src/i18n/messages/progres") };
+  const dits: string[] = [];
+  const lire = (o: unknown, cle = "") => { if (typeof o === "string") dits.push(`${cle} ${o}`); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) lire(v, /^(one|other)$/.test(k) ? cle : k); };
+  [entry, common, progres].forEach((m) => lire(m));
+  const vus = dits.filter((d) => /^(entry\.|progres\.|common\.error\.(patchInvalid|trainingRejected) )/.test(d));
+  expect(vus.length).toBeGreaterThan(300);
+  expect(vus.filter((d) => /serveur|\bserver\b|officiel|\bofficial\b|offiziell/i.test(d))).toEqual([]);
+});
+
+test("le premier du mois s'écrit « 1er »", () => {
+  expect(jourMois(new Date(2026, 5, 1, 12))).toBe("1er juin");
+  expect(jourMois(new Date(2026, 5, 22, 12))).toBe("22 juin");
 });

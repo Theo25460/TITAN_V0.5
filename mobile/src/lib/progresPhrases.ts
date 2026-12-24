@@ -89,7 +89,8 @@ function phraseLigne(r: Ligne): { titre: string; detail: string } {
 }
 
 /* ---------- Les repères sous une courbe, et le nom de chaque valeur ---------- */
-export const jourMois = (d: Date) => formatDate(d, { day: "numeric", month: "short" });
+export const premier = (dit: string) => (getLocale() === "fr" ? dit.replace(/^1(?=\s)/, "1er") : dit);
+export const jourMois = (d: Date) => premier(formatDate(d, { day: "numeric", month: "short" }));
 const moisCourt = (d: Date, annee = false) => formatDate(d, { month: "short", ...(annee ? { year: "numeric" } : {}) });
 export const jourLong = (d: Date) => formatDate(d, { day: "numeric", month: "long", year: "numeric" });
 const troisAuPlus = <X>(xs: X[]): X[] => (xs.length <= 3 ? xs : [xs[0], xs[Math.floor((xs.length - 1) / 2)], xs[xs.length - 1]]);

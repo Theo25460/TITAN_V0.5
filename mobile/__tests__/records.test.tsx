@@ -59,7 +59,7 @@ test("PRO-25, PRO-26 : 5 km et 10 km en premier, le gain et la date sur chaque l
   expect(lignes.slice(0, 2)).toEqual(["record-time:running:5", "record-time:running:10"]);
   expect(dit("record-time:running:5")).toBe("5 km, 14 oct., −18 s depuis juin, 24:31");
   expect(dit("record-time:running:10")).toBe("10 km, 2 nov., −1 min 10 depuis août, 51:02");
-  for (const id of lignes) expect(dit(id)).toMatch(/\d+ (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)/);
+  for (const id of lignes) expect(dit(id)).toMatch(/\d+(?:er)? (janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)/);
   fireEvent.press(screen.getByTestId("record-time:running:10"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("RecordPage", { sport: "running", id: "time:running:10" });
 });
@@ -83,7 +83,7 @@ test("PRO-26 : un coureur sans course de 5 km voit la ligne, sans valeur invent�
   await ouvrir(RecordsScreen);
   expect(textes()).toContain("Encore aucune course sur 5 km");
   expect(screen.getByTestId("record-time:running:5").props.accessibilityRole).toBeUndefined();
-  expect(dit("record-time:running:10")).toBe("10 km, Premier, 1 déc., 55:00");
+  expect(dit("record-time:running:10")).toBe("10 km, Premier, 1er déc., 55:00");
 });
 
 test("PRO-29 : des lignes de 64 px, six records visibles sur un téléphone de 915 px", async () => {
@@ -108,7 +108,7 @@ test("PRO-12 : le sport choisi vaut pour les autres vues ; sans choix, le plus p
   expect(screen.queryByTestId("progres-sport-tous")).toBeNull();
   fireEvent.press(screen.getByTestId("progres-sport-muscu_gym"));
   expect(textes()).toContain("Squat");
-  expect(dit("record-weight:squat||")).toMatch(/^Squat, Premier, 1 déc\., 80 kg$/);
+  expect(dit("record-weight:squat||")).toMatch(/^Squat, Premier, 1er déc\., 80 kg$/);
   await waitFor(async () => expect(JSON.parse((await AsyncStorage.getItem("titan.progress-filter.v1:owner-a")) ?? "{}").sport).toBe("muscu_gym"));
 });
 

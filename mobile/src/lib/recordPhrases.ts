@@ -5,7 +5,7 @@ import { Reponses, type RecordLu } from "../core/reponses";
 import type { TrainingLog } from "../core/types";
 import { formatDate, formatNumber, t } from "../i18n";
 import { capital } from "./direct";
-import { ecrireValeur, jourMois } from "./progresPhrases";
+import { ecrireValeur, jourMois, premier } from "./progresPhrases";
 
 type Marque = Pick<RecordLu, "kind" | "unite">;
 const UN_JOUR = 86_400_000;
@@ -41,7 +41,7 @@ export function ecrireGain(r: Marque, gain: number): string {
 /** Un mois suffit pour une date ancienne ; tout près, il faut le jour. */
 const proche = (d: Date, maintenant: Date) => maintenant.getTime() - d.getTime() < 45 * UN_JOUR;
 const mois = (d: Date, maintenant: Date) => formatDate(d, { month: "long", ...(d.getFullYear() === maintenant.getFullYear() ? {} : { year: "numeric" }) });
-const jourAnnee = (d: Date, maintenant: Date) => (d.getFullYear() === maintenant.getFullYear() ? jourMois(d) : formatDate(d, { day: "numeric", month: "short", year: "numeric" }));
+const jourAnnee = (d: Date, maintenant: Date) => (d.getFullYear() === maintenant.getFullYear() ? jourMois(d) : premier(formatDate(d, { day: "numeric", month: "short", year: "numeric" })));
 
 const depuis = (gain: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.depuisJour", { gain, jour: jourMois(d) }) : t("progres.marque.depuis", { gain, moment: mois(d, maintenant) }));
 const avant = (valeur: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.avantJour", { valeur, jour: jourMois(d) }) : t("progres.marque.avant", { valeur, moment: mois(d, maintenant) }));
