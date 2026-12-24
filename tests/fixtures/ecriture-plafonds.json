@@ -330,8 +330,8 @@
   "longues": 11
  },
  "mobile/src/i18n/messages/adventure.ts": {
-  "bannies": 16,
-  "longues": 115
+  "bannies": 10,
+  "longues": 104
  },
  "mobile/src/i18n/messages/auth.ts": {
   "bannies": 1,
