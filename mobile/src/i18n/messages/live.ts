@@ -608,21 +608,21 @@ const camp = defineMessages({
 
 const session = defineMessages({
   fr: {
-    "live.session.gateA11y": "Séance live en préparation",
+    "live.session.gateA11y": "Ta séance s’ouvre",
     "live.session.goalNone": "Aucun",
     "live.session.goalTime": "Durée",
     "live.session.goalDistance": "Distance",
     "live.session.unitMin": "min",
   },
   en: {
-    "live.session.gateA11y": "Live session getting ready",
+    "live.session.gateA11y": "Your session is opening",
     "live.session.goalNone": "None",
     "live.session.goalTime": "Duration",
     "live.session.goalDistance": "Distance",
     "live.session.unitMin": "min",
   },
   de: {
-    "live.session.gateA11y": "Live-Einheit wird vorbereitet",
+    "live.session.gateA11y": "Deine Einheit wird geöffnet",
     "live.session.goalNone": "Keins",
     "live.session.goalTime": "Dauer",
     "live.session.goalDistance": "Distanz",

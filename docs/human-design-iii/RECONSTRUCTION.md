@@ -81,10 +81,33 @@ ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `
 - **Une visite dure trente minutes** : ouvrir une nouvelle puis revenir montre encore les autres.
 - **Application, un lien ou la visite guidée s'ouvre par-dessus** ce qui est en cours : le retour y ramène, une saisie n'est pas perdue.
 - **Application** : `webHub.ts` garde `/profile#compte`. L'adresse marche sur le site d'aujourd'hui comme sur celui de `design/hd3`.
-- **`RecordScreen.tsx`** lit encore `screens.nav_b1` pour la feuille d'un sport : à reprendre en L2.
 
 - **Le point de la cloche sur l'Accueil** : il s'allume avec ce que l'appareil a déjà lu (Communauté, Aventure). La lecture de l'Accueil
   arrive avec l'Accueil lui-même (section 5 de la mission, une seule lecture de `titan_social_overview` partagée).
+
+## L2, application Android et iPhone : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Nouvelle séance | `screens/session/NewSession.tsx` (feuille native, route `NewSession`), `AllSportsScreen.tsx` (les 260 sports), `lib/newSession.ts` |
+| Saisie | `screens/session/SessionFormScreen.tsx`, `ExerciseEditor.tsx`, `ClimbingEditor.tsx`, `lib/entry.ts`, `lib/grades.ts` |
+| En direct | `screens/live/*` : un seul écran d'effort, `useOuting.ts` (GPS ou chronomètre), `Finish.tsx` (« Terminer »), `lib/directDraft.ts` |
+| Résultat | `screens/session/SessionResultScreen.tsx`, `lib/result.ts`, `components/RouteTrace.tsx`, `components/BeaconMoment.tsx` |
+| Feuilles sur iPhone | `ui/modalTurn.ts` : une feuille attend la fermeture de la précédente |
+| Aperçu de tous les résultats | `preview/ResultCases.ts`, `#SessionResult?eventId=record`, `route`, `beacon`, `pending`, `guest`, `refused`… |
+
+Essais : `newSession`, `sessionForm*`, `live`, `liveIntents`, `gpsRecordScreen`, `result`, `sessionAdventureImpact`, `beaconMoment`, `beaconClaim`,
+`sheetTurn`, `rootNavigation`.
+
+## Choix faits en L2, application
+
+- **Un seul écran d'effort** remplace les trois vues. La carte est une option ; elle s'ouvre d'office pour suivre un parcours ou revenir au départ.
+- **Rien ne se remplit seul** : la dernière fois est en gris ou à un toucher, dans la saisie comme dans « Terminer ».
+- **Balise allumée** : le nom du monde est sous le titre. Aucune étiquette au-dessus d'un titre (DES-09).
+- **Visiteur** : son compte de découverte est connu du serveur. « 312 XP, Sur cet appareil » tant que la séance attend, puis « +312 XP ».
+- **Un changement de compte ferme tout** : la pile repart de l'Accueil (`RootNavigator.tsx`).
+- **Retirés du résultat** : la semaine en barres, la maîtrise, les crédits, le bloc d'aventure, le règlement affiché, « Et maintenant ».
+- **Course à pied** : pas de bouton « + Dénivelé », le contrat de ce sport n'en a pas.
 
 ## À faire le jour de la publication
 

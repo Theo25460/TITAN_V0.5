@@ -199,7 +199,7 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
       <View style={{ gap: 4 }}>
         <MeasureField label={k === "value" ? t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) }) : t("entry.live.distance")} unit={unit} value={end[k]} placeholder={same || undefined}
           onChangeText={(v) => change({ [k]: v })} keyboardType={k === "meters" ? "number-pad" : "decimal-pad"} error={seen(k)} inputRef={(r) => { inputs.current[k] = r; }} testID={`end-${k}`} />
-        {same && !end[k] ? <Chip icon="copy" label={t("live.end.same", { value: k === "value" ? same : `${same} ${unit}` })} onPress={() => change({ [k]: same })} testID={`end-${k}-same`} /> : null}
+        {same && !end[k] ? <View style={{ flexDirection: "row" }}><Chip icon="copy" label={t("live.end.same", { value: k === "value" ? same : `${same} ${unit}` })} onPress={() => change({ [k]: same })} testID={`end-${k}-same`} /></View> : null}
       </View>
     );
   };

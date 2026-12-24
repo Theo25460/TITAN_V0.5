@@ -310,7 +310,7 @@ describe("with account data", () => {
     show(<S.Edit {...props({ id: logs[0].id })} />);
     expect(screen.getByText("Enregistrer la correction")).toBeTruthy();
     show(<S.Pending />);
-    expect(screen.getByText("Tout est synchronisé")).toBeTruthy();
+    expect(screen.getByText("Rien n’est en attente")).toBeTruthy();
   });
   test("Aventure sans campagne : une seule invitation, choisir un premier monde", () => {
     mockState.empty = true;

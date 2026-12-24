@@ -131,6 +131,6 @@ describe.each(["en", "de"] as const)("session domain in %s", (locale) => {
     wrap(<PendingScreen />);
     await act(async () => {});
     expect(screen.getByText(t("session.pending.emptyTitle"))).toBeTruthy();
-    noFrench(["Tout est synchronisé", "Aucune séance"]);
+    noFrench(["Rien n’est en attente", "Aucune séance"]);
   });
 });

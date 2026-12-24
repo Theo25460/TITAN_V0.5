@@ -1,6 +1,7 @@
 /* Preview only: the result of a session in each of its states, opened by #SessionResult?eventId=<case>. Imported before the screens.
    record, levelup, held: the longest run, confirmed. route: today's run with its route. beacon: the same, and it lights a beacon.
-   pending, refused: a session still on the phone (without network, the browser says so). visitor: without an account. gym, climb: other sports. */
+   pending, refused: a session still on the phone (without network, the browser says so). visitor: without an account; guest: the same before the server
+   has the session. old: more than 30 days ago. gym, climb: other sports. */
 import { rememberReceipt } from "../src/data/receipts";
 import { loadQueue } from "../src/data/queue";
 import type { TrainingLog, TrainingPayload } from "../src/core/types";
@@ -38,9 +39,10 @@ if (typeof window !== "undefined" && previewState.route === "SessionResult" && i
     const log = logs.find((l) => l.sport === (id === "gym" ? "muscu_gym" : "bouldering"))!;
     receipt(log);
     open(log);
-  } else if (["route", "beacon", "visitor", "pending", "refused"].includes(id)) {
+  } else if (["route", "beacon", "visitor", "guest", "old", "pending", "refused"].includes(id)) {
     const run = today("running", 8.2, "km", { duration: 45, extras: { average_heart_rate: 152 }, bio: { rpe: 6 }, gpxStats: { movingMinutes: 45, elapsedMinutes: 46, ascent: 86, descent: 84, points: 300 } }, 312);
-    const queued = ["pending", "refused"].includes(id);
+    const queued = ["pending", "refused", "guest"].includes(id);
+    if (id === "old") run.date = new Date(Date.now() - 41 * 86400000).toISOString();
     store("routes-outbox", [{ clientRouteId: "r-preview", sport: "running", startedAt: run.date, distanceM: 8200, durationS: 2700, ascentM: 86, track: encodeTrack(loop()), attempts: 0 }]);
     store("routes-links", [{ clientRouteId: "r-preview", eventId: run.client_event_id, attempts: 0 }]);
     if (queued) {
