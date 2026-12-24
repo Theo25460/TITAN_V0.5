@@ -400,6 +400,12 @@ test("Un lien vers une séance absente : cherchée d'abord, puis introuvable, et
     await page.locator("[data-voir-archives]").click();
     await page.waitForURL(/archives=1/);
     assert.equal(plat(await page.locator("h1").innerText()), "Archives");
+    // Le compte n'est nommé que s'il a répondu ; sinon l'écran ne parle que de cet appareil.
+    for (const [checked, dite] of [["account", /^Séance introuvable Elle n’est pas dans ton compte\./], ["device", /^Séance introuvable Elle n’est pas sur cet appareil\./]]) {
+      await page.evaluate(([id, checked]) => { window.TitanSessions.lookup = async () => ({ log: null, checked }); history.pushState({}, "", `/journal?session=${id}`); dispatchEvent(new PopStateEvent("popstate")); }, [INCONNUE.replace("c2049", checked === "account" ? "c2050" : "c2051"), checked]);
+      await page.locator('[data-absente="introuvable"]').waitFor({ timeout: 9000 });
+      assert.match(plat(await m.innerText()), dite);
+    }
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

@@ -153,3 +153,25 @@ test("rien ne défile de côté, de 320 à 1440 px ; sur un ordinateur les deux 
     } finally { await context.close(); }
   }
 });
+
+test("Le nombre annoncé par « Voir les N séances » est celui de la liste ouverte, une séance en attente comprise", async () => {
+  const { page, context, aller } = await ouvrir("abonne", "/stats", { changer: (data) => {
+    const jour = (recul) => { const d = new Date(); d.setHours(8, 0, 0, 0); d.setDate(d.getDate() - recul); return d.toISOString(); };
+    data.history = [8, 9, 10, 11, 12, 13, 14].map((recul, k) => ({ id: `s${k}`, client_event_id: `s${k}`, sport: "yoga", unit: "min", val: 40, xp: 0, date: jour(recul), created_at: jour(recul), syncStatus: "confirmed", details: { duration: 40 } }));
+  } });
+  const attendre = () => page.evaluate(() => { const l = window.state.history.find((x) => x.id === "s2"); l.syncStatus = "pending"; window.dispatchEvent(new Event("titan:history-updated")); });
+  try {
+    for (const bouton of ["[data-partager]", "[data-comparer]"]) {
+      await attendre();
+      await page.locator(bouton).first().click();
+      const lien = page.locator('dialog[open] a[href^="/journal?du="]');
+      if (bouton === "[data-partager]") await page.locator('dialog[open] [data-recul="1"]').click();
+      await lien.waitFor();
+      const annonce = Number((await lien.innerText()).match(/\d+/)?.[0] || 1), adresse = await lien.getAttribute("href");
+      await aller(adresse);
+      await page.evaluate(() => { const l = window.state.history.find((x) => x.id === "s2"); l.syncStatus = "pending"; window.dispatchEvent(new Event("titan:history-updated")); });
+      assert.equal(await page.locator("[data-liste] [data-open]").count(), annonce, `${bouton} : ${adresse}`);
+      await aller("/stats");
+    }
+  } finally { await context.close(); }
+});

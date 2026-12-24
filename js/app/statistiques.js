@@ -141,7 +141,7 @@
     const moyenne = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0), format = (v) => T("pasUnite", { n: F().number(v) });
     const f = { ...m, tranches }, valeursPas = par.map(moyenne), phrase = T("pasMoyenne", { n: F().number(moyenne(tous)) }), noms = V.libelles(f);
     return `${etiquettes}<section class="reponse">${UI.barres({ phrase, valeurs: valeursPas, libelles: noms, reperes: V.reperes(f), moyenne: moyenne(tous), format, tableau: false })}
-      <p class="t-secondaire">${ecrire(T("pasTotal", { n: F().number(tous.reduce((a, b) => a + b, 0)), jour: tranches[0].debut.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) }))}</p>
+      <p class="t-secondaire">${ecrire(T("pasTotal", { n: tous.length, pas: F().number(tous.reduce((a, b) => a + b, 0)) }))}</p>
       ${V.lignesValeurs(phrase, noms.map((nom, k) => [nom, valeursPas[k] ? format(valeursPas[k]) : T("rien")]).reverse())}</section>${source}`;
   }
 

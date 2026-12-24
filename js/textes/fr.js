@@ -451,7 +451,7 @@ direct: {
       joursActifs: { un: "{n} jour actif", plusieurs: "{n} jours actifs" },
       records: "Records",
       pasMoyenne: "{n} pas par jour en moyenne",
-      pasTotal: "{n} pas depuis le {jour}",
+      pasTotal: { un: "Environ {pas} pas, sur un seul jour compté", plusieurs: "Environ {pas} pas, sur {n} jours comptés" },
       pasRien: "Aucun pas compté sur cette période",
       pasErreur: "Tes pas ne sont pas arrivés. Réessaie dans un instant.",
       pasCompte: "Les pas se lisent avec un compte.",

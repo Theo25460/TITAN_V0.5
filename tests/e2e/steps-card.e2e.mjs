@@ -118,17 +118,15 @@ test("steps card: nothing for a guest, for an account without any number, or on 
   }
 });
 
-test("steps card: the monthly screen carries the thirty-day line, with honest wording about days without a number", async () => {
-  const { page, context, errors } = await qg({ path: "/stats", rows: [row("2026-10-29", 5400), row("2026-10-20", 9000), row("2026-10-10", 3000)] });
+test("Statistiques, mesure Pas : une moyenne sur les seuls jours comptés, un total qui se dit approximatif", async () => {
+  const { page, context, errors } = await qg({ path: "/stats?mesure=pas", rows: [row("2026-10-29", 5400), row("2026-10-20", 9000), row("2026-10-10", 3000)] });
   try {
-    const month = page.locator("[data-steps-month]");
-    await month.waitFor();
-    const text = await month.innerText();
-    assert.match(text.replace(/\s/g, " "), /5\s800 pas par jour en moyenne/);
-    assert.match(text, /3 jours sur 30 avec un chiffre/);
-    assert.match(text, /meilleur jour : 9\s000 pas/);
-    assert.match(text, /Un jour sans chiffre n’est pas un jour à zéro/);
-    assert.equal(await month.locator(".qg-steps-bar").count(), 30);
+    const mesure = page.locator(".reponse");
+    await mesure.waitFor();
+    const text = (await mesure.innerText()).replace(/\s/g, " ");
+    assert.match(text, /5 800 pas par jour en moyenne/);
+    assert.match(text, /Environ 17 400 pas, sur 3 jours comptés/, "une estimation, et des jours sans chiffre qui ne valent pas zéro");
+    assert.equal(await page.locator('a[href="/reglages#sources"]').count(), 1, "les sources sont dans les Réglages");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
