@@ -226,7 +226,8 @@
     const alerte = f?.querySelector("[data-erreur]") || d?.querySelector("[data-erreur]") || null, etat = d?.querySelector("[data-etat]") || f?.querySelector("[data-etat]") || null;
     if (alerte) alerte.textContent = "";
     autour.forEach((x) => { x.disabled = true; });
-    for (const x of [b, f, d]) x?.setAttribute?.("aria-busy", "true");
+    for (const x of [b, f]) x?.setAttribute?.("aria-busy", "true");
+    d?.toggleAttribute("data-en-route", true); // la feuille reste ouverte, sans être « occupée » : la ligne d'état doit pouvoir se lire à voix haute
     if (etat) etat.textContent = T("envoi");
     let sortie = { ok: false };
     try {
@@ -241,7 +242,8 @@
     const attendues = suites;
     suites = [];
     autour.forEach((x) => { x.disabled = false; });
-    for (const x of [b, f, d]) x?.removeAttribute?.("aria-busy");
+    for (const x of [b, f]) x?.removeAttribute?.("aria-busy");
+    d?.removeAttribute("data-en-route");
     if (etat) etat.textContent = "";
     if (!courant(j)) return { ok: false };
     for (const f of attendues) f();
@@ -278,6 +280,9 @@
     if (!vivante()) return null;
     const d = suivre(UI.feuille({ titre, contenu, pied, large, surFermeture }));
     d.dataset.territory = "communaute";
+    // Un envoi est en route : ni Échap, ni le retour, ni la croix ne ferment avant la réponse.
+    d.addEventListener("cancel", (e) => { if (d.hasAttribute("data-en-route")) e.preventDefault(); });
+    d.addEventListener("click", (e) => { if (d.hasAttribute("data-en-route")) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     for (const [nom, valeur] of Object.entries(attrs)) d.setAttribute(nom, valeur);
     return d;
   }
