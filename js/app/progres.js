@@ -92,7 +92,8 @@
   }
 
   /* ---------- Les repères sous une courbe ---------- */
-  const jourMois = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  const premier = (dit) => dit.replace(/^1(?=\s)/, "1er");
+  const jourMois = (d) => premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
   const moisCourt = (d, annee) => d.toLocaleDateString("fr-FR", { month: "short", ...(annee ? { year: "numeric" } : {}) });
   const troisAuPlus = (xs) => (xs.length <= 3 ? xs : [xs[0], xs[Math.floor((xs.length - 1) / 2)], xs.at(-1)]);
   const reperesSemaines = (debuts) => (debuts.length <= 6
@@ -207,7 +208,7 @@
   /** Un mois suffit pour une date ancienne ; tout près, il faut le jour. */
   const proche = (d, now) => now.getTime() - d.getTime() < 45 * JOUR;
   const moisLong = (d, now) => d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
-  const jourAnnee = (d, now) => (d.getFullYear() === now.getFullYear() ? jourMois(d) : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }));
+  const jourAnnee = (d, now) => (d.getFullYear() === now.getFullYear() ? jourMois(d) : premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })));
   const jourLong = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   /** Un mois abrégé finit déjà par un point : la phrase n'en ajoute pas un second. */
   const situer = (cle, d, now, v) => (proche(d, now) ? T(`marque.${cle}Jour`, { ...v, jour: jourMois(d) }) : T(`marque.${cle}`, { ...v, moment: moisLong(d, now) })).replace(/\.\.$/, ".");

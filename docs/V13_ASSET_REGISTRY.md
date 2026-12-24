@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 238 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 229 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 238 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 262 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -78,8 +78,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | retain |
 | `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | retain |
 | `assets/objects/coffre-tactique-96.webp` | brand | 3630 | 96×96 | fix |
-| `assets/objects/relique-maitrise-256.webp` | brand | 26090 | 256×256 | retain |
-| `assets/objects/relique-maitrise-512.webp` | brand | 74324 | 512×512 | retain |
+| `assets/objects/relique-maitrise-256.webp` | brand | 26090 | 256×256 | fix |
+| `assets/objects/relique-maitrise-512.webp` | brand | 74324 | 512×512 | fix |
 | `assets/objects/relique-maitrise-96.webp` | brand | 6306 | 96×96 | fix |
 | `assets/objects/sceau-exploration-256.webp` | brand | 21422 | 256×256 | retain |
 | `assets/objects/sceau-exploration-512.webp` | brand | 65432 | 512×512 | fix |

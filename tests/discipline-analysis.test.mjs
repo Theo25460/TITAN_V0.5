@@ -195,3 +195,8 @@ test("the view does not depend on the order of the history", () => {
   const shuffled = [...H].reverse();
   FIXTURE.cases.forEach((c, i) => assert.deepEqual(clone(run(c.options, shuffled)), EXPECTED.cases[i].view, c.name));
 });
+
+test("sans parcours saisi, le groupe le dit sans faute d'accord", () => {
+  const H = [1, 2, 3].map((k) => ({ id: `r${k}`, sport: "running", unit: "km", val: 10, date: new Date(Date.UTC(2026, 9, k, 10)).toISOString(), details: { duration: 55 } }));
+  assert.deepEqual(A.groups(H, "endurance", { sport: "running" }).map((g) => g.label), ["Course à pied · ≈ 10 km · surface à préciser"]);
+});

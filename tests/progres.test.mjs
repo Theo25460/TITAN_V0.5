@@ -205,3 +205,8 @@ test("PRO-24 : le dernier record dit quand, ce qu'il est, et ce qu'il a battu, e
   for (const p of d.phrase.split(/(?<=\.) /)) assert.ok(mots(p) <= 12, p);
   assert.match(plat(dernier([muscu(40, 80), muscu(3, 82.5)], "muscu_gym").phrase), /^.*Squat.*, \+2,5 kg\. Avant : 80 kg le 13 nov\.$/);
 });
+
+test("le premier du mois s'écrit « 1er »", () => {
+  const now = new Date(2026, 5, 24, 20), f = TitanReponses.construire([course(0, 8, 45)].map((l) => ({ ...l, date: new Date(2026, 5, 23, 12).toISOString() })), { now, sport: "running", periode: "4s" });
+  assert.deepEqual(V.reperes(f).map((r) => r.texte), ["1er juin", "22 juin"]);
+});
