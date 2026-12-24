@@ -18,7 +18,6 @@ import { usePeriodicQuests } from "../../data/periodicQuests";
 import { t, useLocale } from "../../i18n";
 import { localWorlds, worldAccess } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
-import { journeyModel } from "../../lib/journey";
 import { useOnline } from "../../lib/network";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
@@ -28,7 +27,7 @@ import { LARGE, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
-import { useReadyEncounter } from "./useNotebook";
+import { useArrivals, useReadyEncounter } from "./useNotebook";
 import { WorldMap, type Frame } from "./WorldMap";
 
 type Sheet = { name: "worlds" | "quests" | "places" } | { name: "beacon"; n: number } | null;
@@ -110,20 +109,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
     const free = s ? AdventureRules.weeklyQuestPaths(logs, prefs.weeklyGoalSessions, new Date(), { favoriteSports: prefs.favoriteSports, cadencePaused: cadence.currentPaused }).main : null;
     return Carte.quetes({ semaine: quests?.week, mois: quests?.month, libre: free });
   }, [quests, logs, prefs.weeklyGoalSessions, prefs.cadencePauses, prefs.favoriteSports, s]);
-  const model = journeyModel(journey.snapshot, owner), found = useRef<string | null>(null);
-  const appeared = focused && online && !journey.busy && !!model?.readyCount && !journey.error;
-  // A place appears without a gesture: the confirmation that existed is asked once for each number of steps.
-  useEffect(() => {
-    const at = `${owner}:${model?.snapshot.totalSteps}`;
-    if (!appeared || !model || found.current === at) return;
-    found.current = at;
-    const before = new Set(model.earned.map((d) => d.id));
-    void journey.sync().then((after) => {
-      const place = front.current === owner ? journeyModel(after, owner)?.earned.find((d) => !before.has(d.id)) : null;
-      if (place) say({ text: t("adventure.places.fresh", { name: place.name }) });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appeared, model?.snapshot.totalSteps]);
+  const model = useArrivals(owner, focused, journey, (place) => say({ text: t("adventure.places.fresh", { name: place.name }) }));
 
   /* ---------- The screen ---------- */
   const waits = useReadyEncounter(owner, world.id as AdventureWorld, (part?.chapter ?? 0) > 0);

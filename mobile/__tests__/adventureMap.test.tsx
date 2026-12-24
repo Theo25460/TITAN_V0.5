@@ -54,7 +54,8 @@ jest.mock("../src/lib/supabase", () => ({ supabase: {
 const mockNav = { navigate: jest.fn(), goBack: jest.fn() };
 let mockFocused = true, mockOnline = true;
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav, useIsFocused: () => mockFocused }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ status: "signedIn", owner: "owner-a" }) }));
+let mockOwner = "owner-a";
+jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner, useAuth: () => ({ status: "signedIn", owner: mockOwner }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline, isOnline: () => mockOnline, onReconnect: () => () => undefined }));
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => true, reducedMotion: () => true }));
 let mockLogs: unknown[] = [];
@@ -80,7 +81,7 @@ afterAll(() => { jest.useRealTimers(); });
 beforeEach(async () => {
   await AsyncStorage.clear(); await loadQueue("owner-a");
   Object.assign(mockServer, { snapshot: snap(four(part("aube", 4, { evidence: { days: 1, effort: 60, source_ids: [] } }))), quests: { version: 1, week: week(), month: month(), souvenirs: { weeks: 0, months: 0 } }, places: places(12000, 1), fail: {}, calls: [] });
-  mockFocused = true; mockOnline = true; mockLogs = []; mockNav.navigate.mockClear(); mockNav.goBack.mockClear();
+  mockFocused = true; mockOnline = true; mockLogs = []; mockOwner = "owner-a"; mockNav.navigate.mockClear(); mockNav.goBack.mockClear();
 });
 afterEach(() => setLocaleForTests("fr"));
 
@@ -239,6 +240,36 @@ test("a place that is reached appears without a gesture, and is asked for once",
   await waitFor(() => expect(screen.getAllByTestId("map-found-place").length + screen.queryAllByTestId("map-places").length).toBeGreaterThanOrEqual(2));
   await act(async () => { await new Promise((go) => setTimeout(go, 30)); });
   expect(sent("titan_journey_sync_v1")).toHaveLength(1);
+});
+
+test("steps that wait for a check are said, and light nothing", async () => {
+  mockServer.places = { ...places(12000, 1), observedSteps: 30000000, observedToday: { day: "2026-11-15", steps: 4000, sources: ["health_connect"], updatedAt: "2026-11-15T12:00:00Z" } };
+  await show();
+  fireEvent.press(screen.getByTestId("map-places"));
+  expect(textIn("places-checking")).toMatch(/30\s000\s000 pas attendent une vérification\./);
+  expect(textIn("places-sheet")).toMatch(/18\s000 pas/); // what is confirmed alone counts
+  expect(sent("titan_journey_sync_v1")).toHaveLength(0);
+});
+
+test("the places do not answer: a sentence and a button in their sheet, no figure made up, and the map stays", async () => {
+  mockServer.fail = { titan_journey_snapshot_v1: "NETWORK" };
+  await show(<SentiersScreen navigation={mockNav} route={{ key: "k", name: "Sentiers" }} />);
+  expect(await screen.findByText("Les lieux ne répondent pas.")).toBeTruthy();
+  expect(screen.queryByText(/\d+ pas/)).toBeNull(); expect(screen.getByTestId("mission-encours")).toBeTruthy();
+  mockServer.fail = {};
+  await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Réessayer" })); });
+  expect(await screen.findByTestId("places-sheet")).toBeTruthy();
+});
+
+test("another account: the sheet closes and nothing of the first one stays, not even while the server is silent", async () => {
+  const view = await show();
+  fireEvent.press(screen.getByTestId("map-places"));
+  expect(screen.getByTestId("places-sheet")).toBeTruthy();
+  mockOwner = "owner-b";
+  view.rerender(<AdventureScreen />);
+  await act(async () => { await new Promise((go) => setTimeout(go, 20)); });
+  expect(screen.queryByTestId("places-sheet")).toBeNull(); expect(screen.queryAllByTestId("map-found-place")).toHaveLength(0);
+  expect(textIn("adventure-head")).toBe("Aventure"); expect(screen.queryByTestId("world-map")).toBeNull();
 });
 
 test("opening the tab reads five things, and coming back to it reads nothing more", async () => {

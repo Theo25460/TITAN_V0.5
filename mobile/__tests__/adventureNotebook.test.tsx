@@ -15,7 +15,7 @@ const letters = (delivered: number, waiting: number) => ({
   delivered: Array.from({ length: delivered }, (_, i) => ({ id: `d${i}`, message: "Continue.", months: 3, writtenOn: "2026-08-10", deliverOn: "2026-11-10", opened: false, then: { minutes: 60, days: 2 }, now: { minutes: 90, days: 3 } })),
   waiting: Array.from({ length: waiting }, (_, i) => ({ id: `w${i}`, months: 6, deliverOn: "2027-05-10" })),
 });
-const mockServer = { snapshot: snap() as unknown, season: null as unknown, titles: [] as unknown[], letters: null as unknown, open: true, live: true, calls: [] as string[] };
+const mockServer = { snapshot: snap() as unknown, season: null as unknown, titles: [] as unknown[], letters: null as unknown, career: null as unknown, open: true, live: true, calls: [] as string[] };
 function mockServe(name: string, args: Record<string, unknown>) {
   const s = mockServer; s.calls.push(name);
   const data = (x: unknown) => ({ data: JSON.parse(JSON.stringify(x)), error: null });
@@ -26,7 +26,9 @@ function mockServe(name: string, args: Record<string, unknown>) {
     case "titan_season_join_v1": Object.assign((s.season as typeof SEASON).current, { joined: args.p_join, myDays: 3, myMinutes: 90 }); return data({ ok: true });
     case "titan_capsules_v1": return s.letters ? data(s.letters) : { data: null, error: { message: "NETWORK", code: "NETWORK" } };
     case "titan_expedition_titles": return data(s.titles);
-    case "titan_journey_snapshot_v1": return data({ version: 1, owner: "owner-a", configVersion: 1, totalSteps: 12000, goal: 30000000, today: null, career: { level: 4, milestones: [] }, discoveries: [{ id: "a", steps: 10000, world: "aube", name: "La première trace", story: "Une trace dans la neige.", kind: "milestone", earnedAt: "2026-11-05T12:00:00Z" }] });
+    case "titan_journey_sync_v1": for (const m of (s.career as { level: number; milestones: { level: number; earnedAt: string | null }[] }).milestones) if (m.level <= (s.career as { level: number }).level) m.earnedAt ??= "2026-11-15T18:00:00Z";
+    // falls through: the answer is the state after it
+    case "titan_journey_snapshot_v1": return data({ version: 1, owner: "owner-a", configVersion: 1, totalSteps: 12000, goal: 30000000, today: null, career: s.career, discoveries: [{ id: "a", steps: 10000, world: "aube", name: "La première trace", story: "Une trace dans la neige.", kind: "milestone", earnedAt: "2026-11-05T12:00:00Z" }] });
     default: return { data: null, error: { message: `Could not find the function public.${name}`, code: "PGRST202" } };
   }
 }
@@ -57,7 +59,7 @@ beforeAll(() => { jest.useFakeTimers({ now: REFERENCE_NOW, doNotFake: ["nextTick
 afterAll(() => { jest.useRealTimers(); });
 beforeEach(async () => {
   await AsyncStorage.clear();
-  Object.assign(mockServer, { snapshot: snap(), season: null, titles: [], letters: letters(0, 0), open: true, live: true, calls: [] });
+  Object.assign(mockServer, { snapshot: snap(), season: null, titles: [], letters: letters(0, 0), career: { level: 4, milestones: [] }, open: true, live: true, calls: [] });
   mockLogs = [logs[0]]; nav.navigate.mockClear(); nav.setParams.mockClear();
 });
 afterEach(() => setLocaleForTests("fr"));
@@ -84,6 +86,8 @@ test("a world tells its beacons with their day and their session, which opens; a
   expect(textIn("tale-1")).toMatch(/Balise 1 \| .* \| Allumée le 2 novembre 2026 \| /);
   expect(textIn("tale-2")).toMatch(/Allumée le 10 novembre 2026/);
   expect(screen.queryByTestId("tale-3")).toBeNull(); // the one in progress is on the map
+  // What the world has changed, for a beacon that was lit; the changes of beacons 5 and 9 are not announced.
+  expect(textIn("tale-changed")).toMatch(/Les lanternes du sentier/); expect(within(screen.getByTestId("tale-changed")).getAllByText(/./)).toHaveLength(2);
   fireEvent.press(within(screen.getByTestId("tale-1")).getByRole("button"));
   expect(nav.navigate).toHaveBeenLastCalledWith("SessionDetail", { id: String(logs[0]!.id) });
   expect(within(screen.queryByTestId("tale-2") ?? screen.getByTestId("carnet")).queryByText(/undefined|gone/)).toBeNull();
@@ -127,22 +131,38 @@ test("the live sessions closed by their flag: the line of the base camp goes, th
   expect(screen.getByTestId("carnet-encounters")).toBeTruthy(); expect(screen.getByTestId("carnet-badges")).toBeTruthy();
 });
 
-test("the letters to oneself: one line for who has a letter, arrived or on its way; none without one, and nothing invites to write", async () => {
-  for (const [answer, count] of [[letters(1, 0), "1"], [letters(0, 2), "2"]] as const) {
-    mockServer.letters = answer;
+test("the letters to oneself: the only way to them, always there; without a letter it says neither a number nor a sentence", async () => {
+  for (const [answer, said] of [[letters(1, 0), "Lettres à moi-même | 1"], [letters(0, 2), "Lettres à moi-même | 2"], [letters(0, 0), "Lettres à moi-même"], [null, "Lettres à moi-même"]] as const) {
+    mockServer.letters = answer; // null: an answer that does not come
     const view = await show();
-    expect(textIn("carnet-letters")).toBe(`Lettres à moi-même | ${count}`);
+    expect(textIn("carnet-letters")).toBe(said);
     fireEvent.press(screen.getByTestId("carnet-letters"));
     expect(nav.navigate).toHaveBeenLastCalledWith("Capsules");
     view.unmount();
   }
-  for (const answer of [letters(0, 0), null]) { // none, then an answer that does not come
-    mockServer.letters = answer;
-    const view = await show();
-    expect(screen.queryByTestId("carnet-letters")).toBeNull();
-    expect(textIn("carnet")).not.toMatch(/lettre/i);
-    view.unmount();
-  }
+});
+
+test("the milestones of the level: name, date and text under the rank of their level; one to come is not announced", async () => {
+  const milestones = [[5, "Premiers horizons", "2026-06-10T12:00:00Z"], [10, "Compagnon des sentiers", "2026-11-05T12:00:00Z"], [20, "Gardien des repères", null]] as const;
+  mockServer.snapshot = snap(undefined, { level: 11 });
+  mockServer.career = { level: 11, milestones: milestones.map(([level, title, earnedAt]) => ({ id: `career-${level}`, level, title, description: `Texte de ${title}.`, earnedAt })) };
+  await show();
+  fireEvent.press(screen.getByTestId("carnet-rank"));
+  expect(textIn("milestone-5")).toBe("Premiers horizons | Niveau 5, 10 juin 2026 | Texte de Premiers horizons.");
+  expect(within(screen.getByTestId("ranks-group-explorateur")).getByTestId("milestone-5")).toBeTruthy();
+  expect(within(screen.getByTestId("ranks-group-gardien")).getByTestId("milestone-10")).toBeTruthy();
+  expect(screen.getAllByTestId(/^milestone-/)).toHaveLength(2);
+  expect(textIn("ranks-sheet")).not.toMatch(/Gardien des repères/);
+  expect(mockServer.calls).not.toContain("titan_journey_sync_v1"); // nothing new: nothing is asked
+});
+
+test("a milestone just reached is dated by the server without a gesture, and asked for once", async () => {
+  mockServer.snapshot = snap(undefined, { level: 5 });
+  mockServer.career = { level: 5, milestones: [{ id: "career-5", level: 5, title: "Premiers horizons", description: "Texte.", earnedAt: null }] };
+  await show();
+  fireEvent.press(screen.getByTestId("carnet-rank"));
+  expect(await screen.findByTestId("milestone-5")).toBeTruthy();
+  expect(mockServer.calls.filter((n) => n === "titan_journey_sync_v1")).toHaveLength(1);
 });
 
 test("the faces: the characters of this level and the guardians met; a guardian that is not met yet is not announced", async () => {

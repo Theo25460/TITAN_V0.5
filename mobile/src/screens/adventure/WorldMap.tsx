@@ -65,19 +65,22 @@ export function WorldMap({ world, part, journey, frame, onBeacon, onPlaces }: {
     </Tap>
   );
   return (
-    <ScrollView ref={scroll} style={StyleSheet.absoluteFill} contentContainerStyle={{ height: p.tall }} showsVerticalScrollIndicator={false} scrollEnabled={hidden > 0} bounces={false}
-      onScrollBeginDrag={() => setMoved(key)} testID="world-map">
-      <Image source={worldImages[world.image]} style={[styles.art, painting(world.id, frame.width, p.tall)]} resizeMode="cover" accessibilityLabel={t("adventure.map.a11y", { world: world.name })} accessibilityIgnoresInvertColors testID="world-map-painting" />
+    <>
+      <ScrollView ref={scroll} style={StyleSheet.absoluteFill} contentContainerStyle={{ height: p.tall }} showsVerticalScrollIndicator={false} scrollEnabled={hidden > 0} bounces={false}
+        onScrollBeginDrag={() => setMoved(key)} testID="world-map">
+        <Image source={worldImages[world.image]} style={[styles.art, painting(world.id, frame.width, p.tall)]} resizeMode="cover" accessibilityLabel={t("adventure.map.a11y", { world: world.name })} accessibilityIgnoresInvertColors testID="world-map-painting" />
+        <Svg width={Carte.LARGEUR * p.ex} height={Carte.HAUTEUR * p.ey} viewBox={`0 0 ${Carte.LARGEUR} ${Carte.HAUTEUR}`} preserveAspectRatio="none" style={{ position: "absolute", left: p.left, top: p.origin }} pointerEvents="none">
+          {Carte.CHEMINS.map((d, i) => i < lit
+            ? <Path key={d} d={d} fill="none" stroke={spaces.aventure.accent} strokeWidth={6} strokeLinecap="round" testID={`world-path-earned-${i + 2}`} />
+            : <Path key={d} d={d} fill="none" stroke={colors.tx} strokeWidth={5} strokeLinecap="round" strokeDasharray="2 13" />)}
+        </Svg>
+        {trouves.map((d, i) => (!prochain && i === trouves.length - 1 ? place(Carte.LIEUX[i]!, t("adventure.places.title")) : <View key={d.id} style={[boxAt(p.at(Carte.LIEUX[i]!), 12), round(12), styles.found]} testID="map-found-place" />))}
+        {prochain ? place(Carte.PROCHAIN, t("adventure.places.button", { name: prochain.name })) : null}
+        {states.map((state, i) => <Beacon key={i} n={i + 1} name={world.chapters[i]!.name} state={state} at={p.at(Carte.BALISES[i]!)} onPress={() => onBeacon(i + 1)} />)}
+      </ScrollView>
+      {/* The veil of the title stays while the map moves: a beacon that goes under the title fades. */}
       <View style={[styles.veil, { height: frame.top + 72 }]} pointerEvents="none"><Shade from={0.78} start={0} end={1} to={0} /></View>
-      <Svg width={Carte.LARGEUR * p.ex} height={Carte.HAUTEUR * p.ey} viewBox={`0 0 ${Carte.LARGEUR} ${Carte.HAUTEUR}`} preserveAspectRatio="none" style={{ position: "absolute", left: p.left, top: p.origin }} pointerEvents="none">
-        {Carte.CHEMINS.map((d, i) => i < lit
-          ? <Path key={d} d={d} fill="none" stroke={spaces.aventure.accent} strokeWidth={6} strokeLinecap="round" testID={`world-path-earned-${i + 2}`} />
-          : <Path key={d} d={d} fill="none" stroke={colors.tx} strokeWidth={5} strokeLinecap="round" strokeDasharray="2 13" />)}
-      </Svg>
-      {trouves.map((d, i) => (!prochain && i === trouves.length - 1 ? place(Carte.LIEUX[i]!, t("adventure.places.title")) : <View key={d.id} style={[boxAt(p.at(Carte.LIEUX[i]!), 12), round(12), styles.found]} testID="map-found-place" />))}
-      {prochain ? place(Carte.PROCHAIN, t("adventure.places.button", { name: prochain.name })) : null}
-      {states.map((state, i) => <Beacon key={i} n={i + 1} name={world.chapters[i]!.name} state={state} at={p.at(Carte.BALISES[i]!)} onPress={() => onBeacon(i + 1)} />)}
-    </ScrollView>
+    </>
   );
 }
 

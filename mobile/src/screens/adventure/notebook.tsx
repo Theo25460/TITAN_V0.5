@@ -11,7 +11,7 @@ import { useLogs } from "../../data/hooks";
 import { formatDate, t } from "../../i18n";
 import { localWorld, rankName, storyText } from "../../lib/adventureAccess";
 import type { journalSteps } from "../../lib/badges";
-import { worldStory } from "../../lib/journey";
+import { type JourneyModel, worldStory } from "../../lib/journey";
 import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Block, ListRow, Section } from "../../ui/Rows";
@@ -20,17 +20,30 @@ import { AdventureSheet, longDate, Mark } from "./sheets";
 
 type Shut = { onClose: () => void };
 
-export function RanksSheet({ level, xp, total, onClose }: Shut & { level: number; xp: number; total: number }) {
+/** The seven ranks. A milestone of the level is dated by the server and read under the rank of its level; one to come is not announced. */
+export function RanksSheet({ level, xp, total, milestones, onClose }: Shut & { level: number; xp: number; total: number; milestones: JourneyModel["careerEarned"] }) {
   const mine = EffortRules.rank(level).id;
   return (
     <AdventureSheet visible title={t("adventure.ranks.title")} onClose={onClose}>
       <View style={{ gap: 12 }} testID="ranks-sheet">
         <Txt as="secondary">{t("adventure.ranks.xp", { count: Math.max(0, total - xp), next: level + 1 })}</Txt>
         <View>
-          {EffortRules.RANKS.map((r, i) => (
-            <ListRow key={r.id} last={i === EffortRules.RANKS.length - 1} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} glow={false} /></View>} title={rankName(r.level, r.name)}
-              detail={t("adventure.ranks.level", { level: r.level })} note={r.id === mine ? t("adventure.ranks.here") : level < r.level ? t("adventure.ranks.left", { count: r.level - level }) : undefined} testID={`ranks-row-${r.id}`} />
-          ))}
+          {EffortRules.RANKS.map((r, i) => {
+            const won = milestones.filter((m) => EffortRules.rank(m.level).id === r.id), last = i === EffortRules.RANKS.length - 1;
+            return (
+              <View key={r.id} style={!last && won.length ? styles.line : null} testID={`ranks-group-${r.id}`}>
+                <ListRow last={last || won.length > 0} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} glow={false} /></View>} title={rankName(r.level, r.name)}
+                  detail={t("adventure.ranks.level", { level: r.level })} note={r.id === mine ? t("adventure.ranks.here") : level < r.level ? t("adventure.ranks.left", { count: r.level - level }) : undefined} testID={`ranks-row-${r.id}`} />
+                {won.map((m) => (
+                  <View key={m.id} style={styles.milestone} testID={`milestone-${m.level}`}>
+                    <Txt as="row">{m.title}</Txt>
+                    <Txt as="secondary">{`${t("adventure.ranks.level", { level: m.level })}, ${longDate(m.earnedAt!)}`}</Txt>
+                    <Txt>{m.description}</Txt>
+                  </View>
+                ))}
+              </View>
+            );
+          })}
         </View>
       </View>
     </AdventureSheet>
@@ -158,6 +171,9 @@ export function SeasonSheet({ season, busy, failed, onJoin, onClose }: Shut & { 
 
 const styles = StyleSheet.create({
   crest: { width: 52, alignItems: "center" },
+  line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  // Under the name of its rank: the crest and the space beside it.
+  milestone: { gap: 2, paddingLeft: 52 + 14, paddingBottom: 14 },
   art: { width: "100%", height: 150, borderRadius: radius.r2 },
   sessions: { flexDirection: "row", flexWrap: "wrap", marginTop: -2 },
   face: { width: "100%", height: undefined, aspectRatio: 1, borderRadius: radius.r3 },
