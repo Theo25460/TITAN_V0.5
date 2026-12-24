@@ -248,8 +248,9 @@
       if (tient(c)) dire(genre === "portrait" && A()?.message && !/ACCOUNT_CHANGED/.test(String(e?.message)) ? A().message(e) : phraseDe(e));
     } finally {
       if (envoi === c) envoi = null;
+      // Même quand la réponse ne vaut plus : le bouton qui l'attendait se rouvre pour la suite.
+      rendre();
       if (tient(c)) {
-        rendre();
         if (avait && (document.activeElement === document.body || !document.activeElement)) { const b = zone.querySelector("[data-geste]"); if (b instanceof HTMLElement) b.focus(); else curseur(); }
       }
     }
