@@ -163,7 +163,7 @@
     },
     'forge-arc1':{
       title:'Le foyer froid',
-      intro:'Le foyer de la Forge est froid et son mécanisme est démonté. Deux voies mènent à l’Artisan de braise : choisis ce que tu veux restaurer.',
+      intro:'Le foyer de la forge est froid et son mécanisme est démonté. Deux voies mènent à l’Artisan de braise : choisis ce que tu veux restaurer.',
       'map.choice':'Le foyer froid','map.scene':'Soufflet ou banc des artisans','map.clue':'Un ordre à retrouver','map.observe':'Face à l’Artisan','map.guardian':'L’Artisan de braise',
       'guardian.name':'L’Artisan de braise','guardian.short':'l’Artisan','resume.observed':'Artisan de braise observé',
       'guardian.intro':'L’Artisan garde le foyer éteint. Observe-le, remonte les pièces dans le bon ordre, puis restaure le mécanisme.',
@@ -181,7 +181,7 @@
       'answer.title':'Ordre de montage',
       'slot.p1':'Première pièce','slot.p2':'Deuxième pièce','slot.p3':'Troisième pièce',
       'token.charniere':'la charnière','token.cuir':'le cuir','token.buse':'la buse','token.ressort':'le ressort','token.axe':'l’axe','token.tete':'la tête du marteau',
-      'scene.far':'Au loin, l’Artisan de braise veille sur le foyer froid de la Forge.',
+      'scene.far':'Au loin, l’Artisan de braise veille sur le foyer froid de la forge.',
       'scene.blocking':'L’Artisan se tient devant l’établi. Les pièces du mécanisme sont étalées, sans ordre.',
       'scene.signs':'Sur l’établi de l’Artisan, quatre pièces attendent : trois forment le mécanisme, une est de trop.',
       'route.soufflet.name':'le soufflet','route.soufflet.label':'Réparer le vieux soufflet',
@@ -197,7 +197,7 @@
       'route.soufflet.watching':'L’Artisan pose la main sur le soufflet remonté. Il attend la preuve de ta régularité.',
       'route.soufflet.action':'Ranimer le foyer',
       'route.soufflet.outcome.name':'le foyer ranimé',
-      'route.soufflet.outcome.text':'Le soufflet remonté pousse l’air dans le foyer. La braise reprend : l’Artisan rallume la Forge pour ceux qui viendront.',
+      'route.soufflet.outcome.text':'Le soufflet remonté pousse l’air dans le foyer. La braise reprend : l’Artisan rallume la forge pour ceux qui viendront.',
       'route.soufflet.decisive':'Indice décisif : le plan du soufflet, suivi pièce après pièce.',
       'route.soufflet.decision':'Décision : tu as restauré le soufflet, et l’Artisan a ranimé le foyer.',
       'route.soufflet.resolved':'Le foyer brûle de nouveau. L’Artisan entretient la braise.',
@@ -217,11 +217,11 @@
       'route.artisans.outcome.text':'Le marteau remonté frappe l’enclume, qui résonne de nouveau. L’Artisan t’apprend le premier couplet de la chanson des artisans.',
       'route.artisans.decisive':'Indice décisif : la chanson de l’enclume, suivie couplet après couplet.',
       'route.artisans.decision':'Décision : tu as remonté le marteau, et l’Artisan t’a confié la chanson des artisans.',
-      'route.artisans.resolved':'L’enclume résonne dans toute la Forge. L’Artisan fredonne avec toi.'
+      'route.artisans.resolved':'L’enclume résonne dans toute la forge. L’Artisan fredonne avec toi.'
     },
     'aurores-arc1':{
       title:'Le ciel couvert',
-      intro:'Le ciel des Hauts est couvert et les balises de la traversée sont éteintes. Deux voies mènent à la Sentinelle du ciel : choisis comment t’orienter.',
+      intro:'Le ciel de la citadelle est couvert et les balises de la traversée sont éteintes. Deux voies mènent à la Sentinelle du ciel : choisis comment t’orienter.',
       'map.choice':'Le ciel couvert','map.scene':'Étoiles ou refuge','map.clue':'Des balises à relier','map.observe':'Face à la Sentinelle','map.guardian':'La Sentinelle du ciel',
       'guardian.name':'La Sentinelle du ciel','guardian.short':'la Sentinelle','resume.observed':'Sentinelle du ciel observée',
       'guardian.intro':'La Sentinelle garde la traversée. Observe-la, relie les balises dans l’ordre, puis oriente ta traversée.',

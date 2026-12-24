@@ -16,7 +16,7 @@
     steps:[{kind:'scene',effortTargets:1,daysTarget:1},{kind:'clue',effortTargets:2,daysTarget:2},{kind:'observe',effortTargets:3,daysTarget:3},
       {kind:'prepare'},{kind:'resolve',effortTargets:4,daysTarget:3}]}}};
   const KINDS=['scene','clue','observe','prepare','resolve'];
-  const WORLDS={aube:'La Vallée de l’Aube',marees:'Les Îles des Marées',forge:'La Forge des Titans',aurores:'Les Hauts des Aurores'};
+  const WORLDS={aube:'La vallée de l’Aube',marees:'L’archipel des Marées',forge:'Les forges d’Obsidienne',aurores:'La citadelle des Aurores'};
   const MONTHS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 
   // Every visible string has a key so that the January translation adds a locale without touching the structure.
