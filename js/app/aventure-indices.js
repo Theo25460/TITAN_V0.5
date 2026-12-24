@@ -49,7 +49,7 @@
   if(v.state==='unknown')return `<article class="cr-bloc" id="${esc(`quete-${v.id}`)}" tabindex="-1" data-quest-chain="${esc(v.id)}" data-quest-state="unknown"><h3 class="t-section">${ecrire(v.title)}</h3><p class="t-texte">${ecrire(v.text)}</p></article>`;
   const a=v.action,fb=v.feedback;
   let body='';
-  if(v.state==='locked')body=`<p class="t-secondaire">${ecrire(v.opensTitle)}</p>${v.opens.map(o=>UI().rangee({titre:o.name,detail:o.how,attrs:{'data-quest-opens':o.id}})).join('')}`;
+  if(v.state==='locked')body=`<p class="t-secondaire">${ecrire(v.opensTitle)}</p>${v.opens.map(o=>UI().rangee({titre:o.name,detail:o.how[0].toLocaleUpperCase("fr")+o.how.slice(1),attrs:{'data-quest-opens':o.id}})).join('')}`;
   else if(v.clue)body=`<p class="t-texte" data-quest-entry="${esc(v.clue.id)}">${ecrire(v.clue.text)}</p>`;
   if(fb)body+=`<p class="t-texte cr-retour" data-quest-feedback="${fb.correct?'right':'wrong'}">${ecrire(fb.text)}</p>`;
   if(a?.kind==='start')body+=bt(a.label,{'data-quest-action':'start','data-quest-id':v.id});
