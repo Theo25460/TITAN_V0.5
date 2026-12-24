@@ -112,6 +112,8 @@ export function reperesDates(dates: Date[]): Mark[] {
   const mois = dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }]));
   return mois.length > 2 ? troisAuPlus(mois) : [...new Set([0, dates.length - 1])].filter((k) => dates[k]).map((index) => ({ index, text: jourMois(dates[index]) }));
 }
+/** Sur une courbe, une valeur s'écrit sans l'unité que la phrase a déjà dite : « 5:33 », « 102,5 ». */
+export const sansUnite = (texte: string) => texte.replace(/(\d)[ \u00a0\u202f]*(?:\/km|\/100 m|km\/h|km|kg|t|reps|Wdh\.)$/, "$1");
 /** Une ligne : ses repères, le nom et le texte de chacun de ses points. */
 export function traits(r: Ligne): { marks: Mark[]; labels: string[]; texts: string[] } {
   return {

@@ -99,6 +99,25 @@ it("no point of a curve leaves its drawing, the last and largest one included", 
   }
 });
 
+/* Vu sur les photos : « 5:33 /km » se coupait au bord droit, et la première valeur était barrée par la courbe. */
+it("sur la courbe, la première et la dernière valeur s'écrivent sans leur unité, du côté où la courbe ne va pas", () => {
+  const haut = (texte: string) => Number(StyleSheet.flatten(screen.getByText(texte, { includeHiddenElements: true }).props.style).top);
+  const points = () => screen.UNSAFE_getAllByType(Circle).map(({ props }) => Number(props.cy));
+  const dessiner = (values: number[]) => { render(<LineChart sentence="Allure" values={values} labels={["a", "b"]} format={(v) => `${v} /km`} short={String} />); lay(); };
+  dessiner([10, 20]);
+  expect(haut("10")).toBeGreaterThan(points()[0]);
+  expect(chart().props.accessibilityValue).toEqual({ text: "b, 20 /km" });
+  screen.unmount();
+  dessiner([20, 10]);
+  expect(haut("20")).toBeLessThan(points()[0]);
+});
+
+it("la marge d'une grande échelle grandit avec son nombre : « 16 000 » tient sur une ligne", () => {
+  const largeur = (values: number[], texte: string) => { render(<Bars sentence="Pas" values={values} labels={["a", "b"]} format={String} />); lay(); const w = Number(StyleSheet.flatten(screen.getByText(texte, { includeHiddenElements: true }).props.style).width); screen.unmount(); return w; };
+  const petite = largeur([12, 30], "30");
+  expect(largeur([8000, 15000], "16\u202f000")).toBeGreaterThanOrEqual(petite * 1.4);
+});
+
 /* L3 : le temps par sport, et le bouton « Voir les valeurs » à côté de la phrase de chaque graphique (ACS-02). */
 it("le bouton des valeurs s'aligne sur la marge et n'agrandit pas la phrase ; un nom ne touche pas sa première semaine", () => {
   const ecran = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale: 1 });

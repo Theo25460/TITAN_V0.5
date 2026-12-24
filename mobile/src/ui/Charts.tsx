@@ -149,7 +149,7 @@ export function Bars({ sentence, detail, action, values, labels, marks = [], ave
   const height = chartHeight(window), n = values.length, color = tint(family);
   const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
   const TOP = 8, y = (v: number) => TOP + (1 - v / top) * (height - TOP - 1);
-  const right = Math.round(34 * Math.min(1.6, fontScale));
+  const right = Math.round(Math.max(34, 8 + 7 * Format.number(top, 1).length) * Math.min(1.6, fontScale));
   return (
     <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
       {(width, picked) => (
@@ -169,11 +169,12 @@ export function Bars({ sentence, detail, action, values, labels, marks = [], ave
   );
 }
 
-/** « Faster, heavier? » One measure over time, first and last points labelled. `inverse`: less is better (a pace), so it goes up. */
-export function LineChart({ sentence, detail, action, values, labels, marks = [], family, format, inverse = false }: Title & { values: number[]; labels: string[]; marks?: Mark[]; family?: string; format: (v: number) => string; inverse?: boolean }) {
+/** « Faster, heavier? » One measure over time, first and last points labelled (`short`: how they are written, without the unit the
+    sentence already gives). `inverse`: less is better (a pace), so it goes up. */
+export function LineChart({ sentence, detail, action, values, labels, marks = [], family, format, short = format, inverse = false }: Title & { values: number[]; labels: string[]; marks?: Mark[]; family?: string; format: (v: number) => string; short?: (v: number) => string; inverse?: boolean }) {
   const { width: window, fontScale } = useWindowDimensions();
   const height = chartHeight(window), n = values.length, color = tint(family);
-  const low = Math.min(...values), high = Math.max(...values), pad = (high - low) * 0.18 || 1;
+  const low = Math.min(...values), high = Math.max(...values), pad = (high - low) * 0.26 || 1; // room for the value written under the lowest point
   const y = (v: number) => { const p = (v - low + pad) / (high - low + 2 * pad); return r1((inverse ? p : 1 - p) * height); };
   const at = (k: number) => (n > 1 ? k / (n - 1) : 1);
   const scale = Math.min(1.6, fontScale), right = Math.round(48 * scale);
@@ -182,6 +183,8 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
       {(width, picked) => {
         // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
         const x = (k: number) => r1(7 + at(k) * (width - 14));
+        // The first value is written on the side the line does not take.
+        const first = y(values[0]), falls = n > 1 && y(values[1]) > first;
         return n ? (
           <>
             <Svg width={width} height={height}>
@@ -189,8 +192,8 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
               <Polyline points={values.map((v, k) => `${x(k)},${y(v)}`).join(" ")} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               {values.map((v, k) => <Circle key={k} cx={x(k)} cy={y(v)} r={k === n - 1 || k === picked ? 6 : 4} fill={color} stroke={colors.bg} strokeWidth={2} />)}
             </Svg>
-            <Txt as="label" maxFontSizeMultiplier={1.6} style={[styles.scale, { top: y(values[n - 1]) - 10 * scale, width: right, right: 0 }]}>{format(values[n - 1])}</Txt>
-            {n > 1 ? <Txt as="legend" maxFontSizeMultiplier={1.6} style={{ position: "absolute", left: 0, top: Math.min(height - 18 * scale, y(values[0]) + 10) }}>{format(values[0])}</Txt> : null}
+            <Txt as="label" maxFontSizeMultiplier={1.6} style={[styles.scale, { top: y(values[n - 1]) - 10 * scale, width: right, right: 0 }]}>{short(values[n - 1])}</Txt>
+            {n > 1 ? <Txt as="legend" maxFontSizeMultiplier={1.6} style={{ position: "absolute", left: 0, top: falls ? Math.max(0, first - 10 - 18 * scale) : Math.min(height - 18 * scale, first + 10) }}>{short(values[0])}</Txt> : null}
           </>
         ) : null;
       }}

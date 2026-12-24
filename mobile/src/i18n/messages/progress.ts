@@ -61,7 +61,7 @@ export default defineMessages({
     "progress.figure.topSet": "{name} · meilleure série",
     "progress.figure.volume": "{name} · volume",
     "progress.figure.reps": "{name} · répétitions",
-    "progress.figure.repsUnit": "rép.",
+    "progress.figure.repsUnit": "reps",
     "progress.analysis.row.outings": "Sorties comparables",
     "progress.analysis.row.distance": "Distance",
     "progress.analysis.row.pace": "Allure",

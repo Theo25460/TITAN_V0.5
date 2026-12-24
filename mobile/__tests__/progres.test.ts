@@ -7,7 +7,7 @@ import type { TrainingLog } from "../src/core/types";
 import { CATALOGS } from "../src/i18n/messages";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, filtreKey, lireFiltre, oublierFiltres } from "../src/lib/progresFiltre";
-import { ecrireValeur, libelles, phrase, phraseManque, reperes, traits } from "../src/lib/progresPhrases";
+import { ecrireValeur, libelles, phrase, phraseManque, reperes, sansUnite, traits } from "../src/lib/progresPhrases";
 
 const NOW = new Date(2026, 11, 23, 20);
 const jour = (recul: number) => { const d = new Date(2026, 11, 23, 12); d.setDate(d.getDate() - recul); return d.toISOString(); };
@@ -81,6 +81,7 @@ test("une ligne donne sa valeur à chaque séance, et son texte propre quand ell
   expect(t.labels).toHaveLength(allure.valeurs.length);
   expect(t.texts[0]).toMatch(/^\d:\d\d.\/km$/);
   expect(t.marks.length).toBeGreaterThan(1);
+  expect(["5:33 /km", "102,5 kg", "34 reps", "1:52 /100 m", "6B", "1 h 30", "3, facile"].map(sansUnite)).toEqual(["5:33", "102,5", "34", "1:52", "6B", "1 h 30", "3, facile"]);
   expect(plat(ecrireValeur("sur10", 3))).toBe("3, facile");
   expect(plat(ecrireValeur("min", 0))).toBe("0 min");
   setLocaleForTests("de");

@@ -7,7 +7,7 @@ import { Sports } from "../../core";
 import { Reponses } from "../../core/reponses";
 import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
-import { jourLong, reperesDates } from "../../lib/progresPhrases";
+import { jourLong, reperesDates, sansUnite } from "../../lib/progresPhrases";
 import { ecrireGain, ecrireMarque, nomMarque, precision, quandEtGain } from "../../lib/recordPhrases";
 import type { RootParams } from "../../navigation/types";
 import { colors, layout } from "../../theme/tokens";
@@ -31,6 +31,7 @@ export function RecordPageScreen({ route }: { route: RouteProp<RootParams, "Reco
 
   const valeur = ecrireMarque(r, r.valeur!), detail = precision(r), points = r.suite.map((m) => m.points), textes = r.suite.map((m) => ecrireMarque(r, m.valeur));
   const avant = textes.at(-2), unite = / (km|kg|reps|Wdh\.)$/.exec(valeur)?.[0];
+  const ecrire = (v: number) => textes[points.indexOf(v)] ?? "";
   return (
     <Screen padded={false}>
       <View style={styles.corps}>
@@ -43,7 +44,7 @@ export function RecordPageScreen({ route }: { route: RouteProp<RootParams, "Reco
           </View>
           <IconButton icon="share" label={t("progres.marque.partager")} onPress={() => partager(r)} testID="record-partager" />
         </View>
-        {avant ? <LineChart sentence={t("progres.charge.mieux", { nom: titre, recent: valeur, avant: unite && avant.endsWith(unite) ? avant.slice(0, -unite.length) : avant })} values={points} labels={r.suite.map((m) => jourLong(m.date))} marks={reperesDates(r.suite.map((m) => m.date))} family={Sports.familyOf(r.sport)} inverse={r.kind === "time"} format={(v) => textes[points.indexOf(v)] ?? ""} /> : null}
+        {avant ? <LineChart sentence={t("progres.charge.mieux", { nom: titre, recent: valeur, avant: unite && avant.endsWith(unite) ? avant.slice(0, -unite.length) : avant })} values={points} labels={r.suite.map((m) => jourLong(m.date))} marks={reperesDates(r.suite.map((m) => m.date))} family={Sports.familyOf(r.sport)} inverse={r.kind === "time"} format={ecrire} short={(v) => sansUnite(ecrire(v))} /> : null}
         <Section title={t("progres.marque.suite")}>
           <View>
             {r.suite.map((m, k) => {

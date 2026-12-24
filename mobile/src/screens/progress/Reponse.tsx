@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Sports } from "../../core";
 import type { Faits, Reponse as Donnees } from "../../core/reponses";
 import { t } from "../../i18n";
-import { ecrireValeur, libelles, phrase, reperes, reperesSemaines, tableau, traits, type LigneDeTableau } from "../../lib/progresPhrases";
+import { ecrireValeur, libelles, phrase, reperes, reperesSemaines, sansUnite, tableau, traits, type LigneDeTableau } from "../../lib/progresPhrases";
 import { IconButton } from "../../ui/Button";
 import { Bars, LineChart, Parts, Programme, Ridge } from "../../ui/Charts";
 import { ListRow } from "../../ui/Rows";
@@ -21,7 +21,8 @@ export function Reponse({ r, f, onValeurs }: { r: Donnees; f: Faits; onValeurs: 
     return <Programme {...commun} rows={r.lignes.map((l) => ({ name: Sports.label(l.sport), family: l.famille, strengths: l.forces }))} labels={tableau(r, f).map((l) => l.nom)} marks={reperesSemaines(debuts)} />;
   }
   const { marks, labels, texts } = traits(r);
-  return <LineChart {...commun} values={r.valeurs} labels={labels} marks={marks} family={famille} inverse={r.inverse} format={(v) => texts[r.valeurs.indexOf(v)] ?? ecrireValeur(r.mesure, v)} />;
+  const ecrire = (v: number) => texts[r.valeurs.indexOf(v)] ?? ecrireValeur(r.mesure, v);
+  return <LineChart {...commun} values={r.valeurs} labels={labels} marks={marks} family={famille} inverse={r.inverse} format={ecrire} short={(v) => sansUnite(ecrire(v))} />;
 }
 
 /** Le tableau d'une courbe, la valeur la plus récente en tête. */
