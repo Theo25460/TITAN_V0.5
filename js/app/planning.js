@@ -284,7 +284,7 @@
   }
 
   const clic = (e) => {
-    const b = e.target instanceof Element ? e.target.closest("[data-relire], [data-relire-objectifs], [data-prevoir], [data-seance], [data-manquee], [data-sens], [data-ici], [data-vers], [data-ajouter], [data-demarrer], [data-pause], [data-lundi], [data-choix-bilan]") : null;
+    const b = e.target instanceof Element ? e.target.closest(["relire", "relire-objectifs", "prevoir", "seance", "manquee", "sens", "ici", "vers", "ajouter", "demarrer", "pause", "lundi", "choix-bilan"].map((n) => `[data-${n}]`).join()) : null;
     if (!(b instanceof HTMLElement) || !courant(contexte)) return;
     const d = b.dataset;
     if (d.demarrer) { if (!e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) V().confier(d, contexte.compte); return; }
