@@ -60,6 +60,11 @@ test("l'interrupteur est une case nommée, son état se lit et sa rangée entiè
   assert.doesNotMatch(UI.interrupteur({ libelle: "A" }), / checked/);
 });
 
+test("le choix en liste : la note se lit sous le titre, jamais à côté", () => {
+  const html = UI.choix({ nom: "Partage", liste: true, actif: "a", options: [{ id: "a", libelle: "Mes séances", note: "Dates <et> durées" }, { id: "b", libelle: "Rien" }] });
+  assert.match(html, /<span class="c"><span class="t-ligne">Mes séances<\/span><span class="t-secondaire">Dates &lt;et&gt; durées<\/span><\/span>/);
+  assert.equal(compte(html, /t-secondaire/g), 1, "sans note, rien dessous");
+});
 test("le choix : une seule réponse, une seule dans l'ordre de tabulation", () => {
   const html = UI.choix({ nom: "Jours", options: [1, 2, 3].map((n) => ({ id: n, libelle: n })), actif: 2 });
   assert.match(html, /role="radiogroup" aria-label="Jours"/);

@@ -5,9 +5,9 @@
 .cm-main > header > .co-vues { display: block; order: 3; flex: 1 0 100%; }
 .cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
 @media (min-width: 700px) {
-  .cm-main > header > .co-vues { order: 1; flex: 0 1 348px; margin-inline: 18px 0; }
+  .cm-main > header > .co-vues { order: 1; flex: 1 1 200px; max-width: 348px; margin-inline: 18px 0; }
 }
-@media (min-width: 1100px) { .cm-main > header > .co-vues { flex-basis: 400px; } }
+@media (min-width: 1100px) { .cm-main > header > .co-vues { max-width: 400px; } }
 /* Une page ouverte depuis une autre : son titre commence au même pixel que sur les autres pages (tests/e2e/navigation.e2e.mjs). */
 .cm-main > header.fille { min-height: var(--topbar); column-gap: 16px; }
 /* À 320 px, le titre baisse d'un cran : « Inviter » reste à côté de lui. */
@@ -86,12 +86,21 @@
 .titan .co-table :is(th, td):nth-child(2) { width: 186px; }
 .titan .co-table :is(th, td):last-child { width: 1%; }
 .co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
-.titan .co-sportif { gap: 8px; padding-block: 8px; }
-.titan .co-sportif > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: var(--m-cible-android); color: var(--encre); text-decoration: none; }
-.co-sportif .c { gap: 0; }
+.titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }
+/* Le nom garde dix lettres de large : au-delà, le bouton passe dessous, sous le nom. Rien ne se coupe lettre par lettre. */
+.titan .co-sportif > a { flex: 1 1 10rem; display: flex; align-items: center; gap: 14px; min-height: var(--m-cible-android); color: var(--encre); text-decoration: none; }
+.co-sportif .c { gap: 0; min-width: 0; }
+.co-sportif > .bt { margin-inline-start: auto; }
+[data-invitation] { flex-wrap: wrap; }
+[data-invitation] > .c { flex-basis: 10rem; }
+[data-invitation] > .bt { margin-inline-start: auto; }
 @media (hover: hover) { .co-table tbody tr:hover { background: var(--creux); } }
 
 /* ---------- Un sportif, une conversation ---------- */
+/* Les dates sous la crête : trois si elles tiennent, puis les deux bouts, puis cette semaine seule. */
+[data-semaine] { container-type: inline-size; }
+@container (max-width: 19rem) { [data-semaine] .gr-x > :nth-child(2) { display: none; } }
+@container (max-width: 10rem) { [data-semaine] .gr-x > :first-child { display: none; } }
 .co-mois { display: flex; align-items: center; gap: 4px; }
 .co-mois > p { min-width: 9.5em; text-align: center; }
 .co-jour { display: grid; gap: 4px; }
