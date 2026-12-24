@@ -13,6 +13,13 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 | 24/12/2026 | L0 Fondations, L1 Navigation et réglages | Points 1 et 16 confirmés. Les onglets sortent du lot 1. Le site n'a pas de réglage de notifications, car il n'en envoie pas : à ajouter avec l'envoi serveur du lot 8 |
 | 24/12/2026 | L2 Séance : codée, pas encore fusionnée | À relire après fusion : points 2, 13, 14 et 15. Les missions du direct qui donnaient des éclats ne sont plus proposées ; l'Atlas retire les éclats de toute façon |
 
+## Décisions du propriétaire, 24/12/2026
+
+- **Prix : on ne change rien.** Référence : `docs/MONETISATION.md` (TITAN+ 4,99 €, Coach 19,99 €, Coach Ultra 39,99 €, par mois). Les prix annuels du dossier et des audits étaient des propositions : ne pas les développer.
+- **Coach et Coach Ultra restent des offres de TITAN.** Ne pas suivre l'audit qui propose de les retirer.
+- **La publicité Android reste ouverte.** Ce sont les textes qui doivent la décrire correctement.
+- **Google Docs :** pas de page ajoutée ni de prix modifié sans une nouvelle demande de sa part. La mise à jour prévue après L10 porte seulement sur le raccord avec les écrans livrés.
+
 ## Règle de mise à jour
 
 - Aucun ajout du dossier n'est retiré : Atlas, vraie carte, laboratoire, séance structurée, outils de coach, offres.
