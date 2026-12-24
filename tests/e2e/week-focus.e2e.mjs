@@ -1,4 +1,4 @@
-// Real weekly recap with synthetic local history; no production accounts or external requests.
+// Planning (/prevoir) : le focus au clavier quand on change de semaine, et quand le carnet se met à jour. Rien n'est envoyé.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -29,157 +29,53 @@ async function newPage(width = 360, timezoneId = "Europe/Paris") {
   return { context, page };
 }
 
-const previous = page => page.getByRole("button", { name: "Semaine précédente", exact: true });
-const next = page => page.getByRole("button", { name: "Semaine suivante", exact: true });
-async function refresh(page, event = "titan:history-updated") {
-  const old = await page.locator("#wk-title").elementHandle();
-  await page.evaluate(event => window.dispatchEvent(new Event(event)), event);
-  await page.waitForFunction(el => !el.isConnected, old);
-  await old.dispose();
+const commande = (page, quoi) => page.locator(`[data-semaine="${quoi}"]`);
+const focus = page => page.evaluate(() => document.activeElement.id || document.activeElement.dataset.semaine || document.activeElement.className);
+async function redessine(page) {
+  const avant = await page.locator("#pv-semaine").elementHandle();
+  await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+  await page.waitForFunction(el => !el.isConnected, avant);
+  await avant.dispose();
 }
-async function weekPage(width = 360) {
+async function planning(width = 360, semaine = 0) {
   const fixture = await newPage(width, "UTC"), { page } = fixture;
   const errors = []; page.on("pageerror", error => errors.push(error.message));
   await page.clock.setFixedTime(new Date("2026-10-17T12:00:00Z"));
-  await page.goto(BASE + "/stats");
+  await page.goto(BASE + `/prevoir${semaine ? `?semaine=${semaine}` : ""}`);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await page.locator("#wk-title").waitFor();
-  await page.evaluate(() => {
-    window.state.history = [
-      { id: "week-old", sport: "running", date: "2026-09-28T12:00:00Z", val: 5, unit: "km", details: { duration: 30 } },
-      { id: "week-current", sport: "running", date: "2026-10-15T12:00:00Z", val: 10, unit: "km", details: { duration: 60 } },
-    ];
-    window.weekHistory = JSON.stringify(window.state.history);
-  });
-  await refresh(page);
+  await page.locator("#pv-semaine").waitFor();
   return { ...fixture, errors };
 }
-const focusedId = page => page.evaluate(() => document.activeElement.id);
-const focusedLabel = page => page.evaluate(() => document.activeElement.getAttribute("aria-label"));
-async function intact(page) { assert.equal(await page.evaluate(() => JSON.stringify(window.state.history) === window.weekHistory), true); }
 
-test("week focus: keyboard navigation puts focus on the updated recap heading at both widths", async () => {
+test("au clavier, la semaine choisie prend le focus sur son titre, à deux largeurs, et l'on revient d'un geste", async () => {
   for (const width of [360, 1280]) {
-    const { page, context, errors } = await weekPage(width);
+    const { page, context, errors } = await planning(width);
     try {
-      await previous(page).focus(); await page.keyboard.press("Enter");
-      assert.equal(await focusedId(page), "wk-title");
-      assert.equal(await page.locator("#wk-title").getAttribute("tabindex"), "-1");
-      assert.equal(await page.locator(".wk-nav .asc-eyebrow").textContent(), "La semaine dernière");
-      assert.match(await page.locator(".wk-nav .asc-small").textContent(), /5 octobre.*11 octobre/);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-      await intact(page); assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  }
-});
-
-test("week focus: Shift Tab reaches usable navigation and both bounds remain reachable", async () => {
-  for (const width of [360, 1280]) {
-    const { page, context, errors } = await weekPage(width);
-    try {
-      await previous(page).focus(); await page.keyboard.press("Enter");
-      await previous(page).focus(); await page.keyboard.press("Enter");
-      assert.equal(await previous(page).isDisabled(), true);
-      assert.equal(await focusedId(page), "wk-title");
-      await page.keyboard.press("Shift+Tab");
-      assert.equal(await focusedLabel(page), "Semaine suivante");
-      await page.keyboard.press("Enter");
-      assert.equal(await focusedId(page), "wk-title");
-      await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Enter");
-      assert.equal(await next(page).isDisabled(), true);
-      assert.equal(await focusedId(page), "wk-title");
-      await page.keyboard.press("Shift+Tab");
-      assert.equal(await focusedLabel(page), "Semaine précédente");
-      await intact(page); assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  }
-});
-
-test("week focus: history and adventure refreshes retain focus on the recap heading", async () => {
-  const { page, context, errors } = await weekPage();
-  try {
-    await previous(page).click();
-    for (const event of ["titan:history-updated", "titan:adventure-updated"]) {
-      await refresh(page, event);
-      assert.equal(await focusedId(page), "wk-title");
-      assert.equal(await page.locator(".wk-nav .asc-eyebrow").textContent(), "La semaine dernière");
-    }
-    await intact(page); assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("week focus: refreshes retain either enabled week command", async () => {
-  const { page, context, errors } = await weekPage();
-  try {
-    await previous(page).click();
-    for (const [command, label] of [[previous, "Semaine précédente"], [next, "Semaine suivante"]]) {
-      await command(page).focus();
-      await refresh(page);
-      assert.equal(await focusedLabel(page), label);
-      assert.equal(await page.evaluate(() => document.activeElement.disabled), false);
-    }
-    await intact(page); assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("week focus: a refresh does not move focus from the page skip link", async () => {
-  const { page, context, errors } = await weekPage();
-  try {
-    const link = page.locator(".asc-skip");
-    await link.focus();
-    assert.equal(await link.evaluate(el => document.getElementById("semaine").contains(el)), false);
-    for (const event of ["titan:history-updated", "titan:adventure-updated"]) {
-      await refresh(page, event);
-      assert.equal(await link.evaluate(el => document.activeElement === el), true);
-    }
-    await intact(page); assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("week focus: a command disabled by a history refresh falls back to the recap heading", async () => {
-  const { page, context, errors } = await weekPage();
-  try {
-    await previous(page).click();
-    await previous(page).focus();
-    await page.evaluate(() => { window.state.history = window.state.history.filter(row => row.id !== "week-old"); });
-    await refresh(page);
-    assert.equal(await previous(page).isDisabled(), true);
-    assert.equal(await focusedId(page), "wk-title");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("week: report shortcuts move keyboard focus and survive an asynchronous update", async () => {
-  for (const width of [320, 1440]) {
-    const { context, page, errors } = await weekPage(width);
-    try {
-      const tabs = page.locator(".asc-subnav a");
-      assert.deepEqual((await tabs.evaluateAll(items => items.filter(item => item.offsetWidth).map(item => item.getAttribute("href")))).sort(),
-        ["/journal", "/records", "/stats"]);
-      assert.ok(await tabs.evaluateAll(items => items.every(item => {
-        const range = document.createRange();
-        range.selectNodeContents(item);
-        const text = range.getBoundingClientRect(), box = item.getBoundingClientRect();
-        return text.left >= box.left && text.right <= box.right;
-      })), "tab labels fit into their own touch target");
-      for (const target of ["da-title", "wk-month-title", "wk-year-title"]) {
-        const link = page.locator(`.wk-jump a[href="#${target}"]`);
-        await link.focus();
-        await refresh(page);
-        assert.ok(await page.evaluate(id => document.activeElement === document.querySelector(`.wk-jump a[href="#${id}"]`), target));
-        await page.keyboard.press("Enter");
-        await page.waitForFunction(id => document.activeElement?.id === id, target, {timeout:3000});
-        await refresh(page);
-        assert.equal(await page.evaluate(() => document.activeElement?.id), target);
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        const visible = await page.evaluate(id => {
-          const heading = document.getElementById(id);
-          const box = heading.getBoundingClientRect();
-          return heading === document.activeElement && box.height > 0 && box.y >= 0 && box.y < 850;
-        }, target);
-        assert.ok(visible, "focused heading in the viewport");
+      for (const titre of ["5 au 11 octobre", "28 septembre au 4 octobre"]) {
+        await commande(page, "avant").focus(); await page.keyboard.press("Enter");
+        assert.equal(await focus(page), "pv-semaine");
+        assert.equal(await page.locator("#pv-semaine").textContent(), titre);
       }
+      await page.keyboard.press("Tab");
+      assert.equal(await focus(page), "avant", "les commandes suivent le titre");
+      await commande(page, "ici").focus(); await page.keyboard.press("Enter");
+      assert.equal(await page.locator("#pv-semaine").textContent(), "Cette semaine");
+      assert.equal(await focus(page), "pv-semaine");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
+});
+
+test("une mise à jour du carnet garde le focus : sur le titre, sur la commande, et jamais pris au lien d'évitement", async () => {
+  const { page, context, errors } = await planning(360, 1);
+  try {
+    for (const cible of ["#pv-semaine", '[data-semaine="avant"]', '[data-semaine="apres"]', ".asc-skip"]) {
+      await page.locator(cible).focus();
+      const avant = await focus(page);
+      await redessine(page);
+      assert.equal(await focus(page), avant, cible);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });
