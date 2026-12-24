@@ -26,7 +26,7 @@ import type { Track } from "../../lib/gpsTrack";
 import { haptic } from "../../lib/haptics";
 import { useOnline } from "../../lib/network";
 import { recordLabel } from "../../lib/recordBook";
-import { beaconNear, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
+import { beaconNear, isOld, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
 import { sessionTrack } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
@@ -72,6 +72,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const log = logs.find((l) => l.client_event_id === eventId || l.id === eventId) ?? localLog;
   const status = receipt || (log && log.syncStatus === "confirmed") ? "confirmed" : queued?.status === "error" ? "error" : "pending";
   const historical = Boolean(log?.details?.historical);
+  const old = !!log && isOld(log);
   const held = Boolean(receipt?.reward_held);
 
   // One tactile "done" when the server confirms, not on every re-render.
@@ -104,7 +105,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
 
   const snapshot = adventureQuery.data;
   const fresh = adventureQuery.isFetchedAfterMount && !adventureQuery.isFetching && !adventureQuery.isError;
-  const step = resultBeacon({ logId: receipt?.log_id ?? log?.id, owner, status, held, historical, fresh, snapshot });
+  const step = resultBeacon({ logId: receipt?.log_id ?? log?.id, owner, status, held, historical: old, fresh, snapshot });
   const lighting = useRef(false);
   useEffect(() => {
     if (!step?.ready || !online || lighting.current) return;
@@ -132,7 +133,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   /** The server has not yet said what this session does to a beacon it could light. */
   const answered = claim ? claim.state !== "sending" : !!step || !snapshot || (status === "confirmed" && (fresh || adventureQuery.isError));
   const waiting = useRef(false);
-  waiting.current = online && status !== "error" && !historical && !held && !answered && (!!claim || beaconNear(snapshot, owner));
+  waiting.current = online && status !== "error" && !old && !held && !answered && (!!claim || beaconNear(snapshot, owner));
   const lit = useRef<Beacon | null>(null);
   lit.current = claim?.state === "lit" ? { world: claim.step.world, number: claim.step.number } : null;
   const celebrated = useRef(false);
@@ -217,7 +218,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const [lead, ...others] = measures;
   const named = lead && !["distance", "duration"].includes(lead.id);
   const when = Format.dateKey(new Date(log.date)) === Format.dateKey(new Date()) ? Format.time(new Date(log.date)) : Format.relativeDay(log.date);
-  const xp = status === "error" ? null : resultXp({ log, status, online, receipt });
+  const xp = status === "error" ? null : resultXp({ log, status, online, visitor: isDiscovery, receipt });
   const drawn = traced && track !== "none" && !(isDiscovery && height < 700);
   const beacon = claim ? { title: claim.state === "lit" ? t("entry.result.lit", { number: claim.step.number }) : claim.step.title, note: claim.state === "lit" ? t("entry.result.see") : claim.state === "failed" ? t("entry.result.toLight") : claim.step.note } : step?.ready ? { title: step.title, note: t("entry.result.toLight") } : step;
   const seeBeacon = claim?.state === "lit" ? () => { celebrate(false); } : (claim?.state === "failed" || (step?.ready && !claim)) ? () => navigation.navigate("World", { id: (claim?.step ?? step!).world }) : undefined;

@@ -1,6 +1,7 @@
+import { NavigationContainerRefContext } from "@react-navigation/native";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { useAuth } from "../data/auth";
 import { prefsOf, useProfile } from "../data/hooks";
 import { colors, fonts } from "../theme/tokens";
@@ -107,6 +108,15 @@ export function RootNavigator() {
   const signedIn = status === "signedIn" && !!owner;
   const visit = useFirstVisit(signedIn);
   const ready = status !== "loading" && (signedIn || visit !== undefined);
+  // Another account closes everything: the container keeps its routes when the navigator below starts again, and a result, a sheet or a
+  // conversation belongs to the account that opened it. The effect runs once the new navigator listens to the container.
+  const container = useContext(NavigationContainerRefContext);
+  const previous = useRef(owner);
+  useEffect(() => {
+    const changed = previous.current && owner && previous.current !== owner;
+    previous.current = owner;
+    if (changed) container?.resetRoot({ index: 0, routes: [{ name: "Tabs" }] });
+  }, [owner, container]);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

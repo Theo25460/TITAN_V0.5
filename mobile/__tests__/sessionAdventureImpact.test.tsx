@@ -5,7 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 type Send = { action: string; params: Record<string, unknown> };
 const mockState = {
-  fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null as null | Record<string, unknown>, details: {} as Record<string, unknown>,
+  fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null as null | Record<string, unknown>, details: {} as Record<string, unknown>, ageDays: 0,
   claim: jest.fn(async (_: Send) => ({})), reduced: false,
 };
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ isDiscovery: mockState.discovery }) }));
@@ -19,7 +19,8 @@ const mockAd = { shown: false, calls: [] as unknown[] };
 const mockReview = jest.fn(async () => true);
 jest.mock("../src/ads/useSessionInterstitial", () => ({ useSessionInterstitial: () => async (opts: unknown) => { mockAd.calls.push(opts); return mockAd.shown; } }));
 jest.mock("../src/lib/review", () => ({ maybeAskForReview: (...a: unknown[]) => mockReview(...(a as [])) }));
-jest.mock("../src/components/Toast", () => ({ useToast: () => jest.fn() }));
+const mockToast = jest.fn();
+jest.mock("../src/components/Toast", () => ({ useToast: () => mockToast }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mockState.reduced, reducedMotion: () => mockState.reduced }));
 jest.mock("../src/lib/community", () => ({ readAutoShare: async () => false }));
@@ -27,7 +28,7 @@ jest.mock("../src/lib/network", () => ({ useOnline: () => mockState.online }));
 jest.mock("../src/data/hooks", () => ({
   usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [] }), useProfile: () => ({ data: { level: 1, xp: 0 } }),
   useAdventureAction: () => ({ mutateAsync: (x: Send) => mockState.claim(x) }),
-  useLogs: () => { const log = { id: "session-1", client_event_id: "event-1", sport: "yoga", unit: "min", val: 30, date: new Date().toISOString(), xp: 0, syncStatus: mockState.status, details: { duration: 30, ...mockState.details } }; const logs = mockState.hasLog ? [log] : []; return { logs, active: logs }; },
+  useLogs: () => { const log = { id: "session-1", client_event_id: "event-1", sport: "yoga", unit: "min", val: 30, date: new Date(Date.now() - mockState.ageDays * 86400000).toISOString(), xp: 0, syncStatus: mockState.status, details: { duration: 30, ...mockState.details } }; const logs = mockState.hasLog ? [log] : []; return { logs, active: logs }; },
   useAdventure: () => ({ data: { owner: "owner-a", selected_world: "aube", level: 1, xp: 0, campaigns: mockState.active ? [{ id: "aube", chapter: 2, target: 2, evidence: { days: mockState.days, source_ids: [mockState.source] } }] : [] }, isFetchedAfterMount: mockState.fresh, isFetching: false, isError: false }),
 }));
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -44,7 +45,7 @@ const press = async (id: string) => { const target = await screen.findByTestId(i
 beforeEach(() => {
   jest.spyOn(Date, "now").mockImplementation(() => clock() + shift);
   Object.assign(mockAd, { shown: false, calls: [] });
-  Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, reduced: false });
+  Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, ageDays: 0, reduced: false });
   mockState.claim = jest.fn(async (_: Send) => ({}));
   jest.clearAllMocks();
 });
@@ -161,6 +162,14 @@ test("a visitor reads one line and one button to create the account", async () =
   expect(nav.navigate).toHaveBeenCalledWith("SaveAccount");
 });
 
+test("a visitor offline: the XP stays on this phone, without a promise", () => {
+  Object.assign(mockState, { discovery: true, status: "pending", online: false });
+  show();
+  const row = within(screen.getByTestId("result-xp"));
+  expect(row.getByText(/^\d+\sXP$/)).toBeTruthy();
+  expect(row.getByText("Sur cet appareil")).toBeTruthy();
+});
+
 test("no game word, no week, no advice: 45 words at most", () => {
   show();
   const words = screen.getAllByText(/./).flatMap((n) => String([n.props.children].flat(3).filter((x) => typeof x === "string").join(" ")).split(/\s+/)).filter(Boolean);
@@ -245,7 +254,7 @@ describe("the beacon that lights up", () => {
     expect(screen.queryByTestId("beacon-moment")).toBeNull();
   });
 
-  test("the server refuses: no moment, the beacon stays to be lit in its world", async () => {
+  test("the server refuses or was ahead (conflict): no error message, no moment, the beacon stays to be lit in its world", async () => {
     mockState.days = 2;
     mockState.claim = jest.fn(async (_: Send) => { throw new Error("ADVENTURE_CONFLICT"); });
     show();
@@ -254,6 +263,8 @@ describe("the beacon that lights up", () => {
     expect(nav.navigate).toHaveBeenCalledWith("World", { id: "aube" });
     await press("result-done");
     expect(screen.queryByTestId("beacon-moment")).toBeNull();
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(mockState.claim).toHaveBeenCalledTimes(1);
   });
 
   test("offline: nothing is asked, the beacon waits", () => {
@@ -263,8 +274,8 @@ describe("the beacon that lights up", () => {
     expect(screen.getByText("À allumer")).toBeTruthy();
   });
 
-  test("a historical session lights nothing", () => {
-    Object.assign(mockState, { days: 2, details: { historical: true } });
+  test.each([["said by the journal", { details: { historical: true } }], ["by its date", { ageDays: 31 }]])("a session of more than 30 days (%s) lights nothing and gives no XP", (_, how) => {
+    Object.assign(mockState, { days: 2 }, how);
     show();
     expect(mockState.claim).not.toHaveBeenCalled();
     expect(screen.getByText("Sans XP")).toBeTruthy();

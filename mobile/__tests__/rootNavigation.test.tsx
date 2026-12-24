@@ -6,7 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ owner: "a", status: "signedIn" }) }));
+const mockAccount = { owner: "a" };
+jest.mock("../src/data/auth", () => ({ useOwner: () => mockAccount.owner, useAuth: () => ({ owner: mockAccount.owner, status: "signedIn" }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: [] }) }));
 jest.mock("../src/data/ReminderSync", () => ({ ReminderSync: () => null }));
 jest.mock("../src/lib/reminders", () => ({}));
@@ -27,6 +28,7 @@ jest.mock("../src/screens/session/NewSession", () => ({ NewSessionSheet: mockSta
 jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: mockStandIn("adventure") }));
 jest.mock("../src/screens/profile/ProfileScreen", () => ({ ProfileScreen: mockStandIn("profile") }));
 jest.mock("../src/screens/settings/SettingsScreen", () => ({ SettingsScreen: mockStandIn("settings") }));
+jest.mock("../src/screens/session/SessionResultScreen", () => ({ SessionResultScreen: mockStandIn("result") }));
 jest.mock("../src/screens/inbox/InboxScreen", () => ({ InboxScreen: mockStandIn("inbox") }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -34,11 +36,13 @@ const { RootNavigator, stackOptions } = require("../src/navigation/RootNavigator
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 const nav = createNavigationContainerRef();
-const show = () => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
+const app = (client: QueryClient) => (
+  <QueryClientProvider client={client}>
     <SafeAreaProvider initialMetrics={metrics}><NavigationContainer ref={nav}><RootNavigator /></NavigationContainer></SafeAreaProvider>
-  </QueryClientProvider>,
+  </QueryClientProvider>
 );
+const show = () => render(app(new QueryClient({ defaultOptions: { queries: { enabled: false } } })));
+beforeEach(() => { mockAccount.owner = "a"; });
 const stack = () => nav.getRootState()!.routes.map((r) => r.name);
 const current = () => nav.getCurrentRoute()?.name;
 
@@ -101,6 +105,18 @@ test("from a deep screen, going to a tab comes back to the only set of tabs", ()
   expect(stack()).toEqual(["Tabs"]);
   expect(current()).toBe("Community");
   expect(nav.getCurrentRoute()?.params).toEqual({ ami: "TN-AB12" });
+});
+
+test("L2: another account closes everything: the result, its beacon and its sheets belong to the account that kept the session", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+  const view = render(app(client));
+  act(() => (nav.navigate as (...a: unknown[]) => void)("SessionResult", { eventId: "event-1" }));
+  expect(screen.getByTestId("screen-result")).toBeTruthy();
+  mockAccount.owner = "b";
+  view.rerender(app(client));
+  await act(async () => { await new Promise((go) => setTimeout(go, 20)); });
+  expect(stack()).toEqual(["Tabs"]);
+  expect(screen.queryAllByTestId("screen-result")).toHaveLength(0);
 });
 
 test("PLT-02: the stack is the native one and keeps the swipe back from the edge", () => {

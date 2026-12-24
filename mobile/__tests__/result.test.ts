@@ -5,7 +5,7 @@ import { Sports } from "../src/core";
 import type { AdventureSnapshot, TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import entry from "../src/i18n/messages/entry";
-import { resultBeacon, resultMeasures, resultSentence, resultXp } from "../src/lib/result";
+import { resultBeacon, resultMeasures, resultSentence, resultXp, estimatedXp } from "../src/lib/result";
 
 const NOW = new Date("2026-12-23T19:00:00");
 let n = 0;
@@ -92,7 +92,13 @@ test("XP is gained only once the server confirmed it; offline it is counted late
   // Before the confirmation: the same estimate as the website, said « à confirmer », never with a « + ».
   expect(line({ status: "pending", receipt: undefined })).toEqual(["pending", expect.stringMatching(/^\d+ XP à confirmer$/), ""]);
   expect(line({ status: "pending", receipt: undefined, online: false })).toEqual(["offline", "XP comptée à la prochaine connexion", ""]);
+  // A visitor: kept on this phone until the server has it; no « + », no level. Once it is counted, the row says it like any other.
+  const estimate = `${estimatedXp(run("2026-12-23", 8.2, 45))} XP`;
+  expect(line({ status: "pending", receipt: undefined, visitor: true })).toEqual(["device", estimate, "Sur cet appareil"]);
+  expect(line({ status: "pending", receipt: undefined, visitor: true, online: false })).toEqual(["device", estimate, "Sur cet appareil"]);
+  expect(line({ visitor: true }).slice(0, 2)).toEqual(["confirmed", "+312 XP"]);
   const old = run("2026-10-01", 8, 45);
+  expect(line({ log: old, status: "pending", receipt: undefined, visitor: true })[0]).toBe("historical");
   expect(line({ log: old })).toEqual(["historical", "Sans XP", "Plus de 30 jours"]);
   expect(line({ log: { ...old, details: { ...old.details, historical: true } } })).toEqual(["historical", "Sans XP", "Plus de 30 jours"]);
   // Opened again after the app was restarted: the receipt is gone, the amount kept in the journal is still said.

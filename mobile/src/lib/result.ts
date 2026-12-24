@@ -86,7 +86,7 @@ export function resultSentence(log: TrainingLog, { logs, week = null, now = new 
   return ofComparison(log, logs, now) ?? ofWeek(log, logs, week, now);
 }
 
-export type XpLine = { state: "confirmed" | "held" | "pending" | "offline" | "historical"; title: string; note: string };
+export type XpLine = { state: "confirmed" | "held" | "pending" | "offline" | "historical" | "device"; title: string; note: string };
 /** What the rules of the effort give for this session; the server decides. The same rules, the same daily limit as the website. */
 export function estimatedXp(log: TrainingLog): number {
   const e = EffortRules.effort({ sport: log.sport, profile: Sports.conf(log.sport)?.balanceProfile, unit: log.unit, val: Number(log.val), details: (log.details ?? {}) as object });
@@ -94,8 +94,9 @@ export function estimatedXp(log: TrainingLog): number {
 }
 export const isOld = (log: TrainingLog, now = new Date()) => Boolean(log.details?.historical) || EffortRules.isHistorical(log.date, now.getTime());
 /** Nothing is shown as gained before the answer of the server: « à confirmer », never a « + ». */
-export function resultXp({ log, status, online, receipt, now = new Date() }: { log: TrainingLog; status: "confirmed" | "pending"; online: boolean; receipt?: SubmitReceipt; now?: Date }): XpLine {
+export function resultXp({ log, status, online, visitor = false, receipt, now = new Date() }: { log: TrainingLog; status: "confirmed" | "pending"; online: boolean; visitor?: boolean; receipt?: SubmitReceipt; now?: Date }): XpLine {
   if (isOld(log, now)) return { state: "historical", title: t("entry.result.noXp"), note: t("entry.result.old") };
+  if (visitor && status !== "confirmed") return { state: "device", title: `${Format.number(estimatedXp(log))} XP`, note: t("entry.result.device") };
   if (status !== "confirmed") return online ? { state: "pending", title: t("entry.result.toConfirm", { xp: Format.number(estimatedXp(log)) }), note: "" } : { state: "offline", title: t("entry.result.later"), note: "" };
   // After the app was restarted the receipt is gone: the journal keeps the amount.
   const kept = log.details?.serverReward;
