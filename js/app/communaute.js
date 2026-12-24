@@ -50,9 +50,8 @@
     if (!courant(j)) throw new Error("COMMUNITY_SESSION_CHANGED");
     const { data: auth, error: refus } = await j.client.auth.getSession();
     if (!courant(j)) throw new Error("COMMUNITY_SESSION_CHANGED");
-    if (refus) throw refus;
     const session = auth?.session;
-    if (!session?.access_token || session.user?.id !== j.owner) throw new Error("COMMUNITY_SESSION_CHANGED");
+    if (refus || !session?.access_token || session.user?.id !== j.owner) throw Object.assign(new Error("COMMUNITY_SESSION_CHANGED"), { sansSession: true });
     // Le SDK peut relire une autre session plus tard, dans fetchWithAuth : l'appel garde le compte qui l'a demandé.
     const { data, error } = await j.client.rpc(nom, params).setHeader("Authorization", `Bearer ${session.access_token}`);
     if (!courant(j)) throw new Error("COMMUNITY_SESSION_CHANGED");
@@ -214,7 +213,9 @@
       donnees = vue; job = j; etat = "pret";
     } catch (e) {
       if (!dernier()) return;
-      if (doux) { UI.message({ texte: T("etats.erreur") }); return; }
+      // Une lecture ratée garde l'écran. Une session absente, ou d'un autre, ne laisse rien de privé à l'écran.
+      if (doux && !e?.sansSession) { UI.message({ texte: T("etats.erreur") }); return; }
+      if (e?.sansSession) { fermerTout(); for (const v of Object.values(vues)) v.oublier?.(); }
       donnees = job = null;
       erreur = dire(e); bientot = absente(e);
       rapport = e?.message === "INVALID_COMMUNITY_RESPONSE" ? "COMMUNITY_RESPONSE_INVALID" : "COMMUNITY_LOAD_FAILED";
@@ -454,10 +455,16 @@
   };
   gestes["supprimer-partage"] = (b) => {
     const m = (donnees?.moments || []).find((x) => x.id === b.dataset.id);
-    if (m) confirmer({ titre: T("fil.supprimerTitre", { titre: m.title }), phrase: T("fil.supprimerPhrase"), oui: T("fil.supprimer") }, (j) => rpc("titan_moment_delete", { p_id: m.id }, j), { dit: T("fil.supprime") });
+    if (m) confirmer({ titre: T("fil.supprimerTitre", { titre: m.title }), phrase: T("fil.supprimerPhrase"), oui: T("fil.supprimerOui") }, (j) => rpc("titan_moment_delete", { p_id: m.id }, j), { dit: T("fil.supprime") });
   };
 
   /* ---------- Les écouteurs ---------- */
+  /** Un geste d'un compte qui n'est plus là ne fait rien. Si personne ne lit pour le nouveau, on lit. */
+  function autreCompte() {
+    if (demande && courant(demande)) return;
+    vider("session");
+    void charger();
+  }
   function cliquer(e) {
     if (e.defaultPrevented || e.button) return;
     const cible = e.target instanceof Element ? e.target : null;
@@ -466,7 +473,7 @@
       if (b.tagName === "A") { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); }
       if (b.hasAttribute("data-support-report")) { if (etat === "erreur" && !bientot && courant(demande)) root.TitanSupportReports?.open(rapport, demande, b); return; }
       if (["reessayer", "revenir"].includes(b.dataset.geste)) return gestes[b.dataset.geste](b);
-      if (!courant(job)) return vider("session");
+      if (!courant(job)) return autreCompte();
       if (!occupe()) gestes[b.dataset.geste]?.(b, e);
       return;
     }
@@ -484,7 +491,7 @@
     const f = e.target;
     if (!(f instanceof HTMLFormElement) || !f.dataset.forme || !(page.contains(f) || f.closest("dialog"))) return;
     e.preventDefault();
-    if (!courant(job)) return vider("session");
+    if (!courant(job)) return autreCompte();
     if (!occupe()) formes[f.dataset.forme]?.(f, (nom) => String(f.elements.namedItem(nom)?.value || "").trim());
   }
 

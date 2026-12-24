@@ -118,12 +118,12 @@
   const inviter = () => feuille({ titre: T("inviter.titre"), html: inviterHtml, attrs: { "data-inviter": "" } });
   gestes.inviter = () => inviter();
   /** Envoie une adresse par le partage du téléphone, sinon la copie, sinon la montre : elle ne se perd jamais. */
-  async function transmettre({ texte, url }, d) {
+  async function transmettre({ texte, url }, d, dire = (phrase) => UI.message({ texte: phrase })) {
     if (navigator.share) {
-      try { await navigator.share({ title: "TITAN", text: texte, url }); UI.message({ texte: T("inviter.envoye") }); return true; }
+      try { await navigator.share({ title: "TITAN", text: texte, url }); dire(T("inviter.envoye")); return true; }
       catch (e) { if (e?.name === "AbortError") { montrerLien(d, url); return false; } }
     }
-    try { await navigator.clipboard.writeText(url); UI.message({ texte: T("inviter.lienCopie") }); return true; }
+    try { await navigator.clipboard.writeText(url); dire(T("inviter.lienCopie")); return true; }
     catch { montrerLien(d, url); return false; }
   }
   function montrerLien(d, url) {
@@ -141,7 +141,8 @@
   };
   gestes["copier-lien"] = async (b) => {
     const champ = b.closest(".cm-lien")?.querySelector("input");
-    try { await navigator.clipboard.writeText(champ.value); UI.message({ texte: T("inviter.lienCopie") }); } catch { champ?.select(); }
+    // La coche remplace l'icône : un message en bas de cette petite feuille cacherait le lien.
+    try { await navigator.clipboard.writeText(champ.value); b.innerHTML = UI.icone("check"); b.setAttribute("aria-label", T("inviter.lienCopie")); } catch { champ?.select(); }
   };
   gestes["copier-code"] = async () => {
     const code = C.donnees().me?.friend_code || "";

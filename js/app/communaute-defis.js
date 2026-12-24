@@ -250,8 +250,9 @@
     // Le lien se montre une fois : la feuille reste ouverte avec lui, même si le partage est annulé.
     const url = `${location.origin}/defi?t=${r.token}`;
     d.close();
-    C.feuille({ titre: N("lien"), attrs: { "data-lien-defi": "" }, html: () => `<p class="t-texte">${ecrire(C.T("liens.pret"))}</p><div class="cm-lien"><input class="t-texte" readonly value="${esc(url)}" aria-label="${esc(C.T("liens.nom"))}" data-lien-url>${UI.boutonIcone({ icone: "copy", nom: C.T("liens.copier"), attrs: { "data-geste": "copier-lien" } })}</div>` });
-    C.transmettre({ texte: C.T("liens.partage"), url });
+    let dit = C.T("liens.pret");
+    const f = C.feuille({ titre: N("lien"), attrs: { "data-lien-defi": "" }, html: () => `<p class="t-texte" role="status" data-lien-dit>${ecrire(dit)}</p><div class="cm-lien"><input class="t-texte" readonly value="${esc(url)}" aria-label="${esc(C.T("liens.nom"))}" data-lien-url>${UI.boutonIcone({ icone: "copy", nom: C.T("liens.copier"), attrs: { "data-geste": "copier-lien" } })}</div>` });
+    C.transmettre({ texte: C.T("liens.partage"), url }, f, (phrase) => { dit = `${phrase} ${C.T("liens.unique")}`; C.redessinerFeuilles(); });
   };
 
   /* ---------- La vue ---------- */

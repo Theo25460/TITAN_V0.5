@@ -67,8 +67,12 @@ test("défi par lien : sans ami, le défi est ouvert à qui a le lien, et le lie
   await feuille(page).getByRole("button", { name: "Créer le lien", exact: true }).click();
   await page.locator("dialog[data-lien-defi]").waitFor();
   assert.match(await page.locator("[data-lien-url]").inputValue(), /\/defi\?t=f{64}$/);
+  await page.waitForFunction(() => typeof window.copied === "string");
+  await page.locator("[data-lien-dit]").filter({ hasText: "Lien copié. Il sert une seule fois." }).waitFor();
+  await page.evaluate(() => { window.copied = null; });
   await feuille(page).getByRole("button", { name: "Copier le lien", exact: true }).click();
   await page.waitForFunction(() => typeof window.copied === "string");
+  await feuille(page).getByRole("button", { name: "Lien copié.", exact: true }).waitFor();
   assert.match(await page.evaluate(() => window.copied), /\/defi\?t=f{64}$/);
   assert.equal(await page.evaluate(() => "p_invitees" in window.openCreate), false);
   await finir(f);
@@ -92,7 +96,7 @@ test("défi : fermer pendant l'envoi ne fait pas croire à une annulation", asyn
     await faceAFace(page);
     await lancer(page).click();
     await appele(page, "titan_challenge_create");
-    if (par === "croix") await page.locator("dialog [data-fermer]").evaluate((el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    if (par === "croix") { const b = await page.locator("dialog [data-fermer]").boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); }
     if (par === "échap") await page.keyboard.press("Escape");
     if (par === "à côté") await page.mouse.click(5, 5);
     assert.equal(await page.locator("dialog[open]").count(), 1, par);
@@ -321,11 +325,18 @@ test("ajouter un ami, le défier, le retirer et écrire à son équipe marchent 
   assert.deepEqual(await page.evaluate(() => window.communityCalls.find((c) => c.name === "titan_challenge_create").params.p_invitees), ["friend-alice"]);
   await page.locator('#communaute [data-geste="personne"]').first().click();
   await feuille(page).getByRole("button", { name: "Retirer de mes amis", exact: true }).click();
+  await page.evaluate(() => { const base = window.communityOverview; window.communityOverview = (owner) => ({ ...base(owner), friends: [] }); });
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await appele(page, "titan_social_remove");
   await fermee(page);
-  await page.goBack().catch(() => {});
-  assert.equal(await page.evaluate(() => window.communityCalls?.every((c) => c.owner === "alice") ?? true), true);
+  await page.locator("header nav").getByRole("link", { name: "Clubs", exact: true }).or(page.getByRole("link", { name: "Retour", exact: true })).first().click();
+  await page.getByRole("link", { name: "Clubs", exact: true }).click();
+  await page.locator("[data-dernier]").click();
+  await champMessage(page).fill("Bravo l’équipe");
+  await champMessage(page).press("Enter");
+  await appele(page, "titan_send_guild_message");
+  assert.equal(await page.evaluate(() => window.communityCalls.every((c) => c.owner === "alice")), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
   await finir(f);
 });
 
