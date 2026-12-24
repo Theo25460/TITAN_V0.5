@@ -460,7 +460,7 @@ direct: {
       mesureVide: "Aucune valeur {periode}",
       chercher: "Chercher une séance",
       fermerRecherche: "Fermer la recherche",
-      aucunResultat: "Aucune séance ne correspond.",
+      aucunResultat: "Aucune séance ne correspond.", aucunResultatSport: "Aucune séance{sport} ne correspond.",
       trouvees: { un: "{n} séance trouvée", plusieurs: "{n} séances trouvées" },
       calendrier: "Calendrier",
       menu: "Plus d’actions",

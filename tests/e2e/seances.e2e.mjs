@@ -207,6 +207,19 @@ test("Un sport sans séance le dit et rend tous les sports en un toucher", async
   } finally { await context.close(); }
 });
 
+test("Une recherche que le filtre du sport rend vide le dit, et cherche dans tous les sports en un toucher", async () => {
+  const { page, context } = await ouvrir("regulier", "/journal?sport=muscu_gym", { changer: genres });
+  try {
+    await page.locator('[data-outil="chercher"]').click();
+    await page.locator("[data-champ]").fill("fractionne");
+    await page.locator("[data-vide]").waitFor();
+    assert.equal(plat(await page.locator("[data-vide] p").innerText()), "Aucune séance de muscu ne correspond.");
+    await page.locator("[data-tous-sports]").click();
+    assert.deepEqual(await rangs(page).evaluateAll((xs) => xs.map((x) => x.dataset.open)), ["course"], "les mots cherchés restent");
+    assert.equal(await page.locator("[data-champ]").inputValue(), "fractionne");
+  } finally { await context.close(); }
+});
+
 test("La recherche s'ouvre d'un toucher ou avec « / », sans accent ni majuscule, et vit dans l'adresse", async () => {
   const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: genres });
   try {
@@ -302,6 +315,29 @@ test("Le calendrier suit le filtre, la recherche et les mois", async () => {
     await seul.click();
     await fiche(page).waitFor();
     assert.equal(await page.evaluate(() => window.TitanFormat.dateKey(window.TitanSessions.find(new URLSearchParams(location.search).get("session")).date)), attendu);
+  } finally { await context.close(); }
+});
+
+test("Le calendrier suit la recherche et les archives, comme la liste ; la recherche effacée rend tous les jours", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/journal", { changer: (d) => { genres(d); d.history.push(ligne("cotes", "running", 4, { details: { note: "Fractionné court" } })); } });
+  const dates = async () => { await page.locator('[data-outil="calendrier"]').click(); const cal = feuille(page), lus = [], avant = cal.locator('[data-mois-vers="-1"]'); for (let k = 0; k < 4; k++) { lus.push(...await cal.locator("button[data-jour]").evaluateAll((xs) => xs.map((x) => x.dataset.jour))); if (await avant.isDisabled()) break; await avant.click(); } await cal.locator("[data-fermer]").click(); return new Set(lus); };
+  const attendues = (ids) => page.evaluate((ids) => { const l = [...window.state.history, ...(window.state.archivedHistory || [])]; return ids.map((id) => window.TitanFormat.dateKey(new Date(l.find((x) => x.id === id).date))); }, ids);
+  try {
+    // Le mois d'avant existe toujours : une séance d'il y a quarante jours, d'un autre mot.
+    await page.evaluate((l) => { window.state.history.push(l); window.state.archivedHistory = [{ ...l, id: "rangee", client_event_id: "rangee", date: new Date(Date.now() - 2 * 864e5).toISOString(), archived_at: new Date().toISOString() }]; window.dispatchEvent(new Event("titan:history-updated")); }, ligne("ancienne", "yoga", 40));
+    const toutes = await dates();
+    await page.locator('[data-outil="chercher"]').click();
+    await page.locator("[data-champ]").fill("fractionne");
+    await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "fractionne");
+    assert.deepEqual([...await dates()].sort(), [...new Set(await attendues(["course", "cotes"]))].sort());
+    await page.locator('[data-outil="fermer-recherche"]').click();
+    await page.waitForFunction(() => !location.search);
+    assert.deepEqual([...await dates()].sort(), [...toutes].sort());
+    await page.locator('[data-outil="menu"]').click();
+    await feuille(page).locator('[data-menu="archives"]').click();
+    await page.waitForURL(/archives=1/);
+    assert.deepEqual([...await dates()], await attendues(["rangee"]), "seulement les séances archivées");
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 

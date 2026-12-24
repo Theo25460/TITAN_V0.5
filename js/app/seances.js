@@ -141,10 +141,10 @@
       ${refusees.length ? ligne(T("envoi.refusee", { n: refusees.length, motif: refusees[0].reason || T("envoi.motif") }), { refus: true, libelle: T("envoi.retirer"), attrs: { "data-discard-refused": true } }) : ""}</section>`;
   }
   function vide(tout) {
-    const sport = sportActif(), phrase = (p, bouton = "") => `<div class="pg-vide" data-vide><p class="t-texte">${ecrire(p)}</p>${bouton}</div>`;
-    if (tout.length && liste.q) return phrase(T("aucunResultat"));
+    const sport = sportActif(), tousSports = () => UI.bouton({ libelle: T("tousSports"), genre: "second", attrs: { "data-tous-sports": true } }), nomme = (cle) => T(cle, { sport: ` ${V.de(V.nomCourt(sport))}` }), phrase = (p, bouton = "") => `<div class="pg-vide" data-vide><p class="t-texte">${ecrire(p)}</p>${bouton}</div>`;
+    if (tout.length && liste.q) return sport ? phrase(nomme("aucunResultatSport"), tousSports()) : phrase(T("aucunResultat"));
     if (liste.archives && !sport) return phrase(T("sansArchives"));
-    if (tout.length && sport) return phrase(T("sansSeancesSport", { sport: ` ${V.de(V.nomCourt(sport))}` }), UI.bouton({ libelle: T("tousSports"), genre: "second", attrs: { "data-tous-sports": true } }));
+    if (tout.length && sport) return phrase(nomme("sansSeancesSport"), tousSports());
     if (liste.periode) return phrase(T("sansSeance"));
     if (root.state?.archivedHistory?.length) return phrase(T("toutArchive"), UI.bouton({ libelle: T("voirArchives"), genre: "second", attrs: { "data-voir-archives": true } }));
     return `<div data-vide>${UI.vide({ phrase: T("sansSeances"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" } })}</div>`;

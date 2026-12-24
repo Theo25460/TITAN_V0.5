@@ -135,8 +135,8 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
           renderItem={({ item, index, section }) => <Rangee log={item} record={records.has(item.id)} lien={matchBadge(item.id, rangsLiens)} last={index === section.data.length - 1} onOpen={ouvrir} />}
           ListEmptyComponent={
             <View style={styles.vide}>
-              <Txt>{recherche && source.length ? t("progres.aucunResultat") : archived ? t("progres.sansArchives") : sport ? t("progres.sansSeancesSport", { sport: deSport(sport) }) : t("progres.sansSeances")}</Txt>
-              {recherche || archived ? null : sport
+              <Txt>{recherche && source.length ? (sport ? t("progres.aucunResultatSport", { sport: deSport(sport) }) : t("progres.aucunResultat")) : archived ? t("progres.sansArchives") : sport ? t("progres.sansSeancesSport", { sport: deSport(sport) }) : t("progres.sansSeances")}</Txt>
+              {archived || (recherche && !sport) ? null : sport
                 ? <Button kind="secondary" label={t("progres.tousSports")} onPress={() => changer(null)} testID="seances-tous" />
                 : <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="seances-noter" />}
             </View>

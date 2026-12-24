@@ -123,6 +123,17 @@ test("chercher : le nom du sport, un exercice, une note, sans accent ; fermer re
   expect(rangees()).toHaveLength(4);
 });
 
+test("une recherche que le filtre du sport rend vide le dit, et cherche dans tous les sports en un toucher", async () => {
+  await show(nav());
+  act(() => choisirFiltre("owner-a", { sport: "running" }));
+  fireEvent.press(screen.getByTestId("seances-chercher"));
+  fireEvent.changeText(screen.getByTestId("seances-recherche"), "etirements");
+  expect(textes()).toContain("Aucune séance de course à pied ne correspond.");
+  fireEvent.press(screen.getByTestId("seances-tous"));
+  expect(rangees()).toHaveLength(1);
+  expect(rangees()[0]).toContain("Yoga");
+});
+
 test("Archives et Mes parcours sont dans le menu", async () => {
   const navigation = nav();
   await show(navigation);
