@@ -27,13 +27,18 @@
   let file = null, fileErreur = "", filtreFile = "", filtreLien = "", serieFile = 0;
   C.vider.push(() => { ++serieFile; file = null; fileErreur = filtreFile = filtreLien = ""; });
   const ligneSuivi = (id) => { for (const l of C.mesLiens()) { const r = L.connu(l.id)?.suivi?.get(id); if (r) return r; } return file?.rows?.find((r) => r.id === id) || null; };
-  async function lireSuivi(l, { force = false, j = C.job() } = {}) {
+  /** suite : la page de propositions qui commence là. Le serveur en donne cent à la fois, des deux côtés dans le même ordre. */
+  async function lireSuivi(l, { force = false, suite = 0, j = C.job() } = {}) {
     if (!suiviOuvert()) return;
     const d = L.de(l);
-    if (d.suivi && !force) return;
-    const r = await C.rpc("list", { link_id: l.id, offset: 0 }, j, FN).catch(() => null);
-    if (C.courant(j) && L.connu(l.id) === d) d.suivi = r?.link_id === l.id ? new Map((r.rows || []).map((x) => [x.id, x])) : null;
+    if (d.suivi && !force && !suite) return;
+    const r = await C.rpc("list", { link_id: l.id, offset: suite }, j, FN).catch(() => null);
+    if (!C.courant(j) || L.connu(l.id) !== d) return;
+    const lus = r?.link_id === l.id ? (r.rows || []).map((x) => [x.id, x]) : null;
+    if (suite) { if (lus) d.suivi = new Map([...(d.suivi || []), ...lus]); } else d.suivi = lus && new Map(lus);
   }
+  /** « Voir les précédentes » : les propositions d'avant, et leur suivi. */
+  const suivantes = (l) => { const suite = L.de(l).taches?.rows.length || 0; return Promise.all([L.taches(l, { suite: true }), lireSuivi(l, { suite })]); };
   async function lireFile({ j = C.job() } = {}) {
     const n = ++serieFile;
     if (!coach() || !suiviOuvert()) { file = null; fileErreur = ""; return; }
@@ -355,7 +360,7 @@
   /** Qui attend une décision : la file dit « à toi » pour ces suivis. */
   const decisions = () => new Set((filtreFile || filtreLien ? [] : file?.rows || []).filter((r) => ["gap", "suggest"].includes(r.coach_next)).map((r) => r.link_id));
 
-  C.suivi = { ouvert: suiviOuvert, lire: lireSuivi, lireFile, fileHtml, bloc: blocSuivi, decisions };
+  C.suivi = { ouvert: suiviOuvert, lire: lireSuivi, suite: suivantes, lireFile, fileHtml, bloc: blocSuivi, decisions };
   C.retours = { ouverts: retoursOuverts, lire: lireRetours, bloc: blocRetours, ouvrir: ouvrirRetour, direct: ouvrirDirect };
   C.revue = { ouverte: revueOuverte, lire: lireRevue, html: revueHtml };
 }))(window);

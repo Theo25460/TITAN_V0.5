@@ -64,7 +64,8 @@
   const etatDe = (t) => T(`etats.${ETATS[t.status]?.[0] || "prevue"}`);
   const lignes = (l) => L.de(l).taches?.rows || [];
   const parJour = (a, b) => a.planned_date.localeCompare(b.planned_date);
-  const enAttente = (l) => lignes(l).filter((t) => t.status === "proposed").sort(parJour);
+  /** La plus proche à venir d'abord, aujourd'hui compris ; ensuite les jours passés, le plus récent d'abord. */
+  const enAttente = (l) => { const t = lignes(l).filter((x) => x.status === "proposed").sort(parJour), n = today(); return [...t.filter((x) => x.planned_date >= n), ...t.filter((x) => x.planned_date < n).reverse()]; };
   const aVenir = (l) => lignes(l).filter((t) => t.status === "accepted" && t.planned_date >= today()).sort(parJour);
   const quoi = (t) => [F0(P.prevu(t.planned_date)), P.nomSport(t.sport).toLocaleLowerCase("fr-FR")].join(", ");
   const F0 = (s) => P.majuscule(s);
@@ -90,7 +91,7 @@
     const l = C.lien(), d = L.de(l);
     if (!toutes) { toutes = true; if (d.taches.rows.length >= d.taches.total) return C.dessiner(); }
     b.disabled = true;
-    await L.taches(l, { suite: true });
+    await C.suivi.suite(l);
     C.dessiner();
   };
   C.gestes["data-discuter"] = (b, id) => {
@@ -103,19 +104,24 @@
     champ.scrollIntoView({ block: "center" });
   };
 
-  /** Ce que la séance deviendra dans le planning. « déjà » : le même sport y est prévu ce jour-là, la ligne en place suffit. */
+  /** Ce que la séance deviendra dans le planning. « déjà » : le même sport y est prévu ce jour-là, la ligne en place suffit. L'appareil
+      retient quelle ligne est la sienne : js/app/coach-memoire.js. */
   function poserAuPlanning(t) {
-    const PV = root.TitanPrevision, D = root.TitanData, jour = t.planned_date;
+    const PV = root.TitanPrevision, D = root.TitanData, jour = t.planned_date, compte = C.compte(), sienne = { ...t, link_id: C.lien()?.id };
     if (!PV || !D?.weekPlan || !root.SPORTS_CONFIG?.[t.sport]) return "non";
     if (jour < today()) return "passee";
     try {
-      const dedans = PV.semaine(D.weekPlan(P.quand(jour)), D.logs(), { today: today(), zone: null }).jours.find((j) => j.jour === jour);
-      if (dedans?.prevues.some((p) => p.sport === t.sport)) return "deja";
-      D.scenarioSave(PV.prevoir(root.state.user.schedule || {}, { jour, sport: t.sport, note: t.title }, { today: today() }).schedule);
+      const prises = M?.lignes(compte) || [];
+      const la = PV.semaine(D.weekPlan(P.quand(jour)), D.logs(), { today: today(), zone: null }).jours.find((j) => j.jour === jour)?.prevues.find((p) => p.sport === t.sport && !prises.includes(p.id));
+      if (la) { M?.lier(compte, sienne, la.id, false); return "deja"; }
+      const r = PV.prevoir(root.state.user.schedule || {}, { jour, sport: t.sport, note: t.title }, { today: today() });
+      D.scenarioSave(r.schedule);
+      M?.lier(compte, sienne, r.id, true);
       return "posee";
     } catch (e) { return /PLEINE/.test(e?.message || "") ? "pleine" : "non"; }
   }
-  /** Refusée après coup : la ligne que cette page avait posée s'en va, jamais une séance prévue par la personne. */
+  /** Refusée après coup, sur un appareil qui ne sait pas quelle ligne est la sienne : celle qui porte son titre ce jour-là s'en va, jamais
+      une séance de chaque semaine. Quand l'appareil le sait, TitanCoachMemoire.nettoyer s'en charge. */
   function oterDuPlanning(t) {
     const PV = root.TitanPrevision, D = root.TitanData;
     if (!PV || !D?.weekPlan || t.planned_date < today()) return;
@@ -135,8 +141,9 @@
       return void C.charger();
     }
     b.closest("dialog")?.close();
+    const sue = M?.ligneDe(C.compte(), t.id);
     const { ok } = await C.confirmer({ titre: T("seances.refuserTitre"), phrase: T("seances.refuserPhrase", { nom: C.autre(C.lien()) }), oui: T("seances.refuser") }, envoi, { dit: T("seances.refusee") });
-    if (ok) oterDuPlanning(t);
+    if (ok && !sue) oterDuPlanning(t);
   }
   C.gestes["data-task"] = (b, id) => { const l = C.lien(), t = l && lignes(l).find((x) => x.id === id); if (C.ici().cote === "athlete") repondre(b, t, b.dataset.status); else C.annulerTache?.(b, t); };
   function relier(t, b) {
@@ -165,12 +172,29 @@
   /* ---------- Ce que mon coach voit ---------- */
   const resumePartage = (l) => [l.sport ? P.nomSport(l.sport) : T("tousSports"), T("partage.depuis", { jour: P.jour(l.since_date) })].join(", ");
   const partageHtml = (l) => P.valeurs([[T("partage.seances"), resumePartage(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], [T("partage.effort"), T("partage.jamais")]], { "data-co-scope": true });
+  /** Ce suivi, dans la dernière lecture : le serveur refuse une demande qui part d'une version plus ancienne. */
+  function aJour(l) {
+    const n = C.mesLiens().find((x) => x.id === l.id);
+    if (!n) throw Object.assign(Error("SHARING_UNAVAILABLE"), { dit: T("refus.SHARING_UNAVAILABLE") });
+    return n;
+  }
   function reglerPartage(l) {
     const aujourdhui = C.borne();
-    C.formulaire({
+    const d = C.formulaire({
       titre: T("partage.modifier"), oui: T("enregistrer"), dit: T("partage.modifie"),
       corps: `${P.date({ id: "co-depuis", nom: "since_date", libelle: T("partage.aPartir"), valeur: l.since_date, max: aujourdhui })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: l.sport || "", tous: T("tousSports") })}<div>${P.interrupteur({ nom: "share_details", libelle: T("partage.details"), detail: T("partage.detailsAide"), coche: l.share_details })}${P.interrupteur({ nom: "share_notes", libelle: T("partage.notes"), detail: T("partage.notesAide"), coche: l.share_notes })}</div>`,
-      envoyer: (f, _d, j) => C.rpc("scope", { link_id: l.id, revision: l.revision, since_date: f.get("since_date"), sport: f.get("sport") || null, share_details: f.has("share_details"), share_notes: f.has("share_notes") }, j),
+      envoyer: (f, _d, j) => C.rpc("scope", { link_id: l.id, revision: aJour(l).revision, since_date: f.get("since_date"), sport: f.get("sport") || null, share_details: f.has("share_details"), share_notes: f.has("share_notes") }, j),
+    });
+    // Le partage a changé ailleurs : ce que la personne n'a pas touché ici prend sa valeur du moment, ce qu'elle a réglé reste.
+    let su = l;
+    d?.addEventListener("titan:coach-redessine", () => {
+      const n = C.mesLiens("athlete").find((x) => x.id === l.id), f = d.querySelector("form");
+      if (!n || !f || n.revision === su.revision) return;
+      const c = f.elements;
+      for (const k of ["share_details", "share_notes"]) if (c[k].checked === Boolean(su[k])) c[k].checked = Boolean(n[k]);
+      if (c.since_date.value === su.since_date) c.since_date.value = n.since_date;
+      if (c.sport.value === (su.sport || "")) P.regler(f, "sport", n.sport || "", n.sport ? P.nomSport(n.sport) : T("tousSports"));
+      su = n;
     });
   }
   /** La liste exacte que le coach lit, sur la période choisie. Elle n'est demandée qu'ici, feuille ouverte. */
@@ -178,6 +202,7 @@
     const l = C.lien();
     if (!l) return;
     const d = C.feuille({ titre: T("partage.titre"), large: true, contenu: `${P.phrase(T("partage.aide", { nom: C.autre(l) }))}${partageHtml(l)}${P.boutons(P.petit(T("partage.modifier"), { "data-scope": true }))}<div class="co-bloc" data-seances-partagees></div>`, pied: UI.bouton({ libelle: T("arreter.oui"), genre: "danger", attrs: { "data-revoke": true } }), attrs: { "data-partage": l.id } });
+    d?.addEventListener("titan:coach-redessine", () => { const n = C.mesLiens("athlete").find((x) => x.id === l.id); if (n && n.revision !== l.revision) d.querySelector("[data-co-scope]").outerHTML = partageHtml(n); });
     if (!d || l.paused) return;
     C.periodeDans(d.querySelector("[data-seances-partagees]"), l, { titre: T("partage.exacte") });
   }
@@ -201,7 +226,7 @@
     if (!l) return;
     b.closest("dialog")?.close();
     await C.confirmer({ titre: T("arreter.titre"), phrase: T(coach ? "arreter.phraseCoach" : "arreter.phrase", { nom: C.autre(l) }), oui: T("arreter.oui"), danger: true }, async (j) => {
-      const r = await C.rpc("revoke", { link_id: l.id, revision: l.revision }, j);
+      const r = await C.rpc("revoke", { link_id: l.id, revision: aJour(l).revision }, j);
       if (C.courant(j)) { L.oublier(l.id); C.changer({ choisi: "" }); if (!coach) M?.retenir(C.compte(), { liens: C.mesLiens("athlete").filter((x) => x.id !== l.id) }); else if (C.ici().sportif) C.aller({ onglet: C.ici().onglet }, { remplacer: true }); }
       return r;
     }, { dit: T("arreter.fait") });
@@ -237,7 +262,7 @@
       await Promise.all([L.messages(l, { force, j }), L.points(l, { force, j }), L.taches(l, { force, j }), C.suivi.lire(l, { force, j }), C.retours.lire(l, { force, j })]);
       if (!C.courant(j)) return;
       const t = L.connu(l.id)?.taches;
-      if (t) M?.retenir(C.compte(), { liens: C.mesLiens("athlete"), seances: { [l.id]: t.rows } });
+      if (t) { M?.retenir(C.compte(), { liens: C.mesLiens("athlete"), seances: { [l.id]: t.rows } }); M?.nettoyer(C.compte()); }
       if (C.lien()?.id === l.id) L.lus(l, j);
     },
     monter() { C.monterProgrammes?.(C.lien()); },

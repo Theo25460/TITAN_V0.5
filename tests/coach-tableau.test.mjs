@@ -61,17 +61,16 @@ beforeEach(() => boite.clear());
 const today = "2026-12-24";
 const liens = [{ id: "l1", coach_name: "Hélène" }, { id: "l2", coach_name: "Paul" }];
 const tache = (jour, status = "accepted", plus = {}) => ({ id: jour, title: "Footing", sport: "running", planned_date: jour, status, instructions: "PRIVÉ", ...plus });
-test("la mémoire ne garde que le nom, le titre, le sport et le jour", () => {
+test("la mémoire ne garde que le nom, le titre, le sport, le jour et l'identité de la proposition", () => {
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26"), tache("2026-12-23"), tache("2026-12-27", "declined"), tache("2026-12-28", "proposed")] } }, today);
   const brut = boite.get("titan_mon_coach_v1:moi");
   assert.ok(!brut.includes("PRIVÉ"), "aucune consigne");
-  assert.deepEqual(JSON.parse(brut), { coachs: [{ id: "l1", nom: "Hélène" }, { id: "l2", nom: "Paul" }], seances: [{ lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-26", etat: "accepted" }, { lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-28", etat: "proposed" }] });
-  assert.deepEqual(M.duJour("moi", "2026-12-26", today).map((s) => s.coach), ["Hélène"]);
+  assert.deepEqual(JSON.parse(brut), { coachs: [{ id: "l1", nom: "Hélène" }, { id: "l2", nom: "Paul" }], seances: [{ id: "2026-12-26", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-26", etat: "accepted" }, { id: "2026-12-28", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-28", etat: "proposed" }] });
 });
 test("une fois le jour passé, la séance ne ressort plus, même sans nouvelle lecture", () => {
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26")] } }, today);
-  assert.equal(M.duJour("moi", "2026-12-26", "2026-12-26").length, 1);
-  assert.equal(M.duJour("moi", "2026-12-26", "2026-12-27").length, 0);
+  assert.equal(M.lire("moi", "2026-12-26").seances.length, 1);
+  assert.equal(M.lire("moi", "2026-12-27").seances.length, 0);
 });
 test("un suivi arrêté emporte ses séances ; un suivi pas relu garde les siennes", () => {
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26")], l2: [tache("2026-12-25")] } }, today);

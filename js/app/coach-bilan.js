@@ -98,7 +98,7 @@
         { cases: [T("bilan.mesures.seances"), { dit: c.previous.sessions, attrs: { "data-ca-previous-sessions": true } }, { dit: c.current.sessions, attrs: { "data-ca-current-sessions": true } }, { dit: signe(c.delta.sessions), attrs: { "data-ca-session-delta": true } }] },
         { cases: [T("bilan.mesures.jours"), c.previous.activeDays, c.current.activeDays, signe(c.delta.activeDays)] },
         { cases: [T("bilan.mesures.duree"), { dit: dureeDe(c.previous), note: renseignees(c.previous) }, { dit: dureeDe(c.current), note: renseignees(c.current) }, change(c.delta.minutes)] },
-        { cases: [T("bilan.mesures.prevu"), taux(c.previous), taux(c.current), c.delta.adherencePoints === null ? T("bilan.sansCompare") : T("bilan.points", { n: signe(c.delta.adherencePoints) })] }] })}
+        { cases: [T("bilan.mesures.prevu"), taux(c.previous), taux(c.current), c.delta.adherencePoints === null ? T("bilan.sansCompare") : T("bilan.points", { n: Math.abs(c.delta.adherencePoints), signe: signe(c.delta.adherencePoints) })] }] })}
       ${c.sports.length ? P.tableau({ titre: T("bilan.parSport"), colonnes: [T("seance.sport"), ...colonnes], attrs: { "data-ca-sport-trends": true }, lignes: c.sports.map((s) => ({ cases: [s.sport === "unknown" ? T("bilan.sansSport") : SP().label(s.sport), { dit: seances(s.previous.sessions), note: dureeDe(s.previous) }, { dit: seances(s.current.sessions), note: dureeDe(s.current) }, { dit: signe(s.delta.sessions), note: change(s.delta.minutes) }] })) }) : ""}</div>`;
   }
   function analyse(d, b) {

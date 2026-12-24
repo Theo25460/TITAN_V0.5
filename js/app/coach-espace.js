@@ -7,7 +7,7 @@
   const { esc, ecrire } = UI;
   const W = () => root.TitanCoachWorkspace;
   const today = () => F().dateKey(new Date());
-  const RECENTES = 5;
+  const RECENTES = 5, GRATUITES = 3;
   /** Le tableau : ce qui est cherché, l'ordre gardé, combien de sportifs sont montrés, et si la personne y a déjà touché. */
   const neuf = () => ({ cherche: "", sport: "", ordre: [], montres: L.PREMIERS, touche: false, pret: false });
   let tab = neuf(), toutesTaches = false;
@@ -73,7 +73,8 @@
   }
   function offreHtml(a) {
     const s = C.instantane(), n = C.mesLiens("coach").length;
-    if (!a.offre) return P.phrase(T("places.gratuites", { n, de: a.places }), { "data-places": true });
+    // Sans offre Coach : trois places gratuites. TITAN+ en donne davantage, et TITAN+ se paie.
+    if (!a.offre) return P.phrase(T(a.places > GRATUITES ? "places.simples" : "places.gratuites", { n, de: a.places }), { "data-places": true });
     const trop = Number(s.seatsUsed) - a.places;
     return `<div data-co-plan>${P.phrase(T("places.plan", { offre: T(a.offre.plan === "coach_pro" ? "places.ultra" : "places.coach"), n, de: a.places }))}${P.phrase(T("places.inclus"))}${trop > 0 ? P.phrase(T("places.enTrop", { n: trop })) : ""}</div>`;
   }
@@ -154,7 +155,7 @@
     const rang = { proposed: 0, accepted: 0 }, rows = [...t.rows].sort((a, b) => (rang[a.status] ?? 1) - (rang[b.status] ?? 1) || b.planned_date.localeCompare(a.planned_date)), vues = toutesTaches ? rows : rows.slice(0, 4), plus = rows.length > vues.length || t.rows.length < t.total;
     return P.section(T("sportif.propositions"), `${rows.length ? P.liste(vues.map(ligneTache)) : P.phrase(T("sportif.aucuneProposition"))}${plus ? P.petit(T("seances.avant"), { "data-taches-plus": true }, "texte") : ""}`, { attrs: { "data-propositions": true } });
   }
-  C.gestes["data-taches-plus"] = async (b) => { const l = C.lien(), t = l && taches(l); if (!t) return; if (!toutesTaches) { toutesTaches = true; if (t.rows.length >= t.total) return C.dessiner(); } b.disabled = true; await L.taches(l, { suite: true }); C.dessiner(); };
+  C.gestes["data-taches-plus"] = async (b) => { const l = C.lien(), t = l && taches(l); if (!t) return; if (!toutesTaches) { toutesTaches = true; if (t.rows.length >= t.total) return C.dessiner(); } b.disabled = true; await C.suivi.suite(l); C.dessiner(); };
   function partageesHtml(l) {
     const s = L.de(l).semaines;
     if (!s) return "";
@@ -213,7 +214,7 @@
 
   /* ---------- Inviter ---------- */
   C.gestes["data-invite"] = async (b) => {
-    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj), { relit: false });
+    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { throw e?.message === "COACH_CAPACITY" ? Object.assign(e, { dit: T("invitation.plein") }) : e; }), { relit: false });
     if (!ok) return;
     const d = C.feuille({ titre: T("invitation.titre"), contenu: `<p class="t-texte">${ecrire(T("invitation.phrase"))}</p><div class="cm-lien"><input id="co-token" class="t-texte" readonly value="${esc(r.token)}" aria-label="${esc(T("invitation.code"))}">${UI.boutonIcone({ icone: "copy", nom: T("invitation.copier"), attrs: { "data-copier-code": true } })}</div>${P.phrase(T("invitation.fin", { jour: P.jour(r.expires_at) }))}`, pied: UI.bouton({ libelle: T("invitation.envoyer"), icone: "share", attrs: { "data-envoyer-code": true } }) });
     C.charger();
@@ -277,7 +278,7 @@
   C.vues.coach = {
     /** Une page ouverte depuis une autre porte son nom et son retour ; à l'ordinateur, une conversation reste dans son onglet. */
     fille: () => Boolean(C.lien()) && !(ongletVu() === "messages" && C.grand.matches),
-    nom: () => (C.lien() && ongletVu() === "messages" && !C.grand.matches ? "conversation" : C.lien() ? "sportif" : ongletVu()),
+    nom: () => (!C.lien() || (ongletVu() === "messages" && C.grand.matches) ? ongletVu() : ongletVu() === "messages" ? "conversation" : "sportif"),
     titre() { return this.fille() ? C.autre(C.lien()) : T("espace"); },
     segments() {
       if (this.fille() || !C.mesLiens("coach").length) return "";
@@ -303,7 +304,7 @@
         const seul = o === "messages";
         await Promise.all([L.messages(l, { force, j }), ...(seul ? (C.grand.matches ? [L.commun({ j, force })] : []) : [L.points(l, { force, j }), L.taches(l, { force, j }), L.semaines(l, { force, j }), C.suivi.lire(l, { force, j }), C.retours.lire(l, { force, j })])]);
         if (!C.courant(j) || C.lien()?.id !== l.id) return;
-        L.lus(l, j);
+        L.lus(l, j, { entier: seul });
         if (seul) requestAnimationFrame(() => C.outils.descendre());
         return;
       }

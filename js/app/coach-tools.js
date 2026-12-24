@@ -12,13 +12,14 @@
     const retour = m.feedback_id ? `<span class="t-secondaire">${ecrire(T("retours.surSeance"))}</span>${C.retours?.ouverts() ? P.petit(T("retours.voir"), { "data-ct-feedback": m.feedback_id }) : ""}` : "";
     return `<li class="cm-message${m.mine ? " moi" : ""}${suite ? " suite" : ""}" data-message="${esc(m.id)}">${m.mine || suite ? "" : P.portrait(C.autre(l), "petit")}<div>${suite ? "" : `<p class="t-secondaire"><span class="hors-ecran">${ecrire(m.mine ? T("messages.toi") : C.autre(l))}, </span><time datetime="${esc(m.at)}">${ecrire(P.heure(m.at))}</time></p>`}<p class="t-texte cm-bulle">${ecrire(m.body)}</p>${retour}</div>${m.mine ? "" : UI.boutonIcone({ icone: "more", nom: T("messages.autour", { nom: C.autre(l) }), attrs: { "data-message-plus": m.id, "aria-haspopup": "dialog" } })}</li>`;
   }
-  /** Les deux derniers messages d'abord ; toute la conversation si on la demande. */
+  /** Les deux derniers messages, et tous ceux qui n'étaient pas lus à l'arrivée ; toute la conversation si on la demande. */
+  const montres = (d) => { const du = d.messages.rows.findIndex((m) => m.id === d.depuis); return du < 0 ? DERNIERS : Math.max(DERNIERS, d.messages.rows.length - du); };
   const plusHaut = () => UI.bouton({ libelle: T("messages.avant"), genre: "texte", petit: true, attrs: { "data-ct-older": true } });
   /** entier : la suite se demande au-dessus du premier message. Sinon le titre de la partie porte déjà « Tout lire ». */
   function filHtml(l, { tout = false, entier = tout } = {}) {
     const d = L.de(l);
     if (!d.messages) return d.pannes.messages ? P.panne(T("messages.panne"), { "data-relire": "messages" }) : P.sablier(1);
-    const rows = d.messages.rows, vus = tout ? rows : rows.slice(-DERNIERS), moi = rows.at(-1);
+    const rows = d.messages.rows, vus = tout ? rows : rows.slice(-montres(d)), moi = rows.at(-1);
     const avant = tout ? d.messages.more : rows.length > vus.length || d.messages.more;
     const suivi = (m, i) => i > 0 && vus[i - 1].mine === m.mine && Date.parse(m.at) - Date.parse(vus[i - 1].at) < 300000;
     return `${avant && entier ? plusHaut() : ""}<div class="cm-discussion" role="log" aria-label="${esc(T("messages.avec", { nom: C.autre(l) }))}">${vus.length ? `<ol>${vus.map((m, i) => message(m, suivi(m, i), l)).join("")}</ol>` : P.phrase(T("messages.aucun"))}</div>${moi?.mine && moi.read ? P.phrase(T("messages.lu"), { class: null, "data-lu": true }) : ""}${d.pannes.messages ? P.panne(T("messages.panne"), { "data-relire": "messages" }) : ""}`;
@@ -26,7 +27,7 @@
   const ecrireHtml = (l, { fixe = false } = {}) => `<form class="co-ecrire${fixe ? " cm-ecrire" : ""}" data-forme="message" data-ct-send novalidate><label class="hors-ecran" for="co-message">${ecrire(T("messages.ecrire", { nom: C.autre(l) }))}</label><input id="co-message" class="t-texte" name="body" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="${esc(T("messages.gris"))}">${UI.boutonIcone({ icone: "send", nom: T("messages.envoyer"), attrs: { "data-envoyer": true } }).replace('type="button"', 'type="submit"')}</form>`;
   function messagesHtml(l, { tout = false, fixe = false, titre = T("messages.titre") } = {}) {
     if (!L.outils()) return "";
-    const d = L.de(l), reste = !fixe && !tout && d.messages && (d.messages.rows.length > DERNIERS || d.messages.more);
+    const d = L.de(l), reste = !fixe && !tout && d.messages && (d.messages.rows.length > montres(d) || d.messages.more);
     const corps = `${filHtml(l, { tout, entier: tout || fixe })}${l.paused ? P.phrase(T("refus.COACH_CAPACITY_PAUSED")) : ecrireHtml(l, { fixe })}`;
     return fixe ? `<div data-ct-messages>${corps}</div>` : P.section(titre, corps, { attrs: { "data-ct-messages": true }, fin: reste ? UI.bouton({ libelle: T("messages.tout"), genre: "texte", petit: true, attrs: { "data-ct-older": true } }) : "" });
   }
@@ -48,7 +49,7 @@
   }
   C.gestes["data-ct-older"] = async (b) => {
     const l = C.lien(), d = L.de(l);
-    if (!d.tout) { d.tout = true; return C.dessiner(); }
+    if (!d.tout) { d.tout = true; C.dessiner(); return L.lus(l); }
     const premier = d.messages?.rows[0];
     if (!premier) return;
     b.disabled = true;

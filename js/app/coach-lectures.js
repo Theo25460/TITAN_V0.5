@@ -9,7 +9,7 @@
   let suivis = new Map();
   /** Ce qui est su de tous les sportifs à la fois : messages non lus, séances prévues. null : pas lu ; false : la lecture a échoué. */
   let ensemble = { nonLus: null, prevus: null, ouverts: PREMIERS };
-  const vide = () => ({ taches: null, messages: null, points: null, semaines: null, periode: null, suivi: null, retours: null, pannes: {}, tout: false });
+  const vide = () => ({ taches: null, messages: null, points: null, semaines: null, periode: null, suivi: null, retours: null, pannes: {}, tout: false, depuis: "" });
   /** @param {{ id: string }} l */
   const de = (l) => { if (!suivis.has(l.id)) suivis.set(l.id, vide()); return suivis.get(l.id); };
   const outils = () => C.drapeau("screens.coachtools");
@@ -47,13 +47,18 @@
   };
   const messages = (l, { avant = null, force = false, j = C.job() } = {}) => (!outils() ? Promise.resolve() : lire(l, "messages", async () => {
     const r = await C.rpc("", { p_link: l.id, p_before: avant }, j, "titan_coach_messages_v1", true), deja = avant ? de(l).messages?.rows || [] : [];
-    return { rows: [...(r?.rows || []), ...deja], more: !!r?.more };
+    const rows = [...(r?.rows || []), ...deja], d = de(l), neuf = rows.findIndex((m) => !m.mine && !m.read), montre = rows.findIndex((m) => m.id === d.depuis);
+    // Le premier message non lu à l'arrivée : la conversation se montre à partir de lui, même une fois lue.
+    if (neuf >= 0 && (montre < 0 || neuf < montre)) d.depuis = rows[neuf].id;
+    return { rows, more: !!r?.more };
   }, { j, force: force || !!avant }));
   const points = (l, { force = false, j = C.job() } = {}) => (!outils() ? Promise.resolve() : lire(l, "points", async () => (await C.rpc("", { p_link: l.id }, j, "titan_coach_checkins_v1", true))?.rows || [], { j, force }));
-  /** Lu à l'écran, donc lu : le serveur n'est prévenu que s'il restait un message de l'autre. */
-  function lus(l, j = C.job()) {
-    const d = de(l);
-    if (!outils() || !d.messages?.rows.some((m) => !m.mine && !m.read)) return;
+  /** Montré à l'écran, donc lu : le serveur n'est prévenu que s'il restait un message de l'autre. Il marque tout le suivi : s'il peut rester
+      des messages non lus avant la page reçue, il attend que toute la conversation soit ouverte (entier). */
+  function lus(l, j = C.job(), { entier = false } = {}) {
+    const d = de(l), siens = d.messages?.rows.filter((m) => !m.mine) || [];
+    if (!outils() || document.hidden || !siens.some((m) => !m.read)) return;
+    if (d.messages.more && !entier && !d.tout && !siens.some((m) => m.read)) return;
     for (const m of d.messages.rows) if (!m.mine) m.read = true;
     if (ensemble.nonLus) delete ensemble.nonLus[l.id];
     C.rpc("", { p_link: l.id }, j, "titan_coach_messages_read_v1", true).catch(() => {});

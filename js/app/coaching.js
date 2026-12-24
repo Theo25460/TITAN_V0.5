@@ -42,7 +42,8 @@
     fige = aRedessiner = false;
     for (const f of vider) f();
     vivants.clear();
-    ici = { cote: "athlete", onglet: "sportifs", sportif: "", choisi: "" };
+    enAttente = null;
+    ici = { cote: cotePublic(), onglet: "sportifs", sportif: "", choisi: "" };
     erreur = "";
     chargement = !visiteur();
     // Vidées tout de suite : « close » n'arrive qu'au tour suivant, et rien de l'ancien compte n'attend jusque-là dans la page.
@@ -65,6 +66,8 @@
 
   const REFUS = ["AUTH_REQUIRED", "ACCOUNT_CHANGED", "INVITE_UNAVAILABLE", "INVITE_LIMIT", "COACH_CAPACITY", "SEAT_CHURN_LIMIT", "ATHLETE_CAPACITY", "CONSENT_REQUIRED", "COACH_CONFLICT", "SHARING_UNAVAILABLE",
     "COACH_CAPACITY_PAUSED", "INVALID_PERIOD", "INVALID_SESSION", "SESSION_ALREADY_LINKED", "INVALID_TRANSITION", "ASSIGNMENT_LIMIT", "RATE_LIMITED", "BAD_BODY", "BAD_SCORES", "BAD_NOTE", "TEMPLATE_LIMIT", "BAD_TITLE"];
+  /** Ce qui a changé ailleurs, depuis la dernière lecture. */
+  const CHANGE = ["COACH_CONFLICT", "INVALID_TRANSITION"];
   /** Un refus du serveur, en français. */
   const dire = (e) => e?.dit || (e?.revue && root.TitanCoachReview?.message?.(e.message)) || (REFUS.includes(e?.message) ? T(`refus.${e.message}`) : "") || root.TitanCoachFeedback?.message?.(e?.message) || root.TitanCoachFollowup?.message?.(e?.message) || T(navigator.onLine ? "refus.autre" : "refus.horsLigne");
 
@@ -129,8 +132,9 @@
   let ici = { cote: "athlete", onglet: "sportifs", sportif: "", choisi: "" };
   /** Où en était chaque écran : le retour rouvre la liste à la même hauteur. */
   const hauteurs = new Map();
-  /** Ce que l'adresse demande, jusqu'à l'arrivée du compte : un visiteur n'a pas d'espace coach. */
+  /** Ce que l'adresse demande, jusqu'à l'arrivée du compte. Sans compte, « vue=coach » reste : la page parle au coach, et l'inscription y ramène. */
   let demandee = null;
+  const cotePublic = () => (visiteur() && demandee?.cote === "coach" ? "coach" : "athlete");
   function ranger({ remplacer = false } = {}) {
     const vers = adresse(ici) + location.hash;
     if (vers !== location.pathname + location.search + location.hash) try { history[remplacer ? "replaceState" : "pushState"](remplacer ? history.state : { titanVue: true }, "", vers); } catch { /* l'écran change quand même */ }
@@ -156,11 +160,32 @@
     let deTitan = Boolean(history.state?.titanVue);
     if (!deTitan) try { deTitan = history.length > 1 && new URL(document.referrer).origin === location.origin; } catch { /* pas de page précédente */ }
     if (deTitan) UI.reculer();
-    else if (ici.cote === "coach") aller({ onglet: ici.onglet }, { remplacer: true });
+    else if (ici.cote === "coach" && !visiteur()) aller({ onglet: ici.onglet }, { remplacer: true });
     else UI.quitter(() => location.assign("/profile"));
   }
 
   /* ---------- Les lectures ---------- */
+  /** Les suivis tels que le serveur vient de les donner. */
+  function prendre(suivant) {
+    const avant = new Map((instantane?.links || []).map((l) => [l.id, l.revision]));
+    instantane = suivant;
+    chargement = false;
+    erreur = "";
+    root.titanShellNav?.coach?.(compte(), acces().ouvert);
+    M()?.retenir(compte(), { liens: mesLiens("athlete") });
+    // Un partage que le sportif vient de changer ne garde rien de l'ancienne étendue.
+    const changes = [...avant].filter(([id, rev]) => (suivant.links || []).find((l) => l.id === id)?.revision !== rev).map(([id]) => id);
+    if (changes.length) for (const f of relire) f(changes);
+  }
+  /** Le serveur a refusé parce que le suivi, ou la séance, a changé ailleurs. Tout se relit avant de rendre la main : l'essai suivant part de
+      la bonne version. Sans réseau, l'écran reste, et l'essai suivant relira. */
+  async function rafraichir(j) {
+    const n = ++serie;
+    try {
+      const suivant = await rpc("snapshot", {}, j);
+      if (n === serie && courant(j)) { prendre(suivant); await lire(true); }
+    } catch { fige = false; }
+  }
   async function charger() {
     if (vu && !courant(vu)) effacer();
     if (visiteur() || root.titanAccountTransition?.active) return effacer();
@@ -169,19 +194,12 @@
     try {
       const suivant = await rpc("snapshot", {}, j);
       if (n !== serie || !courant(j)) return;
-      const avant = new Map((instantane?.links || []).map((l) => [l.id, l.revision]));
-      instantane = suivant;
-      chargement = false;
-      erreur = "";
-      root.titanShellNav?.coach?.(compte(), acces().ouvert);
-      M()?.retenir(compte(), { liens: mesLiens("athlete") });
-      // Un partage que le sportif vient de changer ne garde rien de l'ancienne étendue.
-      const changes = [...avant].filter(([id, rev]) => (suivant.links || []).find((l) => l.id === id)?.revision !== rev).map(([id]) => id);
-      if (changes.length) for (const f of relire) f(changes);
+      prendre(suivant);
       await lire(true);
     } catch (e) {
       if (!courant(j)) { if (vu === j || (vu && !courant(vu))) effacer(); return; }
       if (n !== serie) return;
+      enAttente = null;
       instantane = null;
       chargement = false;
       fige = false;
@@ -198,6 +216,7 @@
     if (!courant(j)) return;
     fige = false;
     dessiner();
+    reprendre();
     // L'adresse nommait un retour, ou le partage : il s'ouvre, de quelque côté que la page se lise.
     C.retours?.direct();
     C.mon?.direct();
@@ -237,6 +256,7 @@
       const valeur = await action(j);
       if (courant(j)) sortie = { ok: true, valeur };
     } catch (e) {
+      if (courant(j) && CHANGE.includes(e?.message)) await rafraichir(j);
       if (!courant(j)) { if (vu === j || (vu && !courant(vu))) effacer(); }
       else if (alerte?.isConnected) alerte.textContent = UI.insecables(dire(e));
       else UI.message({ texte: dire(e) });
@@ -375,7 +395,7 @@
     if (h1.textContent !== titre) h1.textContent = titre;
     h1.tabIndex = -1;
     document.title = `${titre} — TITAN`;
-    const retour = h.querySelector("[data-co-retour]"), vers = ici.cote === "coach" ? adresse({ onglet: ici.onglet }) : "/profile";
+    const retour = h.querySelector("[data-co-retour]"), vers = ici.cote === "coach" && !visiteur() ? adresse({ onglet: ici.onglet }) : "/profile";
     retour.hidden = !fille;
     if (retour.getAttribute("href") !== vers) retour.setAttribute("href", vers);
     // Une zone vide se cache ici, pas par « :empty » : Chrome garde l'ancien style d'une zone vidée puis remplie sous un « :has() ».
@@ -386,7 +406,8 @@
     }
   }
   function corps() {
-    if (visiteur()) return `<section class="co-accueil"><h2 class="t-section">${ecrire(T("visiteur.titre"))}</h2><p class="t-texte">${ecrire(T("visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.creer"), href: "/login?mode=signup&next=%2Fcoaching" })}${UI.bouton({ libelle: T("visiteur.connexion"), genre: "second", href: "/login?next=%2Fcoaching" })}${UI.bouton({ libelle: T("visiteur.comment"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
+    const coach = ici.cote === "coach", retour = encodeURIComponent(coach ? adresse() : "/coaching");
+    if (visiteur()) return `<section class="co-accueil"><h2 class="t-section">${ecrire(T(coach ? "visiteur.titreCoach" : "visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(coach ? "visiteur.phraseCoach" : "visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.creer"), href: `/login?mode=signup&next=${retour}` })}${UI.bouton({ libelle: T("visiteur.connexion"), genre: "second", href: `/login?next=${retour}` })}${UI.bouton({ libelle: T("visiteur.comment"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
     if (chargement) return UI.squelette({ nombre: 5 });
     if (!instantane) return `<div role="status">${UI.vide({ phrase: erreur || T("refus.autre"), bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } } })}</div>`;
     return vues[ici.cote].html();
@@ -411,6 +432,22 @@
   };
 
   /* ---------- Les gestes : chaque écran dit quel attribut il écoute ---------- */
+  /** Au retour sur l'onglet, ce qui est à l'écran attend sa nouvelle lecture. Un geste touché pendant ce temps attend avec elle, puis part
+      sur ce qui vient d'arriver. Un seul attend : le dernier touché. */
+  let enAttente = null;
+  function attendre(nom, b) {
+    enAttente?.b.removeAttribute("aria-busy");
+    enAttente = { nom, b, d: b.closest("dialog"), repere: reperer(b), j: vu };
+    b.setAttribute("aria-busy", "true");
+  }
+  function reprendre() {
+    const a = enAttente;
+    enAttente = null;
+    a?.b.removeAttribute("aria-busy");
+    if (!a || !courant(a.j) || !instantane || occupe() || (a.d && !a.d.open)) return;
+    const b = a.b.isConnected ? a.b : a.repere && (a.d || page).querySelector(a.repere);
+    if (b) gestes[a.nom](b, b.getAttribute(a.nom)); else UI.message({ texte: T("refus.ecran") });
+  }
   function cliquer(e) {
     if (e.defaultPrevented || e.button) return;
     const cible = e.target instanceof Element ? e.target : null, chez = (b) => b && (page.contains(b) || feuilles.has(b.closest("dialog")));
@@ -421,6 +458,7 @@
       if (b.disabled || b.type === "submit") return;
       if (nom !== "data-co-retour" && nom !== "data-reessayer" && !vivante()) return;
       if (occupe()) return;
+      if (fige && nom !== "data-co-retour" && nom !== "data-reessayer") return void attendre(nom, b);
       return void gestes[nom](b, b.getAttribute(nom), e);
     }
     const a = cible?.closest("a[href]");
@@ -459,7 +497,7 @@
     commence = true;
     SP()?.ensure?.();
     demandee = lireAdresse();
-    if (visiteur()) ici.cote = "athlete"; else { ici = demandee; demandee = null; }
+    if (visiteur()) ici.cote = cotePublic(); else { ici = demandee; demandee = null; }
     ranger({ remplacer: true });
     document.addEventListener("click", cliquer);
     document.addEventListener("submit", envoyer);
