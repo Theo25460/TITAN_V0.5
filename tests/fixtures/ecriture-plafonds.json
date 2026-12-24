@@ -13,19 +13,6 @@
  "js/app/auth.js": {
   "longues": 7
  },
- "js/app/aventure-chroniques.js": {
-  "volets": 1
- },
- "js/app/aventure-rpg.js": {
-  "bannies": 2,
-  "longues": 3,
-  "volets": 3
- },
- "js/app/aventure.js": {
-  "bannies": 10,
-  "longues": 27,
-  "volets": 5
- },
  "js/app/binome.js": {
   "longues": 2
  },
@@ -96,14 +83,8 @@
  "js/app/duels.js": {
   "longues": 3
  },
- "js/app/factions.js": {
-  "longues": 2
- },
  "js/app/hints.js": {
   "longues": 2
- },
- "js/app/journey.js": {
-  "volets": 2
  },
  "js/app/lieux.js": {
   "bannies": 1,
@@ -125,9 +106,6 @@
  },
  "js/app/onboarding.js": {
   "longues": 8
- },
- "js/app/pantheon.js": {
-  "longues": 3
  },
  "js/app/parcours.js": {
   "longues": 27,
@@ -157,19 +135,12 @@
  "js/app/quete-commune.js": {
   "longues": 1
  },
- "js/app/quetes-periodiques.js": {
-  "longues": 1
- },
  "js/app/recours.js": {
   "bannies": 1,
   "longues": 4
  },
  "js/app/rendez-vous.js": {
   "longues": 1
- },
- "js/app/saison.js": {
-  "longues": 1,
-  "volets": 1
  },
  "js/app/sessions.js": {
   "bannies": 1,
@@ -211,20 +182,20 @@
   "volets": 1
  },
  "js/core/adventure-branches.js": {
-  "longues": 5
+  "longues": 2
  },
  "js/core/adventure-campaigns.js": {
-  "longues": 50
+  "longues": 36
  },
  "js/core/adventure-consequence.js": {
   "bannies": 1,
-  "longues": 17
+  "longues": 16
  },
  "js/core/adventure-guardian.js": {
-  "longues": 12
+  "longues": 8
  },
  "js/core/adventure-quests.js": {
-  "longues": 27
+  "longues": 20
  },
  "js/core/adventure-rpg.js": {
   "longues": 2
@@ -276,7 +247,7 @@
   "longues": 42
  },
  "js/core/directory.js": {
-  "bannies": 4,
+  "bannies": 3,
   "longues": 1
  },
  "js/core/discipline-analysis.js": {
@@ -315,7 +286,7 @@
   "longues": 132
  },
  "js/core/live-world.js": {
-  "bannies": 4,
+  "bannies": 1,
   "longues": 37
  },
  "js/core/periodic-quests.js": {
@@ -360,7 +331,7 @@
  },
  "mobile/src/i18n/messages/adventure.ts": {
   "bannies": 16,
-  "longues": 150
+  "longues": 115
  },
  "mobile/src/i18n/messages/auth.ts": {
   "bannies": 1,
@@ -389,7 +360,7 @@
   "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "bannies": 2,
+  "bannies": 1,
   "longues": 104
  },
  "social.html": {

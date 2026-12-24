@@ -213,7 +213,7 @@ test("the camp opens on what comes next, nearest first, and nothing expires", as
   wrap(<CampScreen />);
   expect(await screen.findByText("Ce qui vient")).toBeTruthy();
   const next = within(screen.getByTestId("camp-horizon"));
-  expect(next.getByText("L’Observatoire des souffles")).toBeTruthy();
+  expect(next.getByText("La Tour des vents")).toBeTruthy();
   expect(next.getByText("Encore 3 séances live pour révéler la terre 2 sur 5.")).toBeTruthy();
   expect(next.getByText("La Cordée · chapitre 2")).toBeTruthy();
   expect(screen.getByText("Rien n’expire : ces repères avancent quand tu reviens, à ton rythme.")).toBeTruthy();
