@@ -89,16 +89,15 @@ status = 301
 force = true
 
 [[redirects]]
-from = "/notifications"
-to = "/aujourdhui"
+from = "/notifications.html"
+to = "/notifications"
 status = 301
 force = true
 
 [[redirects]]
-from = "/notifications.html"
-to = "/aujourdhui"
-status = 301
-force = true
+from = "/notifications"
+to = "/notifications.html"
+status = 200
 
 [[redirects]]
 from = "/disciplines"
@@ -626,6 +625,17 @@ force = true
 [[redirects]]
 from = "/login"
 to = "/login.html"
+status = 200
+
+[[redirects]]
+from = "/reglages.html"
+to = "/reglages"
+status = 301
+force = true
+
+[[redirects]]
+from = "/reglages"
+to = "/reglages.html"
 status = 200
 
 [[redirects]]
@@ -1241,6 +1251,16 @@ status = 200
     Cache-Control = "public, max-age=3600"
 
 [[headers]]
+  for = "/reglages.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/reglages"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
   for = "/profile.html"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
@@ -1414,12 +1434,12 @@ status = 200
 [[headers]]
   for = "/notifications.html"
   [headers.values]
-    X-Robots-Tag = "noindex, follow"
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/notifications"
   [headers.values]
-    X-Robots-Tag = "noindex, follow"
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/login.html"

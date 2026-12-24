@@ -950,8 +950,6 @@
 
 /* Le portrait et le blason se détachent sur le ciel des Aurores. */
 .pf-main { background:none; --pf-field:clamp(308px,28vw,384px); }
-.pf-main .pf-head { --space-ink:var(--tx); color:var(--tx); background:none; }
-.pf-main .pf-head h1 { color:var(--tx); }
 #profil .pf-hero {
   --space-ink:#f4f8ff;
   background:linear-gradient(180deg,rgba(8,15,28,.32),#101926 68%),url('/assets/renaissance/aurora-xs.webp') center top / cover;
@@ -967,7 +965,6 @@
 #profil .pf-group-icon { background:none; }
 #profil .pf-categories { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:0 16px; }
 #profil .pf-categories a { border-bottom:var(--rule); }
-#profil :is(#reglages,#preferences,#sources) { scroll-margin-block-start:var(--s5); }
 #atelier .at-wallet { background:none; padding:0 0 var(--s4); border-bottom:var(--rule); }
 #atelier .at-look-slot { background:none; border-radius:0; border-bottom:var(--rule); }
 @media(min-width:1100px) {

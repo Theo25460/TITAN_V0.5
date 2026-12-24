@@ -74,7 +74,7 @@
       ${model.readyCount ? button("sync", "Révéler mes découvertes") : ""}
       <p class="asc-small asc-faint">Le maximum journalier des sources vérifiées alimente les sentiers. Les souvenirs sont cosmétiques.</p>
       <details class="journey-album"><summary>Journal de voyage · ${album.length}</summary>${album.length ? `<ol>${album.join("")}</ol>` : "<p>Ton premier souvenir apparaîtra après confirmation d’une découverte.</p>"}</details>
-      ${career(model)}<div class="journey-actions">${button("read", "Actualiser les pas confirmés")}<a class="asc-btn asc-btn-ghost" href="/profile#sources">${icon("cloud")} Mes sources de pas</a></div>`;
+      ${career(model)}<div class="journey-actions">${button("read", "Actualiser les pas confirmés")}<a class="asc-btn asc-btn-ghost" href="/reglages#sources">${icon("cloud")} Mes sources de pas</a></div>`;
   }
 
   function worldStoryHtml(snapshot, world, owner) {

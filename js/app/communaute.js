@@ -85,7 +85,7 @@
     return d;
   };
   const MESSAGES = {
-    FRIEND_CODE_NOT_FOUND: "Aucun profil trouvable avec ce code. La personne doit activer « Être trouvable par mon code ami » dans son profil.",
+    FRIEND_CODE_NOT_FOUND: "Aucun profil trouvable avec ce code. La personne doit activer « Être trouvable par mon code ami » dans ses réglages.",
     INVALID_FRIEND_CODE: "Un code ami ressemble à TN-AB12.",
     CANNOT_ADD_SELF: "C’est ton propre code.",
     SOCIAL_RATE_LIMIT: "Beaucoup d’actions en peu de temps. Réessaie un peu plus tard.",
@@ -124,9 +124,9 @@
     document.querySelectorAll(".asc-sheet[open]:not(.help-report)").forEach(d => d.close());
   }
   const sending = () => mutation && current(mutation.job);
-  /* The blocks other modules draw inside this page (since the last visit, the Cordée, the Duo, the optional panels) answer
+  /* The blocks other modules draw inside this page (the Cordée, the Duo, the optional panels) answer
      their own clicks and keep their own pending states: this page never handles or locks what is inside them. */
-  const FOREIGN = "#retour, #cordee, #duo, #communaute-extras";
+  const FOREIGN = "#cordee, #duo, #communaute-extras";
   const foreign = (node) => !!node?.closest?.(FOREIGN);
   function lockControls(task, scope) {
     scope.querySelectorAll("button, input, select, textarea").forEach(control => {
@@ -495,7 +495,7 @@
     if (p.showStats === true) shown.push("ton niveau et tes jours actifs de la semaine");
     if (p.socialPresence === true) shown.push("le jour de ta dernière séance");
     const kept = [p.showStats === true ? "" : "ton niveau et tes statistiques", p.socialPresence === true ? "" : "tes jours d’activité"].filter(Boolean);
-    return `<p class="cm-privacy">${icon("eye")}<span><strong>Ce que tes amis voient de toi :</strong> ${shown.join(", ")}.${kept.length ? ` Restent privés : ${kept.join(", ")}.` : ""} Jamais ta santé, ton poids, tes traces GPS ni tes notes. <a href="/profile#reglages">Régler</a></span></p>`;
+    return `<p class="cm-privacy">${icon("eye")}<span><strong>Ce que tes amis voient de toi :</strong> ${shown.join(", ")}.${kept.length ? ` Restent privés : ${kept.join(", ")}.` : ""} Jamais ta santé, ton poids, tes traces GPS ni tes notes. <a href="/reglages#confidentialite">Régler</a></span></p>`;
   }
 
   function friendsHtml() {
@@ -512,7 +512,7 @@
       ${linksOn() ? `<div class="cm-code cm-invite-link"><div><p class="cm-way">Un lien personnel</p><p class="asc-small asc-muted">Un lien pour une seule personne, valable 7 jours. Ton profil reste privé : seule la personne qui l’ouvre te voit et choisit d’accepter.</p></div>
         <button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-friend-link>${icon("share")} Créer un lien</button></div>` : ""}
       <div class="cm-code"><div><p class="cm-way">Ton code ami</p><p class="cm-code-value asc-num">${esc(me.friend_code || "—")}</p>
-        <p class="asc-small ${me.findable ? "asc-muted" : "cm-warn"}">${me.findable ? "Trouvable : on peut te demander en ami avec ce code." : `Ton code ne sert que si tu es trouvable (<a href="/profile#reglages">Confidentialité</a>).${linksOn() ? " Le lien personnel, lui, marche toujours." : ""}`}</p></div>
+        <p class="asc-small ${me.findable ? "asc-muted" : "cm-warn"}">${me.findable ? "Trouvable : on peut te demander en ami avec ce code." : `Ton code ne sert que si tu es trouvable (<a href="/reglages#confidentialite">Confidentialité</a>).${linksOn() ? " Le lien personnel, lui, marche toujours." : ""}`}</p></div>
         <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-copy-code="${esc(me.friend_code || "")}">${icon("copy")} Copier</button></div>
       <form class="cm-add" data-add-friend><label class="cm-way" for="cm-code">Le code d’un ami</label><div class="cm-add-row"><input id="cm-code" class="asc-input" name="code" placeholder="TN-AB12" autocapitalize="characters" autocomplete="off" maxlength="12"><button type="submit" class="asc-btn asc-btn-primary">${icon("userPlus")} Demander</button></div></form>
       ${out.length ? `<div class="cm-sent"><h3 id="cm-sent-title">Demandes envoyées</h3><div class="asc-list cm-requests-out" role="group" aria-labelledby="cm-sent-title">${out.map((r) => `<div class="asc-row"><span class="asc-row-main"><span class="asc-row-title">${esc(r.name)}</span><span class="asc-row-sub">En attente de sa réponse${r.expires_at ? ` · expire ${esc(F().relativeDay(r.expires_at))}` : ""}</span></span>
@@ -649,9 +649,9 @@
         <li><a class="cm-face cm-face-add" href="#inviter"><span class="cm-face-img">${icon("userPlus")}</span><span class="cm-face-name">Inviter</span></a></li></ul>`;
   }
 
-  /* Blocks drawn by their own modules (since the last visit, the Cordée, the optional panels) keep their node: it waits in
+  /* Blocks drawn by their own modules (the Cordée, the optional panels) keep their node: it waits in
      #cm-park while this page is redrawn, then takes the place this drawing gives it, or follows the message when there is none. */
-  const MOUNTS = ["retour", "cordee", "communaute-extras"];
+  const MOUNTS = ["cordee", "communaute-extras"];
   function paint(html, show) {
     const park = document.getElementById("cm-park");
     if (park) MOUNTS.forEach((id) => { const el = document.getElementById(id); if (el && root.contains(el)) park.append(el); });
@@ -706,7 +706,7 @@
       return;
     }
     const expanded = new Set([...root.querySelectorAll("details[data-rest][open]")].map(el => el.dataset.rest));
-    const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav>${liveHtml()}<div data-cm-mount="retour"></div>${momentsHtml()}</div>
+    const mount = paint(`<div class="cm-col cm-col-main"><div class="cm-todo-slot" data-cm-todo></div><nav class="cm-jump" aria-label="Raccourcis de la communauté"><a href="#amis">${icon("group")}Amis</a><a href="#defis">${icon("target")}Défis</a><a href="#moments">${icon("sparkle")}Moments</a></nav>${liveHtml()}${momentsHtml()}</div>
       <div class="cm-col cm-col-side">${friendsHtml()}<div data-cm-mount="communaute-extras"></div></div>`, true);
     mount();
     root.querySelectorAll("details[data-rest]").forEach(el => { el.open = expanded.has(el.dataset.rest); });

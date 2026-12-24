@@ -808,9 +808,9 @@ writeFileSync(
   page({
     route: "/404",
     title: "Page introuvable | TITAN",
-    description: "Cette page n’existe pas ou plus. Retrouve ton QG ou l’accueil de TITAN.",
+    description: "Cette page n’existe pas ou plus. Retrouve ton accueil ou le site de TITAN.",
     indexable: false,
-    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">404</p><h1>Ce chemin<br>ne mène nulle part.</h1><p class="pub-lead">La page a peut-être changé d’adresse. Tes séances, elles, sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/aujourdhui">Ouvrir mon QG</a><a class="asc-btn asc-btn-secondary" href="/">Accueil</a></div></div></header>`,
+    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">404</p><h1>Ce chemin<br>ne mène nulle part.</h1><p class="pub-lead">La page a peut-être changé d’adresse. Tes séances, elles, sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/aujourdhui">Ouvrir TITAN</a><a class="asc-btn asc-btn-secondary" href="/">Voir le site</a></div></div></header>`,
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");

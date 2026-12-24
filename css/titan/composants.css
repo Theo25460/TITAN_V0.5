@@ -90,6 +90,19 @@
 .titan .puce.on { background: var(--espace-doux); color: var(--espace); border-color: var(--espace); }
 .puce .i { width: 18px; height: 18px; }
 
+/* Interrupteur : la case native, redessinée partout pareil */
+.titan .inter { cursor: pointer; }
+.titan .inter input { appearance: none; position: relative; flex: none; width: 52px; height: 32px; margin: 0; border: 2px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); cursor: pointer; transition: background-color var(--d-fondu) ease-out, border-color var(--d-fondu) ease-out; }
+.titan .inter input::before { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: var(--r-petit); background: var(--encre-2); transition: transform var(--d-fondu) ease-out, background-color var(--d-fondu) ease-out; }
+.titan .inter input:checked { background: var(--espace); border-color: var(--espace); }
+.titan .inter input:checked::before { background: var(--sur-espace); transform: translateX(20px); }
+.titan .inter input:disabled { opacity: .45; cursor: default; }
+
+/* Choix court : toutes les réponses sont visibles */
+.choix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.titan .choix button { min-height: var(--m-bouton); border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-20); font-weight: 750; font-stretch: 84%; text-align: center; }
+.titan .choix button[aria-checked="true"] { background: var(--espace); color: var(--sur-espace); }
+
 /* Champ mesure */
 .champ-mesure { display: grid; align-content: start; gap: 2px; }
 .champ { display: flex; align-items: baseline; gap: 8px; padding: 4px 0 8px; border-bottom: 2px solid var(--trait-ctl); }
@@ -239,11 +252,13 @@
 /* Réglage « réduire les animations » du téléphone, ou de TITAN (data-motion) : rien ne bouge. */
 @media (prefers-reduced-motion: reduce) {
   .feuille[open], .toast, .gr-crete.pousse svg { animation: none; }
-  .bt, .titan .seg > * { transition: none; }
+  .bt, .titan .seg > *, .titan .inter input, .titan .inter input::before { transition: none; }
 }
 [data-motion="reduced"] :is(.feuille[open], .toast, .gr-crete.pousse svg) { animation: none; }
-[data-motion="reduced"] :is(.bt, .seg > *) { transition: none; }
+[data-motion="reduced"] :is(.bt, .seg > *, .inter input, .inter input::before) { transition: none; }
 @media (forced-colors: active) {
   .seg > :is([aria-selected="true"], [aria-current="page"]), .puce.on { outline: 2px solid Highlight; outline-offset: -2px; }
+  .titan .inter input:checked { background: Highlight; }
+  .titan .choix button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bar > i, .gr-b, .carre.fait { forced-color-adjust: none; }
 }

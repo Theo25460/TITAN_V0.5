@@ -256,7 +256,7 @@
       window.TitanGa4?.signupResponse?.(data);
       if (data?.session) {
         if (!consentSaved) {
-          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.</p><a class="asc-btn asc-btn-primary" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
+          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans les Réglages.</p><a class="asc-btn asc-btn-primary" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
           return;
         }
         // M1: back to what the person was doing when they chose to create the account (`next`, same site only, as for sign-in and
@@ -265,7 +265,7 @@
         return;
       }
       sent(email, "signup");
-      if (!consentSaved) message("Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.");
+      if (!consentSaved) message("Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans les Réglages.");
     } catch (error) {
       failed = true;
       // An account created with Google has no password: say so instead of leaving the person guessing one.

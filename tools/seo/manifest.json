@@ -562,6 +562,20 @@
       ]
     },
     {
+      "path": "/notifications",
+      "group": "app",
+      "variants": [
+        "html"
+      ]
+    },
+    {
+      "path": "/reglages",
+      "group": "app",
+      "variants": [
+        "html"
+      ]
+    },
+    {
       "path": "/recours",
       "group": "app",
       "variants": [
@@ -724,16 +738,6 @@
       "path": "/health.html",
       "group": "redirect",
       "location": "/stats"
-    },
-    {
-      "path": "/notifications",
-      "group": "redirect",
-      "location": "/aujourdhui"
-    },
-    {
-      "path": "/notifications.html",
-      "group": "redirect",
-      "location": "/aujourdhui"
     },
     {
       "path": "/disciplines",

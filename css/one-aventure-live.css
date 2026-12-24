@@ -12,10 +12,6 @@
    ===================================================================== */
 
 /* ---------- Aventure : the head and the four destinations ---------- */
-.av-main .av-head h1 { font-size: clamp(1.625rem,3vw,2.125rem); line-height: 1.15; }
-.av-main .av-head {
-  padding: var(--s1) 0 var(--s3);
-}
 @media (max-width: 599px) {
   /* On a phone the sentence under the title would push the mission off the first screen; the scene says it. */
   .av-main .av-head .asc-art-line { display: none; }
@@ -90,7 +86,7 @@
   .av-main .av-world { min-height: 128px; }
   .av-main .av-world-copy strong { font-size: 19px; }
 }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .av-main .av-worlds { margin-bottom: var(--s4); }
   .av-main .av-world[aria-selected="true"] img { opacity: 1; }
 }
@@ -332,7 +328,7 @@
   }
   .av-main .av-map-caption { left: var(--s5); top: var(--s5); }
 }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   /* Two panes with intent: the scene takes the width, the mission stands beside it at the height of the eyes. */
   .av-main .av-grid {
     grid-template-columns: minmax(0, 1.62fr) minmax(336px, 1fr);
@@ -740,7 +736,7 @@
 /* ---------- Aventure : what the captures showed ---------- */
 .av-main .av-carnet-row > .sig-state { display: inline-flex; }
 .av-main .av-map-caption span { white-space: nowrap; }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   /* The slab stands as tall as the scene: what to do at the top, what opens at the foot. */
   .av-main .av-mission {
     align-self: stretch;
@@ -1165,7 +1161,7 @@
   .live-main .live-res { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .live-buildings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .live-stage { margin: 0; border-radius: var(--r3); }
   .live-stage-copy { left: var(--s5); right: var(--s5); top: var(--s4); }
   .live-start,
@@ -1190,7 +1186,7 @@
   box-shadow: inset 0 0 0 1.5px var(--space-line);
 }
 .live-campv .asc-btn-primary:hover { background: var(--bg-4); color: var(--space-hi); }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   /* On a wide screen the scene of the Camp shares its row with what the camp holds. */
   .live-campv {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

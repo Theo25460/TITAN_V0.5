@@ -102,7 +102,7 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
   border: 2px dashed var(--space-ink);
 }
 .cm-face-add .t-icon { width: 22px; height: 22px; }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .cm-rope { margin: 0; padding-left: 0; padding-right: 0; flex-wrap: wrap; overflow: visible; }
 }
 
@@ -635,9 +635,6 @@ body:has(#communaute[data-state="guest"]) .cm-circle { min-height: 0; }
 .cm-rules p { margin: 0 0 var(--s2); max-width: 64ch; }
 
 /* ---------- 5. What happened ---------- */
-.cm-retour-section { margin-bottom: 0; }
-.cm-retour .asc-row > .t-icon:first-child { flex: none; color: var(--space); }
-.cm-retour .asc-btn { min-height: 44px; }
 .cm-moments { gap: 0; }
 .cm-moment { align-items: center; }
 .cm-moment .cm-avatar img { border-radius: 50%; }

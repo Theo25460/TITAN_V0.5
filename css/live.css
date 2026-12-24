@@ -85,7 +85,7 @@
 /* One pane at a time on a phone; side by side on a wide screen, where the switch is no longer needed. */
 .live-pane { display: grid; gap: var(--s3); align-content: start; }
 .live-run[data-view="sport"] .live-pane-aventure, .live-run[data-view="aventure"] .live-pane-sport { display: none; }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .live-main { --content: 1040px; }
   .live-run .live-viewseg { display: none; }
   .live-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s6, 32px); align-items: start; }

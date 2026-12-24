@@ -52,6 +52,22 @@ test("DES-11 : une icône seule a toujours un nom accessible, une icône décora
   assert.match(UI.bouton({ libelle: "Démarrer", icone: "play" }), /<svg[^>]*aria-hidden="true"/);
 });
 
+test("l'interrupteur est une case nommée, son état se lit et sa rangée entière se touche", () => {
+  const html = UI.interrupteur({ libelle: "Animations réduites", detail: "Moins de mouvement", coche: true, attrs: { "data-animations": true } });
+  assert.match(html, /^<label class="lig inter">/);
+  assert.match(html, /<input type="checkbox" role="switch" switch checked data-animations>/);
+  assert.match(html, /Animations réduites.*Moins de mouvement/s);
+  assert.doesNotMatch(UI.interrupteur({ libelle: "A" }), / checked/);
+});
+
+test("le choix : une seule réponse, une seule dans l'ordre de tabulation", () => {
+  const html = UI.choix({ nom: "Jours", options: [1, 2, 3].map((n) => ({ id: n, libelle: n })), actif: 2 });
+  assert.match(html, /role="radiogroup" aria-label="Jours"/);
+  assert.equal((html.match(/aria-checked="true"/g) || []).length, 1);
+  assert.equal((html.match(/tabindex="0"/g) || []).length, 1);
+  assert.match(html, /data-choix="2" aria-checked="true" tabindex="0"/);
+});
+
 test("les segments : deux ou trois vues, une seule choisie, une seule dans l'ordre de tabulation", () => {
   const vues = [{ id: "a", libelle: "Déjà faite" }, { id: "b", libelle: "En direct" }];
   const html = UI.segments({ nom: "Mode", vues, actif: "b" });

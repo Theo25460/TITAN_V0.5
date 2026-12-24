@@ -468,11 +468,10 @@
     const level = Number(data.level) || 1;
     const plates = [];
     const rankPieces = (data.items || []).filter((i) => i.unlock === "rank").sort((a, b) => a.min_level - b.min_level);
-    if (rankPieces.length && window.TitanCrest) {
+    if (rankPieces.length) {
       const got = rankPieces.filter((i) => i.owned).length;
       const next = rankPieces.find((i) => !i.owned);
-      plates.push(`<article class="at-merit sig-plate is-relief"><span class="sig-object at-merit-obj" aria-hidden="true">${window.TitanCrest.svg(window.TitanCrest.rankIdOf(level), 96)}</span>
-        <div class="at-merit-body"><h3>Par le rang</h3><p class="at-merit-count"><span class="asc-num">${got}</span> / ${rankPieces.length} cadres remis</p>
+      plates.push(`<article class="at-merit sig-plate is-relief"><div class="at-merit-body"><h3>Par le rang</h3><p class="at-merit-count"><span class="asc-num">${got}</span> / ${rankPieces.length} cadres remis</p>
         <p class="asc-small asc-muted">${next ? `Prochain : ${esc(next.name)}, au niveau ${esc(next.min_level)} (encore ${Math.max(1, next.min_level - level)} niveau${next.min_level - level > 1 ? "x" : ""}).` : "Tous les cadres de rang sont à toi."}</p>
         <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-goto-group="rank">Voir les cadres de rang</button></div></article>`);
     }

@@ -27,9 +27,6 @@
     const avatar = AVATARS.includes(c.avatar) ? c.avatar : "scout";
     const frame = FRAME.test(c.appearance?.frame || "") ? c.appearance.frame : "";
     const rank = c.level ? E().rank(c.level) : null;
-    // The rank is an object: the approved crest, or the vector one for the ranks that have no approved image (crest.js decides).
-    let crest = "";
-    try { crest = rank && window.TitanCrest ? window.TitanCrest.svg(window.TitanCrest.rankIdOf(c.level), 84) : ""; } catch { crest = ""; }
     const since = c.member_since ? new Date(`${c.member_since}-01T12:00:00Z`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "";
     const sports = (c.sports || []).map((s) => {
       const hours = (Number(s.minutes) || 0) / 60;

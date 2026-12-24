@@ -170,15 +170,15 @@
   function glance() {
     sync();
     const row = (value, sub, href) => `<a class="qg-glance asc-appear" data-steps-glance href="${href}" aria-describedby="qg-step-destination">${icon("gauge")}<span class="qg-glance-main"><span class="qg-glance-value">${value}</span><span class="qg-glance-sub">${sub}</span></span>${icon("chevron")}</a><span hidden id="qg-step-destination">${href.startsWith("#") ? "Voir le détail des pas" : "Voir les sources"}</span>`;
-    if (guest()) return row("Pas du jour", "Comptés par l’application Android, avec ton accord, une fois connecté.", "/profile#sources");
+    if (guest()) return row("Pas du jour", "Comptés par l’application Android, avec ton accord, une fois connecté.", "/reglages#sources");
     if (missing || !S()) return "";
     // Critique C-07: a failed read says so instead of « Lecture en cours… » forever.
-    if (!days) return row("Pas du jour", !navigator.onLine ? "Hors ligne : aucune valeur connue sur cet appareil." : failure ? "Lecture impossible pour l’instant : aucune valeur connue sur cet appareil. Nouvel essai au prochain passage." : "Lecture en cours…", "/profile#sources");
+    if (!days) return row("Pas du jour", !navigator.onLine ? "Hors ligne : aucune valeur connue sur cet appareil." : failure ? "Lecture impossible pour l’instant : aucune valeur connue sur cet appareil. Nouvel essai au prochain passage." : "Lecture en cours…", "/reglages#sources");
     const s = S().summarize(days, { today: dayKey(), goal: goal() });
-    if (s.empty) return row("Pas du jour", "Aucun pas reçu. Relie Santé Connect ou le compteur TITAN dans l’application Android.", "/profile#sources");
+    if (s.empty) return row("Pas du jour", "Aucun pas reçu. Relie Santé Connect ou le compteur TITAN dans l’application Android.", "/reglages#sources");
     const stamp = when(s.lastUpdate || "");
     const late = failure || !navigator.onLine ? " · dernière valeur connue" : "";
-    if (!s.today) return row("Pas du jour", `Pas encore de donnée aujourd’hui${stamp ? ` · dernière réception ${esc(stamp)}` : ""}${late}`, "/profile#sources");
+    if (!s.today) return row("Pas du jour", `Pas encore de donnée aujourd’hui${stamp ? ` · dernière réception ${esc(stamp)}` : ""}${late}`, "/reglages#sources");
     const source = S().sourceName(s.today.sources?.[0]);
     const pct = s.goalPercent !== null ? ` · ${s.goalPercent} % de l’objectif` : "";
     return row(`<strong class="asc-num">${n(s.today.steps)}</strong> pas aujourd’hui`, `${esc(source)}${stamp ? ` · ${esc(stamp)}` : ""}${pct}${late}`, "#qg-more-pas");

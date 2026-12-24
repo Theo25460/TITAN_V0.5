@@ -156,7 +156,7 @@
         ${row(live ? "/seance-live" : "/training", "start", "play", "Démarrer une séance", live ? "TITAN LIVE : chrono et expédition, tu vérifies à la fin." : "Choisis ton sport, puis lance le chrono du formulaire.")}
         ${row(hub ? "/training?mode=import" : "/journal", "import", "upload", "Importer des séances", hub ? "Un fichier GPX ou une séance de ta montre." : "Ton historique (export TITAN, CSV, Strava) : en bas du journal.")}
       </ul>
-      ${!guest() && guestWaiting ? `<p class="asc-note" data-guest-waiting>${icon("upload")}<span>${guestWaiting} séance${guestWaiting > 1 ? "s" : ""} de découverte sur cet appareil. <a href="/aujourdhui">Les ajouter à mon compte depuis le QG</a> : rien n’est ajouté sans ton accord.</span></p>` : ""}
+      ${!guest() && guestWaiting ? `<p class="asc-note" data-guest-waiting>${icon("upload")}<span>${guestWaiting} séance${guestWaiting > 1 ? "s" : ""} de découverte sur cet appareil. <a href="/aujourdhui">Les ajouter à mon compte depuis l’Accueil</a> : rien n’est ajouté sans ton accord.</span></p>` : ""}
       <button type="button" class="asc-btn asc-btn-ghost asc-btn-block" data-customize>Régler d’abord mes sports, mon rythme et ma confidentialité</button>`;
   }
 
@@ -165,7 +165,7 @@
     const own = sessions().map((l) => l.sport);
     const choices = [...new Set([...(capSport ? [capSport] : []), ...own, ...picked, ...SP().POPULAR])].filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 8);
     return `<h1>Un cap pour la suite&#8239;?</h1>
-      <p class="asc-lead">Facultatif. ${own.length ? "Ta séance est enregistrée ; un" : "Un"} cap aide seulement à voir où tu vas. Tu pourras le changer dans ton profil.</p>
+      <p class="asc-lead">Facultatif. ${own.length ? "Ta séance est enregistrée ; un" : "Un"} cap aide seulement à voir où tu vas. Tu pourras le changer dans les Réglages.</p>
       <h2 class="asc-h3" id="ob-cap-sport">Ton sport principal</h2>
       <div class="seance-chips" role="group" aria-labelledby="ob-cap-sport">${choices.map((id) => `<button type="button" class="seance-chip" data-cap-sport="${esc(id)}" aria-pressed="${id === capSport}">${icon(SP().iconOf(id))}${esc(SP().label(id))}</button>`).join("")}</div>
       <h2 class="asc-h3" id="ob-cap-target">Jours actifs par semaine</h2>
@@ -201,7 +201,7 @@
       <h1>Combien de jours actifs par semaine&#8239;?</h1>
       <p class="asc-lead">C’est ta cadence. Une semaine où tu l’atteins est une semaine tenue. Pas de série à casser : une semaine calme ne t’enlève rien.</p>
       <div class="ob-target" role="radiogroup" aria-label="Jours actifs par semaine">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" role="radio" data-target="${n}" aria-checked="${target === n}" tabindex="${target === n ? 0 : -1}">${n}</button>`).join("")}</div>
-      <p class="asc-small asc-muted">${target <= 2 ? "Un départ solide, facile à tenir dans une semaine chargée." : target <= 4 ? "Le rythme le plus courant pour progresser durablement." : "Un rythme soutenu : pense aux jours de récupération."} Modifiable à tout moment depuis le QG.</p>`;
+      <p class="asc-small asc-muted">${target <= 2 ? "Un départ solide, facile à tenir dans une semaine chargée." : target <= 4 ? "Le rythme le plus courant pour progresser durablement." : "Un rythme soutenu : pense aux jours de récupération."} Modifiable à tout moment dans les Réglages.</p>`;
   }
 
   function privacyStep() {
@@ -232,7 +232,7 @@
       </article>` : '<p class="asc-small asc-muted">L’aventure est facultative : démarre une campagne avant ta prochaine séance pour y faire compter tes jours actifs.</p>'}
       <div class="asc-stack-sm ob-go">
         <a class="asc-btn asc-btn-primary asc-btn-block" data-finish href="/training${first ? `?sport=${encodeURIComponent(first)}` : ""}">${icon("plus")} ${label ? `Saisir ma séance · ${label}` : "Choisir un sport pour ma séance"}</a>
-        <a class="asc-btn asc-btn-secondary asc-btn-block" data-finish href="/aujourdhui">Aller au QG</a>
+        <a class="asc-btn asc-btn-secondary asc-btn-block" data-finish href="/aujourdhui">Aller à l’Accueil</a>
         <a class="asc-btn asc-btn-ghost asc-btn-block" data-finish href="/adventure">${icon("compass")} Démarrer mon aventure d’abord</a>
       </div>`;
   }
@@ -355,7 +355,7 @@
       }
       if (!task.consentFailed) { forgetDraft(task.view); location.href = task.href; return; }
       restore(task);
-      source.insertAdjacentHTML("beforebegin", `<p class="asc-note" role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans Profil.</p>`);
+      source.insertAdjacentHTML("beforebegin", `<p class="asc-note" role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans les Réglages.</p>`);
       root.querySelectorAll("[data-finish]").forEach(link => link.removeAttribute("data-finish"));
       source.textContent = "Continuer";
     } catch {

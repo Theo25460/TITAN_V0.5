@@ -171,11 +171,10 @@
     // The gain is the figure; the level it moves is the same bar as on the QG. Before this session the bar stood at `from`
     // (drawn as a quieter tone under the fill), after it at `to`.
     // A new level is a short scene, played once: the ascent drawn by the shared geometry of « l'Expédition », its trail inked up to
-    // the summit, the crest of the rank standing on the ground. A new rank says so. Decorative (the words under it state the level).
+    // the summit. A new rank says so in words (the crests live in the Carnet and the Profil only). Decorative (the words under it state the level).
     const newRank = rw.levelUp && window.TitanCrest.rankIdOf(Math.max(1, level - Math.max(1, rw.levels || 1))) !== rank;
     const scene = rw.levelUp ? `<div class="moment-scene${newRank ? " is-rank" : ""}">${ascentSvg(rank)}
-        <p class="moment-scene-copy"><span>${newRank ? "Nouveau rang" : "Niveau atteint"}</span><strong class="asc-num">${F().number(level)}</strong><span>${esc(E().rank(level).name)}</span></p>
-        <div class="moment-crest sig-object">${window.TitanCrest.svg(rank, 132)}</div></div>` : "";
+        <p class="moment-scene-copy"><span>${newRank ? "Nouveau rang" : "Niveau atteint"}</span><strong class="asc-num">${F().number(level)}</strong><span>${esc(E().rank(level).name)}</span></p></div>` : "";
     return `<section class="moment-hero${animate ? "" : " struck"}" aria-hidden="true" data-level-up="${rw.levelUp ? 1 : 0}" data-play="${animate ? 1 : 0}" data-to="${to}" style="--accent:${window.TitanCrest.ACCENT[rank]}">
       ${scene}
       <div class="moment-ring moment-climb">

@@ -22,7 +22,7 @@
     readSequence++; context = null; goalsCache = []; guestToImport = 0; importJob = null;
     const el = root();
     if (el) { el.innerHTML = '<p class="asc-small asc-muted">Synchronisation du compte…</p>'; el.setAttribute("aria-busy", "true"); }
-    const title = document.getElementById("qg-title"); if (title) title.textContent = "Ton QG";
+    const title = document.getElementById("qg-title"); if (title) title.textContent = "Accueil";
     const dialog = cadenceDialog; cadenceDialog = null; if (dialog?.open) dialog.close();
   }
   function adopt() {
@@ -178,7 +178,6 @@
           <p class="asc-small asc-muted qg-ascent-line"><span class="qg-xp">${p.guest ? "≈ " : ""}${f.number(p.xp)} / ${f.number(p.next)} XP</span> ${p.guest ? "· estimation" : `vers le niveau ${p.level + 1}`}</p>`
           : `<p class="asc-small asc-muted qg-ascent-line">La barre du niveau s’affiche dès que le serveur répond.</p>`}
         </div>
-        ${window.TitanCrest ? `<div class="qg-rank-reward"><span class="qg-crest">${window.TitanCrest.svg(window.TitanCrest.rankIdOf(p.level), 64)}</span></div>` : ""}
       </div>
     </section>`;
   }
@@ -308,24 +307,6 @@
 
   function guestHtml() {
     return `<div class="asc-note qg-guest">${icon("phone")}<div><strong>Mode découverte</strong> · séances sur cet appareil. <a class="asc-link" href="/login?mode=signup&amp;next=%2Faujourdhui">Créer un compte</a> pour les sauvegarder.</div></div>`;
-  }
-
-  // The main navigation already lists Social and Plan. Keep personal pins.
-  function doorsHtml() {
-    const door = (href, name, label, sub) => `<a class="qg-door" href="${href}">${icon(name)}<span class="qg-door-text"><strong>${label}</strong><small>${esc(sub)}</small></span>${icon("chevron")}</a>`;
-    const links = b1Doors(door);
-    return links ? `<nav class="qg-doors" aria-label="Raccourcis du QG">${links}</nav>` : "";
-  }
-  /* Navigation A (screens.nav_b1): the functions the player pinned in « Toutes les fonctions » (three at most, only those still
-     listed for this account), then the directory itself. Off, the rail and the mobile panel still list the destinations. */
-  function b1Doors(door) {
-    if (!window.titanShellNav?.b1?.() || !window.TitanDirectory) return "";
-    const enabled = (k) => window.titanFlags?.enabled?.(k, false) === true;
-    const byId = new Map(window.TitanDirectory.list("web", enabled).map((e) => [e.id, e]));
-    let ids = [];
-    try { ids = JSON.parse(localStorage.getItem("titan_pins_v1:" + (window.state?.user?.id || "anon")) || "[]"); } catch {}
-    const pins = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter(Boolean).slice(0, 3);
-    return pins.map((e) => door(esc(e.web), "pin", esc(e.label), e.hint)).join("") + door("/fonctions", "search", "Toutes les fonctions", "Rechercher ou épingler une fonction");
   }
 
   /* The painting at the top of the page is the world in progress (the valley until one is chosen). */
@@ -506,7 +487,6 @@
           <section class="asc-section asc-appear" aria-labelledby="qg-paths"><div class="asc-section-head"><h2 id="qg-paths">En cours</h2></div>
             <div class="asc-list qg-paths">${adventureHtml(online || guest)}${goalHtml(goalsCache, D().logs())}</div>
           </section>
-          ${doorsHtml()}
           ${insightsHtml(others)}
         </div>
       </div>

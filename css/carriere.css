@@ -5,8 +5,6 @@
 #carriere .asc-panel { background: transparent; border-radius: 0; padding: var(--s4) 0 0; border-top: 1px solid var(--line-2); }
 #carriere .asc-section-head + .asc-panel { border-top: 0; padding-top: 0; }
 #carriere .cr-hero { display: grid; justify-items: center; text-align: center; gap: var(--s2); padding: var(--s2) 0 var(--s4); border-top: 0; }
-.cr-crest { display: block; max-width: 100%; animation: cr-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.cr-crest svg { display: block; max-width: 100%; height: auto; }
 .cr-ranges { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .cr-range { flex: 1 1 0; min-width: 84px; min-height: 44px; padding: 0 var(--s3); border-radius: var(--r2); border: 0; background: var(--bg-3); color: var(--tx-2); font: inherit; font-weight: 600; cursor: pointer; }
 .cr-range[aria-pressed="true"] { background: var(--space); color: var(--space-ink); font-weight: 800; }
@@ -42,5 +40,5 @@
 .cr-moments li[data-tone="amber"] .cr-dot { background: var(--am); }
 .cr-empty { display: grid; justify-items: start; gap: var(--s3); }
 @keyframes cr-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cr-crest, .cr-num { animation: none; font-stretch: var(--w-figure); font-variant-numeric: tabular-nums; font-weight: 700; } }
+@media (prefers-reduced-motion: reduce) { .cr-num { animation: none; font-stretch: var(--w-figure); font-variant-numeric: tabular-nums; font-weight: 700; } }
 .cr-lens .cr-list { padding: 0; }

@@ -1,5 +1,5 @@
-// B2 (B1 § 10.3): the Communauté entry of navigation A wears the number of answers awaited, counted only from what the page already
-// holds (the Communauté page's own count, else the Cordée and Duo modules); the closed flag draws exactly the shared navigation.
+// NAV-24 : la cloche a un point quand quelque chose attend une réponse. Le nombre vient de ce que la page a déjà lu (la Communauté, la
+// Cordée, le Duo), ou de ce que ce compte a vu en dernier sur cet appareil : la cloche ne déclenche jamais une lecture.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -10,24 +10,20 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
 const source = readFileSync(ROOT + "js/app/shell-nav.js", "utf8");
 
-function boot({ flag = true, extra = {} } = {}) {
-  const store = new Map([["titan_flags_v1:anon", JSON.stringify({ at: Date.now(), flags: { "screens.nav_b1": flag } })]]);
-  const made = [];
-  const listeners = {};
+function boot({ extra = {}, memoire = {}, compte = "u1" } = {}) {
+  const store = new Map([["titan_shell_nav_v1", JSON.stringify({ id: compte, guest: false, name: "Camille", avatar: "scout" })], ...Object.entries(memoire)]);
+  const made = [], listeners = {}, found = {};
   const el = () => { const node = { className: "", attrs: {}, innerHTML: "", dataset: {}, setAttribute(k, v) { this.attrs[k] = v; } }; made.push(node); return node; };
-  const body = { classList: { contains: (c) => c === "asc" }, dataset: { territory: "qg", title: "QG" }, prepend() {}, append() {} };
+  const body = { classList: { contains: (c) => c === "asc" }, dataset: { territory: "qg" }, prepend() {}, append() {} };
   const { titanIcon, titanMark } = require("../js/app/icons.js");
-  const window = { titanIcon, titanMark, TitanCrest: { BADGES: [] }, addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); }, ...extra };
-  const found = {};
-  const document = { body, title: "QG — TITAN", documentElement: { setAttribute() {} }, createElement: (tag) => el(tag),
-    querySelector: (s) => found[s] || null };
-  const context = { window, document, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } };
-  vm.runInNewContext(source, context);
-  // The first mount created the rail, top row and tab bar; later mounts find them again (like the real document).
+  const window = { titanIcon, titanMark, location: { pathname: "/aujourdhui", search: "" }, addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); }, ...extra };
+  const document = { body, title: "Accueil — TITAN", documentElement: { setAttribute() {} }, createElement: el, querySelector: (s) => found[s] || null };
+  vm.runInNewContext(source, { window, document, URLSearchParams, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
   [found[".asc-rail"], found[".asc-topbar"], found[".asc-tabbar"]] = made;
-  const fire = (name) => (listeners[name] || []).forEach((fn) => fn());
-  return { nav: window.titanShellNav, window, rail: made[0], tabs: made[2], fire };
+  return { nav: window.titanShellNav, window, store, cloche: () => made[1].innerHTML, barre: () => made[2].innerHTML, fire: (name) => (listeners[name] || []).forEach((fn) => fn()) };
 }
+const nom = (html) => /href="\/notifications"[^>]*aria-label="([^"]+)"/.exec(html)?.[1];
+const point = (html) => /class="pt"/.test(html);
 
 test("pendingCount counts what waits for an answer, and nothing else", () => {
   const { nav } = boot();
@@ -44,35 +40,43 @@ test("pendingCount counts what waits for an answer, and nothing else", () => {
   assert.equal(nav.pendingCount({ requestsIn: -3 }), 0, "a malformed count is not shown");
 });
 
-test("flag on: the Communauté tab and rail entry wear the count of the Communauté page, said in words", () => {
-  const { tabs, rail } = boot({ extra: { TitanCommunityPending: () => 3 } });
-  assert.match(tabs.innerHTML, /href="\/social" aria-label="Communauté, 3 actions en attente">[\s\S]*<span class="asc-tab-badge" aria-hidden="true">3<\/span><span>Communauté<\/span>/);
-  assert.match(rail.innerHTML, /href="\/social" aria-label="Communauté, 3 actions en attente">[\s\S]*<span class="asc-nav-badge" aria-hidden="true">3<\/span>/);
-  assert.equal((tabs.innerHTML.match(/asc-tab-badge/g) || []).length, 1, "only the Communauté wears it");
+test("sur la Communauté : un point sur la cloche, le nombre dit en mots ; la barre du bas ne porte aucun chiffre", () => {
+  const { cloche, barre } = boot({ extra: { TitanCommunityPending: () => 3 } });
+  assert.ok(point(cloche()));
+  assert.equal(nom(cloche()), "Notifications, 3 en attente");
+  assert.doesNotMatch(barre(), /badge|en attente|class="pt"/);
 });
 
-test("flag on, nothing awaited or nothing known: no badge; more than nine reads 9+", () => {
-  assert.doesNotMatch(boot({ extra: { TitanCommunityPending: () => 0 } }).tabs.innerHTML, /badge/);
-  assert.doesNotMatch(boot().tabs.innerHTML, /badge/, "a page that holds no community data shows nothing");
-  assert.match(boot({ extra: { TitanCommunityPending: () => 12 } }).tabs.innerHTML, /aria-hidden="true">9\+<\/span>/);
+test("rien n'attend, ou rien n'est connu : la cloche est nue", () => {
+  for (const b of [boot(), boot({ extra: { TitanCommunityPending: () => 0 } })]) { assert.ok(!point(b.cloche())); assert.equal(nom(b.cloche()), "Notifications"); }
 });
 
-test("elsewhere (the QG): the Cordée and Duo modules already loaded give the count, and the badge follows their updates", () => {
+test("sur l'Accueil : la Cordée et le Duo déjà chargés comptent, et la cloche suit leurs mises à jour", () => {
   const state = { cordee: { on: true, cordees: [] }, buddy: null };
-  const { tabs, fire } = boot({ extra: { TitanCordeeView: { state: () => state.cordee }, TitanBuddy: { state: () => state.buddy } } });
-  assert.doesNotMatch(tabs.innerHTML, /badge/);
+  const { cloche, fire } = boot({ extra: { TitanCordeeView: { state: () => state.cordee }, TitanBuddy: { state: () => state.buddy } } });
+  assert.ok(!point(cloche()));
   state.cordee = { on: true, cordees: [{ status: "active", myStatus: "invited" }] };
   state.buddy = { status: "pending", role: "invitee" };
   fire("titan:cordee-updated");
-  assert.match(tabs.innerHTML, /aria-label="Communauté, 2 actions en attente"/);
+  assert.equal(nom(cloche()), "Notifications, 2 en attente");
   state.cordee = { on: false, cordees: [{ status: "active", myStatus: "invited" }] };
   fire("titan:buddy-updated");
-  assert.match(tabs.innerHTML, /aria-label="Communauté, 1 action en attente"/, "a Cordée the server keeps closed does not count");
+  assert.equal(nom(cloche()), "Notifications, 1 en attente", "a Cordée the server keeps closed does not count");
 });
 
-test("flag off: the shared navigation, without any badge even when something waits", () => {
-  const { tabs, rail } = boot({ flag: false, extra: { TitanCommunityPending: () => 4 } });
-  assert.doesNotMatch(tabs.innerHTML, /badge|en attente/);
-  assert.doesNotMatch(rail.innerHTML, /badge|en attente/);
-  assert.match(tabs.innerHTML, /href="\/social"/, "Community remains reachable without a badge");
+test("ce que la Communauté a vu reste sur la cloche des autres pages, pour ce compte seulement, jusqu'à la réponse", () => {
+  const communaute = boot({ extra: { TitanCommunityPending: () => 2 } });
+  const memoire = Object.fromEntries([...communaute.store].filter(([k]) => k.startsWith("titan_avis_v1:")));
+  assert.equal(nom(boot({ memoire }).cloche()), "Notifications, 2 en attente");
+  assert.ok(!point(boot({ memoire, compte: "u2" }).cloche()), "another account never sees it");
+  const apres = boot({ memoire, extra: { TitanCommunityPending: () => 0 } });
+  assert.ok(!point(apres.cloche()));
+  assert.ok(!point(boot({ memoire: Object.fromEntries(apres.store) }).cloche()), "answered: the memory follows");
+});
+
+test("une séance proposée par le coach s'ajoute ; une mémoire abîmée ne compte pas", () => {
+  const { nav, cloche } = boot({ extra: { TitanCommunityPending: () => 1 } });
+  nav.avis({ coach: 2 });
+  assert.equal(nom(cloche()), "Notifications, 3 en attente");
+  for (const v of ["{abîmé", JSON.stringify({ communaute: "9", coach: -4 }), JSON.stringify([5])]) assert.ok(!point(boot({ memoire: { "titan_avis_v1:u1": v } }).cloche()));
 });

@@ -174,7 +174,7 @@
       <div id="ob-results">${list.length ? `<div class="ob-grid">${list.map(goalCard).join("")}</div>` : showArchived ? '<p class="asc-small asc-muted">Aucun objectif archivé.</p>' : templatesHtml()}
       ${!showArchived && finished.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Terminés</h2></div><div class="ob-grid">${finished.map(goalCard).join("")}</div></section>` : ""}
       </div><footer class="jr-foot">
-      <p class="asc-small asc-faint">La cadence hebdomadaire se règle depuis le QG ; les objectifs servent aux défis sur une période.</p></footer>`;
+      <p class="asc-small asc-faint">La cadence hebdomadaire se règle dans les <a class="asc-link" href="/reglages#cadence">Réglages</a> ; les objectifs servent aux défis sur une période.</p></footer>`;
     root.setAttribute("aria-busy", "false");
     if (focusedView) restorePageFocus(root.querySelector(`[data-goals-view="${CSS.escape(focusedView)}"]`));
   }

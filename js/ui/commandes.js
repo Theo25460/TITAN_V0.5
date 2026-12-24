@@ -18,6 +18,14 @@
   const filtre = ({ libelle, actif = false, icone: nom = "", choix = false, attrs = {} }) =>
     `<button type="button" class="puce${actif ? " on" : ""}"${choix ? ' aria-haspopup="dialog"' : ` aria-pressed="${actif}"`}${attributs(attrs)}>${nom ? icone(nom) : ""}<span>${ecrire(libelle)}</span>${choix ? icone("chevronDown") : ""}</button>`;
 
+  /** L'interrupteur : une vraie case (role switch), toute la rangée la touche. « switch » donne le dessin et la vibration d'iOS à Safari. */
+  const interrupteur = ({ visuel = "", libelle, detail = "", coche = false, inactif = false, attrs = {} }) =>
+    `<label class="lig inter">${visuel}<span class="c"><span class="t-ligne">${ecrire(libelle)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}</span><input type="checkbox" role="switch" switch${coche ? " checked" : ""}${inactif ? " disabled" : ""}${attributs(attrs)}></label>`;
+
+  /** Un choix court et exclusif, de deux à sept réponses toutes visibles. L'écran reçoit « titan:choix » avec la réponse. */
+  const choix = ({ nom, options, actif, attrs = {} }) =>
+    `<div class="choix" role="radiogroup" aria-label="${esc(nom)}"${attributs(attrs)}>${options.map((o, i) => `<button type="button" role="radio" data-choix="${esc(o.id)}" aria-checked="${o.id === actif}" tabindex="${o.id === actif || (i === 0 && !options.some((x) => x.id === actif)) ? 0 : -1}">${ecrire(o.libelle)}</button>`).join("")}</div>`;
+
   /** Le champ mesure : un grand chiffre souligné, l'unité à droite, le clavier des nombres. */
   function champ({ id, libelle, valeur = "", unite = "", taille = "moyen", clavier = "decimal", erreur = "", attrs = {} }) {
     const notes = [unite ? `${id}-unite` : "", erreur ? `${id}-erreur` : ""].filter(Boolean).join(" ");
@@ -95,8 +103,30 @@
       tous[vers].focus();
       choisir(tous[vers]);
     });
+    const repondre = (radio) => {
+      const groupe = radio.closest(".choix");
+      for (const r of groupe.querySelectorAll('[role="radio"]')) {
+        r.setAttribute("aria-checked", String(r === radio));
+        r.tabIndex = r === radio ? 0 : -1;
+      }
+      groupe.dispatchEvent(new CustomEvent("titan:choix", { bubbles: true, detail: { choix: radio.dataset.choix } }));
+    };
+    document.addEventListener("click", (e) => {
+      const radio = e.target instanceof Element ? e.target.closest('.choix [role="radio"]') : null;
+      if (radio && radio.getAttribute("aria-checked") !== "true") repondre(radio);
+    });
+    document.addEventListener("keydown", (e) => {
+      const radio = e.target instanceof Element ? e.target.closest('.choix [role="radio"]') : null;
+      if (!radio || e.altKey || e.ctrlKey || e.metaKey) return;
+      const tous = [...radio.closest(".choix").querySelectorAll('[role="radio"]')], i = tous.indexOf(radio);
+      const vers = { ArrowRight: (i + 1) % tous.length, ArrowDown: (i + 1) % tous.length, ArrowLeft: (i - 1 + tous.length) % tous.length, ArrowUp: (i - 1 + tous.length) % tous.length }[e.key];
+      if (vers === undefined) return;
+      e.preventDefault();
+      tous[vers].focus();
+      repondre(tous[vers]);
+    });
   }
 
-  Object.assign(UI, { segments, filtre, champ, ressenti, curseur, serieTete, serie, semaine });
-  if (typeof module !== "undefined") module.exports = { segments, filtre, champ, ressenti, curseur, serieTete, serie, semaine };
+  Object.assign(UI, { segments, filtre, interrupteur, choix, champ, ressenti, curseur, serieTete, serie, semaine });
+  if (typeof module !== "undefined") module.exports = { segments, filtre, interrupteur, choix, champ, ressenti, curseur, serieTete, serie, semaine };
 })(typeof window === "undefined" ? globalThis : window);
