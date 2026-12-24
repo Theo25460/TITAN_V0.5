@@ -127,7 +127,7 @@ test('l’atelier oublié by the ruins: from the map of the Vallée to the noteb
   const clue=page.locator('[data-quest-clue="symbole-cerf"]');
   assert.equal(await clue.getAttribute('data-clue-state'),'found');
   const text=await clue.innerText();
-  assert.match(text,/Le symbole du cerf/);assert.match(text,/Origine : la Vallée de l’Aube · voie des ruines · salle annexe de l’archive/);
+  assert.match(text,/Le symbole du cerf/);assert.match(text,/Origine : la vallée de l’Aube · voie des ruines · salle annexe de l’archive/);
   assert.match(text,/Destination : les forges d’Obsidienne · L’atelier oublié/);
   assert.equal(await stateOf(page,'atelier-oublie'),'available');assert.equal(await stateOf(page,'feux-cote'),'locked');
   assert.match(await chain(page,'feux-cote').innerText(),/Le feu du chenal · franchis le chenal[\s\S]*Le couplet de l’étoile · prends le large/,'a locked chain says which clues open it');
@@ -161,7 +161,7 @@ test('l’atelier oublié by the ruins: from the map of the Vallée to the noteb
   const forge=await open(d,a,'forge','#quete-atelier-oublie');
   await forge.waitForFunction(()=>document.activeElement?.id==='quete-atelier-oublie');
   assert.equal(await forge.locator('[data-av-view="carnet"]').isVisible(),true,'the address of the chain opens the Carnet view');
-  assert.match(await forge.locator('.av-map-quest').getAttribute('aria-label'),/Piste depuis la Vallée de l’Aube : L’atelier oublié/);
+  assert.match(await forge.locator('.av-map-quest').getAttribute('aria-label'),/Piste depuis la vallée de l’Aube : L’atelier oublié/);
   assert.equal(await stateOf(forge,'atelier-oublie'),'ready');
   await act(forge,a,'#quete-atelier-oublie [data-quest-action="resolve"]');
   assert.equal(await stateOf(forge,'atelier-oublie'),'resolved');
@@ -196,7 +196,7 @@ test('the alternative route at 320 px: the corniche player reaches the same work
   await page.waitForFunction(()=>document.querySelector('#quete-atelier-oublie')?.dataset.questState==='ready');
   await act(page,a,'#quete-atelier-oublie [data-quest-action="resolve"]');
   const out=await page.locator('#quete-atelier-oublie [data-quest-outcome="motifs_transmis"]').innerText();
-  assert.match(out,/La Forge lit désormais la langue des passeurs/);
+  assert.match(out,/La forge lit désormais la langue des passeurs/);
   assert.match(await page.locator('#quete-atelier-oublie [data-quest-encounter]').innerText(),/Un forgeron déchiffre les motifs recopiés/);
   assert.equal(await noScroll(page),true,'no horizontal scroll at 320 px');
   await shot(page,'07-corniche-320-resolue','#quete-atelier-oublie');
