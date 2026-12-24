@@ -1,0 +1,143 @@
+/* TITAN · Ce que l'Accueil montre (HUMAN DESIGN III, lot L4) : une proposition pour aujourd'hui, la semaine en un chiffre, un objectif et
+   ce qu'il lui manque, la nouvelle d'un ami. Module pur, partagé avec l'application. Il choisit ; les durées, les jours et les objectifs
+   viennent de js/core/progress.js et de js/sport-insights.js, la semaine prévue de js/core/prevision.js. */
+(function (root) {
+  "use strict";
+  const F = () => root.TitanFormat;
+  const P = () => root.TitanProgress;
+  const JOUR = 86400000, HABITUDE = 8 * 7;
+  /** Dix jours sans séance : une reprise courte. Même seuil que js/core/progress.js (insights, « return »). */
+  const ABSENCE = 10, REPRISE = 20;
+  const heure = (l) => Date.parse(l.date);
+  /** Les séances qui comptent, la plus récente d'abord. */
+  const carnet = (logs, now) => P().activeLogs(logs || [], now).filter((l) => Number.isFinite(heure(l)) && (!root.SPORTS_CONFIG || root.SPORTS_CONFIG[l.sport])).sort((a, b) => heure(b) - heure(a));
+
+  /* ---------- Aujourd'hui ---------- */
+  const EN_ROUTE = ["recording", "paused", "ended"];
+  /** Le sport le plus fréquent d'une liste triée, et sa dernière séance. À égalité, le plus récent. */
+  function habituelle(liste) {
+    const vus = new Map();
+    for (const l of liste) { const v = vus.get(l.sport); if (v) v.n++; else vus.set(l.sport, { log: l, n: 1 }); }
+    return [...vus.values()].sort((a, b) => b.n - a.n)[0] || null;
+  }
+  /** Un seul bloc, ou rien. semaine : TitanPrevision.semaine() de la semaine en cours.
+      @returns {null | { etat: "premiere" } | { etat: "reprendre", quoi: string, statut: string, sport: string } | { etat: "prevue", prevue: any }
+        | { etat: "refaire", log: any } | { etat: "retour", sport: string, minutes: number }} */
+  function aujourdhui({ logs = [], semaine = null, sortie = null, direct = null, brouillon = null, now = new Date() } = {}) {
+    if (sortie?.sport && EN_ROUTE.includes(sortie.status)) return { etat: "reprendre", quoi: "sortie", statut: sortie.status, sport: sortie.sport };
+    if (direct?.sport) return { etat: "reprendre", quoi: "direct", statut: ["paused", "ended"].includes(direct.statut) ? direct.statut : "running", sport: direct.sport };
+    if (brouillon?.sport) return { etat: "reprendre", quoi: "brouillon", statut: "", sport: brouillon.sport };
+    const siennes = carnet(logs, now), ici = semaine?.jours?.find((j) => j.aujourdhui);
+    // Une autre séance faite aujourd'hui est peut-être celle qui était prévue : le Planning le demande, l'Accueil n'insiste pas.
+    const prevue = ici?.prevues.find((p) => p.etat === "aujourdhui" && !p.candidats?.length);
+    if (prevue) return { etat: "prevue", prevue };
+    if (!siennes.length) return { etat: "premiere" };
+    const cle = F().dateKey(now);
+    if (F().dateKey(siennes[0].date) === cle) return null;
+    const recentes = siennes.filter((l) => new Date(now).getTime() - heure(l) <= HABITUDE * JOUR);
+    if (F().daysSince(siennes[0].date, now) >= ABSENCE) return { etat: "retour", sport: (habituelle(recentes) || habituelle(siennes)).log.sport, minutes: REPRISE };
+    const quantieme = new Date(now).getDay(), memeJour = habituelle(recentes.filter((l) => new Date(l.date).getDay() === quantieme));
+    return { etat: "refaire", log: (memeJour?.n >= 2 ? memeJour : habituelle(recentes)).log };
+  }
+
+  /* ---------- La semaine ---------- */
+  const minutesDe = (liste) => liste.reduce((n, l) => n + (P().minutesOf(l).minutes || 0), 0);
+  const JEUNE = 14;
+  /** Le grand chiffre. Aucun zéro : sans séance cette semaine, il dit la cible ; dans les deux premières semaines du carnet, pas de cible.
+      @returns {{ etat: "vide" | "attente" | "cible" | "pause" | "jours", jours: number, cible: number | null, minutes: number }} */
+  function tete(logs, { cible = 3, pauses = [], now = new Date() } = {}) {
+    const siennes = carnet(logs, now), debut = F().weekStart(now).getTime(), semaine = siennes.filter((l) => heure(l) >= debut);
+    const jours = new Set(semaine.map((l) => F().dateKey(l.date))).size, minutes = Math.round(minutesDe(semaine));
+    if (!siennes.length) return { etat: "vide", jours: 0, cible: null, minutes: 0 };
+    const jeune = F().daysSince(siennes[siennes.length - 1].date, now) < JEUNE, pause = pauses.includes(F().dateKey(F().weekStart(now)));
+    if (jours) return { etat: "jours", jours, cible: jeune || pause ? null : cible, minutes };
+    return { etat: pause ? "pause" : jeune ? "attente" : "cible", jours: 0, cible: pause || jeune ? null : cible, minutes: 0 };
+  }
+
+  /** « 25 min de plus que d'habitude » : cette semaine jusqu'à maintenant, contre les mêmes jours des semaines d'avant ; sur un an quand
+      l'année existe, sinon sur quatre semaines. Rien quand c'est moins, ou presque pareil : l'Accueil ne reproche rien. */
+  function comparaison(logs, { now = new Date() } = {}) {
+    const siennes = carnet(logs, now), lundi = F().weekStart(now), premiere = siennes.length ? heure(siennes[siennes.length - 1]) : Infinity;
+    const an = premiere <= F().addDays(lundi, -52 * 7).getTime(), n = an ? 52 : 4;
+    if (premiere > F().addDays(lundi, -4 * 7 + 6).getTime()) return null;
+    const partie = (k) => minutesDe(siennes.filter((l) => heure(l) >= F().addDays(lundi, -k * 7).getTime() && heure(l) <= F().addDays(now, -k * 7).getTime()));
+    let somme = 0;
+    for (let k = 1; k <= n; k++) somme += partie(k);
+    const plus = Math.round(partie(0) - somme / n);
+    return plus >= 5 ? { minutes: plus, sur: an ? "an" : "mois" } : null;
+  }
+
+  /** Les sommets de la crête : une somme de minutes par semaine, la dernière est celle en cours. */
+  function sommets(logs, { now = new Date(), semaines = 12 } = {}) {
+    const lundi = F().weekStart(now), sommes = new Map();
+    for (const l of carnet(logs, now)) { const k = F().dateKey(F().weekStart(l.date)); sommes.set(k, (sommes.get(k) || 0) + (P().minutesOf(l).minutes || 0)); }
+    return Array.from({ length: semaines }, (_, i) => { const cle = F().dateKey(F().addDays(lundi, (i - semaines + 1) * 7)); return { lundi: cle, minutes: Math.round(sommes.get(cle) || 0) }; });
+  }
+
+  /* ---------- L'objectif ---------- */
+  const rond = (v) => Math.round(v * 100) / 100;
+  /** Ce qu'il reste, et combien de séances comme d'habitude : la moyenne des quatre dernières qui comptent pour lui. */
+  function objectif(goal, logs, { now = new Date() } = {}) {
+    const p = root.TitanInsights.goalProgress(goal, logs || [], new Date(now)), cible = Number(goal.target) || 1, valeur = rond(p.value);
+    const fin = new Date(`${goal.end_date}T12:00:00`), midi = new Date(now); midi.setHours(12, 0, 0, 0);
+    const jours = Math.max(0, Math.round((fin.getTime() - midi.getTime()) / JOUR) + 1), reste = rond(Math.max(0, cible - valeur));
+    const etat = p.complete ? "atteint" : p.ended ? "fini" : p.upcoming ? "avenir" : "encours";
+    const base = { etat, mesure: goal.metric, valeur, cible, part: rond(p.ratio), reste, jours, seances: null };
+    if (etat !== "encours" || !["distance", "minutes"].includes(goal.metric)) return base;
+    const quatre = [...p.contributors].sort((a, b) => heure(b) - heure(a)).slice(0, 4).map((l) => (goal.metric === "distance" ? Number(l.val) : root.TitanTraining.duration(l)));
+    const n = quatre.length < 2 ? 0 : Math.ceil(reste / (quatre.reduce((a, b) => a + b, 0) / quatre.length));
+    return { ...base, seances: n > 0 && n <= jours ? n : null };
+  }
+  const cle = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  /** Ce qui est fait, jour après jour (semaine après semaine au-delà de deux mois), face à une avance régulière. Demain n'a pas de valeur.
+      rythme : « avance », « dedans » ou « apres », aux mêmes seuils que l'ancien écran (105 % et 85 % de l'avance régulière). */
+  function cumul(goal, logs, { now = new Date() } = {}) {
+    const p = root.TitanInsights.goalProgress(goal, logs || [], new Date(now)), cible = Number(goal.target) || 1;
+    const debut = new Date(`${goal.start_date}T12:00:00`), fin = new Date(`${goal.end_date}T12:00:00`), total = Math.round((fin.getTime() - debut.getTime()) / JOUR) + 1, ici = cle(new Date(now));
+    const parJour = new Map();
+    for (const l of p.contributors) {
+      const k = cle(new Date(l.date)), plus = goal.metric === "distance" ? Number(l.val) : goal.metric === "minutes" ? root.TitanTraining.duration(l) : 1;
+      parJour.set(k, goal.metric === "days" ? 1 : (parJour.get(k) || 0) + plus);
+    }
+    const pas = total > 62 ? Math.max(7, Math.ceil(total / 62)) : 1, jours = [], valeurs = [], attendu = [];
+    let somme = 0, ou = 0;
+    for (let i = 0; i < total; i++) {
+      const d = new Date(debut); d.setDate(d.getDate() + i);
+      const k = cle(d);
+      somme += parJour.get(k) || 0;
+      if (k === ici) ou = i + 1;
+      if (i % pas !== pas - 1 && i !== total - 1 && k !== ici) continue;
+      jours.push(k); valeurs.push(k <= ici ? rond(somme) : null); attendu.push(rond((cible * (i + 1)) / total));
+    }
+    const aujourdhui = (cible * (ici > goal.end_date ? total : ou)) / total;
+    return { jours, valeurs, attendu, aujourdhui, rythme: p.value >= aujourdhui * 1.05 ? "avance" : p.value >= aujourdhui * 0.85 ? "dedans" : "apres" };
+  }
+  /** Où mènent les séances déjà prévues avant l'échéance. Une séance sans la mesure de l'objectif ne compte pas : rien n'est supposé.
+      Un objectif en jours ne compte pas deux fois un jour où une séance est déjà faite (logs).
+      @returns {{ seances: number, valeur: number } | null} */
+  function avecPrevues(goal, e, prevues, logs = []) {
+    if (e.etat !== "encours") return null;
+    const siennes = (prevues || []).filter((p) => ["aujourdhui", "avenir"].includes(p.etat) && p.jour <= goal.end_date && (!goal.sport || p.sport === goal.sport));
+    const faits = new Set(e.mesure === "days" ? root.TitanInsights.goalProgress(goal, logs || []).contributors.map((l) => cle(new Date(l.date))) : []);
+    const comptees = e.mesure === "days" ? siennes.filter((p) => !faits.has(p.jour)) : e.mesure === "distance" ? siennes.filter((p) => p.km) : e.mesure === "minutes" ? siennes.filter((p) => p.minutes) : siennes;
+    if (!comptees.length) return null;
+    const plus = e.mesure === "distance" ? comptees.reduce((n, p) => n + p.km, 0) : e.mesure === "minutes" ? comptees.reduce((n, p) => n + p.minutes, 0) : e.mesure === "days" ? new Set(comptees.map((p) => p.jour)).size : comptees.length;
+    return { seances: comptees.length, valeur: rond(e.valeur + plus) };
+  }
+  /** Un seul : en cours, et dont l'échéance est la plus proche. @returns {{ objectif: any, etat: any } | null} */
+  function prochainObjectif(goals, logs, { now = new Date() } = {}) {
+    return (goals || []).filter((g) => g && !g.archived_at).map((g) => ({ objectif: g, etat: objectif(g, logs, { now }) })).filter((x) => x.etat.etat === "encours")
+      .sort((a, b) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date)) || b.etat.part - a.etat.part)[0] || null;
+  }
+
+  /* ---------- Un ami ---------- */
+  /** Le partage le plus récent des 48 dernières heures : ni le sien, ni un déjà félicité. */
+  function ami(partages, { now = new Date() } = {}) {
+    const depuis = new Date(now).getTime() - 48 * 3600000, quand = (m) => Date.parse(m.created_at);
+    return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && !m.cheered && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a))[0] || null;
+  }
+
+  const api = { aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami };
+  root.TitanAccueil = api;
+  if (typeof module !== "undefined") module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

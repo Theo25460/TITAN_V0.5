@@ -66,5 +66,6 @@ test("le Profil ne garde aucun réglage et conduit ses anciennes adresses vers /
   for (const [h, u] of Object.entries(attendu)) assert.equal(vers({ hash: h, search: "" }), u, h);
   assert.equal(vers({ hash: "", search: "?garmin=complete&garmin_reason=x" }), "/reglages?garmin=complete&garmin_reason=x");
   assert.equal(vers({ hash: "#personnage", search: "" }), "/boutique", "L7 : le portrait se choisit dans Personnaliser");
-  for (const h of ["", "#maitrise", "#public", "#identite", "#titan-plus", "#collection", "#inconnu"]) assert.equal(vers({ hash: h, search: "" }), "", h);
+  assert.equal(vers({ hash: "#collection", search: "" }), "/adventure#carnet", "L7 : la collection est au Carnet");
+  for (const h of ["", "#maitrise", "#public", "#identite", "#titan-plus", "#inconnu"]) assert.equal(vers({ hash: h, search: "" }), "", h);
 });

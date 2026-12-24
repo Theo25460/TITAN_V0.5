@@ -7,8 +7,10 @@ import type { DirectSettings } from "../lib/direct";
 /** The three views of Progrès: Séances, Statistiques, Records. */
 export type ProgressView = "sessions" | "stats" | "records";
 
-/** What an opened link or another screen asks of Communauté. `view`: the part to show; without it, the feed of friends. */
-export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; view?: "friends" | "challenges" };
+/** The three views of Communauté, and its pages, under the names of the website's addresses (/social?vue=…). */
+export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee";
+/** What an opened link or another screen asks of Communauté. `vue`: the view or the page to show, `id` its club or cordée; without it, Fil. */
+export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; vue?: CommunityPlace; id?: string };
 
 /** The five tabs, in the order of the bar. */
 export type TabParams = {
@@ -42,8 +44,8 @@ export type RootParams = {
       B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle.
       `routine`: id of a strength routine of the profile, whose exercises fill the form. `from`: the sport that was changed for this
       one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
-      `follow`: a route of « Mes parcours » to follow, live. */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean };
+      `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait ». */
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null }; replaces?: string; importGpx?: boolean; chrono?: boolean };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
@@ -73,12 +75,33 @@ export type RootParams = {
   Compare: undefined;
   Discipline: undefined;
   Moments: undefined;
-  Goals: undefined;
-  Plan: undefined;
-  World: { id: string; focus?: "retour" | "indices" | "chroniques" };
+  /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty; `archives`: those put away. */
+  Goals: { objectif?: string; nouveau?: boolean; archives?: boolean } | undefined;
+  /** The planning. `ouvrir`: the sheet that plans a session is open at once, on the first free day. `semaine`: a day of the week to show. */
+  Plan: { ouvrir?: "prevoir"; semaine?: string } | undefined;
+  /** Les programmes et leurs trois questions ; `modele` : l'un des trois programmes prêts. */
+  Programmes: undefined;
+  ProgrammeNouveau: { modele?: string } | undefined;
+  Programme: { id: string };
+  /** Deux versions d'un programme : `id` une comparaison gardée, `de` le programme dont elle part. */
+  Comparaison: { id?: string; de?: string } | undefined;
+  /** The map of one world, opened by a link, a news item or Accueil. */
+  World: { id: string };
+  /** The same map with the places found on foot already open. */
   Sentiers: undefined;
+  /** The notebook of the adventure. `sheet`: a link that names one of its collections. */
+  Carnet: { sheet?: "badges" | "season" } | undefined;
+  /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
+  Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
   Events: undefined;
+  /** Behind the friends of Communauté. `ami`, `invitation`: what a link brought; `sheet`: opened to invite. */
+  Friends: { ami?: string; invitation?: string; sheet?: "invite" } | undefined;
+  /** The conversation of the team, and its settings. */
+  Team: undefined;
+  /** `rdv`: the code of a meeting's invitation link. */
+  Club: { id: string; rdv?: string };
+  Cordee: { id: string };
   /** `week` : le début d'une semaine. */
   Retro: { year?: number; month?: number; week?: number } | undefined;
   SaveAccount: undefined;

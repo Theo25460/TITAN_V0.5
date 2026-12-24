@@ -1,4 +1,4 @@
-/* B2 FF-05: « Inviter par lien » on one of my challenges is the website's « défis par lien » (duels.js), behind screens.duels — closed
+/* B2 FF-05: « Inviter par lien » in the sheet of one of my challenges is the website's « défis par lien » (duels.js), behind screens.duels — closed
    by default there and here. Opening a challenge link received (/defi) is not behind it, as on the website (defi.js). */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -21,7 +21,7 @@ jest.mock("../src/data/hooks", () => {
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
-  return render(<QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ToastProvider><CommunityScreen route={{ params: {} }} /><DialogHost /></ToastProvider></SafeAreaProvider></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ToastProvider><CommunityScreen route={{ params: { vue: "defis" } }} /><DialogHost /></ToastProvider></SafeAreaProvider></QueryClientProvider>);
 }
 
 beforeEach(() => {
@@ -35,8 +35,8 @@ beforeEach(() => {
 test("flag closed (the default): my active challenge offers no invitation link", async () => {
   flags = {};
   show();
-  fireEvent.press(screen.getByText("Défis"));
-  expect(await screen.findByText("Semaine active")).toBeTruthy();
+  fireEvent.press(await screen.findByTestId("challenge-open-c1"));
+  expect(await screen.findByTestId("challenge-c1")).toBeTruthy();
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith("titan_feature_flags_v1", {}));
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.queryByTestId("challenge-link-c1")).toBeNull();
@@ -45,6 +45,6 @@ test("flag closed (the default): my active challenge offers no invitation link",
 test("flag open: the invitation link is offered on my active challenge", async () => {
   flags = { "screens.duels": true };
   show();
-  fireEvent.press(screen.getByText("Défis"));
+  fireEvent.press(await screen.findByTestId("challenge-open-c1"));
   expect(await screen.findByTestId("challenge-link-c1")).toBeTruthy();
 });

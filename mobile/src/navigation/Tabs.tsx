@@ -11,12 +11,14 @@ import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { AdventureScreen } from "../screens/adventure/AdventureScreen";
 import { HomeScreen } from "../screens/home/HomeScreen";
+import { Paysage } from "../screens/home/Paysage";
 import { CommunityScreen } from "../screens/community/CommunityScreen";
+import { FriendsButton } from "../screens/community/FriendsButton";
 import { ProgressTab } from "../screens/progress/ProgressTab";
 import { RecordScreen } from "../screens/session/RecordScreen";
 import { spaceOfRoute } from "../theme/space";
 import { colors, fonts, spaces } from "../theme/tokens";
-import { dayTitle, framed } from "./TabTop";
+import { dayTitle, framed, TabTools } from "./TabTop";
 import type { TabParams } from "./types";
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -27,11 +29,12 @@ const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart"
 
 // The screens keep their own props; the frame passes them through.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen");
+const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen", { Behind: Paysage });
 const RecordTab = framed(RecordScreen as any, () => t("common.tab.record"), "tab-record-screen");
-const AdventureTab = framed(AdventureScreen as any, () => t("common.tab.adventure"), "tab-adventure-screen");
-const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen");
+const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", { Action: FriendsButton });
 /* eslint-enable @typescript-eslint/no-explicit-any */
+/** The map fills this tab, title included: it takes the bell and the portrait instead of the frame of the four others. */
+const AdventureTab = ({ navigation }: { navigation: { navigate: (...args: never[]) => void } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen tools={<TabTools navigation={navigation as never} />} /></View>;
 
 /** Android: a filled bar and a pill behind the active mark. iOS: the ground of the screen and a thin line. */
 const ANDROID = Platform.OS === "android";

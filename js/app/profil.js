@@ -112,7 +112,7 @@
     return `<nav class="pf-rangees" aria-label="${esc(T("titre"))}">${lignes.join("")}</nav>`;
   }
   const compteHtml = () => (guest() ? `<div class="duo pf-compte">${bouton({ libelle: T("creer"), href: "/login?mode=signup&next=%2Fprofile", attrs: { "data-rangee": "creer" } })}${bouton({ libelle: T("connexion"), genre: "second", href: "/login?next=%2Fprofile", attrs: { "data-rangee": "connexion" } })}</div>` : "");
-  const profilHtml = () => `${moiHtml(D().progression())}${compteHtml()}${anneeHtml()}${vitrineHtml()}${rangeesHtml()}${root.TitanProfilCollection?.html() || ""}`;
+  const profilHtml = () => `${moiHtml(D().progression())}${compteHtml()}${anneeHtml()}${vitrineHtml()}${rangeesHtml()}`;
 
   /* ---------- Redessiner sans rien déplacer ----------
      Le Profil se redessine à chaque nouvelle du compte, une dizaine de fois pendant qu'il se charge. Seul ce qui diffère change : un
@@ -179,7 +179,7 @@
     if (dessine !== cle) { zone.replaceChildren(); }
     poser(zone, v ? v.html() : profilHtml());
     zone.setAttribute("aria-busy", "false");
-    if (dessine !== cle) { dessine = cle; v?.ouvrir?.(); if (!v) root.TitanProfilCollection?.monter(zone); }
+    if (dessine !== cle) { dessine = cle; v?.ouvrir?.(); }
     feuille?.dessiner();
   }
   /** Change de vue dans la page. Le retour ramène au Profil, à la même place. */

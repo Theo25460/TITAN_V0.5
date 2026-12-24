@@ -38,6 +38,7 @@ require("./web/gps-nav.js");
 require("./web/gps-session.js");
 require("./web/source-center.js");
 require("./web/directory.js");
+require("./web/aventure-carte.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -502,6 +503,8 @@ export const TrainingBlock = g.TitanTrainingBlock as {
   suggest(template: string, opts: { weeks?: number; sport?: string; goal?: BlockInput["goal"]; type?: (PlanDay | null)[] }): NonNullable<BlockInput["milestones"]>;
   firstOpen(schedule: Schedule, today: string): string;
   weekLabel(week: BlockWeekPlan | undefined, index: number): string;
+  /** The layout the block follows now, with the detail of each day. */
+  latest(block: Schedule | undefined): { start: string; weeks: BlockWeekPlan[] } | null;
   create(schedule: Schedule, input: BlockInput, opts: BlockOpts): BlockResult;
   editWeek(schedule: Schedule, id: string, args: { index: number; days: (PlanDay | null)[] }, opts: BlockOpts): BlockResult;
   duplicateWeek(schedule: Schedule, id: string, args: { from: number; to: number }, opts: BlockOpts): BlockResult;
@@ -529,18 +532,20 @@ export const TrainingBlock = g.TitanTrainingBlock as {
 export type ScenarioSlot = { sport: string; minutes: number | null; note: string } | null;
 export type ScenarioSports = Record<string, { minutes: number; sessions: number; unknown: number }>;
 export type ScenarioConflict = { week: string; day: number; sport: string; kind: "pause" | "cadence" | "unavailable" | "decision"; occurrence?: string; moved?: string };
-export type ScenarioPlan = { sports: ScenarioSports; minutes: number; sessions: number; unknown: number; free: number; weeks: { week: string; minutes: number; sessions: number; unknown: number; free: number; days: ScenarioSlot[] }[]; conflicts: ScenarioConflict[]; exceptions: unknown[]; milestones: Record<string, string | null>; name?: string; same?: boolean };
+export type ScenarioPlan = { sports: ScenarioSports; minutes: number; sessions: number; unknown: number; free: number; weeks: { week: string; minutes: number; sessions: number; unknown: number; free: number; days: ScenarioSlot[] }[]; conflicts: ScenarioConflict[]; exceptions: unknown[]; milestones: Record<string, string | null>; name: string; same: boolean };
 export type ScenarioApplied = { at: string; variant: "a" | "b"; name: string; from: string; block: string; created: boolean; undone: { at: string; from: string } | null };
 export type ScenarioComparison = {
   version: number; id: string; title: string; base: string | null; baseTitle: string | null; start: string; end: string; count: number; weeks: string[]; open: string;
   availability: { week: string; pause: boolean; days: boolean[] | null }[]; plans: { active: ScenarioPlan; a: ScenarioPlan; b: ScenarioPlan };
-  rows: { sport: string; delta: number | null }[]; free: { active: number; a: number; b: number; delta: number }; conflicts: { active: number; a: number; b: number }; moved: { a: number; b: number };
+  rows: ({ sport: string; delta: number | null } & Record<"active" | "a" | "b", { minutes: number; sessions: number; unknown: number }>)[]; free: { active: number; a: number; b: number; delta: number }; conflicts: { active: number; a: number; b: number }; moved: { a: number; b: number };
   milestones: { id: string; title: string; active: string | null; a: string | null; b: string | null; moved: { a: boolean; b: boolean } }[]; hypotheses: string[]; applied: ScenarioApplied | null;
+  /** What was done over the last closed weeks. */ observed: { from: string; to: string; weeks: number; sessions: number; minutes: number; unknown: number };
 };
-export type ScenarioPreview = { kind: "apply" | "undo"; scenario: string; variant: string | null; name: string | null; from: string; occurrences: { id: string; week: string; change: string }[]; kept: number; lived: string[] };
+export type ScenarioPreview = { kind: "apply" | "undo"; scenario: string; variant: string | null; name: string | null; from: string; weeks: { week: string; applies: boolean; changed: boolean; state: "closed" | "current" | "upcoming" }[]; occurrences: { id: string; week: string; change: string }[]; exceptions: { week: string; occurrence: string; kind: string; state: "gone" | "kept" | "changed"; overlap: boolean }[]; kept: number; lived: string[] };
 export type ScenarioFollowUp = { id: string; title: string; variant: string; name: string; week: string; undone: boolean; lived: boolean; summary: { planned: number; done: number; gaps: number } };
 type ScenarioOpts = { today: string; zone?: string | null; pauses?: string[]; at?: string };
 type ScenarioResult = { schedule: Schedule; scenario: Schedule; preview: ScenarioPreview };
+type ScenarioEdit = { schedule: Schedule; scenario: Schedule };
 type ScenarioWords = { label?: (s: string) => string; dayLong?: (k: string) => string };
 type Line = { active: string; a: string; b: string; delta: string };
 export const BlockScenario = g.TitanBlockScenario as {
@@ -549,7 +554,15 @@ export const BlockScenario = g.TitanBlockScenario as {
   compare(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, opts: ScenarioOpts): ScenarioComparison;
   apply(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, args: { variant: "a" | "b"; from: string }, opts: ScenarioOpts): ScenarioResult;
   undo(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, opts: ScenarioOpts): ScenarioResult;
-  fit(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number }, opts: ScenarioOpts): { schedule: Schedule };
+  MIN_WEEKS: number; MAX_WEEKS: number; MAX_SCENARIOS: number;
+  create(schedule: Schedule, input: { id?: string; title: string; count: number; start: string; names?: Partial<Record<"a" | "b", string>> }, opts: ScenarioOpts): ScenarioEdit;
+  setDay(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number | "all"; day: number; value: PlanDay }, opts: ScenarioOpts): ScenarioEdit;
+  rename(schedule: Schedule, id: string, args: { variant: "a" | "b"; name: string }, opts: ScenarioOpts): ScenarioEdit;
+  copyVariant(schedule: Schedule, id: string, args: { from: "a" | "b"; to: "a" | "b" }, opts: ScenarioOpts): ScenarioEdit;
+  placeMilestone(schedule: Schedule, id: string, args: { variant: "a" | "b"; milestone: string; week: number | null }, opts: ScenarioOpts): ScenarioEdit;
+  setAvailability(schedule: Schedule, id: string, args: { week: number; days: boolean[] | null; pause?: boolean }, opts: ScenarioOpts): ScenarioEdit;
+  fit(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number | "all" }, opts: ScenarioOpts): ScenarioEdit;
+  discard(schedule: Schedule, id: string, opts: ScenarioOpts): ScenarioEdit;
   followUp(schedule: Schedule, logs: Partial<TrainingLog>[], opts: ScenarioOpts & { week?: string }): ScenarioFollowUp | null;
   measure(schedule: Schedule): { scenarios: number; compared: number; applied: number; undone: number; decisions: number; conflictsAvoided: number };
   snapshot(c: ScenarioComparison | null): unknown;
@@ -723,4 +736,23 @@ export const Directory = g.TitanDirectory as {
   ENTRIES: DirectoryEntry[];
   list(platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
   search(query: string, platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
+};
+
+/** L5 — the map of a world, its mission and the quests of the week: the same drawing and the same words as the website (src/core/web/aventure-carte.js). */
+export type MissionPhrase = "depart" | "jours" | "joursNote" | "reste" | "resteNote" | "effort" | "reunie";
+export type Mission =
+  | { etat: "ferme" } | { etat: "choix" } | { etat: "fini" }
+  | { etat: "preparation"; chapitre: number; titre: string }
+  | { etat: "pret" | "depart" | "encours"; chapitre: number; titre: string; gardien: boolean; phrase: MissionPhrase; valeurs: { b: number; n?: number }; segments: { fait: number; total: number } | null; barre: { valeur: number; max: number } | null };
+export type QuestLine = { genre: string; periode: "semaine" | "mois"; unite: string; valeur: number; max: number; etat: "ouverte" | "prete" | "gagnee"; recompense: boolean; sport?: string; focus: string[] };
+type FoundPlace = { id: string; name: string; world: string };
+export const Carte = g.TitanCarte as {
+  LARGEUR: number; HAUTEUR: number; BALISES: readonly [number, number][]; CHEMINS: readonly string[]; PROCHAIN: [number, number]; LIEUX: readonly [number, number][];
+  allumees(p: { chapter: number } | null | undefined): number;
+  balises(p: { chapter: number } | null | undefined): ("allumee" | "ici" | "suite")[];
+  mission(of: { monde: World; p: unknown; acces?: string; lancee?: boolean }): Mission;
+  lieux<P extends FoundPlace>(model: { earned: P[]; next: P | null } | null, world: string): { trouves: P[]; prochain: P | null };
+  quetes(of: { semaine?: unknown; mois?: unknown; libre?: unknown }): QuestLine[];
+  ouvertes(lines: QuestLine[]): number;
+  accorder(text: unknown, language?: string): string;
 };

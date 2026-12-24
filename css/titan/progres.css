@@ -175,3 +175,5 @@ form[data-corriger] .serie { grid-template-columns: 24px repeat(3, minmax(0, 1fr
 .pg-source { display: grid; gap: 12px; }
 .pg-source + .pg-source { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--trait); }
 [data-differe] > td { color: var(--attention); }
+.gr + .t-secondaire:has(+ .pg-pas) { margin-top: 10px; }
+.pg-pas { margin-block: var(--m-section) 24px; }

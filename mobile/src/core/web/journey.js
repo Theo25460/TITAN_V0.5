@@ -23,7 +23,7 @@
     forge: [
       ['La galerie de cuivre', 'Des veilleuses éclairent à nouveau l’entrée de la galerie.'],
       ['La terrasse des braises', 'L’atelier retrouve sa chaleur et les artisans rouvrent leurs portes.'],
-      ['Le foyer de la Forge', 'La dernière braise rallume le foyer commun. Les outils y trouvent leur place.'],
+      ['Le foyer de la forge', 'La dernière braise rallume le foyer commun. Les outils y trouvent leur place.'],
     ],
     aurores: [
       ['La trace dans la neige', 'Des repères réapparaissent et rendent le col visible depuis la vallée.'],

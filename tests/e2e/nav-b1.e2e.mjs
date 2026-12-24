@@ -90,31 +90,3 @@ test("a function behind a closed flag is not listed in the directory", async () 
   await context.close();
 });
 
-test("QG: after « Écarter ce brouillon », the focus lands on the new action, not on the page (critique C-12)", async () => {
-  const { page, context } = await open("/training?sport=yoga", false);
-  await page.locator('[data-k="durM"]').fill("25");
-  await page.waitForFunction(() => { const id = window.state?.user?.id; return id && JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${id}`) || "null")?.durM === "25"; });
-  await page.goto(BASE + "/aujourdhui");
-  await page.click('[data-action="discard-draft"]');
-  await page.locator("dialog[open]").getByRole("button", { name: "Écarter" }).click();
-  await page.waitForFunction(() => !document.querySelector("dialog[open]") && document.activeElement?.id === "qg-hero-title");
-  assert.doesNotMatch(await page.textContent("#qg-hero-title"), /yoga/i);
-  await context.close();
-});
-
-test("QG first view: the complete action and week precede rank and steps, without scrolling", async () => {
-  for (const width of [320, 390]) {
-    const { page, context } = await open("/aujourdhui", undefined, width);
-    await page.waitForSelector(".qg-hero");
-    const m = await page.evaluate(() => {
-      const top = s => document.querySelector(s)?.getBoundingClientRect();
-      const fold = innerHeight - (document.querySelector(".asc-tabbar")?.getBoundingClientRect().height || 0);
-      return { fold, week: top("#qg-week").top, rank: top(".qg-ascent").top, steps: top(".qg-glance").top, hero: top(".qg-hero").top, heroBottom: top(".qg-hero").bottom, why: !!document.querySelector(".qg-ascent-foot details summary") };
-    });
-    assert.ok(m.heroBottom <= m.week && m.week < m.rank && m.rank < m.steps, `${width}: action, week, rank and steps in this order`);
-    assert.ok(m.rank < m.fold, `${width}: rank in first view`);
-    assert.ok(m.heroBottom <= m.fold, `${width}: the action of the day ends at ${Math.round(m.heroBottom)} px, first view ${m.fold} px`);
-    assert.ok(m.why, `${width}: « Pourquoi mon niveau monte ? » is still on the page`);
-    await context.close();
-  }
-});

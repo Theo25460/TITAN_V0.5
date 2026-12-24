@@ -1,33 +1,27 @@
-/* V11-13 / V11-15: the optional weekly and monthly quests (server: titan_periodic_quests_v1 / titan_periodic_quest_claim_v1).
-   Every answer is applied only if the account, the client and the epoch are still the ones that asked. Nothing here grants XP or credits:
-   a finished quest gives a cosmetic keepsake the server records once. */
+/* V11-13 / V11-15 : les quêtes de la semaine et du mois (serveur : titan_periodic_quests_v1, titan_periodic_quest_claim_v1).
+   Une réponse ne sert que si le compte, le client et l'époque sont encore ceux qui l'ont demandée. Rien ici ne donne d'XP ni de crédits :
+   une quête finie donne un insigne que le serveur note une fois. Il se prend tout seul, par le même appel qu'avant (AVE-06) ; un refus
+   n'est pas répété sur cette page. js/app/aventure.js montre les lignes. */
 (function () {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  const T = () => window.TitanPeriodicQuestText;
   const TTL = 60 * 1000;
-
-  let data = null;
-  let at = 0;
-  let owner = null;
-  let flight = null;
-  let claiming = null;
-  let failure = "";
-  let missing = false;
+  let data = null, at = 0, owner = null, flight = null, claiming = null, echec = false, missing = false;
+  let tentees = new Set();
 
   const context = () => ({ owner: window.state?.user?.id || null, client: window.titanClient || null, epoch: window.titanAccountTransition?.epoch });
   const same = (a, b) => a && b && a.owner === b.owner && a.client === b.client && a.epoch === b.epoch && !window.titanAccountTransition?.active;
   const guest = () => !context().owner || String(context().owner).startsWith("guest_");
-  const changed = () => window.dispatchEvent(new CustomEvent("titan:periodic-quests-updated"));
+  const changed = (gagnee = "") => window.dispatchEvent(new CustomEvent("titan:periodic-quests-updated", { detail: { gagnee } }));
 
   function reset() {
-    data = null; at = 0; flight = null; claiming = null; failure = ""; missing = false;
+    data = null; at = 0; flight = null; claiming = null; echec = false; missing = false; tentees = new Set();
   }
   function sync() {
     const id = guest() ? null : context().owner;
     if (id !== owner) { owner = id; reset(); changed(); }
   }
+  /** visiteur, absente (serveur sans cette fonction), erreur, attente, pret */
+  const etat = () => { sync(); return guest() ? "visiteur" : missing ? "absente" : data ? "pret" : echec || !navigator.onLine ? "erreur" : "attente"; };
 
   async function refresh(force = false) {
     sync();
@@ -43,17 +37,17 @@
         if (!same(ask, context())) return data;
         if (error) {
           if (error.code === "PGRST202" || /Could not find/.test(error.message || "")) missing = true;
-          else failure = "Les quêtes ne répondent pas pour l’instant.";
+          else echec = true;
           return data;
         }
-        if (answer && typeof answer === "object" && answer.week && answer.month) { data = answer; at = Date.now(); failure = ""; }
+        if (answer && typeof answer === "object" && answer.week && answer.month) { data = answer; at = Date.now(); echec = false; }
         return data;
       } catch {
-        if (same(ask, context())) failure = "Les quêtes ne répondent pas pour l’instant.";
+        if (same(ask, context())) echec = true;
         return data;
       } finally {
         flight = null;
-        if (same(ask, context())) changed();
+        if (same(ask, context())) { changed(); void prendre(); }
       }
     })();
     return flight;
@@ -63,62 +57,37 @@
     sync();
     if (guest() || claiming || !data) return false;
     const ask = context();
+    let prise = false;
     claiming = scope;
-    changed();
     try {
       const { data: answer, error } = await ask.client.rpc("titan_periodic_quest_claim_v1", { p_scope: scope });
       if (!same(ask, context())) return false;
       if (error) throw error;
-      if (answer && answer.week && answer.month) { data = answer; at = Date.now(); failure = ""; }
+      if (answer && answer.week && answer.month) { data = answer; at = Date.now(); }
+      prise = true;
       return true;
-    } catch (error) {
-      if (same(ask, context())) {
-        const m = String(error?.message || "");
-        failure = m.includes("RATE_LIMITED") ? "Trop de demandes. Réessaie dans un instant." : m.includes("QUEST_INCOMPLETE") ? "Cette quête n’est pas encore terminée." : "Le souvenir n’a pas pu être récupéré. Réessaie.";
-      }
+    } catch {
       return false;
     } finally {
-      if (same(ask, context())) { claiming = null; changed(); } else claiming = null;
+      claiming = null;
+      if (same(ask, context())) changed(prise ? scope : "");
+    }
+  }
+  /** Ce qui est fini se prend tout seul, une fois par quête. */
+  async function prendre() {
+    for (const scope of ["week", "month"]) {
+      const q = data?.[scope], cle = `${owner}:${scope}:${q?.period_start || q?.kind}`;
+      if (!q?.complete || q.claimed || tentees.has(cle)) continue;
+      tentees.add(cle);
+      await claim(scope);
     }
   }
 
-  function card(q) {
-    const d = T()?.describe(q, { sportLabel: (s) => window.TitanSports?.label?.(s) || s });
-    if (!d) return "";
-    const unit = d.target > 1 ? d.unit[1] : d.unit[0];
-    const action = d.state === "ready"
-      ? `<button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-quest-claim="${esc(d.scope)}" ${claiming ? "disabled" : ""}>${icon("star")} Récupérer mon souvenir</button>`
-      : "";
-    // Where the quest stands, in words: in progress, ready to be collected, or collected. The plate takes the terrain when it is ready.
-    const tag = d.state === "claimed" ? `<span class="sig-state is-owned">${icon("check")}Souvenir récupéré</span>`
-      : d.state === "ready" ? `<span class="sig-state is-worn">${icon("star")}Souvenir prêt</span>` : `<span class="sig-state">${icon("route")}En cours</span>`;
-    return `<article class="sig-plate av-pq${d.state === "ready" ? " is-relief" : ""}" data-periodic-quest="${esc(d.scope)}" data-kind="${esc(d.kind)}" data-state="${d.state}">
-      <div class="av-pq-head"><p class="asc-eyebrow">${esc(d.scopeLabel)} · facultative</p>${tag}</div>
-      <strong class="av-pq-title">${esc(d.title)}</strong>
-      <span class="asc-small">${esc(d.text)}</span>
-      <div class="av-pq-track"><span class="asc-ascent thin" role="progressbar" aria-label="${esc(d.scopeLabel)}" aria-valuemin="0" aria-valuemax="${d.target}" aria-valuenow="${d.value}"><span style="--p:${d.percent}%"></span></span>
-      <span class="asc-small asc-muted asc-num">${d.value}/${d.target} ${esc(unit)}</span></div>
-      ${action}</article>`;
-  }
+  /** La feuille des quêtes s'ouvre : une prise refusée se retente. */
+  const reprendre = () => { tentees = new Set(); return prendre(); };
 
-  /** The panel for the Aventure screen; empty for a guest, a server without the function, or while nothing is known yet. */
-  function html() {
-    sync();
-    if (guest() || missing || !data) return failure && !guest() && !missing ? `<p class="asc-small asc-faint" data-periodic-quests-error role="status">${esc(failure)}</p>` : "";
-    const s = data.souvenirs || {};
-    return `<section class="asc-section av-panel" data-periodic-quests aria-labelledby="pq-title"><div class="asc-section-head"><h2 id="pq-title">Tes quêtes du moment</h2></div>
-      <p class="asc-small asc-muted">Deux repères facultatifs, calculés d’après ta pratique réelle. Les terminer donne un souvenir décoratif : ni XP, ni crédits, et rien n’est perdu si tu passes.</p>
-      <div class="av-pq-list">${card(data.week)}${card(data.month)}</div>
-      ${failure ? `<p class="asc-small asc-faint" role="status">${esc(failure)}</p>` : ""}
-      ${(Number(s.weeks) || 0) + (Number(s.months) || 0) ? `<p class="asc-small asc-faint" data-pq-souvenirs>${Number(s.weeks) || 0} souvenir${(Number(s.weeks) || 0) > 1 ? "s" : ""} de semaine · ${Number(s.months) || 0} de mois</p>` : ""}</section>`;
-  }
-
-  document.addEventListener("click", (event) => {
-    const b = event.target.closest?.("[data-quest-claim]");
-    if (b) claim(b.dataset.questClaim);
-  });
   window.addEventListener("titan:history-updated", () => { at = 0; refresh(true); });
   window.addEventListener("titan:account-changing", () => { reset(); owner = null; });
 
-  window.TitanPeriodicQuests = { refresh, claim, html, get: () => data };
+  window.TitanPeriodicQuests = { refresh, claim, reprendre, etat, get: () => (sync(), data) };
 })();

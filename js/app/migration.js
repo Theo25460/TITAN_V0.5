@@ -57,8 +57,16 @@
   }
 
   /* ---------- steps ---------- */
-  function pickHtml() {
+  /** L’erreur et les imports passés : ils se redessinent seuls, le champ de fichier au-dessus ne bouge pas. */
+  function importsHtml() {
     const list = st.batches;
+    return `${st.error ? `<p class="asc-small" role="alert" data-mig-error>${esc(st.error)}</p>` : ""}
+      <section class="asc-stack-sm" aria-label="Mes imports"><p class="asc-eyebrow">Mes imports</p>
+      ${list === null ? `<p class="asc-small asc-muted">Chargement…</p>` : !list.length ? `<p class="asc-small asc-muted">Aucun import pour le moment.</p>`
+        : `<ul class="mig-batches">${list.map((b) => `<li data-mig-batch="${esc(b.id)}"><span><strong>${esc(b.file_name || M().FORMATS[b.format] || "Fichier")}</strong> · ${esc(STATUS[b.status] || b.status)}${b.status === "open" ? ` (${nf(b.done_rows)}/${nf(b.total_rows)} lignes)` : ""}<br><small>${esc(dayTime(b.created_at))} · ${pl(b.counts.added, "ajoutée")} · ${pl(b.counts.linked, "associée")} · ${pl(b.counts.duplicate, "déjà importée", "déjà importées")} · ${pl(b.counts.skipped, "ignorée")}</small>${b.status === "open" ? `<br><small>Pour reprendre, choisis à nouveau ce fichier.</small>` : ""}</span><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-mig-report="${esc(b.id)}">Rapport</button></li>`).join("")}</ul>`}
+      </section>`;
+  }
+  function pickHtml() {
     return `<div class="asc-stack" data-mig-step="pick">
       <p class="asc-small">Fais entrer des années de pratique dans ton journal. Les séances de plus de 30 jours entrent comme historique : comptées dans tes totaux et tes records, sans XP ni crédit. Une séance déjà au journal n’est jamais doublée et tes corrections ne sont jamais remplacées.</p>
       <ul class="asc-small mig-formats">
@@ -67,11 +75,7 @@
         <li><strong>Strava</strong> : activities.csv de l’archive de ton compte.</li>
       </ul>
       <label class="asc-btn asc-btn-primary mig-file">${icon("upload")} Choisir un fichier<input type="file" accept=".csv,.json,.txt,text/csv,application/json" data-mig-file class="sr-only"></label>
-      ${st.error ? `<p class="asc-small" role="alert" data-mig-error>${esc(st.error)}</p>` : ""}
-      <section class="asc-stack-sm" aria-label="Mes imports"><p class="asc-eyebrow">Mes imports</p>
-      ${list === null ? `<p class="asc-small asc-muted">Chargement…</p>` : !list.length ? `<p class="asc-small asc-muted">Aucun import pour le moment.</p>`
-        : `<ul class="mig-batches">${list.map((b) => `<li data-mig-batch="${esc(b.id)}"><span><strong>${esc(b.file_name || M().FORMATS[b.format] || "Fichier")}</strong> · ${esc(STATUS[b.status] || b.status)}${b.status === "open" ? ` (${nf(b.done_rows)}/${nf(b.total_rows)} lignes)` : ""}<br><small>${esc(dayTime(b.created_at))} · ${pl(b.counts.added, "ajoutée")} · ${pl(b.counts.linked, "associée")} · ${pl(b.counts.duplicate, "déjà importée", "déjà importées")} · ${pl(b.counts.skipped, "ignorée")}</small>${b.status === "open" ? `<br><small>Pour reprendre, choisis à nouveau ce fichier.</small>` : ""}</span><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-mig-report="${esc(b.id)}">Rapport</button></li>`).join("")}</ul>`}
-      </section></div>`;
+      <div class="asc-stack" data-mig-imports>${importsHtml()}</div></div>`;
   }
 
   function mapHtml() {
@@ -176,7 +180,10 @@
   /* ---------- actions ---------- */
   async function loadBatches() {
     try { st.batches = await rpc("titan_import_batches_v1", {}); } catch (e) { st.batches = []; st.error = message(e); }
-    if (current()) render();
+    if (!current()) return;
+    // Un champ de fichier remplacé pendant que le téléphone montre ses fichiers perdrait celui qui y est choisi.
+    const box = st.step === "pick" && sheet.querySelector("[data-mig-imports]");
+    if (box) box.innerHTML = importsHtml(); else render();
   }
   function reparse() {
     try {

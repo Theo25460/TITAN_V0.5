@@ -6,13 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { DialogHost } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
-import { CommunityScreen } from "../src/screens/community/CommunityScreen";
+import { FriendsScreen } from "../src/screens/community/FriendsScreen";
 import { PrivacyScreen } from "../src/screens/settings/PrivacyScreen";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { COMMUNITY_RULES_URL, RECOURS_URL, siteUrl, WEB_FEATURES, webUrl } from "../src/lib/webHub";
 import { LegalScreen } from "../src/screens/settings/LegalScreen";
 import { WebHubScreen } from "../src/screens/settings/WebHubScreen";
+import { Alone } from "../test-fixtures/stack";
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 740 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 /** The website paths the app claims (its intent filter): a door to the website must never use one, or Android sends it back here. */
@@ -29,6 +30,7 @@ jest.mock("../src/data/hooks", () => {
   return {
     keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] },
     useSocial: () => ({ data: social, refetch: jest.fn() }),
+    useLogs: () => ({ active: [] }),
     useProfile: () => ({ data: profile, isLoading: false, error: null, refetch: jest.fn() }),
     useSavePrefs: () => ({ mutateAsync: jest.fn(), isPending: false }),
   };
@@ -59,11 +61,15 @@ test("FF-06: « Communauté sur le site » opens the website's Communauté by an
   expect(claimed).toEqual(expect.arrayContaining(["/social", "/defi"]));
   render(<SafeAreaProvider initialMetrics={metrics}><WebHubScreen /></SafeAreaProvider>);
   // The votes and the ideas moved to the Help centre (L7): aide.test.tsx opens them from the Aide.
-  expect(screen.getByText(/Factions, Panthéon, résultats des défis par lien/)).toBeTruthy();
+  expect(screen.getByText(/Créer un club, proposer un rendez-vous, résultats des défis par lien/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("web-communaute"));
   const url = open.mock.calls.at(-1)![0] as string;
-  expect(url).toBe("https://titan-app.fr/chat#communaute-extras");
+  expect(url).toBe("https://titan-app.fr/chat");
   expect(isClaimed(url)).toBe(false);
+  // The factions and the distinctions moved to the notebook of the Aventure (L5): their door follows them.
+  expect(screen.getByText("Factions et Distinctions")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("web-aventure"));
+  expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/adventure#carnet");
   // Every door of the hub stays on the website.
   for (const f of WEB_FEATURES) expect(isClaimed(webUrl(f.path))).toBe(false);
   // The same rule for any website page opened from the app: /social is opened by its other address, the anchor kept.
@@ -81,12 +87,13 @@ test("FF-12: the community rules are one tap from the legal screen", () => {
   expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/regles-communaute");
 });
 
-test("FF-12: the community rules are one tap from the privacy settings and from Communauté › Amis", () => {
+test("FF-12: the community rules are one tap from the privacy settings and from the options of Amis", async () => {
   show(<PrivacyScreen />);
   fireEvent.press(screen.getByTestId("privacy-community-rules"));
   expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/regles-communaute");
   screen.unmount();
-  show(<CommunityScreen route={{ params: {} }} />);
-  fireEvent.press(screen.getByTestId("community-rules"));
+  show(<Alone screen={FriendsScreen} />);
+  fireEvent.press(screen.getByTestId("friends-options"));
+  fireEvent.press(await screen.findByTestId("community-rules"));
   expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/regles-communaute");
 });

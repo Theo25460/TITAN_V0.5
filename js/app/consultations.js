@@ -1,13 +1,10 @@
 /* « Voter pour la suite » (V11-57 : COM-F3, COM-F4 ; L7 : dans l'Aide). Un vote est une préférence, jamais une promesse : ni récompense, ni
-   classement, ni date. Le résultat d'un vote s'affiche seulement après sa clôture. Visible seulement si le drapeau serveur
-   screens.consultations est ouvert, pour un compte connecté. Chaque réponse est appliquée seulement si le compte, le client et l'époque sont
-   encore ceux qui ont demandé.
-   Deux endroits : l'Aide, quand la personne ouvre la rangée (js/app/assistance.js appelle monter) ; et, tant qu'elle existe, la zone #consultations
-   de la Communauté, qui se remplit seule. */
+   classement, ni date. Le résultat d'un vote s'affiche seulement après sa clôture. L'Aide l'ouvre quand la personne touche la rangée
+   (js/app/assistance.js appelle monter), pour un compte connecté et si le drapeau serveur screens.consultations est ouvert. Chaque réponse est
+   appliquée seulement si le compte, le client et l'époque sont encore ceux qui ont demandé. */
 (function () {
   "use strict";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const FLAG = "screens.consultations";
   const STATUS = { doing: "En chantier", planned: "Planifié", study: "À l’étude", wish: "Souhaité", shipped: "Livré" };
   const ORDER = ["doing", "planned", "study", "wish", "shipped"];
   const PANNE = "Les votes ne répondent pas. Réessaie dans un instant.";
@@ -21,14 +18,12 @@
   };
 
   let polls = null, roadmap = null, owner = null, flight = null, missing = false, busy = null, notice = "", failed = false;
-  let root = null, aide = null; // aide : { compte, client } quand la page est l'Aide
+  let root = null, aide = null; // aide : { compte, client }, donnés par l'Aide
   let link = null, epoch = 0, deconnecte = false;
 
-  const context = () => aide ? { owner: deconnecte ? null : aide.compte, client: link, epoch }
-    : { owner: window.state?.user?.id || null, client: window.titanClient || null, epoch: window.titanAccountTransition?.epoch };
-  const same = (a, b) => a && b && a.owner === b.owner && a.client === b.client && a.epoch === b.epoch && !window.titanAccountTransition?.active;
+  const context = () => ({ owner: deconnecte ? null : aide.compte, client: link, epoch });
+  const same = (a, b) => a.owner === b.owner && a.client === b.client && a.epoch === b.epoch;
   const guest = () => !context().owner || String(context().owner).startsWith("guest_");
-  const on = () => !guest() && (Boolean(aide) || window.titanFlags?.enabled?.(FLAG, false) === true);
 
   function reset() { polls = null; roadmap = null; flight = null; missing = false; busy = null; notice = ""; failed = false; }
   function sync() {
@@ -54,13 +49,13 @@
 
   async function refresh() {
     if (flight) return flight;
-    if (aide && !link) {
+    if (!link) {
       flight = connecter().then(() => { flight = null; failed = false; return refresh(); }, () => { flight = null; failed = true; render(); });
       render();
       return flight;
     }
     sync();
-    if (!root || guest() || missing || !on()) return render();
+    if (guest() || missing) return render();
     if (!navigator.onLine) { failed = !polls && !roadmap; return render(); }
     const ask = context();
     flight = (async () => {
@@ -127,7 +122,7 @@
   }
 
   function corps() {
-    if (aide && deconnecte) return `<p>Reconnecte-toi pour voter.</p><a class="asc-btn asc-btn-primary" href="/login?next=%2Fservice%23voter">Se connecter</a>`;
+    if (deconnecte) return `<p>Reconnecte-toi pour voter.</p><a class="asc-btn asc-btn-primary" href="/login?next=%2Fservice%23voter">Se connecter</a>`;
     if (!polls && !roadmap && !missing) {
       return failed ? `<p role="alert">${navigator.onLine ? PANNE : "Tu es hors ligne. Les votes demandent le réseau."}</p><button type="button" class="asc-btn asc-btn-secondary" data-cs-relire>Réessayer</button>` : '<p role="status">Lecture des votes…</p>';
     }
@@ -142,8 +137,6 @@
   function render() {
     if (!root) return;
     sync();
-    // Dans la Communauté, la zone n'existe que lue ; dans l'Aide, la personne l'a ouverte : elle dit toujours où elle en est.
-    if (!aide && (!on() || missing || (!polls && !roadmap))) { root.innerHTML = ""; root.hidden = true; return; }
     root.hidden = false;
     const tenu = root.contains(document.activeElement) ? document.activeElement : null, repere = tenu && ["pollVote", "roadmapVote", "csRelire"].find((k) => k in tenu.dataset);
     const choisis = [...root.querySelectorAll("input:checked")].map((i) => [i.name, i.value]);
@@ -167,10 +160,7 @@
       act(`poll:${id}`, "titan_poll_vote_v1", { p_poll: id, p_option: Number(checked.value) });
     } else if (bouton.dataset.roadmapVote) act(`item:${bouton.dataset.roadmapVote}`, "titan_roadmap_vote_v1", { p_item: bouton.dataset.roadmapVote, p_on: bouton.dataset.on === "true" });
   });
-  window.addEventListener("titan:account-changing", () => { owner = null; reset(); render(); });
-  window.addEventListener("titan:account-changed", () => { sync(); refresh(); });
-  window.addEventListener("online", () => refresh());
-  window.addEventListener("titan:flags-updated", () => refresh());
+  window.addEventListener("online", () => { if (aide) refresh(); });
 
   /** L'Aide : la personne a ouvert la rangée. */
   function monter(zone, { compte, client }) {
@@ -178,13 +168,5 @@
     refresh();
     root.querySelector("#cs-title")?.focus({ preventScroll: true });
   }
-  function boot() {
-    root = document.getElementById("consultations");
-    if (!root) return;
-    root.hidden = true;
-    setTimeout(refresh, 0);
-  }
-  window.TitanConsultations = { refresh, monter };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
-  else boot();
+  window.TitanConsultations = { monter };
 })();

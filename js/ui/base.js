@@ -86,6 +86,20 @@
     return `<div class="sq"><span class="hors-ecran" role="status">${esc(texte("commun.chargement"))}</span><div aria-hidden="true">${piece.repeat(forme === "rangees" ? n : 1)}</div></div>`;
   }
 
-  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette });
+  /** Écrit une partie de l'écran si elle change, et rend le clavier au même bouton : même identifiant, même première donnée, sinon même
+      rang. Un dessin identique ne touche à rien, sauf si l'écran a été vidé entre-temps (changement de compte, chargement). */
+  const ecrits = new WeakMap(), TOUCHES = "a[href], button, input, [tabindex]";
+  function poser(el, html) {
+    const avant = ecrits.get(el);
+    if (!el || (avant?.html === html && avant.premier === el.firstChild)) return false;
+    const actif = el.contains(document.activeElement) ? document.activeElement : null, donnee = actif && [...actif.attributes].find((a) => a.name.startsWith("data-"));
+    const repere = !actif ? "" : actif.id ? `#${CSS.escape(actif.id)}` : donnee ? `[${donnee.name}="${CSS.escape(donnee.value)}"]` : "", rang = actif ? [...el.querySelectorAll(TOUCHES)].indexOf(actif) : -1;
+    el.innerHTML = html;
+    ecrits.set(el, { html, premier: el.firstChild });
+    if (actif) ((repere && el.querySelector(repere)) || el.querySelectorAll(TOUCHES)[rang])?.focus({ preventScroll: true });
+    return true;
+  }
+
+  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette, poser });
   if (typeof module !== "undefined") module.exports = root.TitanUI;
 })(typeof window === "undefined" ? globalThis : window);

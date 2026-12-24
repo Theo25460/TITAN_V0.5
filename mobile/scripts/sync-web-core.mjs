@@ -59,6 +59,9 @@ export const MODULES = [
   "js/core/week-review.js",
   "js/core/training-block.js",
   "js/core/block-scenario.js",
+  "js/core/prevision.js",
+  "js/core/programme.js",
+  "js/core/accueil.js",
   "js/core/discipline-analysis.js",
   "js/core/gps-engine.js",
   "js/core/gps-nav.js",
@@ -72,6 +75,7 @@ export const MODULES = [
   "js/core/club-match.js",
   "js/core/share-story.js",
   "js/core/directory.js",
+  "js/app/aventure-carte.js",
 ];
 
 const manifest = { source: "Theo25460/TITAN_V0.5", sha, files: {} };

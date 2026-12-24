@@ -11,13 +11,13 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
-| L3 Progrès | Terminé côté code, tous les contrôles verts sauf deux essais iPhone que GitHub n'a pas pu démarrer (voir « Machines Mac ») | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
-| L5 Aventure | Prêt (24/12/2026), à relire puis à fusionner après L7 | | `design/hd3-l5-aventure` |
-| L6 Communauté | En cours, à côté de L3 | | `design/hd3-l6-communaute` |
+| L3 Progrès | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
+| L5 Aventure | Construit et relu ; journal : `lots/L5.md`. À fusionner après L7, qu'il contient | [181](https://github.com/Theo25460/TITAN_V0.5/pull/181) | `design/hd3-l5-aventure` |
+| L6 Communauté | Construit et relu ; journal : `lots/L6.md`. À fusionner après L5, qu'il contient | [182](https://github.com/Theo25460/TITAN_V0.5/pull/182) | `design/hd3-l6-communaute` |
 | L7 Profil, TITAN+ et aide | Construit et relu ; journal : `lots/L7.md`. À fusionner après L3 | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
 | L9, première partie : connexion, inscription, premier écran, gabarits publics | En cours, parti de L7 | | `design/hd3-l9-entree` |
-| L4 Accueil et planning | Site terminé, application en cours. Se fusionne en dernier de ce groupe | | `design/hd3-l4-accueil` |
-| L8 Coaching | Après L4 | | |
+| L4 Accueil et planning | Construit, réuni avec L3, L5, L6 et L7 ; journal : `lots/L4.md`. Se fusionne après eux | | `design/hd3-l4-accueil` |
+| L8 Coaching | En cours, parti de L4 | | `design/hd3-l8-coaching` |
 | L9, seconde partie : vraies captures du produit sur le site public | Après L8 | | |
 | L10 Finitions et publication | En dernier | | |
 
@@ -271,6 +271,14 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Parcours Android `02-progress-adventure`, même cause : à 0 h 25, une course de 30 minutes « maintenant » commence la veille | `run-emulator.sh` donne au téléphone un fuseau où c'est encore le soir |
 | HD3-ENT-04, présent aussi dans `main` : à la première visite, le bandeau de mesure d'audience recouvre le premier sport de `/sports` sur téléphone. Selon les polices, `seo-render.e2e.mjs` passait ou échouait | Le bandeau se refait en **L9**. D'ici là, le contrôle juge le bouton après défilement : couvert malgré tout, il bloque (P1) ; couvert seulement au premier regard, il est noté (P2, `render-cta-first-view`) |
 | `csp-browser.e2e.mjs` échouait par moments (3 fois sur 28, machine chargée) : le serveur d'essai fermait une connexion inactive au moment où l'essai la réutilisait, et l'essai taisait l'erreur | Corrigé dans `tools/serve-public.mjs`, puis 32 passages sur 32 |
+| L6 : une lecture tardive effaçait le message d'erreur d'une feuille ouverte (défi, club) | Corrigé : la feuille ne se redessine que si son contenu change, et garde le refus affiché |
+| L6 : toucher le sport déjà choisi vidait l'objectif du défi ; son propre portrait n'arrivait pas | Corrigés |
+| L4, trouvé par la relecture, dans la feuille « Prévoir » : « chaque semaine » effaçait sans le dire la séance habituelle du même jour ; deux appareils ou un nouveau programme pouvaient effacer une séance prévue une seule fois ; « Répéter chaque semaine » était proposé dans une semaine de programme, où il ne changeait rien ; « Ignorer », « Retirer » et « C’est celle-ci » ne s'annulaient pas | Corrigés dans `week-plan.js` et `prevision.js` : une séance prévue à la main a sa propre place (`weeks[lundi].poses`), et chaque décision reste attachée à la sienne. Aucun planning existant ne se lit autrement : comparaison au hasard avec l'ancien module, plus de 11 000 plannings, aucune différence. Le rappel de l'application lit maintenant ce que le Planning montre |
+| L4, trouvé par la relecture : une séance du soir ne comptait que le lendemain sur l'Accueil de l'application ; un carnet ou des objectifs illisibles donnaient un squelette sans fin ou l'écran d'un débutant ; « Bravo » pouvait retirer un bravo déjà donné ; une cible à virgule était arrondie ; un objectif en jours comptait deux fois un jour déjà fait ; un écart nul se disait « en retard » ; le mois n'avait ni la ligne du lundi, ni la pause | Corrigés, un essai chacun, vu en échec avant |
+| L4 : à 320 px, la date d'une autre semaine passait sous « Aujourd'hui » | Corrigé dans `planning.css`, avec un essai |
+| L7 : sur Profil, le bouton de partage glissait parfois sous la cloche. Une zone vidée, affichée, puis remplie garde l'ancien style quand une règle `:not(:empty)` et une règle `:has()` la visent ensemble : 250 fois sur 250 dans Chrome 141, une fois la suite d'événements connue | La règle ne dépend plus du vide. Les autres règles `:empty` de l'Accueil, du Planning, de Progrès et de Communauté sont contrôlées une à une : aucune n'est touchée |
+| L4 : à 320 px, « Communauté » pouvait passer à la ligne et sortir de la barre du bas, selon la version de Chrome | Corrigé ; l'essai passe avec Chrome 141 et avec la version de Playwright |
+| Contrôles sur téléphone : une lecture coupée au départ de la page comptait comme une erreur (moteur de Safari) ; un autre onglet pouvait être devant (Chrome Android) | Les essais distinguent ces deux cas ; rien n'est ignoré d'autre |
 
 | L1, trouvé par les deux relectures : vingt et un défauts, dont le lien du mot de passe depuis Réglages (il ne s'ouvrait que dans le navigateur qui l'avait demandé), la question de fréquentation sous une feuille (impossible d'y répondre), et un lien qui fermait une saisie dans l'application | Corrigés, avec un essai vu en échec d'abord. L'invitation après un partage, sur iPhone, attend un essai sur un vrai téléphone |
 | `smoke.e2e.mjs` (« cache confirmation ») échouait par moments : le navigateur annonce la fermeture d'une fenêtre un instant après, et l'essai la rouvrait avant | Essai corrigé, cause prouvée : 0 fenêtre dans la même tâche, 1 après 50 ms |
@@ -400,6 +408,21 @@ des feuilles sur iPhone.
 
 Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
 
+## Preuves de L5
+
+Suites jouées sur la version réunie avec L3 et L7.
+
+| Vérification | Résultat |
+|---|---|
+| Tests de l'application | 2 236 sur 2 236 |
+| Tests du site | 1 666 sur 1 667. Le rouge venait des anciennes règles de style de l'Aventure, qui citaient une couleur disparue : elles sont retirées, l'essai passe |
+| Parcours dans le navigateur | 1 555 sur 1 557, puis les deux rouges corrigés et rejoués. Un message court restait affiché sous une souris immobile et couvrait un bouton : défaut réel, corrigé. L'essai de l'aide hors ligne comptait les questions avant l'arrivée de la page entière : il l'attend. La suite est rejouée en entier par GitHub sur la version finale |
+| Lectures au serveur, `/adventure` | 28 avant, 19 après |
+| Règles de style des anciens écrans Aventure, Profil et Atelier | 2 100 lignes retirées ; quatorze pages comparées au pixel sur téléphone et ordinateur, avant et après : aucune différence due au style |
+| Images avant et après | `captures/l5/` |
+
+Pas vérifié ici : la carte sur un vrai téléphone (fluidité, retour tactile), le départ de l'aventure avec un vrai compte.
+
 ## Preuves de L7
 
 | Vérification | Résultat |
@@ -411,6 +434,33 @@ Images avant et après : `captures/l3/`. Celles de l'application viennent d'un r
 | Images avant et après | `captures/l7/` |
 
 Pas vérifié ici : l'offre TITAN+ avec un vrai compte Google Play ou App Store, la feuille « Choisir les chiffres » de l'application en photo.
+
+## Preuves de L6
+
+| Vérification | Résultat |
+|---|---|
+| Parcours dans le navigateur | 1 580 sur 1 584, puis les quatre rouges corrigés et rejoués avec leurs voisins (253 sur 253). L'un était un vrai défaut : une lecture tardive effaçait le message d'erreur d'une feuille ouverte. Les trois autres allaient plus vite que la page : appui sous la barre du bas, réponse donnée avant l'enregistrement, bouton couvert par un message court |
+| Tests de l'application | 2 259 sur 2 259 |
+| Tests du site | 1 667 sur 1 667 |
+| Lectures au serveur | `/social` 23 puis 13, `/aujourdhui` 21 puis 17 |
+| Images avant et après | `captures/l6/` |
+
+Pas vérifié ici : la feuille de partage d'un vrai téléphone, un défi et un club avec de vrais comptes.
+
+## Preuves de L4
+
+Suites jouées sur la version réunie avec L3, L5, L6 et L7.
+
+| Vérification | Résultat |
+|---|---|
+| Parcours dans le navigateur | @SUITE@ |
+| Tests de l'application | @JEST@ |
+| Tests du site | 1 796 sur 1 796 |
+| Référencement | P0 0, P1 0 |
+| Lectures au serveur | `/aujourdhui` 20 à la fin de L3, puis 14 ; `/prevoir` 14 |
+| Images avant et après | `captures/l4/` |
+
+Pas vérifié ici : l'Accueil sur un vrai téléphone, la montre, les rappels.
 
 ## Reste à faire
 

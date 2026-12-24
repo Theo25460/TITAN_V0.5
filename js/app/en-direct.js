@@ -297,13 +297,14 @@
   }
 
   /* ---------- Les gestes ---------- */
-  async function demarrer(sport) {
+  /** minutes : la durée prévue devient l'objectif de la séance. */
+  async function demarrer(sport, { minutes = 0 } = {}) {
     if (avecGps(sport)) return hote.sortir(sport, { partir: true });
     const m = Date.now(), compte = hote.compte();
     try { await charger(); } catch { UI.message({ texte: t("indisponible") }); return; }
     // Une séance gardée qui peut encore se rouvrir passe d'abord ; une séance oubliée depuis des jours laisse la place.
     if (hote.compte() !== compte || etat || hote.attente()) return hote.redessiner();
-    const pret = creer(sport, reglages, { logs: hote.logs(), graine: crypto.randomUUID(), proprietaire: compte, maintenant: m });
+    const pret = creer(sport, minutes > 0 ? { ...reglages, objectif: "time", valeur: String(minutes) } : reglages, { logs: hote.logs(), graine: crypto.randomUUID(), proprietaire: compte, maintenant: m });
     etat = L().step(pret, { type: "start", missions: [] }, m).state;
     absence = null;
     rapport = null;
@@ -474,7 +475,7 @@
   }
 
   Object.assign(root.TitanDirect, {
-    brancher, charger, reprendre, rapporter, oublier, masquer, dessiner,
+    brancher, charger, demarrer, reprendre, rapporter, oublier, masquer, dessiner,
     /** Une séance est ouverte sur cette page. */
     ouverte: () => Boolean(etat), affiche: () => affichee,
     reprendreEffort: () => envoyer({ type: "resume" }),

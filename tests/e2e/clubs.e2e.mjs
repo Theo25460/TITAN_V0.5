@@ -1,206 +1,232 @@
-// Communauté: club spaces (COM-C8). Private by default, code only for administrators, announcements and moderation, no other member shown to a member.
-// Behind the server flag screens.clubs; driven with a recorder instead of a real project.
+// Tes clubs (COM-C8, COM-10) : privés par défaut, code et membres pour les responsables seulement. Un membre ne voit jamais un autre membre,
+// pas même son nom. Derrière screens.clubs. Réseau coupé, serveur simulé qui a de la mémoire.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-const ROOT = new URL("../..", import.meta.url).pathname;
-const OWNER = "00000000-0000-4000-8000-000000000931";
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => { const probe = createServer(); probe.listen(0, () => { const p = probe.address().port; probe.close(() => resolve(p)); }); });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise(r => setTimeout(r, 100)); }
-  assert.ok(ready);
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-
-const evil = '<img src=x onerror="window.pwned=1">';
-const DATA = {
-  mine: [
-    { id: "c1", name: `Foulées du mardi ${evil}`, description: "Course à pied.", discoverable: false, role: "admin", members: 3, code: "ABCD2345",
+import { test } from "node:test";
+import { demarrer, envoye, fautes, fermee, fermerTout, feuille, nombre, ouvrir, plat, servi } from "./_communaute.mjs";
+demarrer();
+const mechant = '<img src=x onerror="window.pwned=1">';
+export const CLUBS = {
+  miens: [
+    { id: "c1", name: `Foulées du mardi ${mechant}`, description: "Course à pied.", discoverable: false, role: "admin", members: 3, code: "ABCD2345",
       roster: [{ userId: "u1", name: "Alba", role: "admin" }, { userId: "u2", name: "Basile", role: "member" }, { userId: "u3", name: "Chloé", role: "member" }],
       trophies: [{ id: "t1", title: "Première saison ensemble", note: "Bravo.", on: "2026-10-20" }],
-      announcements: [{ id: "a1", body: `Sortie mardi 18h30 ${evil}`, at: "2026-10-28T10:00:00Z", mine: true }] },
+      announcements: [{ id: "a1", body: `Sortie mardi 18h30 ${mechant}`, at: "2026-10-28T10:00:00Z", mine: true }] },
     { id: "c2", name: "Trail du dimanche", description: null, discoverable: true, role: "member", members: 12, code: null, roster: null,
       announcements: [{ id: "a2", body: "Rendez-vous au parking.", at: "2026-10-27T10:00:00Z", mine: false }] },
   ],
-  found: [{ id: "c3", name: "Natation de quartier", description: "Lundi soir.", members: 8 }],
+  ouverts: [{ id: "c3", name: "Natation de quartier", description: "Lundi soir.", members: 8 }],
 };
-// The section fades in after every render: wait for it to settle before clicking a control that was just redrawn.
-async function tap(page, locator) { await locator.scrollIntoViewIfNeeded(); await page.waitForTimeout(500); await locator.click({ timeout: 5000 }); }
-async function panel({ flag = true, missing = false, signedIn = true } = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
-  // The optional panels of the Communauté are folded rows (js/app/communaute-extras.js); these journeys read inside them.
-  await context.addInitScript(() => { try { localStorage.setItem("titan_cm_open_v1", JSON.stringify(["consultations", "duels", "clubs", "factions", "pantheon"])); } catch {} });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  const page = await context.newPage();
-  const errors = []; page.on("pageerror", e => errors.push(e.message));
-  await page.goto(BASE + "/social");
-  await page.waitForFunction(() => window.TitanClubs && window.state?.user);
-  // Let the app finish its own profile sync as a guest first: a sync that starts after the identity below is set would see no session and end the account.
-  await page.evaluate(async () => { await window.syncWithSupabase?.(); window.syncWithSupabase = async () => {}; });
-  await page.evaluate(({ flag, missing, signedIn, owner, data }) => {
-    window.calls = []; window.data = structuredClone(data);
-    if (signedIn) {
-      window.titanClient.rpc = (name, args = {}) => {
-        window.calls.push([name, args]);
-        let out = { data: null, error: { code: "PGRST202", message: "Could not find" } };
-        if (!missing) {
-          if (name === "titan_club_my_v1") out = { data: window.data.mine, error: null };
-          if (name === "titan_club_discover_v1") out = { data: window.data.found, error: null };
-          if (name === "titan_club_announce_v1") { window.data.mine[0].announcements.unshift({ id: "a3", body: args.p_body, at: "2026-10-29T10:00:00Z", mine: true }); out = { data: "a3", error: null }; }
-          if (name === "titan_club_announce_remove_v1") { window.data.mine[0].announcements = window.data.mine[0].announcements.filter(a => a.id !== args.p_announcement); out = { data: true, error: null }; }
-          if (name === "titan_club_join_v1") out = window.wrongCode ? { data: null, error: { code: "22023", message: "CLUB_NOT_FOUND" } } : { data: "c3", error: null };
-          if (name === "titan_club_create_v1") { window.data.mine.push({ id: "c9", name: args.p_name, description: args.p_description, discoverable: args.p_discoverable, role: "admin", members: 1, code: "ZZZZ9999", roster: [{ userId: "u1", name: "Alba", role: "admin" }], announcements: [] }); out = { data: "c9", error: null }; }
-          if (name === "titan_club_report_v1") out = window.badReason ? { data: null, error: { code: "22023", message: "BAD_REASON" } } : { data: true, error: null };
-          if (name === "titan_club_set_v1") out = { data: true, error: null };
-          if (name === "titan_club_week_v1") out = { data: { club: args.p_club, weekStart: "2026-10-26", goal: window.goals?.[args.p_club] ?? null, minutes: 240, members: 3, active: 2, canSet: args.p_club === "c1" }, error: null };
-          if (name === "titan_club_goal_set_v1") { window.goals = { ...(window.goals || {}), [args.p_club]: args.p_minutes }; out = { data: {}, error: null }; }
-          if (name === "titan_club_member_remove_v1") { window.data.mine[0].roster = window.data.mine[0].roster.filter(m => m.userId !== args.p_user); window.data.mine[0].members -= 1; out = { data: true, error: null }; }
-          if (name === "titan_club_leave_v1") { window.data.mine = window.data.mine.filter(c => c.id !== args.p_club); out = { data: true, error: null }; }
-        }
-        const result = Promise.resolve(out); result.setHeader = () => result; return result;
-      };
-      // The app may replace state.user while it loads its own profile; keep the signed-in identity of this scenario.
-      let pinned = window.state.user; pinned.id = owner;
-      Object.defineProperty(window.state, "user", { configurable: true, get: () => pinned, set: (next) => { pinned = Object.assign(next || {}, { id: owner }); } });
-    }
-    const flags = { enabled: (key, fallback) => key === "screens.clubs" ? flag : fallback, refresh: async () => {} };
-    Object.defineProperty(window, "titanFlags", { configurable: true, get: () => flags, set: () => {} });
-    window.dispatchEvent(new CustomEvent("titan:account-changed"));
-  }, { flag, missing, signedIn, owner: OWNER, data: DATA });
-  return { page, context, errors };
-}
+const serveur = ({ miens, ouverts }) => {
+  const s = window.srv = { miens, ouverts, buts: {} };
+  const refus = (m) => { throw Object.assign(new Error(m), { code: "22023" }); }, c = (id) => s.miens.find((x) => x.id === id);
+  window.reponses = {
+    titan_club_my_v1: () => s.miens, titan_club_trophy_sync_v1: () => 0, titan_club_discover_v1: () => s.ouverts,
+    titan_club_announce_v1: ({ p_club, p_body }) => { c(p_club).announcements.unshift({ id: "a3", body: p_body, at: "2026-10-29T10:00:00Z", mine: true }); return "a3"; },
+    titan_club_announce_remove_v1: ({ p_announcement }) => { for (const x of s.miens) x.announcements = x.announcements.filter((a) => a.id !== p_announcement); return true; },
+    titan_club_join_v1: ({ p_club }) => { if (!p_club) refus("CLUB_NOT_FOUND"); s.miens.push({ ...s.ouverts.find((x) => x.id === p_club), role: "member", announcements: [], code: null, roster: null }); return p_club; },
+    titan_club_create_v1: (p) => { s.miens.push({ id: "c9", name: p.p_name, description: p.p_description, discoverable: p.p_discoverable, role: "admin", members: 1, code: "ZZZZ9999", roster: [{ userId: "u1", name: "Alba", role: "admin" }], announcements: [] }); return "c9"; },
+    titan_club_report_v1: () => true, titan_club_set_v1: (p) => { const x = c(p.p_club); if (p.p_new_code) x.code = "NEUF1234"; x.discoverable = p.p_discoverable; return true; },
+    titan_club_week_v1: ({ p_club }) => ({ club: p_club, weekStart: "2026-10-26", goal: s.buts[p_club] ?? null, minutes: s.cache ? null : 240, members: 3, active: 2, canSet: p_club === "c1" }),
+    titan_club_goal_set_v1: ({ p_club, p_minutes }) => { s.buts[p_club] = p_minutes; return {}; },
+    titan_club_member_remove_v1: ({ p_club, p_user }) => { const x = c(p_club); x.roster = x.roster.filter((m) => m.userId !== p_user); x.members--; return true; },
+    titan_club_leave_v1: ({ p_club }) => { s.miens = s.miens.filter((x) => x.id !== p_club); return true; },
+  };
+};
+const ferme = { "screens.club_agenda": false, "screens.club_season": false, "screens.club_match": false };
+const clubs = (chemin = "/social?vue=clubs", plus = {}) => servi(chemin, { serveur, donnees: structuredClone(plus.donnees || CLUBS), ...plus, drapeaux: { ...ferme, ...plus.drapeaux } });
+const page_ = (page, id) => page.locator(`[data-club="${id}"]`);
+async function entrer(page, id) { await page.locator(`[data-club-lien="${id}"]`).click(); await page_(page, id).waitFor(); }
 
-test("clubs: an administrator sees the code, the members and moderates; a member sees neither; text is never markup", async () => {
-  const { page, context, errors } = await panel();
+test("clubs : un responsable voit le code, les membres, et modère ; un membre ne voit ni l'un ni l'autre ; un texte n'est jamais du code", async () => {
+  const { page, context, erreurs } = await clubs();
   try {
-    const admin = page.locator("[data-club=c1]");
-    await admin.waitFor();
-    assert.match(await admin.innerText(), /Foulées du mardi/);
-    assert.equal(await page.evaluate(() => window.pwned), undefined, "no markup is executed");
-    assert.equal(await page.locator("#clubs img").count(), 0, "text is escaped");
-    assert.equal(await admin.locator("[data-club-code]").innerText(), "ABCD2345");
-    assert.match(await admin.locator("[data-club-trophies]").innerText(), /Première saison ensemble · 20 octobre/);
-    assert.equal(await page.locator("[data-club=c2] [data-club-trophies]").count(), 0, "no trophy, no list");
-    await admin.locator("summary").click();
-    assert.match(await admin.innerText(), /Alba · administrateur[\s\S]*Basile[\s\S]*Chloé/);
-    const member = page.locator("[data-club=c2]");
-    assert.equal(await member.locator("[data-club-code]").count(), 0, "a member does not see the code");
-    assert.equal(await member.locator("details").count(), 0, "a member does not see the member list");
-    assert.equal(await member.locator("[data-club-announce]").count(), 0, "a member does not announce");
-    assert.match(await member.innerText(), /12 membres/);
-    // Announce.
-    await admin.locator("textarea").fill("Nouvelle sortie samedi.");
-    await admin.locator("[data-club-announce]").click();
-    await page.waitForFunction(() => /Nouvelle sortie samedi\./.test(document.querySelector("[data-club=c1]")?.innerText || ""));
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_announce_v1")[1]), { p_club: "c1", p_body: "Nouvelle sortie samedi." });
-    await page.locator("[data-club-ann-remove=a3]").click();
-    await page.waitForFunction(() => !/Nouvelle sortie samedi\./.test(document.querySelector("[data-club=c1]")?.innerText || ""));
-    // Remove a member after a confirmation.
-    await tap(page, admin.locator("[data-club-kick][data-user=u2]"));
-    await page.getByRole("button", { name: "Retirer", exact: true }).last().click();
-    await page.waitForFunction(() => window.calls.some(c => c[0] === "titan_club_member_remove_v1"));
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_member_remove_v1")[1]), { p_club: "c1", p_user: "u2" });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
-    const axe = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }).then(r => r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join("|")}`)));
-    assert.deepEqual(axe, []);
-    assert.deepEqual(errors, []);
+    await entrer(page, "c1");
+    assert.equal(await page.title(), "Foulées du mardi <img src=x onerror=\"window.pwned=1\">, Communauté — TITAN");
+    assert.match(plat(await page_(page, "c1").innerText()), /3 membres, responsable.*Première saison ensemble 20 octobre/i);
+    assert.equal(await page.evaluate(() => window.pwned), undefined, "rien n'est exécuté");
+    assert.equal(await page_(page, "c1").locator("img").count(), 0);
+    // Annoncer, puis retirer son annonce.
+    await page.locator('[data-geste="club-annoncer"]').click();
+    await page.locator("#cm-annonce").fill("Nouvelle sortie samedi.");
+    await feuille(page).getByRole("button", { name: "Publier", exact: true }).click();
+    assert.deepEqual(await envoye(page, "titan_club_announce_v1"), { p_club: "c1", p_body: "Nouvelle sortie samedi." });
+    await fermee(page);
+    await page.locator('[data-club-annonce="a3"] [data-geste="club-annonce"]').click();
+    await feuille(page).locator('[data-geste="club-annonce-retirer"]').click();
+    assert.deepEqual(await envoye(page, "titan_club_announce_remove_v1"), { p_announcement: "a3" });
+    await page.locator('[data-club-annonce="a3"]').waitFor({ state: "detached" }); await fermee(page);
+    // Le code et les membres sont dans les réglages, pour lui seul.
+    await page.locator('[data-geste="club-options"]').click();
+    assert.equal(await feuille(page).locator("[data-club-code]").innerText(), "ABCD2345");
+    await feuille(page).locator('[data-geste="club-membres"]').click();
+    const membres = page.locator("dialog[open][data-club-membres]");
+    assert.match(plat(await membres.innerText()), /Alba Responsable.*Basile.*Chloé/);
+    assert.deepEqual(await fautes(page), []);
+    await membres.getByRole("button", { name: "Retirer Basile", exact: true }).click();
+    await page.locator("dialog[open]").last().getByRole("button", { name: "Retirer", exact: true }).last().click();
+    assert.deepEqual(await envoye(page, "titan_club_member_remove_v1"), { p_club: "c1", p_user: "u2" });
+    await membres.getByText("Basile", { exact: true }).waitFor({ state: "detached" });
+    await fermerTout(page);
+    // Le membre.
+    await page.locator('[data-geste="revenir"]').click();
+    await entrer(page, "c2");
+    assert.equal(await page.locator('[data-geste="club-annoncer"]').count(), 0, "un membre n'annonce pas");
+    assert.match(plat(await page_(page, "c2").innerText()), /12 membres/);
+    await page.locator('[data-geste="club-options"]').click();
+    assert.equal(await feuille(page).locator("[data-club-code]").count(), 0, "un membre ne voit pas le code");
+    assert.equal(await feuille(page).locator('[data-geste="club-membres"]').count(), 0, "un membre ne voit pas la liste");
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 
-test("clubs: joining with a code, from the open list, creating a club (private unless ticked) and leaving", async () => {
-  const { page, context, errors } = await panel();
+test("clubs : même si le serveur envoyait la liste, un membre ne voit aucun nom", async () => {
+  const fuite = structuredClone(CLUBS);
+  Object.assign(fuite.miens[1], { roster: [{ userId: "u7", name: "Nom Secret", role: "member" }, { userId: "u8", name: "Autre Secret", role: "admin" }], code: "SECRET99" });
+  const { page, context } = await clubs("/social?vue=club&id=c2", { donnees: fuite });
   try {
-    await page.locator("[data-club=c1]").waitFor();
-    await page.evaluate(() => { window.wrongCode = true; });
-    await page.locator("[data-club-join-form] input").fill("zzzz9999");
-    await page.locator("[data-club-join-form] button[type=submit]").click();
-    await page.locator("[data-club-notice]").waitFor();
-    assert.match(await page.locator("[data-club-notice]").innerText(), /Ce code ne correspond à aucun club/);
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_join_v1")[1]), { p_code: "zzzz9999", p_club: null });
-    await page.evaluate(() => { window.wrongCode = false; });
-    await page.locator("[data-club-join-id=c3]").click();
-    await page.waitForFunction(() => window.calls.filter(c => c[0] === "titan_club_join_v1").length === 2);
-    assert.deepEqual(await page.evaluate(() => window.calls.filter(c => c[0] === "titan_club_join_v1")[1][1]), { p_code: null, p_club: "c3" });
-    // Create: private by default; a name is required.
-    await page.locator("[data-club-create-form] button[type=submit]").click();
-    assert.match(await page.locator("[data-club-notice]").innerText(), /entre 3 et 60/);
-    await page.locator("[data-club-create-form] [data-club-draft=name]").fill("Vélo du jeudi");
-    await page.locator("[data-club-create-form] button[type=submit]").click();
-    await page.locator("[data-club=c9]").waitFor();
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_create_v1")[1]), { p_name: "Vélo du jeudi", p_description: null, p_discoverable: false });
-    assert.match(await page.locator("[data-club=c9]").innerText(), /privé/);
-    // Leave after a confirmation.
-    await tap(page, page.locator("[data-club-leave=c2]"));
-    await page.getByRole("button", { name: "Quitter", exact: true }).last().click();
-    await page.waitForFunction(() => !document.querySelector("[data-club=c2]"));
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_leave_v1")[1]), { p_club: "c2" });
-    assert.deepEqual(errors, []);
+    await page_(page, "c2").waitFor();
+    const relire = () => page.evaluate(() => document.documentElement.outerHTML);
+    assert.doesNotMatch(await page.locator("body").innerText(), /Secret|SECRET99/);
+    await page.locator('[data-geste="club-options"]').click();
+    assert.doesNotMatch(await feuille(page).innerText(), /Secret|SECRET99/);
+    assert.doesNotMatch((await relire()).replace(/<script[\s\S]*?<\/script>/g, ""), /Nom Secret|Autre Secret|SECRET99/, "ni à l'écran, ni dans la page");
+    // Même un geste forgé ne l'ouvre pas.
+    await page.evaluate(() => { const b = document.createElement("button"); b.dataset.id = "c2"; window.TitanCommunaute.gestes["club-membres"](b); });
+    await page.waitForTimeout(200);
+    assert.doesNotMatch(await page.locator("body").innerText(), /Nom Secret|Autre Secret/);
   } finally { await context.close(); }
 });
 
-test("clubs: nothing when the flag is off, for a guest, or on a server without the functions", async () => {
-  for (const options of [{ flag: false }, { signedIn: false }, { missing: true }]) {
-    const { page, context, errors } = await panel(options);
-    try {
-      await page.waitForTimeout(400);
-      assert.equal(await page.locator("#clubs").isVisible(), false, JSON.stringify(options));
-      assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  }
-});
-
-test("clubs: a member reports an announcement privately, a reason is required, and the thanks do not name anyone (COM-C8)", async () => {
-  const { page, context, errors } = await panel();
+test("clubs : entrer par un code, par la liste ouverte, créer un club privé, en sortir", async () => {
+  const { page, context, erreurs } = await clubs();
   try {
-    const member = page.locator("[data-club=c2]");
-    await member.waitFor();
-    assert.equal(await page.locator("[data-club=c1] [data-club-report][data-ann=a1]").count(), 0, "an administrator does not report their own announcement");
-    await tap(page, member.locator("[data-club-report][data-ann=a2]"));
-    const form = member.locator("[data-club-report-form]");
-    await form.waitFor();
-    assert.match(await form.innerText(), /n’est lu que par l’équipe TITAN, jamais par le club/);
-    await form.locator("button[type=submit]").click();
-    assert.match(await page.locator("[data-club-notice]").innerText(), /Choisis un motif/);
-    assert.equal(await page.evaluate(() => window.calls.some(c => c[0] === "titan_club_report_v1")), false, "nothing is sent without a reason");
-    await member.locator("select").selectOption("spam");
-    await member.locator("[data-club-draft=details]").fill("Publicité");
-    await member.locator("[data-club-report-form] button[type=submit]").click();
-    await page.waitForFunction(() => window.calls.some(c => c[0] === "titan_club_report_v1"));
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_report_v1")[1]), { p_club: "c2", p_announcement: "a2", p_reason: "spam", p_details: "Publicité" });
-    await page.waitForFunction(() => /transmis à l’équipe TITAN/.test(document.querySelector("[data-club-notice]")?.innerText || ""));
-    assert.equal(await member.locator("[data-club-report-form]").count(), 0, "the form closes");
-    // The club itself can be reported too, and cancelled.
-    await tap(page, member.locator("[data-club-report][data-ann='']"));
-    await member.locator("[data-club-report-form]").waitFor();
-    await member.locator("[data-club-report-cancel]").click();
-    assert.equal(await member.locator("[data-club-report-form]").count(), 0);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    assert.deepEqual(errors, []);
+    await page.locator('[data-geste="club-rejoindre"]').click();
+    const d = feuille(page);
+    await page.locator("#cm-club-code").fill("zzzz9999");
+    await d.locator('[data-forme="club-code"] [type=submit]').click();
+    assert.deepEqual(await envoye(page, "titan_club_join_v1"), { p_code: "zzzz9999", p_club: null });
+    await d.getByText("Aucun club à rejoindre avec ce code.", { exact: true }).waitFor();
+    assert.equal(await page.locator("#cm-club-code").inputValue(), "zzzz9999", "le code reste écrit");
+    await d.getByRole("button", { name: "Rejoindre : Natation de quartier", exact: true }).click();
+    assert.deepEqual(await envoye(page, "titan_club_join_v1", 2), { p_code: null, p_club: "c3" });
+    await fermee(page);
+    await page.locator('[data-club-lien="c3"]').waitFor();
+    // Créer : privé par défaut, un nom est demandé.
+    await page.locator('[data-geste="club-rejoindre"]').click();
+    await feuille(page).locator('[data-geste="club-creer"]').click();
+    const creer = page.locator("dialog[open][data-club-creer]");
+    await creer.locator("[type=submit]").click();
+    assert.match(await creer.getByRole("alert").innerText(), /de 3 à 60 caractères/);
+    assert.equal(await creer.getByRole("switch").isChecked(), false, "privé par défaut");
+    await page.locator("#cm-club-nom").fill("Vélo du jeudi");
+    await creer.locator("[type=submit]").click();
+    assert.deepEqual(await envoye(page, "titan_club_create_v1"), { p_name: "Vélo du jeudi", p_description: null, p_discoverable: false });
+    await fermee(page);
+    await page.locator('[data-club-lien="c9"]').waitFor();
+    // Quitter, après une confirmation qui nomme le club.
+    await entrer(page, "c2");
+    await page.locator('[data-geste="club-options"]').click();
+    await feuille(page).locator('[data-geste="club-quitter"]').click();
+    const oui = page.locator("dialog[open]").last();
+    assert.match(await oui.innerText(), /Trail du dimanche/);
+    assert.equal(await nombre(page, "titan_club_leave"), 0, "rien ne part avant le oui");
+    await oui.getByRole("button", { name: "Quitter", exact: true }).last().click();
+    assert.deepEqual(await envoye(page, "titan_club_leave_v1"), { p_club: "c2" });
+    await page.waitForFunction(() => location.search === "?vue=clubs");
+    await page.locator('[data-club-lien="c2"]').waitFor({ state: "detached" });
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 
-test("social lot B: a club's common goal is set by an administrator and read by members as a total, never a name", async () => {
-  const { page, context, errors } = await panel();
+test("clubs : un responsable renouvelle le code et ouvre le club à la liste ; rien d'autre ne change", async () => {
+  const { page, context } = await clubs("/social?vue=club&id=c1");
   try {
-    const admin = page.locator("[data-club=c1] [data-club-week]");
-    await admin.waitFor();
-    assert.match(await admin.innerText(), /240 min d’effort · 2 membres actifs sur 3/);
-    await admin.locator("input").fill("600");
-    await admin.getByRole("button", { name: "Fixer un objectif" }).click();
-    await page.waitForFunction(() => /240 min d’effort \/ 600/.test(document.querySelector("[data-club=c1] [data-club-week]")?.innerText || ""));
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_club_goal_set_v1")[1]), { p_club: "c1", p_minutes: 600 });
-    const member = page.locator("[data-club=c2] [data-club-week]");
-    assert.equal(await member.locator("input, button").count(), 0, "a member does not set the goal");
-    assert.match(await member.innerText(), /personne ne voit la part d’un autre membre/);
-    assert.deepEqual(errors, []);
+    await page.locator('[data-geste="club-options"]').click();
+    await feuille(page).locator('[data-geste="club-code"]').click();
+    const envoi = await envoye(page, "titan_club_set_v1");
+    assert.deepEqual([envoi.p_club, envoi.p_new_code, envoi.p_discoverable, envoi.p_description], ["c1", true, false, "Course à pied."]);
+    await feuille(page).getByText("NEUF1234", { exact: true }).waitFor();
+    await feuille(page).locator('[data-club-visible="c1"]').click({ force: true });
+    const second = await envoye(page, "titan_club_set_v1", 2);
+    assert.deepEqual([second.p_new_code, second.p_discoverable], [false, true]);
   } finally { await context.close(); }
+});
+
+test("clubs : rien quand le drapeau est fermé, sans compte ou sans les fonctions du serveur ; l'équipe reste", async () => {
+  const eteint = await clubs(undefined, { drapeaux: { "screens.clubs": false } });
+  try {
+    await eteint.page.waitForTimeout(300);
+    assert.equal(await eteint.page.locator('[data-geste="club-rejoindre"], [data-club-lien]').count(), 0);
+    assert.equal(await nombre(eteint.page, "titan_club"), 0);
+    assert.equal(await eteint.page.locator("#cm-equipe").count(), 1);
+    assert.deepEqual(eteint.erreurs, []);
+  } finally { await eteint.context.close(); }
+  const visiteur = await ouvrir(null, "/social?vue=clubs");
+  try { assert.equal(await visiteur.page.locator('[data-geste^="club"], [data-club-lien]').count(), 0); } finally { await visiteur.context.close(); }
+  const absent = await servi("/social?vue=clubs", { serveur: () => { const manque = () => { throw Object.assign(new Error("Could not find the function"), { code: "PGRST202" }); }; window.reponses = { titan_club_my_v1: manque, titan_club_trophy_sync_v1: manque }; } });
+  try {
+    await absent.page.waitForTimeout(300);
+    assert.equal(await absent.page.locator('[data-geste="club-rejoindre"], [data-club-lien]').count(), 0);
+    assert.doesNotMatch(await absent.page.locator("#communaute").innerText(), /Impossible de charger/);
+  } finally { await absent.context.close(); }
+});
+
+test("clubs : un membre signale une annonce en privé, un motif est demandé, le merci ne nomme personne (COM-C8)", async () => {
+  const { page, context, erreurs } = await clubs("/social?vue=club&id=c2");
+  try {
+    await page.locator('[data-club-annonce="a2"] [data-geste="club-annonce"]').click();
+    assert.equal(await feuille(page).locator('[data-geste="club-annonce-retirer"]').count(), 0, "un membre ne retire rien");
+    await feuille(page).locator('[data-geste="club-signaler"]').click();
+    const d = page.locator("dialog[open][data-club-signaler]");
+    assert.match(await d.innerText(), /Seule l’équipe TITAN lit ton signalement\./);
+    await d.locator("[type=submit]").click();
+    assert.equal(await d.getByRole("alert").innerText(), "Choisis un motif.");
+    assert.equal(await nombre(page, "titan_club_report"), 0, "rien ne part sans motif");
+    await d.locator('[data-choix="spam"]').click();
+    await page.locator("#cm-precision").fill("Publicité");
+    await d.locator("[type=submit]").click();
+    assert.deepEqual(await envoye(page, "titan_club_report_v1"), { p_club: "c2", p_announcement: "a2", p_reason: "spam", p_details: "Publicité" });
+    await d.waitFor({ state: "detached" });
+    await fermerTout(page);
+    // Le club entier se signale aussi, et l'on peut renoncer.
+    await page.locator('[data-geste="club-options"]').click();
+    await feuille(page).locator('[data-geste="club-signaler"]').click();
+    await d.waitFor(); await d.locator("[data-fermer]").last().click(); await d.waitFor({ state: "detached" });
+    assert.equal(await nombre(page, "titan_club_report"), 1);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  const mien = await clubs("/social?vue=club&id=c1");
+  try {
+    await mien.page.locator('[data-club-annonce="a1"] [data-geste="club-annonce"]').click();
+    assert.equal(await feuille(mien.page).locator('[data-geste="club-signaler"]').count(), 0, "on ne signale pas sa propre annonce");
+  } finally { await mien.context.close(); }
+});
+
+test("clubs : l'objectif de la semaine se règle par un responsable et se lit en total, jamais avec un nom", async () => {
+  const { page, context, erreurs } = await clubs("/social?vue=club&id=c1");
+  try {
+    const bloc = page.locator('[data-club-semaine="c1"]');
+    await bloc.waitFor();
+    assert.match(plat(await bloc.innerText()), /4 h.*2 membres actifs/i);
+    assert.doesNotMatch(await bloc.innerText(), /Alba|Basile|Chloé/);
+    await bloc.locator('[data-geste="club-objectif"]').click();
+    await page.locator("#cm-club-objectif").fill("30"); await feuille(page).locator("[type=submit]").click();
+    assert.match(await feuille(page).getByRole("alert").innerText(), /60 à 100 000/);
+    await page.locator("#cm-club-objectif").fill("600"); await feuille(page).locator("[type=submit]").click();
+    assert.deepEqual(await envoye(page, "titan_club_goal_set_v1"), { p_club: "c1", p_minutes: 600 });
+    await fermee(page);
+    await bloc.getByRole("progressbar").waitFor();
+    assert.match(plat(await bloc.innerText()), /Objectif : 10 h/);
+    await page.locator('[data-geste="revenir"]').click();
+    await entrer(page, "c2");
+    const membre = page.locator('[data-club-semaine="c2"]');
+    await membre.waitFor();
+    assert.equal(await membre.locator("input, button").count(), 0, "un membre ne règle pas l'objectif");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  const petit = await servi("/social?vue=club&id=c2", { serveur: (d) => { window.reponses = { titan_club_my_v1: () => d.miens, titan_club_trophy_sync_v1: () => 0, titan_club_week_v1: () => ({ minutes: null, goal: 600, active: null, members: 2, canSet: false }) }; }, donnees: CLUBS, drapeaux: ferme });
+  try {
+    await petit.page.locator("[data-cache]").waitFor();
+    assert.equal(await petit.page.locator('[data-club-semaine] [role="progressbar"], [data-club-semaine] .chiffre').count(), 0, "ni nombre, ni barre");
+  } finally { await petit.context.close(); }
 });

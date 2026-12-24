@@ -106,8 +106,8 @@ function Axis({ marks, at, right = 0 }: { marks: Mark[]; at: (k: number) => numb
 }
 
 const AnimatedView = Animated.createAnimatedComponent(View);
-/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
-export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; /** Rises once, on the first opening of the day. */ grow?: boolean }) {
+/** The mountains alone, for a screen that says around them what they are. */
+export function RidgeDrawing({ minutes, width, height = 96, grow = false }: { minutes: number[]; width: number; height?: number; /** Rises once, on the first opening of the day. */ grow?: boolean }) {
   const reduced = useReducedMotion();
   const space = useSpace();
   const rise = useRef(new Animated.Value(grow && !reduced ? 0 : 1)).current;
@@ -118,14 +118,19 @@ export function Ridge({ sentence, detail, action, minutes, labels, marks = [], f
     return () => a.stop();
   }, [reduced, rise]);
   return (
+    <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
+      <Svg width={width} height={height}>
+        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+      </Svg>
+    </AnimatedView>
+  );
+}
+
+/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
+export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean }) {
+  return (
     <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={height}>
-      {(width) => (
-        <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
-          <Svg width={width} height={height}>
-            {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
-          </Svg>
-        </AnimatedView>
-      )}
+      {(width) => <RidgeDrawing minutes={minutes} width={width} height={height} grow={grow} />}
     </Frame>
   );
 }
@@ -144,7 +149,7 @@ const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layo
 const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
 
 /** « How much? » One bar per week or month, from zero, with a dashed mark for the average. Past periods at half strength. */
-export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number) => string }) {
+export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, current = values.length - 1, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; /** The period in progress, the one lit bar; -1: none is. */ current?: number; family?: string; format: (v: number) => string }) {
   const { width: window, fontScale } = useWindowDimensions();
   const height = chartHeight(window), n = values.length, color = tint(family);
   const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
@@ -158,7 +163,7 @@ export function Bars({ sentence, detail, action, values, labels, marks = [], ave
             {[top, top / 2, 0].map((v) => <SvgLine key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke={colors.line2} strokeWidth={1} />)}
             {values.map((v, k) => {
               const w = (width / n) * 0.62, h = Math.max(0, y(0) - y(v)), x = (width / n) * (k + 0.19), r = Math.min(4, w / 2, h);
-              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={color} fillOpacity={k === n - 1 || k === picked ? 1 : 0.5} /> : null;
+              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={color} fillOpacity={k === current || k === picked ? 1 : 0.5} /> : null;
             })}
             {average ? <SvgLine x1={0} x2={width} y1={y(average)} y2={y(average)} stroke={colors.tx2} strokeWidth={1} strokeDasharray="3 3" /> : null}
           </Svg>
@@ -184,7 +189,7 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
         // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
         const x = (k: number) => r1(7 + at(k) * (width - 14));
         // The first value is written on the side the line does not take.
-        const first = y(values[0]), falls = n > 1 && y(values[1]) > first;
+        const first = y(values[0]), falls = y(values.find((v) => v !== values[0]) ?? values[0]) > first;
         return n ? (
           <>
             <Svg width={width} height={height}>

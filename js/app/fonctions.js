@@ -60,7 +60,7 @@
     if (query.trim()) {
       list = found.length
         ? `<ul class="fn-list" aria-label="Résultats">${found.map((e) => row(e, mine.includes(e.id), full)).join("")}</ul>`
-        : `<div class="asc-empty fn-empty"><p><strong>Aucune fonction ne répond à « ${esc(query.trim())} ».</strong></p><p class="asc-small asc-muted">Essaie un autre mot (« séance », « amis », « export »), ou demande à l’Assistance.</p><p><button type="button" class="asc-btn asc-btn-secondary" data-fn-clear>Effacer la recherche</button> <a class="asc-btn asc-btn-ghost" href="/service">Assistance</a></p></div>`;
+        : `<div class="asc-empty fn-empty"><p><strong>Aucune fonction ne répond à « ${esc(query.trim())} ».</strong></p><p class="asc-small asc-muted">Essaie un autre mot (« séance », « amis », « export »), ou demande de l’aide.</p><p><button type="button" class="asc-btn asc-btn-secondary" data-fn-clear>Effacer la recherche</button> <a class="asc-btn asc-btn-ghost" href="/service">Aide</a></p></div>`;
     } else {
       const pinned = mine.map((id) => byId.get(id)).filter(Boolean);
       list = `<section class="asc-section fn-group" aria-labelledby="fn-pins"><div class="asc-section-head"><h2 id="fn-pins">Mes raccourcis</h2></div>${pinned.length ? `<ul class="fn-list">${pinned.map((e) => row(e, true, full)).join("")}</ul>` : `<p class="asc-small asc-muted">Facultatif : épingle jusqu’à trois fonctions avec le bouton + pour les retrouver ici${window.titanShellNav?.b1?.() ? " et à l’Accueil" : ""}.</p>`}</section>`;

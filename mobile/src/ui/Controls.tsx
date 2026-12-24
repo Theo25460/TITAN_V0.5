@@ -121,16 +121,16 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
 }
 
 /** Words: a note, a grade, a technique. */
-export function TextField({ label, error, inputRef, multiline, ...input }: Omit<TextInputProps, "style"> & { label: string; error?: string; inputRef?: Ref<TextInput> }) {
+export function TextField({ label, error, inputRef, multiline, inline = false, ...input }: Omit<TextInputProps, "style"> & { label: string; error?: string; inputRef?: Ref<TextInput>; /** In the bar of a conversation: the label is the placeholder, one line that grows. */ inline?: boolean }) {
   const space = useSpace();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Txt as="secondary">{label}</Txt>
+      {inline ? null : <Txt as="secondary">{label}</Txt>}
       <TextInput
-        ref={inputRef} accessibilityLabel={label} accessibilityHint={error} placeholderTextColor={colors.tx2} selectionColor={space.accent} cursorColor={space.accent} maxFontSizeMultiplier={2} multiline={multiline} {...input}
+        ref={inputRef} accessibilityLabel={label} accessibilityHint={error} placeholderTextColor={colors.tx2} selectionColor={space.accent} cursorColor={space.accent} maxFontSizeMultiplier={2} multiline={multiline} placeholder={inline ? label : undefined} {...input}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-        style={[styles.words, multiline && styles.lines, { borderColor: error ? colors.err : focused ? space.accent : "transparent" }]}
+        style={[styles.words, multiline && (inline ? styles.grows : styles.lines), { borderColor: error ? colors.err : focused ? space.accent : "transparent" }]}
       />
       {error ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite" testID={input.testID ? `${input.testID}-error` : undefined}>{error}</Txt> : null}
     </View>
@@ -305,6 +305,7 @@ const styles = StyleSheet.create({
   time: { flexDirection: "row", alignItems: "baseline", gap: 3, minWidth: TARGET },
   words: { minHeight: layout.button, borderRadius: radius.r2, borderWidth: 2, backgroundColor: colors.bg2, paddingHorizontal: 14, paddingVertical: 10, color: colors.tx, fontFamily: textStyles.text.fontFamily, fontSize: textStyles.text.fontSize },
   lines: { minHeight: 84, textAlignVertical: "top" },
+  grows: { maxHeight: 132 },
   count: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: layout.tableRow, paddingVertical: 4 },
   countLine: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   countButton: { width: 48, height: 48, borderRadius: radius.r2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -323,6 +324,6 @@ const styles = StyleSheet.create({
   tick: { width: TARGET, height: TARGET, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   week: { flexDirection: "row", justifyContent: "space-between" },
   dayTarget: { flexGrow: 1, flexBasis: 0, minHeight: TARGET, alignItems: "center", gap: 8 },
-  day: { width: layout.day, height: layout.day, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
+  day: { width: "88%", maxWidth: layout.day, aspectRatio: 1, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
   planned: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.line4 },
 });

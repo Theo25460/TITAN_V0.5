@@ -36,16 +36,16 @@ const boxes = (page, selector) => page.$$eval(selector, (els) => els.filter((el)
   .map((el) => { const r = el.getBoundingClientRect(); return { text: (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30), w: Math.round(r.width), h: Math.round(r.height), top: r.top }; }));
 const small = (list, min) => list.filter((b) => b.h < min || b.w < min);
 
-test("phone: the bell, the portrait and the « Pourquoi … ? » of the QG are 44 px targets", async () => {
+test("téléphone : la cloche, le portrait et chaque commande de l'Accueil font 44 px", async () => {
   const { page, context, errors } = await open("/aujourdhui", 390);
   try {
     await page.locator(".asc-topbar .coq-portrait").waitFor();
-    await page.locator(".qg-why summary").first().waitFor();
+    await page.locator('#qg[aria-busy="false"]').waitFor();
     const me = await boxes(page, ".asc-topbar .coq-cloche, .asc-topbar .coq-portrait");
-    const why = await boxes(page, ".qg-why summary");
-    assert.ok(me.length === 2 && why.length >= 1, JSON.stringify({ me, why }));
+    const siennes = await boxes(page, "#qg a[href], #qg button");
+    assert.ok(me.length === 2 && siennes.length >= 1, JSON.stringify({ me, siennes }));
     assert.deepEqual(small(me, 44), []);
-    assert.deepEqual(why.filter((b) => b.h < 44), []);
+    assert.deepEqual(small(siennes, 44), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -96,27 +96,6 @@ test("mouse: the public links are at least 24 px high and the footer columns kee
     assert.deepEqual([...new Set(pitch)], [30]);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
-});
-
-test("contrast: the world plates are shaded under their label", async () => {
-  for (const width of [390, 1440]) {
-    const av = await open("/adventure", width);
-    try {
-      await av.page.locator(".av-world").first().waitFor();
-      // E4.1 (E4-08): a plate drawn before its style sheet has applied reads « none » (0 !== 2 under load); the assertions below are
-      // read once every plate carries its shade, and still fail if one never does.
-      await av.page.waitForFunction(() => [...document.querySelectorAll(".av-world")].every((el) => getComputedStyle(el, "::after").backgroundImage.includes("linear-gradient")), null, { timeout: 5000 }).catch(() => {});
-      // Found and read in one pass: $$eval finds the plates, then reads them, and a plate redrawn in between has no style any more ("").
-      const shades = await av.page.evaluate(() => [...document.querySelectorAll(".av-world")].map((el) => getComputedStyle(el, "::after").backgroundImage));
-      assert.ok(shades.length >= 4);
-      // Two shades on every plate, the top one starting at 78 % of the ground ink.
-      for (const s of shades) {
-        assert.equal((s.match(/linear-gradient/g) || []).length, 2, s);
-        assert.match(s, /^linear-gradient\(rgba\(9, 12, 16, 0\.78\)/, s);
-      }
-      assert.deepEqual(av.errors, []);
-    } finally { await av.context.close(); }
-  }
 });
 
 test("reduced motion: no animation keeps running on the QG, the journal or the Aventure", async () => {

@@ -14,26 +14,24 @@
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
     <link rel="stylesheet" href="/css/signature.css?v=1" />
-    <link rel="stylesheet" href="/css/one-seance-progres.css?v=1" />
     <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
     <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
     <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
     <link rel="stylesheet" href="/css/titan/seance.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/progres.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/planning.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/objectifs.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc" data-territory="progres" data-entree="planning">
+  <body class="asc titan" data-territory="progres" data-entree="planning" data-fille>
     <a class="asc-skip" href="#contenu">Aller au contenu</a>
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
-    <main class="asc-main wk-main" id="contenu">
-      <header class="asc-page-head fille"><a class="coq-retour" data-retour href="/prevoir" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Objectifs</h1></header>
-      <script src="/js/app/hints.js?v=300.2"></script>
-      <div id="objectifs" aria-busy="true">
-        <div class="asc-skeleton" style="height: 56px; border-radius: 16px"></div>
-        <div class="asc-skeleton" style="height: 320px; margin-top: 24px"></div>
-      </div>
+    <main class="asc-main oj-main" id="contenu">
+      <header class="asc-page-head fille"><a class="coq-retour" data-retour href="/prevoir" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Objectifs</h1><div class="pl-tete" data-outils></div></header>
+      <div id="objectifs" class="oj" aria-busy="true"></div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
@@ -46,6 +44,7 @@
     <script src="/js/main.js?v=301.31.3"></script>
     <script src="/js/renaissance-catalog.js?v=300.1-v12"></script>
     <script src="/js/renaissance-engine.js?v=301.44"></script>
+    <script src="/js/app/aventure-depart.js?v=1"></script>
     <script src="/js/sport-insights.js?v=300.0"></script>
     <script src="/js/core/sports-catalog.js?v=300.2"></script>
     <script src="/js/core/sports.js?v=300.2-eq2"></script>
@@ -53,17 +52,25 @@
     <script src="/js/core/format.js?v=300.1"></script>
     <script src="/js/core/effort.js?v=300.0-v12"></script>
     <script src="/js/core/progress.js?v=301.48"></script>
+    <script src="/js/core/week-plan.js?v=4"></script>
+    <script src="/js/core/prevision.js?v=1"></script>
+    <script src="/js/core/accueil.js?v=1"></script>
     <script src="/js/app/data.js?v=301.qg"></script>
     <script src="/js/textes/fr.js?v=1"></script>
     <script src="/js/ui/base.js?v=1"></script>
     <script src="/js/ui/commandes.js?v=1"></script>
+    <script src="/js/ui/graphiques.js?v=1"></script>
     <script src="/js/ui/retour.js?v=301.0"></script>
     <script src="/js/app/shell.js?v=301.0"></script>
     <script src="/js/ui/feuille.js?v=1"></script>
     <script src="/js/app/nouvelle-seance.js?v=1"></script>
     <script src="/js/app/analytics.js?v=300.5"></script>
     <script src="/js/app/sessions.js?v=300.5"></script>
-    <script src="/js/app/objectifs.js?v=300.4-eq1"></script>
+    <script src="/js/app/moment.js?v=400"></script>
+    <script src="/js/app/fiche.js?v=1"></script>
+    <script src="/js/app/objectif.js?v=1"></script>
+    <script src="/js/app/prevoir-seance.js?v=1"></script>
+    <script src="/js/app/objectifs.js?v=301"></script>
     <script src="/js/pwa.js?v=300.1" defer></script>
   </body>
 </html>

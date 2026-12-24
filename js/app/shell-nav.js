@@ -28,9 +28,11 @@
   const KEY = "titan_shell_nav_v1", KEY_COACH = "titan_coach_v1:", KEY_AVIS = "titan_avis_v1:";
   const GUEST = { id: null, guest: true, name: "Découverte", avatar: "scout", frame: null };
 
-  const territory = () => document.body?.dataset.territory || "";
   const path = () => (window.location?.pathname || "").replace(/\.html$/, "").replace(/\/$/, "");
   const vueCoach = () => path() === "/coaching" && new URLSearchParams(window.location?.search || "").get("vue") === "coach";
+  /** Le Camp de base s'ouvre à l'adresse de la séance en direct, mais il appartient à l'Aventure. */
+  const vueCamp = () => path() === "/seance-live" && new URLSearchParams(window.location?.search || "").get("vue") === "camp";
+  const territory = () => (vueCamp() ? "aventure" : document.body?.dataset.territory || "");
   /** L'entrée de la page ouverte : « planning » n'existe que dans la colonne ; ailleurs, Planning se range dans Accueil. */
   const ici = () => (vueCoach() ? "coach" : document.body?.dataset.entree || RANGEMENT[territory()] || "");
   const marque = (t, id = ici()) => (t.id !== id ? "" : ` aria-current="${t.id === "coach" || path() === t.href ? "page" : "true"}"`);
@@ -91,6 +93,11 @@
     if (!id) return;
     garderAvis(id, { ...memoireAvis(id), ...nouveau });
     remount();
+  }
+  /** La lecture de l'Accueil ne voit ni les cordées ni le duo : elle peut ajouter à ce qui attend, jamais l'effacer. */
+  function auMoins(id, n) {
+    if (!id || !(Number.isInteger(n) && n > memoireAvis(id).communaute)) return;
+    avis(id, { communaute: n });
   }
   function garderAvis(id, v) {
     const garde = {};
@@ -171,7 +178,7 @@
 
     const page = ici() === "planning" ? "accueil" : ici();
     put(zone("asc-tabbar", "nav", "Navigation principale", (el) => root.append(el)), ENTREES.map((t) =>
-      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label}</span></a>`).join(""));
+      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label.replace("nauté", "<wbr>nauté")}</span></a>`).join(""));
   }
 
   /* Un nouveau dessin garde le clavier où il était : si le lien qui a le focus est remplacé, la même destination le reprend. */
@@ -197,7 +204,7 @@
   // « Animations réduites » s'applique dès la première image, passage d'une page à l'autre compris (shell.js le tient à jour).
   if (lire("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
 
-  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, pendingCount };
+  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.

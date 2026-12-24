@@ -127,3 +127,25 @@ test('goals: older forced caller receives no stale result even after newer failu
   assert.deepEqual(f.titles(await old), []);
   assert.equal(f.storage.size, 0);
 });
+
+test('goals: a refused read without any copy is not an empty list, and what callers receive does not change', async () => {
+  const f = fixture(), failed = () => f.window.TitanData.goalsFailed();
+  let read = f.goals(); f.jobs[0].resolve({data:null, error:{message:'panne'}});
+  assert.deepEqual(f.titles(await read), []);
+  assert.equal(failed(), true);
+  assert.deepEqual(f.titles(await f.goals()), []);
+  assert.equal(failed(), true, 'the remembered empty list is still a failed read');
+  read = f.goals({force:true}); f.jobs[1].resolve({data:[]}); await read;
+  assert.equal(failed(), false, 'a true empty list');
+  read = f.goals({force:true}); f.jobs[2].reject(new Error('réseau'));
+  await read;
+  assert.equal(failed(), false, 'the copy of this device answers');
+  f.transition(B);
+  assert.equal(failed(), false);
+  f.navigator.onLine = false;
+  assert.deepEqual(f.titles(await f.goals()), []);
+  assert.equal(failed(), true, 'offline without a copy: unknown, not empty');
+  f.transition('guest_1');
+  await f.goals();
+  assert.equal(failed(), false, 'discovery only has this device');
+});

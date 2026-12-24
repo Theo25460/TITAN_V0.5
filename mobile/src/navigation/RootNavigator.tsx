@@ -10,17 +10,26 @@ import { LoginScreen } from "../screens/auth/LoginScreen";
 import { OnboardingScreen } from "../screens/auth/OnboardingScreen";
 import { SignupScreen } from "../screens/auth/SignupScreen";
 import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
-import { WorldScreen } from "../screens/adventure/WorldScreen";
-import { SentiersScreen } from "../screens/adventure/SentiersScreen";
+import { SentiersScreen, WorldScreen } from "../screens/adventure/WorldScreen";
+import { CarnetScreen } from "../screens/adventure/CarnetScreen";
+import { EncountersScreen } from "../screens/adventure/EncountersScreen";
+import { ClubScreen } from "../screens/community/ClubScreen";
+import { CordeeScreen } from "../screens/community/CordeeScreen";
 import { EventsScreen } from "../screens/community/EventsScreen";
+import { FriendsScreen } from "../screens/community/FriendsScreen";
+import { TeamScreen } from "../screens/community/TeamScreen";
 import { RetroScreen } from "../screens/progress/RetroScreen";
 import { SaveAccountScreen } from "../screens/settings/SaveAccountScreen";
 import { CapsuleScreen } from "../screens/profile/CapsuleScreen";
 import { HistoryImportScreen } from "../screens/settings/HistoryImportScreen";
 import { ReminderSync } from "../data/ReminderSync";
-import { GoalsScreen } from "../screens/progress/GoalsScreen";
 import { JournalScreen } from "../screens/progress/JournalScreen";
-import { PlanScreen } from "../screens/progress/PlanScreen";
+import { ComparaisonScreen } from "../screens/planning/ComparaisonScreen";
+import { ObjectifsScreen } from "../screens/planning/ObjectifsScreen";
+import { PlanningScreen } from "../screens/planning/PlanningScreen";
+import { ProgrammeNouveauScreen } from "../screens/planning/ProgrammeNouveauScreen";
+import { ProgrammeScreen } from "../screens/planning/ProgrammeScreen";
+import { ProgrammesScreen } from "../screens/planning/ProgrammesScreen";
 import { RecordPageScreen } from "../screens/progress/RecordPageScreen";
 import { RecordsScreen } from "../screens/progress/RecordsScreen";
 import { AtelierScreen } from "../screens/profile/AtelierScreen";
@@ -168,12 +177,22 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />
       <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
       <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
-      <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t("common.nav.goals") }} />
-      <Stack.Screen name="Plan" component={PlanScreen} options={{ title: t("common.nav.plan") }} />
-      <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world") }} />
-      <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("common.nav.sentiers") }} />
+      <Stack.Screen name="Plan" component={PlanningScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Goals" component={ObjectifsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Programmes" component={ProgrammesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ProgrammeNouveau" component={ProgrammeNouveauScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Programme" component={ProgrammeScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Comparaison" component={ComparaisonScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world"), headerShown: false }} />
+      <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("adventure.places.title"), headerShown: false }} />
+      <Stack.Screen name="Carnet" component={CarnetScreen} options={{ title: t("adventure.map.carnet") }} />
+      <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Events" component={EventsScreen} options={{ title: t("common.nav.events") }} />
+      <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />
+      <Stack.Screen name="Team" component={TeamScreen} options={{ title: "" }} />
+      <Stack.Screen name="Club" component={ClubScreen} options={{ title: "" }} />
+      <Stack.Screen name="Cordee" component={CordeeScreen} options={{ title: "" }} />
       <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />
       <Stack.Screen name="SaveAccount" component={SaveAccountScreen} options={{ title: t("common.nav.saveAccount") }} />
       <Stack.Screen name="Capsules" component={CapsuleScreen} options={{ title: t("common.nav.capsules") }} />

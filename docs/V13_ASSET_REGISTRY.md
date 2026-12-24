@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 249 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 268 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 249 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 314 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -36,10 +36,8 @@ Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP exi
 | crest-web | ranks, badges | `js/app/crest.js` |
 | crest-native | ranks, badges | `mobile/src/components/Crest.tsx` |
 | profile | badges, avatars | `js/app/profil.js` |
-| world-map-native | worlds, beacons, fog | `mobile/src/components/WorldPathMap.tsx` |
 | world-web | worlds, beacons, guardians | `js/app/aventure.js` |
 | journey-web | worlds, fog, beacons | `js/app/journey.js` |
-| journey-native | worlds, fog, beacons | `mobile/src/components/JourneyCard.tsx` |
 | notification-channels | notifications | `mobile/src/lib/notificationChannels.ts` |
 | avatar-native | avatars | `mobile/src/components/Avatar.tsx` |
 | brand-native | brand, auth, menu | `mobile/src/components/Brand.tsx` |

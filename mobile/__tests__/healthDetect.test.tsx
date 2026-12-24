@@ -1,6 +1,6 @@
-/* AUD-27: Health Connect sessions of the last 48 hours missing from the journal are offered on the QG, without asking any permission. */
+/* AUD-27: Health Connect sessions of the last 48 hours missing from the journal are offered on the Accueil, in one row, without asking any permission. */
 import { render, screen } from "@testing-library/react-native";
-import { HealthDetectCard, newHealthSessions } from "../src/components/HealthDetectCard";
+import { newHealthSessions, RangeeMontre } from "../src/screens/home/RangeeMontre";
 import type { TrainingLog } from "../src/core/types";
 import { _setHealthConnectForTests, createHealthConnect, type SessionCandidate } from "../src/lib/healthConnect";
 
@@ -20,13 +20,13 @@ test("keeps only recent sessions the journal does not hold", () => {
   expect(newHealthSessions([run, old, logged], logs, now).map((c) => c.externalId)).toEqual(["hc-1"]);
 });
 
-test("the card appears only with the permission already granted", async () => {
+test("the row appears only with the permission already granted", async () => {
   const fake = { ...createHealthConnect(null), availability: async () => "ready" as const, granted: async () => ({ steps: false, exercise: true }), readSessions: async () => [run] };
   _setHealthConnectForTests(fake as never);
-  render(<HealthDetectCard logs={[]} />);
-  expect(await screen.findByTestId("qg-health-detect")).toBeTruthy();
+  render(<RangeeMontre logs={[]} />);
+  expect((await screen.findByTestId("qg-health-detect")).props.accessibilityLabel.replace(/\s/g, " ")).toMatch(/^Course à pied, 32 min, .+, Trouvée sur ton téléphone\. Ajoute-la\.$/);
   _setHealthConnectForTests({ ...fake, granted: async () => ({ steps: false, exercise: false }) } as never);
-  const second = render(<HealthDetectCard logs={[]} />);
+  const second = render(<RangeeMontre logs={[]} />);
   await new Promise((r) => setTimeout(r, 20));
   expect(second.queryByTestId("qg-health-detect")).toBeNull();
   _setHealthConnectForTests(null);
@@ -36,7 +36,7 @@ test("Lot C: the Android permission alone is not TITAN's consent — after « Ar
   const reads = jest.fn(async () => [run]);
   _setHealthConnectForTests({ ...createHealthConnect(null), availability: async () => "ready" as const, granted: async () => ({ steps: false, exercise: true }), readSessions: reads } as never);
   mockSources.mockResolvedValueOnce([{ source: "health_connect", granted: false }]);
-  const view = render(<HealthDetectCard logs={[]} />);
+  const view = render(<RangeeMontre logs={[]} />);
   await new Promise((r) => setTimeout(r, 20));
   expect(view.queryByTestId("qg-health-detect")).toBeNull();
   expect(reads).not.toHaveBeenCalled();

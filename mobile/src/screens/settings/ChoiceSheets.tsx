@@ -1,5 +1,7 @@
 /* The two settings that are one choice in a short list. Each is a native sheet over Réglages: the choice applies at once and closes it. */
 import { useState } from "react";
+import { TitanSwitch } from "../../components/Toggle";
+import { Format } from "../../core";
 import { usePrefs, useProfile, useSavePrefs } from "../../data/hooks";
 import { getDeviceLocale, getLocalePreference, LOCALES, setLocalePreference, t, useLocale, type LocalePreference } from "../../i18n";
 import { haptic } from "../../lib/haptics";
@@ -40,7 +42,7 @@ export function LanguageSheet({ navigation }: Props) {
 export function WeekGoalSheet({ navigation }: Props) {
   useLocale();
   // Without a profile read on this phone, the number would be the default of the application, not the person's choice.
-  const { weeklyGoalSessions } = usePrefs();
+  const { weeklyGoalSessions, cadencePauses } = usePrefs();
   const goal = useProfile().data ? weeklyGoalSessions : null;
   const save = useSavePrefs();
   const online = useOnline();
@@ -57,12 +59,27 @@ export function WeekGoalSheet({ navigation }: Props) {
       setProblem(t("settings.weekGoal.failed"));
     }
   };
+  // Une semaine en pause (vacances, blessure) ne compte ni comme tenue ni comme manquée. Le même réglage que sur le site.
+  const semaine = Format.dateKey(Format.weekStart(new Date())), enPause = cadencePauses.includes(semaine);
+  const pauser = async (oui: boolean) => {
+    if (save.isPending) return;
+    if (!online) return setProblem(t("settings.weekGoal.offline"));
+    haptic("selection");
+    setProblem(null);
+    try {
+      await save.mutateAsync({ prefs: { cadencePauses: oui ? [...cadencePauses.filter((p) => p !== semaine), semaine].slice(-52) : cadencePauses.filter((p) => p !== semaine) } });
+    } catch {
+      setProblem(t("settings.weekGoal.failed"));
+    }
+  };
   return (
     <SpaceProvider space="profil">
       <SheetBody title={t("common.nav.weekGoal")} onClose={navigation.goBack}>
         <Txt as="secondary">{t("settings.weekGoal.lead")}</Txt>
         {problem ? <Txt tone="attention" accessibilityLiveRegion="polite">{problem}</Txt> : null}
-        {[1, 2, 3, 4, 5, 6, 7].map((n) => <ListRow key={n} testID={`week-goal-${n}`} title={t("common.days", { count: n })} selected={goal === n} onPress={() => choose(n)} last={n === 7} />)}
+        {[1, 2, 3, 4, 5, 6, 7].map((n) => <ListRow key={n} testID={`week-goal-${n}`} title={t("common.days", { count: n })} selected={goal === n} onPress={() => choose(n)} />)}
+        <ListRow title={t("accueil.cadence.pause")} detail={t("accueil.cadence.pausePhrase")} last
+          control={<TitanSwitch value={enPause} label={t("accueil.cadence.pause")} disabled={goal === null || save.isPending} onValueChange={(v) => void pauser(v)} testID="week-pause" />} />
       </SheetBody>
     </SpaceProvider>
   );

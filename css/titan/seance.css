@@ -1,8 +1,6 @@
 /* TITAN · La séance (HUMAN DESIGN III, lot L2) : Nouvelle séance, saisie, en direct, Terminer, résultat, balise allumée.
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). Citron = ce qui note ou démarre une séance, rien d'autre. */
 
-/* Une feuille posée sur une page qui garde encore l'ancienne interface : elle a la classe « titan », sans la hauteur d'une page. */
-.titan.feuille { min-height: 0; background: var(--fond-feuille); }
 /* La recherche des sports prend tout l'écran du téléphone. */
 .feuille.pleine { height: 100dvh; max-height: 100dvh; border-top: 0; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
 .feuille.pleine::before { display: none; }
@@ -177,7 +175,6 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 .titan .comme-avant { margin-top: 10px; }
 .comme-avant[hidden] { display: none; }
 .terminer-pied [role="status"]:empty { display: none; }
-.titan .feuille .bt.c, .titan.feuille .bt.c { background: var(--creux); }
 
 /* Le Camp de base : son titre passe sous la cloche et le portrait, comme les autres titres de page. */
 .live-campv > .live-stage:first-child > .live-stage-copy { padding-inline-end: var(--outils); }

@@ -1,8 +1,8 @@
 /* The list behind the bell (NAV-24): a portrait or a mark, one sentence, the day, and one action on the right. What needs more than a
-   touch (declining, reporting, answering a coach) opens the screen that already does it. Nothing new is asked to the server: the
-   community is read again on opening, as on its own tab, the rest is what the phone already holds. */
+   touch (declining, reporting, answering a coach) opens the screen that already does it. The community and the credits of a held week are
+   read again on opening; the rest is what the phone already holds. */
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { Icon, type IconName } from "../../components/Icon";
@@ -21,6 +21,7 @@ import { colors, layout } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { Txt } from "../../ui/Txt";
+import { cadenceKey, useHeldWeeks } from "../community/reads";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nav = { navigate: (...args: any[]) => void };
@@ -31,13 +32,14 @@ const day = (iso: string) => formatDate(iso.length === 10 ? `${iso}T12:00:00` : 
 
 /** The words of a line and where it leads. A friend request has its own answer, below. */
 function lineOf(item: InboxItem, navigation: Nav): Line {
-  const community = (view: "friends" | "challenges") => () => navigation.navigate("Tabs", { screen: "Community", params: { view } });
+  const community = (vue: "amis" | "defis") => () => navigation.navigate("Tabs", { screen: "Community", params: { vue } });
   switch (item.kind) {
-    case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("friends") };
-    case "challenge": return { icon: "flag", text: t("common.inbox.challenge", { title: item.title }), detail: item.at ? t("common.inbox.until", { date: day(item.at) }) : undefined, open: community("challenges") };
+    case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("amis") };
+    case "challenge": return { icon: "flag", text: t("common.inbox.challenge", { title: item.title }), detail: item.at ? t("common.inbox.until", { date: day(item.at) }) : undefined, open: community("defis") };
     case "coach": return { icon: "group", text: t("common.inbox.coach", { coach: item.coach || t("common.nav.myCoach"), title: item.title }), detail: item.at ? t("common.inbox.planned", { date: day(item.at) }) : undefined, open: () => navigation.navigate("MyCoach") };
     case "match": return { icon: "layers", text: t("common.inbox.match", { count: item.count }), detail: t("common.inbox.matchHint"), open: () => navigation.navigate("SessionDetail", { id: item.log }) };
     case "beacon": return { icon: "compass", text: t("common.inbox.beacon", { chapter: item.chapter }), detail: localWorlds().find((w) => w.id === item.world)?.name ?? Codex.worlds.find((w) => w.id === item.world)?.name, open: () => navigation.navigate("World", { id: item.world }) };
+    case "week": return { icon: "check", text: t(item.now ? "community.events.weekHeld" : "community.events.lastWeekHeld"), detail: t("common.inbox.week", { count: item.days, goal: item.goal, reward: item.reward }) };
     case "cheer": return { icon: "heart", text: t("common.inbox.cheers", { count: item.count, title: item.title }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined };
   }
 }
@@ -47,36 +49,44 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   const owner = useOwner();
   const qc = useQueryClient();
   const online = useOnline();
-  const social = useSocial();
+  const social = useSocial(), held = useHeldWeeks(owner);
   const message = useMessage();
   const { items } = useInbox();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   // The community could not be read, or only an old answer is here: « nothing is waiting » would be a guess, and a short list a partial one.
-  const unread = !social.isFetching && (social.isError || !social.data || (!online && social.isStale));
+  const unread = held.failed || (!social.isFetching && (social.isError || !social.data || (!online && social.isStale)));
+  const again = () => { void social.refetch(); void held.refetch(); };
 
-  const accept = async (user: string, name: string) => {
-    if (busy) return;
+  const answering = useRef(false);
+  /** One answer at a time; the line leaves when the server, read again, no longer has it. */
+  const answer = async (id: string, act: () => Promise<unknown>, queryKey: readonly unknown[], done: string) => {
+    if (answering.current) return;
     if (!online) return setProblem(t("common.inbox.offline"));
     setProblem(null);
-    setBusy(user);
+    answering.current = true;
+    setBusy(id);
     try {
-      await api.friendRespond(user, true);
-      await qc.invalidateQueries({ queryKey: keys.social(owner) });
-      message({ text: t("common.inbox.accepted", { name }) });
+      await act();
+      await qc.invalidateQueries({ queryKey });
+      message({ text: done });
     } catch (e) {
       setProblem(errorMessage(e));
     } finally {
+      answering.current = false;
       setBusy(null);
     }
   };
 
+  const accept = (user: string, name: string) => answer(user, () => api.friendRespond(user, true), keys.social(owner), t("common.inbox.accepted", { name }));
+  const collect = (week: string, reward: number) => answer(week, () => api.cadenceClaim(owner, week), cadenceKey(owner), t("community.events.creditsToast", { reward }));
+
   return (
-    <Screen refreshing={social.isRefetching && !busy} onRefresh={() => social.refetch()}>
+    <Screen refreshing={social.isRefetching && !busy} onRefresh={again}>
       {problem ? <Txt tone="attention" accessibilityLiveRegion="polite">{problem}</Txt> : null}
-      {unread ? <View style={styles.unread}><Txt>{t(items.length ? "common.inbox.partly" : "common.inbox.unread")}</Txt><Button kind="secondary" label={t("common.retry")} onPress={() => void social.refetch()} testID="inbox-retry" /></View> : null}
+      {unread ? <View style={styles.unread}><Txt>{t(items.length ? "common.inbox.partly" : "common.inbox.unread")}</Txt><Button kind="secondary" label={t("common.retry")} onPress={again} testID="inbox-retry" /></View> : null}
       {!items.length ? (
-        unread ? null : <Txt>{t(social.data ? "common.inbox.empty" : "common.loading")}</Txt>
+        unread ? null : <Txt>{t(social.data && !held.loading ? "common.inbox.empty" : "common.loading")}</Txt>
       ) : (
         <View>
           {items.map((item, i) => {
@@ -97,6 +107,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
                   : <View style={styles.main} accessible>{words}</View>}
                 {item.kind === "friend"
                   ? <Button label={t("common.inbox.accept")} accessibilityLabel={t("common.inbox.acceptA11y", { name: item.name })} loading={busy === item.user} onPress={() => accept(item.user, item.name)} style={styles.action} />
+                  : item.kind === "week" ? <Button label={t("common.inbox.collect")} accessibilityLabel={t("community.events.claimCredits", { reward: item.reward })} loading={busy === item.week} onPress={() => collect(item.week, item.reward)} style={styles.action} />
                   : line.open ? <Button kind="secondary" label={t("common.inbox.see")} accessibilityLabel={t("common.inbox.seeA11y", { what: line.text })} onPress={line.open} style={styles.action} /> : null}
               </View>
             );

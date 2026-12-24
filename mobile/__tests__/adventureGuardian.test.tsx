@@ -1,7 +1,8 @@
 /* V1.5.1 — Gardiens on Android: same server snapshots as the website. Two routes on the same sessions end with two distinct
    resolutions for the same effort; wrong interpretation then correction; no contribution yet; corrected session; synchronisation
    failure and retry; offline → online; double confirmation; resume on another device; reduced motion; legacy account. */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { opened as wrap, wayWalked as way } from "../test-fixtures/adventure";
 const mockFetch = jest.fn();
 const mockAction = jest.fn();
 const mockBranch = jest.fn();
@@ -46,7 +47,6 @@ function snapshot(route: string, g: G, owner = "a") {
 // Every string rendered under a node (the host tree keeps the props, so circular children are never serialised).
 const textOf = (id: string) => screen.getByTestId(id).findAll(n => typeof n.props.children === "string" || (Array.isArray(n.props.children) && n.props.children.every((c: unknown) => typeof c === "string")))
   .map(n => [n.props.children].flat().join("")).join(" | ");
-const open = async () => { fireEvent.press(screen.getByRole("button", { name: "Rencontres secondaires · 18 souvenirs facultatifs" })); };
 beforeEach(() => { mockOnline = true; mockReduced = false; mockReconnect = null; [mockFetch, mockAction, mockBranch, mockGuardian].forEach(m => m.mockReset()); });
 
 test("two routes, same sessions: same phases and thresholds, distinct resolutions and outcomes", async () => {
@@ -54,9 +54,10 @@ test("two routes, same sessions: same phases and thresholds, distinct resolution
   for (const route of ["corniche", "ruines"]) {
     mockFetch.mockResolvedValueOnce(snapshot(route, { state: "observe" }));
     mockAction.mockResolvedValueOnce(snapshot(route, { state: "prepare" }));
-    const view = render(<AdventureEncounters owner="a" world="aube" />); await open();
+    const view = wrap(<AdventureEncounters owner="a" world="aube" />);
     await screen.findByTestId("guardian-observe");
-    const observe = String(screen.getByTestId("guardian-threshold").props.children);
+    // Ready: nothing is counted, one sentence says what to do.
+    const observe = String(screen.getByTestId("guardian-next").props.children);
     expect(screen.getByTestId("guardian-caption").props.children).toMatch(/bloque entièrement/);
     fireEvent.press(screen.getByText("Observer le Veilleur"));
     await screen.findByTestId("guardian-prepare");
@@ -64,17 +65,16 @@ test("two routes, same sessions: same phases and thresholds, distinct resolution
     // A wrong interpretation, a concrete answer, then the right sign.
     const wrong = route === "corniche" ? "gravure" : "fissure";
     mockGuardian.mockResolvedValueOnce(snapshot(route, { state: "prepare", lastSign: wrong, attempts: 1 }));
-    fireEvent.press(screen.getByText(`Associer « ${route === "corniche" ? "La prise dans la roche" : "Le fragment du serment"} » à la ${wrong}`));
+    fireEvent.press(screen.getByTestId(`guardian-sign-${wrong}`));
     await screen.findByTestId("guardian-feedback-wrong");
     expect(mockGuardian).toHaveBeenLastCalledWith("a", "aube", "prepare", wrong);
     mockGuardian.mockResolvedValueOnce(snapshot(route, { state: "waiting", attempts: 2 }));
-    fireEvent.press(screen.getByText(new RegExp(`à la ${ROUTE[route].sign}$`)));
+    fireEvent.press(screen.getByTestId(`guardian-sign-${ROUTE[route].sign}`));
     await screen.findByTestId("guardian-waiting");
-    const waiting = String(screen.getByTestId("guardian-threshold").props.children);
-    expect(screen.getByTestId("guardian-next").props.children).toMatch(/^Aucune séance validée depuis ta préparation\./);
+    const waiting = String(screen.getByTestId("guardian-next").props.children);
     // Next eligible contribution, sync, resolve.
     mockAction.mockResolvedValueOnce(snapshot(route, { state: "ready", effort: 100, days: 4, since: 1 }));
-    fireEvent.press(screen.getByText("Actualiser les preuves de ce monde"));
+    fireEvent.press(screen.getByText("Compter mes dernières séances"));
     await screen.findByTestId("guardian-ready");
     mockGuardian.mockResolvedValueOnce(snapshot(route, { state: "resolved", effort: 100, days: 4, since: 1 }));
     fireEvent.press(screen.getByText(route === "corniche" ? "Rouvrir le passage" : "Restituer le serment"));
@@ -84,42 +84,42 @@ test("two routes, same sessions: same phases and thresholds, distinct resolution
     expect(screen.getByTestId(route === "corniche" ? "guardian-scene-aside" : "guardian-scene-bowing", { includeHiddenElements: true })).toBeTruthy();
     view.unmount(); mockAction.mockReset(); mockGuardian.mockReset();
   }
-  expect(seen.corniche.observe).toBe(seen.ruines.observe); expect(seen.corniche.observe).toBe("75/75 points · 3/3 jours actifs · chapitre 3/3");
-  expect(seen.corniche.waiting).toBe(seen.ruines.waiting); expect(seen.corniche.waiting).toMatch(/^80\/90 points/);
+  expect(seen.corniche.observe).toBe(seen.ruines.observe); expect(seen.corniche.observe).toMatch(/^La suite est ouverte\s: observe le Veilleur\.$/);
+  expect(seen.corniche.waiting).toBe(seen.ruines.waiting); expect(seen.corniche.waiting).toBe("Encore 10 points d’effort.");
   expect(seen.corniche.actions).toEqual(seen.ruines.actions);
-  expect(seen.corniche.outcome).toContain("le passage rouvert"); expect(seen.corniche.outcome).toContain("Indice décisif : la prise dans la roche, associée à la fissure.");
-  expect(seen.ruines.outcome).toContain("le serment restitué"); expect(seen.ruines.outcome).toContain("Indice décisif : le fragment du serment, associé à la gravure.");
+  expect(seen.corniche.outcome).toMatch(/Le passage rouvert \| Tu cales la prise dans la fissure/);
+  expect(seen.ruines.outcome).toMatch(/Le serment restitué \| Tu poses le fragment sur la gravure/);
 });
 
 test("synchronisation failure keeps the last state and can be retried; a corrected session closes the resolution", async () => {
   mockFetch.mockResolvedValueOnce(snapshot("ruines", { state: "ready", effort: 100, days: 4, since: 1 }));
-  render(<AdventureEncounters owner="a" world="aube" />); await open();
+  wrap(<AdventureEncounters owner="a" world="aube" />);
   await screen.findByTestId("guardian-ready");
   mockGuardian.mockRejectedValueOnce(new TypeError("Network request failed"));
   fireEvent.press(screen.getByText("Restituer le serment"));
-  expect(await screen.findByText(/Synchronisation impossible/)).toBeTruthy();
+  expect(await screen.findByText(/^La demande n’a pas abouti/)).toBeTruthy();
   expect(screen.getByTestId("guardian-ready")).toBeTruthy();
   mockAction.mockResolvedValueOnce(snapshot("ruines", { state: "waiting", effort: 80, corrected: 20 }));
-  fireEvent.press(screen.getByText("Actualiser les preuves de ce monde"));
+  fireEvent.press(screen.getByText("Compter mes dernières séances"));
   await screen.findByTestId("guardian-waiting");
-  expect(screen.getByTestId("guardian-corrected").props.children).toMatch(/20 point\(s\)/);
+  expect(screen.getByTestId("guardian-corrected").props.children).toMatch(/^Une séance modifiée ne compte plus\s: 20 points en moins/);
   mockAction.mockResolvedValueOnce(snapshot("ruines", { state: "ready", effort: 100, days: 4, since: 1 }));
-  fireEvent.press(screen.getByText("Actualiser les preuves de ce monde"));
+  fireEvent.press(screen.getByText("Compter mes dernières séances"));
   await screen.findByTestId("guardian-ready");
   mockGuardian.mockResolvedValueOnce(snapshot("ruines", { state: "resolved", effort: 100, days: 4 }));
   fireEvent.press(screen.getByText("Restituer le serment"));
   await screen.findByTestId("guardian-outcome-serment_restitue");
   expect(mockGuardian).toHaveBeenCalledTimes(2);
-  expect(screen.queryByText(/Synchronisation impossible/)).toBeNull();
+  expect(screen.queryByText(/^La demande n’a pas abouti/)).toBeNull();
 });
 
 test("offline: nothing is sent; back online the outcome confirmed elsewhere is read; a double confirmation keeps it", async () => {
   mockOnline = false;
   mockFetch.mockResolvedValueOnce(snapshot("corniche", { state: "ready", effort: 100, days: 4 }));
-  const view = render(<AdventureEncounters owner="a" world="aube" />); await open();
+  const view = wrap(<AdventureEncounters owner="a" world="aube" />);
   await screen.findByTestId("guardian-ready");
   fireEvent.press(screen.getByText("Rouvrir le passage"));
-  expect(await screen.findByText(/Hors ligne : la rencontre n’avance qu’avec le serveur/)).toBeTruthy();
+  expect(await screen.findByText(/^Tu es hors ligne\. Ce que tu as gagné est gardé/)).toBeTruthy();
   expect(mockGuardian).not.toHaveBeenCalled();
   mockOnline = true;
   mockFetch.mockResolvedValueOnce(snapshot("corniche", { state: "resolved", effort: 100, days: 4 }));
@@ -131,7 +131,7 @@ test("offline: nothing is sent; back online the outcome confirmed elsewhere is r
   // A second device still showing "ready" resolves: the server returns the same outcome.
   mockFetch.mockResolvedValueOnce(snapshot("corniche", { state: "ready", effort: 100, days: 4 }));
   mockGuardian.mockResolvedValueOnce(snapshot("corniche", { state: "resolved", effort: 100, days: 4 }));
-  render(<AdventureEncounters owner="a" world="aube" />); await open();
+  wrap(<AdventureEncounters owner="a" world="aube" />);
   fireEvent.press(await screen.findByText("Rouvrir le passage"));
   await screen.findByTestId("guardian-outcome-passage_rouvert");
   expect(mockGuardian).toHaveBeenCalledTimes(1);
@@ -140,19 +140,20 @@ test("offline: nothing is sent; back online the outcome confirmed elsewhere is r
 test("resume on another device shows what is acquired, nothing to replay; legacy and reduced motion", async () => {
   mockReduced = true;
   mockFetch.mockResolvedValueOnce(snapshot("ruines", { state: "resolved", effort: 100, days: 4 }));
-  const view = render(<AdventureEncounters owner="a" world="aube" />); await open();
+  const view = wrap(<AdventureEncounters owner="a" world="aube" />);
   await screen.findByTestId("guardian-resolved");
+  await way();
   const resume = textOf("guardian-resume");
-  for (const line of ["Voie suivie : les ruines", "Indice : Le fragment du serment", "Veilleur observé", "Signe associé : la gravure", "Issue : le serment restitué"]) expect(resume).toContain(line);
+  for (const line of [/Chemin suivi\s: les ruines/, /Indice\s: Le fragment du serment/, /Veilleur observé/, /Signe associé\s: la gravure/, /Fin\s: le serment restitué/, /Indice décisif\s: le fragment du serment, associé à la gravure/, /Décision\s: tu as restitué le serment/]) expect(resume).toMatch(line);
   expect(screen.queryByText("Restituer le serment")).toBeNull();
   // Reduced motion: the final pose is shown at once and fully described in text.
   expect(screen.getByTestId("guardian-scene-bowing", { includeHiddenElements: true })).toBeTruthy(); expect(screen.getByTestId("guardian-oath-complete", { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByTestId("guardian-caption").props.children).toBe("Le Veilleur incline la tête. La gravure de son poitrail est complète ; le passage reste sous sa garde.");
+  expect(screen.getByTestId("guardian-caption").props.children).toMatch(/^Le Veilleur incline la tête\. La gravure de son poitrail est complète\s; le passage reste sous sa garde\.$/);
   view.unmount();
   const legacy = snapshot("corniche", { state: "observe" }); legacy.guardian = { state: "legacy", id: "veilleur", version: 1, route: "corniche" } as typeof legacy.guardian;
   mockFetch.mockResolvedValueOnce(legacy);
-  render(<AdventureEncounters owner="a" world="aube" />); await open();
+  wrap(<AdventureEncounters owner="a" world="aube" />);
   await screen.findByTestId("guardian-legacy");
-  expect(screen.getByText(/ta victoire est conservée telle quelle/)).toBeTruthy();
+  expect(screen.getByText(/Ta victoire reste à toi/)).toBeTruthy();
   await waitFor(() => expect(mockGuardian).not.toHaveBeenCalled());
 });

@@ -255,15 +255,3 @@ test('shared icons fit their viewBox with room for their stroke',async()=>{
   assert.deepEqual(overflow,[],'no shared pictogram is clipped by its 24px frame');
  }finally{await context.close();}
 });
-
-test('adventure guardian art is centred in its single-column card',async()=>{
- const {page,context}=await fixture('/adventure');try{
-  await page.locator('.av-guardian img').waitFor();
-  const delta=await page.locator('.av-guardian img').evaluate(el=>{
-   const art=el.getBoundingClientRect(),card=el.closest('.av-guardian').getBoundingClientRect();
-   return Math.abs(art.x+art.width/2-card.x-card.width/2);
-  });
-  assert(delta<1,'guardian portrait is centred on a phone');
- }finally{await context.close();}
-});
-

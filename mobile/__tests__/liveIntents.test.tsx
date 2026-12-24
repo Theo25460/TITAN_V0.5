@@ -211,10 +211,12 @@ test("what the engine asks to say is said in plain words, or not at all: no sent
 
 test("the camp opens on what comes next, nearest first, and nothing expires", async () => {
   wrap(<CampScreen />);
-  expect(await screen.findByText("Ce qui vient")).toBeTruthy();
-  const next = within(screen.getByTestId("camp-horizon"));
-  expect(next.getByText("L’Observatoire des souffles")).toBeTruthy();
-  expect(next.getByText("Encore 3 séances live pour révéler la terre 2 sur 5.")).toBeTruthy();
-  expect(next.getByText("La Cordée · chapitre 2")).toBeTruthy();
-  expect(screen.getByText("Rien n’expire : ces repères avancent quand tu reviens, à ton rythme.")).toBeTruthy();
+  expect((await screen.findByTestId("camp-next")).props.children).toBeTruthy();
+  // What can be rebuilt now is first, then what is the nearest: never a building further away before a nearer one.
+  const order = screen.getAllByTestId(/^camp-building-/).map((b) => b.props.testID);
+  expect(order).toHaveLength(6);
+  const missing = screen.getAllByTestId(/^camp-missing-/).map((x) => Number(/\d+/.exec(String(x.props.children))![0]));
+  expect(missing).toEqual([...missing].sort((a, b) => a - b));
+  for (const line of ["camp-resources", "camp-story", "camp-lands", "camp-finds"]) expect(screen.getByTestId(line)).toBeTruthy();
+  expect(shown()).not.toMatch(/expire|dernier délai|avant le/i);
 });

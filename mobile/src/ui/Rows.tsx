@@ -1,17 +1,18 @@
-import { Children, type ReactNode } from "react";
+import { Children, useContext, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
-import { Button, TARGET } from "./Button";
+import { Button, FillContext, TARGET } from "./Button";
 import { Figure, fits, InkContext, LARGE, Txt } from "./Txt";
 
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
 export function Sport({ icon, family, framed = false }: { icon: IconName; family: string; framed?: boolean }) {
+  const fill = useContext(FillContext);
   return (
-    <View style={[styles.sport, framed && styles.framed]}>
+    <View style={[styles.sport, framed && [styles.framed, { backgroundColor: fill }]]}>
       <Icon name={icon} size={24} color={familyColors[family] ?? colors.tx2} />
     </View>
   );
@@ -58,7 +59,7 @@ export function ListRow({ visual, title, mark, detail, alert, value, unit, under
 export function ScreenHead({ title, before, children }: { title: string; before?: ReactNode; children?: ReactNode }) {
   const { fontScale, width } = useWindowDimensions();
   // Two targets of 48 points beside it, or three: what is left is for the title.
-  const taken = layout.margin + 8 + TARGET * (Children.count(children) + (before ? 1 : 0)) + 8;
+  const taken = layout.margin + 8 + TARGET * (Children.toArray(children).length + (before ? 1 : 0)) + 8;
   const large = fontScale > LARGE || fontScale > fits("screen", title, width - taken);
   if (!large) return <View style={[styles.head, before ? { paddingLeft: 8 } : null]}>{before}<Txt as="screen" style={{ flex: 1 }}>{title}</Txt>{children}</View>;
   return (
@@ -84,7 +85,9 @@ export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record";
   const record = tone === "record";
   return (
     <InkContext.Provider value={record ? colors.bg : null}>
-      <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+      <FillContext.Provider value={colors.bg}>
+        <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+      </FillContext.Provider>
     </InkContext.Provider>
   );
 }
@@ -139,7 +142,7 @@ export function Empty({ image, sentence, action, onAction }: { image?: ReactNode
 
 const styles = StyleSheet.create({
   sport: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
-  framed: { width: 44, height: 44, borderRadius: radius.r2, backgroundColor: colors.bg2 },
+  framed: { width: 44, height: 44, borderRadius: radius.r2 },
   head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
   dense: { minHeight: 64, paddingVertical: 8 },

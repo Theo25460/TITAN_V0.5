@@ -16,10 +16,6 @@
   "ratio": 2.07
  },
  {
-  "key": "home.since.close",
-  "ratio": 1.94
- },
- {
   "key": "adventure.web.quests.feux-cote.manner.lanterne.outcome.name",
   "ratio": 1.93
  },
@@ -30,6 +26,10 @@
  {
   "key": "settings.sources.accessBack",
   "ratio": 1.92
+ },
+ {
+  "key": "community.link.title",
+  "ratio": 1.88
  },
  {
   "key": "progress.figure.speed",
@@ -60,7 +60,23 @@
   "ratio": 1.8
  },
  {
+  "key": "community.events.toChallenges",
+  "ratio": 1.79
+ },
+ {
+  "key": "community.friends.request",
+  "ratio": 1.76
+ },
+ {
+  "key": "community.challenge.invitesSomebody",
+  "ratio": 1.76
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.answer.title",
+  "ratio": 1.75
+ },
+ {
+  "key": "comparer.annuler",
   "ratio": 1.75
  },
  {
@@ -72,24 +88,20 @@
   "ratio": 1.73
  },
  {
+  "key": "community.challenge.invites",
+  "ratio": 1.73
+ },
+ {
+  "key": "adventure.web.campaigns.forge-arc1.route.artisans.watching",
+  "ratio": 1.72
+ },
+ {
   "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
   "ratio": 1.71
  },
  {
-  "key": "home.journey.observedEyebrow",
-  "ratio": 1.7
- },
- {
-  "key": "progress.plan.toastReset",
-  "ratio": 1.69
- },
- {
   "key": "settings.history.withdrawTitle",
   "ratio": 1.69
- },
- {
-  "key": "adventure.encounters.canRetry",
-  "ratio": 1.67
  },
  {
   "key": "adventure.encounter.marees.2.name",
@@ -112,6 +124,10 @@
   "ratio": 1.67
  },
  {
+  "key": "accueil.nonFelicite",
+  "ratio": 1.67
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.map.clue",
   "ratio": 1.65
  },
@@ -120,15 +136,15 @@
   "ratio": 1.65
  },
  {
-  "key": "progress.plan.reset",
-  "ratio": 1.63
- },
- {
   "key": "adventure.chapter.marees-2.name",
   "ratio": 1.63
  },
  {
   "key": "adventure.chapter.aurores-9.name",
+  "ratio": 1.63
+ },
+ {
+  "key": "community.link.cordeeTitle",
   "ratio": 1.63
  },
  {
@@ -142,5 +158,13 @@
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
   "ratio": 1.61
+ },
+ {
+  "key": "comparer.annulerTitre",
+  "ratio": 1.61
+ },
+ {
+  "key": "adventure.refusal.elsewhere",
+  "ratio": 1.6
  }
 ]

@@ -32,7 +32,10 @@ async function open(path, { width = 390, connected = true } = {}) {
     ? route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ flags: FLAGS.flags, version: FLAGS.version }) })
     : route.abort("internetdisconnected"));
   if (connected) {
-    const script = connectedScript(buildConnectedData());
+    const data = buildConnectedData(), quests = data.rpc.titan_periodic_quests_v1;
+    // A finished quest is claimed by itself when the adventure opens (AVE-06): the server answers with the same quests, this one won.
+    data.rpc.titan_periodic_quest_claim_v1 = { ...quests, week: { ...quests.week, claimed: true } };
+    const script = connectedScript(data);
     await context.route(url => url.host === host && /\/js\/config\.js$/.test(url.pathname), async route => { const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()) + script }); });
   }
   const page = await context.newPage();
@@ -61,41 +64,39 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test("QG of a signed-in account: the practice first, the seven optional blocks folded into one list that remembers what is open", async () => {
+test("Accueil d'un compte réel, drapeaux de production : la semaine, la proposition, les dernières séances ; une page courte, sans volet", async () => {
   const { page, context, errors } = await open("/aujourdhui");
   try {
-    const rows = page.locator("#qg .qg-more details.asc-fold");
-    assert.ok(await rows.count() >= 6, `only ${await rows.count()} optional rows`);
-    assert.equal(await page.locator("#qg .qg-more details.asc-fold[open]").count(), 0, "all folded on a first visit");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 4500, "the QG stays a short page on a phone");
-    // Each row says where it stands in one line.
-    assert.match(await page.locator("#qg-more-bd > summary").innerText(), /TITAN Duo\s+Avec \S+ · \d+\/\d+ jours actifs/);
-    assert.match(await page.locator("#qg-more-rk > summary").innerText(), /Classement entre amis\s+\d+e[r]? sur \d+/);
-    // The hero, the week and the last sessions come before the list.
-    const order = await page.evaluate(() => ["#qg-hero-title", "#qg-week", "#qg-last", "#qg-more-title"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)));
-    assert.deepEqual([...order].sort((a, b) => a - b), order, "hero, week, last sessions, then the optional list");
-    await page.locator("#qg-more-ss > summary").click();
-    await page.locator("[data-ss-current]").waitFor();
-    assert.ok(await sideways(page) <= 1, "an opened row stays inside the screen");
-    // The toggle event is delivered after the row opens: wait for the device to have remembered it rather than read at once.
-    await page.waitForFunction(() => localStorage.getItem("titan_qg_open_v1") === '["ss"]', null, { timeout: 5000 });
+    await page.locator('#qg[aria-busy="false"]').waitFor();
+    assert.equal(await page.locator("main details").count(), 0, "plus aucun volet");
+    const m = await page.evaluate(() => ({ ecrans: document.documentElement.scrollHeight / innerHeight, ordre: ["tete", "jours", "aujourdhui", "dernieres"].map(n => document.querySelector(`[data-partie="${n}"]`)).filter(e => e?.firstChild).map(e => Math.round(e.getBoundingClientRect().top + scrollY)) }));
+    assert.ok(m.ecrans <= 1.6, `${m.ecrans} écrans`);
+    assert.ok(m.ordre.length >= 3, `${m.ordre.length} parties`);
+    assert.deepEqual(m.ordre, [...m.ordre].sort((a, b) => a - b), "la semaine, aujourd'hui, puis les dernières séances");
+    assert.ok(await sideways(page) <= 1);
+    // Ce que la personne avait laissé ouvert sur l'ancien Accueil reste sur l'appareil : rien n'est effacé, rien n'est relu.
+    await page.evaluate(() => localStorage.setItem("titan_qg_open_v1", '["ss"]'));
     await page.reload({ waitUntil: "load" });
-    await page.locator("#qg-more-ss[open] [data-ss-current]").waitFor();
+    await page.locator('#qg[aria-busy="false"]').waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_qg_open_v1")), '["ss"]');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("Communauté of a signed-in account: the optional panels are folded rows under « Plus loin », and a link opens its row", async () => {
+test("Communauté d'un compte réel : trois vues courtes, rien ne s'empile, et un ancien lien ouvre la sienne", async () => {
   const { page, context, errors } = await open("/social");
   try {
-    const more = page.locator("#communaute-extras");
-    await more.waitFor();
-    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Défis par lien", "Clubs", "Factions", "Panthéon"]);
-    assert.equal(await more.locator("details.asc-fold[open]").count(), 0);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 7000, "the page no longer lays every panel out in full");
-    await page.evaluate(() => { location.hash = "#clubs"; });
-    await page.locator("details.asc-fold[data-extra=clubs][open] #clubs").waitFor();
-    assert.ok(await sideways(page) <= 1);
+    const vues = page.getByRole("navigation", { name: "Vues de la Communauté" });
+    await page.locator('#communaute[data-etat="pret"]').waitFor();
+    assert.deepEqual(await vues.getByRole("link").allInnerTexts(), ["Fil", "Défis", "Clubs"]);
+    for (const nom of ["Fil", "Défis", "Clubs"]) {
+      await vues.getByRole("link", { name: nom, exact: true }).click();
+      await vues.locator('a[aria-current="page"]').filter({ hasText: nom }).waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 2000, `${nom} : aucune vue n'étale tout`);
+      assert.ok(await sideways(page) <= 1);
+    }
+    await page.evaluate(() => { location.hash = "#defis"; });
+    await vues.locator('a[aria-current="page"]').filter({ hasText: "Défis" }).waitFor();
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

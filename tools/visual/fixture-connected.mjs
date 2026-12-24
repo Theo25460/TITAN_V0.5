@@ -516,6 +516,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     titan_adventure_rpg_snapshot_v1: { __by: "p_world", cases: { aube: rpg("aube", 45, 11, 31, 520), marees: rpg("marees", 45, 3, 9, 170), forge: rpgOff("forge"), aurores: rpgOff("aurores") } },
     titan_journey_snapshot_v1: journey,
     titan_periodic_quests_v1: periodic,
+    titan_periodic_quest_claim_v1: { __by: "p_scope", cases: { week: { ...periodic, week: { ...periodic.week, claimed: true } }, month: { ...periodic, month: { ...periodic.month, claimed: true } } } },
     titan_daily_activity_v1: { __rows: steps, __range: { field: "day", from: "p_from", to: "p_to" } },
     titan_buddy_v1: buddy, titan_season_v1: season, titan_common_quest_v1: commonQuest, titan_world_goal_v1: worldGoal, titan_intents_v1: intents, titan_ranking_v1: ranking,
     titan_social_digest_v1: {}, // rien de neuf depuis la dernière visite

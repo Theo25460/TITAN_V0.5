@@ -61,14 +61,17 @@ for(const width of [360,1280]){
    const history=await page.evaluate(()=>window.state.history.length);
    await page.goto(BASE+'/adventure');
    await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
-   assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0)),false,'no campaign starts without explicit choice');
+   // D3 (L5): the first world starts by itself when the page opens, with nothing lit and nothing counted from before.
+   await page.waitForFunction(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0));
+   assert.deepEqual(await page.evaluate(()=>window.TitanAdventure.snapshot.campaigns.filter(c=>c.chapter>0).map(c=>[c.id,c.chapter,c.route,c.evidence.days])),[['aube',1,'rhythm',0]]);
+   assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.rewards.length),0,'no badge without a session');
    assert.equal(await page.evaluate(()=>window.state.history.length),history,'no activity or retroactive reward invented');
    await page.goto(BASE+'/aujourdhui');
-   await page.getByRole('link',{name:/Commencer l’aventure/}).waitFor();
-   assert.equal(await page.locator('.qg-hero .asc-btn-primary').getAttribute('href'),'/training','first QG action is recording');
-   // B2 D-1: the Profil link follows the action tile (.qg-ascent-foot) so the tile stays in the first view; same assertion.
-   assert.equal(await page.locator('.qg-ascent-foot a[href="/profile"]').isVisible(),true,'progression remains a secondary path');
-   assert.match(await page.getByRole('link',{name:/Commencer l’aventure/}).textContent(),/avant ta prochaine séance/);
+   await page.locator('#qg[aria-busy="false"]').waitFor();
+   assert.equal(await page.locator('#qg .bt.s').getAttribute('href'),'/training','first Accueil action is recording');
+   assert.equal(await page.locator('.asc-topbar .coq-portrait, .asc-rail a[href="/profile"]').filter({visible:true}).count()>=1,true,'progression remains a secondary path');
+   // D3 : l'aventure démarre seule à la première séance ; l'Accueil n'annonce aucun gain avant.
+   assert.doesNotMatch(await page.locator('#qg').textContent(),/débloque|balise 1/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
    assert.deepEqual(errors,[]);
   }finally{await context.unrouteAll({behavior:'wait'});await context.close();}

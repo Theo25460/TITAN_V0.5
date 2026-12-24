@@ -82,3 +82,13 @@ test("une séance proposée par le coach s'ajoute ; une mémoire abîmée ne com
   assert.equal(nom(cloche()), "Notifications, 3 en attente", "ce qu'un autre compte a lu reste chez lui");
   for (const v of ["{abîmé", JSON.stringify({ communaute: "9", coach: -4 }), JSON.stringify([5])]) assert.ok(!point(boot({ memoire: { "titan_avis_v1:u1": v } }).cloche()));
 });
+
+test("la lecture de l'Accueil ajoute à la cloche ce qu'elle voit, sans effacer ce qu'elle ne voit pas", () => {
+  const { nav, cloche } = boot({ memoire: { "titan_avis_v1:u1": JSON.stringify({ communaute: 1, coach: 1 }) } });
+  nav.auMoins("u1", 3);
+  assert.equal(nom(cloche()), "Notifications, 4 en attente");
+  nav.auMoins("u1", 0);
+  assert.equal(nom(cloche()), "Notifications, 4 en attente", "une cordée ou un duo peut encore attendre");
+  for (const [id, n] of [["u2", 9], ["u1", "9"], [null, 9]]) nav.auMoins(id, n);
+  assert.equal(nom(cloche()), "Notifications, 4 en attente");
+});

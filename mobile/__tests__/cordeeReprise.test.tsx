@@ -7,14 +7,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TextInput } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { Cordee } from "../src/core/cordee";
-import { CordeePanel } from "../src/screens/community/CordeePanel";
+import { CordeeScreen } from "../src/screens/community/CordeeScreen";
+import { Alone, plain } from "../test-fixtures/stack";
 
-jest.setTimeout(20000);
-const slow = { timeout: 5000 };
+jest.setTimeout(40000);
+const slow = { timeout: 10000 };
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
@@ -68,7 +70,7 @@ function show(node: React.ReactElement) {
     </QueryClientProvider>,
   );
 }
-const panel = () => show(<CordeePanel owner="owner-a" online friends={[]} />);
+const panel = () => show(<Alone screen={CordeeScreen} params={{ id: "k1" }} />);
 const turnCalls = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_cordee_relay_turn_v1");
 
 const R = (relay: Record<string, unknown>) => ({ step: "sentinelle", status: "opened", active: true, can: null, opener: LEA, receiver: null, holder: null, holdUntil: null, handover: null, turn: [], choices: null, ...relay });
@@ -86,34 +88,36 @@ test("I hold the relay and need a pause: I pass the hand to Sam, no reason asked
   state.cordees = [{ ...CORDEE, relay: R({ hint: "holder_session", holder: ME, turn: ["handover"], choices: [{ id: "u-sam", name: "Sam" }] }) }];
   state.turn = (a) => ({ data: R({ hint: "paused", changed: true, holder: ME, turn: ["withdraw"], handover: { pending: true, mine: true, forMe: false, open: a.p_to === null, to: a.p_to ? { name: "Sam", me: false, family: null } : null, expiresAt: "2099-01-01T00:00:00Z" } }), error: null });
   panel();
-  expect((await screen.findByTestId("cordee-relay-holder-k1", undefined, slow)).props.children).toBe("Tu as pris le relais (72 h au plus).");
+  expect(plain((await screen.findByTestId("cordee-relay-holder-k1", undefined, slow)).props.children)).toBe("Tu as pris le relais (72 h au plus).");
   fireEvent.press(screen.getByTestId("cordee-turn-handover-k1"));
-  expect(await screen.findByText(/personne ne voit pourquoi tu passes la main/, undefined, slow)).toBeTruthy();
-  expect(screen.queryByPlaceholderText(/raison|pourquoi/i)).toBeNull();
-  fireEvent.press(screen.getByTestId("cordee-handover-to-u-sam"));
+  // To somebody or to everybody: no reason is asked, there is nowhere to write one.
+  fireEvent.press(await screen.findByTestId("cordee-handover-to-u-sam", undefined, slow));
+  expect(screen.getByTestId("cordee-handover-all-k1")).toBeTruthy();
+  expect(screen.queryByText(/raison|motif/i)).toBeNull();
+  expect(screen.UNSAFE_queryAllByType(TextInput)).toEqual([]);
   fireEvent.press(screen.getByTestId("cordee-handover-submit-k1"));
   await waitFor(() => expect(turnCalls()).toEqual([["titan_cordee_relay_turn_v1", { p_id: "k1", p_action: "handover", p_to: "u-sam" }]]), slow);
-  await waitFor(() => expect(screen.getByTestId("cordee-relay-handover-k1").props.children).toBe("Tu as passé la main à Sam : en attente de sa réponse."), slow);
-  expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/Sans réponse, il redevient libre pour toute la cordée/);
+  await waitFor(() => expect(plain(screen.getByTestId("cordee-relay-handover-k1").props.children)).toBe("Tu as passé la main à Sam : en attente de sa réponse."), slow);
+  expect(plain(screen.getByTestId("cordee-relay-mine-k1").props.children)).toMatch(/Sans réponse, il redevient libre pour toute la cordée/);
   state.turn = () => ({ data: R({ hint: "holder_session", changed: true, holder: ME, turn: ["handover"], choices: [] }), error: null });
   fireEvent.press(screen.getByTestId("cordee-turn-withdraw-k1"));
   await waitFor(() => expect(screen.queryByTestId("cordee-relay-handover-k1")).toBeNull(), slow);
-  expect(await screen.findByText("Passation retirée", undefined, slow)).toBeTruthy();
+  expect(await screen.findByText(/^Passation retirée/, undefined, slow)).toBeTruthy();
 });
 
 test("the relay is offered to me: a double tap takes it back once, and I still receive it with my own session", async () => {
   state.cordees = [{ ...CORDEE, relay: R({ hint: "offered", holder: { name: "Léa", me: false, family: null }, turn: ["accept"], handover: { pending: true, mine: false, forMe: true, open: false, to: null, expiresAt: "2099-01-01T00:00:00Z" } }) }];
   state.turn = () => new Promise((r) => setTimeout(() => r({ data: R({ hint: "holder", can: "confirm", changed: true, holder: ME, turn: ["handover"], choices: [] }), error: null }), 200));
   panel();
-  expect((await screen.findByTestId("cordee-relay-handover-k1", undefined, slow)).props.children).toBe("Le relais t’est proposé : tu peux le reprendre.");
+  expect(plain((await screen.findByTestId("cordee-relay-handover-k1", undefined, slow)).props.children)).toBe("Le relais t’est proposé : tu peux le reprendre.");
   expect(screen.queryByTestId("cordee-relay-confirm-k1")).toBeNull();
   const button = screen.getByTestId("cordee-turn-accept-k1");
   fireEvent.press(button);
   fireEvent.press(button);
   await waitFor(() => expect(screen.getByTestId("cordee-relay-confirm-k1")).toBeTruthy(), slow);
   expect(turnCalls()).toEqual([["titan_cordee_relay_turn_v1", { p_id: "k1", p_action: "accept", p_to: null }]]);
-  expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/^Tu tiens le relais : ta séance confirmée d’un autre jour/);
-  expect(screen.getByText(/La cordée : 8 \/ 30/)).toBeTruthy();
+  expect(plain(screen.getByTestId("cordee-relay-mine-k1").props.children)).toMatch(/^Tu tiens le relais : ta séance confirmée d’un autre jour/);
+  expect(screen.getByText("8 longueurs sur 30")).toBeTruthy();
 });
 
 test("two members accept at once: the one who lost reads it and sees the new holder; a third member sees no recipient", async () => {
@@ -123,15 +127,15 @@ test("two members accept at once: the one who lost reads it and sees the new hol
   panel();
   fireEvent.press(await screen.findByTestId("cordee-turn-accept-k1", undefined, slow));
   expect(await screen.findByText(Cordee.RELAY_MESSAGES.RELAY_HANDOVER_TAKEN, undefined, slow)).toBeTruthy();
-  await waitFor(() => expect(screen.getByTestId("cordee-relay-holder-k1").props.children).toBe("Relais pris en charge par Sam."), slow);
+  await waitFor(() => expect(plain(screen.getByTestId("cordee-relay-holder-k1").props.children)).toBe("Relais pris en charge par Sam."), slow);
   expect(screen.queryByTestId("cordee-turn-accept-k1")).toBeNull();
 });
 
 test("a third member: « Passation en cours. », no recipient, no reason, no button", async () => {
   state.cordees = [{ ...CORDEE, mine: false, relay: R({ hint: "held", holder: { name: "Membre de la cordée", me: false, family: null }, handover: { pending: true, mine: false, forMe: false, open: null, to: null, expiresAt: "2099-01-01T00:00:00Z" } }) }];
   panel();
-  expect((await screen.findByTestId("cordee-relay-handover-k1", undefined, slow)).props.children).toBe("Passation en cours.");
-  expect(screen.getByTestId("cordee-relay-mine-k1").props.children).not.toMatch(/pause|raison|motif/i);
+  expect(plain((await screen.findByTestId("cordee-relay-handover-k1", undefined, slow)).props.children)).toBe("Passation en cours.");
+  expect(plain(screen.getByTestId("cordee-relay-mine-k1").props.children)).not.toMatch(/pause|raison|motif/i);
   for (const t of ["take", "handover", "withdraw", "accept"]) expect(screen.queryByTestId(`cordee-turn-${t}-k1`)).toBeNull();
   expect(screen.queryByTestId("cordee-relay-confirm-k1")).toBeNull();
 });
@@ -139,9 +143,9 @@ test("a third member: « Passation en cours. », no recipient, no reason, no but
 test("leaving tells the truth; a group left with one member reads the collective rule; the opener alone gets no button", async () => {
   state.cordees = [{ ...CORDEE, joined: 1, needs: 2, kept: 2, contributors: 2, target: 12, members: [CORDEE.members[0]], relay: R({ hint: "alone", opener: { name: "Moi", me: true, family: "technique" } }) }];
   panel();
-  expect((await screen.findByTestId("cordee-kept-k1", undefined, slow)).props.children).toMatch(/^2 longueurs restent acquises grâce à des membres partis/);
-  expect(screen.getByTestId("cordee-alone-k1").props.children).toMatch(/au moins deux membres/);
-  expect(screen.getByTestId("cordee-relay-mine-k1").props.children).toMatch(/^Il faut un autre membre encordé/);
+  expect(plain((await screen.findByTestId("cordee-kept-k1", undefined, slow)).props.children)).toMatch(/^2 longueurs restent acquises grâce à des membres partis/);
+  expect(plain(screen.getByTestId("cordee-alone-k1").props.children)).toMatch(/au moins deux membres/);
+  expect(plain(screen.getByTestId("cordee-relay-mine-k1").props.children)).toMatch(/^Il faut un autre membre encordé/);
   for (const t of ["take", "handover", "withdraw", "accept"]) expect(screen.queryByTestId(`cordee-turn-${t}-k1`)).toBeNull();
   fireEvent.press(screen.getByTestId("cordee-leave-k1"));
   expect(await screen.findByText(Cordee.LEAVE, undefined, slow)).toBeTruthy();

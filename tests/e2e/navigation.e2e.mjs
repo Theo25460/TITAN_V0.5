@@ -134,8 +134,10 @@ test("les titres de toutes les pages commencent au même pixel, à chaque largeu
       for (const chemin of PAGES) {
         await aller(chemin);
         await calme(page);
+        assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1, `${chemin} à ${width} : un titre principal, un seul`);
         const m = await page.evaluate(() => {
-          const h1 = document.querySelector("main h1"), r = h1.getBoundingClientRect(), t = document.createRange();
+          // Le titre que l'on voit : sur un ordinateur, le Planning est titré par son mois ; son h1 reste pour le lecteur d'écran.
+          const h1 = [...document.querySelectorAll("main :is(h1, h2)")].find(n => n.checkVisibility() && n.getBoundingClientRect().width > 1), r = h1.getBoundingClientRect(), t = document.createRange();
           t.selectNodeContents(h1);
           // Une ligne : les mots d'un même paragraphe posés à la même hauteur.
           const longues = [];
@@ -195,8 +197,8 @@ test("le rail est là de 700 à 1 099 px, la barre du bas seulement en dessous ;
       await page.setViewportSize({ width, height: 900 });
       assert.deepEqual([await page.locator(".asc-rail").isVisible(), await page.locator(".asc-tabbar").isVisible()], [rail, barre], `${width} px`);
       assert.equal(await page.locator(".asc-rail-nav").getByText("Planning").isVisible(), width >= 1100, `Planning à ${width} px`);
-      const colonnes = await page.evaluate(() => { const g = document.querySelector(".qg-cols"); return g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 0; });
-      if (colonnes) assert.equal(colonnes, width >= 1000 ? 2 : 1, `colonnes à ${width} px`);
+      const colonnes = await page.evaluate(() => { return getComputedStyle(document.querySelector("#qg")).gridTemplateColumns.split(" ").length; });
+      assert.equal(colonnes, width >= 1000 ? 2 : 1, `colonnes à ${width} px`);
     }
   } finally { await context.close(); }
 });
@@ -271,14 +273,14 @@ test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900",
 test("chaque ancienne adresse arrive au bon endroit", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/boutique#plus", "/profile#titan-plus"]]) {
+    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/profile#collection", "/adventure#carnet"], ["/boutique#plus", "/profile#titan-plus"]]) {
       await page.goto("about:blank");
       await page.goto(BASE + ancienne);
       await page.waitForURL(url => url.pathname + url.hash === nouvelle, { timeout: 5000 }).catch(async () => assert.fail(`${ancienne} → ${await adresse(page)}, attendu ${nouvelle}`));
       if (feuille) await page.getByRole("dialog", { name: feuille }).waitFor(); // le réglage demandé est déjà ouvert
     }
-    await aller("/profile#collection");
-    assert.equal(await adresse(page), "/profile#collection", "ce qui est resté dans le Profil y reste");
+    await aller("/profile#public");
+    assert.equal(await adresse(page), "/profile#public", "ce qui est resté dans le Profil y reste");
   } finally { await context.close(); }
 });
 

@@ -1,3 +1,5 @@
+import { communityPlace } from "../lib/communityPlace";
+
 /* The website insight engine returns web paths ("/training?sport=running", "/journal"...): map them to native screens. */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,16 +23,29 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/records":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "records" } });
     case "/objectifs":
-      return navigation.navigate("Goals");
+      if ("nouveau" in params) return navigation.navigate("Goals", { nouveau: true });
+      if ("archives" in params) return navigation.navigate("Goals", { archives: true });
+      return navigation.navigate("Goals", params.objectif ? { objectif: params.objectif } : undefined);
     case "/prevoir":
+      // One address on the website, five screens here: the planning, the programmes, the comparison of two versions.
+      if ("programmes" in params) return navigation.navigate("Programmes");
+      if (params.programme === "nouveau") return navigation.navigate("ProgrammeNouveau", params.modele ? { modele: params.modele } : undefined);
+      if (params.programme) return navigation.navigate("Programme", { id: params.programme });
+      if (params.comparer) return navigation.navigate("Comparaison", params.comparer === "nouveau" ? (params.de ? { de: params.de } : undefined) : { id: params.comparer });
       return navigation.navigate("Plan");
     case "/stats":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", ...(params.sport ? { sport: params.sport } : {}), ...(params.periode ? { periode: params.periode } : {}) } });
     case "/carriere":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
     case "/adventure":
+      // The same anchors as the website: the notebook and the encounters are screens of their own.
       if (fragment === "sentiers") return navigation.navigate("Sentiers");
-      if (params.world) return navigation.navigate("World", fragment === "retour" ? { id: params.world, focus: "retour" } : { id: params.world });
+      if (fragment === "carnet" || fragment === "distinctions" || fragment === "faction") return navigation.navigate("Carnet");
+      if (fragment === "insignes") return navigation.navigate("Carnet", { sheet: "badges" });
+      if (fragment === "saison") return navigation.navigate("Carnet", { sheet: "season" });
+      if (fragment === "rencontres") return navigation.navigate("Rencontres", params.world ? { id: params.world } : undefined);
+      if (fragment === "retour" || fragment === "indices" || fragment === "chroniques") return navigation.navigate("Rencontres", { ...(params.world ? { id: params.world } : {}), focus: fragment });
+      if (params.world) return navigation.navigate("World", { id: params.world });
       return navigation.navigate("Tabs", { screen: "Adventure" });
     case "/profile":
       return navigation.navigate("Profile");
@@ -39,7 +54,7 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/notifications":
       return navigation.navigate("Inbox");
     case "/social":
-      return navigation.navigate("Tabs", { screen: "Community" });
+      return navigation.navigate("Tabs", { screen: "Community", params: communityPlace(params, fragment) });
     case "/boutique":
       return navigation.navigate("Atelier");
     case "/sortie":

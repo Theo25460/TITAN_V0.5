@@ -78,14 +78,14 @@ test('the Camp shows one card per linked access, nothing for an account without 
  assert.equal(f.cta,'Entrer dans la salle annexe');assert.match(f.text,/salle annexe/);
  assert.equal(C.view({state:'unknown',world:'aube',id:'veilleur-retour',version:9}).state,'unknown');
  assert.deepEqual(C.campEntries({items:[{state:'unknown',world:'aube',id:'veilleur-retour',version:9}]}),[]);
- assert.match(C.errorText('RPG_OFFLINE'),/Hors ligne/);assert.match(C.errorText('Failed to fetch'),/Synchronisation impossible/);
+ assert.match(C.errorText('RPG_OFFLINE'),/Tu es hors ligne/);assert.match(C.errorText('Failed to fetch'),/La demande n’a pas abouti/);
  assert.match(C.errorText('CONSEQUENCE_NOT_DISCOVERED'),/Découvre d’abord/);
 });
 
 test('one return point: only the Camp links to the access, and the access never touches the economy or LIVE',()=>{
  const live=readFileSync(ROOT+'js/app/camp.js','utf8'),panel=readFileSync(ROOT+'js/app/aventure-retour.js','utf8');
  assert.match(live,/TitanConsequencePanel\?\.campHtml\(consequences\)/);
- const linkers=['js/app/qg.js','js/app/seances.js','js/app/detail-seance.js','js/app/statistiques.js','js/app/aventure-rpg.js','js/app/communaute.js'].filter(f=>/consequence/i.test(readFileSync(ROOT+f,'utf8')));
+ const linkers=['js/app/accueil.js','js/app/seances.js','js/app/detail-seance.js','js/app/statistiques.js','js/app/aventure-rpg.js','js/app/communaute.js'].filter(f=>/consequence/i.test(readFileSync(ROOT+f,'utf8')));
  assert.deepEqual(linkers,[],'no second return point on the website');
  assert.doesNotMatch(panel.replace(/\/\*[\s\S]*?\*\//g,''),/titan_live_|wallet|\bxp\b|\bcredits\b/i);
  assert.doesNotMatch(SQL.replace(/--[^\n]*/g,''),/update public\.profiles|titan_live_wallets|titan_live_buildings|adventure_encounter_rewards\s*\(|insert into private\.adventure_encounter_rewards/i);

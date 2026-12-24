@@ -298,6 +298,9 @@ window.flushPendingTrainingLogs = function(options = {}) {
         await window.TitanQueue.migrate();
         const { data: { session } = {} } = await client.auth.getSession();
         if (!current() || session?.user?.id !== ownerId) return empty();
+        // D3 : l'aventure démarre avant l'envoi de la première séance. Un départ manqué n'empêche ni l'envoi ni l'enregistrement.
+        if ((await window.TitanQueue.refresh(ownerId)).some(item => item.ownerId === ownerId)) await window.TitanDepart?.avant(ownerId);
+        if (!current()) return empty();
         let sent = 0;
         let remaining = 0;
         let seen = 0;
@@ -529,6 +532,8 @@ window.logActivity = async function(sportKey, dataInput, options = {}) {
     const value=Number(details.val1)||(weighted>0?weighted:reps);
     if(!Number.isFinite(value)||value<=0)throw new Error('Renseigne une valeur supérieure à zéro.');
     details.client_event_id=details.client_event_id||crypto.randomUUID();details.schemaVersion=2;
+    // D3 : sans compte, l'aventure démarre sur l'appareil avant la première séance, pour qu'elle compte.
+    if(String(owner).startsWith('guest_'))await window.TitanDepart?.avant(owner);
     details.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
     const date=details.performedAt||new Date().toISOString();
     if(!details.unitOverride&&details.exercises?.length&&!details.exercises.some(e=>Number(e.volume)>0))details.unitOverride='reps';

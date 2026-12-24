@@ -30,7 +30,6 @@ async function page(t, { session = "a", glisse = false } = {}) {
   await page.evaluate(({ session, glisse, DEUX }) => {
     const compte = window.compteEssai = (l) => (l === "a" ? "00000000-0000-4000-8000-000000000111" : "00000000-0000-4000-8000-000000000222");
     Object.assign(window, { lues: 0, ecrites: 0, sessions: 0, sessionDe: session, liens: 0, glisse });
-    window.TitanJourneyPanel?.reset(); if (window.TitanJourneyPanel) window.TitanJourneyPanel.mount = () => {};
     const client = window.titanClient, rpc = client.rpc.bind(client);
     // glisse : la bibliothèque change de session sans prévenir, une fois la première réponse arrivée ou la première session lue.
     client.auth.getSession = async () => {

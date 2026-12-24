@@ -41,7 +41,7 @@ export function SheetBody({ title, onClose, children, footer, short = false, loc
   const { hidden, setHeight } = useHidden(short || local);
   const end = { paddingBottom: Math.max(layout.margin, insets.bottom + 8) };
   return (
-    <View style={[styles.sheet, !short && { flex: 1, paddingBottom: hidden }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} accessibilityViewIsModal testID="sheet">
+    <View style={[styles.sheet, short ? local && styles.held : { flex: 1, paddingBottom: hidden }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} accessibilityViewIsModal testID="sheet">
       <View style={styles.head}>
         <Txt as="section" style={{ flex: 1 }}>{title}</Txt>
         <IconButton icon="close" label={t("common.close")} onPress={onClose} testID="sheet-close" />
@@ -90,6 +90,8 @@ const styles = StyleSheet.create({
   panel: { width: "100%", maxWidth: 560, alignSelf: "center", borderTopLeftRadius: radius.r3, borderTopRightRadius: radius.r3, backgroundColor: colors.bg1, overflow: "hidden" },
   tall: { flex: 1, marginTop: 64 },
   sheet: { backgroundColor: colors.bg1, paddingTop: 16 },
+  // A large text makes the title and the button taller: the choices give up the room, the button is never cut by the edge.
+  held: { flexShrink: 1 },
   head: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: layout.margin, paddingRight: 8 },
   body: { paddingHorizontal: layout.margin },
   foot: { paddingHorizontal: layout.margin, paddingTop: 12 },

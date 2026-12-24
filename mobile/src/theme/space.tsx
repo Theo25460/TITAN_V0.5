@@ -7,12 +7,12 @@ import { spaces, type SpaceId, type SpaceTheme } from "./tokens";
 const ROUTE_SPACE: Record<string, SpaceId> = {
   QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg",
   Record: "seance", NewSession: "seance", AllSports: "seance", SessionForm: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance",
-  Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Measure: "progres", RecordPage: "progres", Compare: "progres", Discipline: "progres", Moments: "progres", Goals: "progres", Plan: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
-  Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure",
+  Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Measure: "progres", RecordPage: "progres", Compare: "progres", Discipline: "progres", Moments: "progres", Goals: "progres", Plan: "progres", Programmes: "progres", ProgrammeNouveau: "progres", Programme: "progres", Comparaison: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
+  Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure", Carnet: "aventure", Rencontres: "aventure",
   Profile: "profil", Atelier: "profil", PublicCard: "profil", Capsules: "profil", Settings: "profil", Account: "profil", Privacy: "profil", Notifications: "profil", Sports: "profil",
   Help: "profil", Guide: "profil", HealthConnect: "profil", Sources: "profil", WebHub: "profil", Garmin: "profil", Feedback: "profil", Legal: "profil", About: "profil", TitanPlus: "profil",
   DeleteAccount: "profil", SaveAccount: "profil", HistoryImport: "profil",
-  Community: "cercle", Events: "cercle", Fonctions: "qg", Inbox: "qg", MyCoach: "profil", Coach: "profil", Password: "profil", DataExport: "profil", Language: "profil", WeekGoal: "profil",
+  Community: "cercle", Events: "cercle", Friends: "cercle", Team: "cercle", Club: "cercle", Cordee: "cercle", Fonctions: "qg", Inbox: "qg", MyCoach: "profil", Coach: "profil", Password: "profil", DataExport: "profil", Language: "profil", WeekGoal: "profil",
 };
 
 export function spaceOfRoute(name: string | undefined): SpaceTheme {
