@@ -24,6 +24,10 @@
   "ratio": 1.93
  },
  {
+  "key": "coach.accepter.fait",
+  "ratio": 1.93
+ },
+ {
   "key": "settings.sources.accessBack",
   "ratio": 1.92
  },
@@ -73,6 +77,10 @@
  },
  {
   "key": "adventure.web.campaigns.forge-arc1.answer.title",
+  "ratio": 1.75
+ },
+ {
+  "key": "community.cycles.retractCheckin",
   "ratio": 1.75
  },
  {

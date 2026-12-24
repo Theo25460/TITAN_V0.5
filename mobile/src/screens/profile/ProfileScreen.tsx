@@ -42,7 +42,7 @@ export function ProfileScreen() {
   useLocale();
   const navigation = useNavigation();
   const { owner } = useAuth();
-  const coaching = useCoachMemory(owner);
+  const coaching = useCoachMemory(owner ?? "");
   const profile = useProfile();
   const adventure = useAdventure();
   const logs = useLogs();

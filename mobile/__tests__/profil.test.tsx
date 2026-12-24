@@ -1,11 +1,13 @@
 /* Le Profil (L7) : le portrait, l'année, la vitrine, une rangée par endroit. Titres, vitrine et niveau dans une feuille ; rien de l'ancien
    compte ne reste. Les calculs et les phrases sont ceux du site (js/app/profil.js, js/textes/fr.js) : le début du fichier les compare. */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ProfileScreen } from "../src/screens/profile/ProfileScreen";
 import { Codex, Format, Progress } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
+import { rememberCoach } from "../src/data/coachMemory";
 import { setLocaleForTests } from "../src/i18n";
 import profil from "../src/i18n/messages/profil";
 import { annee, reperes } from "../src/lib/annee";
@@ -34,7 +36,8 @@ jest.mock("../src/data/profil", () => ({
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, bottom: 16, left: 0, right: 0 } };
-const page = (el: ReactElement = <ProfileScreen />) => <SafeAreaProvider initialMetrics={metrics}>{el}</SafeAreaProvider>;
+let garde = new QueryClient();
+const page = (el: ReactElement = <ProfileScreen />) => <QueryClientProvider client={garde}><SafeAreaProvider initialMetrics={metrics}>{el}</SafeAreaProvider></QueryClientProvider>;
 const ouvrir = async () => { const v = render(page()); await act(async () => {}); return v; };
 const jour = (k: number) => { const d = new Date(); d.setHours(8, 0, 0, 0); d.setDate(d.getDate() - k); return d.toISOString(); };
 const course = (k: number, minutes = 50): TrainingLog => ({ id: `c${k}`, sport: "running", val: 9, unit: "km", xp: 400, date: jour(k), details: { duration: minutes } } as unknown as TrainingLog);
@@ -46,6 +49,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   setLocaleForTests("fr");
   mockTitresLus.length = 0;
+  garde = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   mockOwner = "owner-a"; mockOnline = true; mockVend = false;
   mockLogs = Array.from({ length: 80 }, (_, k) => course(k * 4 + 1));
   Object.assign(mockEtat, {
@@ -122,6 +126,32 @@ test("PRF-01, 02, 03, 05 : portrait, année, vitrine, puis une rangée par endro
   expect(mockNavigate).toHaveBeenLastCalledWith("Retro", { year: new Date().getFullYear() });
   fireEvent.press(outils.getByTestId("profile-settings"));
   expect(mockNavigate).toHaveBeenLastCalledWith("Settings");
+});
+
+test("L8, COA-06 : sans coach, la rangée invite ; avec un coach, « Mon coach » ; l'Espace coach pour qui en a un ; cinquante-cinq mots et onze commandes au plus", async () => {
+  const mots = () => { const lire = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === "string" ? c : lire(c as never))).join(" "); return (plat(lire(screen.UNSAFE_root as never)).match(/[\p{L}\p{N}]+(?:[’',.][\p{L}\p{N}]+)*/gu) ?? []).length; };
+  // Les rangées, le titre, le niveau et la vitrine ; puis le partage et la roue de l'en-tête.
+  const commandes = () => screen.getAllByRole("button").length + 2;
+  const suivi = { id: "l1", coach_name: "Hélène Marchetti" }, dit = () => screen.getByTestId("profile-coach").props.accessibilityLabel;
+  // Le cas le plus long : l'offre est là aussi.
+  mockVend = true;
+  const v = await ouvrir();
+  expect(dit()).toBe("Mon coach"); // ce téléphone ne sait pas encore
+  expect(screen.queryByTestId("profile-coach-space")).toBeNull();
+  for (const [liens, espace, phrase] of [[[], false, "Inviter mon coach"], [[suivi], false, "Mon coach"], [[suivi], true, "Mon coach"], [[], true, "Inviter mon coach"]] as const) {
+    act(() => rememberCoach(garde, "owner-a", { links: [...liens], space: espace }));
+    v.rerender(page());
+    expect(dit()).toBe(phrase);
+    expect(screen.queryAllByTestId("profile-coach-space")).toHaveLength(espace ? 1 : 0);
+    expect(commandes()).toBeLessThanOrEqual(11);
+    expect(mots()).toBeLessThanOrEqual(55);
+  }
+  fireEvent.press(screen.getByTestId("profile-coach-space"));
+  expect(mockNavigate).toHaveBeenLastCalledWith("Coach");
+  // Un autre compte de ce téléphone n'hérite de rien.
+  mockOwner = "owner-b"; v.rerender(page());
+  expect(dit()).toBe("Mon coach");
+  expect(screen.queryByTestId("profile-coach-space")).toBeNull();
 });
 
 test("aucun titre d'expédition n'est lu à l'ouverture : seulement quand une feuille les montre", async () => {
