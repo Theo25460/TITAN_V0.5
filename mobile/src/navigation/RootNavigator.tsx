@@ -70,6 +70,7 @@ import { Tabs } from "./Tabs";
 import { LiveSessionGate } from "../screens/live/LiveSessionScreen";
 import { CampScreen } from "../screens/live/CampScreen";
 import { useReducedMotion } from "../lib/motion";
+import { usePutOff } from "../lib/premierEcran";
 import type { RootParams } from "./types";
 import { t } from "../i18n";
 import { IconButton } from "../ui/Button";
@@ -127,18 +128,20 @@ export function RootNavigator() {
         <Stack.Screen name="Forgot" component={ForgotScreen} options={{ title: t("auth.nav.forgot") }} />
       </Stack.Navigator>
     );
-  return <SignedIn key={owner} options={options} reduced={reduced} />;
+  return <SignedIn key={owner} owner={owner} options={options} reduced={reduced} />;
 }
 
-function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions; reduced: boolean }) {
+function SignedIn({ owner, options, reduced }: { owner: string; options: NativeStackNavigationOptions; reduced: boolean }) {
   const profile = useProfile();
+  const later = usePutOff(owner);
   // A profile without onboarding goes through the short first-run flow; offline without cache, the app opens directly.
   const needsOnboarding = profile.data ? !prefsOf(profile.data).onboardedAt : false;
+  if (needsOnboarding && later === undefined) return null;
   return (
     <>
     <ReminderSync />
     <Stack.Navigator screenOptions={options} UNSTABLE_router={oneSetOfTabs as never}>
-      {needsOnboarding ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
+      {needsOnboarding && !later ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={({ navigation }) => ({ title: t("common.nav.profile"), headerRight: () => <IconButton icon="settings" label={t("common.nav.settings")} onPress={() => navigation.navigate("Settings")} testID="profile-settings" /> })} />
       <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: t("common.nav.inbox") }} />
