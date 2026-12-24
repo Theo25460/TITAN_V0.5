@@ -1,51 +1,8 @@
 // L3 (PRO-02 à PRO-15, PRO-30, PRO-37, ACS-02) : Progrès sur le site, Statistiques et Records. Comptes de démonstration, réseau coupé.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
-import { profil } from "../../tools/visual/profils.mjs";
-const ROOT = new URL("../..", import.meta.url).pathname;
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => { const probe = createServer(); probe.listen(0, () => { const p = probe.address().port; probe.close(() => resolve(p)); }); });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise(r => setTimeout(r, 100)); }
-  assert.ok(ready);
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-
-async function ouvrir(nom, chemin, { width = 390, height = 844, changer = null } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700 });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
-  const data = profil(nom, { flags: "production" });
-  changer?.(data);
-  const script = connectedScript(data);
-  await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
-  const page = await context.newPage(), erreurs = [];
-  page.on("pageerror", e => erreurs.push(e.message));
-  const aller = async (ou) => { await page.goto(BASE + ou, { waitUntil: "load" }); await pret(page); };
-  await aller(chemin);
-  return { page, context, aller, erreurs };
-}
-const pret = async (page) => {
-  await page.waitForFunction(() => window.titanCloudHistoryLoadedAt, null, { timeout: 8000 });
-  await page.locator("#contenu [aria-busy=false]").first().waitFor();
-};
-const plat = (t) => t.replace(/\s+/g, " ").trim();
-const feuille = (page) => page.locator("dialog[open]").last();
-// Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal.
-const releve = (page) => page.evaluate(() => {
-  const main = document.querySelector("main"), vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== "hidden" && c.display !== "none" && +c.opacity > 0.05; };
-  const commandes = [...main.querySelectorAll("a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab]")].filter(vu);
-  return { mots: (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: commandes.length,
-    petites: commandes.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((e) => e.outerHTML.slice(0, 90)), large: document.documentElement.scrollWidth - innerWidth };
-});
+import { test } from "node:test";
+import { demarrer, feuille, ouvrir, plat, pret, releve } from "./_progres.mjs";
+demarrer();
 
 test("PRO-02 et PRO-03 : trois réponses, la première courbe visible sans défiler, sous les plafonds de l'écran", async () => {
   const { page, context, erreurs } = await ouvrir("regulier", "/stats?sport=running");

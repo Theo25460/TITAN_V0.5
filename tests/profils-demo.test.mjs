@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { PROFILS, profil } from "../tools/visual/profils.mjs";
+import { analysesDemo } from "../tools/visual/analyses-demo.mjs";
+const require = createRequire(import.meta.url);
 
 const maintenant = new Date("2026-11-18T10:00:00Z"), JOUR = 86400000;
 const construire = (nom, now = maintenant) => profil(nom, { now });
@@ -96,4 +98,20 @@ test("le serveur simulé pagine un long carnet comme le vrai : la plus récente 
   assert.equal(total, donnees.history.length);
   assert.equal(new Set(rows.map((r) => r.id)).size, donnees.history.length);
   assert.deepEqual(rows.map((r) => r.date), rows.map((r) => r.date).sort().reverse());
+});
+
+test("un abonné reçoit des analyses que le site accepte : comparaison, bilans et vues", () => {
+  const w = globalThis; w.window = w;
+  const d = profil("abonne", { flags: "production" }), demo = analysesDemo({ owner: d.owner, history: d.history });
+  require("../js/core/sports.js"); require("../js/core/reports.js"); require("../js/core/analysis-views.js");
+  for (const [p_period, p_offset] of [["month", 0], ["month", 1], ["year", 0], ["year", 1]]) {
+    const p = { p_period, p_offset, p_timezone: "Europe/Paris" }, { data } = demo.titan_practice_report(p);
+    assert.equal(w.TitanReports.valid(data, p, d.owner), true, `${p_period} ${p_offset}`);
+  }
+  const c = demo.titan_compare_periods({ p_weeks: 12, p_sport: "running", p_timezone: "Europe/Paris" }).data;
+  assert.equal(c.recent.series.length, 12); assert.ok(c.recent.sessions > 0); assert.equal(c.previous.to, c.recent.from);
+  const p = { p_action: "save", p_id: "00000000-0000-4000-8000-000000000123", p_expected_revision: 0, p_name: "Ma vue", p_kind: "report", p_options: { period: "month", offset: 1 } };
+  assert.equal(w.TitanAnalysisViews.validReceipt(demo.titan_mutate_analysis_view(p).data, d.owner, p), true);
+  assert.equal(w.TitanAnalysisViews.validList(demo.titan_analysis_views({}).data, d.owner), true);
+  assert.equal(profil("regulier").analyses, undefined, "les autres n'ont pas ces réponses");
 });

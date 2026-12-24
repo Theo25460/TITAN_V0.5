@@ -10,7 +10,8 @@
 /* ---------- Une réponse : la phrase, la courbe, le bouton qui ouvre ses valeurs ---------- */
 .reponse { position: relative; margin-top: var(--m-section); }
 .reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
-.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 20px; }
+.puces + .pg-courbes > .reponse:first-child { margin-top: 20px; }
+.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 16px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }
 .valeurs :is(th, td) { min-height: 44px; padding-block: 12px; border-bottom: 1px solid var(--trait); text-align: start; font-weight: 500; }
@@ -25,7 +26,7 @@
 .totaux dd { margin: 0; white-space: nowrap; }
 @media (max-width: 379.98px) { .totaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vide:not(:first-child) { margin-top: 20px; }
-.pg-suite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: var(--m-section); }
+.pg-suite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
 .pg-suite > :last-child { grid-column: 1 / -1; }
 .repere-plus { font-size: var(--t-12); font-weight: 700; color: var(--encre-2); }
 
@@ -45,3 +46,18 @@
 .pg-periode > h3 { flex: 1; text-align: center; }
 .pg-periode > h3::first-letter { text-transform: uppercase; }
 .pg-periode > .ib:first-child .t-icon { transform: scaleX(-1); }
+
+/* ---------- Comparer, Bilan, Mes vues ---------- */
+[data-corps] { margin-top: 20px; }
+[data-corps] > * + * { margin-top: 20px; }
+[data-suite] > .pg-suite { grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
+[data-suite] > .pg-suite > :last-child { grid-column: auto; }
+.feuille form { display: grid; gap: 20px; }
+.feuille form > :empty { display: none; }
+[data-corps] > .lig, [data-corps] > .lig + .lig { margin-top: 0; }
+.comparaison :is(th, td) { padding-inline: 8px 0; vertical-align: baseline; }
+.comparaison :is(th, td):first-child { padding-inline-start: 0; }
+.comparaison thead :is(th, td) { font-size: var(--t-12); color: var(--encre-2); text-align: end; }
+.valeurs thead th:not(:first-child) { text-align: end; }
+.vue { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--trait); }
+.vue > .lig { flex: 1; min-width: 0; border-bottom: 0; }

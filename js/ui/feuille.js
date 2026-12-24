@@ -89,5 +89,17 @@
     });
   }
 
-  Object.assign(UI, { feuille, message, demander });
+  /** Une réponse par ligne, choisie d'un toucher. Rend l'identifiant touché, ou null si la feuille se ferme sans choix. */
+  function choisir({ titre, options, actif, espace = "" }) {
+    return new Promise((repondre) => {
+      let reponse = null;
+      const d = feuille({ titre, espace, contenu: UI.choix({ nom: titre, options, actif, liste: true }), surFermeture: () => repondre(reponse) });
+      d.addEventListener("click", (e) => {
+        const b = e.target instanceof Element ? e.target.closest("[data-choix]") : null;
+        if (b instanceof HTMLElement) { reponse = b.dataset.choix || ""; d.close(); }
+      });
+    });
+  }
+
+  Object.assign(UI, { feuille, message, demander, choisir });
 })(window);

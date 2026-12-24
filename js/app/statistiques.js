@@ -33,19 +33,12 @@
     filtre = V.garderFiltre(compte(), choix);
     rendre();
   }
-  function choisir(quoi) {
+  async function choisir(quoi) {
     const sport = quoi === "sport";
-    const options = sport
-      ? [{ id: "", libelle: T("tousSports"), visuel: UI.sport({ icone: "layers" }) }, ...R.sports(logs()).map((s) => ({ id: s.sport, libelle: s.nom, visuel: UI.sport({ icone: SP().iconOf(s.sport), famille: s.famille }) }))]
-      : R.PERIODES.map((id) => ({ id, libelle: T(`periodes.${id}`) }));
-    const d = UI.feuille({ titre: T(sport ? "choisirSport" : "choisirPeriode"), contenu: UI.choix({ nom: T(sport ? "choisirSport" : "choisirPeriode"), options, actif: sport ? filtre.sport || "" : filtre.periode, liste: true }),
-      surFermeture: () => zone.querySelector(`[data-filtre="${quoi}"]`)?.focus({ preventScroll: true }) });
-    d.addEventListener("click", (e) => {
-      const b = e.target instanceof Element ? e.target.closest("[data-choix]") : null;
-      if (!(b instanceof HTMLElement)) return;
-      changer(sport ? { sport: b.dataset.choix || null } : { periode: b.dataset.choix });
-      d.close();
-    });
+    const choix = await UI.choisir({ titre: T(sport ? "choisirSport" : "choisirPeriode"), actif: sport ? filtre.sport || "" : filtre.periode,
+      options: sport ? V.optionsSport(logs()) : R.PERIODES.map((id) => ({ id, libelle: T(`periodes.${id}`) })) });
+    if (choix !== null) changer(sport ? { sport: choix || null } : { periode: choix });
+    /** @type {HTMLElement | null} */ (zone.querySelector(`[data-filtre="${quoi}"]`))?.focus({ preventScroll: true });
   }
 
   /* ---------- L'écran ---------- */
@@ -59,7 +52,8 @@
     if (!R.sports(logs()).length) return couverture() + V.vide(faits);
     const etiquettes = V.etiquettes(filtre);
     if (!faits.reponses.length) return `${couverture()}${etiquettes}${V.vide(faits)}`;
-    const plus = (cle, attr) => `<button type="button" class="bt c" aria-haspopup="dialog" ${attr}>${ecrire(T(cle))} <span class="repere-plus">${ecrire(T("titanPlus"))}</span></button>`;
+    // Un abonné n'a pas besoin qu'on lui dise ce qui vient de TITAN+.
+    const abonne = root.state.user.is_elite === true, plus = (cle, attr) => `<button type="button" class="bt c" aria-haspopup="dialog" ${attr}><span>${ecrire(T(cle))}</span>${abonne ? "" : `<span class="repere-plus">${ecrire(T("titanPlus"))}</span>`}</button>`;
     return `${couverture()}${etiquettes}<div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
       <section class="pg-totaux" aria-label="${esc(T("totaux"))}">${V.totaux(faits, V.totauxChoisis(faits, V.lireTotaux(compte())))}${UI.boutonIcone({ icone: "settings", nom: T("choisirTotaux"), attrs: { "data-choisir-totaux": true, "aria-haspopup": "dialog" } })}</section>
       <div class="pg-suite">${plus("comparer", "data-comparer")}${plus("bilan", "data-bilan")}${UI.bouton({ libelle: T("autres"), genre: "second", attrs: { "data-autres": true, "aria-haspopup": "dialog" } })}</div>`;
@@ -145,7 +139,7 @@
   function pagePas() {
     const etiquettes = `<div class="puces">${UI.filtre({ libelle: T(`periodes.${filtre.periode}`), choix: true, attrs: { "data-filtre": "periode" } })}</div>`;
     const source = UI.bouton({ libelle: T("pasSource"), genre: "second", href: "/reglages#sources" });
-    if (invite()) return UI.vide({ phrase: T("pasCompte"), bouton: { libelle: texte("import.creer"), href: "/login?mode=signup&next=%2Fstats%3Fmesure%3Dpas" } });
+    if (invite()) return UI.vide({ phrase: T("pasCompte"), bouton: { libelle: texte("reglages.creer"), href: "/login?mode=signup&next=%2Fstats%3Fmesure%3Dpas" } });
     if (pas.etat === "erreur") return `${etiquettes}<p class="t-texte" role="alert">${ecrire(T("pasErreur"))}</p>`;
     if (pas.etat !== "lu") { lirePas(); return `${etiquettes}${UI.squelette()}`; }
     // Les mêmes périodes que les séances ; chaque barre est la moyenne des jours qui ont un nombre.
@@ -206,6 +200,7 @@
     if (["#da-title", "#analyse-discipline"].includes(location.hash)) location.replace(V.adresseMesure("discipline"));
     if (location.hash === "#analyses") root.TitanComparer?.ouvrir();
     if (location.hash === "#bilans") root.TitanBilan?.ouvrir();
+    if (location.hash === "#vues") root.TitanVues?.ouvrir();
   }
   let parti = false;
   function partir() {
