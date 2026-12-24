@@ -201,3 +201,136 @@ test("le mois : des semaines entières, le passé ne montre que ce qui est fait"
   assert.deepEqual([m.faites, m.prevues], [2, 4], "le 24, le 26, le 28 et le 31 décembre");
   assert.deepEqual(m.semaines[1].flatMap((j) => j.prevues), [], "rien n'est dit manqué dans les semaines d'avant");
 });
+
+/* ---------- Rien ne se perd en silence (relecture du lot L4) ---------- */
+const TB = require("../js/core/training-block.js");
+const quand = (h, plus = {}) => opts({ at: `2026-12-24T${h}:00.000Z`, ...plus });
+const sports = (schedule, jour, logs) => du(schedule, jour, logs).prevues.map((o) => o.sport).sort();
+const programme = (schedule, start, jours, at = "10:00") => TB.create(schedule, { title: "Tenir", start, weeks: [0, 1, 2, 3].map(() => ({ days: jours })), intent: "" }, { ...quand(at), logs: [], pauses: [], zone: ZONE });
+
+test("chaque semaine, un jour déjà pris : refusé, la séance habituelle est nommée ; remplacer se demande", () => {
+  const choix = { jour: "2026-12-31", sport: "swimming", minutes: 30, chaque: true };
+  assert.throws(() => P.prevoir(TYPE, choix, opts()), /OCCUPEE/);
+  assert.equal(P.occupante(TYPE, choix)?.sport, "running");
+  const r = P.prevoir(TYPE, { ...choix, remplacer: true }, opts()).schedule;
+  for (const jour of ["2026-12-31", "2027-01-07"]) assert.deepEqual(sports(r, jour), ["swimming"], jour);
+  assert.deepEqual(sports(P.prevoir(TYPE, { ...choix, chaque: false }, opts()).schedule, "2026-12-31"), ["running", "swimming"]);
+  // Celle qu'on change n'a pas à se demander pardon.
+  assert.equal(P.occupante(TYPE, { ...choix, remplace: "2026-12-28/3" }), null);
+  assert.deepEqual(sports(P.prevoir(TYPE, { ...choix, remplace: "2026-12-28/3" }, opts()).schedule, "2027-01-07"), ["swimming"]);
+  // Une séance posée une fois ce jour-là, que l'on veut chaque semaine, ne prend pas non plus la place de l'habituelle.
+  const une = P.prevoir(TYPE, { jour: "2026-12-31", sport: "yoga", minutes: 30 }, opts());
+  assert.throws(() => P.prevoir(une.schedule, { jour: "2026-12-31", sport: "yoga", minutes: 30, chaque: true, remplace: une.id }, opts()), /OCCUPEE/);
+});
+
+test("remplacer chaque jeudi, dès cette semaine : la séance de ce jeudi change aussi", () => {
+  const r = P.prevoir(TYPE, { jour: JEUDI, sport: "swimming", minutes: 30, chaque: true, remplacer: true }, opts()).schedule;
+  for (const jour of [JEUDI, "2026-12-31"]) assert.deepEqual(sports(r, jour), ["swimming"], jour);
+});
+
+test("chaque semaine à partir d'un jour choisi : rien avant ce jour", () => {
+  const r = P.prevoir({}, { jour: "2027-01-14", sport: "running", minutes: 45, chaque: true }, opts());
+  assert.equal(r.des, "2027-01-11");
+  for (const jour of [JEUDI, "2026-12-31", "2027-01-07"]) assert.deepEqual(sports(r.schedule, jour), [], jour);
+  for (const jour of ["2027-01-14", "2027-01-21"]) assert.deepEqual(sports(r.schedule, jour), ["running"], jour);
+  // Une autre, plus tôt, ne ramène pas la première avant son jour, et ne l'efface pas.
+  const deux = P.prevoir(r.schedule, { jour: "2026-12-29", sport: "yoga", minutes: 30, chaque: true }, quand("09:30")).schedule;
+  assert.deepEqual(["2026-12-31", "2027-01-07", "2027-01-14"].map((j) => sports(deux, j).length), [0, 0, 1]);
+  assert.deepEqual(["2026-12-22", "2026-12-29", "2027-01-05", "2027-01-19"].map((j) => sports(deux, j).length), [0, 1, 1, 1]);
+  // Retirée « chaque jeudi » depuis la deuxième : la première reste.
+  const sans = P.retirer(r.schedule, "2027-01-18/3", quand("09:40", { chaque: true })).schedule;
+  assert.deepEqual(["2027-01-14", "2027-01-21", "2027-01-28"].map((j) => sports(sans, j).length), [1, 0, 0]);
+});
+
+test("un programme créé garde les séances posées une fois, même un jour qu'il prend", () => {
+  const jours = [null, { sport: "running", minutes: 40, note: "" }, { sport: "running", minutes: 30, note: "" }, null, null, null, null];
+  const yoga = P.prevoir({}, { jour: "2026-12-30", sport: "yoga", minutes: 30, note: "Avec Léa" }, quand("09:00")).schedule;
+  const cree = programme(yoga, "2026-12-28", jours).schedule;
+  assert.deepEqual(sports(cree, "2026-12-30"), ["running", "yoga"]);
+  assert.deepEqual(sports(cree, "2026-12-29"), ["running"]);
+  assert.equal(du(cree, "2026-12-30").prevues.find((p) => p.sport === "yoga").note, "Avec Léa");
+  assert.ok(vue(cree, [], "2026-12-30").reference.block, "la semaine reste celle du programme");
+  // Changer le programme ensuite, puis le retirer : toujours là, une seule fois.
+  const id = Object.keys(cree.blocks)[0], plus = jours.map((d) => (d ? { ...d, minutes: 60 } : null));
+  const change = TB.editWeek(cree, id, { index: 0, days: plus }, { ...quand("11:00"), logs: [], pauses: [], zone: ZONE }).schedule;
+  assert.deepEqual(sports(change, "2026-12-30"), ["running", "yoga"]);
+  assert.equal(du(change, "2026-12-29").prevues[0].minutes, 60);
+  const retire = TB.remove(change, id, { ...quand("12:00"), logs: [], pauses: [], zone: ZONE }).schedule;
+  assert.deepEqual(sports(retire, "2026-12-30"), ["yoga"]);
+  assert.deepEqual(sports(retire, "2026-12-29"), []);
+});
+
+test("une séance du programme changée une fois le reste quand une autre semaine du programme change", () => {
+  const jours = [null, { sport: "running", minutes: 40, note: "" }, null, null, null, null, null], o = { logs: [], pauses: [], zone: ZONE };
+  const cree = programme({}, "2026-12-28", jours).schedule, id = Object.keys(cree.blocks)[0];
+  const court = P.prevoir(cree, { jour: "2026-12-29", sport: "running", minutes: 20, remplace: "2026-12-28/1" }, quand("10:30")).schedule;
+  assert.equal(du(court, "2026-12-29").prevues[0].minutes, 20);
+  const change = TB.editWeek(court, id, { index: 2, days: jours.map((d) => (d ? { ...d, minutes: 60 } : null)) }, { ...quand("11:00"), ...o }).schedule;
+  assert.deepEqual([du(change, "2026-12-29").prevues.map((p) => p.minutes), du(change, "2027-01-12").prevues.map((p) => p.minutes)], [[20], [60]]);
+  // Le programme a changé ce jour-là : c'est lui qui parle.
+  const meme = TB.editWeek(court, id, { index: 0, days: jours.map((d) => (d ? { ...d, minutes: 60 } : null)) }, { ...quand("11:00"), ...o }).schedule;
+  assert.deepEqual(du(meme, "2026-12-29").prevues.map((p) => p.minutes), [60]);
+});
+
+test("deux appareils posent chacun une séance : les deux restent, dans les deux sens, et le même jour aussi", () => {
+  const paire = (a, b) => [P.prevoir(TYPE, a, quand("09:00")).schedule, P.prevoir(TYPE, b, quand("09:05")).schedule];
+  for (const [x, y, attendu] of [
+    [{ jour: "2026-12-29", sport: "running", minutes: 45 }, { jour: "2027-01-01", sport: "cycling", minutes: 60 }, { "2026-12-29": ["running"], "2027-01-01": ["cycling"] }],
+    [{ jour: "2026-12-29", sport: "running", minutes: 45 }, { jour: "2026-12-29", sport: "cycling", minutes: 60 }, { "2026-12-29": ["cycling", "running"] }],
+  ]) {
+    const [a, b] = paire(x, y);
+    for (const reunie of [W.merge(a, b), W.merge(b, a)]) {
+      for (const [jour, s] of Object.entries(attendu)) assert.deepEqual(sports(reunie, jour), s, jour);
+      assert.deepEqual(vue(reunie, [], "2026-12-29").occurrences.map((o) => o.planned.sport).filter((s) => ["muscu_gym", "trail"].includes(s)).length, 2, "la semaine habituelle est entière");
+      // Un client plus ancien lit la même semaine, dans la forme qu'il connaît.
+      assert.equal(reunie.weeks["2026-12-28"].ref.days.filter(Boolean).length, vue(reunie, [], "2026-12-29").occurrences.length);
+    }
+  }
+});
+
+test("deux appareils : une séance retirée ou changée ailleurs ne revient pas", () => {
+  const base = P.prevoir(TYPE, { jour: "2026-12-29", sport: "running", minutes: 45 }, quand("08:00")).schedule, id = "2026-12-28/1";
+  const autre = P.prevoir(base, { jour: "2027-01-01", sport: "cycling", minutes: 60 }, quand("09:05")).schedule;
+  const retiree = P.retirer(base, id, quand("09:00")).schedule, changee = P.prevoir(base, { jour: "2026-12-29", sport: "yoga", minutes: 30, remplace: id }, quand("09:00")).schedule;
+  const reprise = P.prevoir(retiree, { jour: "2026-12-29", sport: "hiking", minutes: 90 }, quand("09:02")).schedule;
+  for (const [ici, attendu] of [[retiree, []], [changee, ["yoga"]], [reprise, ["hiking"]]]) for (const reunie of [W.merge(ici, autre), W.merge(autre, ici)]) {
+    assert.deepEqual(sports(reunie, "2026-12-29"), attendu);
+    assert.deepEqual(sports(reunie, "2027-01-01"), ["cycling"]);
+  }
+});
+
+test("dans une semaine de programme, une séance identique à la semaine type n'est pas « chaque semaine »", () => {
+  const jours = [null, null, null, { sport: "running", minutes: 45, note: "" }, null, null, null];
+  const cree = programme(TYPE, "2026-12-28", jours).schedule;
+  assert.equal(P.chaqueSemaine(cree, "2026-12-28/3"), false);
+  assert.equal(P.enProgramme(cree, "2026-12-31"), true);
+  assert.equal(P.enProgramme(cree, JEUDI), false);
+  assert.equal(P.chaqueSemaine(cree, `${LUNDI}/3`), true);
+  // Posée une fois, même à l'identique de la semaine type d'un autre moment : une fois.
+  const une = P.prevoir({}, { jour: "2026-12-31", sport: "running", minutes: 45 }, opts());
+  const plusTard = P.prevoir(une.schedule, { jour: "2027-01-07", sport: "running", minutes: 45, chaque: true }, quand("09:10")).schedule;
+  assert.equal(P.chaqueSemaine(plusTard, une.id), false);
+});
+
+test("deux séances du même sport le même jour : celle du matin, déjà notée, ne remplace pas celle qu'on prévoit ce soir", () => {
+  const matin = { ...seance("m", "running", JEUDI), date: `${JEUDI}T06:00:00.000Z`, created_at: `${JEUDI}T07:00:00.000Z` };
+  const soir = { ...seance("s", "running", JEUDI), date: `${JEUDI}T18:00:00.000Z`, created_at: `${JEUDI}T19:00:00.000Z` };
+  const { schedule } = P.prevoir({}, { jour: JEUDI, sport: "running", minutes: 30 }, opts());
+  assert.deepEqual([du(schedule, JEUDI, [matin]).faites.length, du(schedule, JEUDI, [matin]).prevues.map((p) => p.etat)], [1, ["aujourdhui"]]);
+  const j = du(schedule, JEUDI, [matin, soir]);
+  assert.deepEqual([j.faites.map((f) => Boolean(f.prevue)), j.prevues.length], [[false, true], 0]);
+  // Avec la séance habituelle du jeudi : le matin est la sienne, le soir reste prévu.
+  const deux = P.prevoir(TYPE, { jour: JEUDI, sport: "running", minutes: 30 }, opts()).schedule;
+  assert.deepEqual([du(deux, JEUDI, [matin]).faites[0].prevue, du(deux, JEUDI, [matin]).prevues.length], [`${LUNDI}/3`, 1]);
+  assert.equal(du(deux, JEUDI, [matin, soir]).prevues.length, 0);
+});
+
+test("un programme neuf ne perd pas une séance à cause d'une autre, retirée ce jour-là avant lui", () => {
+  const sans = P.retirer(TYPE, "2026-12-28/0", quand("09:00")).schedule;
+  assert.deepEqual(sports(sans, "2026-12-28"), []);
+  const jours = [{ sport: "cycling", minutes: 40, note: "" }, null, null, null, null, null, null];
+  assert.deepEqual(sports(programme(sans, "2026-12-28", jours).schedule, "2026-12-28"), ["cycling"]);
+  // Le même sport : « pas cette fois » vaut toujours.
+  const meme = jours.map((d) => (d ? { ...d, sport: "muscu_gym" } : null));
+  assert.deepEqual(sports(programme(sans, "2026-12-28", meme).schedule, "2026-12-28"), []);
+});
