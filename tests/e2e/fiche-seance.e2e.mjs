@@ -104,6 +104,21 @@ test("PRO-19, PRO-20 : Partager et le menu sont visibles à l'ouverture, « Refa
   }
 });
 
+test("une nouvelle du carnet qui ne change rien à la séance ne remplace pas ses boutons ; une vraie correction, si", async () => {
+  const { page, context } = await connu(`/journal?session=${COURSE}`);
+  try {
+    await pose(page);
+    const menu = await page.locator('[data-action="menu"]').elementHandle();
+    await page.evaluate(() => { window.dispatchEvent(new Event("titan:history-updated")); window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.waitForTimeout(150);
+    assert.equal(await menu.evaluate((e) => e.isConnected), true, "le bouton sous le doigt est resté le même");
+    const avant = await mesures(page);
+    await page.evaluate((id) => { const l = window.state.history.find((x) => x.client_event_id === id); l.val = 15.5; l.revision = 2; window.dispatchEvent(new Event("titan:history-updated")); }, COURSE);
+    await page.waitForFunction(() => document.querySelector("[data-fiche]")?.textContent.includes("15,5"));
+    assert.notDeepEqual(await mesures(page), avant);
+  } finally { await context.close(); }
+});
+
 test("Le menu : corriger, archiver, signaler, et ce que la séance a d'autre", async () => {
   const { page, context } = await connu("/journal");
   try {
@@ -282,7 +297,7 @@ test("Un maintien chronométré ne se corrige pas série par série : le reste, 
 });
 
 test("Archiver se fait tout de suite et se défait ; une séance archivée se restaure, sans se corriger ni se partager", async () => {
-  const { page, context, erreurs } = await connu("/journal");
+  const { page, context, aller, erreurs } = await connu("/journal");
   try {
     await serveurCorrige(page);
     await page.locator(`[data-open="${COURSE}"]`).click(); await pose(page);
@@ -295,7 +310,8 @@ test("Archiver se fait tout de suite et se défait ; une séance archivée se re
     await page.locator(`[data-open="${COURSE}"]`).click(); await pose(page);
     await page.locator('[data-action="menu"]').click(); await feuille(page).locator('[data-menu="archiver"]').click();
     await page.waitForFunction(() => !location.search);
-    await page.goto(new URL(`/journal?session=${BLOC}`, page.url()).href); await pose(page); await serveurCorrige(page);
+    // Les séances du serveur d'abord : arrivées plus tard, elles remplaceraient le carnet que cet essai modifie.
+    await aller(`/journal?session=${BLOC}`); await pose(page); await serveurCorrige(page);
     await page.evaluate((x) => { const l = window.state.history.find((h) => h.id === x); window.state.history = window.state.history.filter((h) => h !== l); window.state.archivedHistory = [{ ...l, archived_at: new Date().toISOString() }]; window.dispatchEvent(new Event("titan:history-updated")); }, BLOC);
     await fiche(page).getByText("Archivée").waitFor();
     assert.equal(await page.locator('[data-action="partager"]').count(), 0);

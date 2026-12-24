@@ -205,3 +205,15 @@ test("ouvrir un record d'un autre sport ne change pas le sport choisi pour les t
     assert.equal(await choisi(), "Tous les sports");
   } finally { await context.close(); }
 });
+
+test("une nouvelle du carnet qui ne change aucun record laisse la page en place", async () => {
+  for (const width of [390, 1440]) {
+    const { page, context } = await connu("/records", { width, height: 900 });
+    try {
+      const lien = await page.locator("[data-marques] a").first().elementHandle();
+      await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+      await page.waitForTimeout(150);
+      assert.equal(await lien.evaluate((e) => e.isConnected), true, `${width} px : la ligne sous le doigt est restée la même`);
+    } finally { await context.close(); }
+  }
+});

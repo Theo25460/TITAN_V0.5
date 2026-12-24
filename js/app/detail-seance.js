@@ -63,9 +63,12 @@
     hote.dataset.fiche = K.idOf(l);
     hote.dataset.pret = String(v.pret);
     hote.classList.toggle("avec-trace", Boolean(t || attend));
-    hote.innerHTML = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>
+    const html = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>
       ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l) })}`;
     v.surTrace?.(Boolean(t || attend));
+    // Rien n'a changé : la page reste telle quelle. Redessinée, elle retirait un bouton sous le doigt qui l'appuyait.
+    if (v.ecrit === html) return;
+    hote.innerHTML = v.ecrit = html;
     if (dedans) /** @type {HTMLElement | null} */ (repere ? hote.querySelector(`[${repere}="${CSS.escape(dedans.getAttribute(repere))}"]`) || hote.querySelector('[data-action="menu"]') : hote.querySelector("h2"))?.focus({ preventScroll: true });
   }
   /** Affiche une séance. encore() : le compte est toujours le même. ouvrir(id) : une autre séance. retour() : la liste. */
