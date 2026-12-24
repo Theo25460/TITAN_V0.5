@@ -2969,17 +2969,7 @@ body::after {
     opacity: 0.38;
 }
 
-h1, h2, h3, h4, h5, h6,
-.titular, .brand-title,
-label, legend, fieldset, summary, caption,
-.nav-card span, .nav-section-label,
-.service-title, .guide-title,
-.service-card strong, .guide-card h2,
-.qg-tab, .mini-val, .mini-label,
-.daily-ops-title, .mission-stack-title,
-.pwa-install-button, .help-large-btn,
-.mission-btn, .tuto-title, .t-title,
-.service-chip b, .titan-signal b {
+h1, h2, h3, h4, h5, h6, .titular, .brand-title, label, legend, fieldset, summary, caption, .nav-card span, .nav-section-label, .service-title, .guide-title, .service-card strong, .guide-card h2, .mini-val, .mini-label, .daily-ops-title, .mission-stack-title, .pwa-install-button, .help-large-btn, .mission-btn, .tuto-title, .t-title, .service-chip b, .titan-signal b {
     font-family: var(--font-display) !important;
     letter-spacing: 0 !important;
 }
@@ -3537,7 +3527,6 @@ details {
         padding: 12px !important;
     }
 
-    .qg-tabs,
     .ops-nav {
         gap: 6px !important;
         margin-bottom: 14px !important;
@@ -3547,13 +3536,10 @@ details {
         scroll-snap-type: x proximity;
     }
 
-    .qg-tabs::-webkit-scrollbar,
-    .ops-nav::-webkit-scrollbar,
-    .calendar-strip::-webkit-scrollbar {
+    .ops-nav::-webkit-scrollbar, .calendar-strip::-webkit-scrollbar {
         display: none;
     }
 
-    .qg-tab,
     .ops-nav .nav-tab {
         flex: 0 0 auto !important;
         min-width: 116px !important;

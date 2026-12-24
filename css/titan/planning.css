@@ -34,6 +34,8 @@
 .pl .pl-suite .lig + .lig { border-top: 1px solid var(--trait); }
 .pl :is(button.lig, .pl-quoi) { padding-inline: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .pl-quoi { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: var(--m-cible); padding-block: 0; }
+/* Écran étroit ou texte agrandi : « Démarrer » passe dessous, le nom de la séance garde ses mots entiers. */
+@media (max-width: 22.4em) { div.pl-seance.prevue { flex-wrap: wrap; padding-block-end: 12px; } div.pl-seance.prevue > .pl-quoi { flex-basis: 100%; } div.pl-seance.prevue > .bt { margin-inline-start: auto; } }
 .pl-seance.faite > .fin { color: var(--espace); }
 .pl-seance.manquee { color: var(--encre-2); }
 .pl-seance.manquee .sp { color: var(--encre-2); }

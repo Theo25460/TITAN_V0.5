@@ -53,7 +53,7 @@ test("la feuille : sept sports et « Tous », une durée déjà choisie, aucun v
   assert.match(h, /data-tous/);
   assert.match(plat(h), /30 min 45 min 1 h 8 km 10 km Autre/);
   assert.match(h, /aria-pressed="true"[^>]*data-minutes="45"/);
-  assert.match(plat(h), /Chaque semaine Tous les vendredis/);
+  assert.match(plat(h), /Répéter chaque semaine Tous les vendredis/);
   assert.match(h, /type="date"[^>]*min="2026-12-24"/);
   assert.doesNotMatch(h, /<select|<details/);
 });

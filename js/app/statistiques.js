@@ -165,7 +165,8 @@
     const f = { ...m, tranches }, valeursPas = par.map(moyenne), phrase = T("pasMoyenne", { n: F().number(moyenne(tous)) }), noms = V.libelles(f);
     return `${etiquettes}<section class="reponse">${UI.barres({ phrase, valeurs: valeursPas, libelles: noms, reperes: V.reperes(f), moyenne: moyenne(tous), format, tableau: false })}
       <p class="t-secondaire">${ecrire(T("pasTotal", { n: tous.length, pas: F().number(tous.reduce((a, b) => a + b, 0)) }))}</p>
-      ${V.lignesValeurs(phrase, noms.map((nom, k) => [nom, valeursPas[k] ? format(valeursPas[k]) : T("rien")]).reverse())}</section><div class="pg-pas">${root.TitanPas.html(pas.bruts, { compte: compte() })}</div>${source}`;
+      <div class="pg-pas">${root.TitanPas.html(pas.bruts, { compte: compte() })}</div>
+      ${V.lignesValeurs(phrase, noms.map((nom, k) => [nom, valeursPas[k] ? format(valeursPas[k]) : T("rien")]).reverse())}</section>${source}`;
   }
 
   /* ---------- Partager une période : la semaine, le mois ou l'année, avec ses chiffres ---------- */

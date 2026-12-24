@@ -1,25 +1,6 @@
 /* TITAN « Signature » — the entry of the app: QG, onboarding, sign-in. Loaded after signature.css by those three pages.
    The first seconds say what TITAN is: a world you light with real effort, a rank you wear, one action. */
 
-/* The avatar, rank and crest share one line down to 320px. */
-.qg-rank-name { font-size: 1.125rem; font-weight: 650; }
-@media (max-width: 359px) {
-  .qg-rank { gap: var(--s2); }
-  .qg-portrait { width: 36px; height: 36px; padding: 2px; }
-}
-
-/* The chapter in progress is a place: its world, not a compass. */
-.qg-world-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--r2) var(--r2) 0 var(--r2);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-sm)), calc(100% - var(--cut-sm)) 100%, 0 100%);
-  overflow: hidden;
-  background: var(--bg-3);
-}
-.qg-world-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
 /* ---------- Onboarding : the first screen opens on the valley ---------- */
 .ob-page { background: var(--bg); }
 .ob-art {
@@ -158,26 +139,4 @@ a.auth-store svg { fill: var(--cy); }
   background: linear-gradient(0deg, var(--bg), transparent 78%), linear-gradient(90deg, #090c10c4, #090c1040);
 }
 .qg-head .asc-art-line { font-size: .875rem; font-weight: 500; }
-.qg-main .qg-hero.is-record :is(.qg-hero-figure,.qg-hero-label) { color: var(--am); }
-.qg-main .qg-hero-actions { gap: var(--s2) var(--s4); }
-.qg-main .qg-glance { grid-column: auto; padding-block: var(--s2); margin: 0; }
-.qg-main .qg-pulse { grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding-bottom: 0; }
 .qg-main .prg-days { grid-template-columns: repeat(7,minmax(0,48px)); gap: 4px; }
-.qg-main .qg-pulse-text { flex-wrap: wrap; align-items: center; }
-.qg-main .qg-pulse .prg-cell { max-height: 28px; }
-.qg-main .qg-week { gap: var(--s3); }
-.qg-main .qg-week-change { margin: 0; font-size: .875rem; }
-.qg-main .qg-week .asc-stats { grid-template-columns: repeat(auto-fit,minmax(min(29%, 112px),1fr)); gap: var(--s2); }
-.qg-main .qg-cols { gap: var(--s5) clamp(28px,4vw,60px); align-items: start; }
-.qg-main .qg-col > .asc-section { margin-top: var(--s5); }
-.qg-main .qg-col > .asc-section:first-child { margin-top: 0; }
-.qg-main .qg-guest { background: none; padding: 0; color: var(--tx-2); }
-.qg-main .qg-ascent { padding: 0; }
-.qg-ascent-foot { margin-block: 4px; }
-.qg-main .qg-cadence { margin-top: var(--s4); }
-@media (min-width: 1000px) {
-  .qg-main .qg-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-}
-@media (min-width: 1000px) and (max-width: 1059px) {
-  .qg-main .qg-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-}

@@ -50,6 +50,8 @@ test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » 
     assert.equal(await page.locator(".pl-jour").count(), 7);
     assert.equal(await page.locator(".pl-jour[aria-current=date]").count(), 1);
     assert.equal(await large(), 0);
+    const nom = await page.locator(".pl-jour[aria-current=date] .pl-quoi").boundingBox(), bouton = await page.locator(".pl-jour[aria-current=date]").getByRole("link", { name: /Démarrer/ }).boundingBox();
+    assert.ok(bouton.y >= nom.y + nom.height, "« Démarrer » passe sous le nom, qui garde ses mots entiers");
     await page.locator("[data-prevoir]").first().tap();
     await feuille(page).waitFor();
     assert.equal(await large(), 0);
