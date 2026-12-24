@@ -349,12 +349,12 @@
   "longues": 25
  },
  "mobile/src/i18n/messages/live.ts": {
-  "bannies": 11,
-  "longues": 101
+  "bannies": 6,
+  "longues": 99
  },
  "mobile/src/i18n/messages/progress.ts": {
   "bannies": 1,
-  "longues": 43
+  "longues": 41
  },
  "mobile/src/i18n/messages/session.ts": {
   "longues": 13

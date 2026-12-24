@@ -2021,7 +2021,7 @@ export default defineMessages({
     "settings.directory.label.pas": "Meine Schritte",
     "settings.directory.hint.pas": "Schritte des Tages, Ziel und Quellen",
     "settings.directory.label.aventure": "Abenteuer",
-    "settings.directory.hint.aventure": "Die Karte deiner Welt, deine Mission und deine Quests",
+    "settings.directory.hint.aventure": "Die Karte deiner Welt, dein nächstes Leuchtfeuer und deine Quests",
     "settings.directory.label.sentiers": "Pfade",
     "settings.directory.hint.sentiers": "Die Wege des Abenteuers",
     "settings.directory.label.camp": "Basislager",

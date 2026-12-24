@@ -1,19 +1,19 @@
 # Couverture des langues de l'app mobile (généré par `npm run i18n:report`)
 
-Clés : 6222 (≈ 40404 mots français) · noms de sports : 260 EN / 260 DE · traductions manquantes : 0.
-Relecture humaine : EN 0/6222, DE 0/6222 (registre `src/i18n/review.json`). Tout le reste est **généré, non relu**.
+Clés : 6162 (≈ 39978 mots français) · noms de sports : 260 EN / 260 DE · traductions manquantes : 0.
+Relecture humaine : EN 0/6162, DE 0/6162 (registre `src/i18n/review.json`). Tout le reste est **généré, non relu**.
 
 | Domaine | Clés | Mots FR | Manquantes EN | Manquantes DE | Relues EN | Relues DE |
 |---|---|---|---|---|---|---|
 | adventure | 1431 | 10660 | 0 | 0 | 0 | 0 |
 | auth | 158 | 1102 | 0 | 0 | 0 | 0 |
-| common | 217 | 1295 | 0 | 0 | 0 | 0 |
+| common | 216 | 1291 | 0 | 0 | 0 | 0 |
 | community | 688 | 4342 | 0 | 0 | 0 | 0 |
 | entry | 181 | 591 | 0 | 0 | 0 | 0 |
-| home | 301 | 2239 | 0 | 0 | 0 | 0 |
-| live | 1067 | 6970 | 0 | 0 | 0 | 0 |
+| home | 270 | 2024 | 0 | 0 | 0 | 0 |
+| live | 1045 | 6843 | 0 | 0 | 0 | 0 |
 | progres | 234 | 862 | 0 | 0 | 0 | 0 |
-| progress | 583 | 3429 | 0 | 0 | 0 | 0 |
+| progress | 577 | 3349 | 0 | 0 | 0 | 0 |
 | session | 538 | 2118 | 0 | 0 | 0 | 0 |
 | settings | 795 | 6734 | 0 | 0 | 0 | 0 |
 | ui | 29 | 62 | 0 | 0 | 0 | 0 |
