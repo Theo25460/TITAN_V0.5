@@ -68,7 +68,6 @@
       contenu: `<div class="bs">${contenu(r, nombres, choix, { jours })}</div>`,
       pied: `${libre ? UI.bouton({ libelle: texte("planning.enregistrer"), inactif: true, attrs: { "data-garder": true } }) : ""}${UI.bouton({ libelle: T("voir"), genre: "texte", href: "/prevoir?vue=semaine&semaine=1" })}`,
     });
-    d.classList.add("titan");
     ouverte = d;
     const corps = d.querySelector(".bs"), bouton = /** @type {HTMLButtonElement | null} */ (d.querySelector("[data-garder]"));
     const dessiner = () => {

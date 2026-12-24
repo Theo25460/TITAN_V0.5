@@ -41,7 +41,7 @@ test("le tableau met le planning actuel à côté des deux versions, sans mot du
   const h = page(change), t = plat(h);
   assert.match(h, /<table[^>]*class="pr-tableau"/);
   assert.deepEqual([...h.matchAll(/<th scope="col">(.*?)<\/th>/gs)].map((m) => plat(m[1])), ["Actuel", "Version A", "Version B"]);
-  assert.match(t, /Vélo Aucune séance Aucune séance 4 h/);
+  assert.match(t, /Vélo Aucune Aucune 4 h/);
   assert.match(t, /Total/);
   assert.match(t, /Jours libres/);
   assert.doesNotMatch(t, /scénario|variante|jalon|bloc|créneau|chevauchement| · /i);
@@ -103,4 +103,11 @@ test("le Planning rappelle la version choisie sur ses semaines", () => {
   assert.match(plat(V.suiviHtml(f)), /« Version A »/);
   assert.match(V.suiviHtml(f), /href="\/prevoir\?comparer=/);
   assert.equal(V.suiviHtml(null), "");
+});
+
+test("une semaine sans séance dit « Repos », jamais zéro", () => {
+  const c = comparer(schedule), vide = { ...c, plans: { ...c.plans, a: { ...c.plans.a, weeks: c.plans.a.weeks.map((w, i) => (i ? w : { ...w, sessions: 0, minutes: 0 })) } } };
+  const h = plat(V.pageHtml(vide, { version: "a" }));
+  assert.match(h, /Repos/);
+  assert.doesNotMatch(h, /\b0 séance/);
 });

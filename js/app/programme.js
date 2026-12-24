@@ -124,7 +124,7 @@
     let feuille = null;
     function ouvrir({ titre, contenu, pied = "", surClic = () => {}, surChoix = null, surEnvoi = null, surFin = null }) {
       const d = UI.feuille({ titre, espace: "planning", contenu, pied, surFermeture: () => { if (feuille === d) feuille = null; surFin?.(); } });
-      d.classList.add("titan", "pr-feuille");
+      d.classList.add("pr-feuille");
       feuille = d;
       const encore = () => { if (d.open && permis()) return true; d.close(); return false; };
       d.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest("button") : null; if (b instanceof HTMLButtonElement && !b.matches("[data-fermer], [role=radio]") && encore()) surClic(b, d); });

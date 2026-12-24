@@ -118,7 +118,7 @@
     if (manquee) v.chaque = false;
     const pied = `${UI.bouton({ libelle: prevue || surChoix ? T("enregistrer") : phrase(v), attrs: { "data-poser": true } })}${retirable ? UI.bouton({ libelle: T("retirer"), genre: "texte", attrs: { "data-retirer": true } }) : ""}`;
     const d = UI.feuille({ titre: titre || majuscule(jourLong(v.jour)), espace: "planning", contenu: contenu(v, o), pied, surFermeture: () => { if (ouverte === d) ouverte = null; surFin?.(); } });
-    d.classList.add("titan", "prevoir");
+    d.classList.add("prevoir");
     ouverte = d;
     const forme = d.querySelector("form"), partie = (n) => forme.querySelector(`[data-pv="${n}"]`), erreur = forme.querySelector("[data-erreur]");
     const permis = () => { if (courant(c) && d.open) return true; d.close(); return false; };
@@ -211,7 +211,7 @@
       contenu: `<div class="lig pv-quoi">${visuel(prevue.sport)}<span class="c"><span class="t-ligne">${ecrire(nom(prevue))}</span><span class="t-secondaire">${ecrire([jourLong(prevue.jour), detail(prevue)].filter(Boolean).join(", "))}</span></span></div>${seances.length ? `<section class="pv-relier" aria-labelledby="pv-relier"><h3 class="t-ligne" id="pv-relier">${ecrire(T("cetait"))}</h3>${seances.map(rang).join("")}</section>` : ""}`,
       pied: `<div class="duo">${UI.bouton({ libelle: T("reporter"), attrs: { "data-reporter": true } })}${UI.bouton({ libelle: T("ignorer"), genre: "second", attrs: { "data-ignorer": true } })}</div>`,
     });
-    d.classList.add("titan", "prevoir");
+    d.classList.add("prevoir");
     ouverte = d;
     d.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-relier], [data-reporter], [data-ignorer]") : null;

@@ -34,7 +34,7 @@
     const moyenne = passees?.weeks && passees.minutes ? Math.round(passees.minutes / passees.weeks) : 0;
     const semaines = p.weeks.map((w, i) => {
       const dispo = c.availability[i], pris = dispo.days ? dispo.days.filter((x) => !x).length : 0;
-      return UI.rangee({ titre: T("semaine", { jour: J(w.week) }), detail: [T("seances", { n: w.sessions }), dispo.pause ? T("pause") : pris ? T("joursPris", { n: pris }) : ""].filter(Boolean).join(", "), complement: w.minutes ? F().duration(w.minutes) : "", action: !choix && w.week >= c.open, attrs: { "data-semaine": i, "aria-haspopup": choix || w.week < c.open ? null : "dialog" } });
+      return UI.rangee({ titre: T("semaine", { jour: J(w.week) }), detail: [w.sessions ? T("seances", { n: w.sessions }) : texte("programme.repos"), dispo.pause ? T("pause") : pris ? T("joursPris", { n: pris }) : ""].filter(Boolean).join(", "), complement: w.minutes ? F().duration(w.minutes) : "", action: !choix && w.week >= c.open, attrs: { "data-semaine": i, "aria-haspopup": choix || w.week < c.open ? null : "dialog" } });
     }).join("");
     const etapes = c.milestones.map((m) => UI.rangee({ visuel: G.signe("flag"), titre: m.title, detail: m[version] ? T("semaine", { jour: J(m[version]) }) : T("sansSemaine"), action: !choix, attrs: { "data-etape": m.id, "aria-haspopup": choix ? null : "dialog" } })).join("");
     const etat = choix ? `<div class="lig cp-choix">${G.signe("check")}<span class="c"><span class="t-ligne">${ecrire(T("choisie", { nom: choix.name }))}</span><span class="t-secondaire">${ecrire(T("depuis", { jour: J(choix.from) }))}</span></span>${UI.bouton({ libelle: texte("commun.annuler"), genre: "second", petit: true, attrs: { "data-annuler": true, "aria-label": T("annuler") } })}</div>`

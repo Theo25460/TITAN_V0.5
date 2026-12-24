@@ -189,7 +189,6 @@
         <p class="pv-erreur" id="oj-erreur" role="alert"></p><button type="submit" hidden></button></form>`,
       pied: UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } }),
     });
-    d.classList.add("titan");
     feuille = d;
     const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = forme.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
     const permis = () => { if (d.open && courant(c)) return true; if (d.open) d.close(); return false; };
