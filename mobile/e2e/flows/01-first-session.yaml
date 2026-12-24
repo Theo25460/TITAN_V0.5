@@ -96,8 +96,19 @@ appId: fr.titanapp.app
     visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
 - takeScreenshot: 06-resultat-serveur
+# The adventure starts by itself with the first session (owner's decision D3): beacon 1 lights, and its moment follows « Terminer ». Only a
+# reward still under review lights later; 02-progress-adventure.yaml checks the beacon on the map either way.
+- waitForAnimationToEnd
 - tapOn:
     id: "result-done"
+- runFlow:
+    when:
+        visible:
+          id: "beacon-continue"
+    commands:
+      - takeScreenshot: 06b-balise-1-allumee
+      - tapOn:
+          id: "beacon-continue"
 - extendedWaitUntil:
     visible: ".*Athlete A.*"
     timeout: 20000
