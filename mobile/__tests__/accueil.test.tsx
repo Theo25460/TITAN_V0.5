@@ -78,6 +78,23 @@ test("ACC-01, ACC-02 : la semaine en un chiffre, son temps, sa crête ; toucher 
   expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Progress", params: { tab: "stats" } });
 });
 
+/** Le 24 à 20 h, avec une course finie à 18 h. */
+const ceSoir = () => { jest.setSystemTime(new Date(2026, 11, 24, 20)); return log({ id: "soir", sport: "running", unit: "km", val: 9, date: new Date(2026, 11, 24, 18).toISOString(), details: { duration: 50 } }); };
+test("ACC-01, ACC-02, ACC-06 : une séance de 18 h compte à 20 h, dans les jours, le temps, la crête et l'objectif", async () => {
+  mockState.logs = [ceSoir(), ...REGULIER()];
+  mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];
+  await ouvrir();
+  expect(textes()).toMatch(/3 jours sur 4/);
+  expect(textes()).toMatch(/2 h 57 cette semaine/);
+  expect(dit("accueil-objectif")).toMatch(/, 44,3 km, encore 56 en 8 jours$/);
+});
+test("un compte neuf dont la première séance est du soir voit son premier sommet, pas « 0 jour »", async () => {
+  mockState.logs = [ceSoir()];
+  await ouvrir();
+  expect(textes()).toMatch(/Ton premier sommet/);
+  expect(textes()).toMatch(/^\s*1 jour /);
+});
+
 test("ACC-03 : les sept jours, faits ou prévus ; chacun ouvre le Planning", async () => {
   mockState.prefs = { schedule: { saturday: { sport: "trail", minutes: 120 } } };
   await ouvrir();

@@ -18,7 +18,6 @@ import { useLocale } from "../../i18n";
 import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useGpsRecording } from "../../lib/useGpsRecording";
-import { dateDe } from "../../lib/prevoir";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
 import { layout } from "../../theme/tokens";
 import { cadenceQuery } from "../community/reads";
@@ -51,12 +50,14 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   const pas = useSteps();
   const { active } = q, jour = todayKey(), plan = useWeekPlan();
   const { sortie, direct, brouillon } = useAttente();
+  // L'heure vraie, relue quand le carnet ou le jour change : lue à midi, une séance de ce soir ne compterait que demain.
+  const maintenant = useMemo(() => new Date(), [active, jour]); // eslint-disable-line react-hooks/exhaustive-deps
   const siennes = useMemo(() => active.slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), [active]);
   const semaine = useMemo(() => Prevision.semaine(plan, active, { today: jour, zone: null }), [plan, active, jour]);
-  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses, now: dateDe(jour) }), [active, prefs.weeklyGoalSessions, prefs.cadencePauses, jour]);
-  const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: dateDe(jour) }) : null), [active, jour]);
+  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, prefs.cadencePauses, maintenant]);
+  const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: maintenant }) : null), [active, maintenant]);
   const propose = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon });
-  const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: dateDe(jour) }), [objectifs.data, active, jour]);
+  const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: maintenant }), [objectifs.data, active, maintenant]);
   const premier = siennes.length === 1;
   // Un ami se lit après le premier affichage : l'Accueil s'ouvre avec ce que le téléphone sait déjà.
   const apres = useAfterPaint(() => true, []) ?? false;
@@ -82,7 +83,7 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
           <>
             <View style={styles.semaine}>
               <Tete tete={tete} habitude={habitude} premier={premier} />
-              <Crete logs={active} jour={jour} pousse={pousse} />
+              <Crete logs={active} maintenant={maintenant} pousse={pousse} />
               {siennes.length || semaine.prevues ? <SeptJours semaine={semaine} /> : null}
             </View>
             {!propose && premier && !semaine.restantes ? <RangeeSuite /> : <Aujourdhui propose={propose} />}

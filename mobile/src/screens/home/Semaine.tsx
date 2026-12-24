@@ -45,10 +45,10 @@ export function Tete({ tete: d, habitude, premier }: { tete: DonneesTete; habitu
 
 const HAUTEUR = 96;
 /** Douze semaines. Elle ouvre les Statistiques ; sans séance, une montagne en pointillé dit ce qui viendra. */
-export function Crete({ logs, jour, pousse }: { logs: TrainingLog[]; jour: string; pousse: boolean }) {
+export function Crete({ logs, maintenant, pousse }: { logs: TrainingLog[]; maintenant: Date; pousse: boolean }) {
   const navigation = useNavigation();
   const largeur = largeurUtile(useWindowDimensions().width);
-  const minutes = useMemo(() => Accueil.sommets(logs, { now: dateDe(jour), semaines: 12 }).map((s) => s.minutes), [logs, jour]);
+  const minutes = useMemo(() => Accueil.sommets(logs, { now: maintenant, semaines: 12 }).map((s) => s.minutes), [logs, maintenant]);
   if (!logs.length) {
     const c = largeur / 2;
     return (
