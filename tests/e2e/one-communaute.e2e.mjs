@@ -226,6 +226,11 @@ test("circle lists keep all entries, pending invitations and keyboard access thr
     for(const key of ['defis','moments','amis']) {
       const summary=page.locator('details[data-rest="'+key+'"] > summary');
       await summary.focus();
+      // Une lecture tardive redessine la page entre le focus et la touche (essai du 24/12 : le volet ne s'ouvrait pas).
+      const lus = () => page.evaluate(() => window.calls.filter(([n]) => n === 'titan_social_overview').length), avant = await lus();
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('titan:account-changed')));
+      await page.waitForFunction(n => window.calls.filter(([c]) => c === 'titan_social_overview').length > n && document.querySelector('#communaute, [data-state]')?.getAttribute('aria-busy') === 'false', avant);
+      await page.locator('details[data-rest="'+key+'"] > summary:focus').waitFor({timeout:4000});
       await page.keyboard.press('Enter');
       assert.ok(await summary.evaluate(el=>el.parentElement.open));
     }

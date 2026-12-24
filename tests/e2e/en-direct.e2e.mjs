@@ -63,7 +63,7 @@ const attendre = (page, n) => page.waitForFunction(x => window.state.history.len
 const deborde = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 const temps = page => page.locator("[data-temps]").innerText();
 /** « Terminer » par la question, comme au clavier. */
-const terminer = async page => { await page.locator('[data-direct="arreter"]').click(); await page.locator('dialog [data-reponse="oui"]').click(); await page.locator(".terminer").waitFor(); };
+const terminer = async page => { await page.locator('[data-direct="arreter"]').click(); await page.locator('dialog[open] [data-reponse="oui"]').click(); await page.locator(".terminer").waitFor(); };
 
 test("SEA-14 : de l'Accueil au chronomètre qui tourne, quatre touchers la première fois, trois ensuite, sans décompte", async () => {
   const { page, context, aller, toucher, combien, erreurs } = await ouvrir();
@@ -79,8 +79,8 @@ test("SEA-14 : de l'Accueil au chronomètre qui tourne, quatre touchers la premi
     assert.match(await temps(page), /^0:0[0-2]$/, "le chronomètre part tout de suite");
     assert.equal(new URL(page.url()).pathname, "/seance-live");
     await page.locator('[data-direct="arreter"]').click();
-    await page.locator('dialog [data-reponse="oui"]').click();
-    await page.locator('dialog [data-reponse="non"]').click(); // moins d'une minute : « Effacer »
+    await page.locator('dialog[open] [data-reponse="oui"]').click();
+    await page.locator('dialog[open] [data-reponse="non"]').click(); // moins d'une minute : « Effacer »
     await page.waitForFunction(() => !document.body.hasAttribute("data-en-direct"));
     assert.equal(await gardee(page), 0);
 
@@ -126,11 +126,11 @@ test("Arrêter : 600 ms d'appui ouvrent « Terminer » ; un appui court ou le cl
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page.mouse.down(); await page.clock.runFor(300); await page.mouse.up();
     await page.clock.resume();
-    await page.locator('dialog [data-reponse="non"]').click();
+    await page.locator('dialog[open] [data-reponse="non"]').click();
     assert.equal(await page.locator(".terminer").count(), 0);
     assert.equal(await page.locator(".en-pause").count(), 0, "« Continuer » laisse la séance tourner");
     await bouton.focus(); await page.keyboard.press("Enter");
-    await page.locator('dialog [data-reponse="oui"]').waitFor();
+    await page.locator('dialog[open] [data-reponse="oui"]').waitFor();
     await page.keyboard.press("Escape");
     await page.locator("dialog[open]").waitFor({ state: "detached" });
     await page.mouse.move(boite.x + 40, boite.y + 20);
@@ -148,12 +148,12 @@ test("SEA-17 : sous une minute, TITAN demande avant de garder ou d'effacer", asy
   try {
     await partir("running");
     const avant = await enregistrees(page);
-    const arreter = async () => { await page.locator('[data-direct="arreter"]').click(); await page.locator('dialog [data-reponse="oui"]').click(); await page.getByText("Garder cette séance ?").waitFor(); };
+    const arreter = async () => { await page.locator('[data-direct="arreter"]').click(); await page.locator('dialog[open] [data-reponse="oui"]').click(); await page.getByText("Garder cette séance ?").waitFor(); };
     await arreter();
     await page.keyboard.press("Escape");
     assert.equal(await gardee(page), 1, "fermer la question n'efface rien");
     await arreter();
-    await page.locator('dialog [data-reponse="non"]').click();
+    await page.locator('dialog[open] [data-reponse="non"]').click();
     await page.waitForFunction(() => !document.body.hasAttribute("data-en-direct"));
     assert.equal(await gardee(page), 0);
     assert.equal(await enregistrees(page), avant);
@@ -220,7 +220,7 @@ test("SEA-15 : Terminer, corriger, enregistrer : la séance porte le temps mesur
     const avant = await enregistrees(page);
     for (let i = 0; i < 3; i++) await page.locator('[data-direct="point-moi"]').click();
     await page.locator('[data-direct="geste"]').click();
-    await page.locator('dialog [data-reponse="oui"]').click();
+    await page.locator('dialog[open] [data-reponse="oui"]').click();
     await page.clock.fastForward("38:00");
     await terminer(page);
     assert.match(await page.locator(".temps-fait").innerText(), /38\s*min/);

@@ -167,14 +167,14 @@ test("« Retirer les non cochées » puis « Ne rien ajouter » : les séries ta
     await page.evaluate(() => { window.TitanSessionMatch.classify = (a, logs) => ({ b: { raw: logs[0] }, rule: "", divergences: [] }); });
     await page.locator('[data-act="save"]').tap();
     await page.getByRole("button", { name: "Retirer les non cochées" }).tap();
-    await page.locator('dialog [data-reponse="non"]').tap();
+    await page.locator('dialog[open] [data-reponse="non"]').tap();
     await page.locator("dialog").waitFor({ state: "detached" });
     assert.equal(await lignes.count(), nombre);
     await lignes.nth(1).locator('[data-serie="repetitions"]').fill("9");
     assert.notEqual(reps, "9");
     await page.locator('[data-act="save"]').tap();
     await page.getByRole("button", { name: "Tout garder" }).tap();
-    await page.locator('dialog [data-reponse="oui"]').tap();
+    await page.locator('dialog[open] [data-reponse="oui"]').tap();
     await attendre(page, avant);
     assert.deepEqual((await derniere(page)).details.exercises[0].setRows.map(s => Number(s.reps)).slice(1, 2), [9]);
     assert.deepEqual(erreurs, []);
