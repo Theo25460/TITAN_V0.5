@@ -345,7 +345,12 @@
     const place = page.querySelector(`[data-co-place="${nom}"]`);
     if (!place) { vivants.delete(nom); return null; }
     const v = vivants.get(nom);
-    if (v && v.cle === cle && v.j === vu) { if (v.el !== place) place.replaceWith(v.el); return v.api; }
+    if (v && v.cle === cle && courant(v.j)) {
+      if (v.el !== place) place.replaceWith(v.el);
+      // Une nouvelle lecture de la page relit aussi cette partie, sans fermer ce qui s'y prépare.
+      if (v.j !== vu) { v.j = vu; v.api?.reload?.(); }
+      return v.api;
+    }
     const n = { cle, j: vu, el: place, api: null };
     vivants.set(nom, n);
     n.api = monteur(place, () => courant(n.j) && vivants.get(nom) === n && page.contains(n.el)) || null;
@@ -361,7 +366,7 @@
     if (h1.textContent !== titre) h1.textContent = titre;
     h1.tabIndex = -1;
     document.title = `${titre} — TITAN`;
-    const retour = h.querySelector("[data-retour]"), vers = ici.cote === "coach" ? adresse({ onglet: ici.onglet }) : "/profile";
+    const retour = h.querySelector("[data-co-retour]"), vers = ici.cote === "coach" ? adresse({ onglet: ici.onglet }) : "/profile";
     retour.hidden = !fille;
     if (retour.getAttribute("href") !== vers) retour.setAttribute("href", vers);
     poser(h.querySelector("[data-segments]"), (instantane && v?.segments?.()) || "");
@@ -401,7 +406,7 @@
       const nom = Object.keys(gestes).find((a) => b.hasAttribute(a));
       if (b.tagName === "A") { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); }
       if (b.disabled || b.type === "submit") return;
-      if (nom !== "data-retour" && nom !== "data-reessayer" && !vivante()) return;
+      if (nom !== "data-co-retour" && nom !== "data-reessayer" && !vivante()) return;
       if (occupe()) return;
       return void gestes[nom](b, b.getAttribute(nom), e);
     }
@@ -414,7 +419,7 @@
     const q = vers.searchParams;
     aller(q.get("vue") === "coach" ? { cote: "coach", onglet: q.get("onglet") || "sportifs", sportif: q.get("sportif") || "" } : { cote: "athlete" });
   }
-  gestes["data-retour"] = () => revenir();
+  gestes["data-co-retour"] = () => revenir();
   gestes["data-reessayer"] = () => { chargement = true; erreur = ""; dessiner(); charger(); };
   function envoyer(e) {
     const f = e.target;

@@ -89,7 +89,6 @@
     });
     if (!d) return;
     d.querySelector("form").setAttribute("data-ct-checkin", "");
-    d.addEventListener("titan:choix", (e) => { const n = e.target.closest?.("[data-note]"); if (n) n.querySelector("input[type=hidden]").value = /** @type {CustomEvent} */ (e).detail.choix; });
     const autres = passes.filter((x) => x.week !== lundi());
     if (autres.length) d.querySelector(".feuille-corps").insertAdjacentHTML("beforeend", P.section(T("point.avant"), autres.map((x) => UI.interrupteur({ libelle: semaineDe(x), detail: [direPoint(x), x.note].filter(Boolean).join(". "), coche: x.shared, attrs: { "data-ct-share": x.week, "aria-label": T("point.partagerSemaine", { jour: P.jour(x.week) }) } })).join("")));
     d.addEventListener("change", async (e) => {

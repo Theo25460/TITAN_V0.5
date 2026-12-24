@@ -41,7 +41,8 @@
   const phrase = (dit, attrs = {}) => `<p class="t-secondaire"${attributs(attrs)}>${ecrire(dit)}</p>`;
   const texteLong = (dit, attrs = {}) => `<p class="t-texte co-consignes"${attributs(attrs)}>${ecrire(dit)}</p>`;
   /** L'état d'une proposition, d'un changement ou d'un suivi : un mot, jamais une couleur seule. */
-  const etat = (dit, ton = "", attrs = {}) => `<span class="co-etat t-etiquette"${ton ? ` data-ton="${esc(ton)}"` : ""}${attributs(attrs)}>${ecrire(dit)}</span>`;
+  const TONS = { wait: "attente", warn: "attente", done: "fait", ok: "fait", attente: "attente", avenir: "avenir", fait: "fait" };
+  const etat = (dit, ton = "", attrs = {}) => `<span class="co-etat t-etiquette"${TONS[ton] ? ` data-ton="${TONS[ton]}"` : ""}${attributs(attrs)}>${ecrire(dit)}</span>`;
   /** lignes : [nom, valeur, attributs]. */
   const valeurs = (lignes, attrs = {}) => (lignes.length ? `<dl class="co-valeurs"${attributs(attrs)}>${lignes.map(([nom, dit, a]) => `<div${attributs(a || {})}><dt class="t-secondaire">${ecrire(nom)}</dt><dd class="t-texte">${ecrire(dit)}</dd></div>`).join("")}</dl>` : "");
   /** Un vrai tableau, qui défile seul s'il est trop large. colonnes : les titres ; lignes : [titre de ligne, …cases], attributs. */
@@ -63,6 +64,7 @@
     const dit = options ? options.find((o) => o.id === valeur)?.libelle || options[0]?.libelle || "" : valeur ? nomSport(valeur) : tous || T("choisir");
     return `<div class="co-choix"><input type="hidden" name="${esc(nom)}" value="${esc(valeur)}"${attributs(attrs)}><button type="button" class="lig" data-champ="${esc(nom)}"${options ? ` data-options="${esc(JSON.stringify(options))}"` : ` data-sports="${esc(tous)}"`} aria-haspopup="dialog"><span class="c"><span class="t-secondaire">${ecrire(libelle)}</span><span class="t-ligne" data-dit>${ecrire(dit)}</span></span>${icone("chevronDown", "fin")}</button></div>`;
   }
+  /** Le même choix peut se répéter dans un formulaire (une séance, une autre) : chaque répétition porte data-rang. */
   function regler(forme, nom, valeur, dit) {
     const cache = forme.querySelector(`input[name="${CSS.escape(nom)}"]`), b = forme.querySelector(`[data-champ="${CSS.escape(nom)}"]`);
     if (!cache || !b) return;
@@ -75,22 +77,31 @@
     forme.addEventListener("click", async (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-champ]") : null;
       if (!(b instanceof HTMLElement) || b.disabled) return;
-      const nom = b.dataset.champ, cache = forme.querySelector(`input[name="${CSS.escape(nom)}"]`), titre = b.querySelector(".t-secondaire").textContent;
+      const chez = b.closest("[data-rang]") || forme, nom = b.dataset.champ, cache = chez.querySelector(`input[name="${CSS.escape(nom)}"]`), titre = b.querySelector(".t-secondaire").textContent;
       if (b.dataset.options) {
         const options = JSON.parse(b.dataset.options), r = await choisir({ titre, options, actif: cache.value });
-        if (r !== null && forme.isConnected) regler(forme, nom, r, options.find((o) => o.id === r)?.libelle || "");
+        if (r !== null && chez.isConnected) regler(chez, nom, r, options.find((o) => o.id === r)?.libelle || "");
         return;
       }
-      const poser = (id) => { if (forme.isConnected) { regler(forme, nom, id, id ? nomSport(id) : b.dataset.sports); b.focus?.({ preventScroll: true }); } };
+      const poser = (id) => { if (chez.isConnected) { regler(chez, nom, id, id ? nomSport(id) : b.dataset.sports); b.focus?.({ preventScroll: true }); } };
       const miens = [...new Set([cache.value, "running", "cycling", "muscu_gym", "swimming", "trail"])].filter((id) => id && root.SPORTS_CONFIG?.[id]);
       const r = await choisir({ titre, actif: cache.value || "tous", options: [...(b.dataset.sports ? [{ id: "tous", libelle: b.dataset.sports }] : []), ...miens.map((id) => ({ id, libelle: nomSport(id), visuel: sport(id) })), { id: "autre", libelle: T("autreSport"), visuel: icone("search") }] });
-      if (r === null || !forme.isConnected) return;
-      if (r === "autre") return void requestAnimationFrame(() => { if (forme.isConnected) suivre(N().tous({ choisir: poser })); });
+      if (r === null || !chez.isConnected) return;
+      if (r === "autre") return void requestAnimationFrame(() => { if (chez.isConnected) suivre(N().tous({ choisir: poser })); });
       poser(r === "tous" ? "" : r);
+    });
+    forme.addEventListener("titan:choix", (e) => {
+      const cache = e.target instanceof Element ? e.target.closest("[data-note]")?.querySelector("input[type=hidden]") : null;
+      if (cache instanceof HTMLInputElement) { cache.value = /** @type {CustomEvent} */ (e).detail.choix; cache.dispatchEvent(new Event("change", { bubbles: true })); }
     });
   }
   /** Une question à réponses courtes, gardée dans un champ caché : rien n'est coché d'avance. */
-  const note = ({ nom, libelle, valeur = "", notes = [1, 2, 3, 4, 5] }) => `<div class="cm-groupe co-note" data-note="${esc(nom)}"><p class="t-ligne">${ecrire(libelle)}</p><input type="hidden" name="${esc(nom)}" value="${esc(valeur)}">${UI.choix({ nom: libelle, actif: String(valeur || ""), options: notes.map((n) => ({ id: String(n), libelle: String(n) })) })}</div>`;
+  const reponse = ({ nom, libelle, detail = "", valeur = "", options, liste = false }) => `<div class="cm-groupe co-note" data-note="${esc(nom)}"><p class="t-ligne">${ecrire(libelle)}</p>${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<input type="hidden" name="${esc(nom)}" value="${esc(valeur)}">${UI.choix({ nom: libelle, actif: String(valeur || ""), options, liste })}</div>`;
+  const note = ({ nom, libelle, valeur = "", notes = [1, 2, 3, 4, 5] }) => reponse({ nom, libelle, valeur, options: notes.map((n) => ({ id: String(n), libelle: String(n) })) });
+  /** Les choix d'un cycle : ses semaines, les jours, les lundis où il peut commencer. */
+  const semaines = (n) => Array.from({ length: Math.max(1, n) }, (_, i) => ({ id: String(i + 1), libelle: T("semaineN", { n: i + 1 }) }));
+  const jours = () => Array.from({ length: 7 }, (_, i) => ({ id: String(i + 1), libelle: majuscule(new Date(2024, 0, 1 + i).toLocaleDateString("fr-FR", { weekday: "long" })) }));
+  const lundis = (dates) => dates.map((d) => ({ id: d, libelle: majuscule(jourLong(d)) }));
   /** Le nom, le sport, le jour et les consignes d'une séance. depuis : le premier jour possible, compté à partir d'aujourd'hui. */
   function champsSeance({ title = "", sport: id = "running", planned_date: le = "", instructions = "" } = {}, { depuis = -7 } = {}) {
     const dans = (n) => F().dateKey(F().addDays(new Date(), n));
@@ -98,6 +109,6 @@
   }
   const interrupteur = ({ nom, libelle, detail = "", coche = false, attrs = {} }) => UI.interrupteur({ libelle, detail, coche, attrs: { name: nom, ...attrs } });
 
-  root.TitanCoachUI = { T, majuscule, quand, jour, jourLong, prevu, passe, heure, portrait, sport, nomSport, mesure, section, phrase, texteLong, etat, valeurs, tableau, liste, boutons, petit, panne, sablier, champ, date, zone, selecteur, regler, brancherChoix, note, champsSeance, interrupteur };
+  root.TitanCoachUI = { T, majuscule, quand, jour, jourLong, prevu, passe, heure, portrait, sport, nomSport, mesure, section, phrase, texteLong, etat, valeurs, tableau, liste, boutons, petit, panne, sablier, champ, date, zone, selecteur, regler, brancherChoix, reponse, note, semaines, jours, lundis, champsSeance, interrupteur };
   if (typeof module !== "undefined") module.exports = root.TitanCoachUI;
 })(typeof window === "undefined" ? globalThis : window);

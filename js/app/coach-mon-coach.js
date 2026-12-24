@@ -201,7 +201,8 @@
   }
   /** Ce qui suit la conversation : à droite sur un ordinateur, dessous sur un téléphone. */
   function suite(l) {
-    return `${l.paused ? "" : `${listeHtml(l)}${C.drapeau("screens.coach_programs") ? '<div data-co-place="programme"></div>' : ""}${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles"></div><div data-co-place="cycles-finis"></div>' : ""}`}
+    // En pause, ses programmes et ses bilans restent lisibles : le serveur les donne en lecture seule.
+    return `${l.paused ? "" : listeHtml(l)}${C.drapeau("screens.coach_programs") ? '<div data-co-place="programme"></div>' : ""}${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles"></div><div data-co-place="cycles-finis"></div>' : ""}
       ${P.liste([l.paused ? "" : C.outils.pointHtml(l), UI.rangee({ visuel: UI.icone("eye"), titre: T("partage.titre"), detail: resumePartage(l), action: true, attrs: { "data-voir-partage": true, "aria-haspopup": "dialog" } }), UI.rangee({ visuel: UI.icone("userPlus"), titre: T("inviter.autre"), action: true, attrs: { "data-join-autre": true, "aria-haspopup": "dialog" } }), UI.rangee({ visuel: UI.icone("group"), titre: T(C.acces().ouvert || C.acces().pause ? "espace" : "accompagner"), href: C.adresse(), attrs: { "data-mode": "coach" } })].filter(Boolean))}${P.phrase(T("pied"))}`;
   }
   C.gestes["data-link"] = (b, id) => { toutes = false; C.choisirCoach(id); };

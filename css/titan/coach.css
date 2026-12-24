@@ -57,6 +57,12 @@
 .co-zone { display: grid; gap: 6px; }
 .co-choix > .lig { min-height: var(--m-rangee-tableau); padding: 8px 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); text-align: start; }
 .co-note { gap: 8px; }
+.co-paire { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.co-rangs { display: grid; gap: 28px; }
+.titan .co-rang { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.co-rangs > .co-rang + .co-rang { padding-top: 28px; border-top: 1px solid var(--trait); }
+.co-rang > legend { padding: 0; }
+.co-rang > .bt.t.p44 { justify-self: start; margin-inline-start: -16px; }
 
 /* ---------- Le tableau des sportifs ---------- */
 .co-recherche { display: flex; align-items: center; gap: 8px; }

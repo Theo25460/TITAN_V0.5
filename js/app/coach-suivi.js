@@ -264,7 +264,7 @@
   }
   function carteRevue(c) {
     const v = RV().forCoach(c), d = c.dossier;
-    return `<li class="co-dossier" data-rv-card="${esc(c.link_id)}" data-rv-next="${esc(v.next)}"><div class="cm-ligne-tete"><p class="t-ligne">${ecrire(v.name)}</p>${P.etat(v.label, v.tone, { "data-next": v.next })}</div><p class="t-texte" data-rv-dossier>${ecrire(v.text)}</p>
+    return `<li class="co-dossier" data-rv-card="${esc(c.link_id)}" data-rv-next="${esc(v.next)}"><div class="cm-ligne-tete"><p class="t-ligne" data-rv-name>${ecrire(v.name)}</p>${P.etat(v.label, v.tone, { "data-next": v.next })}</div><p class="t-texte" data-rv-dossier>${ecrire(v.text)}</p>
       ${d && FU().planLine?.(d) ? P.phrase(FU().planLine(d), { "data-rv-plan": true }) : ""}${v.source ? P.phrase(T("revue.source", { source: v.source }), { "data-rv-source": true }) : ""}${v.checkin ? P.phrase(T("revue.point", { point: v.checkin }), { "data-rv-checkin": true }) : ""}
       ${v.previous.length ? P.phrase(T("revue.avant", { dit: v.previous.join(", ") }), { "data-rv-previous": true }) : ""}${v.sent.length ? P.phrase(v.sent.join(", "), { "data-rv-sent": true }) : ""}
       ${P.boutons(v.can.includes("feedback") && retoursOuverts() && d?.id && P.petit(T("retours.laisser"), { "data-rv-feedback": d.id }), v.can.includes("resume") && P.petit(T("revue.reprendre"), { "data-rv-prepare": c.link_id }), v.can.includes("prepare") && P.petit(T("revue.preparer"), { "data-rv-prepare": c.link_id }), v.can.includes("open") && suiviOuvert() && d?.id && P.petit(T("suivi.dossier"), { "data-rv-open": d.id }, "texte"))}</li>`;

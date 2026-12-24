@@ -25,7 +25,7 @@
   }
 
   const NEXT = {
-    gap: { label: "Traiter un écart", tone: "gap", actionable: true },
+    gap: { label: "Voir ce qui a changé", tone: "gap", actionable: true },
     feedback: { label: "Laisser un retour", tone: "gap", actionable: true },
     resume: { label: "Reprendre la proposition préparée", tone: "ready", actionable: true },
     prepare: { label: "Préparer la suite", tone: "ready", actionable: true },
@@ -81,7 +81,7 @@
     if (n === "feedback") return `Séance « ${d?.title || "proposée"} » faite le ${day(d?.done_date)}, liée par le sportif, sans retour pour l’instant.`;
     if (n === "gap") {
       const v = d && FU()?.forCoach ? FU().forCoach(d) : null;
-      return v?.text || "Un écart entre la proposition et ce qui a été fait attend ta décision.";
+      return v?.text || "La séance faite n’est pas celle proposée. À toi de décider.";
     }
     if (n === "wait") {
       if (card?.source?.kind === "feedback") return "Le sportif n’a pas encore répondu à l’ajustement proposé dans ton retour.";
@@ -119,7 +119,7 @@
     const c = counts || {}, out = [];
     const add = (n, one, many) => { if (n > 0) out.push(`${n} ${n > 1 ? many : one}`); };
     add(c.wait, "réponse attendue", "réponses attendues");
-    add(c.gap, "écart à traiter", "écarts à traiter");
+    add(c.gap, "séance à revoir", "séances à revoir");
     add(c.feedback, "retour à laisser", "retours à laisser");
     add((c.prepare || 0) + (c.resume || 0), "suite à préparer", "suites à préparer");
     add(c.paused, "suivi en pause", "suivis en pause");
