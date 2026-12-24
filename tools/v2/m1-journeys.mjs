@@ -139,8 +139,8 @@ for (const width of [390, 1440]) {
     await page.locator('[data-k="distance"]').fill("5"); actions++;
     await page.locator('[data-k="durM"]').fill("30"); actions++;
     await page.locator('[data-act="save"]').click(); actions++;
-    await page.locator("dialog.moment-sheet[open]").waitFor();
-    e.steps.push({ step: "first-real-session", actions, msOnThisMachine: Date.now() - t0, sheet: (await page.locator("dialog.moment-sheet[open]").innerText()).replace(/\s+/g, " ").slice(0, 400) });
+    await page.locator("[data-test='resultat'][open]").waitFor();
+    e.steps.push({ step: "first-real-session", actions, msOnThisMachine: Date.now() - t0, sheet: (await page.locator("[data-test='resultat'][open]").innerText()).replace(/\s+/g, " ").slice(0, 400) });
     await shot(page, `J5-seance-${width}`);
     await page.goto(BASE + "/aujourdhui");
     await page.locator(".qg-guest").first().waitFor();

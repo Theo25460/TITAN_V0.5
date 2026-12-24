@@ -140,9 +140,6 @@
   "volets": 1,
   "choix": 6
  },
- "js/app/moment.js": {
-  "longues": 8
- },
  "js/app/objectif-mondial.js": {
   "longues": 1
  },

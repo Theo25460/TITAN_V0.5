@@ -951,80 +951,7 @@
   color: var(--warn);
 }
 
-/* ---------- Moment (after a session) ---------- */
-.moment {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr); /* without it the single column grew with its widest content and the sheet overflowed on phones */
-  gap: var(--s4);
-}
-.moment > * { min-width: 0; }
-/* Distance or record first, with the local save state beside the effort. */
-.moment-sheet .asc-sheet-body { padding-top:0; }
-.moment-sheet .asc-sheet-head {
-  margin:0 calc(-1 * var(--s5));
-  padding:var(--s5) var(--s5) var(--s2);
-  background:#0b141a;
-  color:var(--tx);
-}
-.moment-sheet[data-record] {
-  --space:var(--am);
-  --space-ink:var(--am-ink);
-}
-.moment-sheet .asc-sheet-head :where(h2,.asc-eyebrow,.asc-btn-ghost) { color:var(--tx); }
-.moment-sheet .asc-sheet-head .asc-btn-ghost:hover { background:var(--bg-3); }
-.moment-sheet .asc-sheet-head :focus-visible,
-.moment-field :focus-visible { outline-color:var(--tx); }
-.moment-field {
-  margin:0 calc(-1 * var(--s5));
-  padding:var(--s3) var(--s5) var(--s5);
-  background:linear-gradient(180deg,#0b141a,transparent 36%,#111820),
-    linear-gradient(90deg,#0b141af5 10%,#0b141a99),url('/assets/renaissance/valley-xs.webp') center / cover;
-  color:var(--tx);
-}
-.moment-field .moment-lead .asc-num { color:var(--space); font-weight:550; }
-.moment-field .moment-lead small, .moment-field .moment-metrics dt { opacity:1; }
-.moment-field .moment-metrics { border-color:#ffffff40; }
-.moment-field .moment-mark { background:#ffffff40; }
-.moment-field .mm-now { background:var(--am); }
-.moment-field .mm-was { background:#fff; box-shadow:0 0 0 1px #0b141a; }
-.moment-field .moment-pending { display:inline-flex; align-items:center; gap:8px; color:var(--tx); font-weight:700; min-height:44px; text-decoration:underline; text-underline-offset:4px; }
-.moment-label {
-  margin: 0;
-  font-family: var(--font);
-  font-stretch: 100%;
-  font-size: 13.5px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--tx-2);
-}
-.moment-label.am {
-  color: var(--am);
-}
-.moment-field .moment-label { color:var(--tx); }
-.moment-lead {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 var(--s3);
-  margin: 2px 0 0;
-}
-.moment-lead .asc-num {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-weight: 300;
-  font-size: clamp(64px, 21vw, 104px);
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.moment-lead small {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
-  opacity: 0.84;
-}
+
 .moment-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -1053,83 +980,7 @@
   font-size: 24px;
   line-height: 1.1;
 }
-/* What the server said about the reward when there is no confirmed gain to draw: a sentence under a hairline. */
-.moment-reward {
-  display: grid;
-  gap: 4px;
-}
-.moment-xp {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure); font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 40px;
-  line-height: 1;
-  color: var(--cy);
-}
-.moment-reward[data-state="pending"] .moment-xp,
-.moment-reward[data-state="local"] .moment-xp,
-.moment-reward[data-state="history"] .moment-xp {
-  color: var(--tx);  /* A sentence, not a figure: it reads as a status and does not shout. */
-  font-stretch: var(--w-title);
-  font-weight: 800;
-  font-size: 22px;
-  line-height: 1.15;
-}
-.moment-reward .asc-small {
-  color: var(--tx-2);
-}
-.moment-level {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: var(--s2);
-  font-weight: 800;
-  color: var(--tx);
-}
-.moment-block {
-  display: grid;
-  gap: var(--s2);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--line-2);
-}
-.moment-field + .moment-block {
-  padding-top: 0;
-  border-top: 0;
-}
-.moment-notches .asc-notch {
-  height: 12px;
-}
-.moment-record {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--s3);
-  align-items: baseline;
-}
-.moment-record strong {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure); font-variant-numeric: tabular-nums; font-weight: 700;
-  font-size: 30px;
-  line-height: 1;
-  color: var(--am);
-}
-.moment-record .asc-small {
-  grid-column: 1 / -1;
-}
-.moment-record-label {
-  font-weight: 700;
-}
-.moment-adventure {
-  border-top: 1px solid var(--line-2);
-}
-.moment-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s2);
-  margin-top: var(--s2);
-}
-@media (max-width: 520px) {
-  .moment-actions { grid-template-columns: minmax(0, 1fr); }
-}
+
 .seance-main input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
@@ -3752,124 +3603,6 @@
 .av-rules p {
   margin-top: var(--s3);
 }
-/* A beacon lit: the painting of the world edge to edge at the top of the sheet, the trail of its nine beacons across its foot,
-   then the name of what was earned in the amber of rare moments. Left-aligned like the rest of TITAN, no badge in a ring. */
-.av-celebrate {
-  justify-items: stretch;
-  text-align: left;
-}
-.av-celebrate-sheet .asc-sheet-head {
-  margin-bottom: var(--s4);
-}
-.av-celebrate-art {
-  position: relative;
-  margin: 0 calc(-1 * var(--s5));
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: var(--bg-3);
-}
-.av-celebrate-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.av-celebrate-art img.is-guardian {
-  object-position: center 22%;
-}
-.av-celebrate-art::after {
-  content: "";
-  position: absolute;
-  inset: 40% 0 0;
-  background: linear-gradient(180deg, transparent, rgba(9, 12, 16, 0.86));
-  pointer-events: none;
-}
-.av-celebrate-trail {
-  position: absolute;
-  z-index: 1;
-  left: var(--s5);
-  right: var(--s5);
-  bottom: var(--s4);
-  display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  align-items: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.av-celebrate-trail::before {
-  content: "";
-  position: absolute;
-  left: 5.5%;
-  right: 5.5%;
-  top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  background: rgba(241, 243, 239, 0.34);
-}
-.av-celebrate-trail li {
-  position: relative;
-  justify-self: center;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 2px solid rgba(241, 243, 239, 0.6);
-}
-.av-celebrate-trail li.is-boss {
-  border-radius: 3px;
-  transform: rotate(45deg);
-}
-.av-celebrate-trail li.is-lit {
-  background: var(--space);
-  border-color: var(--space);
-}
-.av-celebrate-trail li.is-new {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  background: var(--am);
-  border-color: var(--am);
-  color: var(--am-ink);
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-weight: 700;
-  font-size: 19px;
-  line-height: 1;
-  animation: av-beacon 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
-}
-.av-celebrate-trail li.is-new.is-boss span {
-  transform: rotate(-45deg);
-}
-@keyframes av-beacon {
-  from { transform: scale(0.4); box-shadow: 0 0 0 0 rgba(244, 187, 84, 0.7); }
-  60% { box-shadow: 0 0 0 14px rgba(244, 187, 84, 0); }
-}
-.av-celebrate-trail li.is-new.is-boss {
-  animation: none;
-}
-.av-celebrate .asc-eyebrow {
-  margin-bottom: calc(-1 * var(--s3));
-}
-.av-celebrate-title {
-  font-family: var(--font-display);
-  font-stretch: var(--w-title);
-  font-weight: 800;
-  font-size: clamp(34px, 9vw, 44px);
-  line-height: 1.02;
-  color: var(--am);
-  text-wrap: balance;
-}
-.av-celebrate-story {
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--tx);
-  text-wrap: pretty;
-}
-@media (prefers-reduced-motion: reduce) {
-  .av-celebrate-trail li.is-new { animation: none; }
-}
 .av-main .asc-note {
   margin-bottom: var(--s4);
 }
@@ -4254,9 +3987,6 @@
 .pf-table th {
   color: var(--tx-3);
   font-size: 12px;
-}
-.moment-share {
-  grid-column: 1 / -1;
 }
 .sh-preview {
   display: grid;
@@ -5310,67 +5040,9 @@
 }
 /* An approved rank badge (js/app/crest.js) is a square transparent image: it keeps its ratio wherever a crest was sized by width. */
 .crest-badge { display: block; height: auto; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
-/* Confirmed gain: the figure counts up while the level bar moves from where it stood (the quieter tone) to where it stands. The
-   same bar as the rank line of Accueil; the text beside says what the server confirmed (the figure is not repeated). Class names
-   keep their first words (« ring ») for the journeys that read them. */
-.moment-hero { display: block; }
-.moment-ring { position: relative; display: grid; gap: var(--s2); min-width: 0; }
-.moment-gain.has-ring { display: grid; gap: var(--s2); }
-.moment-climb-figure { display: flex; align-items: baseline; gap: 6px; margin: 0; color: var(--cy); }
-.moment-ring-xp { font-family: var(--font-display); font-stretch: var(--w-figure); font-weight: 300; font-size: clamp(56px, 17vw, 72px); line-height: 0.9; font-variant-numeric: tabular-nums; }
-.moment-climb-figure small { font-family: var(--font-display); font-stretch: var(--w-figure); font-size: 22px; font-weight: 700; }
-.moment-climb-bar { position: relative; height: 6px; border-radius: 3px; background: var(--bg-4); overflow: hidden; }
-.moment-climb-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
-.mc-before { background: rgba(61, 217, 232, 0.34); }
-.mc-fill { background: var(--cy); transition: width 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s; }
-.moment-hero[data-level-up="1"].struck .mc-fill { background: var(--accent, var(--am)); }
-.moment-climb-legend { display: flex; justify-content: space-between; gap: var(--s3); margin: 0; font-size: 12.5px; font-weight: 600; color: var(--tx-3); font-variant-numeric: tabular-nums; }
-.moment-climb-legend span:first-child { color: var(--tx-2); font-weight: 700; }
-/* A new level is a short scene (Signature): the ascent of « l'Expédition » as a backdrop, its trail inked up to the summit, the
-   level set large on the sky and the crest of the rank standing on the ground as an object. Played once; the still final frame
-   with reduced motion. The gain and the level bar follow under it. */
-.moment-hero[data-level-up="1"] { display: grid; gap: var(--s4); }
-.moment-scene {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  height: 176px;
-  margin: 0 calc(-1 * var(--s5));
-  background: var(--bg-1);
-}
-.moment-ascent { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
-.ma-star { fill: var(--tx-3); opacity: 0.5; }
-.ma-ridge.r1 { fill: var(--bg-3); }
-.ma-ridge.r2 { fill: var(--bg-2); }
-.ma-ridge.r3 { fill: var(--bg-1); stroke: var(--line); stroke-width: 1; }
-.ma-trail { fill: none; stroke: var(--accent, var(--cy)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.ma-node { fill: var(--accent, var(--cy)); }
-.ma-flag path { fill: none; stroke: var(--accent, var(--cy)); stroke-width: 1.6; stroke-linecap: round; }
-.ma-flag path:last-child { fill: var(--accent, var(--cy)); stroke: none; }
-.moment-scene::after { content: ""; position: absolute; inset: 55% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, var(--bg-2)); }
-.moment-scene-copy { position: absolute; left: var(--s5); top: var(--s4); display: grid; justify-items: start; margin: 0; }
-.moment-scene-copy span { font-size: 13px; font-weight: 800; color: var(--tx-2); }
-.moment-scene-copy strong { font-family: var(--font-display); font-stretch: var(--w-figure); font-weight: 300; font-size: 96px; line-height: 0.86; font-variant-numeric: tabular-nums; color: var(--tx); }
-.moment-scene-copy span:last-child { margin-top: 6px; font-family: var(--font-display); font-stretch: var(--w-title); font-size: 19px; color: var(--accent, var(--cy)); }
-.moment-scene.is-rank .moment-scene-copy span:first-child { color: var(--am); }
-.moment-hero[data-play="1"] .ma-trail { animation: momentTrail 1100ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards; }
-.moment-hero[data-play="1"] .ma-flag { animation: momentFlag 320ms ease-out 1150ms backwards; }
-.moment-hero[data-play="1"] .moment-scene-copy { animation: momentRise 520ms cubic-bezier(0.16, 1, 0.3, 1) 250ms backwards; }
-@keyframes momentTrail { from { stroke-dashoffset: 1; } }
-@keyframes momentFlag { from { opacity: 0; } }
-@keyframes momentRise { from { opacity: 0; transform: translateY(10px); } }
-/* A record: the bar of the new mark on the amber field, notched where the previous one stood. */
-.moment-mark { position: relative; height: 10px; margin: var(--s3) 0 var(--s1); border-radius: 2px; background: rgba(0, 0, 0, 0.16); }
-.moment-mark i { position: absolute; top: 0; bottom: 0; }
-.mm-now { left: 0; width: 100%; border-radius: 2px; background: var(--space-ink); transform-origin: left center; animation: momentMark 900ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards; }
-.mm-was { left: var(--was); top: -5px !important; bottom: -5px !important; width: 3px; margin-left: -1.5px; background: var(--space); box-shadow: 0 0 0 1px var(--space-ink); }
-.moment-mark.is-lower .mm-now { width: var(--was); }
-.moment-mark.is-lower .mm-was { left: 100%; margin-left: -3px; }
-@keyframes momentMark { from { transform: scaleX(0.4); } }
-.moment-next { margin: calc(var(--s2) * -1) 0 0; color: var(--tx-2); font-size: 14.5px; line-height: 1.5; }
-@media (prefers-reduced-motion: reduce) {
-  .mc-fill { transition: none; }
-}
+
+
+
 
 /* ---------- Thumb-size targets (EQ-016) ----------
    Every control a thumb has to hit is 44 px tall on a phone or any touch screen; on a mouse the compact sizes stay. */

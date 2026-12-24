@@ -199,7 +199,7 @@ for (const keepNewer of [false, true]) test(`a session stored for the previous a
   }, keepNewer);
   await page.waitForFunction(() => window.previousSaveReturned);
   assert.equal(await page.locator('[data-k="note"]').inputValue(), 'Brouillon du compte B');
-  assert.equal(await page.locator('dialog.moment-sheet[open]').count(), 0);
+  assert.equal(await page.locator('[data-test="resultat"][open]').count(), 0);
   const saved = await page.evaluate(async () => ({
    currentHistory: window.state.history.length,
    oldHistory: await window.TitanQueue.readHistory(window.firstOwner),

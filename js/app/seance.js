@@ -667,7 +667,7 @@
       if (count <= 2) window.TitanAnalytics?.track(count === 1 ? "first_session" : "second_session", { family: S_().familyOf(sport) });
       localGpxOriginal = null;
       const fromPicker = history.state?.seance === "form";
-      const feuille = terminer;
+      const feuille = terminer, trace = draft.gpx ? window.TitanGpxView?.trace?.(draft.gpx) || "" : "";
       terminer = null;
       resumed = null;
       direct = false;
@@ -679,7 +679,7 @@
       feuille?.close();
       // The save button is gone with the form: give the result sheet a place to hand the focus back to when it closes.
       if (document.activeElement === document.body) root.querySelector("[data-pick-title]")?.focus({ preventScroll: true });
-      window.TitanMoment?.open(log);
+      window.TitanMoment?.open(log, { trace });
     } catch (error) {
       if (!current()) return;
       status(error?.message || t("non"), "err");

@@ -255,7 +255,7 @@ test("Journal desktop keeps the list usable and Back closes the selected session
   } finally { await context.close(); }
 });
 
-test("A local 5 km links to the queue before confirmation and shows XP only after confirmation", async () => {
+test("A local 5 km says « à confirmer » before confirmation and shows the XP won only after it", async () => {
   const { page, context, errors } = await open("/training?sport=running", { width:320 });
   try {
     await page.evaluate(() => {
@@ -264,19 +264,18 @@ test("A local 5 km links to the queue before confirmation and shows XP only afte
       window.state.history.unshift(row);
       window.TitanMoment.open(row);
     });
-    const panel = page.locator("dialog.moment-sheet[open]");
-    const queue = panel.locator("a.moment-pending");
-    assert.equal(await queue.getAttribute("href"), "/journal#attente");
-    assert.match(await queue.innerText(), /Sur cet appareil/);
-    assert.doesNotMatch(await panel.locator(".moment-reward").innerText(), /\+\s*\d+\s*XP/);
-    assert.equal(await queue.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true);
+    const panel = page.locator('[data-test="resultat"][open]');
+    const attente = panel.locator('[data-xp="attente"]');
+    assert.match(await attente.innerText(), /XP\sà\sconfirmer/);
+    assert.doesNotMatch(await panel.innerText(), /\+\s*\d+\s*XP/);
+    assert.equal(await attente.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true);
     await page.evaluate(() => {
       const row = window.state.history.find(l => l.id === "test-local");
       Object.assign(row, { syncStatus:"confirmed", xp:300 });
       window.dispatchEvent(new Event("titan:history-updated"));
     });
-    await queue.waitFor({state:"detached",timeout:3000});
-    assert.match(await panel.locator(".moment-reward").textContent(), /300\s*XP/);
+    await attente.waitFor({state:"detached",timeout:3000});
+    assert.match(await panel.locator('[data-xp="confirmee"]').textContent(), /\+300\s*XP/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

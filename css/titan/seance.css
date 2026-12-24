@@ -76,7 +76,7 @@ label.puce:focus-within { outline: 3px solid var(--espace); outline-offset: 2px;
 .saisie > div > .erreur-saisie, .principales .erreur-saisie { margin-top: 6px; }
 .fichier { outline: none; }
 .fichier .trace { height: 150px; background: var(--creux); border-radius: var(--r-moyen); }
-.fichier .trace svg { width: 100%; height: 100%; fill: none; stroke: var(--espace); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+:is(.fichier, .resultat) .trace svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--espace); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 .saisie-pied { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 8px; margin: auto calc(-1 * var(--marge)) 0; padding: 12px var(--marge) calc(12px + var(--safe-b)); background: var(--fond); border-top: 1px solid var(--trait); transform: translateY(calc(-1 * var(--clavier, 0px))); }
 .saisie-pied [role="status"]:empty, .saisie-pied [data-repos]:empty { display: none; }
@@ -176,3 +176,62 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 
 /* Le Camp de base : son titre passe sous la cloche et le portrait, comme les autres titres de page. */
 .live-campv > .live-stage:first-child > .live-stage-copy { padding-inline-end: var(--outils); }
+
+/* ---------- Le résultat ----------
+   Tout l'écran sur téléphone, un panneau au-delà. Le corps défile si le texte est agrandi ; « Terminer » reste en vue. */
+dialog.resultat, dialog.balise { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
+dialog.resultat[open] { display: flex; flex-direction: column; animation: monter var(--d-geste) cubic-bezier(.2, .7, .2, 1); }
+dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
+.resultat-corps { flex: 1; min-height: 0; overflow-y: auto; padding: env(safe-area-inset-top, 0px) var(--m-marge) 20px; }
+.resultat-tete { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 72px; margin-bottom: 12px; }
+.resultat-tete.avec-trace { display: block; margin-inline: calc(var(--m-marge) * -1); }
+.resultat-tete .trace { height: min(30dvh, 250px); background: var(--creux); }
+.titan .resultat-tete .ib { background: var(--creux); }
+.titan .resultat-tete.avec-trace .ib { position: absolute; top: 12px; right: 12px; background: var(--fond); }
+#resultat-titre { outline: none; }
+.resultat-mesure { display: grid; gap: 4px; margin-top: 6px; }
+.resultat-mesures { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 18px; }
+.resultat-mesures > div { display: flex; flex-direction: column-reverse; }
+.resultat-mesures dd { margin: 0; }
+.resultat-phrase { margin-top: 22px; text-wrap: pretty; }
+.resultat [data-zone="suite"] { display: grid; gap: 14px; margin-top: 18px; }
+.resultat .lig { min-height: 60px; }
+.resultat .lig + .lig { border-top: 1px solid var(--trait); }
+.resultat-compte { display: grid; gap: 12px; }
+.resultat-pied { padding: 12px var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
+.resultat-pied .bt[aria-busy="true"] { opacity: .7; }
+@media (min-width: 700px) {
+  dialog.resultat, dialog.balise { inset: 0; width: 480px; height: fit-content; max-height: min(92dvh, 760px); margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); overflow: hidden; }
+  .resultat-corps { padding-inline: var(--m-marge-large); }
+  .resultat-tete.avec-trace { margin-inline: calc(var(--m-marge-large) * -1); }
+  .resultat-pied { padding-inline: var(--m-marge-large); }
+}
+
+/* ---------- La balise s'allume : le seul moment mis en scène ---------- */
+dialog.balise[open] { display: grid; grid-template-rows: 1fr auto; overflow-y: auto; }
+.balise-paysage { position: relative; min-height: 220px; overflow: hidden; }
+.balise-paysage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.balise-paysage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, var(--fond)); }
+.balise-signe { position: absolute; z-index: 1; top: 50%; left: 50%; width: min(220px, 56%); translate: -50% -50%; }
+.balise-signe .halo { fill: var(--ambre); opacity: .28; }
+.balise-signe .halo.loin { opacity: .16; }
+.balise-signe .coeur { fill: var(--ambre); }
+.balise-signe path { fill: none; stroke: var(--sur-ambre); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.balise-texte { display: grid; gap: 10px; padding: 0 var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
+.balise-texte > .bt { margin-top: 14px; }
+#balise-titre { outline: none; }
+.balise-signe :is(.halo, .coeur) { transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .balise-signe :is(.coeur, path) { animation: allumer 500ms cubic-bezier(.2, .7, .2, 1) both; }
+  :root:not([data-motion="reduced"]) .balise-signe .halo { animation: rayonner 800ms cubic-bezier(.2, .7, .2, 1) 250ms both; }
+  :root:not([data-motion="reduced"]) .balise-signe .halo.loin { animation-delay: 400ms; }
+}
+@keyframes allumer { from { opacity: .2; transform: scale(.9); } }
+@keyframes rayonner { from { opacity: 0; transform: scale(.6); } }
+@media (min-width: 700px) {
+  dialog.balise[open] { grid-template-rows: 300px auto; }
+  .balise-paysage::after { background: linear-gradient(transparent 45%, var(--fond-feuille)); }
+  .balise-texte { padding: 0 var(--m-marge-large) 24px; }
+}
+@media (prefers-reduced-motion: reduce) { dialog.resultat[open] { animation: none; } }
+[data-motion="reduced"] dialog.resultat[open] { animation: none; }

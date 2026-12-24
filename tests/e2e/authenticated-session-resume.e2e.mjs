@@ -64,7 +64,7 @@ for(const width of [360,1280])for(const mode of ['unavailable','lost-ack','offli
    assert.equal(await page.evaluate(async()=>(await window.titanClient.auth.getSession()).data.session.user.id),OWNER);
    if(mode==='offline')await context.setOffline(true);
    await page.locator('[data-k="distance"]').fill('5');await page.locator('[data-k="durM"]').fill('30');await page.locator('[data-act="save"]').click();
-   await page.locator('dialog.moment-sheet[open]').waitFor();await page.waitForFunction(()=>window.TitanQueue.list().length===1&&window.TitanQueue.list()[0].reason);
+   await page.locator('[data-test="resultat"][open]').waitFor();await page.waitForFunction(()=>window.TitanQueue.list().length===1&&window.TitanQueue.list()[0].reason);
    const original=await page.evaluate(()=>({item:window.TitanQueue.list()[0],xp:window.state.user.xp,credits:window.state.user.credits}));
    assert.equal(original.item.ownerId,OWNER);assert.equal(original.xp,7);assert.equal(original.credits,5);
    assert.equal(original.item.payload.val,5);assert.equal(original.item.payload.details.duration,30);

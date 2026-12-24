@@ -134,22 +134,19 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
     await page.locator(".av-done [data-av-goto]").click();
     assert.equal(await page.locator('.av-views [aria-pressed="true"]').getAttribute("data-av-view-btn"), "carnet");
 
-    // The ninth beacon: the guardian's portrait, the nine beacons lit, the seal of the closed notebook.
+    // The ninth beacon closes the world: its ending, its badge, no « next beacon ». Reduced motion: the final frame at once.
+    const moment = page.locator('[data-test="balise"][open]');
     await page.evaluate(() => window.TitanAdventureMoment.celebrate("aube", 9));
-    const sheet = page.locator("dialog.av-celebrate-sheet");
-    await sheet.waitFor();
-    assert.match(await sheet.locator(".av-celebrate-art img").getAttribute("src"), /guardian-aube\.webp$/);
-    assert.equal(await sheet.locator(".av-celebrate-trail li.is-lit").count(), 9);
-    assert.match(await sheet.locator(".av-celebrate-prize img").getAttribute("src"), /sceau-exploration/);
-    assert.match(await sheet.innerText(), /Monde accompli/);
-    // Reduced motion: the final frame at once.
-    assert.equal(await sheet.locator(".av-celebrate-prize .sig-object").evaluate((el) => getComputedStyle(el).opacity), "1");
-    await sheet.locator("[data-close-celebrate]").click();
-    // A beacon of the trail: its own object, its number, nothing about a closed world.
+    await moment.waitFor();
+    assert.match(await moment.innerText(), /monde\sterminé[\s\S]*Balise\s9\sallumée[\s\S]*tu as construit un rythme qui t’appartient[\s\S]*Insigne gagné\s: Veilleur de l’Aube/);
+    assert.doesNotMatch(await moment.innerText(), /Prochaine balise/);
+    assert.equal(await moment.evaluate((d) => d.getAnimations({ subtree: true }).length), 0);
+    await moment.getByRole("button", { name: "Continuer" }).click();
+    await moment.waitFor({ state: "detached" });
+    // A beacon of the trail names the next one and does not close the world.
     await page.evaluate(() => window.TitanAdventureMoment.celebrate("aube", 4));
-    assert.equal(await page.locator("dialog.av-celebrate-sheet .av-celebrate-prize svg.crest-beacon").count(), 1);
-    assert.match(await page.locator("dialog.av-celebrate-sheet").innerText(), /Balise 4 sur 9/);
-    assert.doesNotMatch(await page.locator("dialog.av-celebrate-sheet").innerText(), /Monde accompli/);
+    assert.match(await moment.innerText(), /Balise\s4\sallumée[\s\S]*Prochaine balise\s: Les échos du lac/);
+    assert.doesNotMatch(await moment.innerText(), /monde\sterminé/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -186,53 +183,15 @@ test("the Camp de base: what can be rebuilt is a button, the rest a sentence, ne
   } finally { await context.close(); }
 });
 
-// E1: found while diagnosing the intermittent failure of the next test. With motion allowed, the redraw that follows the opening
-// replaced the scene with its last frame: the new level never played. It is played once, to its end, and never again.
-test("moments: the scene of a new level plays to its end across the redraws of the sheet, then stays still", async () => {
+test("moments: a new level and a record are said in one line, once the server confirmed them; no scene, no picture", async () => {
   const context = await fresh(390);
   try {
     const page = await context.newPage();
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(BASE + "/training");
     await page.waitForFunction(() => window.state?.user && window.TitanMoment && document.querySelector("[data-pick-title]"));
-    await page.evaluate(() => {
-      window.state.user.id = "00000000-0000-4000-8000-000000000321";
-      const at = (days) => new Date(Date.now() - days * 86400000).toISOString();
-      const log = { id: "new-1", client_event_id: "new-1", sport: "running", val: 5, unit: "km", date: at(0), xp: 64, syncStatus: "confirmed",
-        details: { duration: 60, serverReward: { xp: 64, requested_xp: 64, credits: 6, leveled_up: 1, level_after: 15, xp_after: 40 } } };
-      window.state.history = [log];
-      window.TitanMoment.open(log);
-      window.__hero = document.querySelector("dialog.moment-sheet .moment-hero");
-    });
-    const hero = () => page.evaluate(() => { const h = document.querySelector("dialog.moment-sheet .moment-hero"); return { same: h === window.__hero, play: h.getAttribute("data-play"), struck: h.classList.contains("struck") }; });
-    assert.deepEqual(await hero(), { same: true, play: "1", struck: false });
-    // The redraws a real session brings while the scene plays: the adventure, then the history.
-    await page.waitForTimeout(250);
-    await page.evaluate(() => window.dispatchEvent(new Event("titan:adventure-updated")));
-    assert.deepEqual(await hero(), { same: true, play: "1", struck: false }, "a redraw while it plays keeps the scene playing");
-    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
-    assert.deepEqual(await hero(), { same: true, play: "1", struck: false });
-    assert.match(await page.locator("dialog.moment-sheet .moment-reward").innerText(), /Niveau 15/, "the words around the scene are still redrawn");
-    // Its end: the last frame holds, once.
-    await page.waitForFunction(() => document.querySelector("dialog.moment-sheet .moment-hero").classList.contains("struck"), null, { timeout: 5000 });
-    assert.equal((await hero()).same, true);
-    // After its end, a redraw shows the last frame and does not play it again.
-    await page.evaluate(() => window.dispatchEvent(new Event("titan:adventure-updated")));
-    assert.deepEqual(await hero(), { same: false, play: "0", struck: true });
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dialog.moment-sheet .moment-scene .moment-scene-copy")).opacity), "1");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("moments: a new level and a record are scenes of what the server confirmed, still with reduced motion, absent before it", async () => {
-  const context = await fresh(390, { reducedMotion: "reduce" });
-  try {
-    const page = await context.newPage();
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(BASE + "/training");
-    await page.waitForFunction(() => window.state?.user && window.TitanMoment && document.querySelector("[data-pick-title]"));
-    // One moment at a time: the previous sheet is closed and gone before the next one opens.
-    const open = async (extra) => { await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close())); await page.waitForFunction(() => !document.querySelector("dialog.moment-sheet")); return page.evaluate((x) => {
+    // One moment at a time: the previous one is closed and gone before the next one opens.
+    const open = async (extra) => { await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close())); await page.waitForFunction(() => !document.querySelector('[data-test="resultat"]')); return page.evaluate((x) => {
       window.state.user.id = "00000000-0000-4000-8000-000000000321";
       const at = (days) => new Date(Date.now() - days * 86400000).toISOString();
       const older = { id: "old-1", client_event_id: "old-1", sport: "running", val: 6, unit: "km", date: at(20), xp: 30, syncStatus: "confirmed", details: { duration: 36 } };
@@ -241,36 +200,20 @@ test("moments: a new level and a record are scenes of what the server confirmed,
       window.state.history = [log, older];
       window.TitanMoment.open(log);
     }, extra); };
-    const sheet = page.locator("dialog.moment-sheet");
+    const sheet = page.locator('[data-test="resultat"][open]');
 
-    // Not confirmed yet: no scene, no gain.
     await open({ km: 5, confirmed: false, levelUp: true });
     await sheet.waitFor();
-    assert.equal(await sheet.locator(".moment-scene").count(), 0);
-    assert.equal(await sheet.locator(".moment-ring").count(), 0);
+    assert.doesNotMatch(await sheet.innerText(), /Niveau|\+\d/, "nothing is won before the server says so");
 
-    // Confirmed with a new level: the ascent (fetched when the moment opens), its trail, the level in words (DES-13: no crest here).
     await open({ km: 5, confirmed: true, levelUp: true });
-    await sheet.locator(".moment-scene").waitFor();
-    await sheet.locator(".moment-ascent .ma-trail").waitFor({ state: "attached" });
-    assert.equal(await sheet.locator(".moment-ascent .ma-ridge").count(), 3);
-    assert.match(await sheet.locator(".moment-scene-copy").innerText(), /15/);
-    // E1 diagnosis of the intermittent failure here (opacity read as ""): the sheet redraws its body when `titan:adventure-updated`
-    // fires, 20 to 100 ms after it opens (12 probes out of 12). Finding the words and reading them were two steps; when the redraw fell
-    // between them, the node read was the replaced one, and a node out of the document reports an empty opacity. Finding and reading
-    // now happen in one step in the page, on the words that are in the sheet. Same expectation, no waiting, no retry.
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dialog.moment-sheet .moment-scene .moment-scene-copy")).opacity), "1", "reduced motion shows the final frame");
-    assert.equal(await sheet.locator(".moment-hero").getAttribute("data-play"), "0");
-    assert.match(await sheet.locator(".moment-reward").innerText(), /Niveau 15/, "the words say the level; the scene is decorative");
-    assert.equal(await sheet.locator(".moment-hero").getAttribute("aria-hidden"), "true");
+    await sheet.waitFor();
+    assert.match(await sheet.locator('[data-xp="confirmee"]').innerText(), /\+64\sXP[\s\S]*Niveau\s15\satteint/);
+    assert.equal(await sheet.locator("img, canvas").count(), 0);
 
-    // A record: the amber field carries the bar of the new mark, notched where the previous one stood.
     await open({ km: 12, confirmed: true, levelUp: false });
-    await sheet.locator(".moment[data-record]").waitFor();
-    assert.equal(await sheet.locator(".moment-mark").count(), 1);
-    assert.equal(await sheet.locator(".moment-mark").evaluate((el) => el.style.getPropertyValue("--was")), "50.0%");
-    assert.match(await sheet.locator(".moment-lead").innerText(), /avant/);
-    assert.equal(await sheet.locator(".moment-scene").count(), 0);
+    await sheet.waitFor();
+    assert.match(await sheet.locator('[data-zone="phrase"]').innerText(), /Ta plus longue distance\s: 12\skm, contre 6\skm avant\./);
     assert.equal(await noOverflow(page), true);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

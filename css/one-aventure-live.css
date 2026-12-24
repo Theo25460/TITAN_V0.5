@@ -317,7 +317,6 @@
 }
 .av-done-head > div { display: grid; gap: var(--s2); justify-items: start; min-width: 0; }
 .av-main .sig-object,
-.av-celebrate .sig-object,
 .av-chapter-head .sig-object,
 .journey-reveal .sig-object { isolation: isolate; }
 @media (min-width: 720px) {
@@ -714,24 +713,6 @@
   .av-sentiers > .journey-actions,
   .av-sentiers > [data-journey-status] { grid-column: 1 / -1; }
 }
-
-/* ---------- A beacon lit, a guardian met, a world closed ---------- */
-.av-celebrate-prize {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-}
-.av-celebrate-prize > div { display: grid; gap: var(--s1); justify-items: start; min-width: 0; }
-.av-celebrate-prize .asc-eyebrow { margin: 0; }
-.av-celebrate-prize .av-celebrate-title { margin: 0 0 var(--s1); }
-@media (prefers-reduced-motion: no-preference) {
-  /* One short scene, once: the painting settles, the object rises on its shadow after the beacon has lit. */
-  .av-celebrate-art img { animation: av-settle 1100ms var(--ease-out) both; }
-  .av-celebrate-prize .sig-object { animation: av-rise 620ms var(--ease-out) 520ms both; }
-  .av-celebrate-prize > div { animation: av-rise 520ms var(--ease-out) 680ms both; }
-}
-@keyframes av-settle { from { transform: scale(1.08); } }
-@keyframes av-rise { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- Aventure : what the captures showed ---------- */
 .av-main .av-carnet-row > .sig-state { display: inline-flex; }

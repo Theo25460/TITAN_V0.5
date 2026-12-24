@@ -155,14 +155,11 @@ for (const width of [390, 1440]) {
       await page.locator('[data-k="distance"]').fill("5");
       await page.locator('[data-k="durM"]').fill("30");
       await page.locator('[data-act="save"]').click();
-      const sheet = page.locator("dialog.moment-sheet[open]");
-      await sheet.waitFor();
-      const cap = sheet.locator("[data-moment-cap]");
-      await cap.waitFor();
-      assert.equal(await cap.getAttribute("href"), "/onboarding?cap=1");
-      assert.match(await cap.textContent(), /Facultatif/);
+      await page.locator('[data-test="resultat"][open]').waitFor();
+      // SEA-24: the result keeps one action; the sport and the days per week are asked on /onboarding, and stay in Réglages.
+      assert.equal(await page.locator('[data-test="resultat"] a[href*="onboarding"]').count(), 0);
       const before = await page.evaluate(() => ({ goal: window.state.user.weeklyGoalSessions ?? null, fav: window.state.user.favoriteSports ?? null, consent: window.TitanAnalytics.consent() }));
-      await Promise.all([page.waitForURL("**/onboarding?cap=1"), cap.click()]);
+      await page.goto(BASE + "/onboarding?cap=1");
       await page.getByRole("heading", { level: 1, name: /Un cap pour la suite/ }).waitFor();
       assert.ok(await noOverflow(page));
       assert.equal(await page.locator('[data-cap-sport="running"]').getAttribute("aria-pressed"), "true", "the sport of the session is proposed");
@@ -211,9 +208,7 @@ test("arrival (C2-01): a door of the first screen marks the account onboarded th
     await page.locator('[data-k="distance"]').fill("5");
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').click();
-    const cap = page.locator("dialog.moment-sheet[open] [data-moment-cap]");
-    await cap.waitFor();
-    assert.equal(await cap.getAttribute("href"), "/onboarding?cap=1");
+    await page.locator('[data-test="resultat"][open]').waitFor();
     await page.goto(BASE + "/onboarding");
     await page.locator(".ob-cap").waitFor();
     await Promise.all([page.waitForURL("**/aujourdhui"), page.locator(".ob-cap [data-later]").click()]);
@@ -253,7 +248,7 @@ test("arrival: keeping the heading saves sport, cadence and the end of onboardin
     await page.locator('[data-k="distance"]').fill("20");
     await page.locator('[data-k="durM"]').fill("40");
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     const consent = await page.evaluate(() => window.TitanAnalytics.consent());
     await page.goto(BASE + "/onboarding");
     // A first session exists: the page offers the heading instead of the first screen.

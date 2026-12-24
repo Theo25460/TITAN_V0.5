@@ -31,7 +31,7 @@ async function newPage(width = 360) {
 }
 
 
-test('a discovery session recap offers a concrete signup action next to Terminé and keeps the session', async () => {
+test('a discovery session recap offers a concrete signup action next to « Terminer » and keeps the session', async () => {
   const { page, context, errors } = await newPage(390);
   try {
     await page.goto(BASE + '/training', { waitUntil: 'load' });
@@ -40,13 +40,14 @@ test('a discovery session recap offers a concrete signup action next to Terminé
     await page.locator('[data-k="distance"]').fill('5');
     await page.locator('[data-k="durM"]').fill('30');
     await page.locator('[data-act="save"]').click();
-    const dialog = page.locator('dialog.asc-sheet[open]');
+    const dialog = page.locator('[data-test="resultat"][open]');
     await dialog.waitFor();
-    assert.doesNotMatch(await dialog.locator('.moment-xp').innerText(), /XP/);
-    const signup = dialog.locator('[data-moment-signup]');
+    assert.match(await dialog.locator('[data-xp="appareil"]').innerText(), /Sur\scet\sappareil/, 'nothing is announced as won without an account');
+    assert.doesNotMatch(await dialog.innerText(), /\+\d/);
+    const signup = dialog.locator('[data-resultat="compte"]');
     assert.equal(await signup.getAttribute('href'), '/login?mode=signup');
-    assert.match(await signup.innerText(), /Créer un compte et garder ma séance/);
-    assert.equal(await dialog.locator('[data-moment="done"]').count(), 1);
+    assert.match(await signup.innerText(), /Créer\smon\scompte/);
+    assert.equal(await dialog.locator('[data-resultat="terminer"]').count(), 1);
     assert.equal(await page.evaluate(() => (window.state.history || []).length), 1, 'the session is kept locally');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -62,9 +63,9 @@ test('the sport journal stays complete for someone who ignores the adventure ent
     await page.locator('#sport-results [data-sport="running"]').click();
     await page.locator('[data-k="distance"]').fill('6');
     await page.locator('[data-act="save"]').click();
-    const dialog = page.locator('dialog.asc-sheet[open]');
+    const dialog = page.locator('[data-test="resultat"][open]');
     await dialog.waitFor();
-    await dialog.locator('[data-moment="done"]').click();
+    await dialog.locator('[data-resultat="terminer"]').click();
     await page.goto(BASE + '/journal', { waitUntil: 'load' });
     await page.waitForFunction(() => (window.state?.history || []).length === 1);
     assert.match(await page.locator('main').innerText(), /Course à pied|6 km|6,0? km/i, 'the session is in the journal');

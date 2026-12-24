@@ -108,10 +108,10 @@ test("session page: Back returns from the form to the list of sports and keeps t
     assert.equal(await page.locator('[data-k="durM"]').inputValue(), "25", "Forward reopens the form with its measurements");
 
     await page.locator('[data-act="save"]').click();
-    const recap = page.locator("dialog.moment-sheet[open]");
+    const recap = page.locator('[data-test="resultat"][open]');
     await recap.waitFor();
     await page.waitForFunction(() => location.pathname + location.search === "/training");
-    await recap.locator('[data-moment="done"]').click();
+    await page.keyboard.press("Escape");
     // Like a person: Back is pressed once the sheet and its history step are gone (some 20 ms). Presses in between: retour.e2e.mjs.
     await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
     await page.goBack();
@@ -136,34 +136,30 @@ test("session page: the in-page « Changer de sport » button and Back agree, wi
   } finally { await context.close(); }
 });
 
-test("a double click on Enregistrer sends one session, and the result reads: done, changed (confirmed), next", async () => {
+test("a double click on Enregistrer sends one session, and the result reads: sport, measure, confirmed XP", async () => {
   const { context, page, errors, calls } = await account();
   try {
     await page.goto(BASE + "/training?sport=yoga");
     await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').dblclick({ delay: 40 });
-    const recap = page.locator("dialog.moment-sheet[open]");
+    const recap = page.locator('[data-test="resultat"][open]');
     await recap.waitFor();
-    await recap.locator('.moment-gain.has-ring').waitFor(); // the server receipt arrived
+    await recap.locator('[data-xp="confirmee"]').waitFor(); // the server receipt arrived
     assert.equal(count(calls, "titan_submit_training_session"), 1, "one request for one session");
     assert.equal(await page.evaluate(() => !!document.activeElement?.closest("dialog[open]")), true, "the focus is inside the result");
     assert.equal(await page.evaluate(() => window.state.history.length), 1);
 
-    assert.deepEqual(await recap.locator("h3").allInnerTexts().then(list => list.map(t => t.trim().toLowerCase())), ["tu as fait", "ce que ça change", "et ensuite ?"]);
-    assert.equal(await recap.locator(".moment-xp").innerText(), "+300 XP", "the confirmed figure stays available to assistive technology");
-    const box = await recap.locator(".moment-xp").boundingBox();
-    assert.ok(box.width <= 2 && box.height <= 2, "and is drawn once, in the ring");
-    assert.match(await recap.locator(".moment-reward").innerText(), /Confirmée par le serveur/);
-    assert.ok((await recap.locator(".moment-next").innerText()).trim().length > 20, "one next step is written out");
-    assert.equal(await recap.locator(".asc-btn-primary").count(), 1, "one primary action");
-    await recap.locator('[data-moment="done"]').press("Enter");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && document.activeElement?.matches("[data-pick-title]"));
+    const texte = (await recap.innerText()).replace(/\s+/g, " ");
+    assert.ok(texte.indexOf("Yoga") >= 0 && texte.indexOf("30 min") > texte.indexOf("Yoga") && texte.indexOf("+300 XP") > texte.indexOf("30 min"), texte);
+    assert.equal(await recap.locator(".bt.j").count(), 1, "one primary action");
+    await recap.locator('[data-resultat="terminer"]').press("Enter");
+    await page.waitForURL("**/aujourdhui");
     assert.deepEqual(errors, []);
   } finally { await context.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); }
 });
 
-test("a session the server has not confirmed shows no XP figure at all", async () => {
+test("a session the server has not confirmed never says its XP is won", async () => {
   const { context, page, errors } = await guest();
   try {
     await page.goto(BASE + "/training");
@@ -173,12 +169,10 @@ test("a session the server has not confirmed shows no XP figure at all", async (
       window.state.user.id = "00000000-0000-4000-8000-000000001313"; window.state.history = [log];
       window.TitanMoment.open(log);
     });
-    const recap = page.locator("dialog.moment-sheet[open]");
+    const recap = page.locator('[data-test="resultat"][open]');
     await recap.waitFor();
-    assert.equal(await recap.locator(".moment-ring").count(), 0, "no gain animation before confirmation");
     assert.doesNotMatch(await recap.innerText(), /\+\s?\d+\s?XP/);
-    assert.match(await recap.locator(".moment-xp").innerText(), /Confirmation en attente/);
-    assert.match(await recap.locator(".moment-next").innerText(), /Rien à faire/);
+    assert.match(await recap.locator('[data-xp="attente"]').innerText(), /à\sconfirmer/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

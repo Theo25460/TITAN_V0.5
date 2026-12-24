@@ -2872,7 +2872,7 @@ async function sessionSavePage({ width = 360 } = {}) {
 
 async function releaseSession(page, index = 0) {
   await page.evaluate(index => window.sessionCalls[index].release(), index);
-  await page.locator("dialog.asc-sheet[open]").waitFor();
+  await page.locator('[data-test="resultat"][open]').waitFor();
 }
 
 async function holdSessionGpx(page) {
@@ -2894,14 +2894,15 @@ test("session save: repeated activations create one durable record and one compl
     for (let i = 0; i < 3; i++) button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
-  assert.equal(await page.locator("dialog.asc-sheet[open]").count(), 0, "no celebration before durable storage");
+  assert.equal(await page.locator('[data-test="resultat"]').count(), 0, "no celebration before durable storage");
   await releaseSession(page);
   assert.equal(await page.evaluate(() => window.state.history.length), 1);
   assert.equal(await page.evaluate(async () => (await window.TitanQueue.readHistory(window.state.user.id)).length), 1);
   assert.equal(await page.evaluate(() => window.sessionEvents.length), 1);
   assert.deepEqual(await page.evaluate(() => window.sessionAnalytics.map(e => e.name)), ["first_session"]);
-  assert.match(await page.locator("dialog.asc-sheet[open]").innerText(), /10 km/);
-  await page.locator('[data-moment="done"]').click();
+  assert.match(await page.locator('[data-test="resultat"][open]').innerText(), /10\s*km/);
+  await page.goBack();
+  await page.locator('[data-test="resultat"]').waitFor({ state: "detached" });
   await page.locator('#sport-q').fill("course");
   await page.locator('#sport-results [data-sport="running"]').click();
   await page.locator('[data-k="distance"]').fill("2");
@@ -2982,7 +2983,7 @@ test("session save: storage rejection retains the draft and timer and restores a
   assert.equal(await page.locator('[data-act="save"]').evaluate(el => el === document.activeElement), true);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_timer_v3:${window.state.user.id}`)).elapsed), 65000);
   assert.equal(await page.evaluate(() => window.state.history.length), 0);
-  assert.equal(await page.locator('dialog.asc-sheet[open]').count(), 0);
+  assert.equal(await page.locator('[data-test="resultat"]').count(), 0);
   await page.locator('[data-act="save"]').click();
   assert.equal(await page.locator('#seance-status').textContent(), "Enregistrement…");
   await releaseSession(page, 1);
@@ -3017,7 +3018,7 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`)).note), "Repère de séance conservé");
   assert.equal(await page.evaluate(() => window.state.history.length), 0);
   assert.equal(await page.evaluate(async () => (await window.TitanQueue.readHistory(window.state.user.id)).length), 0);
-  assert.equal(await page.locator('dialog.asc-sheet[open]').count(), 0);
+  assert.equal(await page.locator('[data-test="resultat"]').count(), 0);
   assert.deepEqual(errors, []);
   await page.locator('[data-act="save"]').click();
   await releaseSession(page, 1);
@@ -3106,9 +3107,9 @@ test("guest: record a run, then find it in the journal and the week", async () =
   await page.fill('[data-k="durM"]', "52");
   await page.click('[data-rpe="6"]');
   await page.click('[data-act="save"]');
-  await page.waitForSelector("dialog.asc-sheet[open]", { timeout: 5000 });
-  const moment = await page.locator("dialog.asc-sheet[open]").innerText();
-  assert.match(moment, /10 km/);
+  await page.waitForSelector('[data-test="resultat"][open]', { timeout: 5000 });
+  const moment = await page.locator('[data-test="resultat"][open]').innerText();
+  assert.match(moment, /10\s*km/);
   await page.goto(BASE + "/journal", { waitUntil: "load" });
   await page.waitForTimeout(500);
   assert.match(await page.locator("#journal").innerText(), /Course à pied/);
@@ -6525,7 +6526,7 @@ test("adventure confirmation: late old cloud data cannot extinguish the earned m
   await page.evaluate(() => { window.captureAdventureRead = true; window.adventureReading = window.TitanAdventure.refresh({ force: true }); });
   await page.waitForFunction(() => window.adventureReadRequest);
   await page.evaluate(() => window.adventureActionRequest.respond(window.adventureCharacter(2, 2)));
-  await page.locator("[data-close-celebrate]").click();
+  await page.locator('[data-test="balise"] [data-continuer]').click();
   await page.locator(".av-node.is-earned").waitFor();
   await page.evaluate(async () => { window.adventureReadRequest.respond(window.adventureCharacter()); await window.adventureReading; });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -6543,7 +6544,7 @@ test("adventure confirmation: a late read error does not label the confirmed bad
   await page.evaluate(() => { window.captureAdventureRead = true; window.adventureReading = window.TitanAdventure.refresh({ force: true }); });
   await page.waitForFunction(() => window.adventureReadRequest);
   await page.evaluate(() => window.adventureActionRequest.respond(window.adventureCharacter(2, 2)));
-  await page.locator("[data-close-celebrate]").click();
+  await page.locator('[data-test="balise"] [data-continuer]').click();
   await page.evaluate(async () => { window.adventureReadRequest.respond({ message: "Synthetic read failure" }, 500); await window.adventureReading; });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.equal(await page.locator("#aventure").getByText("Dernière progression connue", { exact: false }).count(), 0);
