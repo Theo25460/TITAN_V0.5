@@ -18,6 +18,7 @@ import { Erreur, useDemande } from "./Commun";
 import type { Planning } from "./donnees";
 
 export type Nombres = { faites: number; sur: number; minutes: number };
+// i18n-dynamic: "planning.bilan.suite."
 type Choix = { kind: "" } | ReviewAction;
 
 /** Une phrase, et seulement si une séance de la semaine change de jour ou manque plusieurs fois. */

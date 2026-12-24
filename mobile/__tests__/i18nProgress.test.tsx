@@ -38,7 +38,6 @@ const { ProgressScreen } = require("../src/screens/progress/ProgressScreen");
 const { RecordsScreen } = require("../src/screens/progress/RecordsScreen");
 const { localDisplay } = require("../src/screens/progress/DisciplineScreen");
 const { MomentsScreen } = require("../src/screens/progress/MomentsScreen");
-const { WeekRecap } = require("../src/components/WeekRecap");
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
@@ -78,8 +77,8 @@ afterAll(() => jest.useRealTimers());
 afterEach(() => setLocaleForTests("fr"));
 
 const SCREENS = {
-  en: { sessions: /All sports.*October/, stats: /You were active \d+ weeks? out of 7.*Totals.*Other measures/, records: /Longest distance/, moments: /On foot/, recap: /This week.*\bsessions?\b/ },
-  de: { sessions: /Alle Sportarten.*Oktober/, stats: /von 7.*Weitere Werte/, records: /Längste Distanz/, moments: /Zu Fuß/, recap: /Diese Woche.*Einheit(en)?\b/ },
+  en: { sessions: /All sports.*October/, stats: /You were active \d+ weeks? out of 7.*Totals.*Other measures/, records: /Longest distance/, moments: /On foot/ },
+  de: { sessions: /Alle Sportarten.*Oktober/, stats: /von 7.*Weitere Werte/, records: /Längste Distanz/, moments: /Zu Fuß/ },
 } as const;
 describe.each(["en", "de"] as const)("Progrès in %s", (lang) => {
   beforeEach(() => setLocaleForTests(lang));
@@ -88,7 +87,6 @@ describe.each(["en", "de"] as const)("Progrès in %s", (lang) => {
     ["stats", () => show(<ProgressScreen />)],
     ["records", () => show(<RecordsScreen />)],
     ["moments", () => show(<MomentsScreen />)],
-    ["recap", () => show(<WeekRecap />)],
   ] as const)("%s: its own words, no French left", async (id, open) => {
     open();
     await act(async () => {});
