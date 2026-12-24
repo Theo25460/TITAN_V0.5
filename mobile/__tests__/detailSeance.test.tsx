@@ -254,6 +254,19 @@ test("PRO-23 : l'identifiant part dans le message à l'assistance, jamais à l'�
   ouvrir.mockRestore();
 });
 
+test("une valeur longue (« 1 Std. 01 Min. ») passe la grille sur deux colonnes au lieu de se couper", async () => {
+  const ecran = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale: 1 });
+  const largeur = () => (StyleSheet.flatten(screen.getByTestId("mesure-duration").props.style) as { width: string }).width;
+  await show(course(1, "2026-11-08T10:00:00Z", 11, 61));
+  expect(largeur()).toBe(`${100 / 3}%`);
+  screen.unmount();
+  act(() => setLocaleForTests("de"));
+  await show(course(1, "2026-11-08T10:00:00Z", 11, 61));
+  expect(largeur()).toBe("50%");
+  act(() => setLocaleForTests("fr"));
+  ecran.mockRestore();
+});
+
 const bloc = (i: number, date: string, cotation: string): TrainingLog => row(i, "bouldering", date, { val: 90, details: { duration: 90, extras: { climbing_discipline: "Bloc", grade_system: "Fontainebleau bloc", max_done: cotation, successful_routes: 5 } } as never });
 test("un record de la séance : sa valeur, son gain, sa page ; une marque égalée n'en est pas un", async () => {
   const avant = [bloc(2, "2026-11-01T10:00:00Z", "6B")];

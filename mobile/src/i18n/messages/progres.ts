@@ -680,7 +680,7 @@ export default defineMessages({
     "progres.pas.plus": "{steps} Schritte mehr",
     "progres.pas.actualiser": "Aktualisieren",
     "progres.enAnnee": "Im Jahr {annee}",
-    "progres.auRythme": "So weitergemacht, {heures} h bis zum 31. Dezember",
+    "progres.auRythme": "So weitergemacht, {heures} Std. bis zum 31. Dezember",
     "progres.enProgres": "im Aufwärtstrend",
     "progres.stable": "stabil",
   },

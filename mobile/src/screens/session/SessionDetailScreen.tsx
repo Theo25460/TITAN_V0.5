@@ -157,7 +157,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   ];
   const partageable = !archivee && log.syncStatus !== "error" && envoi !== "refused";
   const partager = () => navigation.navigate("ShareStory", { kind: "session", input: sessionStory(log, { logs, name: username }) });
-  const rond = dessine ? styles.rond : undefined, colonnes = fontScale > 1.3 || width < 340 ? 2 : 3;
+  const rond = dessine ? styles.rond : undefined, longue = grille.some((m) => (m.valeur + m.unite).length > 11), colonnes = fontScale > 1.3 || width < 340 || longue ? 2 : 3;
 
   return (
     <Cadre navigation={navigation} dessus={dessine} actions={<>
