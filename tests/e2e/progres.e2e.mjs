@@ -35,6 +35,7 @@ test("ABO-04 : un abonné voit la période d'avant à l'ouverture, sans demande 
       assert.ok(attendu[0] > 0 && attendu[1] > 0 && dit.includes(`${attendu[0]} séances contre ${attendu[1]}`), dit);
       assert.equal(await page.locator(".pg-totaux").count(), 1, "les totaux ne s'affichent qu'une fois");
       const r = await releve(page);
+      // Mesuré : 94 mots, 1,39 écran ; un mot de marge, car la crête porte trois ou quatre mois selon le jour. Sans TITAN+, le plafond reste 80 mots.
       if (width === 390) assert.ok(r.mots <= 95 && r.ecrans <= 1.5, `${r.mots} mots, ${r.ecrans.toFixed(2)} écrans`);
       assert.equal(r.large, 0);
       // Le détail reste à un toucher, et redessiner l'écran ne demande rien au serveur.
