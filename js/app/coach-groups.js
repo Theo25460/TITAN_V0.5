@@ -27,8 +27,11 @@
     function revue(g) {
       const v = CG().review(g);
       return P.section(T("revue"), `<p class="t-texte" data-gr-load><strong>${ecrire(v.headline)}</strong>${v.places ? ecrire(` · ${v.places}`) : ""}</p>
-        <ul class="co-dossiers">${v.rows.map((r) => `<li class="co-dossier" data-gr-member="${esc(r.link_id)}" data-next="${esc(r.next || r.state)}"><div class="cm-ligne-tete"><p class="t-ligne">${ecrire(r.name)}</p>${P.etat(r.short, r.cases ? "wait" : "")}</div>
-          ${r.label ? `<p class="t-texte">${ecrire(r.label)}</p>` : ""}${r.plan ? P.phrase(r.plan) : ""}${r.ended || r.paused ? "" : UI.bouton({ libelle: UI.texte("coach.sportif.voir"), genre: "texte", petit: true, href: C.adresse({ sportif: r.link_id }), attrs: { "data-link": r.link_id, "aria-label": T("voir", { nom: r.name }) } })}</li>`).join("")}</ul>
+        <ul class="cm-liste">${v.rows.map((r) => {
+          // Une ligne mène au sportif : ce groupe ne montre jamais ses séances. Un suivi arrêté ou en pause ne mène nulle part.
+          const dit = `<span class="c"><span class="t-ligne">${ecrire(r.name)}</span><span class="t-secondaire">${ecrire([r.label, r.plan].filter(Boolean).join(". "))}</span></span>${P.etat(r.short, r.cases ? "wait" : "")}`;
+          return `<li data-gr-member="${esc(r.link_id)}" data-next="${esc(r.next || r.state)}">${r.ended || r.paused ? `<div class="lig">${dit}</div>` : `<a class="lig" href="${esc(C.adresse({ sportif: r.link_id }))}" data-link="${esc(r.link_id)}">${dit}${UI.icone("chevron", "fin")}</a>`}</li>`;
+        }).join("")}</ul>
         ${P.phrase(T("revueAide"))}`, { attrs: { "data-gr-review": true }, niveau: 3 });
     }
     const ditBloc = (d) => [T("des", { jour: CG().day(d.start_date) }), T("envoyes", { n: d.sent, de: d.recipients }), d.failed && T("aReprendre", { n: d.failed }), !d.first_sent_at ? T("pasEnvoye") : d.completed_at && T("complet")].filter(Boolean).join(", ");
@@ -89,7 +92,7 @@
     /* ----- Un bloc : qui reçoit quelle version, l'envoi, son résultat, sa reprise ----- */
     function diffuser(premier) {
       let bloc = premier, retour = null;
-      const d = C.feuille({ titre: T("bloc", { nom: premier.title }), large: true, contenu: '<div class="co-suite" data-gr-dispatch-body></div>' });
+      const d = C.feuille({ titre: premier.title, large: true, contenu: '<div class="co-suite" data-gr-dispatch-body></div>' });
       if (!d) return;
       const corps = d.querySelector("[data-gr-dispatch-body]");
       const destinataire = (r) => `<li class="co-dossier" data-gr-recipient="${esc(r.link_id)}" data-outcome="${esc(r.code)}"><div class="cm-ligne-tete"><p class="t-ligne" data-gr-name>${ecrire(r.name)}</p>${P.etat(r.label, r.tone)}</div>

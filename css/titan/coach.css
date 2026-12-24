@@ -93,6 +93,8 @@
 .co-jour { display: grid; gap: 4px; }
 .co-dossiers, .co-histoire { display: grid; gap: 14px; }
 .co-dossier { display: grid; gap: 8px; }
+.titan :is(.co-bloc, .co-dossier, .co-forme) > .cm-boutons { column-gap: 20px; }
+.titan :is(.co-bloc, .co-dossier, .co-forme) > .cm-boutons > .bt.t.p44 { margin-inline: 0; padding-inline: 0; }
 .co-dossier + .co-dossier { padding-top: 14px; border-top: 1px solid var(--trait); }
 .titan .co-conversations .ici { background: var(--creux); }
 .co-conversations a.lig { padding-inline: 12px; }
