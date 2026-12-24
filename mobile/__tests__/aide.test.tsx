@@ -41,20 +41,23 @@ test("chercher : les accents et les majuscules ne comptent pas, la réponse comp
   expect(chercher("CREDITS")).toContain("help-q7");
   expect(chercher("harcele")).toEqual(["help-q10"]);
   expect(chercher("ressenti")).toEqual(["help-q3"]);
-  expect(screen.queryByTestId("help-tour")).toBeNull();
+  expect(screen.queryByTestId("help-center")).toBeNull();
   expect(chercher("zzz")).toEqual([]);
   expect(screen.getByTestId("help-none")).toBeTruthy();
   expect(screen.getByTestId("help-write")).toBeTruthy();
   expect(chercher("")).toHaveLength(10);
 });
 
-test("les premiers pas, l'aide du site, le recours, le Web et À propos restent à un toucher", () => {
+test("AID-02 : questions, puis contact ; aucune visite ni guide. L'aide du site, le recours, le Web et À propos restent à un toucher", () => {
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
   show();
-  for (const [id, ...cible] of [["help-tour", "Tour", { replay: true }], ["help-guide", "Guide"], ["help-web", "WebHub"], ["help-about", "About"]] as const) {
+  for (const [id, ...cible] of [["help-web", "WebHub"], ["help-about", "About"]] as const) {
     fireEvent.press(screen.getByTestId(id));
     expect(go).toHaveBeenLastCalledWith(...cible);
   }
+  expect(screen.queryByText(/visite|guide|Bien démarrer/i)).toBeNull();
+  const ordre = screen.getAllByTestId(/^help-(q\d+|write|center|contest|web|about)$/).map((x) => x.props.testID);
+  expect(ordre).toEqual([...Array.from({ length: 10 }, (_, i) => `help-q${i + 1}`), "help-write", "help-center", "help-contest", "help-web", "help-about"]);
   expect(screen.getByText("Toutes les réponses, les votes et les idées")).toBeTruthy();
   fireEvent.press(screen.getByTestId("help-center"));
   fireEvent.press(screen.getByTestId("help-contest"));

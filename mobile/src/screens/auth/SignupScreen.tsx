@@ -1,7 +1,6 @@
-import { SHOWS_ADS } from "../../ads/iosAdIds";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import { Linking, type TextInput, View } from "react-native";
+import { Linking, type TextInput } from "react-native";
 import { Button } from "../../components/Button";
 import { GoogleButton } from "../../components/GoogleButton";
 import { Checkbox } from "../../components/Checkbox";
@@ -14,7 +13,7 @@ import { SITE_URL } from "../../lib/config";
 import { googleOffered } from "../../lib/googleAuth";
 import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
-import { colors, space } from "../../theme/tokens";
+import { colors } from "../../theme/tokens";
 import { EMAIL_RE } from "./LoginScreen";
 
 export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, "Signup">) {
@@ -86,10 +85,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
 
   return (
     <Screen keyboard>
-      <View style={{ gap: space.s2 }}>
-        <T variant="h1">{t("auth.signup.title")}</T>
-        <T tone="muted">{SHOWS_ADS ? t("auth.signup.pitchAds") : t("auth.signup.pitchNoAds")}</T>
-      </View>
+      <T tone="muted">{t("auth.signup.pitch")}</T>
       <Field ref={nameRef} label={t("auth.signup.name")} value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} testID="signup-name" />
       <Field ref={emailRef} label={t("auth.field.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="signup-email" />
       <Field ref={passwordRef} label={t("auth.field.password")} value={password} onChangeText={setPassword} error={errors.password} hint={t("auth.signup.passwordHint")} secure autoComplete="new-password" testID="signup-password" />

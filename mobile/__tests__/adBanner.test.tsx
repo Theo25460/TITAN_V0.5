@@ -124,22 +124,14 @@ test("the owner's production units are the ones configured, used only in live mo
   expect(src).not.toMatch(/nativeReserved/);
 });
 
-test("the interactive guide suppresses ads across its real-screen visits until closed", async () => {
-  const { GuideScreen } = require("../src/screens/settings/GuideScreen");
-  const { SafeAreaProvider } = require("react-native-safe-area-context");
-  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
-  const frame = (guide: boolean) => <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
-    {guide ? <GuideScreen navigation={navigation} /> : null}
-    <AdBanner placement="journal" />
-  </SafeAreaProvider>;
-  const view = render(frame(true));
-  await screen.findByTestId("guide-step-concept");
+// L9: the guide that used it is gone. The rule stays: while a screen holds the suppression, no banner is asked, whatever is shown above it.
+test("a screen that holds the suppression keeps the banner away until it lets go", async () => {
+  const { adsSuppression } = require("../src/ads/suppression");
+  const release = adsSuppression.begin("owner-a");
+  render(<AdBanner placement="journal" />);
+  await act(async () => {});
   expect(screen.queryByTestId("fake-banner")).toBeNull();
-  fireEvent.press(screen.getByTestId("guide-next"));
-  fireEvent.press(screen.getByTestId("guide-open"));
-  expect(navigation.navigate).toHaveBeenCalledWith("Sports");
-  expect(screen.queryByTestId("fake-banner")).toBeNull();
-  view.rerender(frame(false));
+  await act(async () => { release(); });
   expect(await screen.findByTestId("fake-banner")).toBeTruthy();
 });
 
