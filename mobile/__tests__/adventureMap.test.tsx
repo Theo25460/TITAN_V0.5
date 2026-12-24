@@ -123,6 +123,25 @@ test("the map takes the screen: nine beacons, 48 points or more each, none over 
   expect(screen.queryAllByTestId(/^world-path-earned-/)).toHaveLength(3);
 });
 
+test("on a tablet the path takes the height of the screen, and the mission covers none of its beacons", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
+  for (const [width, height] of [[700, 900], [768, 936], [834, 1024], [1024, 1278], [1112, 746]] as const) {
+    phone.mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+    const view = await show();
+    const layout = (id: string, size: object) => act(async () => { fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: size } }); });
+    await layout("adventure-map", { width, height }); await layout("adventure-head", { width, height: 95 }); await layout("adventure-main", { width: 380, height: 280 });
+    const aside = StyleSheet.flatten(screen.getByTestId("adventure-main").props.style) as { width: number; right: number; bottom: number };
+    const box = (n: number) => StyleSheet.flatten(screen.getByTestId(`beacon-${n}`).props.style) as { left: number; top: number; width: number; height: number };
+    for (let n = 1; n <= 9; n++) {
+      const b = box(n), over = b.left + b.width > width - aside.right - aside.width && b.top + b.height > height - aside.bottom - 280;
+      expect([width, n, over, b.top >= 95, b.top + b.height <= height]).toEqual([width, n, false, true, true]);
+    }
+    expect(box(1).top - box(9).top).toBeGreaterThan(height * 0.55);
+    view.unmount();
+  }
+  phone.mockRestore();
+});
+
 test("a lit beacon says when and with which session, the one in progress what is missing; no story names a gain", async () => {
   mockLogs = [logs[0]];
   mockServer.snapshot = snap(four(part("aube", 2, { target: 3, evidence: { days: 0, effort: 0, source_ids: [] } })), { rewards: [{ world: "aube", chapter: 1, earned_at: "2026-11-10T08:00:00Z", source_ids: [String(logs[0]!.id)] }] });

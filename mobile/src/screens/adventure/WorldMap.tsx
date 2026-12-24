@@ -21,6 +21,9 @@ const FIRST = Carte.BALISES[0]![1], LAST = Carte.BALISES[8]![1];
 const OVER = 34, UNDER = 38;
 /** Two beacons in a row stay two targets: under this stretch, the map scrolls instead of closing up. */
 const TIGHT = 0.95, LOOSE = 1.3;
+/** On a tablet the mission stands at the right: the path takes the height of the screen, a little to the left. */
+export const WIDE = { from: 700, width: (all: number) => Math.min(620, all * 0.72), loose: 2.4, centre: 0.42, /** The mission. */ aside: (all: number) => Math.min(380, all * 0.46) };
+const centreOf = (width: number) => (width >= WIDE.from ? WIDE.centre : 0.5) * width;
 /** Where the path crosses each painting, as a share of its width (css/titan/aventure.css --centre). */
 const CENTRE: Record<string, number> = { aube: 0.6, forge: 0.6, aurores: 0.62 };
 
@@ -28,16 +31,16 @@ export type Frame = { width: number; height: number; /** Taken at the top by the
 
 /** The size of the drawing in a frame, and the place of a point in it. */
 export function plan({ width, height, top, bottom }: Frame) {
-  const ex = Math.min(width, 520) / Carte.LARGEUR;
-  const ey = Math.min(LOOSE, Math.max(TIGHT, (height - top - bottom - OVER - UNDER) / (FIRST - LAST)));
+  const wide = width >= WIDE.from, ex = (wide ? WIDE.width(width) : Math.min(width, 520)) / Carte.LARGEUR;
+  const ey = Math.min(wide ? WIDE.loose : LOOSE, Math.max(TIGHT, (height - top - bottom - OVER - UNDER) / (FIRST - LAST)));
   const tall = Math.max(height, Math.ceil(top + OVER + (FIRST - LAST) * ey + UNDER + bottom));
-  const left = (width - Carte.LARGEUR * ex) / 2, origin = tall - bottom - UNDER - FIRST * ey;
+  const left = centreOf(width) - (Carte.LARGEUR * ex) / 2, origin = tall - bottom - UNDER - FIRST * ey;
   return { ex, ey, tall, left, origin, at: ([x, y]: readonly [number, number]) => ({ x: left + x * ex, y: origin + y * ey }) };
 }
 /** The painting covers the plan; it is moved sideways so that the path runs where the ground is. */
 export function painting(world: string, width: number, tall: number) {
   const w = Math.max(width, (tall * 16) / 9), h = Math.max(tall, (width * 9) / 16);
-  return { width: w, height: h, left: Math.min(0, Math.max(width - w, width / 2 - w * (CENTRE[world] ?? 0.56))), top: (tall - h) / 2 };
+  return { width: w, height: h, left: Math.min(0, Math.max(width - w, centreOf(width) - w * (CENTRE[world] ?? 0.56))), top: (tall - h) / 2 };
 }
 
 const round = (size: number) => ({ width: size, height: size, borderRadius: size / 2 });

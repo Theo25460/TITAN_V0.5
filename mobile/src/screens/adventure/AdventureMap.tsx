@@ -28,7 +28,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
 import { useArrivals, useReadyEncounter } from "./useNotebook";
-import { WorldMap, type Frame } from "./WorldMap";
+import { WIDE, WorldMap, type Frame } from "./WorldMap";
 
 type Sheet = { name: "worlds" | "quests" | "places" } | { name: "beacon"; n: number } | null;
 /** What the server answers in its own codes, said for this screen; anything else keeps the sentence of the app. */
@@ -113,7 +113,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
 
   /* ---------- The screen ---------- */
   const waits = useReadyEncounter(owner, world.id as AdventureWorld, (part?.chapter ?? 0) > 0);
-  const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= 700;
+  const insets = useSafeAreaInsets(), { fontScale, width } = useWindowDimensions(), wide = width >= WIDE.from;
   const name = s ? world.name : t("common.tab.adventure"), beside = before ? 36 : 0;
   /** The longest word of the title is never cut: beside the icons at 28, else at 20, else on its own line under them. */
   const longest = Math.max(...name.split(" ").map((w) => w.length)), room = (size: number) => longest * size * 0.5 * fontScale < width - insets.left - insets.right - 220 - beside;
@@ -140,7 +140,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
           {large ? <View style={{ paddingLeft: layout.margin, paddingRight: layout.margin }}>{title}</View> : null}
           <OfflineBanner />
         </View>
-        <View style={[styles.mission, wide && styles.aside, { maxHeight: Math.max(0, frame.height - frame.top - 24) }]} onLayout={(e) => size({ bottom: e.nativeEvent.layout.height + 12 })} testID="adventure-main">
+        <View style={[styles.mission, wide && [styles.aside, { width: WIDE.aside(width) }], { maxHeight: Math.max(0, frame.height - frame.top - 24) }]} onLayout={(e) => size({ bottom: e.nativeEvent.layout.height + 12 })} testID="adventure-main">
           <ScrollView bounces={false} contentContainerStyle={styles.panel}>
             {s ? (
               <>
@@ -181,6 +181,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
   title: { flex: 1, gap: 2, paddingTop: (TARGET - 31) / 2 },
   mission: { position: "absolute", left: 12, right: 12, bottom: 12, borderRadius: radius.r3, backgroundColor: colors.bg, overflow: "hidden" },
-  aside: { left: "auto", right: 24, bottom: 24, width: 380 },
+  aside: { left: "auto", right: 24, bottom: 24 },
   panel: { padding: 20, paddingBottom: 12 },
 });
