@@ -331,7 +331,7 @@ writeFileSync(
           ["Sportifs suivis dans l’espace coach", "3", "20", "5 avec Coach, 15 avec Coach Ultra"],
           ["TITAN+ pour les sportifs suivis", "Non", "Non", "Inclus tant qu’ils sont rattachés"],
           ["Atelier (tous les styles gagnables gratuitement)", "Inclus", "Inclus + accès temporaire à 4 pièces", "Inclus + accès temporaire à 4 pièces"],
-          ["Publicité", "Aucune sur le site ; Google AdMob dans l’application Android, après ton choix de consentement", "Jamais", "Jamais"],
+          ["Publicité", "Aucune sur le site. Google AdMob dans l’application Android, après ton choix de consentement", "Jamais", "Jamais"],
         ]],
         ["Ce qui reste identique, avec ou sans abonnement", "is-same", [
           ["Journal, 260 sports, export CSV et JSON", "Inclus", "Inclus", "Inclus"],

@@ -210,7 +210,7 @@ test("advertising: the texts describe what the Android ad code and the website r
   const wholeProduct = /Gratuit, sans publicité|TITAN est gratuit et sans publicité|sans aucune publicité/;
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, wholeProduct, `${name}: « sans publicité » is true of the website only`);
   for (const file of readdirSync(join(root, "js/app")).filter((f) => f.endsWith(".js"))) assert.doesNotMatch(read(`js/app/${file}`), wholeProduct, `js/app/${file}: « sans publicité » is true of the website only`);
-  assert.ok(page("index.html").includes("Site sans publicité") && page("titan-plus.html").includes("Aucune sur le site ; Google AdMob dans l’application Android"));
+  assert.ok(page("index.html").includes("Site sans publicité") && page("titan-plus.html").includes("Aucune sur le site. Google AdMob dans l’application Android"));
 
   // Android: a sentence that promises or announces ads is always chosen by the build (a build without ads never sells « no ads », AUD-03).
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
