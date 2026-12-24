@@ -75,7 +75,7 @@ export function ProgrammeScreen({ navigation, route }: NativeStackScreenProps<Ro
           {v.conflict && libre ? <Banner text={t("programme.deuxAppareils")} /> : null}
           {total ? (
             <Bars sentence={t("programme.courbe")} detail={t(sports.size > 1 ? "programme.courbeTous" : "programme.courbeDetail", { duree: Format.duration(total) })} values={minutes.map((m) => m / 60)} labels={v.weeks.map((w) => t("programme.semaine", { n: w.index + 1 }))}
-              marks={reperesSemaines(v.weeks.length)} family={Sports.familyOf(v.sports[0] || "running")} format={enHeures} />
+              marks={reperesSemaines(v.weeks.length)} current={v.currentIndex} family={Sports.familyOf(v.sports[0] || "running")} format={enHeures} />
           ) : null}
           <Section title={t("programme.semaines")} first>
             <View>{v.weeks.map((w, i) => <RangeeSemaine key={w.week} w={w} libre={libre} last={i === v.weeks.length - 1} onPress={() => (w.state === "upcoming" ? setSemaine({ index: w.index }) : navigation.push("Plan", { semaine: w.week }))} />)}</View>

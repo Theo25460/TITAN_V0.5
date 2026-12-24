@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import Svg, { Circle, Polyline } from "react-native-svg";
+import Svg, { Circle, Path, Polyline } from "react-native-svg";
 import { StyleSheet, Text, View } from "react-native";
 import { Bars, LineChart, niceTop, Parts, Programme, Ridge, ridge, ridgeAt } from "../src/ui/Charts";
 import { TARGET } from "../src/ui/Button";
@@ -148,4 +148,13 @@ it("chaque graphique reçoit le bouton de ses valeurs et sa mesure à côté de 
     expect([screen.getByText("Phrase"), screen.getByText("Mesure"), screen.getByText("valeurs")]).toHaveLength(3);
     screen.unmount();
   }
+});
+
+it("the lit bar is the period in progress, as on the website: the last one, another one, or none", () => {
+  const drawn = (current?: number) => { render(<Bars sentence="Programme" values={[2, 3, 4]} labels={["a", "b", "c"]} current={current} format={String} />); lay(); const o = screen.UNSAFE_getAllByType(Path).map((p) => p.props.fillOpacity === 1); screen.unmount(); return o; };
+  const site = (ici?: number) => [...(web.barres({ phrase: "Programme", valeurs: [2, 3, 4], libelles: ["a", "b", "c"], ici }) as string).matchAll(/<i class="([^"]*)" style="height/g)].map((m) => /\bici\b/.test(m[1]));
+  expect(drawn()).toEqual([false, false, true]);
+  expect(drawn(1)).toEqual([false, true, false]);
+  expect(drawn(-1)).toEqual([false, false, false]);
+  for (const ici of [undefined, 1, -1]) expect(drawn(ici)).toEqual(site(ici));
 });

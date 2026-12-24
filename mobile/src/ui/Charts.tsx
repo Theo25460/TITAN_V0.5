@@ -149,7 +149,7 @@ const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layo
 const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
 
 /** « How much? » One bar per week or month, from zero, with a dashed mark for the average. Past periods at half strength. */
-export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; family?: string; format: (v: number) => string }) {
+export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, current = values.length - 1, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; /** The period in progress, the one lit bar; -1: none is. */ current?: number; family?: string; format: (v: number) => string }) {
   const { width: window, fontScale } = useWindowDimensions();
   const height = chartHeight(window), n = values.length, color = tint(family);
   const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
@@ -163,7 +163,7 @@ export function Bars({ sentence, detail, action, values, labels, marks = [], ave
             {[top, top / 2, 0].map((v) => <SvgLine key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke={colors.line2} strokeWidth={1} />)}
             {values.map((v, k) => {
               const w = (width / n) * 0.62, h = Math.max(0, y(0) - y(v)), x = (width / n) * (k + 0.19), r = Math.min(4, w / 2, h);
-              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={color} fillOpacity={k === n - 1 || k === picked ? 1 : 0.5} /> : null;
+              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={color} fillOpacity={k === current || k === picked ? 1 : 0.5} /> : null;
             })}
             {average ? <SvgLine x1={0} x2={width} y1={y(average)} y2={y(average)} stroke={colors.tx2} strokeWidth={1} strokeDasharray="3 3" /> : null}
           </Svg>

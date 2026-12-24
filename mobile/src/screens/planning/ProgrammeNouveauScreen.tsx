@@ -74,7 +74,7 @@ function Questions({ navigation, route, plan }: Props & { plan: Planning }) {
         {p ? (
           <View testID="pr-proposition">
             <Bars sentence={t("programme.bilan", { count: p.input.weeks.length, du: jourMois(p.input.start), au: jourMois(p.fin) })} detail={[t("programme.jours", { jours: majuscule(enListe(p.jours.map(nomJour))), duree: Format.duration(une) }), p.apres ? t("programme.apres", { nom: p.apres }) : ""].filter(Boolean).join(" ")}
-              values={p.minutes.map((m) => m / 60)} labels={p.input.weeks.map((_, i) => t("programme.semaine", { n: i + 1 }))} marks={reperesSemaines(p.input.weeks.length)} family={Sports.familyOf(r.sport)} format={enHeures} />
+              values={p.minutes.map((m) => m / 60)} labels={p.input.weeks.map((_, i) => t("programme.semaine", { n: i + 1 }))} marks={reperesSemaines(p.input.weeks.length)} current={-1} family={Sports.familyOf(r.sport)} format={enHeures} />
           </View>
         ) : null}
         <Erreur testID="pr-erreur">{refus || faute}</Erreur>
