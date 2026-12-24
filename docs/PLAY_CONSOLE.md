@@ -14,7 +14,7 @@ Préparé le 20/10/2026. **Rien n'a été saisi dans la Play Console** : le comp
 ## 2. Fiche de l'application (GP02)
 
 - **Nom** (30 caractères max) : `TITAN — Ton sport réel`
-- **Description courte** (80 max) : `Enregistre ton sport réel, progresse comme dans un RPG, sans pub ni achat de puissance.` (87 caractères : à raccourcir si le champ refuse, par ex. `Ton sport réel devient une progression RPG. Sans pub, sans pay-to-win.`)
+- **Description courte** (80 max) : ne plus utiliser l'ancien texte « sans pub » : la version 2.0.0 affiche des publicités. Prendre celui de `mobile/docs/PUBLIER_PLAY_CONSOLE.md` § 3.
 - **Description longue** (à ajuster au produit livré au moment de la publication) :
 
   > TITAN transforme ton sport réel en progression. Enregistre tes séances (course, marche, natation, musculation…), regarde ta semaine, tes records et tes objectifs, et fais avancer ton personnage dans une aventure qui récompense la régularité.

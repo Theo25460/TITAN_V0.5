@@ -76,8 +76,8 @@
   "hash": "dc8d856660dd404a"
  },
  "/titan-plus": {
-  "date": "2026-12-18",
-  "hash": "c9d830e005a4968f"
+  "date": "2026-12-24",
+  "hash": "2dab36223f3e7235"
  },
  "/niveaux-et-xp": {
   "date": null,
@@ -156,8 +156,8 @@
   "hash": "f9b1bb07c165d6b1"
  },
  "/changelog": {
-  "date": null,
-  "hash": "9ffbb7cf96be11bc"
+  "date": "2026-12-24",
+  "hash": "5abd0e0507ef9b3a"
  },
  "/service": {
   "date": "2026-12-18",
@@ -168,32 +168,32 @@
   "hash": "1007dddb7ca2977e"
  },
  "/legal_privacy": {
-  "date": "2026-12-23",
-  "hash": "99b4a50f34a114da"
+  "date": "2026-12-24",
+  "hash": "90f9dea9ab222c68"
  },
  "/legal_cgu": {
-  "date": "2026-12-18",
-  "hash": "66ac509733480a11"
+  "date": "2026-12-24",
+  "hash": "a408dd4864c3b590"
  },
  "/legal_mentions": {
-  "date": null,
-  "hash": "1b8a666a396bcc80"
+  "date": "2026-12-24",
+  "hash": "706bb4b6398be614"
  },
  "/legal_hub": {
-  "date": null,
-  "hash": "eec3e642d1e1baa5"
+  "date": "2026-12-24",
+  "hash": "284f1f09664f2780"
  },
  "/regles-communaute": {
   "date": null,
   "hash": "e122e3e3a601cb3b"
  },
  "/supprimer-mon-compte": {
-  "date": null,
-  "hash": "9f783e448d6f2344"
+  "date": "2026-12-24",
+  "hash": "57f1e0112cad6e40"
  },
  "/en/": {
-  "date": "2026-12-18",
-  "hash": "8639333fc272bb3c"
+  "date": "2026-12-24",
+  "hash": "50b713c8054f37aa"
  },
  "/en/getting-started": {
   "date": null,
@@ -204,16 +204,16 @@
   "hash": "ea4e3ad5056874c6"
  },
  "/en/delete-account": {
-  "date": null,
-  "hash": "cf38a38491337449"
+  "date": "2026-12-24",
+  "hash": "466feaa65d3b3394"
  },
  "/en/privacy": {
-  "date": "2026-12-23",
-  "hash": "3a7c09fb52596bf1"
+  "date": "2026-12-24",
+  "hash": "7fdf1548a6f03ceb"
  },
  "/de/": {
-  "date": "2026-12-18",
-  "hash": "372fa609b8eae6c5"
+  "date": "2026-12-24",
+  "hash": "d267724638e90651"
  },
  "/de/erste-schritte": {
   "date": null,
@@ -224,11 +224,11 @@
   "hash": "98ceaaa6604bb7e3"
  },
  "/de/konto-loeschen": {
-  "date": null,
-  "hash": "23595475ff34e9de"
+  "date": "2026-12-24",
+  "hash": "74b6790ac7ec9e05"
  },
  "/de/datenschutz": {
-  "date": "2026-12-23",
-  "hash": "09c5bcb4585d82bb"
+  "date": "2026-12-24",
+  "hash": "13fc17280c9cdd39"
  }
 }
