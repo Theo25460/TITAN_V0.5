@@ -133,7 +133,7 @@
   }
   window.TitanGa4 = { conversion, funnel, signupResponse, confirmedSignup };
   document.addEventListener("input", event => {
-    if (event.target.closest?.("#auth-form")?.querySelector?.('input[name="name"]')) funnel("signup_start");
+    if (event.target.closest?.("#auth-form")?.querySelector?.('input[autocomplete="new-password"]')) funnel("signup_start");
     if (event.target.closest?.("[data-grade-picker], [data-load-editor]")) funnel("calculator");
   });
   document.addEventListener("change", (event) => {

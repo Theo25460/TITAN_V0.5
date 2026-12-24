@@ -85,27 +85,6 @@
   .ob-flow { margin-top: var(--s5); }
 }
 
-/* ---------- Sign-in : the valley is there on a phone too ---------- */
-@media (max-width: 999px) {
-  .auth-page { position: relative; }
-  .auth-page::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 240px;
-    background:
-      linear-gradient(180deg, rgba(9, 12, 16, 0.3) 0%, rgba(9, 12, 16, 0.75) 60%, var(--bg) 100%),
-      url(/assets/renaissance/valley-xs.webp) center 30% / cover no-repeat;
-    pointer-events: none;
-  }
-  .auth-layout { position: relative; }
-  .auth-card { align-content: start; padding-top: calc(var(--s6) + var(--safe-t)); }
-  .auth-card h1 { margin-top: var(--s9); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
-}
-@media (min-width: 1000px) {
-  .auth-side::before { opacity: 0.85; background: linear-gradient(180deg, rgba(10, 15, 20, 0.25) 0%, rgba(10, 15, 20, 0.55) 55%, var(--bg-1) 96%), url(/assets/renaissance/valley.webp) center / cover no-repeat; }
-}
-
 /* ---------- B2 SIM-03 : the first screen of onboarding opens on what the person came to do ---------- */
 .ob-start, .ob-cap { grid-template-columns: minmax(0, 1fr); }
 .ob-start [data-customize] { white-space: normal; line-height: 1.35; text-align: center; padding-block: var(--s3); }
@@ -127,27 +106,6 @@
 .ob-guest[data-discovery-status] .t-icon { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--tx-2); }
 .ob-guest[data-discovery-status] strong { color: var(--tx); }
 .ob-intent-sport { margin: 0; }
-
-/* ---------- Sign-in : TITAN Ascent, the mobile app, under the form ---------- */
-.auth-apps { display: grid; gap: var(--s3); margin-top: var(--s3); padding: var(--s4); border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); border-radius: var(--r2, 12px); background: var(--bg-2); }
-.auth-apps-head { display: grid; gap: 2px; margin: 0; text-align: center; }
-.auth-apps-head strong { font-size: 17px; letter-spacing: 0.02em; color: var(--tx); }
-.auth-apps-head span { font-size: 13px; color: var(--tx-2); }
-.auth-apps-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
-.auth-store { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; padding: var(--s2) var(--s3); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; background: #000; color: #fff; text-decoration: none; line-height: 1.1; }
-.auth-store svg { width: 22px; height: 22px; flex: none; fill: currentColor; }
-.auth-store > span { display: grid; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.auth-store small { font-size: 10px; font-weight: 500; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.75); }
-a.auth-store:hover { border-color: var(--cy); }
-a.auth-store:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
-a.auth-store svg { fill: var(--cy); }
-.auth-store.is-soon { opacity: 0.6; cursor: default; }
-@media (max-width: 359px) { .auth-apps-row { grid-template-columns: 1fr; } }
-.auth-page .auth-check strong { display: block; margin-bottom: 4px; color: var(--tx); }
-.auth-page .auth-check + .auth-check { padding-top: 16px; border-top: var(--rule); }
-.auth-page .auth-apps { padding-inline: 0; border: 0; border-top: var(--rule); border-radius: 0; background: transparent; }
-.auth-page .auth-msg:empty { display: none; }
-.auth-page .auth-msg[data-kind="err"] { color: #ffaba2; }
 
 /* QG · a short landscape, with contrast behind the actual text. */
 .qg-head.asc-art-head {

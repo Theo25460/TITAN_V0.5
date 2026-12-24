@@ -1,10 +1,10 @@
-/* TITAN 300 — sign in, create an account, recover access, or try without an account.
-   The profile row is created by the server (auth trigger); the browser never sets XP, level or credits. */
+/* TITAN — sign in, create an account, recover access, or try without an account (L9 : ENT-01, ENT-02, ENT-07).
+   The browser never sets XP, level or credits. Styles: css/titan/entree.css. */
 (function () {
   "use strict";
   const SITE = "https://titan-app.fr";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const icon = (n) => window.titanIcon(n);
+  const icon = (n) => window.titanIcon(n, "i");
   const $ = (s) => document.querySelector(s);
   let mode = new URLSearchParams(location.search).get("mode") === "signup" ? "signup" : "signin";
   // B2 SIM-03: coming from an expired password link (`/login?forgot=1`), the way to get a new one is said above the form.
@@ -12,8 +12,13 @@
   let operation = null;
   let lastEmail = "";
   let validationField = null;
+  const REFUS_NON_ECRIT = "Ton choix de statistiques n’a pas été enregistré. Après un rechargement, l’ancien réglage peut revenir. Vérifie-le dans les Réglages.";
   // Google sign-in is shown only when the server flag auth.google is on (it also needs the provider switched on in the Supabase dashboard).
-  let googleOn = false;
+  // null: the server has not answered yet, the place of the button is kept.
+  let googleOn = null;
+  // ENT-02 : le nom se demande après la première séance. En attendant, le compte porte le même nom provisoire que l'essai sans compte
+  // de l'application (mobile/src/data/auth.tsx) ; sans lui, le serveur écrirait « Agent ».
+  const NOM_PROVISOIRE = "Athlète";
 
   const client = () => window.titanClient || window.initTitanSupabaseClient?.();
   // The Supabase SDK loads after this script so the form paints first (measured: mobile LCP 2.7 s -> 1.7 s); actions wait for the client (10 s at most).
@@ -34,7 +39,7 @@
 
   const MESSAGES = [
     [/invalid login|invalid credentials/i, "E-mail ou mot de passe incorrect."],
-    [/email not confirmed/i, "Ton adresse n’est pas encore confirmée. Ouvre le lien de l’e-mail de bienvenue ; s’il a expiré, demande-en un nouveau ci-dessous."],
+    [/email not confirmed/i, "Ton adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail. S’il a expiré, demandes-en un autre."],
     [/already registered|already exists/i, "Un compte existe déjà avec cet e-mail. Connecte-toi ou réinitialise ton mot de passe."],
     [/password.*(6|8)|weak password/i, "Choisis un mot de passe d’au moins 8 caractères."],
     [/rate limit|too many/i, "Trop de tentatives. Patiente une minute avant de réessayer."],
@@ -46,33 +51,39 @@
   const recentlyAsked = (e) => /security purposes|only request this after/i.test(String(e?.message || e));
   const human = (e) => MESSAGES.find(([re]) => re.test(String(e?.message || e)))?.[1] || "Action impossible pour le moment. Réessaie dans un instant.";
 
+  /* ENT-07 — ce que la personne a noté sans compte sur cet appareil, lu dans la copie locale de son essai (js/state.js). Rien ne part. */
+  const SEANCES = { running: "ta course", trail: "ton trail", walking: "ta marche", hiking: "ta randonnée", cycling: "ta sortie à vélo", swimming: "ta natation", muscu_gym: "ta séance de musculation", bouldering: "ta séance d’escalade", climbing_route: "ta séance d’escalade", yoga: "ta séance de yoga", football: "ton football", tennis: "ton tennis" };
+  function aGarder() {
+    try {
+      const etat = JSON.parse(localStorage.getItem(window.STATE_KEY) || "null");
+      if (!String(etat?.user?.id || "").startsWith("guest_")) return "";
+      const seances = (Array.isArray(etat.history) ? etat.history : []).filter((l) => l && !l.archived && Number(l.val) > 0);
+      if (seances.length > 1) return `Crée ton compte pour garder tes ${seances.length} séances.`;
+      if (!seances.length) return "";
+      const [{ sport, val, unit }] = seances, nombre = (n, u) => ` de ${Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}\u00a0${u}`;
+      return `Crée ton compte pour garder ${SEANCES[sport] || "ta séance"}${unit === "km" || unit === "m" ? nombre(val, unit) : ""}.`;
+    } catch { return ""; }
+  }
+
+  const lien = (href, mot) => `<a href="${href}" target="_blank" rel="noopener">${mot}</a>`;
+  const googleHtml = () => `<button type="button" class="bt c" data-google>Continuer avec Google</button>
+      <p class="t-secondaire auth-google-note">Avec Google, tu acceptes les ${lien("/legal_cgu", "conditions")} et la ${lien("/legal_privacy", "politique de confidentialité")}. TITAN reçoit seulement ton nom et ton e-mail.</p>`;
+
   function view() {
-    const signup = mode === "signup";
-    return `
-      <div class="auth-tabs asc-seg" role="group" aria-label="Connexion ou inscription">
-        <button type="button" data-mode="signin" aria-pressed="${!signup}">Se connecter</button>
-        <button type="button" data-mode="signup" aria-pressed="${signup}">Créer un compte</button>
-      </div>
-      ${forgotHint && !signup ? `<p class="asc-note auth-forgot-hint">${icon("info")}<span>Pour recevoir un nouveau lien, indique ton e-mail puis touche « Mot de passe oublié ? ».</span></p>` : ""}
-      <form id="auth-form" class="asc-stack" novalidate>
-        ${signup ? `<label class="asc-field"><span>Nom affiché</span><input class="asc-input" name="name" autocomplete="nickname" maxlength="24" minlength="2" required placeholder="Ton prénom ou un pseudo"><small>Visible seulement si tu partages quelque chose. Ton profil est privé par défaut.</small></label>` : ""}
-        <label class="asc-field"><span>E-mail</span><input class="asc-input" name="email" type="email" autocomplete="email" inputmode="email" required value="${esc(lastEmail)}"></label>
-        <label class="asc-field"><span>Mot de passe</span><span class="auth-pass"><input class="asc-input" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" minlength="${signup ? 8 : 1}" required><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-reveal aria-label="Afficher le mot de passe">${icon("eye")}</button></span>${signup ? "<small>8 caractères minimum. Une phrase courte est plus sûre qu’un mot compliqué.</small>" : ""}</label>
-        ${
-          signup
-            ? `<label class="auth-check"><input type="checkbox" name="terms" required><span><strong>Obligatoire</strong>J’accepte les <a href="/legal_cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/legal_privacy" target="_blank" rel="noopener">politique de confidentialité</a>.</span></label>
-               <label class="auth-check"><input type="checkbox" name="analytics"><span><strong>Facultatif</strong>J’aide à améliorer TITAN avec des statistiques d’usage. Jamais de santé, de poids, de GPS ni de notes. <small class="asc-faint">Modifiable à tout moment.</small></span></label>`
-            : ""
-        }
+    const signup = mode === "signup", garder = signup ? aGarder() : "";
+    return `${garder ? `<p class="t-texte" data-a-garder>${esc(garder)}</p>` : ""}
+      ${forgotHint && !signup ? `<p class="auth-note t-secondaire auth-forgot-hint">Indique ton e-mail, puis touche « Mot de passe oublié\u202f? ».</p>` : ""}
+      ${googleOn === false ? "" : `<div class="auth-google"${googleOn ? "" : " data-attente"}>${googleHtml()}</div>`}
+      <form id="auth-form" novalidate>
+        <label class="auth-champ"><span class="t-etiquette">E-mail</span><input name="email" type="email" autocomplete="email" inputmode="email" required value="${esc(lastEmail)}"></label>
+        <label class="auth-champ"><span class="t-etiquette">Mot de passe</span><span class="auth-pass"><input name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" minlength="${signup ? 8 : 1}" required><button type="button" class="ib" data-reveal aria-label="Afficher le mot de passe">${icon("eye")}</button></span>${signup ? '<small class="t-secondaire">8 caractères au moins.</small>' : ""}</label>
+        ${signup ? `<label class="auth-accord"><input type="checkbox" name="terms" required><span>J’accepte les ${lien("/legal_cgu", "conditions d’utilisation")} et la ${lien("/legal_privacy", "politique de confidentialité")}.</span></label>` : ""}
         <p id="auth-validation-error" class="auth-msg" role="alert" aria-live="assertive"></p>
-        <button type="submit" class="asc-btn asc-btn-primary asc-btn-block auth-submit">${signup ? "Créer mon compte" : "Se connecter"}</button>
-        ${signup ? "" : `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm auth-forgot" data-forgot>Mot de passe oublié ?</button>`}
+        <button type="submit" class="bt j auth-submit">${signup ? "Créer mon compte" : "Se connecter"}</button>
       </form>
-      <div class="auth-or"><span>ou</span></div>
-      ${googleOn ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-block" data-google>Continuer avec Google</button>
-      <p class="asc-small asc-faint auth-google-note">En continuant avec Google, tu acceptes les <a href="/legal_cgu" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="/legal_privacy" target="_blank" rel="noopener">politique de confidentialité</a>. TITAN reçoit ton nom et ton adresse e-mail, rien d’autre.</p>` : ""}
-      <button type="button" class="asc-btn asc-btn-secondary asc-btn-block" data-guest>${icon("offline")} Essayer sans compte</button>
-      <p class="asc-small asc-faint auth-guest-note">Mode découverte : tes séances restent sur cet appareil. Tu pourras les rattacher à un compte plus tard.</p>`;
+      <div class="auth-liens">${signup
+        ? `<button type="button" class="bt t" data-mode="signin">J’ai déjà un compte</button><button type="button" class="bt t" data-guest>Essayer sans compte</button>`
+        : `<button type="button" class="bt t" data-forgot>Mot de passe oublié\u202f?</button><button type="button" class="bt t" data-mode="signup">Créer un compte</button>`}</div>`;
   }
 
   // A notice told at load (a refusal from Google) must survive the re-render that follows when the feature flags arrive.
@@ -80,7 +91,7 @@
   function render() {
     clearValidation();
     $("#auth").innerHTML = view();
-    $("#auth-title").textContent = mode === "signup" ? "Commence ton ascension." : "Content de te revoir.";
+    $("#auth-title").textContent = mode === "signup" ? "Créer un compte" : "Connexion";
     if (carried) message(carried);
   }
 
@@ -134,7 +145,7 @@
     });
     busyNode?.setAttribute("aria-busy", "true");
     const notice = document.createElement("p");
-    notice.className = "asc-small asc-muted";
+    notice.className = "t-secondaire";
     notice.setAttribute("role", "status");
     notice.textContent = label;
     // Announce outside the busy form/button, close to the action being sent.
@@ -166,22 +177,22 @@
     const reset = kind === "reset";
     const urls = window.TITAN_EXTERNAL_URLS || {};
     const support = urls.supportEmail || "titanteam.app@gmail.com";
-    $("#auth").innerHTML = `<div class="asc-stack auth-sent">
-      <span class="auth-sent-icon">${icon("send")}</span>
-      <h2 class="asc-h3" tabindex="-1">Vérifie ta boîte mail</h2>
+    $("#auth").innerHTML = `<div class="auth-sent">
+      <h2 class="t-section" tabindex="-1">Vérifie ta boîte mail</h2>
       ${reset
-        ? `<p>Si un compte TITAN existe pour <strong>${esc(email)}</strong>, un lien pour choisir un nouveau mot de passe vient de partir. Il ne sert qu’une fois.</p>
-      <ul class="auth-sent-help asc-small">
-        <li>Rien reçu après deux minutes ? Regarde dans les indésirables${urls.authSenderEmail ? ` : l’expéditeur est <strong>${esc(urls.authSenderEmail)}</strong>` : ""}.</li>
-        <li>Aucun e-mail ne part pour une adresse sans compte : vérifie que c’est bien celle de ton inscription.</li>
-        ${googleOn ? "<li>Inscrit avec Google ? Reviens à la connexion et utilise « Continuer avec Google ».</li>" : ""}
+        ? `<p>Si un compte TITAN existe pour <strong>${esc(email)}</strong>, un lien vient de partir. Il ne sert qu’une fois.</p>
+      <ul class="t-secondaire">
+        <li>Rien reçu après deux minutes\u202f? Regarde dans les indésirables.</li>
+        ${urls.authSenderEmail ? `<li>L’expéditeur est <strong>${esc(urls.authSenderEmail)}</strong>.</li>` : ""}
+        <li>Aucun e-mail ne part pour une adresse sans compte.</li>
+        ${googleOn ? "<li>Inscrit avec Google\u202f? Reviens, puis touche « Continuer avec Google ».</li>" : ""}
       </ul>`
         : `<p>Un lien de confirmation part vers <strong>${esc(email)}</strong>. Ouvre-le sur cet appareil pour activer ton compte.</p>
-      <p class="asc-small asc-muted">Rien reçu après quelques minutes ? Regarde dans les indésirables.</p>`}
-      <button type="button" class="asc-btn asc-btn-secondary" data-resend="${esc(email)}" data-resend-kind="${reset ? "reset" : "signup"}" aria-describedby="auth-resend-wait">${reset ? "Renvoyer le lien" : "Renvoyer l’e-mail"}</button>
-      <p class="asc-small asc-muted" id="auth-resend-wait" hidden></p>
-      <button type="button" class="asc-btn asc-btn-ghost" data-mode="signin">Retour à la connexion</button>
-      ${reset ? `<p class="asc-small asc-muted">Toujours rien ? Écris à <a href="mailto:${esc(support)}">${esc(support)}</a>.</p>` : ""}
+      <p class="t-secondaire">Rien reçu après quelques minutes\u202f? Regarde dans les indésirables.</p>`}
+      <button type="button" class="bt c" data-resend="${esc(email)}" data-resend-kind="${reset ? "reset" : "signup"}" aria-describedby="auth-resend-wait">${reset ? "Renvoyer le lien" : "Renvoyer l’e-mail"}</button>
+      <p class="t-secondaire" id="auth-resend-wait" hidden></p>
+      <button type="button" class="bt t" data-mode="signin">Retour à la connexion</button>
+      ${reset ? `<p class="t-secondaire">Toujours rien\u202f? Écris à <a href="mailto:${esc(support)}">${esc(support)}</a>.</p>` : ""}
       <p class="auth-msg" role="alert"></p></div>`;
     // The form is gone: the title takes the focus so a screen reader says what happened.
     $("#auth .auth-sent h2")?.focus();
@@ -215,7 +226,7 @@
     if (!anchor || document.querySelector("#auth-form [data-resend]")) return;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "asc-btn asc-btn-secondary asc-btn-block";
+    button.className = "bt c";
     button.dataset.resend = email;
     button.textContent = "Renvoyer le lien de confirmation";
     anchor.after(button);
@@ -229,10 +240,8 @@
     const password = String(fd.get("password") || "");
     lastEmail = email;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return invalidField("email", "Indique une adresse e-mail valide.");
-    const name = String(fd.get("name") || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
     if (mode === "signin" && !password) return invalidField("password", "Indique ton mot de passe.");
     if (mode === "signup") {
-      if (name.length < 2) return invalidField("name", "Choisis un nom de 2 caractères minimum.");
       if (password.length < 8) return invalidField("password", "Choisis un mot de passe d’au moins 8 caractères.");
       if (!fd.get("terms")) return invalidField("terms", "Accepte les conditions pour créer ton compte.");
     }
@@ -249,14 +258,16 @@
         location.href = nextUrl();
         return;
       }
-      const consentSaved = window.TitanAnalytics?.setConsent(Boolean(fd.get("analytics"))) === true;
-      const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: `${SITE}/onboarding`, data: { full_name: name, username: name } } });
+      // La case facultative « statistiques d'usage » a quitté l'inscription : sans elle, l'envoi reste celui d'une case laissée vide, un
+      // refus écrit sur cet appareil. Le choix se fait dans Réglages, et il tient.
+      const consentSaved = window.TitanAnalytics?.setConsent(false) === true;
+      const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: `${SITE}/onboarding`, data: { full_name: NOM_PROVISOIRE, username: NOM_PROVISOIRE } } });
       if (error) throw error;
       window.TitanAnalytics?.track("signup", {}, { owner: data?.user?.id || data?.session?.user?.id || null });
       window.TitanGa4?.signupResponse?.(data);
       if (data?.session) {
         if (!consentSaved) {
-          $("#auth").innerHTML = `<div class="asc-stack"><h2 class="asc-h3">Ton compte est créé</h2><p role="alert">Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans les Réglages.</p><a class="asc-btn asc-btn-primary" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
+          $("#auth").innerHTML = `<div class="auth-sent"><h2 class="t-section">Ton compte est créé</h2><p role="alert">${REFUS_NON_ECRIT}</p><a class="bt j" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
           return;
         }
         // M1: back to what the person was doing when they chose to create the account (`next`, same site only, as for sign-in and
@@ -265,7 +276,7 @@
         return;
       }
       sent(email, "signup");
-      if (!consentSaved) message("Ton choix de statistiques n’a pas été enregistré. Il vaut pour cette page ; après navigation ou rechargement, l’ancien réglage peut revenir. Vérifie-le dans les Réglages.");
+      if (!consentSaved) message(REFUS_NON_ECRIT);
     } catch (error) {
       failed = true;
       // An account created with Google has no password: say so instead of leaving the person guessing one.
@@ -282,7 +293,7 @@
     if (operation) return;
     clearValidation();
     const email = String(document.querySelector("[name=email]")?.value || "").trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return invalidField("email", "Indique ton e-mail ci-dessus, puis touche « Mot de passe oublié ? ».");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return invalidField("email", "Indique ton e-mail, puis touche « Mot de passe oublié ? ».");
     await ready();
     const c = window.initTitanRecoveryClient?.();
     if (!c) return message("Le service de connexion est indisponible.");
@@ -328,8 +339,12 @@
       const c = await ready();
       const { data } = (await c?.rpc("titan_feature_flags_v1")) || {};
       const on = data?.flags?.["auth.google"] === true;
-      if (on !== googleOn) { googleOn = on; if (!operation) render(); }
-    } catch { /* the form simply stays without the button */ }
+      googleOn = on;
+    } catch { googleOn = false; /* the form simply stays without the button */ }
+    // Only the place of the button changes: what is being typed stays.
+    const place = $(".auth-google");
+    if (googleOn) place?.removeAttribute("data-attente");
+    else if (place && !place.contains(document.activeElement)) place.remove();
   }
 
   async function guest(button) {
@@ -383,7 +398,7 @@
       lastEmail = document.querySelector("#auth-form [name=email]")?.value ?? lastEmail;
       mode = b.dataset.mode;
       render();
-      document.querySelector("[name=" + (mode === "signup" ? "name" : "email") + "]")?.focus();
+      document.querySelector("#auth-form [name=email]")?.focus();
       return;
     }
     if (b.hasAttribute("data-reveal")) {
@@ -406,10 +421,8 @@
   });
 
   function paint() {
-    for (const id of ["auth-mark", "auth-mark-m"]) {
-      const el = document.getElementById(id);
-      if (el && window.titanMark) el.innerHTML = window.titanMark();
-    }
+    const marque = document.getElementById("auth-mark");
+    if (marque && window.titanMark) marque.innerHTML = window.titanMark("");
     render();
   }
 
@@ -435,7 +448,7 @@
         return;
       }
       if (session?.user) {
-        $("#auth").insertAdjacentHTML("afterbegin", `<p class="asc-note">${icon("check")}<span>Tu es déjà connecté. <a href="${esc(nextUrl())}">Continuer</a></span></p>`);
+        $("#auth").insertAdjacentHTML("afterbegin", `<p class="auth-note">Tu es déjà connecté. <a href="${esc(nextUrl())}">Continuer</a></p>`);
       }
     } catch {}
   }
@@ -444,10 +457,4 @@
   else document.addEventListener("DOMContentLoaded", paint);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-  // Inside the Android app (Trusted Web Activity) the application is already installed: the store badges are not shown (GP14).
-  try {
-    if (new URLSearchParams(location.search).get("source") === "twa" || document.referrer.startsWith("android-app://") || localStorage.getItem("titan_twa") === "1") {
-      document.querySelectorAll("[data-store-badges]").forEach((el) => el.remove());
-    }
-  } catch (_) {}
 })();
