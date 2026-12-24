@@ -346,6 +346,23 @@ test("une lecture tardive ne prend ni le focus, ni le toucher, ni ce que la pers
   } finally { await context.close(); }
 });
 
+test("une lecture qui n'apporte rien de neuf ne réécrit rien : le bouton sous le doigt reste le même, dans chaque vue", async () => {
+  for (const width of [390, 1440]) for (const vue of ["", "?vue=defis", "?vue=clubs", "?vue=amis"]) {
+    const { page, context } = await ouvrir("regulier", `/social${vue}`, { width });
+    try {
+      await prete(page);
+      // Son propre portrait arrive avec l'aventure, après la page : il prend sa place sans attendre une autre lecture.
+      await page.waitForFunction(() => { const src = document.querySelector(".coq-portrait img, .asc-rail-foot img")?.getAttribute("src"); return /keeper/.test(src) && document.querySelector(`#communaute img[src="${src}"]`); });
+      const relire = () => page.evaluate(async () => { await window.TitanCommunaute.charger(); await window.TitanBuddy?.demander?.(true); await new Promise((r) => setTimeout(r, 150)); });
+      await relire();
+      const marques = await page.evaluate(() => { const l = [...document.querySelectorAll("#communaute :is(a, button), #cm-cote :is(a, button), [data-outils] :is(a, button)")]; for (const e of l) e.marque = true; return l.length; });
+      assert.ok(marques > 3, `${width} ${vue}`);
+      await relire();
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll("#communaute :is(a, button), #cm-cote :is(a, button), [data-outils] :is(a, button)")].filter((e) => e.marque).length), marques, `${width} ${vue}`);
+    } finally { await context.close(); }
+  }
+});
+
 test("les listes sont complètes au clavier : tous les amis, les demandes reçues et envoyées", async () => {
   const { page, context } = await ouvrir("regulier", "/social?vue=amis");
   try {

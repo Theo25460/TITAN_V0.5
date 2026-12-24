@@ -555,6 +555,7 @@
       vues[ici.vue]?.lire?.(true);
       quandDonnees();
     });
+    root.addEventListener("titan:adventure-updated", quandDonnees); // son propre portrait arrive avec l'aventure
     root.addEventListener("online", charger);
     root.addEventListener("offline", () => { if (etat !== "pret") vider("horsLigne"); });
     root.addEventListener("titan:account-changing", () => vider("session"));
