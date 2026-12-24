@@ -472,7 +472,7 @@ direct: {
       sansSeance: "Aucune séance sur cette période.",
       joursActifs: { un: "{n} jour actif", plusieurs: "{n} jours actifs" },
       records: "Records",
-      pas: { aujourdhui: "{n} pas aujourd’hui", pasEncore: "Pas encore de pas aujourd’hui", heure: "à {heure}", jour: "le {jour}", choisir: "Choisir un objectif de pas", objectif: "Objectif, {n} pas par jour", part: "{n} % aujourd’hui", titre: "Objectif de pas", parJour: "Pas par jour", unite: "pas", bornes: "Choisis entre 1 000 et 100 000 pas.", retirer: "Retirer", enregistrer: "Enregistrer" },
+      pasDuJour: { aujourdhui: "{n} pas aujourd’hui", pasEncore: "Pas encore de pas aujourd’hui", heure: "à {heure}", jour: "le {jour}", choisir: "Choisir un objectif de pas", objectif: "Objectif, {n} pas par jour", part: "{n} % aujourd’hui", titre: "Objectif de pas", parJour: "Pas par jour", unite: "pas", bornes: "Choisis entre 1 000 et 100 000 pas.", retirer: "Retirer", enregistrer: "Enregistrer" },
       pasMoyenne: "{n} pas par jour en moyenne",
       pasTotal: { un: "Environ {pas} pas, sur un seul jour compté", plusieurs: "Environ {pas} pas, sur {n} jours comptés" },
       pasRien: "Aucun pas compté sur cette période",

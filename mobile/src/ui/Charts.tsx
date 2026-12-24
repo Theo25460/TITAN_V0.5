@@ -106,8 +106,8 @@ function Axis({ marks, at, right = 0 }: { marks: Mark[]; at: (k: number) => numb
 }
 
 const AnimatedView = Animated.createAnimatedComponent(View);
-/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
-export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; /** Rises once, on the first opening of the day. */ grow?: boolean }) {
+/** The mountains alone, for a screen that says around them what they are. */
+export function RidgeDrawing({ minutes, width, height = 96, grow = false }: { minutes: number[]; width: number; height?: number; /** Rises once, on the first opening of the day. */ grow?: boolean }) {
   const reduced = useReducedMotion();
   const space = useSpace();
   const rise = useRef(new Animated.Value(grow && !reduced ? 0 : 1)).current;
@@ -118,14 +118,19 @@ export function Ridge({ sentence, detail, action, minutes, labels, marks = [], f
     return () => a.stop();
   }, [reduced, rise]);
   return (
+    <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
+      <Svg width={width} height={height}>
+        {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+      </Svg>
+    </AnimatedView>
+  );
+}
+
+/** « Do I train regularly? » One mountain per week, its height is the time spent. The current week takes the colour of the space. */
+export function Ridge({ sentence, detail, action, minutes, labels, marks = [], format = Format.duration, height = 96, grow = false }: Title & { minutes: number[]; labels: string[]; marks?: Mark[]; format?: (m: number) => string; height?: number; grow?: boolean }) {
+  return (
     <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={minutes.map((m) => (m > 0 ? format(m) : "0"))} marks={marks} at={(k) => ridgeAt(k, minutes.length)} height={height}>
-      {(width) => (
-        <AnimatedView style={{ transformOrigin: "bottom", transform: [{ scaleY: rise }] }}>
-          <Svg width={width} height={height}>
-            {ridge(minutes, width, height).map((m, k) => <Path key={k} d={m.d} fill={m.now ? space.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
-          </Svg>
-        </AnimatedView>
-      )}
+      {(width) => <RidgeDrawing minutes={minutes} width={width} height={height} grow={grow} />}
     </Frame>
   );
 }

@@ -33,6 +33,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Calendrier } from "./Calendrier";
 import { EtiquetteSport, RangeeFiltres } from "./Filtres";
+import { RangeeSeance } from "./RangeeSeance";
 
 const AUCUNE: TrainingLog[] = [];
 type Mois = { title: string; data: TrainingLog[]; minutes: number };
@@ -132,7 +133,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
               <Txt as="secondary">{[t("common.sessions", { count: section.data.length }), section.minutes ? Format.duration(section.minutes) : ""].filter(Boolean).join(", ")}</Txt>
             </View>
           )}
-          renderItem={({ item, index, section }) => <Rangee log={item} record={records.has(item.id)} lien={matchBadge(item.id, rangsLiens)} last={index === section.data.length - 1} onOpen={ouvrir} />}
+          renderItem={({ item, index, section }) => <RangeeSeance log={item} record={records.has(item.id)} lien={matchBadge(item.id, rangsLiens)} last={index === section.data.length - 1} onOpen={ouvrir} />}
           ListEmptyComponent={
             <View style={styles.vide}>
               <Txt testID="seances-vide">{recherche && source.length ? (sport ? t("progres.aucunResultatSport", { sport: deSport(sport) }) : t("progres.aucunResultat")) : archived ? t("progres.sansArchives") : sport ? t("progres.sansSeancesSport", { sport: deSport(sport) }) : weekStart != null ? t("progres.sansSeance") : q.archived.length ? t("progres.toutArchive") : t("progres.sansSeances")}</Txt>
@@ -159,21 +160,6 @@ function compter(logs: TrainingLog[]) {
   for (const l of logs) n.set(l.sport, (n.get(l.sport) || 0) + 1);
   return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([sport, seances]) => ({ sport, seances }));
 }
-
-/** Une séance : son sport, son jour, sa mesure. Ce qui attend la personne (envoi, import à confirmer) se dit dessous. */
-const Rangee = memo(function Rangee({ log, record, lien, last, onOpen }: { log: TrainingLog; record: boolean; lien: MatchBadge | null; last: boolean; onOpen: (id: string) => void }) {
-  const m = mesureSeance(log);
-  const envoi = log.syncStatus && log.syncStatus !== "confirmed" ? describeSync({ log, item: { status: log.syncStatus === "error" ? "error" : "pending", attempts: log.syncAttempts, reason: log.syncReason, code: log.syncCode } }).short : "";
-  const alerte = [envoi, lien?.kind === "review" ? lien.label : ""].filter(Boolean).join(", ");
-  return (
-    <ListRow
-      visual={<Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} />}
-      title={Sports.label(log.sport)} mark={record ? { icon: "trophy", label: t("progres.record") } : undefined}
-      detail={[jourSeance(log.date), m.duree, lien && lien.kind !== "review" ? lien.label : ""].filter(Boolean).join(", ")}
-      alert={alerte || undefined} value={m.valeur} under={m.sous} chevron={false} onPress={() => onOpen(log.id)} last={last} testID={`seance-${log.id}`}
-    />
-  );
-});
 
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: colors.bg },

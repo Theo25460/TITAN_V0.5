@@ -5,7 +5,7 @@
   "use strict";
   const UI = root.TitanUI;
   const { ecrire, texte } = UI;
-  const T = (cle, v) => texte(`progres.pas.${cle}`, v);
+  const T = (cle, v) => texte(`progres.pasDuJour.${cle}`, v);
   const F = () => root.TitanFormat, S = () => root.TitanSteps;
 
   const cle = (compte) => `titan_steps_goal_${compte}`;

@@ -44,8 +44,8 @@ export type RootParams = {
       B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle.
       `routine`: id of a strength routine of the profile, whose exercises fill the form. `from`: the sport that was changed for this
       one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
-      `follow`: a route of « Mes parcours » to follow, live. */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean };
+      `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait ». */
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null }; replaces?: string; importGpx?: boolean; chrono?: boolean };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
@@ -75,8 +75,10 @@ export type RootParams = {
   Compare: undefined;
   Discipline: undefined;
   Moments: undefined;
-  Goals: undefined;
-  Plan: undefined;
+  /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty. */
+  Goals: { objectif?: string; nouveau?: boolean } | undefined;
+  /** The planning. `ouvrir`: the sheet that plans a session is open at once, on today. */
+  Plan: { ouvrir?: "prevoir" } | undefined;
   /** The map of one world, opened by a link, a news item or Accueil. */
   World: { id: string };
   /** The same map with the places found on foot already open. */

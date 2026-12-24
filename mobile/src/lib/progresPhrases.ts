@@ -34,16 +34,16 @@ const sansRepeter = (avant: string, recent: string) => {
   const u = / (km|m|kg|t|reps|Wdh\.|\/km|\/100 m|km\/h)$/.exec(recent)?.[0];
   return u && avant.endsWith(u) ? avant.slice(0, -u.length) : avant;
 };
-const minuscule = (nom: string) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase() + nom.slice(1));
-/** « de course à pied », « d’escalade », précédé d'une espace ; vide sans sport. */
-export function deSport(sport: string | null): string {
-  if (!sport) return "";
-  const nom = Sports.label(sport);
-  if (getLocale() === "de") return ` ${nom}`;
-  if (getLocale() === "en") return ` of ${minuscule(nom)}`;
+export const minuscule = (nom: string) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase() + nom.slice(1));
+/** « de course », « d’escalade », « of running », « Laufen » : ce qui suit une quantité. */
+export function deNom(nom: string): string {
+  if (getLocale() === "de") return nom;
+  if (getLocale() === "en") return `of ${minuscule(nom)}`;
   // Le y de yoga et le h de handball ne s'élident pas ; un seul sport a un h muet.
-  return /^(?:[aeiouâéèêîôûœ]|halt)/i.test(nom) ? ` d’${minuscule(nom)}` : ` de ${minuscule(nom)}`;
+  return /^(?:[aeiouâéèêîôûœ]|halt)/i.test(nom) ? `d’${minuscule(nom)}` : `de ${minuscule(nom)}`;
 }
+/** La même suite, précédée d'une espace ; vide sans sport. */
+export const deSport = (sport: string | null): string => (sport ? ` ${deNom(Sports.label(sport))}` : "");
 export const nomSport = (sport: string | null) => (sport ? Sports.label(sport) : t("progres.tousSports"));
 
 /* ---------- La phrase d'une courbe ---------- */
