@@ -996,6 +996,7 @@ direct: {
       nouveauProgramme: "Créer un programme",
       nouveauProgrammeDetail: "Un sport, une date, un rythme.",
       partielle: "Les séances de cette semaine arrivent.",
+      partielleMois: "Les séances de ce mois arrivent.",
     },
     programme: {
       nouveau: "Nouveau programme",

@@ -179,18 +179,20 @@
     const cetteSemaine = lireSemaine(W().weekOf(today)), programme = (D().blocks?.() || []).filter((b) => ["active", "upcoming"].includes(b.state)).sort((a, b) => a.start.localeCompare(b.start))[0] || null;
     // Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : ni jour passé, ni séance dite manquée, ni nombre.
     const connus = (jours) => (perdu ? jours.map((j) => ({ ...j, prevues: j.prevues.filter((p) => p.etat !== "manquee") })) : jours), haut = perdu ? panneHtml(panne === "relit") : "";
+    // Ce qui parle d'une semaine se lit dans les deux vues : l'ordinateur ouvre le mois d'office.
+    const decide = (k) => `${root.TitanBilanSemaine?.choixHtml(k) || ""}${root.TitanComparer?.suiviHtml(D().scenarioFollowUp(k)) || ""}`, arrivent = (jour, cle) => (!perdu && partielle(jour) ? `<p class="t-secondaire" role="status" data-partielle>${ecrire(T(cle))}</p>` : "");
     if (enMois) {
-      const cle = ou.mois || today.slice(0, 7), m = P().mois(schedule, K().activeLogs(D().logs(), new Date()), { mois: cle, today, zone: fuseau(), pauses: D().cadenceSettings().pauses });
-      UI.poser(partie("lundi"), haut);
-      UI.poser(partie("barre"), barreHtml(nomMois(cle, today), compteMois(m), { ici: cle === today.slice(0, 7), noms: [T("moisAvant"), T("moisApres")] }));
-      UI.poser(partie("jours"), moisHtml({ ...m, semaines: m.semaines.map(connus) }, { today, large: grand.matches }));
-      UI.poser(partie("bas"), basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
+      const cle = ou.mois || today.slice(0, 7), ici = cle === today.slice(0, 7), m = P().mois(schedule, K().activeLogs(D().logs(), new Date()), { mois: cle, today, zone: fuseau(), pauses: D().cadenceSettings().pauses });
+      UI.poser(partie("lundi"), haut || (ici ? lundiHtml(semaineDerniere(today)) : ""));
+      UI.poser(partie("barre"), barreHtml(nomMois(cle, today), compteMois(m), { ici, noms: [T("moisAvant"), T("moisApres")] }));
+      UI.poser(partie("jours"), `${ici ? pauseHtml(cetteSemaine.vue) : ""}${moisHtml({ ...m, semaines: m.semaines.map(connus) }, { today, large: grand.matches })}${arrivent(m.semaines[0][0].jour, "partielleMois")}`);
+      UI.poser(partie("bas"), (ici ? decide(W().weekOf(today)) : "") + basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
     } else {
       const k = lundi(), { vue: v, s } = ou.recul ? lireSemaine(k) : cetteSemaine, rien = !perdu && !ou.recul && !s.prevues && !s.faites && !programme, jours = perdu ? connus(s.jours.filter((j) => !j.passe)) : s.jours;
       UI.poser(partie("lundi"), haut || (ou.recul ? "" : lundiHtml(semaineDerniere(today))));
       UI.poser(partie("barre"), barreHtml(nomSemaine(k), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")] }));
-      UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${!perdu && partielle(k) ? `<p class="t-secondaire" role="status" data-partielle>${ecrire(T("partielle"))}</p>` : ""}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
-      UI.poser(partie("bas"), `${root.TitanBilanSemaine?.choixHtml(k) || ""}${root.TitanComparer?.suiviHtml(D().scenarioFollowUp(k)) || ""}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favorites, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
+      UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${arrivent(k, "partielle")}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
+      UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favorites, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }
     zone.setAttribute("aria-busy", "false");
   }

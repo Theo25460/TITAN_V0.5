@@ -91,11 +91,14 @@ export function PlanningScreen({ navigation, route }: Props) {
   };
 
   const titre = enMois ? nomMois(cle, today) : nomSemaine(lundi), sous = enMois ? (tableau ? compteMois(tableau) : "") : compte(s), aujourdhui = enMois ? !mois : ici;
-  const partielle = !enMois && !HistoryWindow.covers(coverage, Date.parse(`${lundi}T00:00:00`));
-  const suivi = enMois ? null : BlockScenario.followUp(schedule, logs, { ...options, week: lundi });
+  const partielle = !HistoryWindow.covers(coverage, Date.parse(`${tableau ? tableau.semaines[0]![0]!.jour : lundi}T00:00:00`));
+  // La ligne du lundi, la pause et ce qui a été choisi parlent d'une semaine : le mois d'aujourd'hui les garde, un autre mois non.
+  const avecSemaine = !enMois || !mois;
+  const suivi = !avecSemaine ? null : BlockScenario.followUp(schedule, logs, { ...options, week: lundi });
   const o = enCours[0], bas = enMois || lundi >= ceLundi, modeles = rien && !enMois ? Programmes.modeles({ logs, favoris: plan.favoris, schedule, today }) : [];
   const retour = aujourdhui ? null : <Button kind="text" label={t("planning.retour")} onPress={() => { setSemaine(""); setMois(""); }} testID="planning-ici" />;
   const enLarge = fontScale > LARGE;
+  const arrivent = partielle ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="planning-partielle">{t(enMois ? "planning.partielleMois" : "planning.partielle")}</Txt> : null;
   return (
     <Page>
       <Tete titre={t("planning.titre")}>
@@ -105,7 +108,7 @@ export function PlanningScreen({ navigation, route }: Props) {
       <Screen ref={defile} refreshing={journal.isRefetching} onRefresh={() => { void journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
         {!pret ? <Attente q={journal} rows={7} phrase={t("accueil.panne")} /> : (
           <>
-            {derniere?.faites && ici && !enMois ? <ListRow title={t("planning.lundi", { fait: [derniere.sur > derniere.faites ? t("planning.sur", { n: derniere.faites, de: derniere.sur }) : t("planning.faites", { count: derniere.faites }), derniere.minutes ? Format.duration(derniere.minutes) : ""].filter(Boolean).join(", ") })} onPress={() => { setBilan({ semaine: WeekPlan.addDays(today, -7), nombres: derniere }); noter(); }} testID="planning-lundi" /> : null}
+            {derniere?.faites && aujourdhui ? <ListRow title={t("planning.lundi", { fait: [derniere.sur > derniere.faites ? t("planning.sur", { n: derniere.faites, de: derniere.sur }) : t("planning.faites", { count: derniere.faites }), derniere.minutes ? Format.duration(derniere.minutes) : ""].filter(Boolean).join(", ") })} onPress={() => { setBilan({ semaine: WeekPlan.addDays(today, -7), nombres: derniere }); noter(); }} testID="planning-lundi" /> : null}
             <View style={styles.barre}>
               <View style={{ flex: 1 }}>
                 <Txt as="section" accessibilityRole="header" accessibilityLiveRegion="polite" testID="planning-titre">{titre}</Txt>
@@ -118,21 +121,21 @@ export function PlanningScreen({ navigation, route }: Props) {
                 <IconButton icon="chevron" label={t(enMois ? "planning.moisApres" : "planning.apres")} disabled={!enMois && lundi >= bornes.max} onPress={() => tourner(1)} testID="planning-apres" />
               </View>
             </View>
-            {tableau ? <Mois m={tableau} onSemaine={allerA} /> : (
+            {vue.paused && avecSemaine ? (
+              <View style={[styles.pause, enLarge && { flexDirection: "column", alignItems: "flex-start" }]} testID="planning-pause">
+                <Txt as="row" style={enLarge ? undefined : { flex: 1 }}>{t("planning.pause")}</Txt>
+                {lundi >= ceLundi ? <Button kind="text" label={t("planning.reprendre")} disabled={plan.occupe} onPress={reprendre} testID="planning-reprendre" /> : null}
+              </View>
+            ) : null}
+            {tableau ? <><Mois m={tableau} onSemaine={allerA} />{arrivent}</> : (
               <>
-                {vue.paused ? (
-                  <View style={[styles.pause, enLarge && { flexDirection: "column", alignItems: "flex-start" }]} testID="planning-pause">
-                    <Txt as="row" style={enLarge ? undefined : { flex: 1 }}>{t("planning.pause")}</Txt>
-                    {lundi >= ceLundi ? <Button kind="text" label={t("planning.reprendre")} disabled={plan.occupe} onPress={reprendre} testID="planning-reprendre" /> : null}
-                  </View>
-                ) : null}
                 <SeptJours s={s} vide={rien} gestes={{ ouvrirSeance: (id) => navigation.navigate("SessionDetail", { id }), ouvrirPrevue, demarrer: (p) => depart.demarrer(p), prevoir: (jour) => setPrevoir({ jour }) }} />
-                {partielle ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="planning-partielle">{t("planning.partielle")}</Txt> : null}
+                {arrivent}
                 {rien ? <Button label={t("planning.prevoirSeance")} onPress={() => setPrevoir({ jour: jourLibre() })} style={{ marginTop: 8 }} testID="planning-prevoir" /> : null}
               </>
             )}
             <View style={styles.bas}>
-              {enMois ? null : <ChoixDuLundi semaine={lundi} plan={plan} />}
+              {!avecSemaine ? null : <ChoixDuLundi semaine={lundi} plan={plan} />}
               {suivi && !suivi.undone ? <ListRow visual={<Signe icone="chart" />} title={t("comparer.choisie", { nom: suivi.name })} detail={suivi.title} onPress={() => navigation.navigate("Comparaison", { id: suivi.id })} testID="planning-suivi" /> : null}
               {!bas ? null : (
                 <>

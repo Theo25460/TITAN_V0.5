@@ -213,6 +213,19 @@ test("une semaine en pause le dit et se reprend d'un toucher", async () => {
   expect(screen.queryByTestId("planning-pause")).toBeNull();
 });
 
+test("le mois d'aujourd'hui garde ce qui parle de la semaine : la pause et les séances qui arrivent ; un autre mois, non", async () => {
+  poser({ prefs: { ...monde.prefs, cadencePauses: [LUNDI] }, coverage: { complete: false, count: 2, total: null, oldest: "2026-12-10T00:00:00.000Z", newest: null, checkedAt: null, mode: "pages" } });
+  await ouvrir();
+  fireEvent.press(screen.getByTestId("planning-vue"));
+  await attendre();
+  expect(dans("planning-pause")).toMatch(/^Semaine en pause Reprendre$/);
+  expect(dans("planning-partielle")).toBe("Les séances de ce mois arrivent.");
+  fireEvent.press(screen.getByTestId("planning-apres"));
+  await attendre();
+  expect(screen.queryByTestId("planning-pause")).toBeNull();
+  expect(screen.queryByTestId("planning-partielle")).toBeNull();
+});
+
 test("une semaine que ce téléphone n'a pas encore reçue le dit ; ses jours vides ne sont pas du repos", async () => {
   poser({ coverage: { complete: false, count: 2, total: null, oldest: "2026-12-10T00:00:00.000Z", newest: null, checkedAt: null, mode: "pages" } });
   await ouvrir();

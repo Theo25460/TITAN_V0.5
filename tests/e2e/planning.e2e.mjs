@@ -484,6 +484,38 @@ test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glis
   } finally { await context.close(); }
 });
 
+test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi la ligne du lundi, le choix, la pause, la comparaison suivie et les séances qui arrivent", async () => {
+  const { page, context, erreurs } = await ouvrir("/prevoir", { logs: bilans(...S4), schedule: SUIVI, now: LUNDI, ...bureau });
+  try {
+    assert.equal(await texte(page.locator("#pl-titre")), "Novembre");
+    assert.match(await texte(page.locator("[data-lundi]")), /^Semaine dernière : 3 faites, 3 h 20/);
+    await page.locator("[data-lundi]").click();
+    await feuille(page).getByRole("radio", { name: /déplace/ }).click();
+    await feuille(page).locator("[data-garder]").click();
+    await fermee(page);
+    assert.equal(await page.locator("[data-lundi]").count(), 0, "lue, la ligne s'en va");
+    await poser(page, { pauses: ["2026-11-23"] });
+    assert.match(await jusqua(page.locator(".pl-pause"), /Semaine en pause/), /Semaine en pause Reprendre/);
+    assert.equal(await page.locator("[data-choix-de]").count(), 1, "ce qui a été décidé se voit et s'annule d'ici");
+    // Ces lignes parlent de cette semaine : un autre mois ne les montre pas.
+    await page.locator('.pl-fleches [data-sens="1"]').click();
+    assert.equal(await jusqua(page.locator("#pl-titre"), /Décembre/), "Décembre");
+    assert.equal(await page.locator(".pl-pause, [data-choix-de]").count(), 0);
+    await page.locator("[data-ici]").click();
+    await page.locator(".pl-pause [data-pause]").click();
+    await page.locator(".pl-pause").waitFor({ state: "detached" });
+    assert.equal(await page.locator("[data-partielle]").count(), 0);
+    await page.evaluate(() => {
+      window.TitanData.scenarioFollowUp = (k) => (k === "2026-11-23" ? { id: "deux", name: "Une longue et une courte", title: "Novembre à vélo", undone: false } : null);
+      window.titanHistoryCoverageOf = () => ({ complete: false, oldest: "2026-11-13T00:00:00.000Z", count: 3, total: 9 });
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    assert.match(await jusqua(page.locator("[data-suivi]"), /longue/), /Une longue et une courte/);
+    assert.equal(await texte(page.locator("[data-partielle]")), "Les séances de ce mois arrivent.");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("PLA-12 : au téléphone, « Mois » montre les sports de chaque jour et ouvre la semaine touchée", async () => {
   const { page, context, erreurs } = await semaine(seances("gym-thu", "run-prev"));
   try {
