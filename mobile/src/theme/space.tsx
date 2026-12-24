@@ -7,7 +7,7 @@ import { spaces, type SpaceId, type SpaceTheme } from "./tokens";
 const ROUTE_SPACE: Record<string, SpaceId> = {
   QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg", Tour: "qg",
   Record: "seance", NewSession: "seance", AllSports: "seance", SessionForm: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance",
-  Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Measure: "progres", Compare: "progres", Discipline: "progres", Moments: "progres", Goals: "progres", Plan: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
+  Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Measure: "progres", RecordPage: "progres", Compare: "progres", Discipline: "progres", Moments: "progres", Goals: "progres", Plan: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
   Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure",
   Profile: "profil", Atelier: "profil", PublicCard: "profil", Capsules: "profil", Settings: "profil", Account: "profil", Privacy: "profil", Notifications: "profil", Sports: "profil",
   Help: "profil", Guide: "profil", HealthConnect: "profil", Sources: "profil", WebHub: "profil", Garmin: "profil", Feedback: "profil", Legal: "profil", About: "profil", TitanPlus: "profil",

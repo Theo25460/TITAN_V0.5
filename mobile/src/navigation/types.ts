@@ -66,6 +66,8 @@ export type RootParams = {
   SessionEdit: { id: string };
   Journal: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
   Records: undefined;
+  /** L'histoire d'un record : un sport, et l'identifiant que lui donnent les règles. */
+  RecordPage: { sport: string; id: string };
   /** L'ancienne page Carrière : Statistiques, depuis le début. */
   Career: undefined;
   /** Une autre mesure de Progrès, en courbe et en tableau. */

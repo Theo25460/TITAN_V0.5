@@ -21,6 +21,7 @@ import { ReminderSync } from "../data/ReminderSync";
 import { GoalsScreen } from "../screens/progress/GoalsScreen";
 import { JournalScreen } from "../screens/progress/JournalScreen";
 import { PlanScreen } from "../screens/progress/PlanScreen";
+import { RecordPageScreen } from "../screens/progress/RecordPageScreen";
 import { RecordsScreen } from "../screens/progress/RecordsScreen";
 import { AtelierScreen } from "../screens/profile/AtelierScreen";
 import { PublicCardScreen } from "../screens/profile/PublicCardScreen";
@@ -167,6 +168,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Pending" component={PendingScreen} options={{ title: t("common.nav.pending") }} />
       <Stack.Screen name="Journal" component={JournalScreen} options={{ title: t("common.nav.journal") }} />
       <Stack.Screen name="Records" component={RecordsScreen} options={{ title: t("common.nav.records") }} />
+      <Stack.Screen name="RecordPage" component={RecordPageScreen} options={{ title: "" }} />
       <Stack.Screen name="Career" component={CareerScreen} options={{ headerShown: false, animation: "none" }} />
       <Stack.Screen name="Measure" component={MeasureScreen} options={{ title: "" }} />
       <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />

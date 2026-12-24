@@ -15,7 +15,7 @@ import { ListRow, Section, Sport } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 
 const duree = (minutes: number) => ecrireValeur("min", minutes);
-const avant = (valeur: string) => t("progres.avant", { valeur });
+const avant = (valeur: string) => t("progres.contre", { valeur });
 const visuel = (sport: string) => <Sport icon={Sports.iconOf(sport)} family={Sports.familyOf(sport)} />;
 
 export function Periodes({ logs, now = new Date() }: { logs: TrainingLog[]; now?: Date }) {
@@ -28,7 +28,7 @@ export function Periodes({ logs, now = new Date() }: { logs: TrainingLog[]; now?
     <Section title={t("progres.quatreSemaines")} first>
       <View testID="progression-periods">
         <ListRow title={t("progres.mesure.seances")} value={Format.number(p.current.sessions)} under={face(Format.number(p.previous.sessions))} />
-        <ListRow title={t("progres.joursActifs")} value={Format.number(p.current.activeDays)} under={face(Format.number(p.previous.activeDays))} />
+        <ListRow title={t("progres.nomJours")} value={Format.number(p.current.activeDays)} under={face(Format.number(p.previous.activeDays))} />
         <ListRow title={t("progres.mesure.temps")} detail={p.current.unmeasuredSessions ? t("progres.sansDuree", { count: p.current.unmeasuredSessions, duree: duree(p.current.estimatedMinutes) }) : undefined} value={duree(p.current.minutes)} under={face(duree(p.previous.minutes))} last={!p.sports.length} />
         {p.sports.map((x, k) => <ListRow key={x.sport} visual={visuel(x.sport)} title={Sports.label(x.sport)} detail={x.current ? sorties(x.current) : t("progres.rien")} value={duree(x.current?.minutes ?? 0)} under={face(x.previous ? duree(x.previous.minutes) : t("progres.zeroMinute"))} last={k === p.sports.length - 1} testID={`periode-${x.sport}`} />)}
       </View>
@@ -45,7 +45,7 @@ export function AnDernier({ logs }: { logs: TrainingLog[] }) {
     <Section title={t("progres.unAn")}>
       <View testID="self-vs-last-year">
         {rangee(t("progres.mesure.seances"), c.sessions, Format.number)}
-        {rangee(t("progres.joursActifs"), c.activeDays, Format.number)}
+        {rangee(t("progres.nomJours"), c.activeDays, Format.number)}
         {rangee(t("progres.mesure.temps"), c.minutes, duree, true)}
       </View>
     </Section>
