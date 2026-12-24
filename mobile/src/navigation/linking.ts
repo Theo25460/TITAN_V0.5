@@ -49,8 +49,8 @@ export const linking: LinkingOptions<RootParams> = {
     // The launcher shortcut « Progrès » has always opened the statistics.
     if (/^\/?progres\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=stats", options);
     // An anchor of the adventure names a screen of its own; any other one is the map.
-    const adventure = /^\/?aventure\/?(\?[^#]*)?#(sentiers|carnet|rencontres)$/.exec(path);
-    if (adventure) return getStateFromPath(`/${adventure[2]}`, options);
+    const adventure = /^\/?aventure\/?(?:\?[^#]*)?#(.*)$/.exec(path);
+    if (adventure) return getStateFromPath(/^(sentiers|carnet|rencontres)$/.test(adventure[1]!) ? `/${adventure[1]}` : "/aventure", options);
     // The website's community page is the invitation landing: same query, native Community screen.
     const social = /^\/?social(?:\.html)?\/?(\?[^#]*)?(?:#.*)?$/.exec(path);
     if (social) return getStateFromPath(`/communaute${social[1] || ""}`, options);
