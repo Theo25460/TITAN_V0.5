@@ -457,7 +457,8 @@ test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glis
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     // À la souris : la sortie du samedi 28 passe au dimanche 29.
     const prevue = page.locator('[data-jour="2026-11-28"] [data-seance]'), but = page.locator('[data-jour="2026-11-29"]');
-    await prevue.dragTo(but);
+    // Un départ de glisser annulé par Chrome fige Playwright sans fin (vu avec Chrome 141, quand la séance portée devenait insensible à la souris).
+    await Promise.race([prevue.dragTo(but), new Promise((_, non) => { setTimeout(() => non(new Error("le glisser s'est figé")), 10000).unref(); })]);
     await but.locator("[data-seance]").waitFor();
     assert.equal(await page.locator('[data-jour="2026-11-28"] [data-seance]').count(), 0);
     // Au clavier : Maj et une flèche, et le clavier suit la séance.

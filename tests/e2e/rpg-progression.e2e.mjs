@@ -43,15 +43,15 @@ async function campaignPage(route, campaign, width=360) {
  return f;
 }
 const guardian={chapter:9,target:3,effort_target:150,evidence:{days:3,effort:40}};
-test('RPG progress: QG shows the remaining guardian effort at mobile and desktop widths',async()=>{
+test("L'Accueil dit l'effort qui reste devant le gardien, en minutes, au téléphone et sur ordinateur",async()=>{
  for(const width of [360,1280]){
   const {page,context,errors}=await campaignPage('/aujourdhui',guardian,width);
   try{
-   const row=page.locator('#qg a[href="/adventure?world=aube"]');
-   await row.waitFor();assert.match(await row.textContent(),/40\s*\/\s*150 min/);
-   assert.match(await row.textContent(),/110 min/);
-   assert.equal(await row.locator("[data-rpg-summary]").evaluate(el=>el.scrollWidth<=el.clientWidth && getComputedStyle(el).whiteSpace!=="nowrap"),true,"all objective values remain readable on mobile");
-   assert.match(await row.locator('.asc-ascent > span').getAttribute('style'),/27%/);
+   const row=page.locator('#qg [data-aventure="aube"]');
+   await row.waitFor();
+   assert.equal(await row.getAttribute('href'),'/adventure');
+   assert.match((await row.innerText()).replace(/\s+/g,' '),/110 min/);
+   assert.equal(await row.evaluate(el=>[...el.querySelectorAll('span')].every(s=>s.scrollWidth<=s.clientWidth+1||getComputedStyle(s).display==='inline')),true,"rien n'est coupé sur un téléphone");
    assert.deepEqual(errors,[]);
   }finally{await context.close();}
  }
@@ -88,8 +88,8 @@ test('RPG departure: explains when a session starts counting and separates badge
 test('RPG progress: legacy server requires no invented guardian effort',async()=>{
  const {page,context,errors}=await campaignPage('/aujourdhui',{chapter:9,target:3,evidence:{days:2},route:'journal'});
  try{
-  const row=page.locator('#qg a[href="/adventure?world=aube"]');await row.waitFor();
-  assert.doesNotMatch(await row.textContent(),/150|NaN|Infinity/);
-  assert.match(await row.textContent(),/annoté/);assert.deepEqual(errors,[]);
+  const row=page.locator('#qg [data-aventure="aube"]');await row.waitFor();
+  assert.doesNotMatch(await row.innerText(),/150|min|NaN|Infinity/);
+  assert.match((await row.innerText()).replace(/\s+/g,' '),/encore 1 jour de sport/i);assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

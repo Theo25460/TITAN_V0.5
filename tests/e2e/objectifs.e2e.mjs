@@ -45,7 +45,7 @@ test("À 320 px de large : la liste, un objectif et la feuille tiennent sans dé
   try {
     const large = () => page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll("dialog[open]")].map(d => d.scrollWidth - d.clientWidth)));
     await rangee(page, "g").waitFor();
-    assert.match(await texte(rangee(page, "g")), /encore 120 km/i);
+    assert.match(await texte(rangee(page, "g")), /0 km, encore 120 en 76 jours/);
     assert.equal(await large(), 0);
     await rangee(page, "g").click();
     await page.locator('#objectifs[data-vue="objectif"]').waitFor();

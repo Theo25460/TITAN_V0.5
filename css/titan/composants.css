@@ -215,6 +215,9 @@
 
 /* Feuille : un <dialog> modal. Une ligne en haut et le voile la détachent, aucune ombre. */
 .feuille { box-sizing: border-box; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 92dvh; margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); border: 0; border-top: 1px solid var(--trait); border-radius: var(--r-grand) var(--r-grand) 0 0; background: var(--fond-feuille); color: var(--encre); font-family: var(--police); font-size: var(--t-16); line-height: 1.44; overflow: auto; }
+/* La feuille porte la classe « titan » pour se lire partout, sans la hauteur d'une page. */
+.titan.feuille { min-height: 0; background: var(--fond-feuille); }
+.titan .feuille .bt.c, .titan.feuille .bt.c { background: var(--creux); }
 .feuille:modal { overscroll-behavior: contain; }
 .feuille::backdrop { background: var(--voile); overflow: hidden; overscroll-behavior: contain; }
 .feuille[open] { animation: monter var(--d-geste) cubic-bezier(.2, .7, .2, 1); }

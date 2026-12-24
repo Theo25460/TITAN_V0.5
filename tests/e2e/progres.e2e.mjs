@@ -180,14 +180,16 @@ test("Le nombre annoncé par « Voir les N séances » est celui de la liste ouv
 test("Planning : la semaine demandée par l'adresse tient quand le compte arrive, et ne passe pas à un autre compte", async () => {
   const { page, context } = await ouvrir("regulier", "/prevoir?semaine=1");
   try {
-    const titre = page.locator("#pv-semaine");
-    await titre.waitFor();
+    const ajd = page.locator('#prevoir .pl-jour[aria-current="date"]');
+    await page.locator("#prevoir .pl-jour").first().waitFor();
     await page.waitForTimeout(600);
-    assert.notEqual(await titre.innerText(), "Cette semaine");
-    assert.equal(await page.locator("[data-week-plan]").count(), 1);
+    assert.equal(await page.locator("#prevoir .pl-jour").count(), 7);
+    assert.equal(await ajd.count(), 0, "la semaine demandée, pas celle d'aujourd'hui");
+    const demandee = await page.locator("#pl-titre").innerText();
     // Un autre compte sur le même appareil commence par sa semaine en cours.
     await page.evaluate(() => { window.state.user = { ...window.state.user, id: "00000000-0000-4000-8000-0000000000ff" }; window.dispatchEvent(new Event("titan:account-changing")); window.dispatchEvent(new Event("titan:account-changed")); });
-    await page.waitForFunction(() => document.querySelector("#pv-semaine")?.textContent === "Cette semaine");
+    await ajd.waitFor();
+    assert.notEqual(await page.locator("#pl-titre").innerText(), demandee);
     assert.equal(new URL(page.url()).search, "");
   } finally { await context.close(); }
 });
