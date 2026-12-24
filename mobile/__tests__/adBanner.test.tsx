@@ -37,7 +37,7 @@ jest.mock("../src/ads/sdk", () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { AdBanner } = require("../src/components/AdBanner");
+const { AdBanner, AdVisible } = require("../src/components/AdBanner");
 const { LIVE_UNITS, TEST_UNITS, bannerUnit, interstitialUnit, ADS_LIVE } = require("../src/ads/adIds");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -51,6 +51,18 @@ const reset = () => {
   mockSdk.broken = false;
 };
 beforeEach(reset);
+
+test("a view of the Progrès tab that is mounted but not shown asks for no advertisement, and gives its slot back when it is left", async () => {
+  const view = (shown: boolean) => <AdVisible.Provider value={shown}><AdBanner placement="journal" /></AdVisible.Provider>;
+  render(view(false));
+  await act(async () => {});
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+  screen.rerender(view(true));
+  expect(await screen.findByTestId("fake-banner")).toBeTruthy();
+  screen.rerender(view(false));
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+});
 
 test("a free account with consent gets a labelled banner on a TEST unit while the live switch is off", async () => {
   render(<AdBanner placement="hq" />);

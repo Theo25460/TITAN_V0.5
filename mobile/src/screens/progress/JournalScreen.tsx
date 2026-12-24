@@ -12,9 +12,8 @@ import { T } from "../../components/Text";
 import { Format, Progress, Sports } from "../../core";
 import { recordHolders } from "../../core/moment";
 import type { TrainingLog } from "../../core/types";
-import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
-import { useLogs } from "../../data/hooks";
+import { matchesQuery, useLogs } from "../../data/hooks";
 import { matchBadge } from "../../lib/matchBadge";
 import { useOnline } from "../../lib/network";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -46,7 +45,7 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
   // like MatchCard's, so a decision taken on a session sheet refreshes the badges too.
   const owner = useOwner();
   const online = useOnline();
-  const matches = useQuery({ queryKey: ["session-matches", owner, "recent"], queryFn: () => api.sessionMatches(owner), enabled: !!owner && online, staleTime: 120_000 });
+  const matches = useQuery({ ...matchesQuery(owner), enabled: !!owner && online });
   const matchRows = Array.isArray(matches.data) ? matches.data : null;
   const sections = useMemo(() => {
     // V1.6.6: each date parsed once (a sort of 10 000 sessions parsed two dates per comparison, about 280 000 parses).
@@ -84,7 +83,7 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
         stickySectionHeadersEnabled
         initialNumToRender={14}
         windowSize={9}
-        contentContainerStyle={{ padding: space.s4, paddingBottom: space.s9, gap: space.s2 }}
+        contentContainerStyle={{ paddingHorizontal: space.s5, paddingTop: space.s4, paddingBottom: space.s9, gap: space.s2, width: "100%", maxWidth: 720, alignSelf: "center" }}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => q.refetch()} colors={[theme.accent]} progressBackgroundColor={colors.bg3} />}
         ListHeaderComponent={
           <View style={{ gap: space.s3, marginBottom: space.s2 }}>
@@ -97,7 +96,7 @@ export function JournalScreen({ navigation, route }: NativeStackScreenProps<Root
               </View>
             ) : null}
             {/* The chips slide to the screen edge (a bleed of the page margin), not into a cut at the margin. */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.s4 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.s4 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.s5 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.s5 }}>
               <Chip label={t("progress.journal.allSports")} selected={!sport} onPress={() => setSport(null)} />
               {sports.map((s) => (
                 <Chip key={s} label={Sports.label(s)} selected={sport === s} onPress={() => setSport(sport === s ? null : s)} />

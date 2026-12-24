@@ -1,7 +1,8 @@
 /* Invitations a non-user can follow (AUD-05, AUD-06, AUD-11, AUD-12): shared codes carry an https link, an unfindable profile is
    offered the switch before a dead code is sent, the guild code is visible with an invite button, and an opened link fills the field. */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
 import { Share } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
@@ -11,6 +12,8 @@ const slow = { timeout: 5000 };
 import { ToastProvider } from "../src/components/Toast";
 import { friendInviteMessage, friendInviteUrl, guildInviteMessage, isFriendCode, isGuildCode, parseInvite } from "../src/lib/invite";
 import { CommunityScreen } from "../src/screens/community/CommunityScreen";
+import { MyCoachScreen } from "../src/screens/community/MyCoachScreen";
+import type { CommunityParams } from "../src/navigation/types";
 
 const mockSocial = jest.fn();
 const mockSave = jest.fn(async (_v: unknown) => ({}));
@@ -27,13 +30,13 @@ jest.mock("../src/data/hooks", () => ({
 const { social } = jest.requireActual("../test-fixtures/data");
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 
-function show(params?: { ami?: string; guilde?: string; defi?: string; sheet?: "invite" }) {
+function show(params?: { ami?: string; guilde?: string; defi?: string; sheet?: "invite" }, node: React.ReactElement = <CommunityScreen route={{ params }} />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   client.setQueryData(["profile", "owner-a"], { privacy: { showStats: true } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <SafeAreaProvider initialMetrics={metrics}>
-        <ToastProvider><CommunityScreen route={{ params }} /><DialogHost /></ToastProvider>
+        <ToastProvider>{node}<DialogHost /></ToastProvider>
       </SafeAreaProvider>
     </QueryClientProvider>,
   );
@@ -140,16 +143,19 @@ test("the guild panel tells the chronicle: weeks held together and the best stre
   expect(await screen.findByText("5 semaines réussies ensemble", undefined, slow)).toBeTruthy();
 });
 
-test("le coaching charge le compte à l’ouverture et filtre les liens étrangers", async () => {
+test("« Mon coach » charge le compte à l’ouverture et filtre les liens étrangers", async () => {
   mockRpc.mockImplementation((name: string) => ({
     setHeader: () => Promise.resolve({ data: name === "titan_coach_portal" ? { owner: "owner-a", links: [
       { id: "own", athlete_id: "owner-a", coach_id: "coach", coach_name: "Lina", sport: "running", paused: true },
       { id: "other", athlete_id: "other", coach_id: "coach", coach_name: "Ne pas afficher" },
     ] } : null, error: null }),
   }));
-  show();
+  // Communauté asks nothing about coaching: it has its own screen, « Mon coach », opened from Profil (NAV-14).
+  const community = show();
+  await screen.findByTestId("community-invite", undefined, slow);
   expect(mockRpc).not.toHaveBeenCalledWith("titan_coach_portal", expect.anything());
-  fireEvent.press(await screen.findByText("Mes suivis de coaching", undefined, slow));
+  community.unmount();
+  show(undefined, <MyCoachScreen navigation={{ navigate: jest.fn() }} />);
   expect(await screen.findByText("Lina", undefined, slow)).toBeTruthy();
   expect(screen.queryByText("Ne pas afficher")).toBeNull();
   expect(screen.getByText(/Suivi en pause/)).toBeTruthy();
@@ -176,4 +182,29 @@ test("V1.8.1: an opened challenge or cordée link (?defi=…) lands on the chall
   expect(screen.getByText("Lancer un défi")).toBeTruthy();
   expect(mockRpc).toHaveBeenCalledWith("titan_challenge_link_preview_v1", { p_token: "ab".repeat(32) });
   expect(mockRpc.mock.calls.map((c) => c[0])).not.toContain("titan_challenge_link_accept_v1");
+});
+
+test("Communauté is a tab, it stays mounted: a link is applied once then taken off the route, so the same link works again (NAV-11)", async () => {
+  type P = CommunityParams;
+  let set!: (p: P) => void;
+  const cleared = jest.fn();
+  function Tab() {
+    const [params, setParams] = useState<P>({});
+    set = setParams;
+    const [navigation] = useState(() => ({ setParams: (p: P) => { cleared(p); setParams((now) => ({ ...now, ...p })); } }));
+    return <CommunityScreen route={{ params }} navigation={navigation} />;
+  }
+  show(undefined, <Tab />);
+  await screen.findByTestId("community-invite", undefined, slow);
+  expect(cleared).not.toHaveBeenCalled();
+  for (let i = 1; i <= 2; i++) {
+    act(() => set({ ami: "TN-AB12" }));
+    expect((await screen.findByTestId("community-friend-code", undefined, slow)).props.value).toBe("TN-AB12");
+    expect(cleared).toHaveBeenCalledTimes(i);
+    fireEvent.press(screen.getByLabelText("Fermer"));
+    await waitFor(() => expect(screen.queryByTestId("community-friend-code")).toBeNull());
+  }
+  // A notification about a challenge opens the challenges.
+  act(() => set({ view: "challenges" }));
+  expect(await screen.findByTestId("new-challenge", undefined, slow)).toBeTruthy();
 });

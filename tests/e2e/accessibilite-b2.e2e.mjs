@@ -36,14 +36,14 @@ const boxes = (page, selector) => page.$$eval(selector, (els) => els.filter((el)
   .map((el) => { const r = el.getBoundingClientRect(); return { text: (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30), w: Math.round(r.width), h: Math.round(r.height), top: r.top }; }));
 const small = (list, min) => list.filter((b) => b.h < min || b.w < min);
 
-test("phone: the profile pill and the « Pourquoi … ? » of the QG are 44 px targets", async () => {
+test("phone: the bell, the portrait and the « Pourquoi … ? » of the QG are 44 px targets", async () => {
   const { page, context, errors } = await open("/aujourdhui", 390);
   try {
-    await page.locator(".asc-me").first().waitFor();
+    await page.locator(".asc-topbar .coq-portrait").waitFor();
     await page.locator(".qg-why summary").first().waitFor();
-    const me = await boxes(page, "a.asc-me");
+    const me = await boxes(page, ".asc-topbar .coq-cloche, .asc-topbar .coq-portrait");
     const why = await boxes(page, ".qg-why summary");
-    assert.ok(me.length >= 1 && why.length >= 1, JSON.stringify({ me, why }));
+    assert.ok(me.length === 2 && why.length >= 1, JSON.stringify({ me, why }));
     assert.deepEqual(small(me, 44), []);
     assert.deepEqual(why.filter((b) => b.h < 44), []);
     assert.deepEqual(errors, []);
@@ -97,13 +97,7 @@ test("mouse: the public links are at least 24 px high and the footer columns kee
   } finally { await context.close(); }
 });
 
-test("contrast: the profile pill takes the wash of the head, the world plates are shaded under their label", async () => {
-  const qg = await open("/aujourdhui", 390);
-  try {
-    await qg.page.locator(".asc-me").first().waitFor();
-    const bg = await qg.page.$eval("a.asc-me", (el) => getComputedStyle(el).backgroundColor);
-    assert.equal(bg, "rgba(9, 12, 16, 0.4)");
-  } finally { await qg.context.close(); }
+test("contrast: the world plates are shaded under their label", async () => {
   for (const width of [390, 1440]) {
     const av = await open("/adventure", width);
     try {

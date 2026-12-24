@@ -19,14 +19,24 @@ test.each([320, 360, 390, 600, 844])("width %i retains touch targets and text sp
   expect(layout.height).toBeGreaterThanOrEqual(Math.ceil(5 / layout.columns) * layout.itemHeight + 16);
  }
 });
+test("a narrow phone shares the bar by the length of the words, so « Communauté » stays whole; a wider one keeps five equal places (NAV-02)", () => {
+ // « Communauté » is 71 points wide at 11 pt and 77 at 12: more than a fifth of these phones.
+ expect(tabLayout(320, 1, 16)).toMatchObject({ columns: 5, tight: true });
+ expect(tabLayout(360, 1, 16)).toMatchObject({ columns: 5, tight: true });
+ expect(tabLayout(393, 1.15, 16)).toMatchObject({ columns: 5, tight: true });
+ expect(tabLayout(412, 1, 16)).toMatchObject({ columns: 5, tight: false });
+ // The smallest phone has no room left for larger words: they go on two columns instead of being cut.
+ expect(tabLayout(320, 1.1, 16).columns).toBeLessThan(5);
+ expect(tabLayout(360, 1.1, 16).columns).toBe(5);
+});
 test("large-text navigation retains selection, labels, badges and preventable events", () => {
- const routes = ["QG", "Progress", "Record", "Adventure", "Profile"].map(name => ({ key: name, name }));
- const titles = ["QG", "Progrès", "Séance", "Aventure", "Profil"];
+ const routes = ["QG", "Progress", "Record", "Adventure", "Community"].map(name => ({ key: name, name }));
+ const titles = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
  const emit = jest.fn(() => ({ defaultPrevented: false })), navigate = jest.fn();
  const props = { state: { index: 0, routes }, insets: { top: 0, bottom: 16, left: 0, right: 0 }, descriptors: Object.fromEntries(routes.map((r, i) => [r.key, { options: { title: titles[i], tabBarAccessibilityLabel: r.name === "Record" ? "Enregistrer une séance" : titles[i], tabBarButtonTestID: `tab-${r.name}`, tabBarBadge: r.name === "Progress" ? 2 : undefined } }])), navigation: { emit, navigate } } as unknown as BottomTabBarProps;
  render(<AccessibleTabBar {...props} width={320} fontScale={2} />);
  expect(screen.getAllByRole("tab")).toHaveLength(5);
- expect(screen.getByRole("tab", { name: "QG", selected: true })).toBeTruthy();
+ expect(screen.getByRole("tab", { name: "Accueil", selected: true })).toBeTruthy();
  expect(screen.getByRole("tab", { name: /Progrès.*2 séances en attente/ })).toBeTruthy();
  fireEvent.press(screen.getByRole("tab", { name: "Enregistrer une séance" }));
  expect(navigate).toHaveBeenCalledWith("Record", undefined);

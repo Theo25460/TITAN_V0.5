@@ -87,7 +87,7 @@ test("the archives are a filter too, and leaving them returns to the journal", (
   expect(screen.getByText(/^1 filtre actif · 1 séance affichée$/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("journal-clear-archives"));
   expect(screen.queryByTestId("journal-active-filters")).toBeNull();
-  expect(screen.getByLabelText("Journal (3)").props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getByLabelText("Séances (3)").props.accessibilityState).toMatchObject({ selected: true });
 });
 
 test("E4.1 (E2 R-30): an applied filter is never cut — its label may wrap within the row", () => {

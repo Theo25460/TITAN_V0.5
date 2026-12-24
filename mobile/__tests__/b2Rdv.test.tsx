@@ -51,7 +51,7 @@ const wrap = (ui: React.ReactElement) => {
 const inviteCalls = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_club_agenda_invite_v1");
 
 test("the link of the website (/social or /social.html ?rdv=) reaches Communauté with its code, cleaned as the website does", () => {
-  const route = (path: string) => (linking.getStateFromPath!(path, linking.config as never)!.routes[0] as { name: string; params?: Record<string, string> });
+  const route = (path: string) => (linking.getStateFromPath!(path, linking.config as never)!.routes[0] as unknown as { state: { routes: { name: string; params?: Record<string, string> }[] } }).state.routes.at(-1)!;
   expect(route("/social?rdv=ab12-cd")).toMatchObject({ name: "Community", params: { rdv: "ab12-cd" } });
   expect(route("/social.html?rdv=AB12CD#clubs")).toMatchObject({ name: "Community", params: { rdv: "AB12CD" } });
   expect(rdvCode("ab12-cd")).toBe("AB12CD");

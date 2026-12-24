@@ -147,7 +147,7 @@ test("goal views: refresh preserves the active view control without stealing dia
   try{
     async function refresh(){const old=await views(page).elementHandle();await page.evaluate(()=>window.dispatchEvent(new Event("titan:history-updated")));await page.waitForFunction(el=>!el.isConnected,old);await old.dispose();}
     await switchView(page);await refresh();await focused(archives(page));assert.equal(await archives(page).getAttribute("aria-pressed"),"true");
-    const outside=page.locator('[data-subnav] a').first();await outside.focus();await refresh();await focused(outside);
+    const outside=page.locator('.asc-tabbar a').first();await outside.focus();await refresh();await focused(outside);
     await page.locator("[data-new]").click();const input=page.locator('.ob-form [name="title"]');await input.focus();await refresh();await focused(input);assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });

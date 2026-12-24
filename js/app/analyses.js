@@ -81,7 +81,7 @@
     form.hidden = D().isGuest();
     if (window.titanAccountTransition?.active) return clear("La session a changé. Attends la synchronisation du compte ou reconnecte-toi.");
     if (D().isGuest()) {
-      status.innerHTML = '<p>Les comparaisons TITAN+ demandent un compte et un historique synchronisé. Ton récap et tes analyses de base restent gratuits.</p><a class="asc-btn asc-btn-secondary" href="/profile">Accéder à mon compte</a>';
+      status.innerHTML = '<p>Les comparaisons TITAN+ demandent un compte et un historique synchronisé. Ton récap et tes analyses de base restent gratuits.</p><a class="asc-btn asc-btn-secondary" href="/reglages#compte">Accéder à mon compte</a>';
       return;
     }
     if (offline || !navigator.onLine) return clear("Hors ligne : les comparaisons reviennent avec la connexion. Tes statistiques de base restent accessibles.");

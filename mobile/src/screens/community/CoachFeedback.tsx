@@ -1,4 +1,4 @@
-/* V1.9.2 — Retour sur la séance, athlete side on Android. Behind screens.coach_feedback. Shown on « Mes suivis de coaching » (every
+/* V1.9.2 — Retour sur la séance, athlete side on Android. Behind screens.coach_feedback. Shown on « Mon coach » (every
    feedback, the ones waiting for an answer first) and on the session detail (the feedback of that very session). The observation and the
    proposal are two separate blocks; the proposal changes nothing until the athlete accepts it; the measures shown are exactly what the
    coach can read now. Nothing here writes the journal, the notes or the check-in. Wording comes from the website's shared module. */

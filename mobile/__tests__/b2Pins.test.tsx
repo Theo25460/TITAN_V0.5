@@ -169,20 +169,13 @@ test("FF-14: what the website alone has is listed apart, and opens in the browse
   open.mockRestore();
 });
 
-test("QG with the navigation of B1: the pinned shortcuts sit before « Toutes les fonctions » and open their screen", async () => {
-  await AsyncStorage.setItem(pinsKey("owner-a"), JSON.stringify(["records", "atelier"]));
-  show(<HomeScreen />, { "screens.nav_b1": true });
-  fireEvent.press(await screen.findByTestId("qg-pin-records"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Records", undefined);
-  expect(screen.getByTestId("qg-pin-atelier")).toBeTruthy();
-  expect(screen.getByTestId("qg-fonctions")).toBeTruthy();
-});
-
-test("QG with today's navigation (flag closed): no shortcut is added", async () => {
+test("Accueil shows no shortcut and no door to the list, whatever the old flag says: there is one navigation (NAV-02)", async () => {
   await AsyncStorage.setItem(pinsKey("owner-a"), JSON.stringify(["records"]));
-  show(<HomeScreen />);
-  await waitFor(() => expect(screen.getByTestId("qg-community")).toBeTruthy());
-  await new Promise((r) => setTimeout(r, 50));
-  expect(screen.queryByTestId("qg-pin-records")).toBeNull();
-  expect(screen.queryByTestId("qg-fonctions")).toBeNull();
+  for (const flags of [{}, { "screens.nav_b1": true }] as Record<string, boolean>[]) {
+    const view = show(<HomeScreen />, flags);
+    await waitFor(() => expect(screen.getByTestId("qg-banner")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 50));
+    for (const id of ["qg-pin-records", "qg-fonctions", "qg-community"]) expect(screen.queryByTestId(id)).toBeNull();
+    view.unmount();
+  }
 });

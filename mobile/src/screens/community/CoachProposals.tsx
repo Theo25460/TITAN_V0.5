@@ -1,9 +1,9 @@
-/* V1.9.1 — Une séance assignée, athlete side on Android (Communauté › « Mes suivis de coaching »). Behind screens.coach_followup.
+/* V1.9.1 — Une séance assignée, athlete side on Android (« Mon coach », from Profil). Behind screens.coach_followup.
    The athlete sees what waits for a decision (a proposal to answer, a change to review beside the version in force, a match suggested
    by the server), moves a session, says it is done, confirms or removes a link, and keeps a read-only view of paused or ended shares so
    they always find their own session. Nothing here writes the journal: a link only points a proposal at an existing session.
    Wording and allowed actions come from the website's shared module (src/core/web/coach-followup.js). */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { Button } from "../../components/Button";
@@ -20,6 +20,8 @@ import { CoachFeedbackList } from "./CoachFeedback";
 import { space } from "../../theme/tokens";
 
 const key = (owner: string) => ["coach-followup", owner] as const;
+/** The read of this list, named once: the bell (data/inbox.ts) looks at its last answer without asking again. */
+export const proposalsQuery = (owner: string) => queryOptions({ queryKey: key(owner), queryFn: () => api.coachFollowup<AthleteInbox>(owner, "athlete"), retry: false, staleTime: 30_000 });
 const shift = (iso: string, days: number) => new Date(Date.parse(iso + "T12:00:00Z") + days * 86400000).toISOString().slice(0, 10);
 const measure = (val?: number, unit?: string | null, duration?: number | null) =>
   [unit === "km" ? `${String(val).replace(".", ",")} km` : val !== undefined ? `${val} ${unit ?? ""}`.trim() : "", duration ? `${Math.round(duration)} min` : ""].filter(Boolean).join(" · ");
@@ -29,7 +31,7 @@ export function CoachProposals({ owner, online }: { owner: string; online: boole
   useLocale();
   const enabled = useServerFlag("screens.coach_followup");
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: key(owner), queryFn: () => api.coachFollowup<AthleteInbox>(owner, "athlete"), enabled: enabled && online, retry: false, staleTime: 30_000 });
+  const q = useQuery({ ...proposalsQuery(owner), enabled: enabled && online });
   const [busy, setBusy] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});

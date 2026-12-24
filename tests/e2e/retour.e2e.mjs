@@ -447,17 +447,25 @@ async function ecran(chemin, { largeur = 390, avant = null } = {}) {
   return { page, contexte, erreurs };
 }
 const boite = (page) => page.locator("dialog[open]");
+/** Une feuille de l'application, ouverte par un vrai appui : les navigateurs sautent une étape d'historique ajoutée sans geste. */
+const feuilleEssai = async (page) => {
+  await page.evaluate(() => {
+    if (document.getElementById("essai-feuille")) return;
+    const b = document.createElement("button"); b.id = "essai-feuille"; b.textContent = "Feuille"; b.style.cssText = "position:fixed;top:40%;left:0;z-index:99;width:64px;height:44px";
+    b.addEventListener("click", () => window.titanShell.sheet({ title: "Feuille d’essai" })); document.body.append(b);
+  });
+  await page.locator("#essai-feuille").click(); await boite(page).waitFor();
+};
 
-for (const chemin of ["/aujourdhui", "/training", "/stats", "/adventure", "/social", "/profile"]) test(`${chemin} : la feuille « Plus » se ferme au retour, et la croix ne laisse rien derrière elle`, async () => {
+for (const chemin of ["/aujourdhui", "/training", "/stats", "/adventure", "/social", "/profile"]) test(`${chemin} : une feuille se ferme au retour, et la croix ne laisse rien derrière elle`, async () => {
   const { page, contexte, erreurs } = await ecran(chemin);
   try {
-    const ouvrirPlus = async () => { await page.locator("[data-shell-more]:visible").first().click(); await boite(page).waitFor(); };
     const adresse = page.url();
-    await ouvrirPlus();
+    await feuilleEssai(page);
     await page.goBack();
     await ferme(page);
     assert.equal(page.url(), adresse);
-    await ouvrirPlus();
+    await feuilleEssai(page);
     await boite(page).getByRole("button", { name: "Fermer" }).click();
     await ferme(page);
     await calme(page);
@@ -512,14 +520,13 @@ test("le journal sur ordinateur : trois séances ouvertes à la suite se ferment
   } finally { await contexte.close(); }
 });
 
-test("les statistiques rechargées avec la feuille « Plus » ouverte gardent leur place", async () => {
+test("les statistiques rechargées avec une feuille ouverte gardent leur place", async () => {
   const { page, contexte } = await ecran("/stats");
   try {
     await page.evaluate(() => scrollTo(0, 500));
     const y = await page.evaluate(() => Math.round(scrollY));
     assert.ok(y > 100, "la page défile");
-    await page.evaluate(() => document.querySelector("[data-shell-more]").click());
-    await boite(page).waitFor();
+    await feuilleEssai(page);
     await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
     await page.waitForFunction(() => !window.avantRechargement && window.TitanAdventure?.status === "ready" && window.titanShell);
     await page.waitForTimeout(500);
@@ -588,12 +595,12 @@ test("le journal sur ordinateur : trois séances ouvertes puis une autre page, t
   } finally { await contexte.close(); }
 });
 
-test("effacer la découverte remplace le profil : le retour n'y ramène pas", async () => {
-  const { page, contexte, erreurs } = await ecran("/profile");
+test("effacer la découverte remplace les Réglages : le retour n'y ramène pas", async () => {
+  const { page, contexte, erreurs } = await ecran("/reglages");
   try {
-    await page.evaluate(() => { const bouton = document.querySelector("[data-guest-erase]"); if (!bouton) throw new Error("bouton absent"); bouton.click(); });
+    await page.locator('[data-reglage="effacer"]').click();
     await boite(page).getByRole("button", { name: "Effacer", exact: true }).click();
-    await page.waitForFunction(() => !/\/profile/.test(location.pathname));
+    await page.waitForFunction(() => !/\/reglages/.test(location.pathname));
     await parti(page);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }
@@ -605,14 +612,15 @@ const ancienIphone = () => {
   Object.defineProperty(window, "navigation", { value: undefined });
 };
 for (const [nom, attribut, bouton, arrivee] of [
-  ["se déconnecter ouvre la page de connexion", "data-signout", "Se déconnecter", /\/login$/],
-  ["vider le cache recharge la page", "data-clear-cache", "Vider", /\/profile$/],
+  ["se déconnecter ouvre la page de connexion", 'data-reglage="deconnexion"', "Se déconnecter", /\/login$/],
+  ["vider le cache recharge la page", 'data-clear-cache="true"', "Vider", /\/reglages$/],
 ]) test(`${nom}, même sur un ancien iPhone et un réseau lent`, async () => {
-  const { page, contexte, erreurs } = await ecran("/profile", { avant: ancienIphone });
+  const { page, contexte, erreurs } = await ecran("/reglages", { avant: ancienIphone });
   try {
-    await page.evaluate((a) => { window.titanAvant = true; const b = document.querySelector(`[${a}]`) || document.querySelector("[data-guest-erase]").parentElement.appendChild(Object.assign(document.createElement("button"), { type: "button" })); b.setAttribute(a, ""); b.click(); }, attribut);
+    // En découverte, « Se déconnecter » n'est pas proposé : l'essai pose la rangée elle-même, le geste qui suit est celui de la page.
+    await page.evaluate((a) => { window.titanAvant = true; document.querySelector('[data-reglage="aide"]').parentElement.insertAdjacentHTML("beforeend", `<button type="button" ${a}>Essai</button>`); document.querySelector(`button[${a}]`).click(); }, attribut);
     // Dans WebKit, l'interception de Playwright peut figer location.reload().
-    if (!SAFARI) await page.route(/\/(login|profile)$/, async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue(); });
+    if (!SAFARI) await page.route(/\/(login|reglages)$/, async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue(); });
     await boite(page).getByRole("button", { name: bouton, exact: true }).click();
     await page.waitForFunction(() => !window.titanAvant && document.readyState === "complete");
     assert.match(page.url(), arrivee);

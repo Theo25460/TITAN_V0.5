@@ -163,6 +163,29 @@ test("les titres de toutes les pages commencent au même pixel, à chaque largeu
   }
 });
 
+test("la cloche et le portrait ne recouvrent jamais un titre, un lien ou un bouton de la page", async () => {
+  for (const width of [320, 390, 820, 1100, 1440]) {
+    const { page, context, aller } = await ouvrir({ nom: "coach", width, height: 900 });
+    try {
+      for (const chemin of [...PAGES, "/training?sport=running", "/training?sport=strength-training", "/sortie", "/defi", "/seance-live?sport=running"]) {
+        await aller(chemin);
+        await calme(page);
+        const couverts = await page.evaluate(() => {
+          const outils = [...document.querySelectorAll(".asc-topbar a")].map(a => a.getBoundingClientRect()).filter(r => r.width);
+          const range = document.createRange();
+          // Un titre se mesure à son texte : sa boîte réserve justement la place des outils.
+          const boite = n => { if (!/^H[12]$/.test(n.tagName)) return [n.getBoundingClientRect()]; range.selectNodeContents(n); return [...range.getClientRects()]; };
+          return [...document.querySelectorAll("main :is(h1, h2, a, button, input, select, textarea, summary, [tabindex='0'])")]
+            .filter(n => n.checkVisibility({ checkVisibilityCSS: true }) && !n.closest("dialog"))
+            .filter(n => boite(n).some(r => r.width && outils.some(o => r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1)))
+            .map(n => `${n.tagName} ${(n.getAttribute("aria-label") || n.textContent).trim().slice(0, 40)}`);
+        });
+        assert.deepEqual(couverts, [], `${chemin} à ${width}`);
+      }
+    } finally { await context.close(); }
+  }
+});
+
 test("le rail est là de 700 à 1 099 px, la barre du bas seulement en dessous ; deux colonnes à partir de 1 000 px", async () => {
   const { page, context, aller } = await ouvrir({ width: 699, height: 900 });
   try {

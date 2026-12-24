@@ -3131,7 +3131,7 @@ const assistanceTopics = [
   ["bug", "Bug ou problème technique", "/journal"],
   ["compte", "Compte et connexion", "/login"],
   ["titanplus", "TITAN+ et remboursement", "/titan-plus"],
-  ["donnees", "Données et confidentialité", "/profile"],
+  ["donnees", "Données et confidentialité", "/reglages#donnees"],
   ["communaute", "Communauté et signalement", "/social"],
   ["autre", "Autre question", "/debuter-titan"],
 ];
@@ -3672,49 +3672,27 @@ test("assistance labels: sidebar and Plus expose Assistance and keep navigation 
     const { page, context, errors } = await newPage(width); t.after(() => context.close());
     await page.goto(BASE + "/aujourdhui", { waitUntil: "load" });
     const rail = page.locator('.asc-rail');
-    const assistance = rail.getByRole('link', { name: 'Assistance', exact: true, includeHidden: true });
-    assert.equal(await assistance.count(), 1);
-    assert.equal(await assistance.getAttribute('href'), '/service');
     assert.equal(await rail.locator('a[aria-current="page"]').getAttribute('href'), '/aujourdhui');
     assert.deepEqual(await rail.locator('.asc-rail-sub a').evaluateAll(links => links.map(link => [link.textContent.trim(), link.getAttribute('href')])), [
-      ['Coaching', '/coaching'], ['Mon Atelier', '/boutique'], ['Assistance', '/service'], ['Réglages', '/profile#preferences'],
+      ['Réglages', '/reglages'], ['Découverte', '/profile'],
     ]);
     if (width === 1280) {
-      assert.equal(await assistance.isVisible(), true);
-      await assistance.focus(); await page.keyboard.press('Enter');
+      await rail.locator('a[href="/reglages"]').focus(); await page.keyboard.press('Enter');
     } else {
-      const more = page.getByRole('button', { name: 'Plus de destinations', exact: true });
-      await more.focus(); await page.keyboard.press('Enter');
-      const dialog = page.getByRole('dialog', { name: 'Plus', exact: true });
-      const menu = dialog.getByRole('navigation', { name: 'Plus', exact: true });
-      assert.deepEqual(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute("href"))), [
-        "/prevoir", "/stats", "/records", "/carriere", "/objectifs", "/coaching", "/boutique", "/service", "/profile#preferences",
-      ]);
+      // L1: Réglages is behind the portrait, in the Profil's own bar.
       assert.equal(await page.locator('.asc-tabbar a[href="/social"]').isVisible(), true);
-      await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
-      assert.equal(await more.evaluate(el => el === document.activeElement), true);
-      await page.keyboard.press('Enter');
-      const link = page.getByRole('dialog', { name: 'Plus', exact: true }).getByRole('link', { name: 'Assistance', exact: true });
-      assert.equal(await link.getAttribute('href'), '/service');
-      await link.focus(); await page.keyboard.press('Enter');
+      await page.locator('.asc-topbar .coq-portrait').focus(); await page.keyboard.press('Enter');
+      await page.waitForURL(BASE + '/profile');
+      await page.locator('.asc-topbar .coq-roue').focus(); await page.keyboard.press('Enter');
     }
+    await page.waitForURL(BASE + '/reglages');
+    if (width === 1280) await page.locator('[data-rubrique="compte"]').click();
+    const aide = page.getByRole('link', { name: 'Aide', exact: true });
+    await aide.focus(); await page.keyboard.press('Enter');
     await page.waitForURL(BASE + '/service');
     assert.equal(new URL(page.url()).pathname, '/service');
     assert.equal(await page.getByRole('heading', { name: 'Assistance', exact: true }).count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    // The public service page has no app shell. Exercise the preserved secondary
-    // territory identity through the existing shell refresh API on an app page.
-    await page.goto(BASE + '/aujourdhui', { waitUntil: 'load' });
-    await page.evaluate(() => { document.body.dataset.territory = 'aide'; window.titanShell.refresh(); });
-    await page.waitForFunction(() => document.querySelector('.asc-rail a[href="/service"]')?.getAttribute('aria-current') === 'page');
-    assert.equal(await page.locator('[data-shell-more]').getAttribute('aria-current'), 'page');
-    assert.equal(await page.locator('.asc-tabbar [aria-current="page"]').count(), 0);
-    if (width === 360) {
-      await page.locator('[data-shell-more]').click();
-      const link = page.getByRole('dialog', { name: 'Plus', exact: true }).locator('a[href="/service"]');
-      assert.equal(await link.getAttribute('aria-current'), 'page');
-      assert.equal(await link.locator('.asc-row-title').textContent(), 'Assistance');
-    }
     assert.deepEqual(errors, []);
   }
 });
@@ -3766,28 +3744,30 @@ test("assistance labels: every shell consumer bypasses the previous cached label
     for (const version of ['300.0', '300.2', '300.3', '300.10']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
   }, shell);
   const consumers = readdirSync(ROOT).filter(name => name.endsWith('.html') && /src="\/js\/app\/shell\.js\?/.test(readFileSync(ROOT + '/' + name, 'utf8')));
-  assert.equal(consumers.length, 20, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions)');
+  assert.equal(consumers.length, 22, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions; HD3 L1: reglages, notifications)');
   for (const filename of consumers) {
     const path = '/' + filename.replace(/\.html$/, '') + (filename === 'onboarding.html' ? '?again=1' : '');
     await page.goto(BASE + path, { waitUntil: 'load' });
     assert.equal(await page.evaluate(() => Boolean(window.titanPreviousAssistanceShell)), false, filename + ': first visit loads the current Assistance shell');
-    if (await page.locator('.asc-rail').count()) assert.equal(await page.locator('.asc-rail').getByRole('link', { name: 'Assistance', exact: true, includeHidden: true }).count(), 1, filename);
+    if (await page.locator('.asc-rail').count()) assert.equal(await page.locator('.asc-rail').getByRole('link', { name: 'Réglages', exact: true, includeHidden: true }).count(), 1, filename);
   }
   assert.deepEqual(errors, []);
 });
 
-test("assistance: Profile gives a direct visible entry on mobile and desktop", async t => {
-  for (const width of [360, 1280]) {
+test("assistance: from the Profil, the help is two visible presses away on mobile and desktop", async t => {
+  for (const width of [360, 1440]) {
     const { page, context, errors } = await newPage(width); t.after(() => context.close());
     await page.goto(BASE + "/profile", { waitUntil: "load" });
-    const link = page.locator('.asc-page-head').getByRole("link", { name: "Assistance", exact: true });
+    // L1: the wheel of the Profil on a phone, « Réglages » in the column on a computer.
+    await page.locator('a[href="/reglages"]').filter({ visible: true }).first().click();
+    await page.waitForURL(BASE + "/reglages");
+    if (width === 1440) await page.locator('[data-rubrique="compte"]').click();
+    const link = page.getByRole("link", { name: "Aide", exact: true });
     assert.equal(await link.count(), 1);
     assert.equal(await link.isVisible(), true);
-    const box = await link.boundingBox();
-    assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
+    if (width === 1440) { const box = await link.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height, "in the first view"); }
     // V2.0 (A2): the URL changes before the next page is parsed; read its heading once it has loaded (flaky on main as well).
     await Promise.all([page.waitForURL(u => new URL(u).pathname === "/service", { waitUntil: "load" }), link.click()]);
-    assert.equal(new URL(page.url()).pathname, "/service");
     assert.equal(await page.getByRole("heading", { name: "Assistance", exact: true }).count(), 1);
     assert.deepEqual(errors, []);
   }
@@ -4480,12 +4460,11 @@ test("consent replay: a changed preference during SDK loading preserves payment 
   assert.deepEqual(errors, []); await context.close();
 });
 
-test("consent replay: preference changes on the real profile survive leaving and reopening Atelier", async () => {
+test("consent replay: preference changes in the real settings survive leaving and reopening Atelier", async () => {
   for (const changed of [false, true]) {
     const fixture = await checkoutPage(), { page, context, errors } = fixture; await clickCheckout(page);
     await page.evaluate(() => { window.checkoutMetricStatus = 500; }); await confirmCheckout(page);
-    await page.goto(BASE + "/profile", { waitUntil: "load" });
-    await page.locator('[data-profile-group="account"] > summary').click();
+    await page.goto(BASE + "/reglages#confidentialite", { waitUntil: "load" });
     await page.locator("[data-analytics]").waitFor();
     assert.equal(await page.locator("[data-analytics]").isChecked(), true);
     if (changed) { await page.locator("[data-analytics]").uncheck(); await page.locator("[data-analytics]").check(); }
@@ -4499,8 +4478,7 @@ test("consent replay: preference changes on the real profile survive leaving and
 test("consent replay: refusal in another real tab prevents old conversion while a new checkout remains measurable", async () => {
   const { page, context, errors } = await checkoutPage(); await clickCheckout(page);
   await page.evaluate(() => { window.checkoutMetricStatus = 500; }); await confirmCheckout(page);
-  const prefs = await context.newPage(); await prefs.goto(BASE + "/profile", { waitUntil: "load" });
-  await prefs.locator('[data-profile-group="account"] > summary').click();
+  const prefs = await context.newPage(); await prefs.goto(BASE + "/reglages#confidentialite", { waitUntil: "load" });
   await prefs.locator("[data-analytics]").uncheck(); await prefs.locator("[data-analytics]").check(); await prefs.close();
   await page.evaluate(() => { window.checkoutMetricStatus = 201; window.state.user.is_elite = false; }); await confirmCheckout(page);
   assert.equal(await page.evaluate(() => window.checkoutWrites.filter(r => r.event_name === "premium_activated").length), 1);
@@ -4510,23 +4488,19 @@ test("consent replay: refusal in another real tab prevents old conversion while 
   assert.deepEqual(errors, []); await context.close();
 });
 
-test("consent storage: the real profile warns when a refusal cannot be saved", async () => {
+test("consent storage: the real settings warn when a refusal cannot be saved", async () => {
   const { page, context, errors } = await checkoutPage();
-  await page.goto(BASE + "/profile", { waitUntil: "load" });
-  await page.locator('[data-profile-group="account"] > summary').click();
+  await page.goto(BASE + "/reglages#confidentialite", { waitUntil: "load" });
   await page.locator("[data-analytics]").waitFor();
   await page.evaluate(() => {
     const save = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key, value) { if (key === "titan_privacy_v1") throw Error("Synthetic write failure"); return save.call(this, key, value); };
-    window.privacyToasts = [];
-    const toast = window.titanShell.toast.bind(window.titanShell);
-    window.titanShell.toast = options => { window.privacyToasts.push(options); return toast(options); };
   });
   await page.locator("[data-analytics]").uncheck();
   assert.equal(await page.evaluate(() => window.TitanAnalytics.consent()), "denied");
-  const notice = await page.evaluate(() => window.privacyToasts.at(-1));
-  assert.equal(notice.type, "warn");assert.match(notice.message, /rechargement/);
-  assert.doesNotMatch(notice.message, /Plus rien n’est envoyé/);
+  // The sentence says what is at stake (the page left too soon) and what to do; it never claims the choice is kept.
+  await page.getByText("Ton choix n’est pas enregistré. Réessaie avant de quitter la page.").waitFor();
+  assert.equal(await page.getByText(/Plus rien n’est envoyé/).count(), 0);
   assert.deepEqual(errors, []); await context.close();
 });
 
@@ -4607,8 +4581,7 @@ test("consent storage: an unsaved agreement yields to a refusal in a real second
     window.TitanAnalytics.setConsent(true);
   });
   await clickCheckout(page);
-  const prefs = await context.newPage(); await prefs.goto(BASE + "/profile", { waitUntil: "load" });
-  await prefs.locator('[data-profile-group="account"] > summary').click();
+  const prefs = await context.newPage(); await prefs.goto(BASE + "/reglages#confidentialite", { waitUntil: "load" });
   await prefs.locator("[data-analytics]").uncheck();
   await confirmCheckout(page);
   assert.equal(await page.evaluate(() => window.TitanAnalytics.consent()), "denied");
@@ -5165,31 +5138,36 @@ test("records: 200 sports are paginated, searchable and retain their source sess
   await context.close();
 });
 
-async function profileRadioPage(width) {
+async function profileRadioPage(width, chemin = "/profile") {
   const fixture = await newPage(width), { page } = fixture;
-  await page.goto(BASE + "/profile", { waitUntil: "load" });
+  await page.goto(BASE + chemin, { waitUntil: "load" });
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  for (const key of ["identity", "sport", "account", "preferences"]) {
-    await page.locator(`[data-profile-group="${key}"] > summary`).click();
-  }
-  await page.locator('[data-cadence="3"]').waitFor();
+  if (chemin === "/profile") for (const key of ["identity", "sport"]) await page.locator(`[data-profile-group="${key}"] > summary`).click();
+  else await page.locator('[data-reglage="cadence"]').waitFor();
   return fixture;
 }
+/** L1: a setting lives in a sheet of Réglages, closed again when the account changes. Opens it when it is not already there. */
+const inSheet = (page, row, selector) => page.evaluate(({ row, selector }) => {
+  if (!document.querySelector(selector)) document.querySelector(`[data-reglage="${row}"]`).click();
+  document.querySelector(selector).click();
+}, { row, selector });
 
 // Read fixtures keep the SDK RPC transport and inspect both account-bound requests.
-async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allowWrites = false, allowDeletion = false } = {}) {
-  const f = await profileRadioPage(360), { page } = f;
+async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allowWrites = false, allowDeletion = false, chemin = "/profile" } = {}) {
+  const f = await profileRadioPage(360, chemin), { page } = f;
+  // The pair of reads each page starts for an account: its card and titles in the Profil, its sources in Réglages.
+  const pair = chemin === "/profile" ? ["titan_public_card_settings", "titan_expedition_titles"] : ["titan_sources_v1", "titan_source_center_v1"];
   t.after(async () => { await f.context.close(); assert.deepEqual(f.errors, []); });
   const requests = [];
-  await page.route(/\/rest\/v1\/rpc\/(titan_public_card_settings|titan_expedition_titles)$/, async route => {
+  await page.route(new RegExp(`/rest/v1/rpc/(${pair.join("|")})$`), async route => {
     const kind = route.request().url().split('/').at(-1), bearer = route.request().headers().authorization;
     const request = { kind, bearer, index: requests.length };
     requests.push(request);
     const response = await new Promise(resolve => { request.resolve = resolve; });
     const label = `read-${response.label || request.index}`;
-    await route.fulfill({ status: response.status || 200, contentType: "application/json", body: JSON.stringify(response.status ? { code: response.code || "XX000", message: "synthetic failure" } : kind === "titan_public_card_settings" ? { enabled: true, slug: label, show: {} } : [{ title: label, expedition: "Synthetic expedition" }]) });
+    await route.fulfill({ status: response.status || 200, contentType: "application/json", body: JSON.stringify(response.status ? { code: response.code || "XX000", message: "synthetic failure" } : kind === "titan_public_card_settings" ? { enabled: true, slug: label, show: {} } : kind === "titan_sources_v1" ? [] : kind === "titan_source_center_v1" ? { sources: [] } : [{ title: label, expedition: "Synthetic expedition" }]) });
   });
-  await page.evaluate(({ sessionOwner, rollover, allowWrites, allowDeletion }) => {
+  await page.evaluate(({ sessionOwner, rollover, allowWrites, allowDeletion, pair }) => {
     window.profileReadSettled = 0; window.profileReadSessionCalls = 0;
     if (allowWrites && window.TitanJourneyPanel) {
       // This fixture holds one public-card auth preflight. A background career read
@@ -5208,7 +5186,7 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
       return { data: { session: { user: { id: window.readOwnerId(letter) }, access_token: `read-${letter}-token` } }, error: null };
     };
     client.rpc = (name, ...args) => {
-      if (!["titan_public_card_settings", "titan_expedition_titles"].includes(name) && !(allowWrites && name === "titan_public_card_save") && !(allowDeletion && name === "delete_own_account")) return Promise.resolve({ data: null, error: { code: "PGRST202" } });
+      if (!pair.includes(name) && !(allowWrites && name === "titan_public_card_save") && !(allowDeletion && name === "delete_own_account")) { const none = Promise.resolve({ data: null, error: { code: "PGRST202" } }); none.setHeader = () => none; return none; }
       const builder = rpc(name, ...args), then = builder.then.bind(builder);
       builder.then = (resolve, reject) => then(value => { if (name === "delete_own_account") window.deleteRpcSettled++; else if (name === "titan_public_card_save") window.profileWriteSettled++; else window.profileReadSettled++; return resolve(value); }, reject);
       return builder;
@@ -5218,7 +5196,7 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
     const snapshot = { ...window.TitanAdventure.snapshot, owner: window.state.user.id };
     window.TitanAdventure = { snapshot, status: "ready", refresh: async () => snapshot };
     dispatchEvent(new CustomEvent("titan:history-updated"));
-  }, { sessionOwner, rollover, allowWrites, allowDeletion });
+  }, { sessionOwner, rollover, allowWrites, allowDeletion, pair });
   f.requests = requests;
   f.waitRequests = async n => { const end = Date.now() + 2500; while (requests.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); assert.equal(requests.length, n, "each account starts its own pair of reads"); };
   f.respond = async (indices, response = {}) => {
@@ -5244,11 +5222,11 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
 // The real local purge runs only against synthetic storage. Reload serves an inert
 // same-origin page so app startup cannot recreate keys and hide a mistaken purge.
 async function cacheConfirmationPage(t, { guest = false } = {}) {
-  const f = await profileReadsPage(t), { page } = f;
+  const f = await profileReadsPage(t, { chemin: "/reglages" }), { page } = f;
   await f.waitRequests(2); await f.respond([0, 1]);
   if (guest) await f.change("guest");
   f.reloads = 0;
-  await page.route(BASE + "/profile", route => {
+  await page.route(BASE + "/reglages", route => {
     if (!route.request().isNavigationRequest()) return route.continue();
     f.reloads++;
     return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Cache reload fixture</title><p>Reloaded</p>" });
@@ -5260,8 +5238,8 @@ async function cacheConfirmationPage(t, { guest = false } = {}) {
     sessionStorage.setItem("cache_fixture_session", "keep-until-confirmed");
     window.cacheFixtureClear = window.titanSafeClearCache;
   });
-  f.open = () => page.locator("[data-clear-cache]").click();
-  f.confirm = () => page.locator("dialog[open] [data-ok]").click();
+  f.open = () => inSheet(page, "confidentialite", "[data-clear-cache]");
+  f.confirm = () => page.locator("dialog.asc-sheet[open] [data-ok]").click();
   f.snapshot = () => page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
   f.assertUntouched = async () => {
     assert.equal(f.reloads, 0, "obsolete or failed confirmation must not reload");
@@ -5289,7 +5267,7 @@ for (const kind of ["owner", "silent-owner", "client", "epoch", "roundtrip", "ac
   else if (kind === "silent-owner") await f.page.evaluate(() => { window.state.user.id = window.readOwnerId("b"); });
   else if (kind === "roundtrip") {
     // Observed A -> B -> A with the same client and epoch still invalidates the
-    // original confirmation through the Profile context identity.
+    // original confirmation through the settings context identity.
     for (const letter of ["b", "a"]) await f.page.evaluate(async letter => {
       window.state.user.id = window.readOwnerId(letter);
       dispatchEvent(new CustomEvent("titan:history-updated"));
@@ -5298,55 +5276,57 @@ for (const kind of ["owner", "silent-owner", "client", "epoch", "roundtrip", "ac
   }
   else await f.change(kind);
   await f.confirm(); await f.assertUntouched();
-  assert.equal(await f.page.locator("dialog[open]").count(), 1);
-  assert.match(await f.page.locator("dialog[open] [data-error]").innerText(), /compte.*chang|contexte.*chang/i);
+  assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1);
+  assert.match(await f.page.locator("dialog.asc-sheet[open] [data-error]").innerText(), /compte.*chang|contexte.*chang/i);
 });
 
 test("cache confirmation: repeated openings share a window and cancellation permits a fresh confirmation", async t => {
   const f = await cacheConfirmationPage(t);
+  await f.page.locator('[data-reglage="confidentialite"]').click();
   await f.page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector("[data-clear-cache]").click(); });
-  assert.equal(await f.page.locator("dialog[open]").count(), 1);
-  await f.page.locator("dialog[open] [data-cancel]").click(); await f.assertUntouched();
-  await f.open(); assert.equal(await f.page.locator("dialog[open]").count(), 1); await f.confirm(); assert.equal(f.reloads, 1);
+  assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1);
+  await f.page.locator("dialog.asc-sheet[open] [data-cancel]").click(); await f.assertUntouched();
+  await f.open(); assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1); await f.confirm(); assert.equal(f.reloads, 1);
 });
 
 test("cache confirmation: a failed purge stays open for an explicit retry", async t => {
   const f = await cacheConfirmationPage(t); await f.open();
   await f.page.evaluate(() => { window.titanSafeClearCache = () => { throw new Error("synthetic private storage detail"); }; });
   await f.confirm(); await f.assertUntouched();
-  const text = await f.page.locator("dialog[open] [data-error]").innerText();
+  const text = await f.page.locator("dialog.asc-sheet[open] [data-error]").innerText();
   assert.match(text, /cache|nettoyage/i); assert.doesNotMatch(text, /synthetic private/);
-  assert.equal(await f.page.locator("dialog[open] [data-ok]").isEnabled(), true);
+  assert.equal(await f.page.locator("dialog.asc-sheet[open] [data-ok]").isEnabled(), true);
   await f.page.evaluate(() => { window.titanSafeClearCache = window.cacheFixtureClear; });
   await f.confirm(); assert.equal(f.reloads, 1);
 });
 
 test("cache confirmation: closing an old dialog cannot release the new account reservation", async t => {
   const f = await cacheConfirmationPage(t); await f.open(); await f.change();
-  await f.page.evaluate(() => document.querySelector("[data-clear-cache]").click());
-  assert.equal(await f.page.locator("dialog[open]").count(), 2);
+  await f.open();
+  assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 2);
   // Native close is an allowed account-guard path, even for a lower modal.
-  await f.page.locator("dialog[open]").first().evaluate(d => d.close());
-  await f.page.evaluate(() => document.querySelector("[data-clear-cache]").click());
-  assert.equal(await f.page.locator("dialog[open]").count(), 1);
+  await f.page.locator("dialog.asc-sheet[open]").first().evaluate(d => d.close());
+  await f.open();
+  assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1);
   await f.assertUntouched(); await f.confirm(); assert.equal(f.reloads, 1);
 });
 
 test("cache confirmation: an active account transition cannot open a new dialog", async t => {
   const f = await cacheConfirmationPage(t);
+  await f.page.locator('[data-reglage="confidentialite"]').click();
   await f.page.evaluate(() => { window.titanAccountTransition.active = true; document.querySelector("[data-clear-cache]").click(); });
-  assert.equal(await f.page.locator("dialog[open]").count(), 0); await f.assertUntouched();
+  assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 0); await f.assertUntouched();
 });
 
 test("cache confirmation: an unavailable purge helper never reports success by reloading", async t => {
   const f = await cacheConfirmationPage(t); await f.open();
   await f.page.evaluate(() => { window.titanSafeClearCache = undefined; });
   await f.confirm(); await f.assertUntouched();
-  assert.match(await f.page.locator("dialog[open] [data-error]").innerText(), /cache|nettoyage/i);
+  assert.match(await f.page.locator("dialog.asc-sheet[open] [data-error]").innerText(), /cache|nettoyage/i);
 });
 
 async function deleteAccountPage(t, { holdSession = false, holdQueue = false, rollover = false } = {}) {
-  const f = await profileReadsPage(t, { allowDeletion: true }), { page } = f;
+  const f = await profileReadsPage(t, { allowDeletion: true, chemin: "/reglages" }), { page } = f;
   await f.waitRequests(2); await f.respond([0, 1], { label: "account-a" });
   f.deletions = []; f.effects = [];
   await page.exposeFunction("recordDeletionEffect", effect => { f.effects.push(effect); });
@@ -5383,7 +5363,7 @@ async function deleteAccountPage(t, { holdSession = false, holdQueue = false, ro
     const clear = window.titanSafeClearCache;
     window.titanSafeClearCache = () => { window.recordDeletionEffect({ kind: "cache" }); clear(); };
   }, { holdSession, holdQueue, rollover });
-  f.open = async () => { await page.locator('[data-delete]').click(); await page.locator('dialog[open] [name="confirm"]').fill("SUPPRIMER"); };
+  f.open = async () => { await page.locator('[data-reglage="supprimer"]').click(); await page.locator('dialog[open] [name="confirm"]').fill("SUPPRIMER"); };
   f.submit = async () => page.locator('dialog[open] [type="submit"]').click();
   f.waitDeletions = async n => { const end = Date.now() + 3000; while (f.deletions.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); assert.equal(f.deletions.length, n); };
   f.reply = async (index = 0, response = {}) => { f.deletions[index].resolve(response); };
@@ -5410,24 +5390,24 @@ test("account deletion context: confirmed deletion cleans only A without a dynam
 
 test("account deletion: an active TITAN+ subscription is mentioned before deleting, and only then", async t => {
   const f = await deleteAccountPage(t);
-  await f.page.locator('[data-delete]').click();
+  await f.page.locator('[data-reglage="supprimer"]').click();
   assert.equal(await f.page.locator("dialog[open] [data-delete-plus]").count(), 0, "no warning without a subscription");
   await f.page.locator("dialog[open] [data-cancel]").click();
   await f.page.evaluate(() => { window.state.user.is_elite = true; });
-  await f.page.locator('[data-delete]').click();
-  assert.match(await f.page.locator("dialog[open] [data-delete-plus]").innerText(), /pas résilié automatiquement/);
+  await f.page.locator('[data-reglage="supprimer"]').click();
+  assert.match(await f.page.locator("dialog[open] [data-delete-plus]").innerText(), /ne résilie pas un abonnement TITAN\+ payant/);
   assert.equal(f.deletions.length, 0, "opening the dialog sends nothing");
 });
 
 test("account deletion context: validation prevents any request", async t => {
-  const f = await deleteAccountPage(t); await f.page.locator('[data-delete]').click(); await f.submit();
+  const f = await deleteAccountPage(t); await f.page.locator('[data-reglage="supprimer"]').click(); await f.submit();
   assert.equal(f.deletions.length, 0); assert.deepEqual(f.effects, []);
   assert.match(await f.page.locator('dialog[open] [role="alert"]').innerText(), /Écris SUPPRIMER/);
 });
 
 test("account deletion context: repeated openings share one confirmation", async t => {
   const f = await deleteAccountPage(t);
-  await f.page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector('[data-delete]').dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  await f.page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector('[data-reglage="supprimer"]').dispatchEvent(new MouseEvent("click", { bubbles: true })); });
   assert.equal(await f.page.locator('dialog[open]').count(), 1);
   assert.equal(f.deletions.length, 0);
 });
@@ -5460,7 +5440,7 @@ for (const change of ["owner", "roundtrip", "epoch", "client"]) {
     else await f.switchAccount(change, change === "owner" ? "b" : "a");
     await f.reply(); await f.settle();
     assert.deepEqual(f.effects, [{ kind: "queue", owner: "00000000-0000-4000-8000-000000000111" }]);
-    assert.equal(new URL(f.page.url()).pathname, "/profile");
+    assert.equal(new URL(f.page.url()).pathname, "/reglages");
     assert.equal(await f.page.locator('dialog[open] [data-close]').isEnabled(), true);
   });
 }
@@ -5480,7 +5460,7 @@ test("account deletion context: silent SDK rollover preserves the other account'
   const f = await deleteAccountPage(t, { rollover: true }); await f.open(); await f.submit(); await f.waitDeletions(1);
   assert.equal(f.deletions[0].bearer, "Bearer delete-a-token"); await f.reply(); await f.settle();
   assert.deepEqual(f.effects, [{ kind: "queue", owner: "00000000-0000-4000-8000-000000000111" }]);
-  assert.equal(new URL(f.page.url()).pathname, "/profile");
+  assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
 
 test("account deletion context: losing the deleted owner's refresh token cannot leave their device data behind", async t => {
@@ -5504,12 +5484,12 @@ test("account deletion context: Auth sign-out still removes the deleted account'
   await f.reply(); await f.settle();
   assert.deepEqual(f.effects, [{ kind: "queue", owner: "00000000-0000-4000-8000-000000000111" }]);
   assert.equal(await f.page.evaluate(() => localStorage.getItem(window.STATE_KEY)), null);
-  assert.equal(new URL(f.page.url()).pathname, "/profile");
+  assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
 
 test("account deletion context: a foreign response cannot authorize local cleanup", async t => {
   const f = await deleteAccountPage(t); await f.open(); await f.submit(); await f.waitDeletions(1); await f.reply(0, { foreign: true }); await f.settle();
-  assert.deepEqual(f.effects, []); assert.equal(new URL(f.page.url()).pathname, "/profile");
+  assert.deepEqual(f.effects, []); assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
 
 test("account deletion context: current RPC failure preserves the form and allows an explicit retry", async t => {
@@ -5524,7 +5504,7 @@ test("account deletion context: account change during A queue cleanup cannot cle
   const f = await deleteAccountPage(t, { holdQueue: true }); await f.open(); await f.submit(); await f.waitDeletions(1); await f.reply();
   await f.page.waitForFunction(() => window.releaseDeleteQueue); await f.switchAccount();
   await f.page.evaluate(() => window.releaseDeleteQueue()); await f.settle();
-  assert.deepEqual(f.effects.map(e => e.kind), ["queue"]); assert.match(f.effects[0].owner, /111$/); assert.equal(new URL(f.page.url()).pathname, "/profile");
+  assert.deepEqual(f.effects.map(e => e.kind), ["queue"]); assert.match(f.effects[0].owner, /111$/); assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
 
 test("account deletion context: cleanup retry never resends a confirmed account deletion", async t => {
@@ -5542,7 +5522,7 @@ test("account deletion context: silent session change during queue cleanup canno
   await f.page.waitForFunction(() => window.releaseDeleteQueue);
   await f.page.evaluate(() => { window.deleteSessionOwner = "b"; window.releaseDeleteQueue(); }); await f.settle();
   assert.deepEqual(f.effects.map(e => e.kind), ["queue"]);
-  assert.equal(new URL(f.page.url()).pathname, "/profile");
+  assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
 
 async function publicCardActionsPage(t, { holdSession = false, rollover = false } = {}) {
@@ -5803,7 +5783,7 @@ test("profile reads: a current server failure keeps successful titles and retrie
 
 // Synthetic accounts only. Keep the real RPC builder and intercept its HTTP transport.
 async function profileExportPage(t, { hold = true, holdSession = false, rollover = false, mode = "ok", guest = false } = {}) {
-  const f = await profileRadioPage(360), { page } = f;
+  const f = await profileRadioPage(360, "/reglages"), { page } = f;
   t.after(async () => { await f.context.close(); assert.deepEqual(f.errors, []); });
   const releases = [];
   await page.route("**/rest/v1/rpc/export_own_data", async route => {
@@ -5853,6 +5833,8 @@ async function profileExportPage(t, { hold = true, holdSession = false, rollover
       if (e.target.closest("[data-export-json]")) window.exportFixtureReady = true;
     }, true);
   });
+  f.start = () => inSheet(page, "exporter", "[data-export-json]");
+  await page.locator('[data-reglage="exporter"]').click();
   f.release = async (index = 0) => { releases[index](); await page.waitForFunction(n => window.exportSettled >= n, index + 1); await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))); };
   f.request = async (count = 1) => page.waitForFunction(n => window.exportHeaders.length >= n, count, { timeout: 3000 });
   f.files = async () => page.evaluate(() => Promise.all(window.exportFiles.map(async b => JSON.parse(await b.text()))));
@@ -5886,7 +5868,7 @@ test("profile export: repeated clicks reserve a single request", async t => {
 
 test("profile export: snapshots local state and binds the request bearer", async t => {
   const f = await profileExportPage(t);
-  await f.page.locator('[data-export-json]').click(); await f.request();
+  await f.start(); await f.request();
   await f.page.evaluate(() => { window.state.user.name = "Later mutation"; });
   await f.release(); const files = await f.files();
   assert.equal(files[0].localState.user.name, "Snapshot initial");
@@ -5896,16 +5878,16 @@ test("profile export: snapshots local state and binds the request bearer", async
 
 for (const change of ["owner", "roundtrip", "client", "epoch"]) {
   test(`profile export: discards a delayed file after ${change}`, async t => {
-    const f = await profileExportPage(t); await f.page.locator('[data-export-json]').click(); await f.request();
+    const f = await profileExportPage(t); await f.start(); await f.request();
     await changeExportContext(f.page, change); await f.release(); assert.deepEqual(await f.files(), []);
   });
 }
 
 test("profile export: obsolete response cannot release a newer export", async t => {
-  const f = await profileExportPage(t); await f.page.locator('[data-export-json]').click(); await f.request();
+  const f = await profileExportPage(t); await f.start(); await f.request();
   await changeExportContext(f.page, "owner");
   await f.page.evaluate(() => { window.exportSessionOwner = window.state.user.id; });
-  await f.page.locator('[data-export-json]').click(); await f.request(2);
+  await f.start(); await f.request(2);
   await f.release(0); assert.deepEqual(await f.files(), []);
   assert.equal(await f.page.locator('[data-export-json]').isDisabled(), true);
   await f.release(1); const files = await f.files();
@@ -5913,7 +5895,7 @@ test("profile export: obsolete response cannot release a newer export", async t 
 });
 
 test("profile export: obsolete session resolution starts no RPC", async t => {
-  const f = await profileExportPage(t, { holdSession: true }); await f.page.locator('[data-export-json]').click();
+  const f = await profileExportPage(t, { holdSession: true }); await f.start();
   await f.page.waitForFunction(() => window.releaseExportSession);
   await changeExportContext(f.page, "epoch");
   await f.page.evaluate(async () => { window.releaseExportSession(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
@@ -5923,7 +5905,7 @@ test("profile export: obsolete session resolution starts no RPC", async t => {
 test("profile export: foreign initial session produces no file or RPC", async t => {
   const f = await profileExportPage(t, { hold: false });
   await f.page.evaluate(() => { window.exportSessionOwner = "foreign"; });
-  await f.page.locator('[data-export-json]').click();
+  await f.start();
   await f.page.waitForFunction(() => window.exportSessionCalls > 0 && !document.querySelector('[data-export-json]').disabled);
   assert.deepEqual(await f.files(), []); assert.deepEqual(await f.page.evaluate(() => window.exportHeaders), []);
 });
@@ -5931,64 +5913,63 @@ test("profile export: foreign initial session produces no file or RPC", async t 
 for (const mode of ["ok", "error"]) {
   test(`profile export: SDK rollover blocks delivery including ${mode} response`, async t => {
     const f = await profileExportPage(t, { rollover: true, mode });
-    await f.page.locator('[data-export-json]').click(); await f.request(); await f.release();
+    await f.start(); await f.request(); await f.release();
     assert.deepEqual(await f.page.evaluate(() => window.exportHeaders), ["Bearer fixture-a-token"]);
     assert.deepEqual(await f.files(), []);
   });
 }
 
 test("profile export: rejects a cloud response owned by another account", async t => {
-  const f = await profileExportPage(t, { mode: "foreign" }); await f.page.locator('[data-export-json]').click(); await f.request(); await f.release();
+  const f = await profileExportPage(t, { mode: "foreign" }); await f.start(); await f.request(); await f.release();
   assert.deepEqual(await f.files(), []);
 });
 
 test("profile export: unavailable server yields an explicit local-only file", async t => {
-  const f = await profileExportPage(t, { mode: "error" }); await f.page.locator('[data-export-json]').click(); await f.request(); await f.release();
+  const f = await profileExportPage(t, { mode: "error" }); await f.start(); await f.request(); await f.release();
   const files = await f.files(); assert.equal(files.length, 1); assert.equal(files[0].source, "device"); assert.equal(files[0].cloud, undefined);
-  assert.equal(await f.page.getByText("Le fichier contient seulement les données de cet appareil.", { exact: true }).count(), 1);
+  assert.equal(await f.page.getByText(/^Export local prêt\. Il contient seulement les données de cet appareil\.$/).count(), 1);
 });
 
 test("profile export: discovery retains its local export without an RPC", async t => {
-  const f = await profileExportPage(t, { guest: true }); await f.page.locator('[data-export-json]').click();
+  const f = await profileExportPage(t, { guest: true }); await f.start();
   await f.page.waitForFunction(() => window.exportFiles.length === 1);
   assert.equal((await f.files())[0].source, "device"); assert.deepEqual(await f.page.evaluate(() => window.exportHeaders), []);
 });
 
 for (const width of [360, 1280]) {
-  test(`profile radios: cadence wraps, preserves focus through updates and persists at ${width}px`, async t => {
-    const { page, context, errors } = await profileRadioPage(width);
+  test(`settings radios: the weekly target wraps, preserves focus through updates and persists at ${width}px`, async t => {
+    const { page, context, errors } = await profileRadioPage(width, "/reglages");
     t.after(() => context.close());
-    const group = page.getByRole("radiogroup", { name: "Cadence", exact: true });
+    await page.locator('[data-reglage="cadence"]').click();
+    const group = page.getByRole("radiogroup", { name: /^Jours/ });
     assert.equal(await group.locator('[tabindex="0"]').count(), 1);
-    await page.locator('[data-avatar="scout"]').focus();
-    await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"][aria-label="Personnage"]') === null), true);
-    await page.locator('[data-cadence="3"]').focus();
+    await page.locator('[data-choix="3"]').focus();
     for (const [key, target] of [["ArrowRight", 4], ["ArrowDown", 5], ["ArrowLeft", 4], ["ArrowUp", 3]]) {
       await page.keyboard.press(key);
-      await page.waitForFunction(target => document.querySelector(`[data-cadence="${target}"]`)?.getAttribute("aria-checked") === "true", target);
-      assert.equal(await page.evaluate(target => document.activeElement?.dataset.cadence === String(target), target), true);
+      await page.waitForFunction(target => document.querySelector(`[data-choix="${target}"]`)?.getAttribute("aria-checked") === "true", target);
+      assert.equal(await page.evaluate(target => document.activeElement?.dataset.choix === String(target), target), true);
     }
-    await page.locator('[data-cadence="1"]').click();
-    await page.waitForFunction(() => document.querySelector('[data-cadence="1"]')?.getAttribute("aria-checked") === "true");
+    await page.locator('[data-choix="1"]').click();
+    await page.waitForFunction(() => document.querySelector('[data-choix="1"]')?.getAttribute("aria-checked") === "true");
     await page.keyboard.press("ArrowLeft");
-    await page.waitForFunction(() => document.querySelector('[data-cadence="7"]')?.getAttribute("aria-checked") === "true");
+    await page.waitForFunction(() => document.querySelector('[data-choix="7"]')?.getAttribute("aria-checked") === "true");
     await page.keyboard.press("ArrowRight");
-    await page.waitForFunction(() => document.querySelector('[data-cadence="1"]')?.getAttribute("aria-checked") === "true");
-    await page.locator('[data-cadence="6"]').focus();
+    await page.waitForFunction(() => document.querySelector('[data-choix="1"]')?.getAttribute("aria-checked") === "true");
+    await page.locator('[data-choix="6"]').focus();
     await page.keyboard.press("Space");
-    await page.waitForFunction(() => document.querySelector('[data-cadence="6"]')?.getAttribute("aria-checked") === "true");
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset.cadence), "6");
+    await page.waitForFunction(() => document.querySelector('[data-choix="6"]')?.getAttribute("aria-checked") === "true");
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.choix), "6");
     assert.equal(await group.locator('[tabindex="0"]').count(), 1);
     await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"][aria-label="Cadence"]') === null), true);
-    await page.locator("#mastery-query").focus();
-    await page.evaluate(async () => { dispatchEvent(new CustomEvent("titan:history-updated")); await new Promise(requestAnimationFrame); });
-    assert.equal(await page.evaluate(() => document.activeElement.id), "mastery-query");
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"]') === null), true);
+    await page.locator('[data-choix="6"]').focus();
+    await page.evaluate(async () => { dispatchEvent(new CustomEvent("titan:history-updated")); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.choix), "6", "a refresh never takes the keyboard out of the sheet");
     await page.reload({ waitUntil: "load" });
-    await page.locator('[data-profile-group="sport"] > summary').click();
-    await page.locator('[data-cadence="6"][aria-checked="true"]').waitFor();
-    assert.equal(await page.locator('[data-cadence="6"]').getAttribute("tabindex"), "0");
+    assert.match(await page.locator('[data-reglage="cadence"]').innerText(), /6/);
+    await page.locator('[data-reglage="cadence"]').click();
+    await page.locator('[data-choix="6"][aria-checked="true"]').waitFor();
+    assert.equal(await page.locator('[data-choix="6"]').getAttribute("tabindex"), "0");
     assert.equal(await page.evaluate(() => window.state.user.weeklyGoalSessions), 6);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     if (process.env.TITAN_QA_SCREENSHOTS) await page.screenshot({ path: `/tmp/titan-radio-profile-${width}.png`, fullPage: true });

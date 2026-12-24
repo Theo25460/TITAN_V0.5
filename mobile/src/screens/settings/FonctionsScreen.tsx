@@ -1,9 +1,8 @@
 /* « Toutes les fonctions » (B2 SIM-01/02): the directory shared with the website (src/core/web/directory.js), searchable with the
    player's own words. A function behind a closed flag is not listed.
-   R-8 (D-2): up to three functions pinned on this phone, for this account (data/pins.ts), shown first here and on the QG with the
-   navigation of B1. FF-14: what the website alone has is listed apart, under « Sur le site », and opens in the browser.
-   C2: labels, hints and groups of the shared directory are French (website module); English and German come from the catalogue by
-   id (settings.directory.*), and the search also matches those words. On iOS the TITAN+ entry is not listed (A1, rule 3.1.1: the
+   R-8 (D-2): up to three functions pinned on this phone, for this account (data/pins.ts), shown first here. FF-14: what the website alone has is listed apart, under « Sur le site », and opens in the browser.
+   C2: labels, hints and groups come from the catalogue by id (settings.directory.*), so a function carries the name of its screen in the
+   app; the search also matches those words. A new entry without a key shows the French text of the website module. On iOS the TITAN+ entry is not listed (A1, rule 3.1.1: the
    iPhone app sells nothing; an existing plan stays visible from Profil). */
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
@@ -18,7 +17,7 @@ import { T } from "../../components/Text";
 import { Directory, type DirectoryEntry } from "../../core";
 import { useServerFlags } from "../../data/flags";
 import { usePins } from "../../data/pins";
-import { getLocale, hasMessage, t, useLocale } from "../../i18n";
+import { hasMessage, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { localizedWebUrl, siteUrl } from "../../lib/webHub";
 import { useSpace } from "../../theme/space";
@@ -33,19 +32,18 @@ function dirText(kind: "label" | "hint" | "group", id: string, fr: string): stri
   // E3: on iPhone a hint that names an Android-only connector has its own wording, in French too (the website text names it).
   const ios = `settings.directory.hintIos.${id}`;
   if (kind === "hint" && Platform.OS === "ios" && hasMessage(ios)) return t(ios as MessageKey);
-  if (getLocale() === "fr") return fr;
   const key = `settings.directory.${kind}.${id}`;
   return hasMessage(key) ? t(key as MessageKey) : fr;
 }
 /** A directory entry with its label and hint in the app language (the ids and destinations never change). */
-export const localEntry = (e: DirectoryEntry): DirectoryEntry => (getLocale() === "fr" && Platform.OS !== "ios" ? e : { ...e, label: dirText("label", e.id, e.label), hint: dirText("hint", e.id, e.hint) });
+export const localEntry = (e: DirectoryEntry): DirectoryEntry => ({ ...e, label: dirText("label", e.id, e.label), hint: dirText("hint", e.id, e.hint) });
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9+' ]+/g, " ").replace(/\s+/g, " ").trim();
-/** The website's search (French words and synonyms), then, in English or German, the entries whose translated label or hint holds every word. */
+/** The website's search (French words and synonyms), then the entries whose label or hint in the app holds every word. */
 function search(query: string, platform: "app" | "web", enabled: (key: string) => boolean): DirectoryEntry[] {
   const found = Directory.search(query, platform, enabled);
   const q = norm(query);
-  if (!q || getLocale() === "fr") return found;
+  if (!q) return found;
   const words = q.split(" ");
   const more = Directory.list(platform, enabled).filter((e) => !found.includes(e) && words.every((w) => norm(`${dirText("label", e.id, e.label)} ${dirText("hint", e.id, e.hint)}`).includes(w)));
   return [...found, ...more];
@@ -56,7 +54,9 @@ const listed = (e: DirectoryEntry) => !(Platform.OS === "ios" && e.id === "titan
 export function openEntry(navigation: Nav, e: DirectoryEntry) {
   const to = e.app;
   if (!to) return;
-  if ("tab" in to) return navigation.navigate("Tabs", { screen: to.tab });
+  // The directory is shared with older builds: Profil was a tab there and Communauté a screen. Both are named by where they are now.
+  if ("tab" in to) return to.tab === "Profile" ? navigation.navigate("Profile") : navigation.navigate("Tabs", { screen: to.tab });
+  if (to.screen === "Community") return navigation.navigate("Tabs", { screen: "Community", params: to.params });
   return navigation.navigate(to.screen, to.params);
 }
 
@@ -75,7 +75,6 @@ export function FonctionsScreen() {
   const locale = useLocale();
   const navigation = useNavigation();
   const enabled = useServerFlags();
-  const b1 = enabled("screens.nav_b1");
   const pins = usePins();
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
@@ -133,7 +132,7 @@ export function FonctionsScreen() {
               shortcuts.map((e, i) => row(e, i === shortcuts.length - 1, "raccourci"))
             ) : (
               <T variant="small" tone="muted" style={{ padding: space.s4 }} testID="pins-empty">
-                {b1 ? t("settings.fonctions.pinsEmptyHome") : t("settings.fonctions.pinsEmpty")}
+                {t("settings.fonctions.pinsEmpty")}
               </T>
             )}
           </Group>

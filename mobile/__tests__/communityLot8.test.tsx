@@ -87,7 +87,7 @@ test("C1 + C8: the circle lists requests, cheers, challenges and the guild week,
   expect(screen.getByText("1 défi en cours")).toBeTruthy();
   expect(screen.getByTestId("qg-guild").props.children).toContain("340 / 600");
   fireEvent.press(screen.getByTestId("qg-circle"));
-  expect(mockNavigate).toHaveBeenCalledWith("Community");
+  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Community" });
 });
 
 test("C8: a guild week reached is celebrated together", async () => {

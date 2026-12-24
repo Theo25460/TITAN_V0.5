@@ -19,11 +19,11 @@ const { chromium } = require("playwright");
 
 export const SCREENS = [
   "Welcome", "Login", "Signup", "Onboarding&state=new",
-  "QG", "QG&state=empty", "Progress", "Progress&state=empty", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym",
+  "QG", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Progress&state=empty", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym",
   "SessionResult?eventId=record", "SessionResult?eventId=levelup", "SessionDetail?id=p0000000-0000-4000-8000-000000000001",
   "Journal", "Records", "Career", "Career&state=empty", "Goals", "Plan",
   "Adventure", "Adventure&state=empty", "World?id=aube", "World?id=aube|click=Allumer la balise 3", "World?id=marees", "World?id=forge",
-  "Profile", "Atelier", "Community", "PublicCard", "Settings", "Account", "Privacy", "Notifications", "Sports", "Help", "TitanPlus", "DeleteAccount",
+  "Community", "Inbox", "Profile", "MyCoach", "Atelier", "PublicCard", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Privacy", "Notifications", "Sports", "Help", "TitanPlus", "DeleteAccount",
 ];
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
@@ -36,13 +36,15 @@ const server = createServer((req, res) => {
 const port = server.address().port;
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 const errors = [];
 for (const spec of only.length ? only : SCREENS) {
   // "Screen|click=Visible text" taps that text first (e.g. to show a confirmation or a reward); several clicks are played in order.
   const [screen, ...clicks] = spec.split("|click=");
   const click = clicks.join("+");
   const page = await browser.newPage({ viewport: VIEW, deviceScaleFactor: DSF });
+  // Production is the only Supabase project: a preview never leaves this machine.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   page.on("pageerror", (e) => errors.push(`${screen}: ${e.message}`));
   await page.goto(`http://127.0.0.1:${port}/#${screen}`);
   await page.waitForSelector("body[data-preview-ready]", { timeout: 20000 }).catch(() => errors.push(`${screen}: not ready`));

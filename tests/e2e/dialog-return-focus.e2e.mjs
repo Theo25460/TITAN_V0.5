@@ -29,17 +29,19 @@ async function newPage(width = 360, timezoneId = "Europe/Paris") {
   return { context, page };
 }
 
+/* L1: no « Plus » menu any more. The portrait of the top bar is the navigation opener; a sheet of the shell plays the menu's part. */
+const PORTRAIT = ".asc-topbar .coq-portrait";
 const EVENTS = ["titan:history-updated", "titan:adventure-updated", "titan:pending-changed", "online", "offline"];
 async function shellPage(width = 360, path = "/stats") {
   const fixture = await newPage(width), { page } = fixture;
   const errors = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto(BASE + path);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await page.locator("[data-shell-more]").waitFor({ state: "attached" });
+  await page.locator(PORTRAIT).waitFor({ state: "attached" });
   return { ...fixture, errors };
 }
 async function refresh(page, event = "titan:history-updated") {
-  const old = await page.locator(".asc-topbar [data-shell-more]").elementHandle();
+  const old = await page.locator(PORTRAIT).elementHandle();
   // The shell keeps markup that did not change (EQ-006); drop its cached markup so a real replacement happens, as after a level or sync change.
   await page.evaluate(event => { for (const el of document.querySelectorAll(".asc-rail, .asc-topbar, .asc-tabbar, [data-subnav]")) delete el.__shellHtml; window.fixtureEvent = event; window.dispatchEvent(new Event(event)); }, event);
   await page.waitForFunction(el => !el.isConnected, old);
@@ -57,9 +59,9 @@ async function active(locator) {
 }
 
 async function openMenu(page) {
-  await page.locator("[data-shell-more]").focus();
-  await page.keyboard.press("Enter");
-  const menu = page.getByRole("dialog", { name: "Plus", exact: true });
+  await page.locator(PORTRAIT).focus();
+  await page.evaluate(() => { window.titanShell.sheet({ title: "Feuille de test" }); });
+  const menu = page.getByRole("dialog", { name: "Feuille de test", exact: true });
   await menu.waitFor();
   return menu;
 }
@@ -73,7 +75,7 @@ async function closeButton(menu) {
   await untilRemoved(menu, () => menu.locator("[data-close]").click());
 }
 async function confirmPage(page, pending = false) {
-  await page.locator("[data-shell-more]").focus();
+  await page.locator(PORTRAIT).focus();
   await page.evaluate(pending => {
     window.dialogCalls = 0; window.dialogResult = null;
     window.titanShell.confirm({ title: "Action de test", action: async () => {
@@ -87,7 +89,7 @@ async function confirmPage(page, pending = false) {
   return dialog;
 }
 
-test("dialog return: Close restores mobile More after each shell event", async () => {
+test("dialog return: Close restores the mobile portrait after each shell event", async () => {
   for (const width of [360]) {
     const { page, context, errors } = await shellPage(width);
     try {
@@ -95,7 +97,7 @@ test("dialog return: Close restores mobile More after each shell event", async (
         const menu = await openMenu(page);
         await refresh(page, event);
         await closeButton(menu);
-        await active(page.locator("[data-shell-more]"));
+        await active(page.locator(PORTRAIT));
       }
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
@@ -111,7 +113,7 @@ test("dialog return: Escape and backdrop dismissal restore the replaced opener",
         if (method === "escape") await page.keyboard.press("Escape");
         else await menu.evaluate(dialog => dialog.dispatchEvent(new MouseEvent("click", { bubbles: true })));
       });
-      await active(page.locator("[data-shell-more]"));
+      await active(page.locator(PORTRAIT));
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -121,12 +123,12 @@ test("dialog return: native restoration without a shell refresh is preserved", a
   const { page, context, errors } = await shellPage();
   try {
     const menu = await openMenu(page); await closeButton(menu);
-    await active(page.locator("[data-shell-more]"));
+    await active(page.locator(PORTRAIT));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("dialog return: confirmation failure retains retry and success returns to replaced More", async () => {
+test("dialog return: confirmation failure retains retry and success returns to the replaced portrait", async () => {
   const { page, context, errors } = await shellPage();
   try {
     const dialog = await confirmPage(page);
@@ -140,7 +142,7 @@ test("dialog return: confirmation failure retains retry and success returns to r
     await untilRemoved(dialog, () => dialog.locator("[data-ok]").click());
     assert.equal(await page.evaluate(() => window.dialogResult), true);
     assert.equal(await page.evaluate(() => window.dialogCalls), 2);
-    await active(page.locator("[data-shell-more]"));
+    await active(page.locator(PORTRAIT));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -162,7 +164,7 @@ test("dialog return: pending confirmation still blocks double action and user ca
     assert.equal(await page.evaluate(() => window.dialogResult), null);
     await untilRemoved(dialog, () => page.evaluate(() => window.releaseDialogAction()));
     assert.equal(await page.evaluate(() => window.dialogResult), true);
-    await active(page.locator("[data-shell-more]"));
+    await active(page.locator(PORTRAIT));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -170,7 +172,7 @@ test("dialog return: pending confirmation still blocks double action and user ca
 test("dialog return: onClose can deliberately focus another field", async () => {
   const { page, context, errors } = await shellPage();
   try {
-    await page.locator("[data-shell-more]").focus();
+    await page.locator(PORTRAIT).focus();
     await page.evaluate(() => {
       const input = document.createElement("input"); input.id = "fixture-after-close"; document.body.append(input);
       window.titanShell.sheet({ title: "Retour de test", onClose: () => input.focus() });
@@ -185,7 +187,7 @@ test("dialog return: onClose can deliberately focus another field", async () => 
 test("dialog return: an onClose callback opening a new dialog keeps its new focus", async () => {
   const { page, context, errors } = await shellPage();
   try {
-    await page.locator("[data-shell-more]").focus();
+    await page.locator(PORTRAIT).focus();
     await page.evaluate(() => {
       window.titanShell.sheet({ title: "Premier test", onClose: () => {
         const input = document.createElement("input"); input.id = "fixture-next-dialog";
@@ -204,7 +206,7 @@ test("dialog return: a removed logical opener does not send focus elsewhere", as
   const { page, context, errors } = await shellPage();
   try {
     const menu = await openMenu(page); await refresh(page);
-    await page.evaluate(() => { document.body.dataset.shell = "none"; document.querySelector("[data-shell-more]").remove(); });
+    await page.evaluate(() => { document.body.dataset.shell = "none"; document.querySelector(".asc-topbar .coq-portrait").remove(); });
     await closeButton(menu);
     assert.equal(await page.evaluate(() => document.activeElement === document.body), true, await page.evaluate(() => document.activeElement.outerHTML.slice(0, 240)));
     assert.deepEqual(errors, []);
@@ -228,7 +230,7 @@ test("dialog return: a stable non-navigation opener keeps native focus restorati
 test("dialog return: the desktop navigation opener is restored after a sheet API close", async () => {
   const { page, context, errors } = await shellPage(1280);
   try {
-    const link = page.locator('.asc-rail a[href="/records"]');
+    const link = page.locator('.asc-rail a[href="/adventure"]');
     await link.focus();
     await page.evaluate(() => window.titanShell.sheet({ title: "Retour desktop" }));
     const dialog = page.getByRole("dialog", { name: "Retour desktop", exact: true });

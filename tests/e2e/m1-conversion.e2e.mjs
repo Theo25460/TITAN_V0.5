@@ -131,7 +131,7 @@ test("sport intent: someone who already recorded a session goes straight to that
   } finally { await context.close(); }
 });
 
-test("account offer: the QG of discovery asks for an account with a return to the QG; the profile says how long sessions stay and erases them on request", async () => {
+test("account offer: the QG of discovery asks for an account with a return to the QG; Réglages says where the sessions are and erases them on request", async () => {
   const { page, context, errors } = await open(390);
   try {
     await page.goto(BASE + "/training?sport=running");
@@ -144,15 +144,15 @@ test("account offer: the QG of discovery asks for an account with a return to th
     await page.locator("dialog.moment-sheet[open]").waitFor();
     await page.goto(BASE + "/aujourdhui");
     assert.equal(await page.locator('.qg-guest a[href^="/login"]').first().getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
-    await page.goto(BASE + "/profile#compte");
-    await page.locator("[data-guest-retention]").waitFor();
-    assert.match(await page.locator("[data-guest-retention]").textContent(), /restent sur cet appareil jusqu’à ce que tu les ajoutes à un compte, que tu les effaces/);
+    await page.goto(BASE + "/reglages#compte");
+    await page.locator('[data-reglage="effacer"]').waitFor();
+    assert.match(await page.locator('[data-groupe="compte"]').innerText(), /Tes séances restent sur cet appareil\.\s+Rien n’est envoyé sans compte\./);
     assert.equal((await page.evaluate((id) => window.TitanQueue.readHistory(id), guestId)).length, 1);
     // Cancel first: nothing changes.
-    await page.locator("[data-guest-erase]").click();
+    await page.locator('[data-reglage="effacer"]').click();
     await page.locator("[data-cancel]").click();
     assert.equal((await page.evaluate((id) => window.TitanQueue.readHistory(id), guestId)).length, 1, "cancel erases nothing");
-    await page.locator("[data-guest-erase]").click();
+    await page.locator('[data-reglage="effacer"]').click();
     await Promise.all([page.waitForURL(BASE + "/"), page.locator("[data-ok]").click()]);
     await page.goto(BASE + "/journal");
     await page.waitForFunction(() => window.TitanQueue && window.state?.user?.id);

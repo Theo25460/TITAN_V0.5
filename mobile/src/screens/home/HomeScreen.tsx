@@ -43,9 +43,6 @@ import { worldImages } from "../../core/images";
 import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useSteps } from "../../data/steps";
-import { NAV_B1_FLAG, useServerFlag } from "../../data/flags";
-import { usePins } from "../../data/pins";
-import { openEntry } from "../settings/FonctionsScreen";
 import { VerificationBanner } from "./VerificationBanner";
 import { dayOfYear, voiceLine } from "../../lib/voice";
 import { navigateHref } from "../../navigation/href";
@@ -54,8 +51,6 @@ import { effectiveSports, todayKey as weekDayKey, useWeekPlan } from "../../lib/
 import { colors, space, spaces, TOUCH } from "../../theme/tokens";
 import { hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { localEntry } from "../settings/FonctionsScreen";
-
 
 /** A door to a place the tab bar does not reach: its name, one line on what is behind it right now, in the colour of that place. */
 function Access({ icon, label, hint, onPress, testID, last }: { icon: IconName; label: string; hint: string; onPress: () => void; stacked?: boolean; testID?: string; last?: boolean }) {
@@ -96,8 +91,6 @@ export function HomeScreen() {
   const online = useOnline();
   const visit = useLastVisit();
   const steps = useSteps();
-  const navB1 = useServerFlag(NAV_B1_FLAG);
-  const pins = usePins();
   const { active } = logsQ;
 
   // V1.7.2: this week as planned on Monday with the athlete's moves and replacements (src/core/web/week-plan.js).
@@ -181,11 +174,8 @@ export function HomeScreen() {
           rankName={rankName}
           xp={snap || profile.data ? xp : undefined}
           need={need}
-          avatar={snap?.avatar}
-          frame={String((profile.data?.appearance as Record<string, unknown> | undefined)?.frame ?? "")}
           image={world ? worldImages[world.image] : null}
           accent={world?.color}
-          onProfile={() => navigation.navigate("Tabs", { screen: "Profile" })}
         />
         <View style={styles.body}>
         {/* B2 FF-08: a check asked by the team, or a measure that can be contested, said first as on every page of the website. */}
@@ -245,7 +235,7 @@ export function HomeScreen() {
                 online={online}
                 grid={grid}
                 previous={previousGrid}
-                onWeek={() => navigation.navigate("Tabs", { screen: "Progress" })}
+                onWeek={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })}
                 onChapter={() => (chapter && world ? navigation.navigate("World", { id: world.id }) : navigation.navigate("Tabs", { screen: "Adventure" }))}
               />
             </Reveal>
@@ -253,16 +243,11 @@ export function HomeScreen() {
           </>
         )}
 
-        {/* The two places the tab bar does not reach. They stay reachable while the page loads. */}
+        {/* The one place the tab bar does not reach. It stays reachable while the page loads. */}
         <View style={styles.doors}>
           {/* E4.1 (REPO-B1-19): one door to the events — the teaser when there is something to say, the plain row otherwise. */}
           {eventsTeaser ? <EventsTeaser onPress={() => navigation.navigate("Events")} />
-            : <Access icon="flag" label={t("home.qg.events")} hint={t("home.qg.eventsHint")} onPress={() => navigation.navigate("Events")} testID="qg-events" />}
-          <Access last={!navB1} icon="group" label={t("home.qg.community")} hint={t("home.qg.communityHint")} onPress={() => navigation.navigate("Community")} testID="qg-community" />
-          {/* B2 navigation A (screens.nav_b1): the functions pinned on this phone (three at most, R-8 / D-2), then the directory of every
-              function, searchable with the player's own words — the same doors as the website's QG. */}
-          {navB1 ? pins.entries.map((e) => { const shown = localEntry(e); return <Access key={e.id} icon="pin" label={shown.label} hint={shown.hint} onPress={() => openEntry(navigation, e)} testID={`qg-pin-${e.id}`} />; }) : null}
-          {navB1 ? <Access last icon="search" label={t("home.qg.fonctions")} hint={t("home.qg.fonctionsHint")} onPress={() => navigation.navigate("Fonctions")} testID="qg-fonctions" /> : null}
+            : <Access last icon="flag" label={t("home.qg.events")} hint={t("home.qg.eventsHint")} onPress={() => navigation.navigate("Events")} testID="qg-events" />}
         </View>
 
         {loading || (online && logsQ.error && !logsQ.data) ? null : (
@@ -304,7 +289,7 @@ export function HomeScreen() {
             ) : null}
 
             {active.length ? (
-              <Section title={t("home.qg.lastSessions")} action={t("home.qg.journal")} onAction={() => navigation.navigate("Journal")}>
+              <Section title={t("home.qg.lastSessions")} action={t("common.tab.sessions")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })}>
                 <View>
                   {active.slice(0, 3).map((l) => (
                     <SessionRow key={l.id} log={l} onPress={() => navigation.navigate("SessionDetail", { id: l.id })} />

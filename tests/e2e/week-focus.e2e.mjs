@@ -153,9 +153,9 @@ test("week: report shortcuts move keyboard focus and survive an asynchronous upd
   for (const width of [320, 1440]) {
     const { context, page, errors } = await weekPage(width);
     try {
-      const tabs = page.locator(width >= 960 ? ".asc-rail-group a, .asc-rail-nav a[href='/journal']" : ".asc-subnav a, .asc-tabbar a[href='/journal']");
+      const tabs = page.locator(".asc-subnav a");
       assert.deepEqual((await tabs.evaluateAll(items => items.filter(item => item.offsetWidth).map(item => item.getAttribute("href")))).sort(),
-        ["/carriere", "/journal", "/objectifs", "/records", "/stats"]);
+        ["/journal", "/records", "/stats"]);
       assert.ok(await tabs.evaluateAll(items => items.every(item => {
         const range = document.createRange();
         range.selectNodeContents(item);

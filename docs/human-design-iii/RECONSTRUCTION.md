@@ -49,6 +49,35 @@ ouvrir un drapeau de production, changer la charte.
 - **Profils de l'audit** : l'ancien profil « nouveau » montrait à tort un niveau 14 et des pas. Les mesures de l'audit faites avec lui sont
   à lire avec cette réserve.
 
+## L1 : ce qui existe
+
+| Quoi | Web | Android et iPhone |
+|---|---|---|
+| Cinq entrées | `js/app/shell-nav.js` (`ENTREES`), dessinées avant le contenu ; `css/titan/coquille.css` | `navigation/Tabs.tsx`, sans drapeau |
+| Barre du haut | Cloche, portrait ; la roue sur le Profil | `navigation/TabTop.tsx` ; la roue dans l'en-tête du Profil |
+| Progrès | `/journal`, `/stats`, `/records`, trois liens dans la page | `screens/progress/ProgressTab.tsx`, trois vues gardées en mémoire |
+| Réglages | `/reglages`, `js/app/reglages.js`. `#sources` ou `#cadence` ouvre la feuille | `SettingsScreen.tsx`, puis une page ou une feuille par réglage |
+| Notifications | `/notifications`, `js/app/notifications.js` | `screens/inbox/InboxScreen.tsx`, `data/inbox.ts` |
+| Anciennes adresses | `netlify.toml`, `tools/seo/manifest.json` ; les fragments du Profil dans `js/app/profil-adresses.js` | `navigation/linking.ts`, `navigation/href.ts` |
+
+Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractères, les seize parcours), `tests/reglages.test.mjs`,
+`tests/notifications.test.mjs` ; dans l'application, `fiveTabs`, `linkingRoutes`, `rootNavigation`, `settingsGroups`, `inbox`, `navigationWords`.
+
+## Choix faits en L1
+
+- **Réglages du Web** : ni « Notifications » ni « Langue ». Le site n'envoie aucune notification et n'a que le français une fois connecté ;
+  PRF-07 interdit de renvoyer vers un autre appareil.
+- **La cloche** : un point, jamais un nombre. Le nombre est dit aux lecteurs d'écran. Elle ne demande rien au serveur : elle relit ce que
+  l'appareil sait déjà. Les bravos sont dans la liste et n'allument pas le point.
+- **`/fonctions`** : la page existe encore, plus aucun lien de la navigation n'y mène. Elle part en L10, avec ses raccourcis.
+- **La carte publique** garde l'écusson : elle est la face visible du Profil (DES-13).
+- **Une montée de niveau** montre le chiffre du niveau, sans écusson.
+- **« QG »** reste dans les conditions d'utilisation, le journal des versions et la description de `/debuter-titan` : ce sont des textes datés
+  ou suivis par le bouclier SEO. Les pages « Supprimer mon compte » et « Confidentialité » disent encore « Profil → Compte et données » ;
+  l'ancienne adresse conduit au bon endroit. Leur version, leur date et leur empreinte changent ensemble : à regrouper en L10.
+- **Application** : `webHub.ts` garde `/profile#compte`. L'adresse marche sur le site d'aujourd'hui comme sur celui de `design/hd3`.
+- **`RecordScreen.tsx`** lit encore `screens.nav_b1` pour la feuille d'un sport : à reprendre en L2.
+
 ## Écarts avec les maquettes
 
 | Écart | Raison |

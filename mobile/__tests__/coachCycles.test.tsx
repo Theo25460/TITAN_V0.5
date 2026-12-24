@@ -1,4 +1,4 @@
-/* V1.9.5 — Bilans de cycle partageables, athlete side on Android. Inès reads the report Coach Lou proposes in « Mes suivis de coaching »,
+/* V1.9.5 — Bilans de cycle partageables, athlete side on Android. Inès reads the report Coach Lou proposes in « Mon coach »,
    validates it item by item (no note nor check-in ticked for her) once whatever the number of taps, then reads exactly what her coach sees
    (= the reference report), retracts a note, withdraws the access, and keeps a read-only view when the link is paused or ended.
    Payloads are the server's own answers (tests/fixtures/coach-cycle.json, printed by tools/db/coach-cycle/fixtures.sql on PostgreSQL 16). */

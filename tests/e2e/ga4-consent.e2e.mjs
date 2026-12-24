@@ -124,13 +124,13 @@ test("the banner and its button stay inside a phone screen and the banner does n
   } finally { await context.close(); }
 });
 
-test("app screens: the floating button never covers the tab bar; the choice reopens from Profil and the banner sits above the tab bar", async () => {
+test("app screens: the floating button never covers the tab bar; the choice reopens from Réglages and the banner sits above the tab bar", async () => {
   const { page, context } = await visit("/stats", { choice: "denied", width: 360 });
   try {
     await page.locator(".asc-tabbar").waitFor();
     assert.equal(await page.locator(".titan-ga4-settings").isVisible(), false);
-    await page.goto(BASE + "/profile");
-    await page.locator('[data-profile-group="account"] > summary').click();
+    await page.goto(BASE + "/reglages");
+    await page.locator('[data-reglage="confidentialite"]').click();
     await page.locator("[data-ga4-open]").waitFor();
     await page.locator("[data-ga4-open]").click();
     const banner = page.locator(".titan-ga4-banner");

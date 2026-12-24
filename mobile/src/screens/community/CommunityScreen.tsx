@@ -25,7 +25,7 @@ import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useSavePrefs, useSocial } from "../../data/hooks";
 import { challengeInviteMessage, friendInviteMessage, guildInviteMessage, parseInvite } from "../../lib/invite";
-import type { RootParams } from "../../navigation/types";
+import type { CommunityParams } from "../../navigation/types";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { colors, space, TOUCH } from "../../theme/tokens";
@@ -33,7 +33,6 @@ import { DuoCard, duoKey } from "./DuoCard";
 import { BlockedAccounts, FriendLinkCard, InvitationCard } from "./FriendLinks";
 import { ChallengeLinkCard } from "./ChallengeLinkCard";
 import { CordeePanel } from "./CordeePanel";
-import { CoachFollows } from "./CoachFollows";
 import { CircleDigestCard } from "./CircleDigestCard";
 import { useServerFlag } from "../../data/flags";
 import { ClubsPanel, RankingPanel, rdvCode } from "../../components/CommunityPanels";
@@ -47,7 +46,7 @@ const metricLabel = (metric: api.Challenge["metric"]) => t(`community.metric.${m
 type Expedition = { id: string; title: string; story: string; guardian: string; starts_at: string; ends_at: string; status: "upcoming" | "active" | "ended"; collective_goal: number; collective_minutes: number; participants: number; daily_cap: number; personal_days: number; personal_minutes: number; reward_title: string; me: { joined: boolean; minutes?: number; days?: number; personal_done?: boolean } } | null;
 
 /** Community stays secondary: friends by consent, moments, friendly challenges without stakes, effort-based guild. */
-export function CommunityScreen({ route, navigation }: { route?: { params?: RootParams["Community"] }; navigation?: { navigate: (name: "Coach") => void } } = {}) {
+export function CommunityScreen({ route, navigation }: { route?: { params?: CommunityParams }; navigation?: { setParams?: (params: CommunityParams) => void } } = {}) {
   useLocale();
   const owner = useOwner();
   const qc = useQueryClient();
@@ -57,10 +56,12 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
   const online = useOnline();
   const savePrefs = useSavePrefs();
   const invite = parseInvite(route?.params);
-  const [tab, setTab] = useState<Tab>(invite.guild ? "guild" : invite.challenge ? "challenges" : "friends");
+  const [tab, setTab] = useState<Tab>(invite.guild ? "guild" : invite.challenge || route?.params?.view === "challenges" ? "challenges" : "friends");
   const openInvite = route?.params?.sheet === "invite";
-  const [peopleSheet, setPeopleSheet] = useState<"invite" | "coach" | null>(invite.friend || openInvite ? "invite" : null);
+  const view = route?.params?.view;
+  const [peopleSheet, setPeopleSheet] = useState<"invite" | null>(invite.friend || openInvite ? "invite" : null);
   const [code, setCode] = useState(invite.friend ?? "");
+  const [guildCode, setGuildCode] = useState(invite.guild ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const [newChallenge, setNewChallenge] = useState(false);
   const [invitation, setInvitation] = useState<string | null>(invite.invitation);
@@ -78,7 +79,8 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
   }, [rdv, agendaOn]);
   const s = q.data;
 
-  /* A link opened while the screen is already shown (AUD-12) fills the matching field and opens its tab. */
+  /* A link opened while the screen is already shown (AUD-12) fills the matching field and opens its tab. Communauté is a tab, it stays
+     mounted: what the link asked is applied, then taken off the route, so the same link works again an hour later. */
   useEffect(() => {
     if (invite.challenge) {
       setTab("challenges");
@@ -90,13 +92,18 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
       setTab("friends");
       setCode(invite.friend);
       setPeopleSheet("invite");
-    } else if (invite.guild) setTab("guild");
+    } else if (invite.guild) {
+      setTab("guild");
+      setGuildCode(invite.guild);
+    }
     // « Inviter un ami » from a share preview opens the invitation sheet itself.
     else if (openInvite) {
       setTab("friends");
       setPeopleSheet("invite");
-    }
-  }, [invite.friend, invite.guild, invite.invitation, invite.challenge, openInvite]);
+    } else if (view) setTab(view);
+    else return;
+    navigation?.setParams?.({ ami: undefined, guilde: undefined, invitation: undefined, defi: undefined, sheet: undefined, view: undefined });
+  }, [invite.friend, invite.guild, invite.invitation, invite.challenge, openInvite, view, navigation]);
 
   /* Sharing a code nobody can use was a silent dead end (AUD-06): the server only finds a "findable" profile. Before sharing,
      an unfindable profile is offered the switch, with what it reveals; refusing cancels the share instead of sending a dead code. */
@@ -135,13 +142,13 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
     }
   }
 
-  if (q.isLoading && !s) return <Screen><LoadingCards /></Screen>;
-  if (!s) return <Screen><ErrorState error={q.error} onRetry={() => q.refetch()} /></Screen>;
+  if (q.isLoading && !s) return <Screen tab><LoadingCards /></Screen>;
+  if (!s) return <Screen tab><ErrorState error={q.error} onRetry={() => q.refetch()} /></Screen>;
   const exp = s.expedition as Expedition;
 
   return (
     <>
-      <Screen refreshing={q.isRefetching} onRefresh={() => Promise.all([q.refetch(), qc.refetchQueries({ queryKey: duoKey(owner), type: "active" })])}>
+      <Screen tab refreshing={q.isRefetching} onRefresh={() => Promise.all([q.refetch(), qc.refetchQueries({ queryKey: duoKey(owner), type: "active" })])}>
         <Segmented
           value={tab}
           onChange={setTab}
@@ -163,22 +170,24 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
             {s.requests_in.length ? (
               <Section title={t("community.main.requestsIn")}>
                 {s.requests_in.map((r) => (
-                  <Card key={r.id} style={styles.row}>
+                  <Card key={r.id} style={[styles.row, styles.wrap]}>
                     <Avatar id={r.avatar} size={40} />
-                    <T variant="bodyStrong" style={{ flex: 1 }}>
+                    <T variant="bodyStrong" style={styles.wrapName}>
                       {r.name}
                     </T>
-                    <PlayerSafetyButton target={{ userId: r.id, name: r.name, where: "friend_request" }} testID={`safety-request-${r.id}`} />
-                    <Button small label={t("community.main.accept")} loading={busy === `acc-${r.id}`} onPress={() => act(`acc-${r.id}`, () => api.friendRespond(r.id, true), t("community.main.friendAdded"))} />
-                    <Tap onPress={() => act(`dec-${r.id}`, () => api.friendRespond(r.id, false))} accessibilityLabel={t("community.main.declineRequest", { name: r.name })} style={styles.iconBtn}>
-                      <Icon name="close" size={20} color={colors.tx3} />
-                    </Tap>
+                    {/* On a narrow phone the three actions go under the name together: declining never leaves the card. */}
+                    <View style={styles.actions}>
+                      <PlayerSafetyButton target={{ userId: r.id, name: r.name, where: "friend_request" }} testID={`safety-request-${r.id}`} />
+                      <Button small label={t("community.main.accept")} loading={busy === `acc-${r.id}`} onPress={() => act(`acc-${r.id}`, () => api.friendRespond(r.id, true), t("community.main.friendAdded"))} />
+                      <Tap onPress={() => act(`dec-${r.id}`, () => api.friendRespond(r.id, false))} accessibilityLabel={t("community.main.declineRequest", { name: r.name })} style={styles.iconBtn}>
+                        <Icon name="close" size={20} color={colors.tx3} />
+                      </Tap>
+                    </View>
                   </Card>
                 ))}
               </Section>
             ) : null}
             <DuoCard key={owner} owner={owner} online={online} />
-            <Button label={t("community.main.coachFollows")} kind="secondary" onPress={() => setPeopleSheet("coach")} />
             {s.requests_out.length ? (
               <Section title={t("community.main.requestsOut")}>
                 {s.requests_out.map((r) => (
@@ -345,42 +354,38 @@ export function CommunityScreen({ route, navigation }: { route?: { params?: Root
         ) : (
           <>
           <ClubsPanel invite={agendaOn ? rdv : null} />
-          <GuildPanel overview={s} onAct={act} busy={busy} owner={owner} initialCode={invite.guild ?? ""} />
+          <GuildPanel overview={s} onAct={act} busy={busy} owner={owner} initialCode={guildCode} />
           </>
         )}
       </Screen>
       {peopleSheet ? (
-        <Sheet visible title={peopleSheet === "invite" ? t("community.main.addFriend") : t("community.main.coachFollows")} onClose={() => setPeopleSheet(null)}>
-          {peopleSheet === "coach" ? <CoachFollows key={owner} owner={owner} online={online} onCoach={navigation ? () => { setPeopleSheet(null); navigation.navigate("Coach"); } : undefined} /> : (
-            <>
-              <Card style={{ gap: space.s3 }}>
-                <T variant="bodyStrong">{t("community.invite.yourCode", { code: s.me.friend_code })}</T>
-                <T variant="small">{s.me.findable ? t("community.invite.findable") : linksOn ? t("community.invite.notFindableLink") : t("community.invite.notFindable")}</T>
-                <Button small kind="secondary" icon="share" label={t("community.invite.shareCode")} testID="share-friend-code" onPress={() => shareFriendCode(s.me)} />
-              </Card>
-              <Card style={{ gap: space.s3 }}>
-                <Field testID="community-friend-code" label={t("community.invite.addLabel")} value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder="TN-XXXX" autoCapitalize="characters" autoCorrect={false} />
-                <Button
-                  testID="community-friend-request" label={t("community.invite.sendRequest")}
-                  icon="userPlus"
-                  loading={busy === "add"}
-                  disabled={!code.trim()}
-                  onPress={() =>
-                    act(
-                      "add",
-                      async () => {
-                        const r = await api.friendRequest(code.trim());
-                        setCode("");
-                        setPeopleSheet(null);
-                        toast({ kind: "ok", title: r.status === "friends" ? t("community.invite.nowFriends") : t("community.invite.requestSent") });
-                      },
-                    )
-                  }
-                />
-              </Card>
-              {linksOn ? <FriendLinkCard owner={owner} online={online} /> : null}
-            </>
-          )}
+        <Sheet visible title={t("community.main.addFriend")} onClose={() => setPeopleSheet(null)}>
+          <Card style={{ gap: space.s3 }}>
+            <T variant="bodyStrong">{t("community.invite.yourCode", { code: s.me.friend_code })}</T>
+            <T variant="small">{s.me.findable ? t("community.invite.findable") : linksOn ? t("community.invite.notFindableLink") : t("community.invite.notFindable")}</T>
+            <Button small kind="secondary" icon="share" label={t("community.invite.shareCode")} testID="share-friend-code" onPress={() => shareFriendCode(s.me)} />
+          </Card>
+          <Card style={{ gap: space.s3 }}>
+            <Field testID="community-friend-code" label={t("community.invite.addLabel")} value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder="TN-XXXX" autoCapitalize="characters" autoCorrect={false} />
+            <Button
+              testID="community-friend-request" label={t("community.invite.sendRequest")}
+              icon="userPlus"
+              loading={busy === "add"}
+              disabled={!code.trim()}
+              onPress={() =>
+                act(
+                  "add",
+                  async () => {
+                    const r = await api.friendRequest(code.trim());
+                    setCode("");
+                    setPeopleSheet(null);
+                    toast({ kind: "ok", title: r.status === "friends" ? t("community.invite.nowFriends") : t("community.invite.requestSent") });
+                  },
+                )
+              }
+            />
+          </Card>
+          {linksOn ? <FriendLinkCard owner={owner} online={online} /> : null}
         </Sheet>
       ) : null}
       <ChallengeSheet
@@ -566,5 +571,8 @@ function ChallengeSheet({ visible, onClose, friends, onCreate }: { visible: bool
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space.s3 },
+  wrap: { flexWrap: "wrap" },
+  wrapName: { flexGrow: 1, flexShrink: 1, flexBasis: 72 },
+  actions: { flexDirection: "row", alignItems: "center", gap: space.s2, marginLeft: "auto" },
   iconBtn: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: "center", justifyContent: "center" },
 });

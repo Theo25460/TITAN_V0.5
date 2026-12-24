@@ -263,13 +263,13 @@ test("moments: the scene of a new level plays to its end across the redraws of t
     await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
     assert.deepEqual(await hero(), { same: true, play: "1", struck: false });
     assert.match(await page.locator("dialog.moment-sheet .moment-reward").innerText(), /Niveau 15/, "the words around the scene are still redrawn");
-    // Its end: the crest is struck, once.
+    // Its end: the last frame holds, once.
     await page.waitForFunction(() => document.querySelector("dialog.moment-sheet .moment-hero").classList.contains("struck"), null, { timeout: 5000 });
     assert.equal((await hero()).same, true);
     // After its end, a redraw shows the last frame and does not play it again.
     await page.evaluate(() => window.dispatchEvent(new Event("titan:adventure-updated")));
     assert.deepEqual(await hero(), { same: false, play: "0", struck: true });
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dialog.moment-sheet .moment-scene .moment-crest")).opacity), "1");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dialog.moment-sheet .moment-scene .moment-scene-copy")).opacity), "1");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -299,17 +299,17 @@ test("moments: a new level and a record are scenes of what the server confirmed,
     assert.equal(await sheet.locator(".moment-scene").count(), 0);
     assert.equal(await sheet.locator(".moment-ring").count(), 0);
 
-    // Confirmed with a new level: the ascent (fetched when the moment opens), its trail, the level, the crest standing.
+    // Confirmed with a new level: the ascent (fetched when the moment opens), its trail, the level in words (DES-13: no crest here).
     await open({ km: 5, confirmed: true, levelUp: true });
     await sheet.locator(".moment-scene").waitFor();
     await sheet.locator(".moment-ascent .ma-trail").waitFor({ state: "attached" });
     assert.equal(await sheet.locator(".moment-ascent .ma-ridge").count(), 3);
     assert.match(await sheet.locator(".moment-scene-copy").innerText(), /15/);
     // E1 diagnosis of the intermittent failure here (opacity read as ""): the sheet redraws its body when `titan:adventure-updated`
-    // fires, 20 to 100 ms after it opens (12 probes out of 12). Finding the crest and reading it were two steps; when the redraw fell
+    // fires, 20 to 100 ms after it opens (12 probes out of 12). Finding the words and reading them were two steps; when the redraw fell
     // between them, the node read was the replaced one, and a node out of the document reports an empty opacity. Finding and reading
-    // now happen in one step in the page, on the crest that is in the sheet. Same expectation, no waiting, no retry.
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dialog.moment-sheet .moment-scene .moment-crest")).opacity), "1", "reduced motion shows the final frame");
+    // now happen in one step in the page, on the words that are in the sheet. Same expectation, no waiting, no retry.
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("dialog.moment-sheet .moment-scene .moment-scene-copy")).opacity), "1", "reduced motion shows the final frame");
     assert.equal(await sheet.locator(".moment-hero").getAttribute("data-play"), "0");
     assert.match(await sheet.locator(".moment-reward").innerText(), /Niveau 15/, "the words say the level; the scene is decorative");
     assert.equal(await sheet.locator(".moment-hero").getAttribute("aria-hidden"), "true");

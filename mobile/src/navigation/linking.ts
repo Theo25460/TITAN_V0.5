@@ -15,13 +15,16 @@ const urlOf = (r: Notifications.NotificationResponse | null) => {
 export const linking: LinkingOptions<RootParams> = {
   prefixes: ["titan://", "https://titan-app.fr"],
   config: {
+    // A link that opens a screen of the stack puts the tabs under it: the way back leads to Accueil, not out of the application.
+    initialRouteName: "Tabs",
     screens: {
-      Tabs: { screens: { QG: "qg", Progress: "progres", Record: "seance", Adventure: "aventure", Profile: "profil" } },
+      Tabs: { screens: { QG: "qg", Progress: "progres", Record: "seance", Adventure: "aventure", Community: "communaute" } },
+      Profile: "profil",
+      Inbox: "notifications",
       Journal: "journal",
       Sentiers: "sentiers",
       Goals: "objectifs",
       Plan: "plan",
-      Community: "communaute",
       Events: "evenements",
       Retro: "retro",
       Capsules: "capsules",
@@ -37,6 +40,8 @@ export const linking: LinkingOptions<RootParams> = {
   getStateFromPath(path, options) {
     // A live notification posted by an older version carries no sport: the record tab, where the live session is one tap away.
     if (/^\/?seance-live\/?(?:[?#].*)?$/.test(path)) return getStateFromPath("/seance", options);
+    // The weekly recap and the launcher shortcut have always opened the statistics of the week.
+    if (/^\/?progres\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=stats", options);
     const isSentiers = /^\/?aventure\/?(?:\?[^#]*)?#sentiers$/.test(path);
     if (isSentiers) return getStateFromPath("/sentiers", options);
     // The website's community page is the invitation landing: same query, native Community screen.

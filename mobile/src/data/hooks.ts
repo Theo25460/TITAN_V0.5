@@ -1,5 +1,5 @@
 /* React Query hooks: every key starts with [scope, owner] so cached data can never cross accounts. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useMemo } from "react";
 import { buildSession, toPayload, type SessionDraft } from "../core/session";
@@ -31,9 +31,16 @@ export const keys = {
   card: (o: string) => ["card", o] as const,
 };
 
+/* The reads several screens share. Written once, so that a screen that only looks at what is already on the phone (data/inbox.ts, the
+   portrait at the top of the tabs) names exactly the same read: it adds `enabled: false` and asks the server nothing. */
+export const profileQuery = (o: string) => queryOptions({ queryKey: keys.profile(o), queryFn: () => api.fetchProfile(o) });
+export const adventureQuery = (o: string) => queryOptions({ queryKey: keys.adventure(o), queryFn: () => api.fetchAdventure(o) });
+export const socialQuery = (o: string) => queryOptions({ queryKey: keys.social(o), queryFn: () => api.fetchSocial(o), staleTime: 30_000 });
+export const matchesQuery = (o: string) => queryOptions({ queryKey: ["session-matches", o, "recent"] as const, queryFn: () => api.sessionMatches(o), staleTime: 120_000 });
+
 export function useProfile() {
   const owner = useOwner();
-  return useQuery({ queryKey: keys.profile(owner), queryFn: () => api.fetchProfile(owner) });
+  return useQuery(profileQuery(owner));
 }
 
 export type Prefs = { weeklyGoalSessions: number; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown> };
@@ -160,7 +167,7 @@ export function useSaveGoal() {
 
 export function useAdventure() {
   const owner = useOwner();
-  return useQuery({ queryKey: keys.adventure(owner), queryFn: () => api.fetchAdventure(owner), select: (s) => (s && s.owner === owner ? s : null) });
+  return useQuery({ ...adventureQuery(owner), select: (s) => (s && s.owner === owner ? s : null) });
 }
 
 export function useAtelier() {
@@ -170,7 +177,7 @@ export function useAtelier() {
 
 export function useSocial() {
   const owner = useOwner();
-  return useQuery({ queryKey: keys.social(owner), queryFn: () => api.fetchSocial(owner), staleTime: 30_000 });
+  return useQuery(socialQuery(owner));
 }
 
 export function useCardSettings() {

@@ -139,7 +139,7 @@
   /* ---------- Une action sur une source ---------- */
   const garminOn = () => !guest() && root.titanFlags?.enabled?.("screens.garmin", false) === true;
   const garminDailiesOn = () => garminOn() && root.titanFlags?.enabled?.("screens.garmin_dailies", false) === true;
-  const GARMIN_WITHDRAWN = "Garmin est déconnecté. TITAN n’importe plus aucune activité. Les séances déjà importées restent dans ton journal.";
+  const GARMIN_WITHDRAWN = "TITAN est retiré de ton compte Garmin. Plus aucune activité n’est importée. Les séances déjà importées restent dans ton journal.";
   const GARMIN_UNCONFIRMED = "TITAN n’importe plus aucune activité Garmin. Garmin n’a pas confirmé le retrait de son côté. Pour finir, ouvre Garmin Connect et retire TITAN des applications connectées. Les séances déjà importées restent dans ton journal.";
   const garminWithdrawalMessage = (provider) => (provider === "withdrawn" ? GARMIN_WITHDRAWN : GARMIN_UNCONFIRMED);
   /** Après une réponse du serveur : tout redessiner, puis rendre le clavier à la commande qui l'avait. */
@@ -250,13 +250,15 @@
       s.recues > 0 && s.id !== "archive" ? bouton({ libelle: "Archiver ses séances", genre: "texte", petit: true, inactif: occupe, attrs: { "data-source-archive": s.id, "aria-label": `Archiver les séances de ${s.nom}` } }) : "",
     ].join("");
     return `<section class="rg-source" data-source="${esc(s.id)}" data-source-state="${esc(s.etat)}" aria-label="${esc(s.nom)}">${rangee({ visuel: icone(s.id === "archive" ? "upload" : "link"), titre: s.nom, detail: s.detail, complement: s.mot })}
+      ${s.raison ? `<p class="t-secondaire" data-source-raison>${ecrire(s.raison)}</p>` : ""}
       ${s.exclues ? `<p class="t-secondaire" data-source-exclusions>${ecrire(s.exclues)}</p>` : ""}${gestes ? `<div class="rg-gestes">${gestes}</div>` : ""}</section>`;
   }
   function sourcesLignes() {
     const seances = (n) => (n > 0 ? `${n} séance${n > 1 ? "s" : ""} reçue${n > 1 ? "s" : ""}` : "Aucune séance reçue");
     const TS = root.TitanSources;
     if (!center || !TS) return (sources || []).map((x) => ({ id: x.source, nom: NOMS[x.source] || x.source, etat: x.granted ? "granted" : "withdrawn", donne: x.granted, recues: Number(x.imported) || 0,
-      mot: x.granted ? (x.source === "garmin" && garminLinked === false ? "À terminer" : "Autorisée") : "Retirée", detail: seances(Number(x.imported) || 0) }));
+      mot: x.granted ? (x.source === "garmin" && garminLinked === false ? "À terminer" : "Autorisée") : "Retirée", detail: seances(Number(x.imported) || 0),
+      raison: x.granted && x.source === "garmin" && garminLinked === false ? "La liaison avec Garmin n’est pas terminée." : "" }));
     const connues = center.sources.map((x) => x.source);
     const ordre = [...["health_connect", "garmin"].filter((x) => connues.includes(x)), ...(center.batch ? ["archive"] : [])];
     return TS.center(center, { now: Date.now(), here: false, order: ordre }).map((d) => {
@@ -264,6 +266,8 @@
       const revoir = d.actions.find((a) => a.id === "review"), reprendre = d.actions.find((a) => a.id === "resume_batch" || a.id === "open_import");
       return { id: d.source, nom: d.name, etat: d.state, mot: d.label, donne: entree?.consent?.granted === true, recues: d.counts.imported,
         detail: d.lastSuccessText ? `Dernière séance : ${d.lastSuccessText}` : seances(d.counts.imported),
+        // Une source qui ne reçoit plus rien dit pourquoi, avec les mots communs au site et à l'application.
+        raison: d.tone === "warn" || d.tone === "err" ? d.detail : "",
         exclues: d.exclusions.length ? `Non reprises : ${d.exclusions.map((x) => `${x.n} ${x.label}`).join(", ")}` : "",
         revoir: revoir ? { libelle: `${revoir.label} (${revoir.n})` } : null, reprendre: reprendre?.label || "" };
     });

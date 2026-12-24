@@ -366,7 +366,6 @@
   padding: 0 28px 0 10px; font-size: .875rem; font-weight: 550;
   background-color: var(--bg-1);
 }
-.jr-main > .asc-page-head { align-items:center; gap:0 12px; padding-bottom:var(--s2); }
 .jr-main .jr-add:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 12px; margin:0; }
 .jr-main .jr-add[hidden] { display:none; }
 .jr-main .jr-add .asc-btn { min-height:44px; border:0; padding:0; color:var(--space); background:none; }
@@ -586,12 +585,11 @@
 }
 
 /* ---------- 5. Séance : the form of a sport, and its states ---------- */
-.seance-head { align-items: center; }
 .seance-contract {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13.5px;
   font-weight: 700;
   line-height: 1.25;
@@ -884,7 +882,6 @@
   #seance .seance-intent-text strong { font-size:.875rem; }
   #seance .seance-intent-icon .t-icon { width:16px; height:16px; }
   #seance .seance-intents { margin-block:10px; }
-  #seance .seance-head { margin-bottom:12px; }
   #seance .seance-big, #seance .seance-duration { min-width:0; }
   #seance .asc-scale { grid-template-columns:repeat(10,minmax(0,1fr)); gap:2px; }
   #seance .asc-scale button { min-width:0; padding-inline:0; }

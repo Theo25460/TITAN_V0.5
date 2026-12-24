@@ -24,8 +24,8 @@ function useOnce(onPress?: () => void | Promise<unknown>) {
 }
 
 /** One primary button per screen: lime when it starts or saves a session, otherwise the colour of the space. Verb and object. */
-export function Button({ label, onPress, kind = "primary", session = false, icon, loading = false, disabled = false, style, accessibilityHint, testID }: {
-  label: string; onPress?: () => void | Promise<unknown>; kind?: "primary" | "secondary" | "text" | "danger"; session?: boolean; icon?: IconName;
+export function Button({ label, onPress, kind = "primary", session = false, icon, loading = false, disabled = false, style, accessibilityLabel, accessibilityHint, testID }: {
+  label: string; /** When the word alone does not say what it acts on, in a list: it starts with that word. */ accessibilityLabel?: string; onPress?: () => void | Promise<unknown>; kind?: "primary" | "secondary" | "text" | "danger"; session?: boolean; icon?: IconName;
   loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string; testID?: string;
 }) {
   const here = useSpace();
@@ -39,7 +39,7 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
     danger: { bg: colors.errSoft, fg: colors.err },
   }[kind];
   return (
-    <Tap testID={testID} onPress={off ? undefined : press} disabled={off} accessibilityLabel={label} accessibilityHint={accessibilityHint} accessibilityState={{ disabled: off, busy: loading }}
+    <Tap testID={testID} onPress={off ? undefined : press} disabled={off} accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={accessibilityHint} accessibilityState={{ disabled: off, busy: loading }}
       style={[styles.button, kind === "text" && styles.text, { backgroundColor: bg }, style]}>
       {loading ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={20} color={fg} strokeWidth={2} /> : null}
       <Txt as="button" color={fg} center style={styles.label}>{label}</Txt>
@@ -58,12 +58,12 @@ export function ButtonRow({ buttons, testID }: { buttons: readonly Omit<Componen
 }
 
 /** An icon alone always has a name. `dot`: something is waiting behind it, and the name says so. */
-export function IconButton({ icon, label, onPress, dot = false, color = colors.tx, testID }: { icon: IconName; label: string; onPress?: () => void; dot?: boolean; color?: string; testID?: string }) {
+export function IconButton({ icon, label, onPress, dot = false, color = colors.tx, testID, dotTestID }: { icon: IconName; label: string; onPress?: () => void; dot?: boolean; color?: string; testID?: string; dotTestID?: string }) {
   const space = useSpace();
   return (
     <Tap testID={testID} onPress={onPress} accessibilityLabel={label} borderless style={styles.icon}>
       <Icon name={icon} size={24} color={color} />
-      {dot ? <View style={[styles.dot, { backgroundColor: space.accent }]} /> : null}
+      {dot ? <View testID={dotTestID} style={[styles.dot, { backgroundColor: space.accent }]} /> : null}
     </Tap>
   );
 }

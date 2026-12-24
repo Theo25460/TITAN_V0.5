@@ -66,7 +66,7 @@
     form.hidden = D().isGuest();
     if (window.titanAccountTransition?.active) return clear("La session a changé. Attends la synchronisation du compte ou reconnecte-toi.");
     if (D().isGuest()) {
-      status.innerHTML = '<p>Ton bilan TITAN+ demande un compte et un historique synchronisé. Tes statistiques et exports de base restent gratuits.</p><a class="asc-btn asc-btn-secondary" href="/profile">Accéder à mon compte</a>'; return;
+      status.innerHTML = '<p>Ton bilan TITAN+ demande un compte et un historique synchronisé. Tes statistiques et exports de base restent gratuits.</p><a class="asc-btn asc-btn-secondary" href="/reglages#compte">Accéder à mon compte</a>'; return;
     }
     if (offline || !navigator.onLine) return clear("Hors ligne : le bilan revient avec la connexion. Tes statistiques de base restent accessibles.");
     if (!client) return clear("La connexion au serveur n’est pas prête. Réessaie dans un instant.");

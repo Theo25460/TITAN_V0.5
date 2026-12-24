@@ -127,11 +127,10 @@ test("flag off: an honest « bientôt » state, no position asked, and the entry
     assert.match(await page.locator("#sortie").innerText(), /Sortie GPS : bientôt disponible sur le Web\. L’application Android enregistre déjà tes sorties\./);
     assert.equal(await page.locator('[data-act="start"]').count(), 0);
     assert.equal(await page.evaluate(() => window.__gps.watches), 0);
-    assert.equal(await page.locator('[data-subnav] a[href="/sortie"][aria-current="page"]').count(), 1, "the page names itself");
+    assert.equal(await page.locator("main h1").innerText(), "Sortie GPS", "the page names itself");
     await page.goto(BASE + "/prevoir");
-    await page.locator('[data-subnav] a[href="/prevoir"]').waitFor();
     await page.waitForFunction(() => window.titanShell && document.querySelector("#prevoir")?.getAttribute("aria-busy") === "false");
-    assert.equal(await page.locator('[data-subnav] a[href="/sortie"]').count(), 0);
+    assert.equal(await page.locator('main a[href="/sortie"], .asc-tabbar a[href="/sortie"], .asc-rail a[href="/sortie"]').count(), 0);
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
 });

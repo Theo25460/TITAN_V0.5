@@ -23,7 +23,7 @@
 }
 /* Une ligne se lit : jamais plus de 75 caractères. « ch » est la largeur d'un zéro ; un texte français d'Archivo tient à peu près
    1,45 caractère dans cette largeur, d’où 51. Une feuille plus ancienne ne peut pas élargir la ligne. */
-.asc .asc-main :is(p, dd, li > span:not(:has(*)), li:not(:has(a, button, img, svg, div))) { max-inline-size: min(100%, 51ch); }
+.asc .asc-main :is(p, dd, li > span:not(:has(*)), li > span:has(> :is(strong, small, br)), li:not(:has(a, button, img, svg, div))) { max-inline-size: min(100%, 51ch); }
 [data-gabarit="lecture"] .asc-main > :not(header) { max-inline-size: var(--lecture); }
 
 /* ---------- L'en-tête ----------
@@ -59,9 +59,13 @@
   width: var(--m-cible);
   height: var(--m-cible);
   margin-inline: -12px -12px;
+  padding: 0;
+  border: 0;
   border-radius: var(--r-moyen);
+  background: none;
   color: var(--encre);
 }
+button.coq-retour { cursor: pointer; }
 .coq-retour svg { width: 24px; height: 24px; }
 @media (min-width: 700px) {
   .asc-page-head { padding-inline-end: var(--outils); }
@@ -71,6 +75,13 @@
 @media (min-width: 1100px) {
   .asc-page-head.fille { position: relative; }
   .asc-page-head.fille > .coq-retour { position: absolute; inset: 6px auto auto -44px; margin: 0; }
+}
+/* Le formulaire d'un sport : le titre d'abord, puis une seconde rangée, sa famille à gauche et l'étoile à droite, loin des outils. */
+.asc .asc-main .seance-head > .seance-contract { order: 1; flex: 1 0 calc(100% - 60px); max-inline-size: none; }
+.seance-head > .seance-fav { order: 2; }
+@media (min-width: 700px) {
+  .seance-head > .seance-fav { order: 0; }
+  .asc .asc-main .seance-head > .seance-contract { flex-basis: 100%; }
 }
 /* Deux en-têtes ont une image de bord à bord : l'Accueil et la Communauté. Le titre reste sur la même rangée. */
 .asc-art-head, .asc-page-head.cm-head {

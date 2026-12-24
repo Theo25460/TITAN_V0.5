@@ -3,6 +3,9 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Nav = { navigate: (...args: any[]) => void };
 
+/** The anchors of the website's Réglages that are screens of their own here. */
+const SETTINGS: Record<string, string> = { sports: "Sports", sources: "Sources", confidentialite: "Privacy", compte: "Account" };
+
 export function navigateHref(navigation: Nav, href: string) {
   const [pathname, fragment] = href.split("#", 2);
   const [path, query = ""] = pathname!.split("?", 2);
@@ -14,27 +17,32 @@ export function navigateHref(navigation: Nav, href: string) {
       return navigation.navigate("Tabs", { screen: "Record" });
     case "/journal":
       if (fragment === "attente") return navigation.navigate("Pending");
-      return navigation.navigate("Journal", params.sport ? { sport: params.sport } : undefined);
+      if (params.sport) return navigation.navigate("Journal", { sport: params.sport });
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } });
     case "/records":
-      return navigation.navigate("Records");
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "records" } });
     case "/objectifs":
       return navigation.navigate("Goals");
     case "/prevoir":
       return navigation.navigate("Plan");
     case "/stats":
-      return navigation.navigate("Tabs", { screen: "Progress" });
+      return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } });
     case "/adventure":
       if (fragment === "sentiers") return navigation.navigate("Sentiers");
       if (params.world) return navigation.navigate("World", fragment === "retour" ? { id: params.world, focus: "retour" } : { id: params.world });
       return navigation.navigate("Tabs", { screen: "Adventure" });
     case "/profile":
-      return navigation.navigate("Tabs", { screen: "Profile" });
+      return navigation.navigate("Profile");
+    case "/reglages":
+      return navigation.navigate(SETTINGS[fragment ?? ""] ?? "Settings");
+    case "/notifications":
+      return navigation.navigate("Inbox");
     case "/social":
-      return navigation.navigate("Community");
+      return navigation.navigate("Tabs", { screen: "Community" });
     case "/boutique":
       return navigation.navigate("Atelier");
     case "/sortie":
-      // A GPS outing to resume or to save (QG, B2 SIM-04): the recording screen opens the stored outing whatever the sport asked.
+      // A GPS outing to resume or to save (Accueil, B2 SIM-04): the recording screen opens the stored outing whatever the sport asked.
       if (params.sport) return navigation.navigate("GpsRecord", { sport: params.sport });
       return navigation.navigate("Tabs", { screen: "Record" });
     case "/aujourdhui":

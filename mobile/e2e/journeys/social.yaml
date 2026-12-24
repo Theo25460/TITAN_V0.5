@@ -7,13 +7,7 @@ appId: fr.titanapp.app
       id: "tab-qg"
     timeout: 30000
 - tapOn:
-    id: "tab-qg"
-- scrollUntilVisible:
-    element:
-      id: "qg-community"
-    direction: DOWN
-- tapOn:
-    id: "qg-community"
+    id: "tab-community"
 - extendedWaitUntil:
     visible:
       id: "community-invite"

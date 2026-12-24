@@ -1,7 +1,7 @@
 /* B2 P0-4 (A-3), minimal native coach space: what the coach has to decide and the athletes followed, with the places of the offer, read
    from the server's existing answers (titan_coach_portal snapshot; titan_coach_followup_v1 queue, behind screens.coach_followup, as on
    the website). Read-only: every decision opens the website's coaching space (/coaching), where the full workspace lives. Reached from
-   Communauté › Mes suivis de coaching only when the account has a Coach offer or follows at least one athlete (active or paused, C2-09). Like the rest of the
+   « Mon coach » only when the account has a Coach offer or follows at least one athlete (active or paused, C2-09). Like the rest of the
    coaching data, nothing here is stored on the phone. */
 import { useEffect, useState } from "react";
 import { Linking, Platform, View } from "react-native";

@@ -136,6 +136,6 @@ test("C2-09: nobody followed at all and no offer still reads « Aucun sportif su
 
 test("titan://coach opens the coach space", () => {
   const state = linking.getStateFromPath!("coach", linking.config as never)!;
-  expect(state.routes[0]!.name).toBe("Coach");
+  expect(state.routes.map((r) => r.name)).toEqual(["Tabs", "Coach"]); // the tabs are under it: Back has somewhere to go
   void waitFor;
 });

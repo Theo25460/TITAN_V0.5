@@ -19,27 +19,29 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut. */
-export function ListRow({ visual, title, detail, value, unit, note, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
+export function ListRow({ visual, title, detail, value, unit, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
   visual?: ReactNode; title: string; detail?: string; value?: string; unit?: string; /** A short text at the end, instead of a figure. */ note?: string;
+  /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
   const large = useWindowDimensions().fontScale > LARGE;
-  const end = value ? <Figure value={value} unit={unit} /> : note ? <Txt as="secondary" style={{ flexShrink: 1 }}>{note}</Txt> : null;
+  const end = value ? <Figure value={value} unit={unit} /> : note ? <Txt as="secondary" style={[styles.note, large && styles.under]}>{note}</Txt> : null;
   const body = (
     <>
       {visual}
       <View style={styles.main}>
-        <Txt as="row">{title}</Txt>
+        <Txt as="row" tone={danger ? "error" : undefined}>{title}</Txt>
         {detail ? <Txt as="secondary">{detail}</Txt> : null}
         {large ? end : null}
       </View>
       {large ? null : end}
+      {control}
       {selected ? <Icon name="check" size={22} color={space.accent} strokeWidth={2} /> : onPress && chevron ? <Icon name="chevron" size={20} color={colors.tx2} /> : null}
     </>
   );
   const box = [styles.row, !last && styles.line];
-  if (!onPress) return <View accessible accessibilityLabel={accessibilityLabel} style={box} testID={testID}>{body}</View>;
+  if (!onPress) return <View accessible={!control} accessibilityLabel={accessibilityLabel} style={box} testID={testID}>{body}</View>;
   const said = accessibilityLabel ?? [title, detail, value ? `${value}${unit ? ` ${unit}` : ""}` : note].filter(Boolean).join(", ");
   return (
     <Tap onPress={onPress} testID={testID} style={box} accessibilityLabel={said} accessibilityRole={selected === undefined ? "button" : "radio"} accessibilityState={selected === undefined ? undefined : { checked: selected }}>
@@ -119,7 +121,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
-  main: { flex: 1, minWidth: 0, gap: 2 },
+  main: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "45%", gap: 2 },
+  note: { flexShrink: 1, textAlign: "right" },
+  under: { textAlign: "left" },
   section: { marginTop: layout.section, gap: layout.titleGap },
   block: { borderRadius: radius.r3, padding: 20, gap: 4 },
   track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },

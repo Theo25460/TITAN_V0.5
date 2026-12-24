@@ -52,6 +52,10 @@ export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "H
         <ListRow icon="shield" title={t("settings.help.data")} onPress={() => mail(t("settings.help.data"))} />
         <ListRow icon="globe" title={t("settings.help.center")} subtitle={service.replace(/^https:\/\//, "")} onPress={() => Linking.openURL(service)} last />
       </Group>
+      <Group title={t("settings.help.more")}>
+        <ListRow icon="globe" title={t("common.nav.webHub")} onPress={() => navigation.navigate("WebHub")} testID="help-web" />
+        <ListRow icon="info" title={t("common.nav.about")} onPress={() => navigation.navigate("About")} testID="help-about" last />
+      </Group>
       <T variant="caption" tone="faint">
         {t("settings.help.replyNote", { email: SUPPORT_EMAIL })}
       </T>

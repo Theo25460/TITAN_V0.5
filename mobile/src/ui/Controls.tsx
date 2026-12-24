@@ -11,7 +11,7 @@ import { TARGET } from "./Button";
 import { LARGE, Txt } from "./Txt";
 
 /** Two or three views of one subject, never more. The active one has a lighter ground and a line in the colour of the space. */
-export function Segmented<V extends string>({ label, options, value, onChange }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
+export function Segmented<V extends string>({ label, options, value, onChange, testID }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; /** Each view is found by `testID-value`. */ testID?: string }) {
   const space = useSpace();
   // With a very large text three words no longer fit side by side: they go one under the other instead of being cut.
   const stacked = useWindowDimensions().fontScale > 1.6;
@@ -20,7 +20,7 @@ export function Segmented<V extends string>({ label, options, value, onChange }:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Tap key={o.value} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
+          <Tap key={o.value} testID={testID ? `${testID}-${o.value}` : undefined} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
             onPress={() => { if (!on) { haptic("selection"); onChange(o.value); } }}
             style={[styles.segment, stacked && { flex: undefined }, on && { backgroundColor: colors.bg4, borderBottomColor: space.accent }]}>
             <Txt as="label" color={on ? colors.tx : colors.tx2} center>{o.label}</Txt>

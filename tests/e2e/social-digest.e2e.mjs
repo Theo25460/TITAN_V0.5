@@ -1,4 +1,4 @@
-// Social lot D on the website: « Depuis ta dernière visite ». Behind screens.digest. Shown only when something happened, names as text,
+// Social lot D on the website, behind the bell since HD3 L1 (/notifications). Behind screens.digest. Names as text,
 // each line leads where it happened, the visit is remembered per account on this device, nothing shows when the flag is closed.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -34,15 +34,15 @@ async function social({ digest = FULL, flag = true, seen = null } = {}) {
   if (seen) await context.addInitScript(({ owner, seen }) => { try { localStorage.setItem(`titan_social_seen_v1:${owner}`, seen); } catch {} }, { owner: OWNER, seen });
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));
-  await page.goto(BASE + "/social");
-  await page.waitForFunction(() => window.state?.user && window.titanClient && window.TitanRetour && window.TitanSocialDigest);
+  await page.goto(BASE + "/notifications");
+  await page.waitForFunction(() => window.state?.user && window.titanClient && window.TitanSocialDigest);
   await page.evaluate(async () => { await window.syncWithSupabase?.(); window.syncWithSupabase = async () => {}; });
-  await page.evaluate(({ owner, digest, flag }) => {
+  await page.evaluate(({ owner, digest, flag, requests }) => {
     window.calls = [];
     window.titanClient.auth.getSession = async () => ({ data: { session: { access_token: "t", user: { id: owner } } }, error: null });
     window.titanClient.rpc = (name, args = {}) => {
       window.calls.push([name, args]);
-      const out = name === "titan_social_digest_v1" ? { data: digest, error: null } : { data: null, error: { code: "PGRST202", message: "Could not find" } };
+      const out = name === "titan_social_overview" ? { data: { requests_in: requests, challenges: [] }, error: null } : name === "titan_social_digest_v1" ? { data: digest, error: null } : { data: null, error: { code: "PGRST202", message: "Could not find" } };
       const result = Promise.resolve(out); result.setHeader = () => result; return result;
     };
     let pinned = window.state.user; pinned.id = owner;
@@ -50,22 +50,25 @@ async function social({ digest = FULL, flag = true, seen = null } = {}) {
     const flags = { enabled: (key, fallback) => key === "screens.digest" ? flag : fallback, refresh: async () => {} };
     Object.defineProperty(window, "titanFlags", { configurable: true, get: () => flags, set: () => {} });
     window.dispatchEvent(new CustomEvent("titan:account-changed"));
-  }, { owner: OWNER, digest, flag });
+  }, { owner: OWNER, digest, flag, requests: digest.requestsIn ? [{ id: "r1", name: `Zoé ${evil}`, avatar: "scout" }] : [] });
   return { page, context, errors };
 }
 
 test("what happened since the last visit, as text, each line leading where it happened; the visit is then remembered", async () => {
   const { page, context, errors } = await social({ seen: "2026-11-13T12:00:00.000Z" });
   try {
-    const list = page.locator("[data-retour]");
+    const list = page.locator("#notifications ul");
     await list.waitFor();
-    const text = await list.innerText();
+    const text = (await list.innerText()).replace(/\s+/g, " ");
     assert.match(text, /Les crêtes de l’Aube : 2 camps atteints sur 4, 64 % de l’objectif commun — ta part : 6 longueurs/);
     assert.match(text, /Léa <img src=x onerror="window\.pwned=1"> a partagé 2 Moments, dont « Premier 10 km <img/);
     assert.match(text, /2 encouragements reçus/);
-    assert.match(text, /1 demande d’ami à regarder quand tu veux/);
+    // The person who asks is the first line, with their name and one answer; the digest does not say it twice.
+    assert.match(await list.locator("li").first().innerText(), /Zoé <img src=x/);
+    assert.equal(await list.getByRole("button", { name: /^Accepter/ }).count(), 1);
+    assert.doesNotMatch(text, /demande d’ami à regarder/);
     assert.equal(await page.evaluate(() => window.pwned), undefined);
-    assert.equal(await page.locator("[data-retour-line=cordee-k1] a").getAttribute("href"), "#cordee");
+    assert.equal(await page.locator("[data-notification=cordee-k1] a").getAttribute("href"), "/social#cordee");
     assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_social_digest_v1")[1]), { p_since: "2026-11-13T12:00:00.000Z" });
     const stored = await page.evaluate((owner) => localStorage.getItem(`titan_social_seen_v1:${owner}`), OWNER);
     assert.ok(Date.parse(stored) > Date.parse("2026-11-13T12:00:00Z"), "the visit is remembered");
@@ -74,19 +77,20 @@ test("what happened since the last visit, as text, each line leading where it ha
   } finally { await context.close(); }
 });
 
-test("nothing happened: no card (a suggestion alone is not news); closed flag: no call", async () => {
+test("nothing happened: the page says so (a suggestion alone is not news); closed flag: no call", async () => {
   const quiet = await social({ digest: EMPTY });
   try {
     await quiet.page.waitForFunction(() => window.calls.some(c => c[0] === "titan_social_digest_v1"));
     await quiet.page.waitForTimeout(300);
-    assert.equal(await quiet.page.locator("#retour").isHidden(), true);
+    assert.equal(await quiet.page.locator("[data-notification]").count(), 0);
+    assert.equal(await quiet.page.locator("#notifications .vide").count(), 1);
     assert.deepEqual(await quiet.page.evaluate(() => window.calls.find(c => c[0] === "titan_social_digest_v1")[1]), { p_since: null }, "first visit on this device: the server's 7 days");
     assert.deepEqual(quiet.errors, []);
   } finally { await quiet.context.close(); }
   const closed = await social({ flag: false });
   try {
     await closed.page.waitForTimeout(600);
-    assert.equal(await closed.page.locator("#retour").isHidden(), true);
+    assert.equal(await closed.page.locator("[data-notification]").count(), 1, "the friend request does not depend on the flag");
     assert.equal(await closed.page.evaluate(() => window.calls.some(c => c[0] === "titan_social_digest_v1")), false);
   } finally { await closed.context.close(); }
 });

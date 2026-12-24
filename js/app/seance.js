@@ -943,10 +943,10 @@
     const t = timer();
     const fam = S_().familyOf(S.sport);
     return `
-      <header class="asc-page-head seance-head" data-family="${esc(fam)}">
-        <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-act="back" aria-label="Changer de sport">${icon("chevronLeft")}</button>
-        <div class="seance-head-main"><h1 class="seance-title" tabindex="-1" data-form-title>${esc(S_().label(S.sport))}</h1>
-          <p class="seance-contract">${icon(S_().FAMILY_ICON[fam])}<span>${esc(S_().FAMILY_LABEL[fam])} · ${esc(S_().FORMS[S_().formOf(S.sport)].label.toLowerCase())}</span></p></div>
+      <header class="asc-page-head fille seance-head" data-family="${esc(fam)}">
+        <button type="button" class="coq-retour" data-act="back" aria-label="Changer de sport">${icon("chevronLeft")}</button>
+        <h1 tabindex="-1" data-form-title>${esc(S_().label(S.sport))}</h1>
+        <p class="seance-contract">${icon(S_().FAMILY_ICON[fam])}<span>${esc(S_().FAMILY_LABEL[fam])} · ${esc(S_().FORMS[S_().formOf(S.sport)].label.toLowerCase())}</span></p>
         ${favoriteHtml()}
       </header>
       ${outingHtml()}

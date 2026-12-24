@@ -1,4 +1,4 @@
-/* AUD-12: a verified https invitation link lands on the native Community screen with its code; other paths are untouched. */
+/* AUD-12: a verified https invitation link lands on the Communauté tab with its code; other paths are untouched. */
 import { linking } from "../src/navigation/linking";
 
 const stateOf = (path: string) => linking.getStateFromPath!(path, linking.config as never);

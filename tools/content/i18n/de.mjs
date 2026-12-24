@@ -166,9 +166,9 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       </div></section>`;
   const HELP = {
     bug: ["Fehler oder technisches Problem", "Eine Einheit, die auf Übertragung wartet, Installation oder ein zu korrigierender Messwert.", [
-      ["Meine Einheit zeigt „wartet auf Übertragung“: Ist sie verloren?", "Nein. Sie ist auf deinem Gerät gespeichert und wird von selbst gesendet, sobald das Netz zurück ist. Die Anzeige der Synchronisierung (oben in der App) zeigt den Stand. Trag sie nicht ein zweites Mal ein."],
+      ["Meine Einheit zeigt „wartet auf Übertragung“: Ist sie verloren?", "Nein. Sie ist auf deinem Gerät gespeichert und wird von selbst gesendet, sobald das Netz zurück ist. Du findest sie oben unter Fortschritt. Trag sie nicht ein zweites Mal ein."],
       ["Warum hat diese Einheit keine XP gebracht?", "Drei mögliche Gründe: Die Tages- oder Wochenobergrenze war erreicht, die Einheit wurde mehr als 30 Tage nach ihrem Datum eingetragen (sie zählt dann als Verlauf), oder sie wartet noch auf die Bestätigung durch den Server."],
-      ["Wie korrigiere oder lösche ich eine Einheit?", "Trainingstagebuch, dann die Einheit: „Bearbeiten“ oder „Archivieren“. Analysen und Rekorde werden aktualisiert; die XP werden nicht erneut vergeben."],
+      ["Wie korrigiere oder lösche ich eine Einheit?", "Fortschritt, dann die Einheit: „Bearbeiten“ oder „Archivieren“. Analysen und Rekorde werden aktualisiert; die XP werden nicht erneut vergeben."],
       ["Wie installiere ich TITAN auf meinem Handy?", "Android (Chrome): Menü ⋮, dann „App installieren“. iPhone (Safari): Teilen-Taste, dann „Zum Home-Bildschirm“."],
     ]],
     account: ["Konto und Anmeldung", "Bestätigung, Passwort oder Zugang zu deinem Konto.", [
@@ -179,7 +179,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["Wie beende ich TITAN+?", "Das Abo wird in Google Play verwaltet, mit dem Google-Konto, das beim Kauf verwendet wurde: Beende die Verlängerung in deinen Google-Play-Abos; der Zugang bleibt bis zum Ende des bezahlten Zeitraums aktiv."],
     ]],
     data: ["Daten und Datenschutz", "Export, Löschung und persönliche Angaben.", [
-      ["Wie exportiere oder lösche ich meine Daten?", "Profil, Bereich Konto und Daten: vollständiger JSON-Export, CSV-Export des Trainingstagebuchs, endgültige Löschung des Kontos."],
+      ["Wie exportiere oder lösche ich meine Daten?", "Einstellungen, Meine Daten: vollständiger JSON-Export, CSV-Export des Trainingstagebuchs, endgültige Löschung des Kontos."],
     ]],
     community: ["Community und Meldungen", "Blockieren, problematisches Verhalten oder Meldung.", [
       ["Jemand belästigt mich.", "Blockiere die Person in der Community (Menü des Freundes) und schreib uns dann mit dem angezeigten Namen und dem, was passiert ist."],

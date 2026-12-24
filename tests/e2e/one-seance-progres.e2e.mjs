@@ -193,9 +193,10 @@ test("Carrière: the seven ranks are a ladder — reached, current, to come — 
       assert.ok(at >= 0 && states.lastIndexOf("current") === at, "one rank is worn");
       assert.ok(states.slice(0, at).every(s => s === "reached") && states.slice(at + 1).every(s => s === "ahead"));
       assert.equal(await page.locator('.cr-step[aria-current="step"]').count(), 1);
-      assert.equal(await page.locator('.cr-step[data-state="ahead"] .sig-object.is-locked').count(), states.length - at - 1, "a rank to come is shown locked");
       assert.match(await page.locator('.cr-step[data-state="ahead"]').first().getAttribute("aria-label"), /à venir, au niveau \d+/);
-      assert.equal(await page.locator(".cr-ladder .sig-object :is(img, svg)").count(), 7, "each rank has its crest");
+      const names = await page.locator(".cr-ladder .cr-step").allInnerTexts();
+      assert.ok(names.every(text => /\S/.test(text)) && new Set(names).size === 7, "each rank is named");
+      assert.equal(await page.locator('main :is(.sig-object, img[src*="/ranks/"])').count(), 0, "crests stay in Carnet and Profil (DES-13)");
       assert.match(await page.locator(".cr-xp").innerText(), /XP vers le niveau/);
       const hero = await page.locator("[data-career-hero]").elementHandle();
       await page.click('[data-range="30d"]');

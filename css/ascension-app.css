@@ -649,34 +649,6 @@
   width: 15px;
   height: 15px;
 }
-.seance-head {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--s3);
-}
-.seance-head .asc-chip {
-  background: rgba(0, 0, 0, 0.12);
-  color: var(--space-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .seance-head .asc-chip {
-    background: color-mix(in srgb, var(--space-ink) 12%, transparent);
-  }
-}
-.seance-head .asc-chip .t-icon {
-  color: var(--space-ink);
-}
-.seance-head-main {
-  flex: 1;
-  min-width: 0;
-}
-.seance-title {
-  font-size: clamp(30px, 7vw, 44px);
-  line-height: 1;
-  overflow-wrap: anywhere;
-}
 .seance-chrono {
   display: flex;
   align-items: center;
@@ -4263,9 +4235,6 @@
 }
 .pf-actions {
   margin: var(--s3) 0;
-}
-.pf-data {
-  margin-top: var(--s3);
 }
 .pf-danger .asc-row-title,
 .pf-danger .asc-row-icon {

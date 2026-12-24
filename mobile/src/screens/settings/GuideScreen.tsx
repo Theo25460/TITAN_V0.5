@@ -65,14 +65,14 @@ export function GuideScreen({ navigation }: Props) {
   const open = (t: Target) => {
     // The tour is saved where it is: coming back resumes the same step.
     saveTour(owner, tour);
-    if (t === "journal") navigation.navigate("Journal");
+    if (t === "journal") navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } });
     else if (t === "sports") navigation.navigate("Sports");
-    else if (t === "community") navigation.navigate("Community");
+    else if (t === "community") navigation.navigate("Tabs", { screen: "Community" });
     else if (t === "goals") navigation.navigate("Goals");
     else if (t === "health") navigation.navigate("HealthConnect");
     else if (t === "steps") navigation.navigate("Steps");
     else if (t === "plus") navigation.navigate("TitanPlus");
-    else if (t === "progress") navigation.navigate("Tabs", { screen: "Progress" });
+    else if (t === "progress") navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } });
     else navigation.navigate("Tabs", { screen: t === "record" ? "Record" : "Adventure" });
   };
   const close = (state: TourState) => {

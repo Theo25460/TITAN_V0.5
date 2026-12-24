@@ -1,104 +1,136 @@
-/* B2 R-14 / R-15 (C-10, C-11), navigation A (screens.nav_b1): Journal and Communauté have a title under the status bar; Progrès is the
-   second segment of Journal and lights the Journal button; Profil is one tap away from every tab. The screens themselves are stand-ins:
-   what is proven here is the frame around them. */
+/* L1 (NAV-05, NAV-06, NAV-07, NAV-11, NAV-13): the frame around the five tabs. The same bar on each: its title, the bell, the portrait,
+   and nothing else on the right. Progrès holds three segments. The screens themselves are stand-ins: what is proven here is the frame. */
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createNavigationContainerRef, NavigationContainer } from "@react-navigation/native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Platform, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { keys } from "../src/data/hooks";
+import { TARGET } from "../src/ui/Button";
 
-let mockB1 = true;
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ owner: "a", status: "signedIn" }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: [] }) }));
-jest.mock("../src/data/flags", () => ({ ...jest.requireActual("../src/data/flags"), useServerFlag: () => mockB1, useServerFlags: () => () => mockB1 }));
 function mockStandIn(name: string) {
-  return function StandIn() {
+  return function StandIn({ route }: { route?: { params?: object } }) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { useSafeAreaInsets: insetsOf } = require("react-native-safe-area-context");
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text: Label } = require("react-native");
-    return <Label testID={`screen-${name}`}>{`${name} top=${insetsOf().top}`}</Label>;
+    return <Label testID={`screen-${name}`} accessibilityHint={JSON.stringify(route?.params ?? null)}>{`${name} top=${insetsOf().top}`}</Label>;
   };
 }
 jest.mock("../src/screens/home/HomeScreen", () => ({ HomeScreen: mockStandIn("home") }));
-jest.mock("../src/screens/progress/JournalScreen", () => ({ JournalScreen: mockStandIn("journal") }));
-jest.mock("../src/screens/progress/ProgressScreen", () => ({ ProgressScreen: mockStandIn("progress") }));
+jest.mock("../src/screens/progress/JournalScreen", () => ({ JournalScreen: mockStandIn("sessions") }));
+jest.mock("../src/screens/progress/ProgressScreen", () => ({ ProgressScreen: mockStandIn("stats") }));
+jest.mock("../src/screens/progress/RecordsScreen", () => ({ RecordsScreen: mockStandIn("records") }));
 jest.mock("../src/screens/community/CommunityScreen", () => ({ CommunityScreen: mockStandIn("community") }));
 jest.mock("../src/screens/session/RecordScreen", () => ({ RecordScreen: mockStandIn("record") }));
 jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: mockStandIn("adventure") }));
-jest.mock("../src/screens/profile/ProfileScreen", () => ({ ProfileScreen: mockStandIn("profile") }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { Tabs } = require("../src/navigation/Tabs");
-const { aliasB1 } = require("../src/navigation/TabTop");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 const nav = createNavigationContainerRef();
-const show = () => render(<SafeAreaProvider initialMetrics={metrics}><NavigationContainer ref={nav}><Tabs /></NavigationContainer></SafeAreaProvider>);
+const client = () => new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+const show = (qc = client()) => render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={metrics}><NavigationContainer ref={nav}><Tabs /></NavigationContainer></SafeAreaProvider></QueryClientProvider>);
 const current = () => nav.getCurrentRoute()?.name;
 const lit = (id: string) => screen.getByTestId(id).props.accessibilityState?.selected === true;
+const segment = (name: string) => screen.getByRole("tab", { name });
+/** The bar of the tab that is shown (the others stay mounted and hidden). */
+const bar = () => screen.getByTestId("tab-top-bar");
 
-beforeEach(() => { mockB1 = true; });
+beforeEach(async () => { await AsyncStorage.clear(); });
 
-test("Journal: a title under the status bar, the screen below it, Journal | Progrès, and Profil", async () => {
+const TABS = [["tab-qg", "home", null], ["tab-progress", "sessions", "Progrès"], ["tab-record", "record", "Séance"], ["tab-adventure", "adventure", "Aventure"], ["tab-community", "community", "Communauté"]] as const;
+
+test("every tab has the same bar: one title, the bell, the portrait, nothing else on the right", async () => {
   show();
-  fireEvent.press(screen.getByTestId("tab-journal"));
-  expect(current()).toBe("JournalTab");
-  const frame = screen.getByTestId("tab-journal-screen");
-  expect(frame).toBeTruthy();
-  expect(within(frame).getByRole("header").props.children).toBe("Journal");
-  const bar = within(frame).getByTestId("tab-top-bar");
-  expect(JSON.stringify(bar.props.style)).toContain('"paddingTop":32'); // 24 of status bar + 8
-  // The screen inside starts under the bar: it is told there is no status bar left to avoid.
-  expect(screen.getByTestId("screen-journal").props.children).toBe("journal top=0");
-  // Progrès is Journal's second segment, and the Journal button stays lit there.
-  fireEvent.press(screen.getAllByRole("tab", { name: "Progrès" })[0]!);
-  expect(current()).toBe("Progress");
-  expect(screen.getByTestId("screen-progress").props.children).toBe("progress top=0");
-  expect(lit("tab-journal")).toBe(true);
-  // Back with the segment, or with the Journal button.
-  fireEvent.press(screen.getAllByRole("tab", { name: "Journal" }).find((t) => t.props.testID !== "tab-journal")!);
-  expect(current()).toBe("JournalTab");
-  act(() => nav.navigate("Progress" as never));
-  fireEvent.press(screen.getByTestId("tab-journal"));
-  expect(current()).toBe("JournalTab");
-});
-
-test("Communauté: its title under the status bar; Profil from every tab, and no button is lit on Profil", () => {
-  show();
-  fireEvent.press(screen.getByTestId("tab-community"));
-  expect(screen.getByTestId("screen-community").props.children).toBe("community top=0");
-  expect(within(screen.getByTestId("tab-community-screen")).getByRole("header").props.children).toBe("Communauté");
-  for (const tab of ["tab-community", "tab-journal", "tab-record", "tab-adventure"]) {
-    fireEvent.press(screen.getByTestId(tab));
-    const buttons = screen.getAllByTestId("tab-profile-button");
-    fireEvent.press(buttons[buttons.length - 1]!);
-    expect(current()).toBe("Profile");
-    for (const id of ["tab-qg", "tab-journal", "tab-record", "tab-adventure", "tab-community"]) expect(lit(id)).toBe(false);
+  for (const [id, name, title] of TABS) {
+    fireEvent.press(screen.getByTestId(id));
+    expect((await screen.findByTestId(`screen-${name}`)).props.children).toBe(`${name} top=0`);
+    expect(lit(id)).toBe(true);
+    const b = within(bar());
+    expect(b.getAllByRole("header")).toHaveLength(1);
+    if (title) expect(b.getByRole("header").props.children).toBe(title);
+    expect(b.getAllByRole("button").map((x) => x.props.testID)).toEqual(["tab-inbox-button", "tab-profile-button"]);
+    expect(b.getByTestId("tab-inbox-button").props.accessibilityLabel).toBe("Notifications");
+    expect(b.getByTestId("tab-profile-button").props.accessibilityLabel).toBe("Profil");
   }
 });
 
-test("Séance and Aventure keep their own full-bleed header: the screen keeps the status-bar inset, the Profil button sits over it", () => {
-  show();
-  fireEvent.press(screen.getByTestId("tab-record"));
-  expect(screen.getByTestId("screen-record").props.children).toBe("record top=24");
-  expect(screen.getByTestId("tab-record-screen")).toBeTruthy();
-  fireEvent.press(screen.getByTestId("tab-adventure"));
-  expect(screen.getByTestId("screen-adventure").props.children).toBe("adventure top=24");
+test("the title of Accueil is the day", () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 24, 9), doNotFake: ["nextTick", "setImmediate", "setTimeout", "queueMicrotask"] });
+  try {
+    show();
+    expect(within(bar()).getByRole("header").props.children).toBe("Jeudi");
+  } finally { jest.useRealTimers(); }
 });
 
-test("today's navigation (flag closed) is untouched: no bar, no segment, Progrès its own lit tab", () => {
-  mockB1 = false;
+test("the bell and the portrait are full targets: 44 points on iOS, 48 on Android", () => {
+  show();
+  for (const id of ["tab-inbox-button", "tab-profile-button"]) {
+    const s = StyleSheet.flatten(screen.getByTestId(id).props.style);
+    expect([s.width, s.height]).toEqual([TARGET, TARGET]);
+  }
+  expect(TARGET).toBe(Platform.OS === "android" ? 48 : 44);
+});
+
+test("Progrès: Séances, Statistiques, Records; each opens its screen, the tab stays lit", async () => {
   show();
   fireEvent.press(screen.getByTestId("tab-progress"));
-  expect(screen.getByTestId("screen-progress").props.children).toBe("progress top=24");
-  expect(screen.queryByTestId("tab-top-bar")).toBeNull();
-  expect(screen.queryByTestId("tab-profile-button")).toBeNull();
+  expect(await screen.findByTestId("screen-sessions")).toBeTruthy();
+  expect(within(screen.getByLabelText("Progrès")).getAllByRole("tab").map((x) => x.props.accessibilityLabel)).toEqual(["Séances", "Statistiques", "Records"]);
+  fireEvent.press(segment("Statistiques"));
+  expect(screen.getByTestId("screen-stats").props.children).toBe("stats top=0");
+  // The view that is left stays mounted, hidden from the eye and from the screen reader: its filters and its place are kept.
+  expect(screen.queryByTestId("screen-sessions")).toBeNull();
+  expect(screen.getByTestId("screen-sessions", { includeHiddenElements: true })).toBeTruthy();
+  fireEvent.press(segment("Records"));
+  expect(screen.getByTestId("screen-records")).toBeTruthy();
+  expect(current()).toBe("Progress");
   expect(lit("tab-progress")).toBe(true);
 });
 
-test("the alias only moves the light from Progrès to Journal", () => {
-  const routes = ["QG", "JournalTab", "Record", "Adventure", "CommunityTab", "Progress", "Profile"].map((name) => ({ name }));
-  expect(aliasB1({ index: 5, routes }).index).toBe(1);
-  expect(aliasB1({ index: 6, routes }).index).toBe(6);
-  expect(aliasB1({ index: 2, routes }).index).toBe(2);
+test("Progrès reopens the last view chosen, even after the app was closed", async () => {
+  const first = show();
+  fireEvent.press(screen.getByTestId("tab-progress"));
+  await screen.findByTestId("screen-sessions");
+  fireEvent.press(segment("Records"));
+  fireEvent.press(screen.getByTestId("tab-qg"));
+  fireEvent.press(screen.getByTestId("tab-progress"));
+  expect(screen.getByTestId("screen-records")).toBeTruthy();
+  first.unmount();
+  show();
+  fireEvent.press(screen.getByTestId("tab-progress"));
+  expect(await screen.findByTestId("screen-records")).toBeTruthy();
+});
+
+test("a link names the view: it wins over the last one, and a second link too", async () => {
+  await AsyncStorage.setItem("titan.progress-view.v1:a", JSON.stringify("records"));
+  show();
+  act(() => (nav.navigate as (...a: unknown[]) => void)("Progress", { tab: "stats" }));
+  expect(await screen.findByTestId("screen-stats")).toBeTruthy();
+  fireEvent.press(segment("Séances"));
+  expect(screen.getByTestId("screen-sessions")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("tab-qg"));
+  act(() => (nav.navigate as (...a: unknown[]) => void)("Progress", { tab: "stats" }));
+  expect(await screen.findByTestId("screen-stats")).toBeTruthy();
+});
+
+test("the bell has a dot, and says it, when the data already on the phone holds something that waits; nothing is asked to the server", () => {
+  const qc = client();
+  const spy = jest.spyOn(qc, "fetchQuery");
+  qc.setQueryData(keys.social("a"), { me: { id: "a", friend_code: "TN-A", findable: true }, friends: [], requests_in: [{ id: "r1", name: "Sam", avatar: "keeper", at: "2026-12-20T10:00:00Z" }], requests_out: [], moments: [], challenges: [], expedition: null });
+  const view = show(qc);
+  expect(screen.getByTestId("tab-inbox-button").props.accessibilityLabel).toBe("Notifications, 1 en attente");
+  expect(screen.getByTestId("inbox-dot")).toBeTruthy();
+  expect(qc.isFetching()).toBe(0);
+  expect(spy).not.toHaveBeenCalled();
+  view.unmount();
+  show();
+  expect(screen.queryByTestId("inbox-dot")).toBeNull();
 });

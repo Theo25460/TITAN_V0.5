@@ -57,13 +57,11 @@ function KmDetail({ km }: { km: Km[] }) {
   );
 }
 
-const links = (): { icon: IconName; label: string; route: "Journal" | "Records" | "Goals" | "Plan" | "Steps" | "Career" }[] => [
-  { icon: "crown", label: t("progress.main.linkCareer"), route: "Career" },
-  { icon: "journal", label: t("progress.main.linkJournal"), route: "Journal" },
-  { icon: "trophy", label: t("progress.main.linkRecords"), route: "Records" },
+const links = (): { icon: IconName; label: string; route: "Goals" | "Plan" | "Steps" | "Career" }[] => [
+  { icon: "crown", label: t("common.nav.career"), route: "Career" },
   { icon: "target", label: t("progress.main.linkGoals"), route: "Goals" },
   { icon: "run", label: t("progress.main.linkSteps"), route: "Steps" },
-  { icon: "calendar", label: t("progress.main.linkPlan"), route: "Plan" },
+  { icon: "calendar", label: t("common.nav.plan"), route: "Plan" },
 ];
 
 /* C2 — words of the shared module (src/core/web/progress.js) rebuilt from their ids: the next step of the week chapter (by its link),
@@ -184,7 +182,7 @@ export function ProgressScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen tab padded={false} refreshing={q.isRefetching} onRefresh={() => { q.refetch(); goals.refetch(); }}>
         {/* The azure field: the last thirty days in three figures, read before anything is opened. */}
-        <SpaceField id="progres" title={t("progress.main.title")} testID="progress-field">
+        <SpaceField id="progres" testID="progress-field">
           {active.length ? (
             <View style={{ gap: space.s1 }}>
               <View style={{ flexDirection: "row", gap: space.s4 }}>

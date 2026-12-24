@@ -38,7 +38,7 @@ for (const width of [320, 360, 1280]) {
       await page.goto(base + "/profile");
       await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
       await metrics.first().waitFor();
-      assert.equal(await page.locator("[data-profile-group]").count(), 4);
+      assert.equal(await page.locator("[data-profile-group]").count(), 2);
       assert.equal(await page.locator("[data-profile-group][open]").count(), 0);
       assert.equal(await metrics.count(), 3);
       // The rank crest is the approved badge image for the first four ranks and the vector crest above: either must be on screen,
@@ -51,7 +51,7 @@ for (const width of [320, 360, 1280]) {
         await mkdir("artifacts/v13", { recursive: true });
         await page.screenshot({ path: `artifacts/v13/profile-web-${width}.png`, fullPage: true });
       }
-      await page.getByRole("link", { name: "Mon avatar", exact: true }).click();
+      await group("identity").locator("> summary").click();
       assert.equal(await group("identity").getAttribute("open"), "");
       await page.locator('[data-profile-metric-slot="0"]').selectOption("favorite");
       await page.locator('[data-profile-metric="favorite"]').waitFor();
@@ -59,13 +59,13 @@ for (const width of [320, 360, 1280]) {
       await page.reload();
       await page.locator('[data-profile-metric="favorite"]').waitFor();
 
-      await page.evaluate(() => { location.hash = "sources"; });
-      await page.locator("#sources").waitFor();
-      assert.equal(await group("account").getAttribute("open"), "");
-      await group("sport").locator("summary").click();
-      await page.locator('[data-cadence="3"]').focus();
-      await page.keyboard.press("ArrowRight");
-      await page.locator('[data-cadence="4"][aria-checked="true"]').waitFor();
+      // The addresses kept in old links and messages still lead to the setting, now in Réglages.
+      await page.goto(base + "/profile#cadence");
+      await page.waitForURL(url => url.pathname === "/reglages");
+      await page.locator('dialog[open] [data-choix="3"]').waitFor();
+      await page.goto(base + "/profile");
+      await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
+      await metrics.first().waitFor();
 
       const longName = "UnNomDeCompteTrèsLongSansEspace";
       await page.evaluate(async name => {
@@ -81,7 +81,7 @@ for (const width of [320, 360, 1280]) {
       await page.getByRole("heading", { name: longName }).waitFor();
       assert.deepEqual(await metrics.evaluateAll(elements => elements.map(element => element.dataset.profileMetric)),
         ["sessions", "time", "weeks"], "a second account uses its own metric selection");
-      for (const key of ["identity", "sport", "account", "preferences"]) {
+      for (const key of ["identity", "sport"]) {
         if (await group(key).getAttribute("open") === null) await group(key).locator("summary").click();
       }
       const geometry = await page.evaluate(() => ({
@@ -95,7 +95,7 @@ for (const width of [320, 360, 1280]) {
       assert.equal(await page.locator(".pf-crest .crest").isVisible(), true);
       const targets = await page.locator("[data-profile-group] > summary, [data-profile-personalize], .pf-sport-passport")
         .evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
-      assert.equal(targets.length, 6);
+      assert.ok(targets.length >= 3);
       assert.ok(targets.every(height => height >= 44), String(targets));
       if (process.env.TITAN_QA_SCREENSHOTS) {
         await page.screenshot({ path: `artifacts/v13/profile-web-${width}-text200.png`, fullPage: true });

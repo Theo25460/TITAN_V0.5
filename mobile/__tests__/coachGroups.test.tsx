@@ -1,5 +1,5 @@
 /* V1.9.6 — Suivi collectif individualisé, athlete side on Android. A programme sent from a coach's group is an ordinary V1.9.4 programme:
-   Zoé reads hers in « Mes suivis de coaching » and answers it, and nothing on her screen names the group, another athlete or a variant.
+   Zoé reads hers in « Mon coach » and answers it, and nothing on her screen names the group, another athlete or a variant.
    Paul reads his version, a week later. After the coach deletes the group, Zoé still reads the same programme.
    Payloads are the server's own answers (tests/fixtures/coach-group.json, printed by tools/db/coach-group/fixtures.sql on PostgreSQL 16). */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";

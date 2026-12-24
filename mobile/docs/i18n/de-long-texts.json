@@ -44,10 +44,6 @@
   "ratio": 1.86
  },
  {
-  "key": "settings.directory.group.suivi",
-  "ratio": 1.83
- },
- {
   "key": "settings.directory.hint.guide",
   "ratio": 1.83
  },
@@ -86,10 +82,6 @@
  {
   "key": "settings.history.withdrawTitle",
   "ratio": 1.69
- },
- {
-  "key": "session.result.seeJournal",
-  "ratio": 1.67
  },
  {
   "key": "adventure.encounters.canRetry",
