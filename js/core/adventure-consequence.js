@@ -8,14 +8,14 @@
   'use strict';
   // Every visible string has a key so that the January translation adds a locale without touching the structure.
   const strings={fr:{
-    'camp.eyebrow':'Retour de la Vallée de l’Aube',
+    'camp.eyebrow':'Retour de la vallée de l’Aube',
     'rules':'Accès gagné au terme de l’arc pilote. Il ne donne ni XP, ni crédits, ni ressources du Camp, et ne compte aucun effort : aucune balise ni aucun seuil n’est contourné.',
     'privacy':'Ce récit reste privé : il n’apparaît ni sur ta carte publique, ni chez tes amis, ni chez ton coach.',
     'feedback.title':'Ton essai',
     'visits':'{visits} passage(s) depuis ta découverte.',
     'visits.none':'Pas encore emprunté depuis ta découverte.',
     'unknown.text':'Cette version de l’accès n’est pas connue de l’application. Mets-la à jour pour continuer, ta découverte est conservée.',
-    'error.CONSEQUENCE_UNAVAILABLE':'Aucune conséquence de la Vallée n’est liée à ton compte pour l’instant.',
+    'error.CONSEQUENCE_UNAVAILABLE':'Aucune conséquence de la vallée n’est liée à ton compte pour l’instant.',
     'error.CONSEQUENCE_INCOMPATIBLE':'Cette version de l’accès n’est pas connue de l’application. Ta découverte est conservée.',
     'error.CONSEQUENCE_NOT_DISCOVERED':'Découvre d’abord l’accès depuis ton croquis ou ton fragment.',
     'error.INVALID_MARKS':'Ce choix ne correspond pas aux repères visibles.',

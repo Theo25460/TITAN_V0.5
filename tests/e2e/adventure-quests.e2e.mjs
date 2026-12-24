@@ -115,7 +115,7 @@ test('l’atelier oublié by the ruins: from the map of the Vallée to the noteb
   const map=page.locator('.av-map [data-quest-map] .av-map-quest');
   await map.waitFor();
   assert.match(await map.innerText(),/Carnet d’indices\s+1 indice\(s\) · 1 piste\(s\)/);
-  assert.match(await map.getAttribute('aria-label'),/Piste vers la Forge des Titans : L’atelier oublié \(indice trouvé\)/);
+  assert.match(await map.getAttribute('aria-label'),/Piste vers les forges d’Obsidienne : L’atelier oublié \(indice trouvé\)/);
   assert.equal(await map.getAttribute('data-quest-goto'),'quete-atelier-oublie','the button leads to the chain of this world');
   await shot(page,'01-carte-vallee','.av-map');
   assert.equal(await page.locator('[data-av-view="carnet"]').isHidden(),true,'the notebook starts hidden under the Chapitre view');
@@ -128,7 +128,7 @@ test('l’atelier oublié by the ruins: from the map of the Vallée to the noteb
   assert.equal(await clue.getAttribute('data-clue-state'),'found');
   const text=await clue.innerText();
   assert.match(text,/Le symbole du cerf/);assert.match(text,/Origine : la Vallée de l’Aube · voie des ruines · salle annexe de l’archive/);
-  assert.match(text,/Destination : la Forge des Titans · L’atelier oublié/);
+  assert.match(text,/Destination : les forges d’Obsidienne · L’atelier oublié/);
   assert.equal(await stateOf(page,'atelier-oublie'),'available');assert.equal(await stateOf(page,'feux-cote'),'locked');
   assert.match(await chain(page,'feux-cote').innerText(),/Le feu du chenal · franchis le chenal[\s\S]*Le couplet de l’étoile · prends le large/,'a locked chain says which clues open it');
   await shot(page,'02-carnet-indice','#indices');
@@ -213,7 +213,7 @@ test('les feux de la côte, both routes of the Marées; two devices of one accou
   const laptop=await device(a,{width:1280}),phone=await device(a,{width:390});
   try{
    const page=await open(laptop,a,'marees');
-   assert.match(await page.locator('.av-map-quest').getAttribute('aria-label'),/Piste vers les Hauts des Aurores : Les feux de la côte/);
+   assert.match(await page.locator('.av-map-quest').getAttribute('aria-label'),/Piste vers la citadelle des Aurores : Les feux de la côte/);
    await page.locator('.av-map-quest').click();
    await page.waitForFunction(()=>document.activeElement?.id==='quete-feux-cote');
    assert.equal(await page.locator(`[data-quest-clue="${clue}"]`).count(),1);
@@ -223,7 +223,7 @@ test('les feux de la côte, both routes of the Marées; two devices of one accou
    assert.equal(await stateOf(page,'feux-cote'),'choose');
    // The phone resumes on the same step, from the Aurores (the destination).
    const other=await open(phone,a,'aurores');
-   assert.match(await other.locator('.av-map-quest').getAttribute('aria-label'),/Piste depuis les Îles des Marées : Les feux de la côte/);
+   assert.match(await other.locator('.av-map-quest').getAttribute('aria-label'),/Piste depuis l’archipel des Marées : Les feux de la côte/);
    await other.locator('.av-map-quest').click();
    await other.waitForFunction(()=>document.activeElement?.id==='quete-feux-cote');
    assert.equal(await stateOf(other,'feux-cote'),'choose');

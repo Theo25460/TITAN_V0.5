@@ -8,7 +8,7 @@
   // Every visible string has a key so that the January translation adds a locale without touching the structure.
   const strings={fr:{
     'pilot.title':'Le passage condamné',
-    'pilot.intro':'Le passage de la Vallée est condamné. Deux voies mènent au Veilleur de pierre : choisis ce que tu veux découvrir.',
+    'pilot.intro':'Le passage de la vallée est condamné. Deux voies mènent au Veilleur de pierre : choisis ce que tu veux découvrir.',
     'pilot.enter':'Découvrir les deux voies',
     'pilot.enterNote':'Entrée facultative dans l’arc pilote. Tes XP, crédits, jours actifs et objectifs de campagne ne changent pas.',
     'pilot.equal':'Même effort pour les deux voies : {effort} points d’effort confirmés et {days} jours actifs après ta décision.',
