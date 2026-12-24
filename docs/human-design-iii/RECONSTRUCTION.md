@@ -10,8 +10,9 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
-| L2 Séance | En cours | | `design/hd3-l2-seance` |
-| L3 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+| L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
+| L3 Progrès | En cours | | `design/hd3-l3-progres` |
+| L4 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
 
 ## Décisions du propriétaire
 
@@ -191,6 +192,8 @@ Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecord
 | L2, trouvé par les essais : « Recommencer » disparaissait d'un brouillon retrouvé ; une correction déjà commencée reposait une question ; une page pouvait rester « en chargement » ; « Terminer » se refermait quand le doigt se levait (Chrome 141) | Corrigés, avec un essai chacun |
 | L2, trouvé par la relecture : une séance en direct oubliée depuis plus de deux jours bloquait « Démarrer » ; « Terminer » refermée pendant l'envoi perdait le résultat et le règlement ; ce qui y était tapé ne se gardait pas ; « Retirer les non cochées » vidait l'écran avant l'enregistrement ; une réussite d'escalade sans cotation s'effaçait ; quatre défauts plus petits | Corrigés, avec un essai vu en échec d'abord. Le défaut d'escalade l'est aussi dans l'application |
 | L2, trouvé par le parcours sur émulateur : dans l'application, le brouillon restait sur l'Accueil après « Ce sont deux séances », ou si l'on enregistrait avant que la dernière frappe soit écrite | Défaut déjà présent dans l'application publiée ; corrigé dans `drafts.ts` et `SessionFormScreen.tsx`, essais ajoutés |
+| L2, trouvé par le parcours sur émulateur : sur Android, taper « 20 » dans la durée donnait « 0 ». Le champ sélectionnait encore son texte après le premier chiffre | Défaut du nouveau champ, jamais publié ; corrigé dans `Controls.tsx`. Deux essais ajoutés, et le parcours relit maintenant la durée tapée |
+| L2, trouvé en vérifiant les chiffres du rapport : `pnpm test` suit une liste écrite à la main dans `package.json`, et quatre fichiers d'essais n'y étaient pas. Ils passaient ici et ne tournaient pas sur GitHub | Liste complétée ; `tests/essais-listes.test.mjs` échoue dès qu'un fichier d'essais manque |
 | Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
@@ -273,17 +276,17 @@ La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : il
 
 ## Preuves de L2
 
-Version `bde780be`, sur GitHub et dans une copie locale, le 24/12/2026. Les envois suivants corrigent le brouillon resté après une séance
-enregistrée dans l'application, et deux parcours.
+Version `9dda92ea`, sur GitHub, le 24/12/2026. L'envoi suivant n'ajoute que quatre fichiers à la liste de `pnpm test`, un contrôle de cette
+liste et ce document.
 
 | Contrôle | Résultat |
 |---|---|
-| Tests unitaires, application | 1 579 et 2 062, aucun échec |
-| Parcours navigateur, Chrome 141 | 1 524 sur 1 525 ; le dernier attendait l'ancien ordre de la feuille de balise, essai corrigé puis 4 sur 4 dans son fichier |
-| Moteur de Safari | Réussi |
+| Tests unitaires : site, puis application | 1 582 sur 1 582 et 2 064 sur 2 064 |
+| Parcours navigateur, Chrome 141 | 1 525 sur 1 525 |
+| Moteur de Safari | 66 sur 66, puis 48 sur 48 en imitant l'iPhone |
 | Retour sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
-| Application Android sur émulateur, avec une copie locale du serveur | En cours sur la dernière version |
-| Application iPhone sur simulateur | En cours sur la dernière version |
+| Application Android sur émulateur, avec une copie locale du serveur | 5 parcours sur 5 |
+| Application iPhone sur simulateur | Lancement réussi |
 | Base : migrations et essais SQL sur une copie vide | Réussi, aucune migration ajoutée |
 | Bouclier SEO | P0 0, P1 0 |
 
