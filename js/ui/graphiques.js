@@ -65,14 +65,15 @@
   }
 
   /** La ligne : une mesure dans le temps, premier et dernier points étiquetés (court : leur écriture, si elle est plus brève). inverse : moins, c'est mieux (une allure) ; ça monte.
-      Une mesure absente (null) n'est pas un zéro : elle n'a pas de point et se lit « Aucune mesure ». */
-  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, niveau = 2, tableau: lu = true }) {
+      Une mesure absente (null) n'est pas un zéro : elle n'a pas de point et se lit « Aucune mesure ».
+      attendu : une avance régulière, en pointillé ; la ligne part alors de zéro et n'a de point qu'à la fin. */
+  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, niveau = 2, attendu = null, tableau: lu = true }) {
     const v = (valeurs || []).map((m) => (m === null || m === undefined || m === "" || !Number.isFinite(Number(m)) ? null : Number(m))), n = v.length;
     const points = v.flatMap((m, k) => (m === null ? [] : [{ m, k }])), mesures = points.map((p) => p.m), premier = points[0], dernier = points[points.length - 1];
-    const bas = Math.min(...mesures), haut = Math.max(...mesures), marge = (haut - bas) * 0.26 || 1; // la place d'une valeur écrite sous le point le plus bas
+    const bas = attendu ? 0 : Math.min(...mesures), haut = Math.max(...mesures, ...(attendu || [])), marge = attendu ? haut * 0.04 : (haut - bas) * 0.26 || 1; // la place d'une valeur écrite sous le point le plus bas
     const y = (x) => { const p = (x - bas + marge) / (haut - bas + 2 * marge); return r1((inverse ? p : 1 - p) * 100); };
     const x = (k) => (n > 1 ? (k / (n - 1)) * 100 : 100);
-    const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/></svg>${points.map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(court(dernier.m))}</span>${points.length > 1 ? `<span class="gr-debut" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(court(premier.m))}</span>` : ""}` : "";
+    const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/>${attendu ? `<polyline class="attendu" points="${attendu.map((m, k) => `${r1(x(k))} ${y(m)}`).join(" ")}"/>` : ""}</svg>${(attendu ? [dernier] : points).map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(court(dernier.m))}</span>${attendu ? (Math.abs(y(attendu[n - 1]) - y(dernier.m)) > 10 ? `<span class="gr-fin attendu" style="top:${y(attendu[n - 1])}%" aria-hidden="true">${ecrire(court(attendu[n - 1]))}</span>` : "") : points.length > 1 ? `<span class="gr-debut" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(court(premier.m))}</span>` : ""}` : "";
     return cadre({ lu, forme: "ligne", phrase, niveau, detail, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 

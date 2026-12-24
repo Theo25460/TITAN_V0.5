@@ -88,6 +88,30 @@
     const n = quatre.length < 2 ? 0 : Math.ceil(reste / (quatre.reduce((a, b) => a + b, 0) / quatre.length));
     return { ...base, seances: n > 0 && n <= jours ? n : null };
   }
+  const cle = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  /** Ce qui est fait, jour après jour (semaine après semaine au-delà de deux mois), face à une avance régulière. Demain n'a pas de valeur.
+      rythme : « avance », « dedans » ou « apres », aux mêmes seuils que l'ancien écran (105 % et 85 % de l'avance régulière). */
+  function cumul(goal, logs, { now = new Date() } = {}) {
+    const p = root.TitanInsights.goalProgress(goal, logs || [], new Date(now)), cible = Number(goal.target) || 1;
+    const debut = new Date(`${goal.start_date}T12:00:00`), fin = new Date(`${goal.end_date}T12:00:00`), total = Math.round((fin.getTime() - debut.getTime()) / JOUR) + 1, ici = cle(new Date(now));
+    const parJour = new Map();
+    for (const l of p.contributors) {
+      const k = cle(new Date(l.date)), plus = goal.metric === "distance" ? Number(l.val) : goal.metric === "minutes" ? root.TitanTraining.duration(l) : 1;
+      parJour.set(k, goal.metric === "days" ? 1 : (parJour.get(k) || 0) + plus);
+    }
+    const pas = total > 62 ? Math.max(7, Math.ceil(total / 62)) : 1, jours = [], valeurs = [], attendu = [];
+    let somme = 0, ou = 0;
+    for (let i = 0; i < total; i++) {
+      const d = new Date(debut); d.setDate(d.getDate() + i);
+      const k = cle(d);
+      somme += parJour.get(k) || 0;
+      if (k === ici) ou = i + 1;
+      if (i % pas !== pas - 1 && i !== total - 1 && k !== ici) continue;
+      jours.push(k); valeurs.push(k <= ici ? rond(somme) : null); attendu.push(rond((cible * (i + 1)) / total));
+    }
+    const aujourdhui = (cible * (ici > goal.end_date ? total : ou)) / total;
+    return { jours, valeurs, attendu, aujourdhui, rythme: p.value >= aujourdhui * 1.05 ? "avance" : p.value >= aujourdhui * 0.85 ? "dedans" : "apres" };
+  }
   /** Où mènent les séances déjà prévues avant l'échéance. Une séance sans la mesure de l'objectif ne compte pas : rien n'est supposé.
       @returns {{ seances: number, valeur: number } | null} */
   function avecPrevues(goal, e, prevues) {
@@ -111,7 +135,7 @@
     return (Array.isArray(partages) ? partages : []).filter((m) => m && !m.mine && !m.cheered && quand(m) >= depuis).sort((a, b) => quand(b) - quand(a))[0] || null;
   }
 
-  const api = { aujourdhui, tete, comparaison, sommets, objectif, avecPrevues, prochainObjectif, ami };
+  const api = { aujourdhui, tete, comparaison, sommets, objectif, cumul, avecPrevues, prochainObjectif, ami };
   root.TitanAccueil = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

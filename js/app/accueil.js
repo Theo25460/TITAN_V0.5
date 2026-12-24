@@ -62,7 +62,7 @@
 
   /** Avec une seule séance, son nombre est déjà dans la rangée du dessous : seul ce qu'il reste s'écrit. */
   const resteHtml = (e, { premier = false } = {}) => root.TitanObjectif.reste(e, { seul: premier });
-  const objectifHtml = (o, options) => (o ? `<a class="lig ac-objectif" href="/objectifs?objectif=${encodeURIComponent(o.objectif.id)}" data-objectif="${esc(o.objectif.id)}"><span class="c"><span class="t-ligne">${ecrire(o.objectif.title)}</span>${UI.barre({ valeur: o.etat.valeur, max: o.etat.cible, nom: o.objectif.title })}<span class="t-secondaire">${ecrire(resteHtml(o.etat, options))}</span></span>${UI.icone("chevron", "fin")}</a>` : "");
+  const objectifHtml = (o, options) => (o ? root.TitanObjectif.rangeeHtml(o, resteHtml(o.etat, options)) : "");
 
   /** Après la toute première séance : la suivante, en une rangée. */
   const suiteHtml = () => UI.rangee({ visuel: `<span class="sp">${UI.icone("calendar")}</span>`, titre: T("suite"), detail: T("suitePhrase"), href: "/prevoir", attrs: { "data-suite": true } });

@@ -69,6 +69,7 @@
 .lig .d { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: end; }
 .lig .fin { width: 20px; height: 20px; color: var(--encre-2); }
 .lig .bt { width: auto; flex: none; }
+.oj-rangee > .c { gap: 6px; }
 .sp { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--famille, var(--encre)); }
 .sp .i { width: 28px; height: 28px; }
 .sp.cadre { width: 44px; height: 44px; background: var(--creux); border-radius: var(--r-moyen); }
@@ -180,10 +181,12 @@
 .gr-moyenne { position: absolute; inset-inline: 0; border-top: 1.5px dashed var(--encre-2); }
 .gr-ligne .gr-dessin { border-bottom: 1px solid var(--trait); margin-inline: 4px 52px; }
 .gr-ligne polyline { fill: none; stroke: var(--trace); stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr-ligne polyline.attendu { stroke: var(--encre-2); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .gr-p { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--trace); }
 .gr-p.ici { width: 14px; height: 14px; margin: -7px; border: 2px solid var(--fond); }
 .gr-fin, .gr-debut { position: absolute; font-size: var(--t-12); line-height: 1.33; font-weight: 500; color: var(--encre-2); }
 .gr-fin { inset-inline-end: -52px; width: 40px; margin-top: -.67em; text-align: end; font-weight: 700; color: var(--encre); }
+.gr-fin.attendu { color: var(--encre-2); font-weight: 500; }
 .gr-debut { inset-inline-start: 0; margin-top: 8px; }
 .gr-x { position: relative; height: 1.33em; margin-top: 6px; }
 .gr-barres > .gr-x { margin-inline-end: 40px; }
