@@ -5,7 +5,7 @@
 .pg-main > header > h1 { flex: 1 0 auto; white-space: nowrap; }
 .pg-main > header { column-gap: 8px; }
 .pg-main > header > .pg-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
-.pg-outils:not(:empty) { margin-inline-start: auto; }
+.pg-outils { margin-inline-start: auto; }
 .pg-main > header:has(> .pg-outils) > h1 { padding-inline-end: 0; }
 @media (max-width: 999.98px) { .pg-main > header > .pg-outils { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
 .pg-main .puces { margin-block: 12px 0; }

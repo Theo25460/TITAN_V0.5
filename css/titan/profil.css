@@ -1,15 +1,17 @@
 /* TITAN · Profil (HUMAN DESIGN III, lot L7) : le Profil, la carte publique, TITAN+ et Personnaliser.
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 
-/* ---------- L'en-tête d'une page ouverte depuis une autre ---------- */
+/* ---------- L'en-tête d'une page ouverte depuis une autre ----------
+   La place de la cloche est toujours réservée, même sans bouton. Avec « :not(:empty) », Chrome oubliait parfois de relire la règle une fois
+   le bouton arrivé : il passait sous la cloche (environ une ouverture sur cent). */
 .pf-main > header { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; margin-bottom: 8px; }
 .pf-main > header > h1 { flex: 1 1 auto; }
 .pf-main > header > .pg-outils { display: flex; align-items: center; margin-inline-start: auto; }
 .pf-main > header:has(> .pg-outils) > h1 { padding-inline-end: 0; }
-@media (max-width: 999.98px) { .pf-main > header > .pg-outils:not(:empty) { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
+@media (max-width: 999.98px) { .pf-main > header > .pg-outils { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
 @media (max-width: 699.98px) {
   body[data-fille] .asc-topbar { display: none; }
-  body[data-fille] .pf-main > header > .pg-outils:not(:empty) { margin-inline-end: -8px; }
+  body[data-fille] .pf-main > header > .pg-outils { margin-inline-end: -8px; }
   .asc-main.pf-main { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 8px); }
 }
 .pf-main > :not(header) { max-inline-size: var(--lecture); }
