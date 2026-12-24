@@ -1,6 +1,7 @@
 // TITAN 300 — end-to-end smoke tests on the built site (dist/), in Chromium, network to third parties cut.
 // Run: pnpm run test:e2e   (builds dist, serves it on a free port, drives a real browser)
 import assert from "node:assert/strict";
+import { plat } from "./_seance.mjs";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
@@ -1859,46 +1860,53 @@ test('analysis analytics: standalone signup uses its receipt owner and separate 
   }
 });
 
+const SOURCE = "00000000-0000-4000-8000-000000000999";
+const ficheSource = `[data-fiche="${SOURCE}"][data-pret="true"]`;
+/** Un lien vers une séance que l'appareil n'a pas : le compte répond, la page l'affiche. */
 async function journalSourcePage() {
   const fixture = await newPage(360);
   const { page } = fixture;
-  await page.route("**/js/app/journal.js?*", r => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(BASE + "/journal?session=00000000-0000-4000-8000-000000000999", { waitUntil: "load" });
-  await page.evaluate(() => {
+  await page.goto(BASE + "/journal", { waitUntil: "load" });
+  await page.locator("[data-vide]").waitFor();
+  await page.evaluate((id) => {
     const owner = "00000000-0000-4000-8000-000000000123";
     window.state.user.id = owner;
     window.state.history = [];
     window.sourceFilters = [];
-    const query = { select() { return this; }, eq(k, v) { window.sourceFilters.push([k, v]); return this; }, maybeSingle: async () => ({ data: { id: "00000000-0000-4000-8000-000000000999", user_id: owner, sport: "running", unit: "km", val: 5, date: "2026-01-01T12:00:00Z", details: { val2: 30, note: "Note privée du compte A" }, xp: 0, revision: 1 } }) };
+    const query = { select() { return this; }, eq(k, v) { window.sourceFilters.push([k, v]); return this; }, maybeSingle: async () => ({ data: { id, user_id: owner, sport: "running", unit: "km", val: 5, date: "2026-01-01T12:00:00Z", details: { duration: 30, note: "Note privée du compte A" }, xp: 0, revision: 1 } }) };
     window.titanClient = { from(t) { if (t !== "training_logs") throw Error("unexpected source read"); return query; } };
-  });
-  await page.addScriptTag({ path: ROOT + "/js/app/journal.js" });
-  await page.waitForSelector("dialog.asc-sheet[open]");
+    history.pushState({}, "", `/journal?session=${id}`);
+    dispatchEvent(new PopStateEvent("popstate"));
+  }, SOURCE);
+  await page.locator(ficheSource).waitFor();
   return fixture;
 }
+const menuSource = async (page, quoi) => { await page.locator('[data-action="menu"]').click(); await page.locator(`dialog[open] [data-menu="${quoi}"]`).click(); };
 
 test("journal: a source outside the local history opens via an owner-filtered read", async () => {
   const { page, context, errors } = await journalSourcePage();
-  assert.match(await page.locator("dialog.asc-sheet[open]").innerText(), /Course à pied|5 km/);
-  assert.deepEqual(await page.evaluate(() => window.sourceFilters), [["id", "00000000-0000-4000-8000-000000000999"], ["user_id", "00000000-0000-4000-8000-000000000123"]]);
+  assert.match(await page.locator(ficheSource).innerText(), /Course à pied/);
+  assert.deepEqual(await page.evaluate(() => window.sourceFilters), [["id", SOURCE], ["user_id", "00000000-0000-4000-8000-000000000123"]]);
   await page.evaluate(() => { window.state.user.id = "guest_new"; window.dispatchEvent(new Event("titan:history-updated")); });
-  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await page.waitForFunction(() => !document.querySelector("[data-fiche]"));
+  assert.doesNotMatch(await page.locator("main").innerText(), /Note privée/);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
 test("journal: correction closes on account change and a retained form cannot save its private note", async () => {
   const { page, context } = await journalSourcePage();
-  await page.locator("dialog[open] [data-edit]").click();
-  assert.equal(await page.locator('dialog[open] [name=note]').inputValue(), "Note privée du compte A");
+  await menuSource(page, "corriger");
+  const note = page.locator('form[data-corriger] [data-k="note"]');
+  assert.equal(await note.inputValue(), "Note privée du compte A");
   await page.evaluate(() => {
-    window.retainedCorrection = document.querySelector("dialog[open] form");
+    window.retainedCorrection = document.querySelector("form[data-corriger]");
     window.sourceSaves = 0;
     window.TitanSessions.update = async () => { window.sourceSaves++; };
     window.state.user.id = "guest_new";
     window.dispatchEvent(new Event("titan:history-updated"));
   });
-  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await page.waitForFunction(() => !document.querySelector("dialog[open]"));
   await page.evaluate(() => window.retainedCorrection.dispatchEvent(new Event("submit", { cancelable: true })));
   assert.equal(await page.evaluate(() => window.sourceSaves), 0);
   await context.close();
@@ -1920,9 +1928,9 @@ test("journal: an old correction reply cannot replace a newer revision after ret
     };
     window.TitanQueue.saveHistory = async (ownerId, logs) => { window.correctionWrites.push({ ownerId, revisions: logs.map(log => log.revision) }); };
   });
-  await page.locator("dialog[open] [data-edit]").click();
-  await page.locator("dialog[open] [name=note]").fill("Première correction");
-  await page.locator("dialog[open] [type=submit]").click();
+  await menuSource(page, "corriger");
+  await page.locator('form[data-corriger] [data-k="note"]').fill("Première correction");
+  await page.locator("dialog[open] [data-enregistrer]").click();
   await page.waitForFunction(() => window.finishCorrection);
   await page.evaluate(() => {
     const owner = window.state.user.id;
@@ -1940,17 +1948,17 @@ test("journal: an old correction reply cannot replace a newer revision after ret
     window.finishCorrection({ data: { ...row, revision: 2, details: { note: "Première correction" } } });
     return new Promise(requestAnimationFrame);
   });
-  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await page.waitForFunction(() => !document.querySelector("dialog[open]"));
   assert.deepEqual(await page.evaluate(() => window.state.history.map(log => [log.revision, log.details.note])), [[3, "Correction plus récente"]]);
   assert.deepEqual(await page.evaluate(() => window.correctionWrites), []);
   assert.equal(await page.evaluate(() => window.correctionRequest.Authorization), "Bearer correction-owner-token");
   assert.deepEqual(errors, []);
 });
 
-test("journal: detail and derived archive confirmation close before a new account is adopted", async () => {
-  for (const archive of [false, true]) {
+test("journal: detail and its correction close before a new account is adopted", async () => {
+  for (const corrige of [false, true]) {
     const { page, context } = await journalSourcePage();
-    if (archive) await page.locator("dialog[open] [data-toggle-archive]").click();
+    if (corrige) { await menuSource(page, "corriger"); await page.locator("form[data-corriger]").waitFor(); }
     await page.evaluate(async () => {
       window.__titanAuthListenerBound = false;
       window.titanClient.auth = { onAuthStateChange(cb) { window.authCallback = cb; } };
@@ -1958,7 +1966,8 @@ test("journal: detail and derived archive confirmation close before a new accoun
       await window.setupTitanAuthListener();
       window.authCallback("SIGNED_IN", { user: { id: "00000000-0000-4000-8000-000000000456" } });
     });
-    assert.equal(await page.locator("dialog[open]").count(), 0);
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !document.querySelector("[data-fiche]"));
+    assert.doesNotMatch(await page.locator("main").innerText(), /Note privée/);
     await context.close();
   }
 });
@@ -2083,21 +2092,21 @@ test("confirmations: a failed action can be cancelled without another attempt", 
   await context.close();
 });
 
-test("journal: changing account closes a pending archive confirmation", async () => {
+test("journal: changing account drops a pending archive: no page, no message, nothing to undo", async () => {
   const { page, context, errors } = await journalSourcePage();
   await page.evaluate(() => {
     window.TitanSessions.archive = () => new Promise(resolve => { window.finishArchive = resolve; });
   });
-  await page.locator("dialog[open] [data-toggle-archive]").click();
-  await page.locator("dialog[open] [data-ok]").click();
+  await menuSource(page, "archiver");
   await page.waitForFunction(() => !!window.finishArchive);
   await page.evaluate(() => {
     window.state.user.id = "guest_new";
     window.dispatchEvent(new Event("titan:history-updated"));
   });
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
-  await page.evaluate(() => window.finishArchive());
-  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await page.evaluate(() => { window.finishArchive({ id: "x" }); return new Promise((fin) => setTimeout(fin, 100)); });
+  assert.deepEqual(await page.locator("dialog[open], .toast").allInnerTexts(), []);
+  assert.doesNotMatch(await page.locator("main").innerText(), /Note privée/);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -2441,11 +2450,11 @@ test("guest: record a run, then find it in the journal and the week", async () =
   const moment = await page.locator('[data-test="resultat"][open]').innerText();
   assert.match(moment, /10\s*km/);
   await page.goto(BASE + "/journal", { waitUntil: "load" });
-  await page.waitForTimeout(500);
-  assert.match(await page.locator("#journal").innerText(), /Course à pied/);
+  await page.locator("[data-liste] [data-open]").waitFor();
+  assert.match(await page.locator("[data-liste]").innerText(), /Course à pied/);
   await page.goto(BASE + "/stats", { waitUntil: "load" });
-  await page.waitForTimeout(500);
-  assert.match(await page.locator(".wk-hero").innerText(), /52 min|1 jour actif/);
+  await page.locator(".vide").waitFor();
+  assert.match((await page.locator("main").innerText()).replace(/\s+/g, " "), /1 séance, 52 min .*Encore 2 séances pour ta première courbe/);
   assert.deepEqual(errors, []);
 });
 
@@ -3075,7 +3084,7 @@ test("assistance labels: every shell consumer bypasses the previous cached label
     for (const version of ['300.0', '300.2', '300.3', '300.10']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
   }, shell);
   const consumers = readdirSync(ROOT).filter(name => name.endsWith('.html') && /src="\/js\/app\/shell\.js\?/.test(readFileSync(ROOT + '/' + name, 'utf8')));
-  assert.equal(consumers.length, 22, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions; HD3 L1: reglages, notifications)');
+  assert.equal(consumers.length, 21, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions; HD3 L1: reglages, notifications; HD3 L3: carriere removed)');
   for (const filename of consumers) {
     const path = '/' + filename.replace(/\.html$/, '') + (filename === 'onboarding.html' ? '?again=1' : '');
     await page.goto(BASE + path, { waitUntil: 'load' });
@@ -4450,21 +4459,21 @@ async function seedSports(page, count = 200) {
   }, count);
 }
 
-test("records: 200 sports are paginated, searchable and retain their source session", async () => {
-  const { page, context, errors } = await newPage();
+test("records : 200 sports, chacun s'atteint depuis le filtre, et une marque ramène à sa séance", async () => {
+  const { page, context, errors } = await newPage(1280);
   await page.goto(BASE + "/records", { waitUntil: "load" });
-  const fixture = await seedSports(page);
-  assert.equal(fixture.count, 200);
-  await page.waitForTimeout(150);
-  assert.equal(await page.locator(".rc-sport").count(), 12, "only a bounded page of sports is rendered");
-  await page.getByRole("button", { name: "Page suivante" }).click();
-  assert.equal(await page.locator(".rc-sport").count(), 12);
-  await page.getByRole("searchbox", { name: "Rechercher un sport" }).fill(fixture.target.label);
-  await page.waitForTimeout(100);
-  assert.ok(await page.locator(".rc-sport").count() <= 12);
-  assert.match(await page.locator("#records").innerText(), new RegExp(fixture.target.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  await page.locator(".rc-sport [data-record]").first().click();
-  assert.equal(await page.locator('dialog[open] a[href^="/journal?session="]').count(), 1);
+  const { count } = await seedSports(page);
+  assert.equal(count, 200);
+  await page.locator("[data-record]").first().waitFor();
+  await page.locator("[data-filtre]").first().click();
+  const choix = page.locator("dialog[open] [data-choix]");
+  assert.equal(await choix.count(), 200);
+  const sport = await choix.last().getAttribute("data-choix");
+  await choix.last().click();
+  await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+  assert.match(await page.locator("[data-record]").first().getAttribute("data-record"), new RegExp(`${sport}$`));
+  const lien = await page.locator("[data-marque] [data-battu]").first().getAttribute("href");
+  assert.equal(lien, "/journal?session=" + await page.evaluate((id) => window.state.history.find((l) => l.sport === id).id, sport));
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -5490,29 +5499,18 @@ test("mastery: the 200th sport is reachable, filters survive updates and typing 
   await context.close();
 });
 
-test("navigation: empty searches, no-data favorites, and small accounts remain usable", async () => {
+test("records : un petit compte ne voit que ses sports ; un sport sans séance n'a pas de marque inventée", async () => {
   const { page, context, errors } = await newPage();
   await page.goto(BASE + "/records", { waitUntil: "load" });
-  await seedSports(page, 2);
-  await page.waitForTimeout(100);
-  assert.equal(await page.locator(".rc-sport").count(), 2);
-  const search = page.getByRole("searchbox", { name: "Rechercher un sport" });
-  await search.fill("<img src=x onerror=alert(1)>");
-  assert.equal(await page.locator(".rc-sport").count(), 0);
-  assert.equal(await page.locator("[data-nav-empty]").count(), 1);
+  const { first } = await seedSports(page, 2);
+  await page.locator("[data-record]").first().waitFor();
+  await page.locator("[data-filtre]").first().click();
+  assert.equal(await page.locator("dialog[open] [data-choix]").count(), 2);
+  await page.locator(`dialog[open] [data-choix="${first.id}"]`).click();
+  await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+  await page.evaluate((id) => { window.state.history = window.state.history.filter((l) => l.sport !== id); window.dispatchEvent(new Event("titan:history-updated")); }, first.id);
+  await page.waitForFunction((nom) => !document.querySelector("main").innerText.includes(nom) || !document.querySelector("[data-record]"), first.label);
   assert.equal(await page.locator("#records img").count(), 0);
-  await search.fill("");
-  await page.evaluate(() => {
-    window.state.user.favoriteSports = ["yoga"];
-    window.state.history = [];
-    window.dispatchEvent(new CustomEvent("titan:history-updated"));
-  });
-  await page.waitForTimeout(100);
-  await page.selectOption("#records-scope", "favorites");
-  await page.getByRole("checkbox", { name: "Masquer les sports sans données" }).uncheck();
-  assert.equal(await page.locator(".rc-sport").count(), 1);
-  assert.ok((await page.locator(".rc-sport").innerText()).includes("Yoga"));
-  assert.equal(await page.locator(".rc-sport [data-record]").count(), 0, "no fictitious record for an unpractised sport");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -5914,11 +5912,9 @@ test("installed PWA: navigation and cosmetic resources bypass the previous cache
     }
   }, staleScripts);
   await page.goto(BASE + "/records", { waitUntil: "load" });
-  await page.waitForSelector(".sn-selects");
-  // The stale sheet in the cache holds one rule. The page must be drawn with the deployed one: the filters of Records are laid out
-  // by a rule (a grid in ascension-app.css, folded into the filter line by the Records sheet on a phone), never left as plain blocks.
+  await page.waitForSelector("#records .vide");
+  // The stale sheet in the cache holds one rule. The page must be drawn with the deployed one.
   assert.ok(await page.evaluate(() => [...document.styleSheets].find(sheet => /\/css\/ascension-app\.css/.test(sheet.href || "")).cssRules.length > 50), "the deployed stylesheet replaced the cached one");
-  assert.match(await page.locator(".sn-selects").evaluate(el => getComputedStyle(el).display), /^(grid|contents)$/);
   assert.equal(await page.evaluate(() => window.TitanAnalytics.EVENTS.has("sport_navigation_searched")), true);
   assert.equal(await page.evaluate(() => window.TitanAnalytics.EVENTS.has("sport_navigation_filtered")), true);
   assert.equal(await page.evaluate(() => Boolean(window.titanPreviousResource?.state)), false, "first navigation loads the new appearance resolver");

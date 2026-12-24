@@ -294,7 +294,8 @@
     if (log) {
       let article = /** @type {HTMLElement | null} */ (cadre.querySelector("article"));
       if (!article) { article = document.createElement("article"); cadre.replaceChildren(article); ecrits.delete(cadre); }
-      D.afficher(article, log, { encore: () => encore(vu), ouvrir, retour: revenir, surTrace: (trace) => page.classList.toggle("avec-trace", trace && seule()) });
+      const pour = vu; // le compte de cette séance, pas celui que la page montrera plus tard
+      D.afficher(article, log, { encore: () => encore(pour), ouvrir, retour: revenir, surTrace: (trace) => page.classList.toggle("avec-trace", trace && seule()) });
       return;
     }
     D.quitter();
@@ -519,7 +520,7 @@
   let prevu = false;
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; if (!attend) partir(); }); };
   for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
-  root.addEventListener("titan:history-updated", () => { version++; signes = null; if (root.titanAccountTransition?.active) return effacer(); attend = false; panne = false; partir(); });
+  root.addEventListener("titan:history-updated", () => { version++; signes = null; if (root.titanAccountTransition?.active) return effacer(); if (vu && !encore(vu)) effacer(); attend = false; panne = false; partir(); });
   root.addEventListener("titan:history-error", () => { panne = true; if (attend) { attend = false; } plusTard(); });
   for (const ev of ["titan:pending-changed", "titan:flags-updated", "online", "offline"]) root.addEventListener(ev, plusTard);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);

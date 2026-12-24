@@ -150,7 +150,7 @@ test("the preview stays inside a small phone and keeps the invitation separate f
 
 test("la page d'une séance propose « Partager », qui ouvre le même aperçu", async () => {
   const { context, page, errors } = await journal();
-  await page.evaluate((log) => { window.state.history.push({ ...log, user_id: undefined }); window.dispatchEvent(new Event("titan:history-updated")); }, LOG);
+  await page.evaluate((log) => { window.state.history.push({ ...log, user_id: undefined, client_event_id: log.id }); window.dispatchEvent(new Event("titan:history-updated")); }, LOG);
   await page.locator(`[data-liste] [data-open="${LOG.id}"]`).click();
   await page.locator('[data-fiche][data-pret="true"] [data-action="partager"], [data-action="partager"]').first().click();
   await sheet(page).waitFor();
