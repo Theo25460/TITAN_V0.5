@@ -9,6 +9,8 @@ export function useAuth() {
     owner: signedOut ? null : "owner-a",
     email: "athlete@titan-app.fr",
     status: signedOut ? "signedOut" : "signedIn",
+    /** The visitor who tries TITAN without an account (preview/ResultCases.ts). */
+    isDiscovery: previewState.visitor,
     notice: null,
     clearNotice() {},
     signIn: noop,

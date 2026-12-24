@@ -50,7 +50,9 @@ const TABS = [["tab-qg", "home", null], ["tab-progress", "sessions", "Progrès"]
 test("every tab has the same bar: one title, the bell, the portrait, nothing else on the right", async () => {
   show();
   for (const [id, name, title] of TABS) {
-    fireEvent.press(screen.getByTestId(id));
+    // The centre button opens a sheet (rootNavigation.test.tsx); the page of this tab is reached by a link.
+    if (id === "tab-record") act(() => nav.navigate("Record" as never));
+    else fireEvent.press(screen.getByTestId(id));
     expect((await screen.findByTestId(`screen-${name}`)).props.children).toBe(`${name} top=0`);
     expect(lit(id)).toBe(true);
     const b = within(bar());

@@ -33,6 +33,8 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
   // With the keyboard open the footer joins the layout instead of floating over it: it never hides the field being typed in.
   const [typing, setTyping] = useState(false);
   const hasFooter = Boolean(footer);
+  // One button, or a rest that counts down above it: what scrolls always ends above the footer.
+  const [footerHeight, setFooterHeight] = useState(84);
   useEffect(() => {
     if (!hasFooter) return;
     const show = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
@@ -73,13 +75,13 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
         // in sight: the scroll view takes the keyboard as an inset and scrolls the field above it (React Native 0.86, iOS only).
         automaticallyAdjustKeyboardInsets={Platform.OS === "ios" && !keyboard}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tx2} colors={[colors.bg]} progressBackgroundColor={colors.tx} /> : undefined}
-        contentContainerStyle={[styles.readableWidth, padded && styles.padded, { paddingBottom: (tab ? space.s7 : insets.bottom + space.s7) + (floating ? 84 : 0) }, contentContainerStyle]}
+        contentContainerStyle={[styles.readableWidth, padded && styles.padded, { paddingBottom: (tab ? space.s7 : insets.bottom + space.s7) + (floating ? footerHeight : 0) }, contentContainerStyle]}
         {...rest}
       >
         {children}
         {scrollsWithContent ? <View style={{ paddingTop: space.s2 }}>{footer}</View> : null}
       </ScrollView>
-      {footer && !scrollsWithContent ? <View style={[floating ? styles.footer : styles.footerInline, { paddingBottom: typing ? space.s3 : insets.bottom + space.s3 }]}><View style={styles.readableWidth}>{footer}</View></View> : null}
+      {footer && !scrollsWithContent ? <View onLayout={(e) => setFooterHeight(Math.max(84, Math.round(e.nativeEvent.layout.height - insets.bottom)))} style={[floating ? styles.footer : styles.footerInline, { paddingBottom: typing ? space.s2 : insets.bottom + space.s3 }, typing && { paddingTop: space.s2 }]}><View style={[styles.readableWidth, padded && styles.footerWidth]}>{footer}</View></View> : null}
     </View>
   );
   if (!keyboard) return <SpaceProvider space={theme}>{body}</SpaceProvider>;
@@ -97,7 +99,9 @@ const styles = StyleSheet.create({
   // A readable maximum width prevents giant forms and cards on tablets and unfolded phones.
   // It remains 100% on compact devices and in Android split-screen mode.
   readableWidth: { width: "100%", maxWidth: 720, alignSelf: "center" },
+  // The footer keeps its side space outside: its button is as wide as what scrolls above it.
+  footerWidth: { maxWidth: 720 - 2 * space.s5 },
   padded: { paddingHorizontal: space.s5, paddingTop: space.s4, gap: space.s5 },
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: "rgba(9,12,16,0.97)", borderTopWidth: 1, borderTopColor: colors.line },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
   footerInline: { paddingHorizontal: space.s5, paddingTop: space.s3, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
 });

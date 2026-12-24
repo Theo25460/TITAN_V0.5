@@ -2,6 +2,7 @@
 import adventure from "./adventure";
 import auth from "./auth";
 import common from "./common";
+import entry from "./entry";
 import community from "./community";
 import home from "./home";
 import live from "./live";
@@ -11,9 +12,9 @@ import settings from "./settings";
 import ui from "./ui";
 import type { Catalog, Plural } from "../define";
 
-export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui };
+export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry };
 
-type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr;
+type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr;
 export type MessageKey = keyof FR & string;
 /** Keys whose message has plural forms: they need a {count}. */
 export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];

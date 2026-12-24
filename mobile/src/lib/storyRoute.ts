@@ -16,22 +16,21 @@ export function toPlanar(track: Track): { segs: number[][][] } | null {
   return { segs: track.segs.filter((s) => s.length).map((s) => s.map((p) => [Math.round((p.lon - lon0) * k * 111320), Math.round((p.lat - lat0) * 110574)])) };
 }
 
-export async function storyRoute(owner: string, eventId: string | null | undefined): Promise<{ segs: number[][][] } | null> {
+/** The track of a session: from the phone's route outbox (`routeId`: a session still waiting to be sent), else from the account. */
+export async function sessionTrack(owner: string, eventId: string | null | undefined, routeId?: string): Promise<Track | null> {
   if (!owner || !eventId) return null;
-  let track: Track | null = null;
-  const link = (await pendingLinks(owner).catch(() => [])).find((l) => l.eventId === eventId);
-  if (link) {
-    const pending = (await pendingRoutes(owner).catch(() => [])).find((r) => r.clientRouteId === link.clientRouteId);
-    if (pending) track = decodeTrack(pending.track);
+  const waiting = routeId ?? (await pendingLinks(owner).catch(() => [])).find((l) => l.eventId === eventId)?.clientRouteId;
+  if (waiting) {
+    const pending = (await pendingRoutes(owner).catch(() => [])).find((r) => r.clientRouteId === waiting);
+    if (pending) return decodeTrack(pending.track);
   }
-  if (!track) {
-    const meta = await api.routeForEvent(owner, eventId).catch(() => null);
-    if (meta?.id) {
-      const full = await api.routeGet(owner, meta.id).catch(() => null);
-      if (full?.track) track = decodeTrack(full.track);
-    }
-  }
-  if (!track) return null;
-  const trimmed = trimEnds(track);
+  const meta = await api.routeForEvent(owner, eventId).catch(() => null);
+  const full = meta?.id ? await api.routeGet(owner, meta.id).catch(() => null) : null;
+  return full?.track ? decodeTrack(full.track) : null;
+}
+
+export async function storyRoute(owner: string, eventId: string | null | undefined): Promise<{ segs: number[][][] } | null> {
+  const track = await sessionTrack(owner, eventId);
+  const trimmed = track ? trimEnds(track) : null;
   return trimmed ? toPlanar(trimmed) : null;
 }

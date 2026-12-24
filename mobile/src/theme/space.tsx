@@ -6,7 +6,7 @@ import { spaces, type SpaceId, type SpaceTheme } from "./tokens";
    knows where they are: lime is « I record », azure is « I measure », moss is the adventure, chalk is me, coral is the others. */
 const ROUTE_SPACE: Record<string, SpaceId> = {
   QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg", Tour: "qg",
-  Record: "seance", SessionForm: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance",
+  Record: "seance", NewSession: "seance", AllSports: "seance", SessionForm: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance",
   Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Goals: "progres", Plan: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
   Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure",
   Profile: "profil", Atelier: "profil", PublicCard: "profil", Capsules: "profil", Settings: "profil", Account: "profil", Privacy: "profil", Notifications: "profil", Sports: "profil",

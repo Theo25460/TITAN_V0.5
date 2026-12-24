@@ -90,10 +90,20 @@ appId: fr.titanapp.app
     commands:
       - tapOn: "Ce sont deux séances"
 - extendedWaitUntil:
-    visible: ".*(TITAN a confirmé|Récompense en vérification).*"
+    visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
+# L2: when the confirmed session lights the beacon, the result makes the existing call itself, and the moment follows « Terminer », once.
+- waitForAnimationToEnd
 - tapOn:
     id: "result-done"
+- runFlow:
+    when:
+        visible:
+          id: "beacon-continue"
+    commands:
+      - takeScreenshot: 14-balise-allumee
+      - tapOn:
+          id: "beacon-continue"
 - tapOn:
     id: "tab-adventure"
 - scrollUntilVisible:
@@ -103,20 +113,25 @@ appId: fr.titanapp.app
     timeout: 30000
 - tapOn:
     id: "world-aube"
-# On smaller viewports the chapter action sits below its objectives.
-- scrollUntilVisible:
-    element:
-      id: "world-claim"
-    direction: DOWN
-    timeout: 45000
-- takeScreenshot: 14-chapitre-pret
-- tapOn:
-    id: "world-claim"
-- extendedWaitUntil:
-    visible: "Insigne obtenu"
-    timeout: 20000
-- takeScreenshot: 15-insigne-revele
-- tapOn: "Continuer l’aventure"
+# A reward still under review lights nothing by itself: the world keeps its own button. Either way chapter 2 must be reached (below, and
+# in verify-backend.sh: exactly one reward for chapter 1).
+- runFlow:
+    when:
+        notVisible: "Chapitre 2/9.*"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "world-claim"
+          direction: DOWN
+          timeout: 45000
+      - takeScreenshot: 14b-chapitre-pret
+      - tapOn:
+          id: "world-claim"
+      - extendedWaitUntil:
+          visible: "Insigne obtenu"
+          timeout: 20000
+      - takeScreenshot: 15-insigne-revele
+      - tapOn: "Continuer l’aventure"
 - scrollUntilVisible:
     element: "Chapitre 2/9.*"
     direction: UP

@@ -64,5 +64,14 @@ export function saveGpsPrefs(owner: string, patch: Partial<GpsPrefs>): Promise<G
 /** The secondary figures of a sport: the athlete's own for its family, else the family's. */
 export const fieldsFor = (prefs: GpsPrefs, sport: string) => prefs.fields[GpsEngine.familyOf(sport)] ?? null;
 
+/** L2: beside the distance and the duration, three figures at most. Speed always leads on wheels and on water; the rest is the athlete's
+    choice for the family of sports, or the usual one. */
+export function extraFields(prefs: GpsPrefs, sport: string): { fixed: GpsFieldKey[]; picked: GpsFieldKey[]; offered: GpsFieldKey[] } {
+  const lay = GpsSession.layout(sport, fieldsFor(prefs, sport));
+  const own = (k: GpsFieldKey) => k !== "distance" && k !== "moving";
+  const fixed = lay.main.filter(own);
+  return { fixed, picked: lay.more.filter(own).slice(0, 3 - fixed.length), offered: lay.options.filter(own) };
+}
+
 export const loadBasemap = () => readJSON<boolean>(BASEMAP_KEY, false);
 export const saveBasemap = (on: boolean) => writeJSON(BASEMAP_KEY, on);

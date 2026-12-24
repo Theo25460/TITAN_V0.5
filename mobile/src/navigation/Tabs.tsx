@@ -121,7 +121,8 @@ export function Tabs() {
     >
       <Tab.Screen name="QG" component={HomeTab} options={{ title: t("common.tab.home"), tabBarAccessibilityLabel: t("common.tab.homeA11y"), tabBarButtonTestID: "tab-qg" }} />
       <Tab.Screen name="Progress" component={ProgressTab} options={{ title: t("common.tab.progress"), tabBarAccessibilityLabel: t("common.tab.progressA11y"), tabBarButtonTestID: "tab-progress", ...pendingBadge }} />
-      <Tab.Screen name="Record" component={RecordTab} options={{ title: t("common.tab.record"), tabBarAccessibilityLabel: t("common.tab.recordA11y"), tabBarButtonTestID: "tab-record" }} />
+      {/* The centre button opens Nouvelle séance over the screen the person is on. The page of this tab is only where a link arrives. */}
+      <Tab.Screen name="Record" component={RecordTab} listeners={({ navigation }) => ({ tabPress: (e) => { if (navigation.isFocused()) return; e.preventDefault(); navigation.getParent()?.navigate("NewSession"); } })} options={{ title: t("common.tab.record"), tabBarAccessibilityLabel: t("common.tab.recordA11y"), tabBarButtonTestID: "tab-record" }} />
       <Tab.Screen name="Adventure" component={AdventureTab} options={{ title: t("common.tab.adventure"), tabBarAccessibilityLabel: t("common.tab.adventureA11y"), tabBarButtonTestID: "tab-adventure" }} />
       <Tab.Screen name="Community" component={CommunityInTab} options={{ title: t("common.tab.community"), tabBarAccessibilityLabel: t("common.tab.communityA11y"), tabBarButtonTestID: "tab-community" }} />
     </Tab.Navigator>

@@ -34,10 +34,10 @@ function Harness() {
   return <SafeAreaProvider initialMetrics={metrics}><ExerciseEditor exercises={ex} onChange={setEx} bodyweight={false} lastFor={(n) => lastPerformance(logs, n)} /></SafeAreaProvider>;
 }
 
-test("the editor shows the last time and « Reprendre » fills the sets", () => {
+test("the editor shows the last time on its line, and one touch on it fills the set (SEA-07)", () => {
   render(<Harness />);
-  expect(screen.getByText("2 séries · 100 kg × 5")).toBeTruthy();
-  fireEvent.press(screen.getByTestId("exercise-0-reuse"));
-  expect(screen.getByTestId("exercise-0-set-1-weight").props.value).toBe("100");
-  expect(screen.getByTestId("exercise-0-set-1-reps").props.value).toBe("5");
+  expect(screen.getByText("Dernière fois 100 × 5")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("exercise-0-set-0-last"));
+  expect(screen.getByTestId("exercise-0-set-0-weight").props.value).toBe("100");
+  expect(screen.getByTestId("exercise-0-set-0-reps").props.value).toBe("5");
 });

@@ -1,4 +1,5 @@
-# Enregistrement GPS : explication avant la permission, démarrage du service de premier plan (Android 14), pause, reprise, fin, abandon.
+# Séance en direct avec le GPS : départ d'un toucher, demande de position du système (la raison est écrite dedans sur iPhone), service de
+# premier plan (Android 14), pause, reprise, arrêt confirmé, abandon confirmé.
 # Aucune séance n'est enregistrée sur le serveur (les décomptes de verify-backend.sh restent exacts) ; aucune position simulée : on vérifie
 # la mécanique (permission, service avec notification, états), pas la précision, qui demande une vraie sortie.
 appId: fr.titanapp.app
@@ -17,71 +18,85 @@ appId: fr.titanapp.app
     id: "tab-record"
 - extendedWaitUntil:
     visible:
-      id: "gps-shortcut"
+      id: "sport-running"
     timeout: 20000
+- takeScreenshot: 30-nouvelle-seance
 - tapOn:
-    id: "gps-shortcut"
+    id: "sport-running"
 - extendedWaitUntil:
-    visible: ".*Pourquoi TITAN te demande ta position.*"
+    visible:
+      id: "mode-live"
     timeout: 20000
-- takeScreenshot: 30-gps-explication
 - tapOn:
-    id: "gps-start"
+    id: "mode-live"
+- tapOn:
+    id: "live-start"
 - runFlow:
     when:
         visible: ".*(While using the app|Pendant l.utilisation de l.appli).*"
     commands:
       - tapOn: ".*(While using the app|Pendant l.utilisation de l.appli).*"
+- runFlow:
+    when:
+        visible: ".*(Allow|Autoriser).*"
+    commands:
+      - tapOn: "(Allow|Autoriser)"
+# No preparation screen: the measures and the three buttons are there at once.
 - extendedWaitUntil:
-    visible: ".*Enregistrement en cours.*"
+    visible:
+      id: "gps-main-distance"
     timeout: 30000
+- assertVisible:
+    id: "gps-state"
+- assertVisible: "Pause"
 - takeScreenshot: 31-gps-en-cours
 - tapOn:
-    id: "gps-toggle"
+    id: "live-toggle"
 - extendedWaitUntil:
-    visible: ".*En pause.*"
+    visible: "Reprendre"
     timeout: 20000
 - tapOn:
-    id: "gps-toggle"
+    id: "live-toggle"
 - extendedWaitUntil:
-    visible: ".*Enregistrement en cours.*"
+    visible: "Pause"
     timeout: 20000
-# V1.7.7: « Terminer » asks first (a tap in a pocket must not end an outing). « Continuer la sortie » keeps recording; « Oui, terminer » ends.
+# « Arrêter »: a hold of 600 ms stops at once; a simple tap (the accessible way) asks first, and a tap in a pocket ends nothing.
 - tapOn:
-    id: "gps-finish"
+    id: "live-finish"
 - extendedWaitUntil:
-    visible: "Oui, terminer"
+    visible: "Arrêter la séance ?"
     timeout: 20000
-- tapOn: "Continuer la sortie"
+- tapOn: "Continuer"
 - extendedWaitUntil:
-    visible: ".*Enregistrement en cours.*"
+    visible: "Pause"
     timeout: 20000
-- tapOn:
-    id: "gps-finish"
+- longPressOn:
+    id: "live-finish"
 - extendedWaitUntil:
-    visible: "Oui, terminer"
-    timeout: 20000
-- tapOn: "Oui, terminer"
-- extendedWaitUntil:
-    visible: ".*Séance terminée.*"
+    visible:
+      id: "live-end"
     timeout: 20000
 - takeScreenshot: 32-gps-termine
-# Abandoning deletes the trace only after an explicit confirmation (nothing reaches the server, the counts of verify-backend.sh stay exact).
-# The summary is long (map, time bar, rows): the button sits below the fold.
-- scrollUntilVisible:
-    element:
-      text: "Abandonner cette séance"
-    direction: DOWN
-    centerElement: true
-    timeout: 20000
-# A tap during the scroll's inertia can land on « Enregistrer la séance » (CI, A3): wait for the list to stop first.
-- waitForAnimationToEnd:
-    timeout: 5000
-- tapOn: "Abandonner cette séance"
+# Under one minute the screen first asks « Garder cette séance ? ».
+- runFlow:
+    when:
+        visible:
+          id: "end-keep"
+    commands:
+      - tapOn:
+          id: "end-keep"
 - extendedWaitUntil:
-    visible: "Supprimer la trace"
+    visible:
+      id: "end-abandon"
     timeout: 20000
-- tapOn: "Supprimer la trace"
+# Abandoning deletes the trace only after a confirmation that names the session (nothing reaches the server).
+- tapOn:
+    id: "end-abandon"
 - extendedWaitUntil:
-    notVisible: ".*Séance terminée.*"
+    visible: "Abandonner cette séance de course à pied ?"
+    timeout: 20000
+- tapOn: "Oui, abandonner"
+- extendedWaitUntil:
+    notVisible:
+      id: "live-end"
     timeout: 20000

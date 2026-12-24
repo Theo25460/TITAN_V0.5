@@ -292,7 +292,7 @@ describe("with account data", () => {
   });
   test("Séance : choix, formulaire par famille, résultat, fiche, correction", () => {
     show(<S.Record />);
-    expect(screen.getByText("Qu’as-tu fait ?")).toBeTruthy();
+    expect(screen.getByLabelText("Tous les sports")).toBeTruthy();
     for (const sport of ["running", "swimming", "muscu_gym", "bodyweight", "bouldering", "yoga", "tennis"]) {
       show(<S.Form {...props({ sport })} />);
       expect(screen.getAllByText("Enregistrer la séance").length).toBeGreaterThan(0);
@@ -302,15 +302,15 @@ describe("with account data", () => {
     // A reward held for review (server migration 20261020000000) is never shown as "+0 XP confirmés".
     require("../src/data/receipts").rememberReceipt("owner-a", logs[0].client_event_id, { log_id: logs[0].id, xp: 0, credits: 0, credits_after: 0, xp_after: 0, level_after: 4, level_bonus: 0, leveled_up: 0, requested_xp: 594, requested_credits: 59, weekly_xp_remaining: 0, weekly_credits_remaining: 0, server_version: "300", reward_held: true, held_xp: 594, held_credits: 59, release_at: new Date(Date.now() + 5 * 3600000).toISOString() });
     show(<S.Result {...props({ eventId: logs[0].client_event_id })} />);
-    expect(screen.getByText("Récompense en vérification")).toBeTruthy();
-    expect(screen.queryByText(/XP confirmés/)).toBeNull();
+    expect(screen.getByText(/^594\sXP en vérification$/)).toBeTruthy();
+    expect(screen.queryByText(/\+\d+\sXP/)).toBeNull();
     show(<S.Detail {...props({ id: logs[1].id })} />);
     expect(screen.getAllByText(/Squat/).length).toBeGreaterThanOrEqual(2); // exercise + the record it set
     expect(screen.getByText(/Records? établis? ce jour-là/)).toBeTruthy();
     show(<S.Edit {...props({ id: logs[0].id })} />);
     expect(screen.getByText("Enregistrer la correction")).toBeTruthy();
     show(<S.Pending />);
-    expect(screen.getByText("Tout est synchronisé")).toBeTruthy();
+    expect(screen.getByText("Rien n’est en attente")).toBeTruthy();
   });
   test("Aventure sans campagne : une seule invitation, choisir un premier monde", () => {
     mockState.empty = true;
@@ -503,9 +503,10 @@ describe("loading", () => {
 describe("discipline-specific native entry", () => {
   test("cycling exposes cadence and watts, and optional fields expand", () => {
     show(<S.Form {...props({ sport: "cycling" })} />);
-    expect(screen.getByText("Cadence moyenne")).toBeTruthy();
+    // The measures of the sport are buttons; the rest of them is behind « Autre » (SEA-05).
+    expect(screen.getByTestId("add-cadence")).toBeTruthy();
     expect(screen.getByText("Puissance moyenne")).toBeTruthy();
-    fireEvent.press(screen.getByText("Autres mesures (facultatif)"));
+    fireEvent.press(screen.getByTestId("add-other"));
     expect(screen.getByText("Puissance maximale")).toBeTruthy();
   });
 });
@@ -589,6 +590,7 @@ describe("V1.3.1 · import GPX", () => {
     const read = jest.spyOn(files, "readAsStringAsync").mockResolvedValue("<gpx/>");
     try {
       show(<S.Form {...props({ sport: "running" })} />);
+      fireEvent.press(screen.getByTestId("add-other"));
       await act(async () => { fireEvent.press(screen.getByTestId("gpx-import")); });
       await waitFor(() => expect(screen.getByText("Fichier trop lourd")).toBeTruthy());
       expect(info).toHaveBeenCalledWith("file:///cache/DocumentPicker/sortie.gpx");

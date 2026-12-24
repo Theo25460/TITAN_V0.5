@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import * as Crypto from "expo-crypto";
 import { useMemo } from "react";
 import { buildSession, toPayload, type SessionDraft } from "../core/session";
+import { routinesOf, type Routine } from "../core/routines";
 import type { Goal, Profile, TrainingLog } from "../core/types";
 import { isOnline } from "../lib/network";
 import { flushRoutes, pendingLinks } from "../lib/routeSync";
@@ -43,7 +44,7 @@ export function useProfile() {
   return useQuery(profileQuery(owner));
 }
 
-export type Prefs = { weeklyGoalSessions: number; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown> };
+export type Prefs = { weeklyGoalSessions: number; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown>; /** Strength routines, kept by the website; read only here. */ routines: Routine[] };
 
 export function prefsOf(profile: Profile | null | undefined): Prefs {
   const u = (profile?.game_state?.user ?? {}) as Record<string, unknown>;
@@ -56,6 +57,7 @@ export function prefsOf(profile: Profile | null | undefined): Prefs {
     schedule: (u.schedule && typeof u.schedule === "object" ? u.schedule : {}) as Prefs["schedule"],
     onboardedAt: typeof u.onboardedAt === "string" ? u.onboardedAt : u.onboardingComplete === true ? "legacy" : null,
     notifications: (u.notifications && typeof u.notifications === "object" ? u.notifications : {}) as Record<string, unknown>,
+    routines: routinesOf(u.gymRoutines),
   };
 }
 

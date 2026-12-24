@@ -1,6 +1,7 @@
+import { NavigationContainerRefContext } from "@react-navigation/native";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { useAuth } from "../data/auth";
 import { prefsOf, useProfile } from "../data/hooks";
 import { colors, fonts } from "../theme/tokens";
@@ -34,6 +35,8 @@ import { SourcesScreen } from "../screens/settings/SourcesScreen";
 import { CareerScreen } from "../screens/progress/CareerScreen";
 import { StepsScreen } from "../screens/steps/StepsScreen";
 import { GpsRecordScreen } from "../screens/session/GpsRecordScreen";
+import { AllSportsScreen } from "../screens/session/AllSportsScreen";
+import { NewSessionSheet } from "../screens/session/NewSession";
 import { SessionFormScreen } from "../screens/session/SessionFormScreen";
 import { SessionResultScreen } from "../screens/session/SessionResultScreen";
 import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
@@ -105,6 +108,15 @@ export function RootNavigator() {
   const signedIn = status === "signedIn" && !!owner;
   const visit = useFirstVisit(signedIn);
   const ready = status !== "loading" && (signedIn || visit !== undefined);
+  // Another account closes everything: the container keeps its routes when the navigator below starts again, and a result, a sheet or a
+  // conversation belongs to the account that opened it. The effect runs once the new navigator listens to the container.
+  const container = useContext(NavigationContainerRefContext);
+  const previous = useRef(owner);
+  useEffect(() => {
+    const changed = previous.current && owner && previous.current !== owner;
+    previous.current = owner;
+    if (changed) container?.resetRoot({ index: 0, routes: [{ name: "Tabs" }] });
+  }, [owner, container]);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -138,9 +150,11 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Route" component={RouteDetailScreen} options={{ title: t("common.nav.route") }} />
       <Stack.Screen name="RoutePlanner" component={RoutePlannerScreen} options={{ title: t("common.nav.routePlanner") }} />
       <Stack.Screen name="Places" component={PlacesScreen} options={{ title: t("common.nav.places") }} />
-      <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: t("common.nav.gpsRecord") }} />
-      <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: t("common.nav.liveSession") }} />
+      <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: t("common.nav.gpsRecord"), headerShown: false }} />
+      <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: t("common.nav.liveSession"), headerShown: false }} />
       <Stack.Screen name="Camp" component={CampScreen} options={{ title: t("common.nav.camp") }} />
+      <Stack.Screen name="NewSession" component={NewSessionSheet} options={sheetOptions(true)} />
+      <Stack.Screen name="AllSports" component={AllSportsScreen} options={{ title: t("entry.new.allA11y") }} />
       <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: t("common.nav.session") }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
       <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t("common.nav.session") }} />

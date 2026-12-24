@@ -59,7 +59,7 @@ appId: fr.titanapp.app
 - tapOn:
     id: "session-save"
 - extendedWaitUntil:
-    visible: "Gardée sur ce téléphone"
+    visible: "XP comptée à la prochaine connexion"
     timeout: 30000
 - takeScreenshot: 16-hors-ligne-garde
 - tapOn:
