@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { Cadence } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
-import { comebackDates, energyAdvice, heldStreak, plannedFor, usualHour, yearGrid, yearProjection } from "../src/lib/habits";
+import { comebackDates, energyAdvice, heldStreak, plannedFor, usualHour, yearProjection } from "../src/lib/habits";
 import { nextSundayEvening } from "../src/lib/reminders";
 
 const mockNavigate = jest.fn();
@@ -25,14 +25,6 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const wrap = (ui: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
 
 beforeEach(() => { mockStore.clear(); mockNavigate.mockClear(); });
-
-test("H1: 53 weeks of days, active days counted, future days marked", () => {
-  const g = yearGrid([log(new Date(2026, 10, 16, 18)), log(new Date(2026, 4, 2, 18))], now);
-  expect(g.weeks).toHaveLength(53);
-  expect(g.weeks.every((w) => w.length === 7)).toBe(true);
-  expect(g.activeDays).toBe(2);
-  expect(g.weeks[52].some((d) => d.future)).toBe(true);
-});
 
 test("H3: the usual hour needs a clear habit", () => {
   const evening = Array.from({ length: 8 }, (_, i) => log(new Date(2026, 10, 1 + i, 18, 10)));

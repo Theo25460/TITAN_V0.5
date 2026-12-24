@@ -11,6 +11,7 @@ import { useLogs, usePrefs } from "../../data/hooks";
 import { formatDate, formatNumber, getLocale, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { deviceZone, todayKey } from "../../lib/weekPlan";
+import { sensDit } from "../../lib/progressionText";
 import { layout } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
@@ -44,10 +45,9 @@ export function localDisplay(display: string): string {
 }
 
 function Mesure({ r, comparee, last }: { r: AnalysisRow; comparee: boolean; last: boolean }) {
-  // Une hausse ou une valeur stable se dit ; une baisse se lit dans les nombres (PRO-18).
   const detail = [
     comparee && r.reference ? t("progres.contre", { valeur: localDisplay(r.reference.display) }) : "",
-    comparee && (r.direction === "better" || r.direction === "stable") ? t(`progress.direction.${r.direction}`) : "",
+    comparee ? sensDit(r.direction) : "",
     r.current.measured < r.current.total ? t("progres.mesureSur", { n: r.current.measured, sur: r.current.total }) : "",
   ].filter(Boolean).join(", ");
   return <ListRow title={nomMesure(r.label)} note={localDisplay(r.current.display)} detail={detail || undefined} last={last} testID={`analysis-row-${r.id}`} />;

@@ -1,7 +1,7 @@
 /* AUD-26 / AUD-37: « TITAN Rétro » — a year or a month in story cards, computed on the phone from the journal (CareerRules,
    Questions). Nothing is sent, nothing is invented: a card without data is simply left out. Each Rétro compares itself with the
    period before: that comparison only exists where the history lives, which is what makes TITAN hard to replace. */
-import { CareerRules, EffortRules, Format, Progress, Questions, Sports, type Cadence } from "../core";
+import { CareerRules, EffortRules, Format, Questions, Sports, type Cadence } from "../core";
 import { rankName } from "./adventureAccess";
 import type { TrainingLog } from "../core/types";
 import type { ShareCardData } from "../components/ShareCard";
@@ -137,6 +137,3 @@ function familyLabel(f: { id?: string; label: string }): string {
   if (getLocale() === "fr" || !f.id) return f.label;
   return Sports.FAMILY_LABEL[f.id as keyof typeof Sports.FAMILY_LABEL] ?? f.label;
 }
-
-/** Re-exported so the screen and the QG agree on what counts. */
-export const activeForRetro = (logs: TrainingLog[]) => Progress.activeLogs(logs);

@@ -225,6 +225,10 @@ export default defineMessages({
     "progres.pas.moins": "{steps} pas de moins",
     "progres.pas.plus": "{steps} pas de plus",
     "progres.pas.actualiser": "Actualiser",
+    "progres.enAnnee": "En {annee}",
+    "progres.auRythme": "À ce rythme, {heures} h au 31 décembre",
+    "progres.enProgres": "en progrès",
+    "progres.stable": "stable",
   },
   en: {
     "progres.tousSports": "All sports",
@@ -448,6 +452,10 @@ export default defineMessages({
     "progres.pas.moins": "{steps} steps less",
     "progres.pas.plus": "{steps} steps more",
     "progres.pas.actualiser": "Refresh",
+    "progres.enAnnee": "In {annee}",
+    "progres.auRythme": "At this pace, {heures} h by 31 December",
+    "progres.enProgres": "improving",
+    "progres.stable": "steady",
   },
   de: {
     "progres.tousSports": "Alle Sportarten",
@@ -671,5 +679,9 @@ export default defineMessages({
     "progres.pas.moins": "{steps} Schritte weniger",
     "progres.pas.plus": "{steps} Schritte mehr",
     "progres.pas.actualiser": "Aktualisieren",
+    "progres.enAnnee": "Im Jahr {annee}",
+    "progres.auRythme": "So weitergemacht, {heures} h bis zum 31. Dezember",
+    "progres.enProgres": "im Aufwärtstrend",
+    "progres.stable": "stabil",
   },
 });

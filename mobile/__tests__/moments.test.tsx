@@ -2,7 +2,9 @@
    moments. Les vraies règles (CareerRules) sur des séances inventées. */
 import { act, render, screen, within } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
+import { yearProjection } from "../src/lib/habits";
 
 const mockNavigate = jest.fn();
 jest.mock("@react-navigation/native", () => { const nav = { navigate: (...a: unknown[]) => mockNavigate(...a), goBack: jest.fn() }; return { ...jest.requireActual("@react-navigation/native"), useNavigation: () => nav }; });
@@ -17,6 +19,8 @@ let mockLoading = false;
 jest.mock("../src/data/career", () => ({
   useCareer: (range: string) => ({ career: jest.requireActual("../src/core").CareerRules.build(mockLogs, { range, stepDays: mockSteps }), loading: mockLoading, stepsLoading: false, error: null }),
 }));
+
+jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../src/data/hooks"), useLogs: () => ({ active: mockLogs }) }));
 
 import { CareerScreen } from "../src/screens/progress/CareerScreen";
 import { MomentsScreen, nomEtape } from "../src/screens/progress/MomentsScreen";
@@ -54,6 +58,15 @@ test("un coureur, un cycliste et de la musculation : distances par allure de dé
   expect(within(screen.getByTestId("moments-etapes")).getByText(/Premier 10 km/)).toBeTruthy();
   expect(within(screen.getByTestId("moments-etapes")).getByText(/Première sortie de 100 km/)).toBeTruthy();
   expect(dit).not.toMatch(/kcal|calorie|carrière|niveau|rang/i);
+});
+
+test("l'année en cours garde ses heures et ce qu'elles donneraient au 31 décembre", () => {
+  mockLogs = [log("running", 0, "km", 10, { duration: 600 })];
+  show();
+  const an = new Date().getFullYear(), p = yearProjection(mockLogs as unknown as TrainingLog[])!;
+  expect(textes()).toContain(`En ${an}`);
+  expect(textes()).toContain("10 h");
+  expect(textes()).toContain(`À ce rythme, ${p.projected} h au 31 décembre`);
 });
 
 test("un sport sans distance n'en reçoit jamais", () => {

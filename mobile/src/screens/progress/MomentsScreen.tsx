@@ -5,9 +5,12 @@ import { LifeChapters } from "../../components/LifeChapters";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
 import { Format, Sports, type Career } from "../../core";
+import type { TrainingLog } from "../../core/types";
 import { useCareer } from "../../data/career";
+import { useLogs } from "../../data/hooks";
 import { formatDate, formatNumber, getLocale, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
+import { yearProjection } from "../../lib/habits";
 import { ecrireValeur } from "../../lib/progresPhrases";
 import { layout } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
@@ -32,9 +35,10 @@ export function nomEtape(m: { id: string; title: string; sport?: string }): stri
 }
 
 /** Ce qui s'additionne sur toute une vie sportive, une rangée par mesure prouvée. */
-function cumuls(c: Career) {
-  const d = c.distance;
+function cumuls(c: Career, logs: TrainingLog[]) {
+  const d = c.distance, an = yearProjection(logs);
   return [
+    { nom: an ? t("progres.enAnnee", { annee: an.year }) : "", valeur: an ? ecrireValeur("min", an.hours * 60) : "", detail: an ? t("progres.auRythme", { heures: Format.number(an.projected) }) : undefined },
     { nom: t("progres.aPied"), valeur: d.footKm > 0 ? ecrireValeur("km", d.footKm) : "" },
     { nom: t("progres.aVelo"), valeur: d.bikeKm > 0 ? ecrireValeur("km", d.bikeKm) : "" },
     { nom: t("progres.aLaNage"), valeur: d.swimMeters > 0 ? ecrireValeur(d.swimMeters >= 1000 ? "km" : "m", d.swimMeters >= 1000 ? d.swimMeters / 1000 : d.swimMeters) : "" },
@@ -47,9 +51,10 @@ function cumuls(c: Career) {
 export function MomentsScreen() {
   useLocale();
   const { career: c, loading, error } = useCareer("all");
+  const { active } = useLogs();
   if (loading) return <Screen><Skeleton rows={6} /></Screen>;
   if (error && c.empty) return <Screen><ErrorState error={error} /></Screen>;
-  const lignes = cumuls(c);
+  const lignes = cumuls(c, active);
   return (
     <Screen padded={false}>
       <View style={styles.corps}>

@@ -7,31 +7,7 @@ import { t } from "../i18n";
 const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const keyOf = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dayKey(new Date(date)));
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
-
-/** H1: the last 53 weeks as a grid of days (Monday first), each with its effort minutes, for the « Mon année en carrés » heatmap. */
-export function yearGrid(logs: TrainingLog[], now = new Date()): { weeks: { key: string; minutes: number; future: boolean }[][]; activeDays: number } {
-  const minutes = new Map<string, number>();
-  for (const l of logs) if (l?.sport && l.date) minutes.set(keyOf(l.date), (minutes.get(keyOf(l.date)) ?? 0) + Progress.minutesOf(l).minutes);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const monday = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);
-  const start = new Date(monday.getTime() - 52 * 7 * DAY);
-  const weeks: { key: string; minutes: number; future: boolean }[][] = [];
-  let active = 0;
-  for (let w = 0; w < 53; w++) {
-    const col = [];
-    for (let d = 0; d < 7; d++) {
-      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
-      const k = dayKey(day);
-      const m = minutes.get(k) ?? 0;
-      if (m > 0 && day <= today) active++;
-      col.push({ key: k, minutes: m, future: day > today });
-    }
-    weeks.push(col);
-  }
-  return { weeks, activeDays: active };
-}
 
 /** H3: the hour at which the player usually trains (most frequent start hour over the last 60 sessions with a time), or null. */
 export function usualHour(logs: TrainingLog[]): number | null {

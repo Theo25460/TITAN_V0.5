@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/Screen";
-import { Format, Progression, Sports, type ProgressionItem } from "../../core";
+import { Format, Progression, Sports } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import { selfVsLastYear } from "../../lib/memories";
 import { ecrireValeur } from "../../lib/progresPhrases";
-import { formatProgressionValue, progressionLabel } from "../../lib/progressionText";
+import { formatProgressionValue, progressionLabel, sensDit } from "../../lib/progressionText";
 import { layout } from "../../theme/tokens";
 import { ListRow, Section, Sport } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
@@ -56,7 +56,7 @@ export function Disciplines({ logs, now = new Date() }: { logs: TrainingLog[]; n
   const rangs = useMemo(() => Progression.disciplines(logs, { now, weeks: 12 }).flatMap((r) => (r.trend ? [{ ...r, trend: r.trend }] : [])), [logs]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rangs.length) return null;
   const ecrit = (tr: (typeof rangs)[number]["trend"], quand: "before" | "after") => formatProgressionValue({ unit: tr.unit, current: tr[quand], currentDisplay: tr[`${quand}Display`] });
-  const sens = (d: ProgressionItem["direction"] | undefined) => (d === "better" || d === "stable" ? `, ${t(`progress.direction.${d}`)}` : "");
+  const sens = (d: Parameters<typeof sensDit>[0]) => (sensDit(d) ? `, ${sensDit(d)}` : "");
   return (
     <Section title={t("progres.douzeSemaines")}>
       <View testID="progression-disciplines">
