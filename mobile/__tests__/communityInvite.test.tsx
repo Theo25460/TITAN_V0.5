@@ -230,6 +230,18 @@ test("Communauté is a tab, it stays mounted: a link is applied once then taken 
   expect(await screen.findByTestId("community-challenges", undefined, slow)).toBeTruthy();
 });
 
+test("a link that carries something else (?utm_source=…) opens the Fil, once", async () => {
+  const cleared = jest.fn();
+  function Tab() {
+    const [params, setParams] = useState<CommunityParams>({ utm_source: "mail" } as CommunityParams);
+    const [navigation] = useState(() => ({ navigate: jest.fn(), setParams: (p: CommunityParams) => { cleared(p); setParams((now) => ({ ...now, ...p })); } }));
+    return <CommunityScreen route={{ params }} navigation={navigation} />;
+  }
+  show(undefined, <Tab />);
+  expect(await screen.findByTestId("community-feed", undefined, slow)).toBeTruthy();
+  expect(cleared).not.toHaveBeenCalled();
+});
+
 test("the same link of a friend works again on their page, already open (NAV-11)", async () => {
   let set!: (p: { ami?: string }) => void;
   function Page() {

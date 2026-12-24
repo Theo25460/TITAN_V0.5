@@ -117,7 +117,7 @@ function Conversation({ owner, team }: { owner: string; team: string }) {
       <SpaceProvider space="cercle">
         <LocalSheet visible={!!about} onClose={() => setAbout(null)} title={about ? nameOf(about) : ""}>
           {about ? <View>
-            <ListRow title={t("community.guildChat.report")} onPress={after(() => setReporting(about))} chevron={false} testID={`guild-report-${about.id}`} />
+            <ListRow title={t("community.guildChat.reportTitle")} onPress={after(() => setReporting(about))} chevron={false} testID={`guild-report-${about.id}`} />
             <ListRow title={t("community.guildChat.block")} danger onPress={after(() => block(about))} chevron={false} last testID={`guild-block-${about.id}`} />
           </View> : null}
         </LocalSheet>

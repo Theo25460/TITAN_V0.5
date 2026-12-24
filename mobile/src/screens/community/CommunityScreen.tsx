@@ -32,6 +32,8 @@ const isPlace = (v: unknown): v is Place => PLACES.includes(v as Place);
 type Nav = { navigate: (name: string, params?: object) => void; setParams?: (params: CommunityParams) => void };
 const NOWHERE: Nav = { navigate: () => {} };
 const DONE: CommunityParams = { ami: undefined, guilde: undefined, invitation: undefined, defi: undefined, rdv: undefined, sheet: undefined, vue: undefined, id: undefined };
+/** Only what this screen knows: a link may carry anything else (« ?utm_source=… »), which is never ours to apply nor to clear. */
+const asks = (p: CommunityParams) => (Object.keys(DONE) as (keyof CommunityParams)[]).some((k) => p[k]);
 
 export function CommunityScreen({ route, navigation = NOWHERE }: { route?: { params?: CommunityParams }; navigation?: Nav } = {}) {
   useLocale();
@@ -57,7 +59,7 @@ function Views({ owner, params, navigation }: { owner: string; params?: Communit
   const rdv = useAgendaInvite(owner, meeting);
 
   useEffect(() => {
-    if (!params || !Object.values(params).some(Boolean)) return;
+    if (!params || !asks(params)) return;
     const given = parseInvite(params), code = rdvCode(params.rdv), { vue, id } = params;
     if (given.challenge) { setView("defis"); setChallenge(given.challenge); }
     else if (given.invitation || given.friend || params.sheet === "invite" || vue === "amis") navigation.navigate("Friends", { ami: given.friend ?? undefined, invitation: given.invitation ?? undefined, sheet: params.sheet });
