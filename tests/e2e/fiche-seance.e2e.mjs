@@ -413,3 +413,28 @@ test("Signaler une anomalie ouvre l'assistance avec la séance déjà nommée", 
     assert.match(pris, /Course à pied/);
   } finally { await context.close(); }
 });
+
+test("Le tracé va d'un bord à l'autre, sur les courbes de niveau de la marque ; les boutons ne touchent pas la cloche", async () => {
+  for (const [width, height] of [[360, 740], [390, 844], [834, 1112]]) {
+    const { page, context } = await connu("/journal", { width, height });
+    try {
+      await avecTrace(page);
+      await page.locator(`[data-open="${COURSE}"]`).click();
+      await pose(page);
+      const vu = await page.evaluate(() => {
+        const boite = (e) => { const r = e?.getBoundingClientRect(); return r && r.width ? { g: Math.round(r.left), d: Math.round(r.right), h: r.top, b: r.bottom } : null; }, trace = document.querySelector("[data-trace]");
+        return { trace: boite(trace), bord: Math.round(document.querySelector("main").getBoundingClientRect().left), cloche: boite(document.querySelector(".coq-cloche")), actions: boite(document.querySelector(".pg-actions")),
+          fond: getComputedStyle(trace, "::before").maskImage, ronds: trace.querySelectorAll("circle").length };
+      });
+      assert.deepEqual([vu.trace.g, vu.trace.d], [vu.bord, width], `${width} px`);
+      assert.ok(!vu.cloche || vu.actions.d <= vu.cloche.g || vu.actions.g >= vu.cloche.d || vu.actions.b <= vu.cloche.h, `${width} px : boutons ${JSON.stringify(vu.actions)}, cloche ${JSON.stringify(vu.cloche)}`);
+      assert.match(vu.fond, /contours/);
+      const dessine = await page.evaluate(async (adresse) => { const image = new Image(); image.src = adresse; return image.decode().then(() => true, () => false); }, vu.fond.match(/url\("([^"]+)"\)/)[1]);
+      assert.ok(dessine, "les courbes de niveau se dessinent vraiment");
+      assert.equal(vu.ronds, 1, "un seul anneau : le départ");
+      await page.goto(page.url().replace(COURSE, FORCE)); await pose(page);
+      const sans = await page.evaluate(() => { const b = (q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width ? r : null; }, c = b(".coq-cloche"), a = b(".pg-actions"); return !c || a.right <= c.left || a.bottom <= c.top; });
+      assert.ok(sans, `${width} px, sans tracé : les boutons touchent la cloche`);
+    } finally { await context.close(); }
+  }
+});

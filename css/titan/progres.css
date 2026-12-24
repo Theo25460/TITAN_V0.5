@@ -116,6 +116,7 @@
 .pg-main[data-vue="seance"] [data-fiche] { position: static; }
 .pg-actions { position: absolute; z-index: 3; inset-block-start: calc(var(--safe-t) + var(--haut) + 6px); inset-inline-end: calc(var(--pad) - 10px); display: flex; gap: 8px; }
 .pg-deux .pg-actions { inset-block-start: 0; inset-inline-end: 0; }
+@media (min-width: 700px) and (max-width: 1099.98px) { .pg-actions { inset-inline-end: calc(var(--outils) + 12px); } }
 .pg-corps { display: grid; gap: 20px; }
 .pg-corps > * { min-width: 0; }
 .pg-titre { display: grid; justify-items: start; gap: 2px; }
@@ -141,12 +142,13 @@
 .signe > .i { display: inline-block; width: 16px; height: 16px; margin-inline-start: 6px; vertical-align: -2px; }
 
 /* Le tracé, bord à bord, avant tout le reste ; les boutons flottent dessus. */
-[data-fiche] .trace { display: block; width: 100%; height: min(34dvh, 280px); margin-bottom: 20px; padding: 56px 24px 20px; border-radius: var(--r-moyen); background: var(--creux); }
+[data-fiche] .trace { position: relative; isolation: isolate; overflow: hidden; display: block; width: 100%; height: min(34dvh, 280px); margin-bottom: 20px; padding: 56px 24px 20px; border-radius: var(--r-moyen); background: var(--creux); }
+.trace::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--encre); mask: url(/assets/ascension/contours.svg) center / cover; }
+.trace .depart { fill: var(--fond); stroke-width: 4; }
 .pg-deux [data-fiche] .trace { background: var(--fond); }
 .pg-main.avec-trace { padding-top: 0; }
-.pg-main.avec-trace > header { position: absolute; z-index: 3; inset-block-start: calc(var(--safe-t) + 6px); inset-inline-start: calc(var(--pad) + 12px); min-height: 0; padding: 0; }
-.pg-main.avec-trace .pg-actions { inset-block-start: calc(var(--safe-t) + 6px); }
-.pg-main.avec-trace [data-fiche] .trace { width: auto; min-width: 100%; margin-inline: calc(-1 * var(--pad)); height: calc(var(--safe-t) + min(38dvh, 320px)); padding: calc(var(--safe-t) + 60px) 24px 20px; border-radius: 0; }
+.pg-main.avec-trace > header { position: absolute; z-index: 3; inset-block-start: calc(var(--safe-t) + var(--haut) + 6px); inset-inline-start: calc(var(--pad) - 10px); min-height: 0; padding: 0; }
+.pg-main.avec-trace [data-fiche] .trace { width: calc(100% + 2 * var(--pad)); margin-inline: calc(-1 * var(--pad)); height: calc(var(--safe-t) + min(38dvh, 320px)); padding: calc(var(--safe-t) + 60px) 24px 20px; border-radius: 0; }
 .titan.titan .avec-trace :is(.pg-actions > .ib, header > .ib) { border-radius: 50%; background: var(--fond); }
 
 /* Kilomètre par kilomètre : plus le point est à droite, plus il est rapide. */

@@ -438,8 +438,8 @@
   }
   /** Le tracé seul : une ligne, son départ, son arrivée. Aucun fond de carte n'est demandé à personne. */
   function dessin(segs, nom) {
-    const W = 360, H = 220, p = project(segs, W, H, 20), rond = (q, c) => (q ? `<circle class="${c}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="5"/>` : "");
-    return `<svg class="rt-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nom)}" focusable="false">${p.lines.map((l) => `<polyline class="rt-line" points="${l.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ")}"/>`).join("")}${rond(p.start, "rt-start")}${rond(p.end, "rt-end")}</svg>`;
+    const W = 360, H = 220, p = project(segs, W, H, 20), d = p.start;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nom)}" focusable="false">${p.lines.map((l) => `<polyline points="${l.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ")}"/>`).join("")}${d ? `<circle class="depart" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="6"/>` : ""}</svg>`;
   }
 
   /* « Mes parcours » quand le GPS est fermé (screens.gps) : la liste, puis un parcours, son GPX et sa suppression. */
