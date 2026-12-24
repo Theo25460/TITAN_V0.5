@@ -78,8 +78,8 @@ afterAll(() => jest.useRealTimers());
 afterEach(() => setLocaleForTests("fr"));
 
 const SCREENS = {
-  en: { sessions: /All sports.*October/, stats: /You were active \d+ weeks? out of 12.*Totals.*Other measures/, records: /Longest distance/, moments: /On foot/, recap: /This week.*\bsessions?\b/ },
-  de: { sessions: /Alle Sportarten.*Oktober/, stats: /von 12.*Weitere Werte/, records: /Längste Distanz/, moments: /Zu Fuß/, recap: /Diese Woche.*Einheit(en)?\b/ },
+  en: { sessions: /All sports.*October/, stats: /You were active \d+ weeks? out of 7.*Totals.*Other measures/, records: /Longest distance/, moments: /On foot/, recap: /This week.*\bsessions?\b/ },
+  de: { sessions: /Alle Sportarten.*Oktober/, stats: /von 7.*Weitere Werte/, records: /Längste Distanz/, moments: /Zu Fuß/, recap: /Diese Woche.*Einheit(en)?\b/ },
 } as const;
 describe.each(["en", "de"] as const)("Progrès in %s", (lang) => {
   beforeEach(() => setLocaleForTests(lang));

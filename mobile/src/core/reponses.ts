@@ -24,7 +24,7 @@ export type Ligne = {
 export type Crete = { id: "regularite"; forme: "crete"; mesure: "min"; pas: Pas; valeurs: number[]; actives: number; sur: number };
 export type Parts = { id: "temps"; forme: "parts"; mesure: "min"; total: number; parts: { sport: string; nom: string; famille: Family; minutes: number; seances: number; part: number }[] };
 export type LigneProgramme = { sport: string; nom: string; famille: Family; forces: number[]; actives: number; sur: number; minutes: number; seances: number };
-export type Programme = { id: "programme"; forme: "programme"; semaines: number; lignes: LigneProgramme[]; autres: number; autre: LigneProgramme | null; debuts: string[] };
+export type Programme = { id: "programme"; forme: "programme"; semaines: number; lignes: LigneProgramme[]; autres: number; autre: LigneProgramme | null; debuts: string[]; /** la période est plus longue que ces semaines-là */ dernieres: boolean };
 export type Reponse = Barres | Ligne | Crete | Parts | Programme;
 export type Totaux = {
   seances: number; minutes: number; jours: number; sports: number; km: number; metres: number; denivele: number;
@@ -32,7 +32,7 @@ export type Totaux = {
 };
 export type Faits = {
   sport: string | null; forme: SportForm | null; famille: Family | null; periode: Periode; pas: Pas; tranches: Tranche[];
-  seances: number; /** séances du sport encore à noter avant la première courbe */ manque: number; periodeVide: boolean; totaux: Totaux; reponses: Reponse[];
+  seances: number; /** séances du sport encore à noter avant la première courbe */ manque: number; periodeVide: boolean; totaux: Totaux; /** minutes estimées, faute de durée notée : comprises dans les sommes */ estimees: number; reponses: Reponse[];
 };
 export type Marche = { valeur: number | string; points: number; date: Date; log: TrainingLog };
 export type RecordLu = {
@@ -59,6 +59,6 @@ export const Reponses = g.TitanReponses as {
   /** Les records qui se fêtent : une marque battue, un premier temps, une première charge, une première cotation. */
   marques(logs: TrainingLog[], options: { sport: string; now?: Date }): RecordLu[];
   seance(log: TrainingLog, logs: TrainingLog[]): PhraseSeance;
-  mesure(logs: TrainingLog[], id: MesureId, options?: Options): (Barres & { pas: Pas; tranches: Tranche[] }) | null;
+  mesure(logs: TrainingLog[], id: MesureId, options?: Options): (Barres & { pas: Pas; tranches: Tranche[]; /** du temps seulement */ estimees: number }) | null;
   mesures(logs: TrainingLog[], options?: Options): MesureId[];
 };

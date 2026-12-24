@@ -63,6 +63,9 @@ const sensDit = (x: NonNullable<Tendance>, ecrit: (v: number, texte?: string | n
 /** Une moyenne attend une première semaine (ou un mois, ou une année) entière. D'ici là, le total de celle en cours. */
 const moyenneOuTotal = (r: Barres, pas: Pas) => (r.moyenne === null ? T(`enCours.${pas}`, { valeur: ecrireValeur(r.mesure, r.valeurs.at(-1) ?? 0) }) : T("moyenne", { valeur: ecrireValeur(r.mesure, r.moyenne), par: T(`par.${pas}`) }));
 
+/** Le temps estimé d'une somme, sous elle ; rien quand toutes les durées sont notées. */
+export const phraseEstimees = (minutes: number) => (minutes ? t("progres.estimees", { duree: ecrireValeur("min", minutes) }) : "");
+
 /** La réponse, et la mesure dont elle parle quand la phrase ne suffit pas. */
 export function phrase(r: Reponse, f: Faits): { titre: string; detail: string } {
   const par = T(`par.${f.pas}`);
@@ -75,7 +78,7 @@ export function phrase(r: Reponse, f: Faits): { titre: string; detail: string } 
   if (r.forme === "parts") return { titre: T("tempsParSport", { nom: Sports.label(r.parts[0].sport), part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
   if (r.forme === "programme") {
     const l = f.sport ? r.autre ?? r.lignes[0] : r.lignes.reduce((a, b) => (b.actives > a.actives ? b : a));
-    return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: Sports.label(l.sport), actives: l.actives, semaines: T("unites.semaine", { count: l.actives }), sur: l.sur }), detail: T("detailProgramme") };
+    return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: Sports.label(l.sport), actives: l.actives, semaines: T("unites.semaine", { count: l.actives }), sur: r.dernieres ? T("dernieres", { n: l.sur }) : l.sur }), detail: T("detailProgramme") };
   }
   return phraseLigne(r);
 }

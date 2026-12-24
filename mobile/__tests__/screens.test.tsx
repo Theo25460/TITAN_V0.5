@@ -268,7 +268,7 @@ describe("with account data", () => {
     show(<S.Progress />);
     expect(screen.getAllByTestId(/^reponse-/).length).toBeLessThanOrEqual(3);
     expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
-    expect(dit()).toMatch(/Tu as bougé 4 semaines sur 12/);
+    expect(dit()).toMatch(/Tu as bougé 4 semaines sur 7/);
     expect(dit()).not.toMatch(/Tendances|Maîtrise|chapitre|semaine tenue/i);
     fireEvent.press(screen.getByTestId("mesure-pas"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");

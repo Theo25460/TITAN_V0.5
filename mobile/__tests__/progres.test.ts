@@ -186,9 +186,9 @@ test("deux nombres qui s'écrivent pareil ne sont pas une hausse", () => {
 
 test("une seule semaine s'accorde au singulier, dans les trois langues", () => {
   const f = faits([course(1, 8, 44), course(8, 8, 44), course(9, 8, 44), yoga(2)], { sport: "running", periode: "4s" });
-  expect(phrases(f).at(-1)).toBe("Yoga aussi : 1 semaine sur 4");
-  setLocaleForTests("en"); expect(phrases(f).at(-1)).toBe("Yoga too: 1 week out of 4");
-  setLocaleForTests("de"); expect(phrases(f).at(-1)).toBe("Auch Yoga: 1 Woche von 4");
+  expect(phrases(f).at(-1)).toBe("Yoga aussi : 1 semaine sur 2");
+  setLocaleForTests("en"); expect(phrases(f).at(-1)).toBe("Yoga too: 1 week out of 2");
+  setLocaleForTests("de"); expect(phrases(f).at(-1)).toBe("Auch Yoga: 1 Woche von 2");
 });
 
 test("« de » ou « d’ » : une voyelle ou un h muet, jamais un y ni un h aspiré", () => {
@@ -207,4 +207,11 @@ test("un exercice connu porte le nom de la langue, à l'écran comme dans la rec
   expect(phrases(faits(logs, { sport: "muscu_gym" }))[0]).toMatch(/^Bench press: /);
   expect(correspond(logs[0], "bench")).toBe(true);
   expect(correspond(logs[0], "développé")).toBe(true);
+});
+
+test("une période plus longue que la grille nomme ses vingt-six semaines, dans les trois langues", () => {
+  const f = Reponses.construire(semaines(60, (r) => course(r, 8, 44)), { now: NOW, periode: "1a" });
+  expect(phrases(f).at(-1)).toBe("Le plus régulier : Course à pied, 26 semaines sur les 26 dernières");
+  setLocaleForTests("en"); expect(phrases(f).at(-1)).toMatch(/26 weeks out of the last 26$/);
+  setLocaleForTests("de"); expect(phrases(f).at(-1)).toMatch(/26 Wochen von den letzten 26$/);
 });

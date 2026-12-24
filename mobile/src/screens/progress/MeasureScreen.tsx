@@ -10,7 +10,7 @@ import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
-import { ecrireValeur, libelles, phraseMesure, reperes, tableau } from "../../lib/progresPhrases";
+import { ecrireValeur, libelles, phraseEstimees, phraseMesure, reperes, tableau } from "../../lib/progresPhrases";
 import type { RootParams } from "../../navigation/types";
 import { layout } from "../../theme/tokens";
 import { Bars } from "../../ui/Charts";
@@ -43,7 +43,7 @@ export function MeasureScreen({ route }: { route: RouteProp<RootParams, "Measure
       <View style={styles.corps}>
         {vide ? <Txt>{t("progres.mesureVide", { periode: t(`progres.surPeriode.${filtre.periode}` as MessageKey) })}</Txt> : (
           <>
-            <Bars sentence={phraseMesure(m)} detail={id === "charge" ? habitude(duSport) : undefined} values={m.valeurs} labels={libelles(m)} marks={reperes(m)} average={m.moyenne ?? undefined} family={filtre.sport ? Sports.familyOf(filtre.sport) : undefined} format={(v) => ecrireValeur(m.mesure, v)} />
+            <Bars sentence={phraseMesure(m)} detail={id === "charge" ? habitude(duSport) : phraseEstimees(m.estimees) || undefined} values={m.valeurs} labels={libelles(m)} marks={reperes(m)} average={m.moyenne ?? undefined} family={filtre.sport ? Sports.familyOf(filtre.sport) : undefined} format={(v) => ecrireValeur(m.mesure, v)} />
             <Valeurs titre={titre} lignes={tableau(m, m).reverse()} />
           </>
         )}

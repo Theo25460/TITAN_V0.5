@@ -14,7 +14,7 @@ import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
-import { ecrireValeur, EXEMPLE, phraseManque, totaux } from "../../lib/progresPhrases";
+import { ecrireValeur, EXEMPLE, phraseEstimees, phraseManque, totaux } from "../../lib/progresPhrases";
 import { layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { GhostRidge } from "../../ui/Charts";
@@ -86,6 +86,7 @@ function Totaux({ f }: { f: Faits }) {
           </View>
         ))}
       </View>
+      {f.estimees ? <Txt as="secondary" testID="progres-estimees">{phraseEstimees(f.estimees)}</Txt> : null}
     </Section>
   );
 }
@@ -119,6 +120,7 @@ function Vide({ faits, onNoter, onTout }: { faits: Faits; onNoter: () => void; o
       <Txt as="legend">{t("progres.exemple")}</Txt>
       <GhostRidge minutes={EXEMPLE} />
       {faits.manque && faits.seances ? <Txt as="section">{t("progres.dejaNotees", { seances: t("common.sessions", { count: faits.seances }), duree: ecrireValeur("min", faits.totaux.minutes) })}</Txt> : null}
+      {faits.manque && faits.estimees ? <Txt as="secondary">{phraseEstimees(faits.estimees)}</Txt> : null}
       <Txt>{phraseManque(faits)}</Txt>
       {faits.manque ? <Button session icon="plus" label={t("progres.noter")} onPress={onNoter} testID="progres-noter" /> : <Button kind="secondary" label={t("progres.voirTout")} onPress={onTout} testID="progres-tout" />}
     </View>

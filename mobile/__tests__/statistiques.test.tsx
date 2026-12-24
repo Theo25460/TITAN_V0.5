@@ -153,6 +153,24 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   for (const x of ["mesure-pas", "mesure-comparer", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
 });
 
+test("une durée estimée se dit, comme sur le site", async () => {
+  const sansDuree = (r: number) => ({ ...course(r), id: `sd${r}`, details: {} }) as TrainingLog;
+  mockState.logs = [sansDuree(1), sansDuree(2)];
+  await ouvrir(ProgressScreen);
+  expect(textes()).toMatch(/2 séances, (.+?) \1 estimées, faute de durée notée/);
+  screen.unmount();
+  mockState.logs = [sansDuree(1), sansDuree(2), course(3), course(4)];
+  await ouvrir(ProgressScreen);
+  expect(textes()).toMatch(/estimées, faute de durée notée/);
+  screen.unmount();
+  await ouvrir(MeasureScreen, { id: "temps" });
+  expect(textes()).toMatch(/estimées, faute de durée notée/);
+  screen.unmount();
+  mockState.logs = REGULIER();
+  await ouvrir(ProgressScreen);
+  expect(textes()).not.toMatch(/estimée/);
+});
+
 test("un filtre trop étroit ne ferme pas les autres mesures", async () => {
   choisirFiltre("owner-a", { sport: "muscu_gym", periode: "4s" });
   mockState.logs = [...REGULIER().filter((l) => l.sport === "running"), muscu(200)];
