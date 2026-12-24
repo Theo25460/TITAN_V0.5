@@ -19,7 +19,8 @@ test('a rate-limited session edit reaches the player as a readable French senten
 
 test('guild and Atelier screens map RATE_LIMITED to a readable sentence, in their message tables', () => {
   assert.match(read('js/app/communaute.js'), /^\s{4}RATE_LIMITED: "(?:Beaucoup|Trop)[^"]*[Rr]éessaie[^"]*",$/m, 'communaute.js MESSAGES entry');
-  assert.match(read('js/app/atelier.js'), /^\s*if \(m\.includes\("RATE_LIMITED"\)\) return "(?:Beaucoup|Trop)[^"]*[Rr]éessaie[^"]*";$/m, 'atelier.js messageOf branch');
+  assert.match(read('js/app/atelier.js'), /\["RATE_LIMITED", "trop"\]/, 'atelier.js, CAUSES');
+  assert.match(read('js/textes/fr.js'), /^\s*trop: "(?:Beaucoup|Trop)[^"]*[Rr]éessaie[^"]*",$/m, 'its sentence');
 });
 
 test('shop purchase: RATE_LIMITED is thrown as TROP_RAPIDE before the generic LIMIT branch (which says "stock épuisé")', () => {

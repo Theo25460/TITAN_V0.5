@@ -49,6 +49,9 @@ export async function ouvrir(nom, chemin, { width = 390, height = 844, changer =
 
 export const plat = (t) => t.replace(/\s+/g, " ").trim();
 export const feuille = (page) => page.locator("dialog[open]").last();
+/** La feuille est partie et la page a reçu la réponse. « [open] » ne suffit pas : l'attribut tombe un instant avant l'événement « close »,
+    et c'est lui qui retire la feuille puis redessine l'écran, d'un seul coup. */
+export const rangee = (page) => page.locator("dialog.feuille").waitFor({ state: "detached" });
 
 /** Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal. */
 export const releve = (page, racine = "main") => page.evaluate((racine) => {

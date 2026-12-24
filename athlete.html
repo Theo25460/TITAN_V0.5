@@ -3,35 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Carte d’athlète — TITAN</title>
-    <meta name="description" content="Une carte d’athlète TITAN, partagée par son auteur : rang, sports pratiqués et maîtrise." />
+    <title>Carte publique — TITAN</title>
+    <meta name="description" content="Une carte publique TITAN, partagée par son auteur : niveau, sports et insignes." />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#090c10" />
     <meta property="og:site_name" content="TITAN" />
     <meta property="og:type" content="profile" />
-    <meta property="og:title" content="Carte d’athlète TITAN" />
-    <meta property="og:description" content="Rang, sports pratiqués et maîtrise, partagés par leur auteur." />
+    <meta property="og:title" content="Carte publique TITAN" />
+    <meta property="og:description" content="Niveau, sports et insignes, partagés par leur auteur." />
     <meta property="og:image" content="https://titan-app.fr/image/og-titan.jpg" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
-    <link rel="stylesheet" href="/css/signature.css?v=1" />
-    <link rel="stylesheet" href="/css/one-communaute.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/profil.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc ob-page" data-shell="none">
+  <body class="asc titan" data-shell="none" data-territory="profil">
     <a class="asc-skip" href="#contenu">Aller au contenu</a>
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
-    <main class="ob-main ap-main" id="contenu">
-      <a class="asc-brand ob-brand" href="/" aria-label="TITAN, accueil"><span data-mark></span>TITAN</a>
-      <p id="athlete-status" role="status" aria-live="polite" class="asc-small">Chargement de la carte…</p>
+    <main class="pf-visite" id="contenu">
+      <a class="asc-brand" href="/" aria-label="TITAN, accueil"><span data-mark></span>TITAN</a>
+      <p id="athlete-status" role="status" aria-live="polite" class="hors-ecran">Lecture de la carte…</p>
       <div id="athlete" aria-busy="true">
-        <div class="asc-skeleton" style="height: 260px; border-radius: 26px"></div>
+        <div class="sq" aria-hidden="true"><div class="sq-rangee"><i></i><span><i></i><i></i></span></div><div class="sq-rangee"><i></i><span><i></i><i></i></span></div><div class="sq-rangee"><i></i><span><i></i><i></i></span></div></div>
       </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
@@ -44,8 +46,11 @@
     <script src="/js/renaissance-catalog.js?v=300.1-v12"></script>
     <script src="/js/core/progress.js?v=301.48"></script>
     <script src="/js/core/titles.js?v=300.0"></script>
+    <script src="/js/textes/fr.js?v=1"></script>
+    <script src="/js/ui/base.js?v=1"></script>
     <script src="/js/ui/retour.js?v=301.0"></script>
     <script src="/js/app/shell.js?v=301.0"></script>
-    <script src="/js/app/athlete.js?v=300.5"></script>
+    <script src="/js/app/carte-athlete.js?v=1"></script>
+    <script src="/js/app/athlete.js?v=303.0"></script>
   </body>
 </html>

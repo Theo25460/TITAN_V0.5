@@ -51,7 +51,7 @@ async function connected(path, width = 1440, init = null) {
   return { page, context, errors };
 }
 
-test("profil et réglages (R-18): the redraws of the loading page keep the nodes that did not change, an open group and the focus", async () => {
+test("profil et réglages (R-18): the redraws of the loading page keep the nodes that did not change, the open sheet and the focus", async () => {
   const { page, context, errors } = await connected("/profile");
   try {
     const repeat = async () => {
@@ -63,22 +63,26 @@ test("profil et réglages (R-18): the redraws of the loading page keep the nodes
     };
     await page.locator(".pf-rangees").waitFor();
     // Held by reference (an attribute would itself be a difference the redraw puts back).
-    await page.waitForFunction(() => document.querySelector('[data-profile-rangee="TITAN+"]'));
+    await page.waitForFunction(() => document.querySelector('[data-rangee="titan-plus"]'));
     await page.waitForTimeout(800);
-    await page.evaluate(() => { window.b2Rows = document.querySelector(".pf-rangees"); window.b2Hero = document.querySelector(".pf-hero"); });
+    await page.evaluate(() => { window.b2Rows = document.querySelector(".pf-rangees"); window.b2Hero = document.querySelector(".pf-moi"); });
     // The page is drawn again on every history, queue and adventure event: a dozen while it loads, more here on purpose.
     await repeat();
     assert.equal(await page.evaluate(() => document.querySelector(".pf-rangees") === window.b2Rows && window.b2Rows.isConnected), true, "the rows of the Profil are the same nodes, never swapped under a reader");
-    assert.equal(await page.evaluate(() => document.querySelector(".pf-hero") === window.b2Hero), true);
-    // An open group stays open and its summary keeps the focus through a redraw.
-    const group = page.locator('[data-profile-group="identity"]');
-    await group.locator("> summary").focus();
+    assert.equal(await page.evaluate(() => document.querySelector(".pf-moi") === window.b2Hero), true);
+    // An open sheet stays open and its control keeps the focus through a redraw; closed, the focus is back on what opened it.
+    await page.locator("[data-vitrine-choisir]").focus();
     await page.keyboard.press("Enter");
-    assert.equal(await group.getAttribute("open"), "");
+    const choice = page.locator("dialog[open] [data-vitrine-cle]").first();
+    await choice.focus();
+    const key = await choice.getAttribute("data-vitrine-cle");
     await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
     await page.waitForTimeout(120);
-    assert.equal(await group.getAttribute("open"), "");
-    assert.equal(await page.evaluate(() => document.activeElement?.closest("[data-profile-group]")?.dataset.profileGroup), "identity");
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.vitrineCle), key);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    assert.equal(await page.evaluate(() => "vitrineChoisir" in document.activeElement.dataset), true);
     // Réglages: a row under the finger is never replaced.
     await page.goto(BASE + "/reglages#donnees", { waitUntil: "load" });
     await page.locator('[data-reglage="exporter"]').waitFor();
@@ -276,12 +280,12 @@ test("Toutes les fonctions (C2-12 Web): a pin whose flag is closed for now is ke
   } finally { await context.close(); }
 });
 
-test("profil (E4.1, REPO-B3-31): in discovery mode the XP is an estimate and says so (« ≈ »)", async () => {
+test("profil (E4.1, REPO-B3-31): in discovery mode the level is an estimate and says so", async () => {
   const { context, page, errors } = await guestPage("/profile");
   try {
-    const xp = page.locator(".pf-xp");
-    await xp.waitFor();
-    assert.match(await xp.innerText(), /^≈ \d/);
+    const niveau = page.locator("[data-niveau]");
+    await niveau.waitFor();
+    assert.match(await niveau.innerText(), /^Niveau \d+, estimé/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

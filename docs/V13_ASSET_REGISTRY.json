@@ -3944,7 +3944,7 @@
         {
           "source": "css/ascension-app.css",
           "lines": [
-            1609
+            1480
           ],
           "evidence": "literal"
         },
@@ -14454,7 +14454,7 @@
         {
           "source": "css/ascension-app.css",
           "lines": [
-            1609
+            1480
           ],
           "evidence": "literal"
         },
@@ -14929,7 +14929,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97377,
-      "version": "sha256:61d12f3c6095bde05e0b2f7bee501bc7de49c135199aa78b1a60c6165394bf29",
+      "version": "sha256:3a79ab614109b32349f015e6e0c5b2e0ad7b814f08dd77fc133ea35074d042cb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -14981,8 +14981,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 23431,
-      "version": "sha256:b378743d8f153e5a67cca9c1781d50a3212e2efde98142f4e34e88a9f398a122",
+      "bytes": 23460,
+      "version": "sha256:f33467be095013bc0c920a91e6f6612d8dcdb3ff13f7d9a828644896f504e177",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15217,8 +15217,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 12265,
-      "version": "sha256:ab044d3eddb1f049e479f35866bcbb6273ef8d28bc9381400a3e662ddb462622",
+      "bytes": 12348,
+      "version": "sha256:3b0af608599734025d10ef349f7829fe39e7f6c10cd617096d74bf2bf08db488",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

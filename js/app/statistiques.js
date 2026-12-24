@@ -51,6 +51,14 @@
   }
 
   /* ---------- L'écran ---------- */
+  /** ABO-04 : pour un abonné, les totaux disent aussi ce qu'ils étaient sur autant de semaines d'avant, sans rien ouvrir. Les séances sont
+      déjà là : aucune demande de plus. Un carnet encore incomplet sur l'appareil ne se compare pas. Sans TITAN+, les totaux restent seuls. */
+  function totaux() {
+    const c = root.state.user.is_elite === true ? R.comparaison(logs(), { ...filtre, now: new Date() }) : null;
+    const face = c && root.TitanHistoryWindow?.covers?.(root.titanHistoryCoverageOf?.(compte()), c.debut.getTime()) !== false ? c : null, vus = face ? { ...faits, totaux: face.recent } : faits;
+    const titre = face ? `<h2 class="t-ligne">${ecrire(T("avantTitre", { n: face.semaines }))}</h2><span class="repere-plus">${ecrire(T("titanPlus"))}</span>` : "";
+    return `<section class="pg-totaux"${face ? " data-avant" : ""} aria-label="${esc(T("totaux"))}">${titre}${V.totaux(vus, V.totauxChoisis(vus, V.lireTotaux(compte())), face?.avant)}${UI.boutonIcone({ icone: "settings", nom: T("choisirTotaux"), attrs: { "data-choisir-totaux": true, "aria-haspopup": "dialog" } })}</section>`;
+  }
   function ecran() {
     faits = R.construire(logs(), { ...filtre, now: new Date() });
     if (!R.sports(logs()).length) return V.couverture() + V.vide(faits);
@@ -59,7 +67,7 @@
     // Un abonné n'a pas besoin qu'on lui dise ce qui vient de TITAN+.
     const abonne = root.state.user.is_elite === true, plus = (cle, attr) => `<button type="button" class="bt c" aria-haspopup="dialog" ${attr}><span>${ecrire(T(cle))}</span>${abonne ? "" : `<span class="repere-plus">${ecrire(T("titanPlus"))}</span>`}</button>`;
     return `${V.couverture()}${etiquettes}<div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
-      <section class="pg-totaux" aria-label="${esc(T("totaux"))}">${V.totaux(faits, V.totauxChoisis(faits, V.lireTotaux(compte())))}${UI.boutonIcone({ icone: "settings", nom: T("choisirTotaux"), attrs: { "data-choisir-totaux": true, "aria-haspopup": "dialog" } })}</section>${V.estimees(faits.estimees)}
+      ${totaux()}${V.estimees(faits.estimees)}
       <div class="pg-suite">${plus("comparer", "data-comparer")}${plus("bilan", "data-bilan")}${UI.bouton({ libelle: T("autres"), genre: "second", attrs: { "data-autres": true, "aria-haspopup": "dialog" } })}</div>`;
   }
   function rendre() {
@@ -261,6 +269,8 @@
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
   const reprendrePas = () => { if (pas.etat === "erreur") pas = { ...SANS_PAS }; plusTard(); };
   for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
+  // Les pas ne dépendent pas des séances : ils se lisent dès que le compte est là, même si les séances tardent ou n'arrivent jamais.
+  if (mesure === "pas") root.addEventListener("titan:account-changed", () => { attend = false; plusTard(); });
   root.addEventListener("titan:history-updated", () => { attend = false; panne = false; plusTard(); });
   root.addEventListener("titan:history-error", () => { attend = false; panne = true; plusTard(); });
   root.addEventListener("online", reprendrePas);

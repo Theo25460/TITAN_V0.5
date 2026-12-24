@@ -104,8 +104,8 @@ async function device(browser, cloud, base) {
 }
 
 
-async function loadJournal(page, base, expectedActive, { reload = false } = {}) {
-  if (reload) await page.reload(); else await page.goto(base + "/journal");
+async function loadJournal(page, base, expectedActive) {
+  await page.goto(base + "/journal"); // the warm load too: after a correction the address is the one of the session page
   await page.waitForFunction(() => window.__bench?.firstRow, null, { polling: 50, timeout: 300000 });
   await page.waitForFunction((n) => window.titanCloudHistoryLoadedAt && (window.state?.history?.length || 0) >= n
     && (!window.TitanHistoryWindow || window.titanHistoryCoverage?.complete !== false), expectedActive, { polling: 50, timeout: 300000 });
@@ -240,7 +240,7 @@ async function main() {
         await page.waitForTimeout(1500);
         await page.evaluate(() => { window.__bench.firstRow = null; });
         // Warm: the same browser profile, IndexedDB filled by the previous load.
-        const warm = await loadJournal(page, base, expected, { reload: true });
+        const warm = await loadJournal(page, base, expected);
         const warmTraffic = { requests: cloud.requests.length, mb: cloud.bytes / 1e6, gzMb: cloud.gz / 1e6 };
         const stillThere = await page.evaluate(({ id, field }) => { const l = window.state.history.find((x) => x.id === id); return field === "elevation" ? l?.details?.elevation : l?.details?.duration; }, { id: cloud.oldId, field: EDIT });
         const offline = await offlineReload(page, context, base, cloud);

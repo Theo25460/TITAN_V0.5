@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
-import { attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
+import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
 const dossier = process.argv[2] || "test-results/chrome-android";
@@ -31,7 +31,7 @@ try {
   const photo = (nom) => telephone.screenshot({ path: `${dossier}/${nom}.png` });
 
   await contexte.addInitScript(() => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); });
-  const demonstration = async (quoi) => { await page.goto(DEPART); await page.goto(DEMONSTRATION); await attendre(quoi, etat, (e) => e.pret); };
+  const demonstration = async (quoi) => { await aller(page, DEPART); await aller(page, DEMONSTRATION); await attendre(quoi, etat, (e) => e.pret); };
   await demonstration("la démonstration est prête");
   // Au premier lancement, Chrome montre parfois sa propre fenêtre ou sa grille d'onglets : le retour fermerait cela, et non la page.
   const barre = "com.android.chrome:id/url_bar";
@@ -52,7 +52,7 @@ try {
   await retour();
   await attendre("sans aucune feuille, un appui sur retour quitte la page", etat, (e) => e.adresse === DEPART);
   await contexte.route(NUE, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE_NUE }));
-  await page.goto(NUE);
+  await aller(page, NUE);
   await page.getByRole("button", { name: "Ouvrir" }).click();
   await pause(700);
   const recent = await page.evaluate(() => "CloseWatcher" in window);
