@@ -1,0 +1,75 @@
+/* L'Aide (L7 : AID-01) : chercher, dix questions, un seul « Nous écrire ». Les réponses sont dans l'app et se lisent hors ligne. */
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { setLocaleForTests, t } from "../src/i18n";
+import settings from "../src/i18n/messages/settings";
+import { composeMail } from "../src/lib/feedback";
+import { HelpScreen } from "../src/screens/settings/HelpScreen";
+
+const go = jest.fn();
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, bottom: 16, left: 0, right: 0 } };
+const show = () => render(<SafeAreaProvider initialMetrics={metrics}><HelpScreen navigation={{ navigate: go } as never} route={{ key: "h", name: "Help" } as never} /></SafeAreaProvider>);
+beforeEach(() => { go.mockClear(); setLocaleForTests("fr"); });
+afterEach(() => setLocaleForTests("fr"));
+
+test("dix questions, un seul bouton pour écrire ; une réponse à la fois, dans une feuille", () => {
+  show();
+  expect(screen.getAllByTestId(/^help-q\d+$/)).toHaveLength(10);
+  expect(screen.getAllByText("Nous écrire")).toHaveLength(1);
+  expect(screen.queryByTestId("help-answer")).toBeNull();
+  fireEvent.press(screen.getByTestId("help-q1"));
+  expect(screen.getByTestId("help-answer").props.children).toMatch(/gardée sur ce téléphone/);
+  expect(screen.getAllByText("Nous écrire")).toHaveLength(1);
+  fireEvent.press(screen.getByTestId("help-write"));
+  expect(go).toHaveBeenCalledWith("Feedback");
+});
+
+test("ACC-14 : le calcul de l'XP est expliqué ici, avec ses plafonds, et mène à toutes les règles", () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  show();
+  fireEvent.press(screen.getByTestId("help-q3"));
+  expect(String(screen.getByTestId("help-answer").props.children).replace(/\s/g, " ")).toMatch(/durée et ton ressenti.*10 XP.*1 800 XP par jour et 9 600 par semaine/);
+  fireEvent.press(screen.getByTestId("help-xp-rules"));
+  expect(open.mock.calls[0]![0]).toMatch(/\/niveaux-et-xp$/);
+  open.mockRestore();
+});
+
+test("chercher : les accents et les majuscules ne comptent pas, la réponse compte aussi ; sans résultat, une phrase", () => {
+  show();
+  const chercher = (mots: string) => { fireEvent.changeText(screen.getByTestId("help-search"), mots); return screen.queryAllByTestId(/^help-q\d+$/).map((x) => x.props.testID); };
+  expect(chercher("CREDITS")).toContain("help-q7");
+  expect(chercher("harcele")).toEqual(["help-q10"]);
+  expect(chercher("ressenti")).toEqual(["help-q3"]);
+  expect(screen.queryByTestId("help-tour")).toBeNull();
+  expect(chercher("zzz")).toEqual([]);
+  expect(screen.getByTestId("help-none")).toBeTruthy();
+  expect(screen.getByTestId("help-write")).toBeTruthy();
+  expect(chercher("")).toHaveLength(10);
+});
+
+test("les premiers pas, l'aide du site, le recours, le Web et À propos restent à un toucher", () => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  show();
+  for (const [id, ...cible] of [["help-tour", "Tour", { replay: true }], ["help-guide", "Guide"], ["help-web", "WebHub"], ["help-about", "About"]] as const) {
+    fireEvent.press(screen.getByTestId(id));
+    expect(go).toHaveBeenLastCalledWith(...cible);
+  }
+  fireEvent.press(screen.getByTestId("help-center"));
+  fireEvent.press(screen.getByTestId("help-contest"));
+  expect(open.mock.calls.map((c) => c[0])).toEqual(["https://titan-app.fr/service", "https://titan-app.fr/recours"]);
+  open.mockRestore();
+});
+
+test("les dix réponses existent dans les trois langues, sans nommer un magasin (un iPhone les lit aussi)", () => {
+  for (const langue of ["fr", "en", "de"] as const) {
+    const textes = settings[langue] as unknown as Record<string, string>;
+    for (let n = 1; n <= 10; n++) expect(textes[`settings.help.q${n}`] && textes[`settings.help.a${n}`]).toBeTruthy();
+    expect(Object.entries(textes).filter(([k]) => /^settings\.help\.[qa]\d/.test(k)).map(([, v]) => v).join(" ")).not.toMatch(/Google Play|App Store|Android|€/);
+  }
+});
+
+test("une question de compte ou de données part avec son sujet", () => {
+  expect(composeMail("account", "Je veux changer mon adresse.", null, "iOS").subject).toBe("TITAN iOS — Compte ou données");
+  expect(t("settings.feedback.account")).toBe("Mon compte");
+});

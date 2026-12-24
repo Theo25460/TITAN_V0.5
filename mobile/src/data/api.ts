@@ -218,7 +218,7 @@ export function adventureAction(snapshot: AdventureSnapshot, action: "start" | "
 }
 
 /* ---------- Atelier (cosmetics only, bought with credits earned by training) ---------- */
-export type AtelierItem = { id: string; cosmetic: string; slot: "frame" | "map" | "card"; unlock: string; name: string; description: string | null; price: number; min_level: number; owned: boolean };
+export type AtelierItem = { id: string; cosmetic: string; slot: "frame" | "map" | "card"; unlock: string; name: string; description: string | null; price: number; min_level: number; owned: boolean; /** false : prêté tant que TITAN+ est actif. */ permanent?: boolean; plus_access?: boolean };
 export type Atelier = { credits: number; level: number; week_credits: number; week_credit_cap: number; plus: { active: boolean }; appearance: Record<string, string>; items: AtelierItem[] };
 export const fetchAtelier = (owner: string) => ownerRpc<Atelier>(owner, "titan_atelier", {});
 export async function purchaseItem(owner: string, itemId: string) {

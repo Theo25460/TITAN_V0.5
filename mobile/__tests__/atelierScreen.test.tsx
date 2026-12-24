@@ -1,128 +1,218 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+/* Personnaliser (L7 : PRF-08, 09, 10, AVE-16). Les crédits viennent de l'entraînement : ces essais fixent ce que la personne lit après un
+   échange. Un objet n'est dit « à toi » et porté que si le serveur a accepté l'échange, puis le changement d'apparence. */
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { setLocaleForTests } from "../src/i18n";
 import { AtelierScreen } from "../src/screens/profile/AtelierScreen";
 
-// The Atelier exchanges credits earned by training for cosmetics. These tests pin what the player is told after an exchange:
-// a piece is said to be worn only when the server accepted both the exchange and the change of appearance.
-const mockToast = jest.fn();
-const mockPurchase = jest.fn();
-const mockAppearance = jest.fn();
-const mockAlert = jest.fn();
-const item = { id: "frame-ember", slot: "frame", cosmetic: "ember", name: "Cadre Braise", unlock: "credits", price: 120, owned: false, min_level: 1 };
-const plusItem = { id: "frame-aurora", slot: "frame", cosmetic: "aurora", name: "Cadre Aurore", unlock: "plus", price: 0, owned: false, min_level: 1 };
-const mockAtelier = { credits: 300, week_credits: 40, week_credit_cap: 200, level: 4, appearance: { frame: "base" }, items: [item, plusItem] };
-const mockNavigate = jest.fn();
-let mockSellsPlus = false;
+const mockDire = jest.fn(), mockPurchase = jest.fn(), mockAppearance = jest.fn(), mockAvatar = jest.fn(), mockAlert = jest.fn(), mockNavigate = jest.fn(), mockSetOptions = jest.fn();
+const ITEMS = () => [
+  { id: "cos_frame_base", slot: "frame", cosmetic: "base", name: "Cadre Classique", unlock: "default", price: 0, owned: true, min_level: 1, permanent: true },
+  { id: "frame-ember", slot: "frame", cosmetic: "ember", name: "Cadre Braise", unlock: "credits", price: 120, owned: false, min_level: 1, permanent: false },
+  { id: "frame-aurora", slot: "frame", cosmetic: "aurora", name: "Cadre Aurore", unlock: "plus", price: 0, owned: false, min_level: 1, permanent: false },
+  { id: "frame-titan", slot: "frame", cosmetic: "titan", name: "Cadre Titan", unlock: "rank", price: 0, owned: false, min_level: 9, permanent: false },
+  { id: "map-dusk", slot: "map", cosmetic: "map-dusk", name: "Crépuscule", unlock: "credits", price: 200, owned: false, min_level: 1, permanent: false },
+  { id: "card-forge", slot: "card", cosmetic: "card-forge", name: "Carte Forge", unlock: "credits", price: 90, owned: true, min_level: 1, permanent: true },
+];
+const mockAtelier = { credits: 300, week_credits: 40, week_credit_cap: 200, level: 4, appearance: { frame: "base" } as Record<string, string>, items: ITEMS() };
+let mockLu: { data?: unknown; isLoading?: boolean; error?: unknown } = {};
+const mockRelire = jest.fn();
+let mockSellsPlus = false, mockOnline = true, mockOwner = "owner-a";
 jest.mock("../src/lib/appleBilling", () => {
   const actual = jest.requireActual("../src/lib/appleBilling");
   return Object.defineProperty({ ...actual }, "IOS_BILLING_BUILD", { get: () => mockSellsPlus });
 });
-jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate }) }));
-
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate, setOptions: mockSetOptions }) }));
 jest.mock("@tanstack/react-query", () => ({ ...jest.requireActual("@tanstack/react-query"), useQueryClient: () => ({ invalidateQueries: jest.fn(async () => undefined) }) }));
 jest.mock("../src/data/hooks", () => ({
   keys: { atelier: (o: string) => ["atelier", o], profile: (o: string) => ["profile", o], adventure: (o: string) => ["adventure", o] },
-  useAtelier: () => ({ data: mockAtelier, isLoading: false, isRefetching: false, refetch: jest.fn() }),
-  useAdventure: () => ({ data: { level: 4, avatar: "scout" } }),
+  useAtelier: () => ({ isLoading: false, isRefetching: false, refetch: mockRelire, ...mockLu }),
+  useAdventure: () => ({ data: { level: 4, avatar: "scout", selected_world: "marees" } }), useProfile: () => ({ data: { username: "Alex", appearance: {} } }),
+  useAdventureAction: () => ({ mutateAsync: mockAvatar }), useLogs: () => ({ active: [] }),
 }));
-jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
-jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
-jest.mock("../src/components/Toast", () => ({ useToast: () => mockToast }));
+jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner }));
+jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline }));
+jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
+jest.mock("../src/components/RpgBonusCard", () => ({ RpgBonusCard: () => { const { View } = require("react-native"); return <View testID="bonus" />; } }));
 jest.mock("../src/components/Dialog", () => ({ Alert: { alert: (...args: unknown[]) => mockAlert(...args) } }));
-jest.mock("../src/data/api", () => ({
-  purchaseItem: (...a: unknown[]) => mockPurchase(...a),
-  setAppearance: (...a: unknown[]) => mockAppearance(...a),
-}));
+jest.mock("../src/data/api", () => ({ purchaseItem: (...a: unknown[]) => mockPurchase(...a), setAppearance: (...a: unknown[]) => mockAppearance(...a) }));
 
-const metrics = { frame: { x: 0, y: 0, width: 360, height: 740 }, insets: { top: 24, bottom: 16, left: 0, right: 0 } };
-
-async function exchange() {
-  render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, bottom: 16, left: 0, right: 0 } };
+const page = () => <SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>;
+const ouvrir = (genre?: "frame" | "map" | "card") => { const v = render(page()); if (genre) fireEvent.press(screen.getByTestId(`atelier-genre-${genre}`)); return v; };
+const textes = () => { const out: string[] = []; const lire = (x: unknown): void => { if (typeof x === "string") out.push(x); else if (Array.isArray(x)) x.forEach(lire); else if (x && typeof x === "object") lire((x as { children?: unknown }).children); }; lire(screen.toJSON()); return out.join(" "); };
+type Bouton = { text: string; onPress?: () => Promise<void> };
+const demande = () => mockAlert.mock.calls.at(-1) as [string, string, Bouton[]];
+const accepter = async () => { await act(async () => { await demande()[2].find((b) => b.text === "Débloquer et choisir")!.onPress!(); }); };
+async function echanger() {
+  ouvrir("frame");
   fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
-  expect(screen.getByText("Solde après échange · 180 crédits")).toBeTruthy();
+  expect(screen.getByText("120 crédits. Il t’en restera 180.")).toBeTruthy();
   expect(mockPurchase).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByText("Obtenir pour 120 crédits"));
+  fireEvent.press(screen.getByTestId("atelier-debloquer"));
   expect(mockAlert).toHaveBeenCalledTimes(1);
-  const [title, body, buttons] = mockAlert.mock.calls[0] as [string, string, { text: string; onPress?: () => Promise<void> }[]];
-  expect(title).toBe("Obtenir « Cadre Braise » ?");
-  expect(body).toMatch(/Purement visuel/);
-  const confirm = buttons.find((b) => b.text === "Échanger 120 crédits");
-  await act(async () => { await confirm!.onPress!(); });
+  expect(demande().slice(0, 2)).toEqual(["Débloquer « Braise » ?", "120 crédits. Il t’en restera 180."]);
+  await accepter();
 }
 
-beforeEach(() => { mockToast.mockReset(); mockPurchase.mockReset(); mockAppearance.mockReset(); mockAlert.mockReset(); });
+beforeEach(() => { jest.resetAllMocks(); setLocaleForTests("fr"); mockSellsPlus = false; mockOnline = true; mockOwner = "owner-a"; mockAtelier.credits = 300; mockAtelier.items = ITEMS(); mockLu = { data: mockAtelier }; });
 
-test("an exchange whose piece cannot be put on says it is in the collection but not worn", async () => {
+test("PRF-08, AVE-16 : l'aperçu reste en haut, à 160 points au moins ; quatre catégories, une grille", () => {
+  ouvrir();
+  const portrait = StyleSheet.flatten(within(screen.getByTestId("atelier-scene")).getByTestId("avatar").props.style);
+  expect(portrait.width).toBeGreaterThanOrEqual(160);
+  expect(screen.getAllByTestId(/^atelier-genre-/).map((x) => x.props.testID)).toEqual(["portrait", "frame", "map", "card"].map((g) => `atelier-genre-${g}`));
+  expect(screen.getByTestId("atelier-objets-portrait")).toBeTruthy();
+  for (const genre of ["frame", "map", "card"] as const) {
+    fireEvent.press(screen.getByTestId(`atelier-genre-${genre}`));
+    expect(screen.getByTestId(`atelier-objets-${genre}`)).toBeTruthy();
+    expect(screen.getByTestId("atelier-scene")).toBeTruthy();
+  }
+});
+
+test("PRF-09, 10 : une mention par objet, et aucune liste de ce que l'objet ne donne pas", () => {
+  ouvrir("frame");
+  const dits = screen.getAllByTestId(/^atelier-preview-/).map((x) => x.props.accessibilityLabel);
+  expect(dits).toEqual(["Classique, Choisi", "Braise, 120 crédits", "Aurore, À débloquer", "Titan, Niveau 9"]);
+  expect(textes()).not.toMatch(/Purement visuel|aucun avantage|compte à rebours|rotation/i);
+});
+
+test("un objet échangé puis refusé à porter est à toi, et la phrase dit comment l'utiliser", async () => {
   mockPurchase.mockResolvedValue(undefined);
   mockAppearance.mockRejectedValue(new Error("NETWORK"));
-  await exchange();
+  await echanger();
   expect(mockPurchase).toHaveBeenCalledWith("owner-a", "frame-ember");
   expect(mockAppearance).toHaveBeenCalledWith("owner-a", "frame", "frame-ember");
-  expect(mockToast).toHaveBeenCalledTimes(1);
-  expect(mockToast).toHaveBeenCalledWith({ kind: "ok", title: "Cadre Braise ajouté à ta collection", message: "Il n’a pas pu être équipé : touche « Équiper » sur sa carte." });
+  expect(mockDire.mock.calls).toEqual([[{ text: "Braise est à toi. Touche « Choisir » pour l’utiliser." }]]);
 });
 
-test("an exchange that is also put on says so", async () => {
+test("un objet échangé et porté se dit en une phrase", async () => {
   mockPurchase.mockResolvedValue(undefined);
   mockAppearance.mockResolvedValue(undefined);
-  await exchange();
-  expect(mockToast).toHaveBeenCalledWith({ kind: "ok", title: "Cadre Braise ajouté et équipé" });
+  await echanger();
+  expect(mockDire.mock.calls).toEqual([[{ text: "Braise est à toi." }]]);
 });
 
-test("a refused exchange never tries to put the piece on and explains the refusal", async () => {
+test("un échange refusé n'essaie pas de porter l'objet et explique le refus", async () => {
   mockPurchase.mockRejectedValue(new Error("INSUFFICIENT_CREDITS"));
-  await exchange();
+  await echanger();
   expect(mockAppearance).not.toHaveBeenCalled();
-  expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "err", title: "Échange impossible" }));
+  expect(mockDire).toHaveBeenCalledTimes(1);
+  expect(mockDire.mock.calls[0][0].text).not.toMatch(/est à toi/);
 });
 
-test("le solde insuffisant permet l’essayage et explique le chemin restant", () => {
+test("le solde insuffisant permet l'essai et dit le chemin restant, sans bouton", () => {
   mockAtelier.credits = 20;
-  try {
-    render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
-    fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
-    expect(screen.getByText("Encore 100 crédits à gagner en séance.")).toBeTruthy();
-    fireEvent.press(screen.getByText("Obtenir pour 120 crédits"));
-    expect(mockAlert).not.toHaveBeenCalled();
-    expect(mockPurchase).not.toHaveBeenCalled();
-  } finally {
-    mockAtelier.credits = 300;
-  }
+  ouvrir("frame");
+  fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
+  expect(screen.getByText("Il manque 100 crédits, soit environ 3 séances.")).toBeTruthy();
+  expect(screen.queryByTestId("atelier-debloquer")).toBeNull();
+  expect(mockAlert).not.toHaveBeenCalled();
 });
 
-test("une pièce acquise s’équipe sans second échange", async () => {
-  item.owned = true;
-  try {
-    mockAppearance.mockResolvedValue(undefined);
-    render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
-    fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
-    await act(async () => { fireEvent.press(screen.getByText("Équiper")); });
-    expect(mockPurchase).not.toHaveBeenCalled();
-    expect(mockAppearance).toHaveBeenCalledWith("owner-a", "frame", item.id);
-    expect(mockToast).toHaveBeenCalledWith({ kind: "ok", title: "Cadre Braise équipé" });
-  } finally {
-    item.owned = false;
-  }
+test("une pièce acquise se choisit sans second échange", async () => {
+  mockAppearance.mockResolvedValue(undefined);
+  ouvrir("card");
+  fireEvent.press(screen.getByTestId("atelier-preview-card-forge"));
+  await act(async () => { fireEvent.press(screen.getByTestId("atelier-choisir")); });
+  expect(mockPurchase).not.toHaveBeenCalled();
+  expect(mockAppearance).toHaveBeenCalledWith("owner-a", "card", "card-forge");
+});
+
+test("le portrait se choisit ici ; un portrait hors de portée dit combien de niveaux il manque", async () => {
+  mockAvatar.mockResolvedValue({});
+  ouvrir();
+  const verrouille = screen.getAllByTestId(/^atelier-preview-/).find((x) => /, Niveau \d+$/.test(x.props.accessibilityLabel))!;
+  fireEvent.press(verrouille);
+  expect(screen.getByText(/^Encore \d+ niveaux? à gagner\.$/)).toBeTruthy();
+  expect(screen.queryByTestId("atelier-choisir")).toBeNull();
+  const libre = screen.getAllByTestId(/^atelier-preview-/).find((x) => /, À toi$/.test(x.props.accessibilityLabel))!;
+  fireEvent.press(libre);
+  await act(async () => { fireEvent.press(screen.getByTestId("atelier-choisir")); });
+  expect(mockAvatar).toHaveBeenCalledWith({ action: "avatar", params: { avatar: libre.props.testID.replace("atelier-preview-", "") } });
+});
+
+test("une pièce prêtée par TITAN+ se choisit, ou se garde contre des crédits", async () => {
+  mockAtelier.items = ITEMS().map((i) => (i.id === "frame-ember" ? { ...i, owned: true, plus_access: true } : i));
+  ouvrir("frame");
+  expect(screen.getByTestId("atelier-preview-frame-ember").props.accessibilityLabel).toBe("Braise, TITAN+");
+  fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
+  expect(screen.getByText("Prêté par TITAN+. À toi pour 120 crédits.")).toBeTruthy();
+  expect(screen.getByTestId("atelier-choisir")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("atelier-garder"));
+  expect(demande()[0]).toBe("Débloquer « Braise » ?");
+});
+
+test("hors ligne : on essaie, rien ne part et rien n'est débité", () => {
+  mockOnline = false;
+  ouvrir("frame");
+  fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
+  fireEvent.press(screen.getByTestId("atelier-debloquer"));
+  expect(mockAlert).not.toHaveBeenCalled();
+  expect(mockDire).toHaveBeenLastCalledWith({ text: "Il faut le réseau pour débloquer. Tes crédits restent intacts." });
+});
+
+test("le compte change pendant la question : l'ancien accord n'achète rien", async () => {
+  const v = ouvrir("frame");
+  fireEvent.press(screen.getByTestId("atelier-preview-frame-ember"));
+  fireEvent.press(screen.getByTestId("atelier-debloquer"));
+  mockOwner = "owner-b";
+  v.rerender(page());
+  await accepter();
+  expect(mockPurchase).not.toHaveBeenCalled();
+});
+
+test("le compte change pendant l'envoi : la réponse d'avant ne dit rien", async () => {
+  let finir!: () => void;
+  mockAppearance.mockReturnValue(new Promise<void>((ok) => { finir = ok; }));
+  const v = ouvrir("card");
+  fireEvent.press(screen.getByTestId("atelier-preview-card-forge"));
+  await act(async () => { fireEvent.press(screen.getByTestId("atelier-choisir")); });
+  mockOwner = "owner-b";
+  v.rerender(page());
+  await act(async () => { finir(); });
+  expect(mockDire).not.toHaveBeenCalled();
+});
+
+test("les crédits : la semaine et son plafond, puis d'où ils viennent, dans une feuille", () => {
+  ouvrir();
+  const { headerRight } = mockSetOptions.mock.calls.at(-1)![0];
+  const solde = render(headerRight());
+  expect(solde.getByTestId("atelier-credits").props.accessibilityLabel).toBe("300 crédits, voir d’où ils viennent");
+});
+
+test("les objets ne sont pas arrivés : la panne se dit et se relit ; les portraits restent", () => {
+  mockLu = { data: undefined, error: new Error("NETWORK") };
+  ouvrir();
+  expect(screen.getByTestId("atelier-objets-portrait")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("atelier-genre-frame"));
+  fireEvent.press(screen.getByText("Réessayer"));
+  expect(mockRelire).toHaveBeenCalled();
+});
+
+// D8 : la vidéo récompensée garde sa place dans cet écran, sur iPhone, derrière le même drapeau (RpgBonusCard le lit).
+test("la place de la vidéo récompensée ne change pas", () => {
+  ouvrir();
+  expect(screen.getByTestId("bonus")).toBeTruthy();
 });
 
 // E4.1 (REPO-B1-20): a TITAN+ piece said « TITAN+ · bientôt » with no way out, while TITAN+ is on sale on Android since 19/11.
 // (The Jest preset renders as iOS.) An iPhone build without App Store purchases never announces TITAN+; a build that sells it
 // — like Android — says the piece comes with TITAN+ and leads to the offer.
 test("iPhone build without purchases: a TITAN+ piece stays « to unlock », without a way to an offer it cannot sell", () => {
-  render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
+  ouvrir("frame");
   fireEvent.press(screen.getByTestId("atelier-preview-frame-aurora"));
-  expect(screen.getAllByText("À débloquer").length).toBeGreaterThan(0);
-  expect(screen.queryByText(/bientôt/)).toBeNull();
+  expect(screen.getByTestId("atelier-preview-frame-aurora").props.accessibilityLabel).toBe("Aurore, À débloquer");
+  expect(screen.queryByText(/bientôt|TITAN\+/)).toBeNull();
   expect(screen.queryByTestId("atelier-see-plus")).toBeNull();
 });
 
 test("a build that sells TITAN+: the piece says it comes with TITAN+ and leads to the offer", () => {
-  mockNavigate.mockReset();
   mockSellsPlus = true;
-  render(<SafeAreaProvider initialMetrics={metrics}><AtelierScreen /></SafeAreaProvider>);
-  expect(screen.getAllByText("Inclus avec TITAN+").length).toBeGreaterThan(0);
+  ouvrir("frame");
+  expect(screen.getByTestId("atelier-preview-frame-aurora").props.accessibilityLabel).toBe("Aurore, TITAN+");
   fireEvent.press(screen.getByTestId("atelier-preview-frame-aurora"));
   fireEvent.press(screen.getByTestId("atelier-see-plus"));
   expect(mockNavigate).toHaveBeenCalledWith("TitanPlus");
-  mockSellsPlus = false;
 });

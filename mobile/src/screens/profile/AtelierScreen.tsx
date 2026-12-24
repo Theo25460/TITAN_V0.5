@@ -1,206 +1,287 @@
+/* Personnaliser (L7 : PRF-08, 09, 10, AVE-16), le même que js/app/atelier.js sur le site : l'aperçu reste en haut, quatre catégories, une grille
+   d'objets, et en bas ce qu'on peut faire de l'objet essayé. Le serveur décide de ce qui est à la personne et de ce qu'elle porte. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "@react-navigation/native";
-import { useState } from "react";
-import { Image, Platform, StyleSheet, View } from "react-native";
-import { Alert } from "../../components/Dialog";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Image, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
+import { Alert } from "../../components/Dialog";
+import { Icon } from "../../components/Icon";
+import { Tap } from "../../components/Pressable";
 import { RpgBonusCard } from "../../components/RpgBonusCard";
-import { Sheet } from "../../components/Sheet";
-import { ProgressBar } from "../../components/Progress";
-import { Screen } from "../../components/Screen";
-import { Section } from "../../components/Section";
-import { Segmented } from "../../components/Segmented";
-import { ErrorState, LoadingCards } from "../../components/States";
-import { T } from "../../components/Text";
-import { useToast } from "../../components/Toast";
-import { Format } from "../../core";
+import { Screen, SHORT_WINDOW } from "../../components/Screen";
+import { ErrorState } from "../../components/States";
+import { CareerRules, Codex, Format, Sports } from "../../core";
 import { CARD_STYLES, MAP_OVERLAYS } from "../../core/cosmetics";
 import { worldImages } from "../../core/images";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
-import { keys, useAdventure, useAtelier } from "../../data/hooks";
-import { errorMessage } from "../../lib/errors";
-import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
-import { useOnline } from "../../lib/network";
+import { keys, useAdventure, useAdventureAction, useAtelier, useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
-import { colors, radius, space } from "../../theme/tokens";
+import type { MessageKey } from "../../i18n/messages";
+import { localAvatar } from "../../lib/adventureAccess";
+import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
+import { errorMessage } from "../../lib/errors";
+import { useOnline } from "../../lib/network";
+import { recordLabel } from "../../lib/recordBook";
+import { colors, layout, radius } from "../../theme/tokens";
+import { Button } from "../../ui/Button";
+import { Segmented } from "../../ui/Controls";
+import { useMessage } from "../../ui/Message";
+import { ListRow, Progress } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Skeleton } from "../../ui/Skeleton";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
 
-type Slot = "frame" | "map" | "card";
-const SLOTS: Slot[] = ["frame", "map", "card"];
-const slotLabel = (slot: Slot) => (slot === "frame" ? t("adventure.atelier.frames") : slot === "map" ? t("adventure.atelier.maps") : t("adventure.atelier.cards"));
+type Genre = "portrait" | "frame" | "map" | "card";
+const GENRES: Genre[] = ["portrait", "frame", "map", "card"];
+/** porte, acquis, prete (avec TITAN+), credits, niveau, plus, ou ferme (un iPhone qui ne vend rien n'annonce pas TITAN+). */
+type Etat = "porte" | "acquis" | "prete" | "credits" | "niveau" | "plus" | "ferme";
+type Objet = { id: string; nom: string; dessin: string; etat: Etat; prix: number; niveau: number; prete: boolean; vendu: boolean };
 
 /** Where TITAN+ can be bought in the app: Android, and an iPhone build with App Store purchases. */
 const plusOffered = () => Platform.OS !== "ios" || IOS_BILLING_BUILD;
+// i18n-dynamic: "profil.objets.genres."
+const nomGenre = (g: Genre) => t(`profil.objets.genres.${g}` as MessageKey);
+const enCredits = (n: number) => t("profil.credits", { count: n, n: Format.number(n) });
+/** Un ancien serveur n'a pas de champ « permanent » : un achat y est déjà définitif. */
+const definitif = (i: api.AtelierItem) => (typeof i.permanent === "boolean" ? i.permanent : i.owned && i.unlock !== "plus" && !i.plus_access);
 
-function statusOf(item: api.AtelierItem, equipped: boolean) {
-  if (equipped) return t("adventure.atelier.equipped");
-  if (item.owned) return t("adventure.atelier.owned");
-  if (item.unlock === "credits") return t("adventure.atelier.price", { price: Format.number(item.price) });
-  if (item.unlock === "rank") return t("adventure.atelier.rankReward", { level: item.min_level });
-  // E4.1 (REPO-B1-20): TITAN+ is on sale on Android (Play, since 19/11) and in an iPhone build with App Store purchases (E3,
-  // decision A1); the piece says it comes with TITAN+, as on the website. An iPhone build without purchases never announces it.
-  if (item.unlock === "plus") return plusOffered() ? t("adventure.atelier.plusIncluded") : t("adventure.atelier.locked");
-  return t("adventure.atelier.locked");
+function mention(o: Objet) {
+  if (o.etat === "porte") return t("profil.objets.porte");
+  if (o.etat === "acquis") return t("profil.objets.aToi");
+  if (o.etat === "credits") return enCredits(o.prix);
+  if (o.etat === "niveau") return t("common.level", { level: o.niveau });
+  return o.etat === "ferme" ? t("profil.objets.ferme") : "TITAN+";
 }
 
-function Piece({ item, avatar, level, large = false }: { item: api.AtelierItem; avatar?: string | null; level: number; large?: boolean }) {
-  const card = CARD_STYLES[item.cosmetic];
-  const overlay = MAP_OVERLAYS[item.cosmetic];
-  return (
-    <View style={[styles.preview, large && { height: 164 }]} importantForAccessibility="no-hide-descendants">
-      {item.slot === "frame" ? <Avatar id={avatar} frame={item.cosmetic} size={large ? 116 : 58} />
-        : item.slot === "map" ? <View style={styles.mapPrev}>
-          <Image source={worldImages.valley} style={styles.mapArt} resizeMode="cover" accessibilityIgnoresInvertColors />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: overlay?.color, opacity: overlay?.opacity ?? 0 }]} />
-        </View> : <View style={[styles.cardPrev, large && { width: "85%", height: 128, padding: 16 }, { backgroundColor: card?.bg, borderColor: card?.line }]}>
-          <T variant="caption" color={card?.ac}>TITAN</T>
-          <T variant={large ? "h2" : "bodyStrong"} color={card?.tx}>{t("adventure.atelier.level", { level })}</T>
-        </View>}
-    </View>
-  );
-}
-
-/** Cosmetics only, bought with credits earned by training; possession and appearance are decided by the server. */
 export function AtelierScreen() {
-  const navigation = useNavigation();
   useLocale();
+  const navigation = useNavigation();
   const owner = useOwner();
   const qc = useQueryClient();
   const q = useAtelier();
   const adventure = useAdventure().data;
-  const toast = useToast();
+  const profile = useProfile().data;
+  const { active } = useLogs();
+  const portraitAction = useAdventureAction();
+  const dire = useMessage();
   const online = useOnline();
-  const [slot, setSlot] = useState<Slot>("frame");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const { height, fontScale } = useWindowDimensions();
+  const [genre, setGenre] = useState<Genre>("portrait");
+  const [essai, setEssai] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [credits, setCredits] = useState(false);
   const a = q.data;
+  const qui = useRef(owner);
+  qui.current = owner;
+  useEffect(() => { setEssai(null); setEnvoi(false); setCredits(false); }, [owner]);
 
-  async function refresh() {
-    await Promise.all([qc.invalidateQueries({ queryKey: keys.atelier(owner) }), qc.invalidateQueries({ queryKey: keys.profile(owner) }), qc.invalidateQueries({ queryKey: keys.adventure(owner) })]);
-  }
+  const solde = a?.credits;
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerRight: () => (solde === undefined ? null : (
+      <Tap onPress={() => setCredits(true)} accessibilityLabel={t("profil.objets.solde", { credits: enCredits(solde) })} style={styles.solde} testID="atelier-credits">
+        <Icon name="sparkle" size={20} color={colors.tx2} /><Txt as="row">{Format.number(solde)}</Txt>
+      </Tap>
+    )) });
+  }, [navigation, solde]);
 
-  async function equip(item: api.AtelierItem) {
-    setBusy(item.id);
+  const avatar = adventure?.avatar ?? "scout", level = adventure?.level ?? a?.level ?? 1;
+  const apparence = a?.appearance ?? (profile?.appearance as Record<string, string> | undefined) ?? {};
+  const objetsDe = (g: Genre): Objet[] => {
+    if (g === "portrait") return Codex.avatars.map(localAvatar).map((x) => ({ id: x.id, nom: x.name, dessin: x.id, niveau: x.level, prix: 0, prete: false, vendu: false, etat: x.id === avatar ? "porte" : x.level <= level ? "acquis" : "niveau" }));
+    return (a?.items ?? []).filter((i) => i.slot === g).map((i) => {
+      const porte = apparence[i.slot] === i.cosmetic || (!apparence[i.slot] && i.unlock === "default"), prete = i.owned && !definitif(i);
+      return { id: i.id, nom: g === "frame" ? i.name.replace(/^Cadre\s+/, "") : i.name, dessin: i.cosmetic, prix: Number(i.price) || 0, niveau: Number(i.min_level) || 0, prete, vendu: i.unlock === "credits",
+        etat: porte ? "porte" : definitif(i) ? "acquis" : prete ? "prete" : i.unlock === "rank" ? "niveau" : i.unlock === "plus" ? (plusOffered() ? "plus" : "ferme") : "credits" };
+    });
+  };
+  const liste = objetsDe(genre);
+  const vu = liste.find((o) => o.id === essai) ?? liste.find((o) => o.etat === "porte") ?? null;
+  const monde = (Codex.worlds.find((w) => w.id === adventure?.selected_world) ?? Codex.worlds[0])?.image ?? "valley";
+
+  /** Un envoi à la fois ; la réponse d'un ancien compte ne touche à rien. */
+  async function envoyer(action: () => Promise<string | null>) {
+    if (envoi) return;
+    const pour = owner;
+    setEnvoi(true);
     try {
-      await api.setAppearance(owner, item.slot, item.id);
-      await refresh();
-      toast({ kind: "ok", title: t("adventure.atelier.equippedToast", { name: item.name }) });
+      const phrase = await action();
+      if (qui.current !== pour) return;
+      setEssai(null);
+      if (phrase) dire({ text: phrase });
     } catch (e) {
-      toast({ kind: "err", title: t("adventure.atelier.equipFailed"), message: errorMessage(e) });
+      if (qui.current === pour) dire({ text: errorMessage(e) });
     } finally {
-      setBusy(null);
+      if (qui.current === pour) setEnvoi(false);
     }
   }
-
-  function buy(item: api.AtelierItem) {
-    Alert.alert(t("adventure.atelier.buyTitle", { name: item.name }), t("adventure.atelier.buyMessage", { price: Format.number(item.price) }), [
+  const relire = () => Promise.all([keys.atelier(owner), keys.profile(owner), keys.adventure(owner)].map((queryKey) => qc.invalidateQueries({ queryKey })));
+  const choisir = (o: Objet) => {
+    if (!online) return dire({ text: t("profil.reseau") });
+    void envoyer(async () => {
+      if (genre === "portrait") await portraitAction.mutateAsync({ action: "avatar", params: { avatar: o.id } });
+      else { await api.setAppearance(owner, genre, o.id); await relire(); }
+      return null;
+    });
+  };
+  /** Débloquer : une question, puis le serveur décide. Sans réseau, rien ne s'ouvre et rien n'est débité. */
+  const debloquer = (o: Objet) => {
+    if (!online) return dire({ text: t("profil.objets.reseauAchat") });
+    const slot = genre, pour = owner, reste = (a?.credits ?? 0) - o.prix;
+    Alert.alert(t("profil.objets.question", { nom: o.nom }), t("profil.objets.restera", { prix: enCredits(o.prix), reste: Format.number(reste) }), [
       { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("adventure.atelier.buyConfirm", { price: item.price }),
-        onPress: async () => {
-          setBusy(item.id);
-          try {
-            await api.purchaseItem(owner, item.id);
-            // The exchange is done once the server accepted it. Putting the piece on is a second request: if it fails, the
-            // player keeps the piece and is told it is not worn yet, instead of believing it is (it was swallowed before).
-            const worn = await api.setAppearance(owner, item.slot, item.id).then(() => true, () => false);
-            await refresh();
-            toast(worn
-              ? { kind: "ok", title: t("adventure.atelier.addedEquipped", { name: item.name }) }
-              : { kind: "ok", title: t("adventure.atelier.added", { name: item.name }), message: t("adventure.atelier.notWorn") });
-          } catch (e) {
-            toast({ kind: "err", title: t("adventure.atelier.buyFailed"), message: errorMessage(e) });
-            await refresh();
-          } finally {
-            setBusy(null);
-          }
-        },
-      },
+      { text: t("profil.objets.debloquerOui"), onPress: () => (qui.current !== pour ? undefined : envoyer(async () => {
+        try {
+          await api.purchaseItem(pour, o.id);
+        } catch (e) { void relire(); throw e; }
+        // L'objet est acquis dès que le serveur l'a dit. Le porter est une seconde demande : si elle échoue, la personne le sait.
+        const porte = await api.setAppearance(pour, slot, o.id).then(() => true, () => false);
+        await relire();
+        return porte ? t("profil.objets.debloque", { nom: o.nom }) : t("profil.objets.pasPorte", { nom: o.nom });
+      })) },
     ]);
-  }
+  };
 
-  if (q.isLoading && !a) return <Screen><LoadingCards /></Screen>;
-  if (!a) return <Screen><ErrorState error={q.error} onRetry={() => q.refetch()} /></Screen>;
-
-  const items = a.items.filter((i) => i.slot === slot);
-  const equipped = a.appearance?.[slot];
-  const piece = items.find(item => item.id === selected);
-  const level = adventure?.level ?? a.level;
+  const haute = height >= SHORT_WINDOW;
+  const entete = (
+    <View key="entete" style={styles.entete}>
+      <Scene genre={genre} vu={vu} avatar={genre === "portrait" && vu ? vu.dessin : avatar} cadre={genre === "frame" && vu ? vu.dessin : apparence.frame} ambiance={genre === "map" && vu ? vu.dessin : apparence.map} monde={monde} logs={active} nom={profile?.username ?? ""} />
+      <View style={styles.categories}>
+        <Segmented label={t("profil.objets.categories")} value={genre} onChange={(g) => { setGenre(g); setEssai(null); }} options={GENRES.map((g) => ({ value: g, label: nomGenre(g) }))} testID="atelier-genre" />
+      </View>
+    </View>
+  );
+  const geste = vu && essai === vu.id && !(vu.etat === "porte" && !vu.prete) ? <Geste o={vu} credits={a?.credits ?? 0} level={level} logs={active} envoi={envoi} onChoisir={() => choisir(vu)} onDebloquer={() => debloquer(vu)} onPlus={() => navigation.navigate("TitanPlus")} /> : undefined;
 
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
-      <Card tone="amber" style={{ gap: 6 }}>
-        <T variant="eyebrow" tone="amber">
-          {t("adventure.atelier.credits")}
-        </T>
-        <T variant="numLarge" tone="amber">
-          {Format.number(a.credits)}
-        </T>
-        <T variant="small">{t("adventure.atelier.creditsNote")}</T>
-        <View style={{ gap: 4 }}>
-          <T variant="caption" tone="faint">
-            {t("adventure.atelier.week", { credits: Format.number(a.week_credits), cap: Format.number(a.week_credit_cap) })}
-          </T>
-          <ProgressBar value={a.week_credits / Math.max(1, a.week_credit_cap)} color={colors.am} height={5} accessibilityLabel={t("adventure.atelier.weekA11y")} />
-        </View>
-      </Card>
-      {/* E3, iPhone only: the optional rewarded ad (server switch ads.ios.rewarded). Renders nothing anywhere else. */}
-      {Platform.OS === "ios" ? <RpgBonusCard /> : null}
-      <Segmented value={slot} onChange={setSlot} options={SLOTS.map((s) => ({ value: s, label: slotLabel(s) }))} accessibilityLabel={t("adventure.atelier.category")} />
-      {!online ? <T variant="caption" tone="warn">{t("adventure.atelier.offline")}</T> : null}
-      <Section title={slotLabel(slot)}>
-        <View style={styles.grid}>
-          {items.map((item) => {
-            const isOn = equipped === item.cosmetic;
-            const status = statusOf(item, isOn);
-            return (
-              <Card key={item.id} style={styles.item} onPress={() => setSelected(item.id)}
-                testID={`atelier-preview-${item.id}`} accessibilityLabel={t("adventure.atelier.itemA11y", { name: item.name, status })}>
-                <Piece item={item} avatar={adventure?.avatar} level={level} />
-                <T variant="bodyStrong">{item.name}</T>
-                <T variant="caption" tone={isOn ? "accent" : "muted"}>{status}</T>
-              </Card>
-            );
-          })}
-        </View>
-      </Section>
-      <T variant="caption" tone="faint">
-        {t("adventure.atelier.catalogueNote")}
-      </T>
-      {piece ? (
-        <Sheet visible onClose={() => setSelected(null)} title={piece.name}>
-          <Piece item={piece} avatar={adventure?.avatar} level={level} large />
-          <T variant="bodyStrong">{statusOf(piece, equipped === piece.cosmetic)}</T>
-          {piece.description ? <T variant="small">{piece.description}</T> : null}
-          {!online ? <T tone="warn">{t("adventure.atelier.connect")}</T> : null}
-          {equipped !== piece.cosmetic && (piece.owned ? (
-            <Button label={t("adventure.atelier.equip")} disabled={!online || !!busy} loading={busy === piece.id} onPress={() => void equip(piece)} />
-          ) : piece.unlock === "credits" ? (
-            <>
-              <T variant="small">{a.credits < piece.price
-                ? t("adventure.atelier.missing", { credits: Format.number(piece.price - a.credits) })
-                : t("adventure.atelier.balanceAfter", { credits: Format.number(a.credits - piece.price) })}</T>
-              <Button kind="amber" label={t("adventure.atelier.buy", { price: Format.number(piece.price) })} disabled={!online || !!busy || a.credits < piece.price}
-                onPress={() => { setSelected(null); buy(piece); }} />
-            </>
-          ) : piece.unlock === "plus" && plusOffered() ? (
-            <Button kind="secondary" icon="crown" label={t("adventure.atelier.seePlus")} testID="atelier-see-plus"
-              onPress={() => { setSelected(null); navigation.navigate("TitanPlus" as never); }} />
-          ) : null)}
-        </Sheet>
-      ) : null}
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Screen padded={false} stickyHeaderIndices={haute ? [0] : undefined} refreshing={q.isRefetching} onRefresh={() => void q.refetch()} footer={geste}>
+        {[
+          entete,
+          <View key="objets" style={styles.corps}>
+            {/* E3, iPhone only: the optional rewarded ad (server switch ads.ios.rewarded). Renders nothing anywhere else. */}
+            {Platform.OS === "ios" ? <RpgBonusCard /> : null}
+            {genre !== "portrait" && q.isLoading && !a ? <Skeleton rows={4} />
+              : genre !== "portrait" && !a ? <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+                : liste.length ? (
+                  <View style={styles.grille} accessibilityRole="radiogroup" accessibilityLabel={nomGenre(genre)} testID={`atelier-objets-${genre}`}>
+                    {liste.map((o) => {
+                      const choisi = o === vu;
+                      return (
+                        <Tap key={o.id} onPress={() => setEssai(o.id)} accessibilityRole="radio" accessibilityState={{ checked: choisi }} accessibilityLabel={`${o.nom}, ${mention(o)}`} testID={`atelier-preview-${o.id}`}
+                          style={[styles.objet, { width: fontScale > LARGE ? "50%" : "33.33%" }, choisi && styles.choisi]}>
+                          <View style={styles.vue} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Vignette genre={genre} o={o} avatar={avatar} monde={monde} /></View>
+                          <Txt as="row" center>{o.nom}</Txt>
+                          <View style={styles.mention}>{o.etat === "porte" ? <Icon name="check" size={16} color={colors.tx} strokeWidth={2} /> : null}<Txt as="secondary" center>{mention(o)}</Txt></View>
+                        </Tap>
+                      );
+                    })}
+                  </View>
+                ) : <Txt testID="atelier-aucun">{t("profil.objets.aucun")}</Txt>}
+          </View>,
+        ]}
+      </Screen>
+      <LocalSheet visible={credits && !!a} onClose={() => setCredits(false)} title={t("profil.objets.mesCredits")}>
+        {a ? (
+          <View style={{ gap: 12 }}>
+            <Figure size="mid" value={Format.number(a.credits)} unit={t("profil.objets.unite")} />
+            <Progress value={a.week_credits} max={a.week_credit_cap} label={t("profil.objets.semaine")} />
+            <Txt as="secondary">{a.week_credits >= a.week_credit_cap ? t("profil.objets.plafond", { total: Format.number(a.week_credit_cap) }) : t("profil.objets.gagnes", { n: Format.number(a.week_credits), total: Format.number(a.week_credit_cap) })}</Txt>
+            <View>
+              <ListRow title={t("profil.objets.parSeance")} detail={t("profil.objets.parSeanceDetail")} />
+              <ListRow title={t("profil.objets.semaineTenue")} detail={t("profil.objets.semaineTenueDetail")} last />
+            </View>
+          </View>
+        ) : null}
+      </LocalSheet>
+    </View>
+  );
+}
+
+/** L'aperçu : le portrait dans son cadre devant le monde et son ambiance, ou la carte à partager. */
+function Scene({ genre, vu, avatar, cadre, ambiance, monde, logs, nom }: { genre: Genre; vu: Objet | null; avatar: string; cadre?: string; ambiance?: string; monde: string; logs: Parameters<typeof CareerRules.build>[0]; nom: string }) {
+  const voile = MAP_OVERLAYS[ambiance ?? "map-default"];
+  return (
+    <View style={styles.scene} accessible accessibilityRole="image" accessibilityLabel={t("profil.objets.apercu", { nom: vu?.nom ?? "" })} testID="atelier-scene">
+      <Image source={worldImages[monde] ?? worldImages.valley} style={styles.fond} resizeMode="cover" accessibilityIgnoresInvertColors />
+      {voile?.opacity ? <View style={[StyleSheet.absoluteFill, { backgroundColor: voile.color, opacity: voile.opacity }]} /> : null}
+      {genre === "card" ? <Carte style={vu?.dessin ?? "card-default"} logs={logs} nom={nom} /> : <Avatar id={avatar} frame={cadre} size={160} trait={2} />}
+    </View>
+  );
+}
+
+/** Mon dernier record dans le style essayé, ou un exemple qui le dit. */
+function Carte({ style, logs, nom }: { style: string; logs: Parameters<typeof CareerRules.build>[0]; nom: string }) {
+  const c = CARD_STYLES[style] ?? CARD_STYLES["card-default"]!;
+  const r = useMemo(() => {
+    try { return logs.length ? CareerRules.build(logs, { range: "all" }).records.find((x) => x.kind !== "duration") ?? null : null; } catch { return null; }
+  }, [logs]);
+  const valeur = !r ? "47:12" : typeof r.value === "number" ? Format.recordValue(r.unit, r.value) : r.value;
+  return (
+    <View style={[styles.carte, { backgroundColor: c.bg, borderColor: c.line }]}>
+      <Txt as="legend" color={c.ac}>{r ? Sports.label(r.sport) : t("profil.exemple")}</Txt>
+      <View><Txt as="label" color={c.tx} numberOfLines={2}>{r ? recordLabel(r) : "10 km"}</Txt><Txt as="figureRow" color={c.tx} numberOfLines={1} adjustsFontSizeToFit>{valeur}</Txt></View>
+      <Txt as="legend" color={c.tx} numberOfLines={1}>{nom || "TITAN"}</Txt>
+    </View>
+  );
+}
+
+function Vignette({ genre, o, avatar, monde }: { genre: Genre; o: Objet; avatar: string; monde: string }) {
+  if (genre === "portrait") return <Avatar id={o.dessin} size={72} />;
+  if (genre === "frame") return <Avatar id={avatar} frame={o.dessin} size={64} />;
+  if (genre === "map") {
+    const voile = MAP_OVERLAYS[o.dessin];
+    return (
+      <View style={styles.tuile}>
+        <Image source={worldImages[monde] ?? worldImages.valley} style={styles.fond} resizeMode="cover" accessibilityIgnoresInvertColors />
+        {voile?.opacity ? <View style={[StyleSheet.absoluteFill, { backgroundColor: voile.color, opacity: voile.opacity }]} /> : null}
+      </View>
+    );
+  }
+  const c = CARD_STYLES[o.dessin] ?? CARD_STYLES["card-default"]!;
+  return <View style={[styles.tuile, { backgroundColor: c.bg, borderWidth: 1, borderColor: c.line }]}><Txt as="label" color={c.ac}>TITAN</Txt></View>;
+}
+
+/** Ce qu'une séance comme les dernières rapporte, pour dire à peu près combien il en faut. */
+const parSeance = (logs: { xp?: number | null }[]) => {
+  const l = logs.filter((x) => Number(x.xp) > 0).slice(0, 12);
+  return l.length ? Math.max(5, Math.round(l.reduce((n, x) => n + Number(x.xp) * 0.1, 0) / l.length)) : 45;
+};
+
+/** Ce qu'on peut faire de l'objet essayé, en une phrase et un bouton. Un objet hors de portée dit ce qu'il manque. */
+function Geste({ o, credits, level, logs, envoi, onChoisir, onDebloquer, onPlus }: { o: Objet; credits: number; level: number; logs: { xp?: number | null }[]; envoi: boolean; onChoisir: () => void; onDebloquer: () => void; onPlus: () => void }) {
+  const reste = credits - o.prix, garder = o.prete && o.vendu && reste >= 0;
+  const phrase = o.prete ? (garder ? t("profil.objets.garderPour", { prix: enCredits(o.prix) }) : t("profil.objets.prete"))
+    : o.etat === "credits" ? (reste >= 0 ? t("profil.objets.restera", { prix: enCredits(o.prix), reste: Format.number(reste) }) : t("profil.objets.manque", { prix: enCredits(-reste), seances: t("common.sessions", { count: Math.ceil(-reste / parSeance(logs)) }) }))
+      : o.etat === "niveau" ? t("profil.objets.encoreNiveaux", { count: Math.max(1, o.niveau - level) })
+        : o.etat === "plus" ? t("profil.objets.avecPlus") : "";
+  const choisir = o.etat === "acquis" || o.etat === "prete" ? <Button label={t("profil.objets.choisir")} loading={envoi} onPress={onChoisir} testID="atelier-choisir" /> : null;
+  return (
+    <View style={styles.geste} accessibilityLiveRegion="polite" testID="atelier-geste">
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 140 }}><Txt as="row">{o.nom}</Txt>{phrase ? <Txt as="secondary">{phrase}</Txt> : null}</View>
+      {choisir}
+      {garder ? <Button kind={choisir ? "secondary" : "primary"} label={t("profil.objets.garder")} disabled={envoi} onPress={onDebloquer} testID="atelier-garder" /> : null}
+      {o.etat === "credits" && reste >= 0 ? <Button label={t("profil.objets.debloquer")} loading={envoi} onPress={onDebloquer} testID="atelier-debloquer" /> : null}
+      {o.etat === "plus" ? <Button kind="secondary" label={t("profil.objets.voirPlus")} onPress={onPlus} testID="atelier-see-plus" /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.s3 },
-  item: { width: "47.5%", flexGrow: 1, gap: space.s2, alignItems: "flex-start" },
-  preview: { alignSelf: "stretch", height: 92, alignItems: "center", justifyContent: "center", borderRadius: radius.r2, backgroundColor: colors.bg1 },
-  mapPrev: { width: "100%", height: "100%", borderRadius: radius.r2, overflow: "hidden" },
+  solde: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingHorizontal: 8 },
+  entete: { backgroundColor: colors.bg },
+  scene: { height: 212, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: colors.bg2 },
   // A bundled image carries its own pixel size in its style: without an explicit size the painting is not scaled to its box.
-  mapArt: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  cardPrev: { maxWidth: "100%", width: 110, height: 70, borderRadius: 10, borderWidth: 1, padding: 8, justifyContent: "space-between" },
+  fond: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  carte: { width: 150, height: 188, justifyContent: "space-between", padding: 14, borderWidth: 1, borderRadius: radius.r1 },
+  categories: { paddingHorizontal: layout.margin, paddingVertical: 12 },
+  corps: { paddingHorizontal: layout.margin, gap: 16 },
+  grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
+  objet: { alignItems: "center", gap: 2, paddingVertical: 10, paddingHorizontal: 2, borderWidth: 2, borderColor: "transparent", borderRadius: radius.r3 },
+  choisi: { borderColor: colors.tx, backgroundColor: colors.bg2 },
+  vue: { minHeight: 84, alignItems: "center", justifyContent: "center" },
+  tuile: { width: 92, height: 72, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radius.r2 },
+  mention: { flexDirection: "row", alignItems: "center", gap: 4 },
+  geste: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingBottom: 12 },
 });
