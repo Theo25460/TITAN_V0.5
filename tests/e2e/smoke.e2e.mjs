@@ -2227,6 +2227,9 @@ test("session save: repeated activations create one durable record and one compl
     const button = document.querySelector('[data-act="save"]');
     for (let i = 0; i < 3; i++) button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
+  // The adventure starts by itself just before the first session is kept (D3): the write comes a moment after the click, still once.
+  await page.waitForFunction(() => window.sessionCalls.length > 0);
+  await page.evaluate(() => new Promise(done => setTimeout(done, 100)));
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
   assert.equal(await page.locator('[data-test="resultat"]').count(), 0, "no celebration before durable storage");
   await releaseSession(page);
