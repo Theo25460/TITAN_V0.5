@@ -35,7 +35,7 @@ async function fixture(width=360,paused=false,open=true) {
   page.setDefaultTimeout(2500);
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
   await page.clock.install({time:new Date("2026-10-18T12:00:00Z")});
-  await page.goto(BASE+"/journal");
+  await page.goto(BASE+"/training");
   await page.waitForFunction(()=>window.TitanAdventure?.status==="ready"&&window.TitanAdventure.snapshot?.owner===window.state.user.id);
   if(paused)await page.clock.pauseAt(new Date("2026-10-18T12:01:00Z"));
   await page.evaluate(({A,B,open})=>{

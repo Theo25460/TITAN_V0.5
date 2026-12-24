@@ -135,7 +135,8 @@ test("the coach prepares four weeks from a template, adapts them for Inès, prev
       await openIness(page);
       const section = page.locator("[data-cp]");
       await section.locator("[data-cp-empty]").waitFor();
-      assert.match(await section.locator("[data-cp-library] summary").innerText(), /Mes modèles multi-semaines \(1\)/);
+      // Les modèles arrivent par un autre appel que les programmes : le compte se lit une fois la réponse là.
+      await section.locator("[data-cp-library] summary", { hasText: "Mes modèles multi-semaines (1)" }).waitFor();
       await section.getByRole("button", { name: "Préparer un programme" }).click();
       let dialog = page.locator("dialog[open]");
       assert.equal(await dialog.getByLabel("Partir du modèle").inputValue(), FX.library.programs[0].id);

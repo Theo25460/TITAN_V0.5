@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "04a8e84d09d8a3e1fe5aca0f52845c861bf7576d",
+  "sha": "7a443b6a40fb4c545d3ffceb1ecdc539df6c8fcb",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "ca5cf255a3a5875201b9683d1104da12981326a3070e8308ea27298f727fb38e",
@@ -48,7 +48,7 @@
     "week-review.js": "e1cc3b362a51ef1c67c7e7250165d925b081184392e85fbdd972f85447be9b1a",
     "training-block.js": "b4d2acf460f07496769efe9d40d69cb5166152e67dafd8debbac7ba4bc99167c",
     "block-scenario.js": "019367380cb842774a46d06e4ebc979bfd2cf7ce851aaaf9eb2833bc2d38c0d8",
-    "discipline-analysis.js": "f3d2ec77b9da0748c503256ca1c0f55931d43ecea41562277cca4d93385a9ab8",
+    "discipline-analysis.js": "49e26e6e440d3ab6395b4fe2c700a2b22eb7938d141c0843b0863bf90a47584f",
     "gps-engine.js": "828fa0c7effb057260a43336541f6010051b45536b6ca2f61c6313732a9679b3",
     "gps-nav.js": "3bef75f3a73c422549d736678bfbdb2a60a09dec5337126ca3cb15fec5a437ec",
     "gps-session.js": "618426f272835edf69d47c07c12d27f01296e8f71e17461adddd8f655f37c40a",
