@@ -41,7 +41,7 @@
       ] : [
         ligne("identite", "user", t("identite"), c.nom),
         ligne("motdepasse", "lock", t("motDePasse")),
-        ligne("abonnement", "star", t("abonnement"), t(c.plus === true ? "abonnementActif" : c.plus === false ? "abonnementGratuit" : "abonnementInconnu"), { href: c.plus === true ? "/boutique" : "/titan-plus" }),
+        ligne("abonnement", "star", t("abonnement"), t(c.plus === true ? "abonnementActif" : c.plus === false ? "abonnementGratuit" : "abonnementInconnu"), { href: "/profile#titan-plus" }),
         ligne("aide", "help", t("aide"), "", { href: "/service" }),
         ligne("legal", "info", t("legal"), "", { href: "/legal_hub" }),
         ligne("deconnexion", "logout", t("deconnexion"), "", { seul: true }),
