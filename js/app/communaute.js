@@ -380,7 +380,8 @@
     if (!target || target.closest("[hidden]")) return false;
     if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
     if (scroll) target.scrollIntoView({ block: "start", behavior: "instant" });
-    target.focus({ preventScroll: true });
+    // Le navigateur annonce l'ancre un peu après le toucher : une personne déjà entrée dans la partie garde sa place.
+    if (!target.contains(document.activeElement)) target.focus({ preventScroll: true });
     return true;
   }
 
