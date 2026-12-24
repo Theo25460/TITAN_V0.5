@@ -97,14 +97,15 @@ test("arrival: start and import are on the first screen and follow the server fl
     // journal, whose foot holds « Importer un historique ».
     assert.equal(await page.locator('[data-intent="start"]').getAttribute("href"), "/training");
     assert.equal(await page.locator('[data-intent="import"]').getAttribute("href"), "/journal");
-    // The flags arrive (as the server would answer them): TITAN LIVE and the import hub.
+    // The flags arrive (as the server would answer them): En direct and the import hub. The start keeps its address: the sport comes first.
     await page.evaluate(() => {
       localStorage.setItem(`titan_flags_v1:${window.state.user.id}`, JSON.stringify({ at: Date.now(), flags: { "screens.live": true, "screens.activityhub": true } }));
       localStorage.setItem("titan_flags_v1:anon", JSON.stringify({ at: Date.now(), flags: { "screens.live": true, "screens.activityhub": true } }));
     });
     await page.reload();
     await page.locator(".ob-start").waitFor();
-    await page.waitForFunction(() => document.querySelector('[data-intent="start"]')?.getAttribute("href") === "/seance-live");
+    await page.waitForFunction(() => /En\sdirect/.test(document.querySelector('[data-intent="start"]')?.innerText || ""));
+    assert.equal(await page.locator('[data-intent="start"]').getAttribute("href"), "/training");
     assert.equal(await page.locator('[data-intent="import"]').getAttribute("href"), "/training?mode=import");
     await Promise.all([page.waitForURL("**/training?mode=import"), page.locator('[data-intent="import"]').click()]);
     assert.deepEqual(errors, []);

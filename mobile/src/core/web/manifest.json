@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "d91ece0558fbb5b88de19778a4bd3bc6d98c28be",
+  "sha": "6eb793017d8a7e5a87188fde3fa4fef5ecbab161",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "ca5cf255a3a5875201b9683d1104da12981326a3070e8308ea27298f727fb38e",
@@ -53,7 +53,7 @@
     "gps-session.js": "618426f272835edf69d47c07c12d27f01296e8f71e17461adddd8f655f37c40a",
     "source-center.js": "a4c5e3c7bb9b3b12d2e3b38001bee84f2c55e089018aa57f8badf45d0d7affc0",
     "coach-followup.js": "f50d93682d5acfacebf0dae681e502821f31cc9f7a2667d65b1320242659d78b",
-    "coach-feedback.js": "1e4791655e9c98f7a5106a8a57160ce889df86138a6719054c46aaa6f7ff42d3",
+    "coach-feedback.js": "fa37f18870514d021b7a8c57f260641830fd72455fc1537881f8afae1bd9ae8d",
     "coach-program.js": "8a736022af6623154a4b465a6b90fc4324e7e05ebc30b62c3ea07016c325529b",
     "coach-cycle.js": "29b4dd569bfc91007fe981e7927b60b70985951c81372f874561cd550593914a",
     "club-season.js": "569dfacd46bee72e8a9ecc3f29800bd74dde87e7fba41f5cb7d06b20e883f5dc",

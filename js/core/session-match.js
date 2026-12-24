@@ -34,7 +34,7 @@
     manual: "Saisie manuelle",
     gpx: "Fichier GPX",
     gps: "GPS TITAN",
-    live: "Séance live",
+    live: "En direct",
     health_connect: "Santé Connect",
     garmin: "Garmin",
     archive: "Historique importé",

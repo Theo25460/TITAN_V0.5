@@ -149,7 +149,6 @@
   "choix": 1
  },
  "js/app/onboarding.js": {
-  "bannies": 1,
   "longues": 8
  },
  "js/app/pantheon.js": {
@@ -375,7 +374,6 @@
   "longues": 12
  },
  "js/core/session-match.js": {
-  "bannies": 1,
   "longues": 9
  },
  "js/core/share-story.js": {
@@ -425,16 +423,15 @@
   "longues": 25
  },
  "mobile/src/i18n/messages/live.ts": {
-  "bannies": 16,
-  "longues": 129
+  "bannies": 11,
+  "longues": 101
  },
  "mobile/src/i18n/messages/progress.ts": {
   "bannies": 20,
   "longues": 72
  },
  "mobile/src/i18n/messages/session.ts": {
-  "bannies": 7,
-  "longues": 34
+  "longues": 15
  },
  "mobile/src/i18n/messages/settings.ts": {
   "bannies": 2,

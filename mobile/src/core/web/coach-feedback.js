@@ -100,7 +100,7 @@
     const measures = [];
     if (s.val != null && Number(s.val) > 0) measures.push({ key: "val", label: "Mesure", text: `${num(s.val)}${s.unit ? ` ${s.unit}` : ""}` });
     if (s.duration != null && Number(s.duration) > 0) measures.push({ key: "duration", label: "Durée", text: `${num(Math.round(Number(s.duration)))} min` });
-    const extras = s.extras && typeof s.extras === "object" ? Object.entries(s.extras).map(([k, v]) => ({ key: k, text: `${{ grade_system: "Cotation", climbing_discipline: "Discipline", belay: "Assurage", max_done: "Max réussi", max_attempt: "Max tenté", attempts: "Essais", successful_routes: "Voies réussies" }[k] || k} : ${v}` })) : [];
+    const extras = s.extras && typeof s.extras === "object" ? Object.entries(s.extras).map(([k, v]) => ({ key: k, text: `${{ grade_system: "Cotation", climbing_discipline: "Discipline", belay: "Assurage", max_done: "Max réussi", max_attempt: "Max tenté", attempts: "Essais", successful_routes: "Voies réussies", grades: "Cotations" }[k] || k} : ${v}` })) : [];
     const ck = s.checkin;
     const checkin = ck ? `Check-in de la semaine du ${day(ck.week)}, partagé : ${Object.keys(SCORES).filter((k) => ck.scores?.[k]).map((k) => `${SCORES[k]} ${num(ck.scores[k])}/5`).join(" · ")}${ck.note ? ` — « ${ck.note} »` : ""}` : "";
     return {
