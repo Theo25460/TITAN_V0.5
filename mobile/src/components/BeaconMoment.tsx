@@ -68,8 +68,8 @@ export function BeaconMoment({ beacon, onContinue, onClose }: { beacon: Beacon; 
               </Animated.View>
             </View>
             <View style={{ gap: 10 }} pointerEvents="none">
-              <Txt as="secondary" tone="default">{words.world}</Txt>
               <Txt as="opening">{words.title}</Txt>
+              <Txt as="secondary" tone="default">{words.world}</Txt>
               <Txt>{words.story}</Txt>
               <Txt as="row">{words.badge}</Txt>
             </View>

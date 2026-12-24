@@ -18,7 +18,7 @@ export function RouteTrace({ track, height, top = 0 }: { track: Track | null; he
   const shape = useMemo(() => (track && width ? projectTrack(track, width, height - top, 24) : null), [track, width, height, top]);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height, backgroundColor: colors.bg1, overflow: "hidden" }} accessible={!!track} accessibilityRole="image" accessibilityLabel={track ? t("entry.result.route") : undefined} testID="result-route">
-      <Image source={relief} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", opacity: 0.6, tintColor: colors.tx3 }]} />
+      <Image source={relief} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", tintColor: colors.tx3 }]} />
       {shape ? (
         <Svg width={width} height={height - top} style={{ marginTop: top }}>
           {shape.segs.map((seg, i) => <Path key={i} d={seg.map((p, k) => `${k ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("")} fill="none" stroke={space.accent} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />)}

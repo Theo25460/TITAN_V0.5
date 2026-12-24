@@ -8,7 +8,7 @@ export * from "../../src/data/hooks";
 
 const { empty, loading, fresh } = previewState;
 const noop = () => {};
-const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading });
+const q = <T,>(data: T) => ({ data: loading ? undefined : data, isLoading: loading, isRefetching: false, isError: false, error: null, refetch: noop, isSuccess: !loading, isFetchedAfterMount: !loading, isFetching: false });
 const mutation = () => ({ mutate: noop, mutateAsync: async () => ({}), isPending: false, reset: noop });
 
 const list = empty || loading ? [] : logs;

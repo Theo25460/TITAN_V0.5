@@ -534,7 +534,7 @@ export default defineMessages({
     "entry.result.lit": "Leuchtfeuer {number} entzündet",
     "entry.result.toLight": "Noch anzünden",
     "entry.result.see": "Ansehen",
-    "entry.result.route": "Deine Spur",
+    "entry.result.route": "Deine Route",
     "entry.result.share": "Teilen",
     "entry.result.image": "Bild erstellen",
     "entry.result.imageDetail": "Für deine Netzwerke",

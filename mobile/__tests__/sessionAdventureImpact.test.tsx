@@ -167,6 +167,23 @@ test("a session made « En direct » is still settled by the server, without a w
   expect(mockSettle).toHaveBeenLastCalledWith("owner-a", "event-1", true, true);
 });
 
+describe("the route of the session", () => {
+  const { queueRoute, queueRouteLink } = jest.requireActual("../src/lib/routeSync") as typeof import("../src/lib/routeSync");
+  test("without a route anywhere, the icon of the sport takes its place", async () => {
+    mockState.details = { gpxStats: { movingMinutes: 30 } };
+    show();
+    expect(screen.getByTestId("result-route")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId("result-route")).toBeNull());
+  });
+  test("a route still on this phone is drawn from the phone, nothing is asked from a map server", async () => {
+    mockState.details = { gpxStats: { movingMinutes: 30 } };
+    await queueRoute("owner-a", { clientRouteId: "r1", sport: "yoga", startedAt: new Date().toISOString(), distanceM: 900, durationS: 600, ascentM: null, attempts: 0, track: { v: 1, t0: 0, segs: [[[4500000, 500000, 0, null], [4500400, 500200, 60, null], [4500700, 500900, 120, null]]] } });
+    await queueRouteLink("owner-a", "r1", "event-1");
+    show();
+    await waitFor(() => expect(screen.getByLabelText("Ton tracé")).toBeTruthy());
+  });
+});
+
 describe("the beacon that lights up", () => {
   test("everything is there: the existing call is made once, then the moment follows « Terminer », once", async () => {
     mockState.days = 2;

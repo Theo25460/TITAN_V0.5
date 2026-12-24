@@ -13,5 +13,6 @@ export const previewState = {
   empty: state === "empty" || state === "new",
   fresh: state === "new", // account never onboarded
   loading: state === "loading",
+  visitor: params.eventId === "visitor",
   signedOut: AUTH_SCREENS.includes(route.split("&")[0]),
 };

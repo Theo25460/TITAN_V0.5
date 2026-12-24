@@ -211,13 +211,13 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const named = lead && !["distance", "duration"].includes(lead.id);
   const when = Format.dateKey(new Date(log.date)) === Format.dateKey(new Date()) ? Format.time(new Date(log.date)) : Format.relativeDay(log.date);
   const xp = status === "error" ? null : resultXp({ log, status, online, receipt });
-  const drawn = traced && track !== "none";
+  const drawn = traced && track !== "none" && !(isDiscovery && height < 700);
   const beacon = claim ? { title: claim.state === "lit" ? t("entry.result.lit", { number: claim.step.number }) : claim.step.title, note: claim.state === "lit" ? t("entry.result.see") : claim.state === "failed" ? t("entry.result.toLight") : claim.step.note } : step?.ready ? { title: step.title, note: t("entry.result.toLight") } : step;
   const seeBeacon = claim?.state === "lit" ? () => { celebrate(false); } : (claim?.state === "failed" || (step?.ready && !claim)) ? () => navigation.navigate("World", { id: (claim?.step ?? step!).world }) : undefined;
   const deferred = Boolean((queued as { deferred?: boolean } | undefined)?.deferred);
   const correctable = !!queued && SyncState.replaceable(queued);
   // The account to create and the refusal take the room of a part of the route: the screen still holds without scrolling.
-  const top = drawn ? Math.min(250, Math.round(height * (isDiscovery || status === "error" ? 0.2 : 0.3))) + insets.top : 0;
+  const top = drawn ? Math.max(insets.top + 80, Math.min(250, Math.round(height * (isDiscovery ? 0.16 : status === "error" ? 0.2 : 0.3)))) : 0;
   const share = status === "error" ? null : <View style={[styles.share, drawn && { backgroundColor: colors.bg }]}><IconButton icon="share" label={t("entry.result.share")} onPress={canShareWithFriends ? () => setChoosing(true) : openStory} testID="result-share" /></View>;
 
   return (
@@ -287,5 +287,5 @@ const styles = StyleSheet.create({
   share: { borderRadius: radius.pill, backgroundColor: colors.bg2 },
   measures: { flexDirection: "row", flexWrap: "wrap", columnGap: 28, rowGap: 14, marginTop: 14 },
   after: { gap: 12, marginTop: 14 },
-  foot: { paddingHorizontal: layout.margin, paddingTop: 12, backgroundColor: colors.bg },
+  foot: { paddingHorizontal: layout.margin, paddingTop: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
 });
