@@ -9,8 +9,9 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 |---|---|---|---|
 | Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
 | L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
-| L1 Navigation et réglages | En cours | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
-| L2 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+| L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
+| L2 Séance | En cours | | `design/hd3-l2-seance` |
+| L3 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
 
 ## Décisions du propriétaire
 
@@ -19,7 +20,8 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | D1 | On garde la charte : fond noir, couleurs, Archivo, logo, paysages | 23/12/2026 |
 | D2 | Cinq entrées : Accueil, Progrès, Séance, Aventure, Communauté, partout | 23/12/2026 |
 | D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
-| D3 à D6, D8 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+| D8 | Sans réponse au début de L2. Colonne « Sans réponse » appliquée : les emplacements et les règles de publicité restent, dont le plein écran au toucher de « Terminer » sur Android | L2 |
+| D3 à D6 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
 
 Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
 ouvrir un drapeau de production, changer la charte.
@@ -181,6 +183,30 @@ Version `b310e28f`, sur GitHub, le 24/12/2026 : tous les contrôles verts.
 | PLT-01 sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
 | Applications Android (émulateur) et iPhone (simulateur) | Réussi, photos regardées |
 | Bouclier SEO | P0 0, P1 0 |
+
+## Preuves de L1
+
+Version `2db16003`, sur GitHub, le 24/12/2026 : tous les contrôles verts. L'envoi suivant ne change que ce document et des images.
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires, application | 1 525 et 1 972, aucun échec |
+| Parcours navigateur | 1 482, aucun échec |
+| Moteur de Safari | 66, puis 48 en imitant l'iPhone, aucun échec |
+| Retour sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
+| Application Android sur émulateur, cinq parcours avec une copie locale du serveur | 5 sur 5 |
+| Application iPhone sur simulateur | Lancement réussi, photos regardées |
+| Base : migrations et essais SQL sur une copie vide | Réussi, aucune migration ajoutée |
+| Bouclier SEO | P0 0, P1 0 |
+
+Images avant et après : `captures/l1/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
+
+**Deux critères restent ouverts, à faire avant la publication** (section 11 de la mission) :
+
+- PLT-02 : la recette sur un iPhone réel (glissé retour, feuille, clavier, zones sûres). Seul le simulateur a été utilisé.
+- NAV-07 : une personne à qui l'on demande « tes statistiques de course » y arrive en deux touchers, sans hésiter.
+
+La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`), à décider en L10.
 
 ## Reste à faire
 
