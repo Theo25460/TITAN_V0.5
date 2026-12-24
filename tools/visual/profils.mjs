@@ -97,6 +97,7 @@ function huitSportifs(d, now) {
   });
   const [, ines] = liens, dit = (n, body, jours, mine, read) => ({ id: uid(6500 + n), body, at: iso(jours), mine, read });
   d.rpc.titan_coach_messages_v1.cases = { [ines.id]: { more: false, rows: [dit(1, "Le fractionné de jeudi passe bien ?", -2, true, true), dit(2, "Oui, jambes légères. Je le garde.", -1, false, false)] } };
+  d.rpc.titan_coach_unread_v1 = { [ines.id]: 1 };
   d.rpc.titan_coach_checkins_v1.cases = {}; d.rpc.titan_coach_checkins_v1.default = { rows: [] };
 }
 

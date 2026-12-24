@@ -80,10 +80,13 @@
     // Même règle que l'espace coach (coaching.js, coachAccess) : une offre, ou un suivi actif où j'accompagne.
     if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner && !l.paused));
     const liens = liste(s?.links).filter((l) => l.athlete_id === job.owner && !l.paused).slice(0, 3);
-    return { liens: await Promise.all(liens.map(async (l) => {
+    const suivis = await Promise.all(liens.map(async (l) => {
       const [taches, messages] = await Promise.allSettled([portail("assignments", { link_id: l.id, offset: 0 }), rpc(job, "titan_coach_messages_v1", { p_link: l.id, p_before: null })]);
       return { ...l, taches: taches.value?.rows, messages: messages.value?.rows, manque: taches.status === "rejected" || messages.status === "rejected" };
-    })) };
+    }));
+    // Le Planning et le Profil savent qui est le coach sans relire : js/app/coach-memoire.js (L8).
+    if (s) root.TitanCoachMemoire?.retenir(job.owner, { liens: liste(s.links).filter((l) => l.athlete_id === job.owner), seances: Object.fromEntries(suivis.filter((l) => l.taches).map((l) => [l.id, l.taches])) });
+    return { liens: suivis };
   }
   /* Les lignes arrivent toujours par le bas : les personnes et les défis, le coach, puis les nouvelles. Rien ne bouge sous le doigt. */
   const LECTURES = {

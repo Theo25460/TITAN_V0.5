@@ -92,6 +92,8 @@ export function installConnected(fx) {
       shop_history: () => clone(fx.shopHistory || []),
       social_challenges: () => [],
       analytics_events: () => [],
+      // Ce qu'un coach lit d'un coup pour ses sportifs : les mêmes propositions que titan_coach_portal, rangées par suivi.
+      coach_assignments: () => Object.entries(fx.rpc.titan_coach_portal?.cases?.assignments?.cases || {}).flatMap(([link_id, v]) => v.rows.map(t => ({ link_id, ...clone(t) }))),
     };
     client.from = table => {
       C.fromCalls.push(table);
@@ -543,7 +545,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     titan_coach_portal: coachPortal,
     titan_coach_messages_v1: { __by: "p_link", cases: { [linkAthlete.id]: messages }, default: { more: false, rows: [] } },
     titan_coach_checkins_v1: { __by: "p_link", cases: { [linkAthlete.id]: checkins }, default: { rows: [checkins.rows[1]] } },
-    titan_coach_templates_v1: templates, titan_coach_messages_read_v1: ok,
+    titan_coach_templates_v1: templates, titan_coach_messages_read_v1: ok, titan_coach_unread_v1: {},
     // TITAN+ analyses (Progrès): this account has no subscription, and that is what the server tells a free account.
     titan_practice_report: premium, titan_compare_periods: premium, titan_analysis_views: { ...premium, limit: 10, count: 0, views: [] },
   };

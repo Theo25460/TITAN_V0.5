@@ -102,10 +102,12 @@
 
   function rangeesHtml() {
     const s = aventure(), carte = S.etat().carte, coach = root.titanShellNav?.estCoach?.(root.state?.user) === true;
+    // Cet appareil a lu qu'il n'y a pas de coach (js/app/coach-memoire.js) : la ligne propose d'en inviter un. Sans lecture, elle garde son nom.
+    const sansCoach = root.TitanCoachMemoire?.lire(root.state?.user?.id)?.coachs.length === 0;
     const ligne = (id, dessin, titre, href, valeur = "") => rangee({ visuel: icone(dessin), titre, complement: valeur, href, attrs: { "data-rangee": id } });
     const credits = s && Number.isFinite(Number(s.credits)) ? T("credits", { n: Number(s.credits) }).replace(/^-?\d+/, F().number(Number(s.credits))) : "";
     const lignes = guest() ? [ligne("personnaliser", "sparkle", T("personnaliser"), "/boutique")]
-      : [ligne("coach", "shield", T("coach"), "/coaching"), ...(coach ? [ligne("espace-coach", "group", T("espaceCoach"), "/coaching?vue=coach")] : []),
+      : [ligne("coach", "shield", T(sansCoach ? "inviterCoach" : "coach"), "/coaching"), ...(coach ? [ligne("espace-coach", "group", T("espaceCoach"), "/coaching?vue=coach")] : []),
         ligne("personnaliser", "sparkle", T("personnaliser"), "/boutique", credits),
         ...(S.etat().carteAbsente ? [] : [ligne("public", "eye", T("carte"), "#public", carte ? T(carte.enabled ? "carteActive" : "carteInactive") : "")]),
         ligne("titan-plus", "star", T("plus"), "#titan-plus", s?.plus === true ? T("plusActif") : "")];
