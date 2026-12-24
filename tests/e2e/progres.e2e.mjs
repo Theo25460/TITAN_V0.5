@@ -1,7 +1,7 @@
 // L3 (PRO-02 à PRO-15, PRO-30, PRO-37, ACS-02) : Progrès sur le site, Statistiques et Records. Comptes de démonstration, réseau coupé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demarrer, feuille, ouvrir, plat, pret, releve } from "./_progres.mjs";
+import { demarrer, feuille, ouvrir, plat, pret, releve, rangee } from "./_progres.mjs";
 demarrer();
 
 test("PRO-02 et PRO-03 : trois réponses, la première courbe visible sans défiler, sous les plafonds de l'écran", async () => {
@@ -32,7 +32,7 @@ test("PRO-12 : le sport et la période se choisissent dans une feuille et valent
     const sports = feuille(page);
     assert.equal(await sports.getByRole("radio").first().innerText(), "Tous les sports");
     await sports.getByRole("radio", { name: "Course à pied" }).click();
-    await sports.waitFor({ state: "detached" });
+    await rangee(page);
     assert.equal(plat(await page.locator('[data-filtre="sport"]').innerText()), "Course");
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.filtre), "sport", "le doigt et le clavier reviennent sur l'étiquette");
     await page.locator('[data-filtre="periode"]').click();
@@ -64,7 +64,7 @@ test("ACS-02 : « Voir les valeurs » ouvre le tableau de la courbe, le retour d
     assert.equal(await feuille(page).locator("table.valeurs tbody tr").count(), 12);
     assert.match(plat(await feuille(page).locator("tbody tr").first().innerText()), /^Semaine du \d+ \S+ .*(km|Rien)$/);
     await page.goBack();
-    await page.locator("dialog[open]").waitFor({ state: "detached" });
+    await rangee(page);
     assert.match(page.url(), /\/stats$/);
   } finally { await context.close(); }
 });
