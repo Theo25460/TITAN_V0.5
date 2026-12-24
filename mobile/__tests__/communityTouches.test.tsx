@@ -216,10 +216,9 @@ test("a page opened from a link before the flags are known waits: it does not sa
 });
 
 test("COM-02, COM-10: no part of Communauté is called guild, duel or expedition any more, in the three languages", () => {
-  // The archive of the seasons (community.events.*) goes to Aventure with the seasons.
   const old = /\b(guildes?|guilds?|gilden?|duels?|duelle?|exp[ée]ditions?|expeditionen)\b/i;
   for (const [locale, words] of Object.entries(CATALOGS)) {
-    const said = Object.entries(words).filter(([key]) => key.startsWith("community.") && !key.startsWith("community.events.")).filter(([, value]) => old.test(typeof value === "string" ? value : Object.values(value as object).join(" ")));
+    const said = Object.entries(words).filter(([key]) => key.startsWith("community.")).filter(([, value]) => old.test(typeof value === "string" ? value : Object.values(value as object).join(" ")));
     expect([locale, said]).toEqual([locale, []]);
   }
 });

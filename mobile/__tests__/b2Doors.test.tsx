@@ -61,11 +61,15 @@ test("FF-06: « Communauté sur le site » opens the website's Communauté by an
   expect(claimed).toEqual(expect.arrayContaining(["/social", "/defi"]));
   render(<SafeAreaProvider initialMetrics={metrics}><WebHubScreen /></SafeAreaProvider>);
   // The votes and the ideas moved to the Help centre (L7): aide.test.tsx opens them from the Aide.
-  expect(screen.getByText(/Factions, Panthéon, résultats des défis par lien/)).toBeTruthy();
+  expect(screen.getByText(/Créer un club, proposer un rendez-vous, résultats des défis par lien/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("web-communaute"));
   const url = open.mock.calls.at(-1)![0] as string;
   expect(url).toBe("https://titan-app.fr/chat");
   expect(isClaimed(url)).toBe(false);
+  // The factions and the distinctions moved to the notebook of the Aventure (L5): their door follows them.
+  expect(screen.getByText("Factions et Distinctions")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("web-aventure"));
+  expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/adventure#carnet");
   // Every door of the hub stays on the website.
   for (const f of WEB_FEATURES) expect(isClaimed(webUrl(f.path))).toBe(false);
   // The same rule for any website page opened from the app: /social is opened by its other address, the anchor kept.

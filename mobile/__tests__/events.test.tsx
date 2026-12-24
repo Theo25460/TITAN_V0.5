@@ -111,7 +111,7 @@ test("the QG teaser points at what can be claimed first: a held week, then the c
 test("a held week is claimed once for 50 credits (AUD-25)", async () => {
   page();
   const button = await screen.findByTestId("claim-held-2026-11-09", undefined, slow);
-  expect(button.props.accessibilityLabel ?? plain(screen.getByText(/Récupérer/).props.children)).toMatch(/Récupérer 50.crédits/);
+  expect(button.props.accessibilityLabel ?? plain(screen.getByText(/Récupérer/).props.children)).toMatch(/Récupérer \+50.crédits/);
   data.titan_cadence_week_status_v1 = { ...(data.titan_cadence_week_status_v1 as object), previous: { week: "2026-11-09", days: 3, target: 3, held: true, claimed: true, reward: 50 } };
   fireEvent.press(button); fireEvent.press(button);
   await waitFor(() => expect(screen.queryByTestId("claim-held-2026-11-09")).toBeNull(), slow);

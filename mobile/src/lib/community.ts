@@ -1,5 +1,5 @@
 /* Lot 8 « communauté » — small pure helpers and per-owner local options behind C3 and C9. Nothing here grants anything. */
-import { ownerRpc, type EventsState, type SocialOverview } from "../data/api";
+import { ownerRpc, type CommonQuest, type SeasonState, type SocialOverview, type WorldGoal } from "../data/api";
 import { t } from "../i18n";
 import { ownerKey, readJSON, writeJSON } from "./storage";
 
@@ -8,7 +8,7 @@ export const readAutoShare = (owner: string) => readJSON<boolean>(ownerKey("auto
 export const writeAutoShare = (owner: string, on: boolean) => writeJSON(ownerKey("autoShare", owner), on);
 
 /** C9: everything a confirmed session also counts for, beyond the player — guild, joined quests, season, world goal, challenges. */
-export function contributions(social: SocialOverview | null | undefined, events: EventsState | null | undefined): string[] {
+export function contributions(social: SocialOverview | null | undefined, events: { common: CommonQuest; season: SeasonState | null; goal: WorldGoal } | null | undefined): string[] {
   const out: string[] = [];
   if (social?.guild) out.push(t("community.contributions.guild", { minutes: social.guild.minutes, goal: social.guild.target }));
   const exp = social?.expedition as { title?: string; status?: string; me?: { joined?: boolean } } | null | undefined;

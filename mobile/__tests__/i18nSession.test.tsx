@@ -44,7 +44,6 @@ jest.mock("../src/ads/useSessionInterstitial", () => ({ useSessionInterstitial: 
 jest.mock("../src/lib/review", () => ({ maybeAskForReview: jest.fn(async () => false) }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true }));
-jest.mock("../src/screens/community/EventsScreen", () => ({ useEvents: () => ({ data: undefined }) }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SafeAreaProvider } = require("react-native-safe-area-context");
