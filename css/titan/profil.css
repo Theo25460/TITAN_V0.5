@@ -5,7 +5,7 @@
 .pf-main > header { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; margin-bottom: 8px; }
 .pf-main > header > h1 { flex: 1 1 auto; }
 .pf-main > header > .pg-outils { display: flex; align-items: center; margin-inline-start: auto; }
-.pf-main > header:has(> .pg-outils:not(:empty)) > h1 { padding-inline-end: 0; }
+.pf-main > header:has(> .pg-outils) > h1 { padding-inline-end: 0; }
 @media (max-width: 999.98px) { .pf-main > header > .pg-outils:not(:empty) { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
 @media (max-width: 699.98px) {
   body[data-fille] .asc-topbar { display: none; }
