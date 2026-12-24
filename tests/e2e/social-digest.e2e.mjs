@@ -60,9 +60,9 @@ test("what happened since the last visit, as text, each line leading where it ha
     const list = page.locator("#notifications ul");
     await list.waitFor();
     const text = (await list.innerText()).replace(/\s+/g, " ");
-    assert.match(text, /Les crêtes de l’Aube : 2 camps atteints sur 4, 64 % de l’objectif commun — ta part : 6 longueurs/);
-    assert.match(text, /Léa <img src=x onerror="window\.pwned=1"> a partagé 2 Moments, dont « Premier 10 km <img/);
-    assert.match(text, /2 encouragements reçus/);
+    assert.match(text, /Les crêtes de l’Aube : 2 camps atteints sur 4, 64 % de l’objectif commun, ta part : 6 longueurs/);
+    assert.match(text, /Léa <img src=x onerror="window\.pwned=1"> a partagé 2 nouvelles, dont « Premier 10 km <img/);
+    assert.match(text, /2 bravos reçus/);
     // The person who asks is the first line, with their name and one answer; the digest does not say it twice.
     assert.match(await list.locator("li").first().innerText(), /Zoé <img src=x/);
     assert.equal(await list.getByRole("button", { name: /^Accepter/ }).count(), 1);

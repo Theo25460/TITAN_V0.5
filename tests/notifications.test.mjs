@@ -39,7 +39,7 @@ test("les nouvelles remplacent « Depuis ta dernière visite » : ni suggestion,
   const l = lignes({ vue, nouvelles, now });
   assert.deepEqual(l.map((x) => x.id), ["ami-u1", "defi-c1", "duo-invited", "cheers"]);
   assert.equal(l[3].action.href, "/social#moments");
-  assert.equal(l[2].action.href, "/aujourdhui");
+  assert.equal(l[2].action.href, "/social#duo");
 });
 
 test("le point de la cloche compte ce qui attend une réponse, pas les nouvelles", () => {
