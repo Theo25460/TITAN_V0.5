@@ -4,14 +4,15 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Format, Sports, WeekPlan, type Schedule } from "../../core";
-import { Prevision, type Mesure, type Prevue } from "../../core/planning";
+import { Prevision, type Demande, type Mesure, type Prevue } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
 import { formatDate, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { mesureSeance } from "../../lib/ligneSeance";
-import { connu, dateDe, depart, detailPrevue, habituelle, jourLong, jourNom, majuscule, mesures, nomPrevue, phrasePoser, verifier, type Champ, type Reponse } from "../../lib/prevoir";
+import { connu, dateDe, depart, detailPrevue, habituelle, jourLong, jourNom, majuscule, mesures, nomDansPhrase, nomPrevue, phrasePoser, verifier, type Champ, type Reponse } from "../../lib/prevoir";
 import { Button, ButtonRow } from "../../ui/Button";
 import { Chip, FieldRow, MeasureField, TextField } from "../../ui/Controls";
+import type { Message } from "../../ui/Message";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
@@ -28,6 +29,12 @@ export type DemandePrevoir = {
 // i18n-dynamic: "planning.erreurs."
 const refusDe = (e: unknown) => t(`planning.erreurs.${/PLEINE/.test(String((e as Error)?.message)) ? "pleine" : "non"}` as MessageKey);
 
+/** « Annuler » : la séance prévue retrouve ce qu'elle avait avant ce geste ; `apres` est le planning qui vient d'être écrit. */
+const annuler = (plan: Planning, id: string, apres: Schedule): Message["action"] => ({
+  label: t("common.cancel"),
+  onPress: () => { void plan.ecrire({ schedule: Prevision.retablir(apres, id, plan.schedule, { today: plan.today }).schedule }, "").then((phrase) => { if (phrase) plan.message({ text: phrase }); }); },
+});
+
 export function Prevoir({ demande, plan, onClose }: { demande: DemandePrevoir | null; plan: Planning; onClose: () => void }) {
   const d = useDemande(demande);
   return d ? <Feuille key={d.numero} visible={Boolean(demande)} d={d.quoi} plan={plan} onClose={onClose} /> : null;
@@ -40,6 +47,10 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
   const [champs, setChamps] = useState({ minutes: ecrit(v.minutes), km: ecrit(v.km) });
   const [refus, setRefus] = useState<{ champ: Champ | ""; phrase: string } | null>(null);
   const [question, setQuestion] = useState(false);
+  /** « Chaque jeudi » a déjà sa séance : ce qu'on allait écrire attend la réponse. */
+  const [place, setPlace] = useState<{ choix: Demande; quoi: string } | null>(null);
+  // Dans une semaine de programme, ses jours sont écrits : « chaque semaine » n'y changerait rien.
+  const repetable = !jourDe && !Prevision.enProgramme(schedule, v.jour);
   const liste = connu(v.sport) ? mesures(v.sport, logs) : [], enKm = connu(v.sport) && Sports.unitOf(v.sport) === "km";
   const changer = (plus: Partial<Reponse>) => { setRefus(null); setV((x) => ({ ...x, ...plus })); };
   const dHabitude = (sport: string) => ({ minutes: habituelle(mesures(sport, logs)).minutes, km: null, autre: false });
@@ -55,16 +66,26 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
     if (faute) return setRefus(faute);
     const seance: SeanceChoisie = { sport: v.sport, minutes: v.minutes, km: v.km, note: v.note.trim() };
     if (jourDe) { onClose(); return jourDe.garder(seance); }
-    let suite: Schedule;
-    try { suite = Prevision.prevoir(schedule, { jour: v.jour, ...seance, chaque: v.chaque, remplace: prevue?.id ?? "" }, { today }).schedule; }
-    catch (e) { return setRefus({ champ: "", phrase: refusDe(e) }); }
-    await envoyer(suite, v.chaque ? t("planning.poseeChaque", { jour: jourNom(v.jour) }) : t("planning.posee", { jour: jourLong(v.jour) }));
+    const choix: Demande = { jour: v.jour, ...seance, chaque: v.chaque && repetable, remplace: prevue?.id ?? "" };
+    const tenue = choix.chaque ? Prevision.occupante(schedule, choix) : null;
+    if (tenue) return setPlace({ choix, quoi: nomDansPhrase({ sport: tenue.sport, ...Prevision.lireMesure(tenue) }) });
+    await poserAvec(choix);
   };
-  const envoyer = async (suite: Schedule, texte: string) => {
-    const phrase = await plan.ecrire({ schedule: suite }, texte);
+  const poserAvec = async (choix: Demande) => {
+    let suite: Schedule;
+    try { suite = Prevision.prevoir(schedule, choix, { today }).schedule; }
+    catch (e) { return setRefus({ champ: "", phrase: refusDe(e) }); }
+    const jour = jourNom(choix.jour);
+    await envoyer(suite, !choix.chaque ? t("planning.posee", { jour: jourLong(choix.jour) }) : Prevision.programmeApres(suite, choix.jour) ? t("planning.poseeChaqueSauf", { jour }) : t("planning.poseeChaque", { jour }));
+  };
+  const envoyer = async (suite: Schedule, texte: string, action?: Message["action"]) => {
+    const phrase = await plan.ecrire({ schedule: suite }, texte, action);
     if (phrase) setRefus({ champ: "", phrase }); else onClose();
   };
-  const retirer = (chaque: boolean) => envoyer(Prevision.retirer(schedule, prevue!.id, { today, chaque }).schedule, t("planning.retiree"));
+  const retirer = (chaque: boolean) => {
+    const suite = Prevision.retirer(schedule, prevue!.id, { today, chaque }).schedule;
+    return envoyer(suite, t("planning.retiree"), chaque ? undefined : annuler(plan, prevue!.id, suite));
+  };
   const demanderRetrait = () => {
     if (jourDe) { onClose(); return jourDe.garder(null); }
     // Celle de chaque semaine demande laquelle : cette fois, ou toutes.
@@ -108,7 +129,7 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
         {jourDe ? null : (
           <View>
             <RangeeJour libelle={t("planning.jour")} jour={v.jour} min={today} erreur={fauteDe("jour")} onChange={(jour) => changer({ jour })} testID="pv-jour" />
-            <Bascule label={t("planning.chaque")} hint={t("planning.tousLes", { jour: jourNom(v.jour) })} value={v.chaque} onChange={(chaque) => changer({ chaque })} last testID="pv-chaque" />
+            {repetable ? <Bascule label={t("planning.chaque")} hint={t("planning.tousLes", { jour: jourNom(v.jour) })} value={v.chaque} onChange={(chaque) => changer({ chaque })} last testID="pv-chaque" /> : null}
           </View>
         )}
         <TextField label={t("planning.nom")} placeholder={t("planning.nomExemple")} value={v.note} onChangeText={(note) => changer({ note })} maxLength={80} testID="pv-note" />
@@ -116,6 +137,9 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
       </View>
       <Choisir visible={question} titre={t("planning.retirerTitre")} onClose={() => setQuestion(false)} testID="pv-retirer"
         options={[{ id: "une", libelle: t("planning.cetteFois") }, { id: "toutes", libelle: t("planning.chaqueFois", { jour: jourNom(prevue?.jour ?? v.jour) }) }]} onChoisir={(id) => { void retirer(id === "toutes"); }} />
+      <Choisir visible={Boolean(place)} titre={place ? t("planning.dejaChaque", { jour: jourNom(place.choix.jour), quoi: place.quoi }) : ""} onClose={() => setPlace(null)} testID="pv-place"
+        options={[{ id: "remplacer", libelle: t("planning.remplacerChaque", { jour: jourNom(v.jour) }) }, { id: "une", libelle: t("planning.uneSeuleFois") }]}
+        onChoisir={(id) => { if (place) void poserAvec({ ...place.choix, ...(id === "remplacer" ? { remplacer: true } : { chaque: false }) }); }} />
     </LocalSheet>
   );
 }
@@ -131,7 +155,7 @@ export function Deplacee({ demande, plan, onReporter, onClose }: { demande: Dema
   const envoyer = async (calculer: () => Schedule, texte: string) => {
     let suite: Schedule;
     try { suite = calculer(); } catch (e) { return setRefus(refusDe(e)); }
-    const phrase = await plan.ecrire({ schedule: suite }, texte);
+    const phrase = await plan.ecrire({ schedule: suite }, texte, annuler(plan, prevue.id, suite));
     if (phrase) setRefus(phrase); else fermer();
   };
   return (

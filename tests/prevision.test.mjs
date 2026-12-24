@@ -334,3 +334,15 @@ test("un programme neuf ne perd pas une séance à cause d'une autre, retirée c
   const meme = jours.map((d) => (d ? { ...d, sport: "muscu_gym" } : null));
   assert.deepEqual(sports(programme(sans, "2026-12-28", meme).schedule, "2026-12-28"), []);
 });
+
+test("« Annuler » rend à la séance ce qu'elle avait avant : rien, un autre jour, ou une séance reliée", () => {
+  const id = `${LUNDI}/3`;
+  const retiree = P.retirer(TYPE, id, quand("09:00")).schedule;
+  assert.deepEqual(sports(P.retablir(retiree, id, TYPE, quand("09:01")).schedule, JEUDI), ["running"]);
+  const bougee = P.reporter(TYPE, id, VENDREDI, quand("09:00")).schedule, puis = P.retirer(bougee, id, quand("09:05")).schedule;
+  const rendue = P.retablir(puis, id, bougee, quand("09:06")).schedule;
+  assert.deepEqual([sports(rendue, JEUDI), sports(rendue, VENDREDI)], [[], ["running"]]);
+  const mardi = { ...seance("m", "cycling", "2026-12-22") }, liee = W.decide(TYPE, id, { kind: "link", session: "m" }, quand("09:10"));
+  assert.equal(du(liee, JEUDI, [mardi]).prevues.length, 0);
+  assert.equal(du(P.retablir(liee, id, TYPE, quand("09:11")).schedule, JEUDI, [mardi]).prevues.length, 1);
+});

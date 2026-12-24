@@ -47,7 +47,7 @@ export function PlanningScreen({ navigation, route }: Props) {
   const programme = useMemo(() => TrainingBlock.list(schedule, logs, options).filter((b) => b.state === "active" || b.state === "upcoming").sort((a, b) => a.start.localeCompare(b.start))[0] ?? null, [schedule, logs, options]);
   const enCours = useMemo(() => {
     const prevues = cette.s.jours.flatMap((j) => j.prevues);
-    return (buts ?? []).filter((g) => !g.archived_at).map((g) => { const etat = Accueil.objectif(g, logs); return { objectif: g, etat, mene: Accueil.avecPrevues(g, etat, prevues) }; }).filter((x) => x.etat.etat === "encours")
+    return (buts ?? []).filter((g) => !g.archived_at).map((g) => { const etat = Accueil.objectif(g, logs); return { objectif: g, etat, mene: Accueil.avecPrevues(g, etat, prevues, logs) }; }).filter((x) => x.etat.etat === "encours")
       .sort((a, b) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date)) || b.etat.part - a.etat.part);
   }, [buts, logs, cette]);
   const { vue, s } = lue, rien = ici && !s.prevues && !s.faites && !programme;

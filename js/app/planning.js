@@ -195,7 +195,7 @@
   const pauseHtml = (v) => (v.paused ? `<div class="lig pl-pause"><span class="c t-ligne">${ecrire(T("pause"))}</span>${v.week >= W().weekOf(aujourdhui()) ? UI.bouton({ libelle: T("reprendre"), genre: "second", petit: true, attrs: { "data-pause": v.week } }) : ""}</div>` : "");
   const enCours = (s) => {
     const A = root.TitanAccueil, prevues = s.jours.flatMap((j) => j.prevues), logs = D().logs();
-    return objectifs.filter((g) => g && !g.archived_at).map((g) => { const etat = A.objectif(g, logs); return { objectif: g, etat, mene: A.avecPrevues(g, etat, prevues) }; }).filter((x) => x.etat.etat === "encours")
+    return objectifs.filter((g) => g && !g.archived_at).map((g) => { const etat = A.objectif(g, logs); return { objectif: g, etat, mene: A.avecPrevues(g, etat, prevues, logs) }; }).filter((x) => x.etat.etat === "encours")
       .sort((a, b) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date)) || b.etat.part - a.etat.part);
   };
 

@@ -138,6 +138,12 @@
     return { schedule: encore ? W().decide(suite, id, { kind: "skip" }, { today, at }) : suite, des };
   }
 
+  /** « Annuler » : la séance prévue retrouve la décision qu'elle avait dans `avant`, le planning d'avant le geste. */
+  function retablir(schedule, id, avant, { today, at = new Date().toISOString() }) {
+    const d = W().decisionOf(avant?.weeks?.[lire(id).lundi], id);
+    return { schedule: W().decide(schedule, id, d ? { kind: d.kind, day: d.day, sport: d.sport, session: d.session } : { kind: "reset" }, { today, at }) };
+  }
+
   /** Reporte une séance prévue. Dans la même semaine, elle garde son identité ; dans une autre, elle y est posée avec ses mesures. */
   function reporter(schedule, id, jour, { today, at = new Date().toISOString() }) {
     if (!estJour(jour)) echec("JOUR");
@@ -204,7 +210,7 @@
     return { mois: cle, semaines, faites: dedans.reduce((n, j) => n + j.faites.length, 0), prevues: dedans.reduce((n, j) => n + j.prevues.filter((p) => p.etat === "aujourdhui" || p.etat === "avenir").length, 0) };
   }
 
-  const api = { ecrireMesure, lireMesure, occupante, prevoir, retirer, reporter, chaqueSemaine, enProgramme, programmeApres, semaine, mois };
+  const api = { ecrireMesure, lireMesure, occupante, prevoir, retirer, retablir, reporter, chaqueSemaine, enProgramme, programmeApres, semaine, mois };
   root.TitanPrevision = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

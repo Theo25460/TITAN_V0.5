@@ -25,6 +25,8 @@ export const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slic
 /** « 8 km » ou « 45 min » ; vide sans mesure. */
 export const mesureDite = (p: { minutes: number | null; km: number | null }) => (p.km ? Format.distance(p.km) : p.minutes ? Format.duration(p.minutes) : "");
 export const nomPrevue = (p: Seance) => p.note || Sports.label(p.sport);
+/** « course à pied », ou le nom que la personne a donné, dans une phrase. */
+export const nomDansPhrase = (p: Seance) => p.note || minuscule(Sports.label(p.sport));
 export const detailPrevue = (p: Seance) => [mesureDite(p), p.note ? minuscule(Sports.label(p.sport)) : ""].filter(Boolean).join(", ");
 /** Le bouton dit ce qu'il fait : « Prévoir 45 min de course ». */
 export function phrasePoser(v: { sport: string; minutes: number | null; km: number | null }): string {

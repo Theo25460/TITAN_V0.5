@@ -3,7 +3,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { WeekPlan, WeekReview, type Schedule } from "../src/core";
+import { TrainingBlock, WeekPlan, WeekReview, type Schedule } from "../src/core";
 import { Prevision } from "../src/core/planning";
 import { setLocaleForTests } from "../src/i18n";
 import { spaces } from "../src/theme/tokens";
@@ -117,6 +117,47 @@ test("changer le jour d'une séance prévue la déplace, sans toucher à la sema
   expect(lire("2026-12-26")).toEqual([expect.objectContaining({ sport: "running", minutes: 45 })]);
   expect(lire("2027-01-01")).toEqual([expect.objectContaining({ sport: "running", minutes: 45 })]);
   expect(WeekPlan.typeDays(planning())[4]).toMatchObject({ sport: "running", minutes: 45 });
+});
+
+test("chaque semaine, un jour déjà pris : la séance habituelle est nommée ; la remplacer, ou prévoir une seule fois", async () => {
+  const avec = { friday: { sport: "swimming", minutes: 30 } } as Schedule;
+  poser({ prefs: { ...monde.prefs, schedule: avec } });
+  await ouvrir();
+  const remplir = async () => { await toucher("planning-ajouter"); await toucher("ajouter-seance"); await toucher("pv-jour"); await toucher("picker-day-25"); await toucher("picker-ok"); await toucher("pv-chaque"); await toucher("pv-poser"); };
+  await remplir();
+  expect(textes()).toMatch(/Chaque vendredi, c’est déjà natation/);
+  expect(ecrits()).toHaveLength(0);
+  await toucher("pv-place-une", 1500);
+  expect(lire("2026-12-25").map((p) => p.sport).sort()).toEqual(["running", "swimming"]);
+  expect(lire("2027-01-01").map((p) => p.sport)).toEqual(["swimming"]);
+  await remplir();
+  await toucher("pv-place-remplacer", 1500);
+  expect(lire("2027-01-01").map((p) => p.sport)).toEqual(["running"]);
+});
+
+test("dans une semaine de programme, « Répéter chaque semaine » n'est pas proposé ; ailleurs, la phrase prévient", async () => {
+  const cree = TrainingBlock.create({}, { title: "Tenir", start: "2026-12-28", weeks: [0, 1, 2].map(() => ({ days: [null, { sport: "running", minutes: 40, note: "" }, null, null, null, null, null] })), intent: "" } as never, { today: "2026-12-24", at: "2026-12-24T08:00:00.000Z", logs: [], pauses: [], zone: null });
+  poser({ prefs: { ...monde.prefs, schedule: cree.schedule } });
+  await ouvrir();
+  await toucher("planning-apres");
+  await toucher("repos-2026-12-31");
+  expect(screen.queryByTestId("pv-chaque")).toBeNull();
+  await toucher("sheet-close");
+  await toucher("planning-ici");
+  await toucher("repos-2026-12-25");
+  await toucher("pv-chaque");
+  await toucher("pv-poser");
+  expect(textes()).toMatch(/Prévue chaque vendredi, sauf pendant ton programme/);
+});
+
+test("« Annuler » juste après : la séance retirée revient", async () => {
+  poser({ prefs: { ...monde.prefs, schedule: Prevision.prevoir({}, { jour: "2026-12-25", sport: "running", minutes: 45 }, { today: "2026-12-24", at: "2026-12-24T08:00:00.000Z" }).schedule } });
+  await ouvrir();
+  await toucher("prevue-2026-12-21/4");
+  await toucher("pv-retirer", 1500);
+  expect(lire("2026-12-25")).toEqual([]);
+  await toucher("toast-action", 1500);
+  expect(lire("2026-12-25")).toHaveLength(1);
 });
 
 test("la feuille garde la couleur du Planning, pas celle de l'Accueil", async () => {

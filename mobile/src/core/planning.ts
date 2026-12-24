@@ -20,16 +20,25 @@ export type JourLu = { jour: string; index: number; aujourdhui: boolean; passe: 
 export type SemaineLue = { lundi: string; zone: string | null; jours: JourLu[]; faites: number; prevues: number; restantes: number; enPlus: number };
 export type MoisLu = { mois: string; semaines: (JourLu & { dehors: boolean })[][]; faites: number; prevues: number };
 type Quand = { today: string; at?: string };
+export type Demande = { jour: string; sport: string; chaque?: boolean; remplace?: string; remplacer?: boolean } & Partial<Mesure>;
 type Lecture = { today: string; zone: string | null };
 
 export const Prevision = g.TitanPrevision as {
   ecrireMesure(m: Partial<Mesure>): { minutes: number | null; note: string };
   lireMesure(p: { minutes?: number | null; note?: string } | null | undefined): Mesure;
-  /** Codes d'erreur : PREVISION_JOUR, PREVISION_PASSE, PREVISION_SPORT, PREVISION_PLEINE, PREVISION_SEANCE. */
-  prevoir(s: Schedule, p: { jour: string; sport: string; chaque?: boolean; remplace?: string } & Partial<Mesure>, o: Quand): { schedule: Schedule; id: string; des: string | null };
+  /** Codes d'erreur : PREVISION_JOUR, PREVISION_PASSE, PREVISION_SPORT, PREVISION_PLEINE, PREVISION_SEANCE, PREVISION_OCCUPEE (« chaque semaine » un jour qui a déjà la sienne, sans `remplacer`). */
+  prevoir(s: Schedule, p: Demande, o: Quand): { schedule: Schedule; id: string; des: string | null };
+  /** La séance habituelle qui tient déjà ce jour, autre que celle qu'on change. */
+  occupante(s: Schedule, p: Demande): { sport: string; minutes?: number | null; note?: string } | null;
   retirer(s: Schedule, id: string, o: Quand & { chaque?: boolean }): { schedule: Schedule; des: string | null };
+  /** « Annuler » : la séance prévue retrouve la décision qu'elle avait dans `avant`. */
+  retablir(s: Schedule, id: string, avant: Schedule, o: Quand): { schedule: Schedule };
   reporter(s: Schedule, id: string, jour: string, o: Quand): { schedule: Schedule; id: string };
   chaqueSemaine(s: Schedule, id: string): boolean;
+  /** Ce jour est dans une semaine de programme : ses jours sont écrits, « chaque semaine » n'y change rien. */
+  enProgramme(s: Schedule, jour: string): boolean;
+  /** Un programme tient une des semaines à partir de ce jour. */
+  programmeApres(s: Schedule, jour: string): boolean;
   semaine(vue: WeekPlanView, logs: TrainingLog[], o: Lecture): SemaineLue;
   mois(s: Schedule, logs: TrainingLog[], o: Lecture & { mois: string; pauses?: string[] }): MoisLu;
 };
@@ -62,7 +71,7 @@ export const Accueil = g.TitanAccueil as {
   sommets(logs: TrainingLog[], o?: { now?: Date; semaines?: number }): { lundi: string; minutes: number }[];
   objectif(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): EtatObjectif;
   cumul(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): Cumul;
-  avecPrevues(goal: Goal, e: EtatObjectif, prevues: Prevue[]): { seances: number; valeur: number } | null;
+  avecPrevues(goal: Goal, e: EtatObjectif, prevues: Prevue[], logs?: TrainingLog[]): { seances: number; valeur: number } | null;
   prochainObjectif(goals: Goal[], logs: TrainingLog[], o?: { now?: Date }): { objectif: Goal; etat: EtatObjectif } | null;
   ami<M extends Partage>(partages: M[] | null | undefined, o?: { now?: Date }): M | null;
 };
