@@ -834,39 +834,6 @@
 
 
 
-.wk-stack {
-  display: flex;
-  height: 14px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--bg-2);
-  gap: 2px;
-}
-.wk-stack span {
-  width: var(--w);
-  background: var(--fam-color, var(--cy));
-}
-.wk-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2) var(--s4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-}
-.wk-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.wk-legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--fam-color, var(--cy));
-}
-
 /* ---------- Objectifs ---------- */
 .ob-top {
   margin-bottom: var(--s5);

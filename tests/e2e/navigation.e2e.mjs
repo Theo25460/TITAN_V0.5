@@ -271,7 +271,7 @@ test("sur ordinateur, les Réglages tiennent en deux colonnes dans 1440 × 900",
 test("chaque ancienne adresse arrive au bon endroit", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"]]) {
+    for (const [ancienne, nouvelle, feuille] of [["/profile#preferences", "/reglages"], ["/profile#reglages", "/reglages", "Confidentialité"], ["/profile#sources", "/reglages", "Sources"], ["/profile#cadence", "/reglages", "Jours visés par semaine"], ["/profile#compte", "/reglages#compte"], ["/profile#aide", "/service"], ["/profile#personnage", "/boutique"], ["/boutique#plus", "/profile#titan-plus"]]) {
       await page.goto("about:blank");
       await page.goto(BASE + ancienne);
       await page.waitForURL(url => url.pathname + url.hash === nouvelle, { timeout: 5000 }).catch(async () => assert.fail(`${ancienne} → ${await adresse(page)}, attendu ${nouvelle}`));

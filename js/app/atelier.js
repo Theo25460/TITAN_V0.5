@@ -147,6 +147,7 @@
   function objetsHtml() {
     const liste = objets(genre);
     if (liste.length) return grille(liste);
+    if (data && !panne) return `<div class="vide" data-aucun><p class="t-texte">${ecrire(T("aucun"))}</p></div>`;
     if (demande || (!panne && !data)) return `<div class="pf-grille" aria-busy="true">${'<span class="sq" aria-hidden="true"><span class="sq-graphique"></span></span>'.repeat(6)}</div>`;
     return `<div class="vide" data-panne><p class="t-texte" role="alert" tabindex="-1">${ecrire(panne)}</p>${absent ? "" : bouton({ libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } })}</div>`;
   }
@@ -183,7 +184,12 @@
     if (!zone.firstElementChild?.matches("[data-zone]")) zone.innerHTML = `<div data-zone="scene"></div><div data-zone="categories"></div><p class="hors-ecran" role="status" tabindex="-1" data-zone="attente"></p><div data-zone="objets"></div><div class="pf-gestes" role="status" data-zone="geste"></div>`;
     if (guest()) genre = "portrait";
     const outils = document.querySelector("[data-outils]"), solde = data ? `<button type="button" class="pf-solde" data-solde aria-haspopup="dialog" aria-label="${esc(T("solde", { credits: enCredits(credits()) }))}">${icone("sparkle")}<span class="t-ligne">${ecrire(F().number(credits()))}</span></button>` : "";
-    if (outils && dits.solde !== solde) { outils.innerHTML = solde; dits.solde = solde; }
+    if (outils && dits.solde !== solde) {
+      const tenait = outils.contains(document.activeElement);
+      outils.innerHTML = solde;
+      dits.solde = solde;
+      if (tenait) /** @type {HTMLElement | null} */ (outils.querySelector("[data-solde]"))?.focus({ preventScroll: true });
+    }
     if (poser("scene", sceneHtml())) tirer();
     poser("categories", guest() ? "" : categories());
     poser("attente", demande && !data && genre !== "portrait" ? esc(texte("commun.chargement")) : "");

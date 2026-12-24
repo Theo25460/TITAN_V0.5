@@ -84,7 +84,7 @@ test('athlete recovery: hanging RPC has a bounded timeout and ignores a late res
   await page.goto(BASE+'/u/abcd123456');
   await page.evaluate(()=>{const native=window.setTimeout;window.setTimeout=(cb,delay,...args)=>native(cb,delay===12000?0:delay,...args);window.titanClient={rpc:()=>new Promise(resolve=>window.lateAthlete=()=>resolve({data:{name:'OLD',sports:[]}}))};});
   await page.addScriptTag({path:ROOT+'/js/app/athlete.js'});await ready(page);
-  assert.equal(await page.locator('#athlete-retry').count(),1);assert.match(await page.locator('#athlete-status').textContent(),/12 secondes/);
+  assert.equal(await page.locator('#athlete-retry').count(),1);assert.match(await page.locator('#athlete-status').textContent(),/tarde trop/);
   await page.evaluate(()=>window.lateAthlete());assert.doesNotMatch(await page.locator('#athlete').textContent(),/OLD/);assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

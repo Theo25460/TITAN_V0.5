@@ -64,7 +64,10 @@ const ANDROID_PLANS = [...billing.matchAll(/\{ id: [^,]+, plan: "([a-z_]+)", kin
 const androidPlan = (key) => ANDROID_PLANS.find((p) => p.plan === key);
 const plusScreen = read("mobile/src/screens/settings/TitanPlusScreen.tsx");
 const tour = read("mobile/src/lib/tour.ts");
-const atelier = read("js/app/atelier.js");
+// L7 : l'offre de l'application est dans le Profil (js/app/titan-plus.js) et ses phrases dans js/textes/fr.js, bloc « offre ».
+const textes = read("js/textes/fr.js");
+const atelier = [read("js/app/atelier.js"), read("js/app/titan-plus.js"), textes.slice(textes.indexOf("      offre: {"))].join("\n");
+assert.match(atelier, /refusPlay/, "the block of the offer moved in js/textes/fr.js");
 const coaching = read("js/app/coaching.js");
 const seance = read("js/app/seance.js");
 
@@ -126,8 +129,7 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
   assert.ok(page("partenariats.html").includes(`${words[free]} sportifs suivis sans abonnement, ${words[plus]} avec TITAN+ ; ${words[coach]} avec Coach et ${words[ultra]} avec Coach Ultra`), "partnerships");
 
   // Web application.
-  assert.ok(atelier.includes(`<strong>${plus} sportifs</strong> suivis avec TITAN+ seul ; ${coach} ou ${ultra} avec une offre Coach`), "Atelier offer");
-  assert.ok(atelier.includes(`Espace coach : ${plus} sportifs suivis avec TITAN+ seul ; ${coach} ou ${ultra} avec une offre Coach`), "Atelier active offer");
+  assert.ok(atelier.includes(`Avec aussi ${plus} sportifs suivis`), "the offer in the Profil");
   assert.ok(coaching.includes(`<strong>${free} sportifs suivis gratuitement</strong>, ${plus} avec TITAN+`), "coach workspace");
 
   // No other number of coached athletes anywhere an offer is described.
@@ -177,7 +179,8 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, coaching`), name);
-  assert.ok(atelier.includes(`<strong>${plus} routines</strong> nommées au lieu de ${free}`));
+  assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
+  assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
   // Routines exist on the website only: the Android card must say where the benefit is used.
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
   assert.equal(routinePerk, `${plus} routines nommées au lieu de ${free}, sur titan-app.fr`);

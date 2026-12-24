@@ -67,6 +67,8 @@
   /* ---------- Le reçu d'un achat commencé ici ----------
      Il ne sert qu'à dire « TITAN+ est actif » une fois, puis à compter une activation si la personne l'accepte. */
   const enCours = new Set(), dits = new Map();
+  /** Un achat commencé ici attend encore sa confirmation : l'accès se relit à l'ouverture. */
+  const attendu = () => { try { const o = root.state?.user?.id; return Boolean(localStorage.getItem(RECU + o) || localStorage.getItem("titan_checkout_started_v2:" + o)); } catch { return false; } };
   const verrou = (owner, action) => (navigator.locks?.request ? navigator.locks.request("titan_checkout_receipt:" + owner, () => action(true)) : Promise.resolve(action(false)));
   async function constater(c) {
     if (!tient(c)) return;
@@ -152,7 +154,7 @@
     occupe = true;
     root.TitanProfil?.rendre();
     const sku = root.TITAN_PLAY_BILLING.productId;
-    let reponse = null;
+    let reponse = null, paye = false;
     try {
       const d = await details();
       if (!d?.price) throw new Error("PLAY_PRODUCT_UNAVAILABLE");
@@ -160,6 +162,7 @@
       reponse = await demande.show();
       const jeton = reponse?.details?.purchaseToken;
       if (typeof jeton !== "string" || !jeton) throw new Error("PLAY_NO_TOKEN");
+      paye = true;
       const session = (await c.client.auth.getSession())?.data?.session;
       if (!session?.access_token || !tient(c)) throw new Error("ACCOUNT_CHANGED");
       const r = await fetch("/functions/play-billing", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ purchase_token: jeton, product_id: sku }) });
@@ -172,7 +175,7 @@
     } catch (e) {
       if (reponse) await reponse.complete("fail").catch(() => {});
       // Fermer la caisse de Google est un choix, pas une erreur.
-      if (e?.name !== "AbortError" && tient(c)) dire(e?.phrase || T("refusPlay.rate"));
+      if (e?.name !== "AbortError" && tient(c)) dire(e?.phrase || T(paye ? "refusPlay.attente" : "refusPlay.rate"));
     } finally {
       occupe = false;
       root.TitanProfil?.rendre();
@@ -224,11 +227,13 @@
     const relire = () => lire().then(() => { if (!actif() && ++essais < 8) setTimeout(relire, 4000); });
     setTimeout(relire, 3000);
   });
+  // Le réseau revient pendant que l'offre est ouverte : un achat a pu être confirmé entre-temps.
+  root.addEventListener("online", () => { if (location.hash === "#titan-plus") void lire(); });
   root.addEventListener("titan:account-changing", () => { plus = null; plusDe = null; lecture = null; });
 
   root.TitanPlus = {
     id: "titan-plus", titre: () => T("nom"), html, actif, etat: lu, contexte, tient, recevoir, lireProfil,
-    ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true) void lire(); },
+    ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true || attendu()) void lire(); },
     toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); },
   };
 })(window);

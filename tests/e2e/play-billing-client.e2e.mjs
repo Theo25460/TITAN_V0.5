@@ -1,4 +1,4 @@
-// ADR-004 phase 4: the Google Play purchase path of the Atelier, behind a flag, with simulated Digital Goods, Payment Request
+// ADR-004 phase 4: the Google Play purchase path of the offer (/profile#titan-plus since L7), behind a flag, with simulated Digital Goods, Payment Request
 // and server. Nothing here talks to Google or to a real account.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -49,8 +49,9 @@ async function atelier({ flag = true, apis = true, serverReply = { status: 200, 
   }, { apis, abort });
   const page = await context.newPage();
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + "/boutique?source=twa");
-  await page.locator("#plus").waitFor();
+  await page.goto(BASE + "/profile?source=twa#titan-plus");
+  await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
+  await page.locator('[data-plus="offre"]').waitFor();
   await page.evaluate((owner) => {
     window.state.user.id = owner;
     window.titanClient.auth.getSession = async () => ({ data: { session: { user: { id: owner }, access_token: "synthetic-session-token-used-only-in-tests" } }, error: null });
@@ -64,7 +65,8 @@ test("flag off: the Android app shows no Google Play purchase and the existing n
   const { page, context } = await atelier({ flag: false });
   assert.equal(await page.locator("[data-play-checkout]").count(), 0);
   assert.equal(await page.locator("[data-checkout]").count(), 0);
-  assert.equal(await page.locator("#plus .asc-note").count(), 1);
+  assert.equal(await page.locator('[data-plus] a[href^="https://play.google.com/"]').count(), 0);
+  assert.equal(await page.locator("[data-plus] [data-offres]").count(), 1, "the offers in detail stay readable");
   await context.close();
 });
 
@@ -108,7 +110,18 @@ test("closing the Google Play sheet is silent: no request, no error message", as
   await page.waitForFunction(() => window.playCalls.shown === 1);
   await page.waitForTimeout(300);
   assert.equal(posts.length, 0);
-  assert.equal(await page.locator("text=Achat non terminé").count(), 0);
+  assert.equal(await page.locator(".messages .toast").count(), 0);
   assert.equal(await page.locator("[data-play-checkout]").isEnabled(), true);
+  await context.close();
+});
+
+test("a network failure after Google took the payment never says that nothing was charged", async () => {
+  const { page, context } = await atelier();
+  await context.unroute("**/functions/play-billing");
+  await context.route("**/functions/play-billing", (route) => route.abort("internetdisconnected"));
+  await page.locator("[data-play-checkout]").click();
+  await page.waitForFunction(() => window.playCalls.completed.length === 1);
+  await page.locator("text=pas encore confirmé").waitFor();
+  assert.equal(await page.locator("text=Rien n’est facturé").count(), 0);
   await context.close();
 });

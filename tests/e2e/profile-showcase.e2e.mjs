@@ -74,7 +74,6 @@ async function profilePage({ sources = [], garminStatus, chemin = "/profile" } =
     window.TitanAdventure = { snapshot, status: "ready", refresh: async () => snapshot };
     dispatchEvent(new CustomEvent("titan:history-updated"));
   }, { owner: OWNER, sources, garminStatus });
-  if (chemin === "/profile") await page.locator('[data-profile-group="identity"] > summary').click();
   return f;
 }
 /** L1: the sources left the Profil for Réglages, in a sheet of their own. */
@@ -84,43 +83,6 @@ async function settingsPage(options) {
   await f.page.locator("dialog[open]").waitFor();
   return f;
 }
-
-test("showcase: up to three earned distinctions are chosen, the fourth waits, and a removal frees a place", async () => {
-  const { page, context, errors } = await profilePage();
-  try {
-    const block = page.locator("[data-showcase-block]");
-    await block.waitFor();
-    assert.match(await block.innerText(), /0 sur 3/);
-    const toggles = block.locator("[data-showcase-toggle]");
-    assert.equal(await toggles.count(), 4, "three insignias and one expedition title");
-    for (const key of ["chapter:aube:1", "exp:automne-2026", "chapter:forge:1"]) {
-      await block.locator(`[data-showcase-toggle="${key}"]`).click();
-      await page.waitForFunction(k => window.showcaseKeys.includes(k), key);
-    }
-    assert.deepEqual(await page.evaluate(() => window.showcaseKeys), ["chapter:aube:1", "exp:automne-2026", "chapter:forge:1"], "chosen order kept");
-    assert.match(await block.innerText(), /3 sur 3/);
-    assert.equal(await block.locator('[data-showcase-toggle="chapter:aube:2"]').isDisabled(), true, "a fourth cannot be added");
-    assert.equal(await block.locator('[data-showcase-toggle="exp:automne-2026"]').getAttribute("aria-pressed"), "true");
-    await block.locator('[data-showcase-toggle="exp:automne-2026"]').click();
-    await page.waitForFunction(() => window.showcaseKeys.length === 2);
-    assert.equal(await block.locator('[data-showcase-toggle="chapter:aube:2"]').isDisabled(), false, "a place is free again");
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("showcase: a refusal from the server changes nothing and says so", async () => {
-  const { page, context, errors } = await profilePage();
-  try {
-    const block = page.locator("[data-showcase-block]");
-    await block.waitFor();
-    await block.locator('[data-showcase-toggle="chapter:aube:2"]').click();
-    await page.waitForFunction(() => window.showcaseCalls.length === 1);
-    assert.deepEqual(await page.evaluate(() => window.showcaseKeys), []);
-    assert.equal(await block.locator('[data-showcase-toggle="chapter:aube:2"]').getAttribute("aria-pressed"), "false");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
 
 test("sources: an account without a connected source reads it, on the row and in the sheet", async () => {
   const { page, context, errors } = await settingsPage();
