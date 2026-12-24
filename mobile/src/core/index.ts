@@ -363,6 +363,7 @@ export const Questions = g.TitanQuestions as {
   strengthTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { name: string; variant?: string; sessions: number; points: (MonthPoint & { weight: number })[]; enough: boolean; delta: number | null } | null;
   climbingTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { system: string; points: (MonthPoint & { grade: string; score: number })[]; enough: boolean; up: boolean } | null;
   load(logs: TrainingLog[], opts?: { now?: Date }): { enough: false; coverage: number } | { enough: true; week: number; base: number; ratio: number; level: "high" | "low" | "usual" };
+  median(values: number[]): number | null;
   familyShare(logs: TrainingLog[], opts?: { now?: Date; days?: number }): { total: number; sessions: number; families: { id: Family; minutes: number; share: number }[]; sports: { sport: string; label: string; minutes: number; sessions: number }[] };
 };
 

@@ -19,21 +19,24 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
-export function ListRow({ visual, title, detail, value, unit, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
-  visual?: ReactNode; title: string; detail?: string; value?: string; unit?: string; /** A short text at the end, instead of a figure. */ note?: string;
+export function ListRow({ visual, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, accessibilityLabel, testID }: {
+  visual?: ReactNode; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
+  value?: string; unit?: string; /** La seconde mesure, sous la première. */ under?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
   const large = useWindowDimensions().fontScale > LARGE;
-  const figure = value ? <Figure value={value} unit={unit} /> : null;
-  const name = <Txt as="row" tone={danger ? "error" : undefined} style={note && !value ? styles.name : undefined}>{title}</Txt>;
+  const figure = !value ? null : under ? <View style={large ? undefined : styles.figures}><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
+  const word = <Txt as="row" tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
+  const name = mark ? <View style={styles.marked}>{word}<View testID="row-mark"><Icon name={mark.icon} size={18} color={colors.am} /></View></View> : word;
   const body = (
     <>
       {visual}
       <View style={styles.main}>
         {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary">{note}</Txt></View> : name}
         {detail ? <Txt as="secondary">{detail}</Txt> : null}
+        {alert ? <Txt as="secondary" tone="attention">{alert}</Txt> : null}
         {large ? figure : null}
       </View>
       {large ? null : figure}
@@ -43,7 +46,7 @@ export function ListRow({ visual, title, detail, value, unit, note, control, dan
   );
   const box = [styles.row, !last && styles.line];
   if (!onPress) return <View accessible={!control} accessibilityLabel={accessibilityLabel} style={box} testID={testID}>{body}</View>;
-  const said = accessibilityLabel ?? [title, detail, value ? `${value}${unit ? ` ${unit}` : ""}` : note].filter(Boolean).join(", ");
+  const said = accessibilityLabel ?? [title, mark?.label, detail, value ? `${value}${unit ? ` ${unit}` : ""}` : note, under, alert].filter(Boolean).join(", ");
   return (
     <Tap onPress={onPress} testID={testID} style={box} accessibilityLabel={said} accessibilityRole={selected === undefined ? "button" : "radio"} accessibilityState={selected === undefined ? undefined : { checked: selected }}>
       {body}
@@ -128,6 +131,9 @@ const styles = StyleSheet.create({
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "45%", gap: 2 },
   names: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },
   name: { flexGrow: 1 },
+  marked: { flexDirection: "row", alignItems: "center", gap: 6 },
+  shrink: { flexShrink: 1 },
+  figures: { alignItems: "flex-end", gap: 2, maxWidth: "45%" },
   section: { marginTop: layout.section, gap: layout.titleGap },
   block: { borderRadius: radius.r3, padding: 20, gap: 4 },
   track: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },
