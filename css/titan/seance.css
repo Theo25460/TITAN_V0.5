@@ -1,0 +1,38 @@
+/* TITAN · La séance (HUMAN DESIGN III, lot L2) : Nouvelle séance, saisie, en direct, Terminer, résultat, balise allumée.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). Citron = ce qui note ou démarre une séance, rien d'autre. */
+
+/* Une feuille posée sur une page qui garde encore l'ancienne interface : elle a la classe « titan », sans la hauteur d'une page. */
+.titan.feuille { min-height: 0; background: var(--fond-feuille); }
+/* La recherche des sports prend tout l'écran du téléphone. */
+.feuille.pleine { height: 100dvh; max-height: 100dvh; border-top: 0; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); }
+.feuille.pleine::before { display: none; }
+@media (min-width: 700px) { .feuille.pleine { height: min(92dvh, 860px); max-height: min(92dvh, 860px); padding-top: 0; border: 1px solid var(--trait); border-radius: var(--r-grand); } }
+
+/* ---------- Nouvelle séance ---------- */
+.nouvelle-attente { margin-bottom: 12px; }
+.refaire { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 10px; margin-inline: calc(var(--m-marge) * -1); padding-inline: var(--m-marge); overflow-x: auto; scroll-padding-inline: var(--m-marge); scroll-snap-type: x proximity; scrollbar-width: none; }
+.refaire::-webkit-scrollbar { display: none; }
+.refaire > li { scroll-snap-align: start; }
+.titan .refaire a { display: grid; align-content: space-between; gap: 14px; height: 100%; min-height: 104px; padding: 14px; background: var(--creux); border-radius: var(--r-moyen); }
+.titan .refaire a:active, .titan .grille4 a:active .sp { background: var(--creux-2); }
+.refaire a > span:last-child { display: grid; }
+.refaire .t-ligne { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refaire + h3 + .grille4 { margin-top: 26px; }
+.grille4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 6px; }
+.titan .grille4 a { display: grid; justify-items: center; align-content: start; gap: 7px; text-align: center; overflow-wrap: anywhere; }
+.grille4 .sp.cadre { width: 64px; height: 56px; }
+.grille4 .t-etiquette { line-height: 1.2; }
+.grille4 + .duo { margin-top: 24px; }
+label.bt { cursor: pointer; position: relative; }
+label.bt:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
+.feuille .bt.c { background: var(--creux); }
+
+/* Tous les sports : le champ reste en vue, la liste défile dessous. */
+.recherche { position: sticky; top: 56px; z-index: 1; display: flex; align-items: center; gap: 10px; min-height: var(--m-bouton); padding-inline: 14px; background: var(--creux); border-radius: var(--r-moyen); color: var(--encre-2); }
+.titan .recherche input { flex: 1; min-height: var(--m-bouton); border: 0; background: none; color: var(--encre); font-size: var(--t-16); outline: none; }
+.recherche:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
+.sports { margin-top: 12px; }
+.sports > section { content-visibility: auto; contain-intrinsic-size: auto 400px; }
+.sports .lettre { padding-top: 16px; color: var(--encre-2); }
+.sports li + li .lig { border-top: 1px solid var(--trait); }
+.titan .sports .lig { min-height: 56px; padding-block: 8px; }

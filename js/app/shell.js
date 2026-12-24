@@ -296,7 +296,7 @@
     if (e.key === "n" || e.key === "N") {
       if (["/training", "/seance-live", "/sortie"].includes(location.pathname.replace(/\.html$/, ""))) return;
       e.preventDefault();
-      location.assign("/training");
+      if (window.TitanNouvelle) window.TitanNouvelle.ouvrir(); else location.assign("/training");
     } else if (e.key === "/") {
       const champ = [...document.querySelectorAll('main input[type="search"]')].find((c) => !c.disabled && c.getClientRects().length);
       if (!champ) return;
