@@ -483,7 +483,7 @@ const remplir = async (page) => {
   });
   await page.locator('[data-liste] [data-open="essai-0"]').waitFor();
 };
-/** Le réseau vu par la page, et son bandeau posé ou parti. WebKit peut l'annoncer après l'ouverture : le bandeau « Hors ligne » part alors au milieu d'un essai. */
+/** Le réseau vu par la page, et son bandeau posé ou parti. */
 const reseau = async (page, la) => {
   await page.evaluate((v) => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v }); window.dispatchEvent(new Event(v ? "online" : "offline")); }, la);
   await page.locator('[data-bandeau][data-etat="offline"]').waitFor({ state: la ? "detached" : "visible" });
@@ -494,7 +494,6 @@ test("les séances au téléphone : le retour quitte la séance et laisse la lis
   const { page, contexte, erreurs } = await ecran("/journal");
   try {
     await remplir(page);
-    await reseau(page, true);
     // Au milieu de l'écran : au bord, le bandeau de consentement la couvre dans Safari et l'outil fait défiler la page avant de la toucher.
     const rangee = page.locator('[data-liste] [data-open="essai-9"]');
     await rangee.evaluate(async (e) => { await document.fonts.ready; e.scrollIntoView({ block: "center" }); });
