@@ -19,7 +19,7 @@ export function usePeriodicQuests({ claiming = false, onKept }: { claiming?: boo
   const asked = useRef(new Set<string>());
   const claim = useMutation({
     mutationFn: ({ scope }: { scope: "week" | "month"; kind: string }) => questClaim(owner, scope),
-    onSuccess: (_r, { kind }) => { onKept?.(kind); void qc.invalidateQueries({ queryKey: periodicKey(owner) }); void qc.invalidateQueries({ queryKey: ["events", owner] }); },
+    onSuccess: (_r, { kind }) => { onKept?.(kind); void qc.invalidateQueries({ queryKey: periodicKey(owner) }); },
   });
   const data = q.data ?? null, { mutate, isPending } = claim;
   useEffect(() => {

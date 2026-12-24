@@ -44,8 +44,8 @@ function debut(d, { garder, credits, commence }) {
   const q = r.titan_periodic_quests_v1; Object.assign(q.week, { progress: { days: 0 }, complete: false }); Object.assign(q.month, { progress: { sports: 0 }, complete: false }); q.souvenirs = { weeks: 0, months: 0 };
   // Les autres : personne encore.
   const so = r.titan_social_overview; for (const k of Object.keys(so)) if (Array.isArray(so[k])) so[k] = []; so.guild = null;
-  if (so.expedition) Object.assign(so.expedition, { personal_days: 0, personal_minutes: 0, joined: false });
-  r.titan_buddy_v1 = r.titan_get_my_guild = r.titan_displayed_title = null; r.titan_club_my_v1 = []; r.titan_showcase_v1 = []; r.titan_expedition_titles = [];
+  if (so.expedition) Object.assign(so.expedition, { me: { joined: false, minutes: 0, days: 0, personal_done: false } });
+  r.titan_buddy_v1 = { status: "none" }; r.titan_get_my_guild = r.titan_displayed_title = null; r.titan_club_my_v1 = []; r.titan_showcase_v1 = []; r.titan_expedition_titles = [];
   r.titan_challenge_links_v1 = { mine: [], ended: [] }; Object.assign(r.titan_ranking_v1, { optedIn: false, entries: [] });
   r.titan_intents_v1 = { mine: null, friends: [] }; r.titan_faction_v1.mine = r.titan_faction_v1.joinedAt = r.titan_faction_v1.canChangeAt = null;
   Object.assign(r.titan_season_v1.current, { joined: false, myMinutes: 0, myDays: 0 }); for (const s of r.titan_season_v1.archive) s.mine = null;

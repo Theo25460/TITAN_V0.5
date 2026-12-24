@@ -26,9 +26,9 @@
       if (!route) continue;
       if (c.summitedSince && c.earned) out.push({ id: `summit-${c.id}`, kind: "celebrate", href: "#cordee", text: `Sommet atteint : ${route.name}. Le titre « ${route.title} » t’attend.` });
       // V1.8.3: a cordée that follows a finished one, started by the group without me yet: the answer it waits for.
-      else if (c.status === "active" && c.myStatus === "invited" && C?.ROUTES?.[c.follows]) out.push({ id: `cordee-invite-${c.id}`, kind: "together", href: "#cordee", text: `Ton groupe de « ${C.ROUTES[c.follows].name} » est reparti sur « ${route.name} », compteurs à zéro. Tu peux t’encorder ou décliner.` });
-      else if (c.status === "active" && c.myStatus === "invited") out.push({ id: `cordee-invite-${c.id}`, kind: "together", href: "#cordee", text: `On t’attend dans la cordée « ${route.name} ». Tu peux t’encorder ou décliner.` });
-      else if (c.status === "active") out.push({ id: `cordee-${c.id}`, kind: "together", href: "#cordee", text: `${route.name} : ${plural(int(c.camps), "camp atteint", "camps atteints")} sur 4, ${int(c.percent)} % de l’objectif commun${int(c.mine) ? ` — ta part : ${plural(int(c.mine), "longueur", "longueurs")}` : ""}.` });
+      else if (c.status === "active" && c.myStatus === "invited" && C?.ROUTES?.[c.follows]) out.push({ id: `cordee-invite-${c.id}`, kind: "together", href: "#cordee", text: `Ton groupe de « ${C.ROUTES[c.follows].name} » est reparti sur « ${route.name} », compteurs à zéro. Tu peux le rejoindre ou décliner.` });
+      else if (c.status === "active" && c.myStatus === "invited") out.push({ id: `cordee-invite-${c.id}`, kind: "together", href: "#cordee", text: `On t’attend dans la cordée « ${route.name} ». Tu peux la rejoindre ou décliner.` });
+      else if (c.status === "active") out.push({ id: `cordee-${c.id}`, kind: "together", href: "#cordee", text: `${route.name} : ${plural(int(c.camps), "camp atteint", "camps atteints")} sur 4, ${int(c.percent)} % de l’objectif commun${int(c.mine) ? `, ta part : ${plural(int(c.mine), "longueur", "longueurs")}` : ""}.` });
     }
     // V1.8.3: a finished cordée whose group proposes to set off again. Only an answer that is waiting (never a reminder to someone who
     // already declined) and the state of my own proposal; a started one is the invitation above.
@@ -48,16 +48,16 @@
     const A = Agenda();
     if (A && Array.isArray(d.agenda)) out.push(...A.digest(d.agenda));
     const duo = d.duo;
-    if (duo?.status === "finished") out.push({ id: "duo-finished", kind: duo.reached ? "celebrate" : "together", href: "/aujourdhui", text: duo.reached ? `TITAN Duo réussi${duo.partner ? ` avec ${duo.partner}` : ""} : ${int(duo.together)} / ${int(duo.target)} jours actifs.` : `Votre TITAN Duo est terminé : ${int(duo.together)} / ${int(duo.target)} jours actifs. Ce qui est fait reste fait.` });
-    else if (duo?.status === "invited") out.push({ id: "duo-invited", kind: "together", href: "/aujourdhui", text: `${duo.partner || "Un ami"} te propose un TITAN Duo de 14 jours.` });
-    else if (duo?.status === "active") out.push({ id: "duo-active", kind: "together", href: "/aujourdhui", text: `TITAN Duo avec ${duo.partner || "ton ami"} : ${int(duo.together)} / ${int(duo.target)} jours actifs à deux.` });
+    if (duo?.status === "finished") out.push({ id: "duo-finished", kind: duo.reached ? "celebrate" : "together", href: "#duo", text: duo.reached ? `Duo réussi${duo.partner ? ` avec ${duo.partner}` : ""} : ${int(duo.together)} jours actifs sur ${int(duo.target)}.` : `Votre duo est terminé : ${int(duo.together)} jours actifs sur ${int(duo.target)}. Ce qui est fait reste fait.` });
+    else if (duo?.status === "invited") out.push({ id: "duo-invited", kind: "together", href: "#duo", text: `${duo.partner || "Un ami"} te propose un duo de 14 jours.` });
+    else if (duo?.status === "active") out.push({ id: "duo-active", kind: "together", href: "#duo", text: `Duo avec ${duo.partner || "ton ami"} : ${int(duo.together)} jours actifs sur ${int(duo.target)} à deux.` });
     for (const ch of d.challengesEnded || []) out.push({ id: `challenge-${ch.id}`, kind: ch.reached ? "celebrate" : "together", href: "#defis", text: ch.reached ? `Défi « ${ch.title} » : objectif atteint.` : `Le défi « ${ch.title} » est terminé.` });
     const fm = d.friendMoments || {};
     if (int(fm.count)) {
       const authors = [...new Set((fm.latest || []).map((m) => m.author))];
-      out.push({ id: "moments", kind: "circle", href: "#moments", text: `${names(authors) || "Tes amis"} ${authors.length === 1 ? "a" : "ont"} partagé ${plural(int(fm.count), "Moment", "Moments")}${fm.latest?.[0]?.title ? `, dont « ${fm.latest[0].title} »` : ""}.` });
+      out.push({ id: "moments", kind: "circle", href: "#moments", text: `${names(authors) || "Tes amis"} ${authors.length === 1 ? "a" : "ont"} partagé ${plural(int(fm.count), "nouvelle", "nouvelles")}${fm.latest?.[0]?.title ? `, dont « ${fm.latest[0].title} »` : ""}.` });
     }
-    if (int(d.cheersReceived)) out.push({ id: "cheers", kind: "circle", href: "#moments", text: `${plural(int(d.cheersReceived), "encouragement reçu", "encouragements reçus")} sur tes Moments.` });
+    if (int(d.cheersReceived)) out.push({ id: "cheers", kind: "circle", href: "#moments", text: `${plural(int(d.cheersReceived), "bravo reçu", "bravos reçus")} dans le Fil.` });
     if (int(d.requestsIn)) out.push({ id: "requests", kind: "circle", href: "#amis", text: `${plural(int(d.requestsIn), "demande d’ami", "demandes d’ami")} à regarder quand tu veux.` });
     if ((d.friendsActive || []).length) out.push({ id: "active", kind: "circle", href: "#amis", text: `${names(d.friendsActive, 3)} ${d.friendsActive.length > 1 ? "ont bougé" : "a bougé"} depuis ta dernière visite.` });
     for (const m of (d.memories || []).slice(0, 1)) {

@@ -9,14 +9,14 @@ import { Icon } from "../src/components/Icon";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
-import { Chip, DurationField, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
+import { Chip, DurationField, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, TextField, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
 import { Banner, Block, Empty, ListRow, Progress, ScreenHead } from "../src/ui/Rows";
 import { SheetBody, sheetOptions } from "../src/ui/Sheet";
 import { Skeleton } from "../src/ui/Skeleton";
 import { Txt } from "../src/ui/Txt";
 import { SpaceProvider } from "../src/theme/space";
-import { colors, spaces } from "../src/theme/tokens";
+import { colors, spaces, textStyles } from "../src/theme/tokens";
 import { readPlace } from "../demo/Demonstration";
 
 const flat = (node: { props: { style?: unknown } }) => RN.StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
@@ -24,6 +24,22 @@ const Phone = ({ children }: { children: ReactNode }) => <SafeAreaProvider initi
 // The module itself, not the copy that `import *` makes: a spy on the copy never reaches the components.
 const scale = (fontScale: number, width = 412) => jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 915, scale: 2, fontScale });
 afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
+
+describe("words", () => {
+  it("shows its label above, unless it sits in the bar of a conversation, where it is still named and says its error below", () => {
+    const view = render(<Phone><TextField label="Message" multiline testID="field" /></Phone>);
+    expect(screen.getByText("Message")).toBeTruthy();
+    expect(flat(screen.getByTestId("field")).minHeight).toBe(84);
+    view.rerender(<Phone><TextField label="Message" inline multiline error="Envoi non confirmé." testID="field" /></Phone>);
+    expect(screen.queryByText("Message")).toBeNull();
+    const field = screen.getByLabelText("Message"), style = flat(field) as Record<string, number>;
+    expect(field.props.placeholder).toBe("Message");
+    expect(screen.getByTestId("field-error").props.children).toBe("Envoi non confirmé.");
+    // One line of 48 points or more at rest; at 200 % of text, two whole lines before it scrolls.
+    expect(style.minHeight).toBeGreaterThanOrEqual(48);
+    expect(style.maxHeight! - 2 * (style.paddingVertical! + style.borderWidth!)).toBeGreaterThanOrEqual(2 * field.props.maxFontSizeMultiplier * textStyles.text.lineHeight);
+  });
+});
 
 describe("button", () => {
   it("runs a slow action once, even on a double tap, then can run again", async () => {

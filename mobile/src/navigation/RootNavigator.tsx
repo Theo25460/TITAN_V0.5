@@ -13,7 +13,11 @@ import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
 import { SentiersScreen, WorldScreen } from "../screens/adventure/WorldScreen";
 import { CarnetScreen } from "../screens/adventure/CarnetScreen";
 import { EncountersScreen } from "../screens/adventure/EncountersScreen";
+import { ClubScreen } from "../screens/community/ClubScreen";
+import { CordeeScreen } from "../screens/community/CordeeScreen";
 import { EventsScreen } from "../screens/community/EventsScreen";
+import { FriendsScreen } from "../screens/community/FriendsScreen";
+import { TeamScreen } from "../screens/community/TeamScreen";
 import { RetroScreen } from "../screens/progress/RetroScreen";
 import { SaveAccountScreen } from "../screens/settings/SaveAccountScreen";
 import { CapsuleScreen } from "../screens/profile/CapsuleScreen";
@@ -191,6 +195,10 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Events" component={EventsScreen} options={{ title: t("common.nav.events") }} />
+      <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />
+      <Stack.Screen name="Team" component={TeamScreen} options={{ title: "" }} />
+      <Stack.Screen name="Club" component={ClubScreen} options={{ title: "" }} />
+      <Stack.Screen name="Cordee" component={CordeeScreen} options={{ title: "" }} />
       <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />
       <Stack.Screen name="SaveAccount" component={SaveAccountScreen} options={{ title: t("common.nav.saveAccount") }} />
       <Stack.Screen name="Capsules" component={CapsuleScreen} options={{ title: t("common.nav.capsules") }} />

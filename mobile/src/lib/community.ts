@@ -1,5 +1,5 @@
-/* Lot 8 « communauté » — small pure helpers and per-owner local options behind C3, C6 and C9. Nothing here grants anything. */
-import { ownerRpc, type EventsState, type SocialOverview } from "../data/api";
+/* Lot 8 « communauté » — small pure helpers and per-owner local options behind C3 and C9. Nothing here grants anything. */
+import { ownerRpc, type CommonQuest, type SeasonState, type SocialOverview, type WorldGoal } from "../data/api";
 import { t } from "../i18n";
 import { ownerKey, readJSON, writeJSON } from "./storage";
 
@@ -7,17 +7,8 @@ import { ownerKey, readJSON, writeJSON } from "./storage";
 export const readAutoShare = (owner: string) => readJSON<boolean>(ownerKey("autoShare", owner), false);
 export const writeAutoShare = (owner: string, on: boolean) => writeJSON(ownerKey("autoShare", owner), on);
 
-/** C6: ready-made friendly challenges — one tap fills the form; never a stake. The title is read in the app language when used
-    (it becomes the challenge's name, written by the player). */
-export const CHALLENGE_TEMPLATES = [
-  { id: "days", get title() { return t("community.templates.days"); }, metric: "active_days", target: 5, days: 7 },
-  { id: "300", get title() { return t("community.templates.minutes300"); }, metric: "effort_minutes", target: 300, days: 7 },
-  { id: "month", get title() { return t("community.templates.month"); }, metric: "sessions", target: 12, days: 30 },
-  { id: "weekend", get title() { return t("community.templates.weekend"); }, metric: "active_days", target: 2, days: 3 },
-] as const;
-
 /** C9: everything a confirmed session also counts for, beyond the player — guild, joined quests, season, world goal, challenges. */
-export function contributions(social: SocialOverview | null | undefined, events: EventsState | null | undefined): string[] {
+export function contributions(social: SocialOverview | null | undefined, events: { common: CommonQuest; season: SeasonState | null; goal: WorldGoal } | null | undefined): string[] {
   const out: string[] = [];
   if (social?.guild) out.push(t("community.contributions.guild", { minutes: social.guild.minutes, goal: social.guild.target }));
   const exp = social?.expedition as { title?: string; status?: string; me?: { joined?: boolean } } | null | undefined;

@@ -80,7 +80,7 @@
 /* « Semaine type : 4 jours » is one label: at 320 px it goes under the heading whole instead of breaking in two. */
 .qg-main .asc-section-head { flex-wrap: wrap; row-gap: 0; }
 .qg-main .asc-section-head > .asc-btn { white-space: nowrap; }
-.cm-more, .asc-fold-list {
+.asc-fold-list {
   min-width: 0;
 }
 .asc-fold-list {
@@ -831,211 +831,10 @@
   padding: 0;
   border: 0;
 }
-.sh-preview {
-  display: grid;
-  gap: var(--s3);
-  padding: var(--s4);
-  border-radius: var(--r3);
-  border: 0;
-  background: var(--bg-3);
-}
-.sh-preview .asc-chip {
-  justify-self: start;
-}
-
-/* ---------- Communauté ---------- */
-.cm-expedition {
-  display: grid;
-  gap: var(--s3);
-  margin-bottom: var(--s6);
-}
 .cm-exp-title {
   font-size: clamp(30px, 6.5vw, 46px);
   font-stretch: var(--w-title);
   line-height: 1;
-}
-.cm-exp-bar,
-.cm-exp-me {
-  display: grid;
-  gap: 6px;
-}
-.cm-exp-me {
-  padding-top: var(--s3);
-  border-top: 1px solid var(--line);
-}
-.cm-avatar img {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  object-fit: cover;
-  border: 0; background: var(--bg-2);
-}
-.cm-actions {
-  display: flex;
-  gap: var(--s2);
-}
-.cm-moments {
-  display: grid;
-  gap: var(--s2);
-}
-.cm-moment {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  gap: var(--s3);
-  align-items: start;
-  padding: var(--s3) var(--s4);
-  border-radius: 0;
-  border: 0; border-top: 1px solid var(--line-2);
-  background: transparent; padding-left: 0; padding-right: 0; }
-.cm-moment[data-kind="record"] {
-  border-color: var(--am-line);
-}
-.cm-moment-main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.cm-moment-title {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-  font-weight: 750;
-}
-.cm-moment-title .t-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 3px;
-  color: var(--space);
-}
-.cm-moment[data-kind="record"] .cm-moment-title .t-icon {
-  color: var(--am);
-}
-.cm-moment-detail {
-  color: var(--tx-2);
-  font-size: 14px;
-}
-.cm-cheer {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 40px;
-  min-width: 48px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 0; background: var(--bg-2);
-  background: transparent;
-  color: var(--tx-3);
-  font-weight: 700;
-}
-.cm-cheer .t-icon {
-  width: 17px;
-  height: 17px;
-}
-.cm-cheer[aria-pressed="true"] {
-  color: var(--space);
-  border-color: var(--space-line);
-  background: var(--space-soft);
-}
-.cm-code {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s3);
-  padding: var(--s4);
-  border-radius: 0;
-  border: 0; border-top: 1px solid var(--line-2);
-  background: transparent;
-  margin-bottom: var(--s3); padding-left: 0; padding-right: 0; }
-.cm-code-value {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure); font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 26px;
-  letter-spacing: 0.04em;
-}
-.cm-warn {
-  color: var(--warn);
-}
-.cm-warn a {
-  color: var(--space);
-  text-decoration: underline;
-}
-.cm-add {
-  display: flex;
-  gap: var(--s2);
-  margin-bottom: var(--s3);
-}
-.cm-add .asc-input {
-  flex: 1;
-  min-width: 0;
-}
-.cm-guild-forms {
-  display: grid;
-  gap: var(--s2);
-}
-.cm-challenges {
-  display: grid;
-  gap: var(--s3);
-}
-@media (min-width: 760px) {
-  .cm-challenges {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.cm-challenge,
-.cm-guild {
-  display: grid;
-  gap: var(--s3);
-  padding: var(--s4) var(--s5);
-  border-radius: 0;
-  border: 0; border-top: 1px solid var(--line-2);
-  background: transparent; padding-left: 0; padding-right: 0; }
-.cm-challenge h3 {
-  font-size: 17px;
-}
-.cm-board {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cm-board li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) auto;
-  gap: var(--s3);
-  align-items: center;
-  font-size: 14px;
-}
-.cm-board li > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cm-chat {
-  margin-top: var(--s3);
-  display: grid;
-  gap: var(--s2);
-}
-.cm-chat-list {
-  max-height: 260px;
-  overflow-y: auto;
-  display: grid;
-  gap: 6px;
-  padding: var(--s3);
-  border-radius: var(--r2);
-  background: var(--bg-2);
-  border: 0;
-  font-size: 14px;
-}
-.cm-chat-list strong {
-  color: var(--space-hi);
-  margin-right: 4px;
-}
-.cm-guest {
-  display: grid;
-  gap: var(--s3);
 }
 
 /* ---------- Coaching ---------- */
@@ -2745,14 +2544,6 @@ body.gps-on #sortie {
 .fn-row .fn-pin[aria-disabled="true"] { opacity: .45; }
 .fn-empty { padding: var(--s5) 0; }
 [data-access-reason] { margin-top: var(--s2); }
-/* Communauté — « À traiter » first, then « En cours »: the answers awaited, counted; a scene invitation is a row that opens it. */
-.cm-todo-slot { display: contents; }
-.cm-todo-head { display: flex; align-items: center; gap: var(--s2); }
-.cm-todo-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--space); color: var(--space-ink); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
-.cm-door h3 { margin: 0; font-size: 16px; color: var(--tx); }
-.cm-door .cm-invitation h3 { font-size: 19px; line-height: 1.2; white-space: normal; }
-.cm-todo-scenes .asc-row { min-height: 52px; }
-.cm-rules { margin: var(--s3) 0 0; }
 /* Atelier — the offline line sits above the reserve like the other notes of the page. */
 [data-at-offline] { margin-bottom: var(--s4); }
 /* Coaching — « accès limité » and suivis paused by the offer: one block with its way out; the recipient named before sending. */

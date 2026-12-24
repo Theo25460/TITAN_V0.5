@@ -7,8 +7,10 @@ import type { DirectSettings } from "../lib/direct";
 /** The three views of Progrès: Séances, Statistiques, Records. */
 export type ProgressView = "sessions" | "stats" | "records";
 
-/** What an opened link or another screen asks of Communauté. `view`: the part to show; without it, the feed of friends. */
-export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; view?: "friends" | "challenges" };
+/** The three views of Communauté, and its pages, under the names of the website's addresses (/social?vue=…). */
+export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee";
+/** What an opened link or another screen asks of Communauté. `vue`: the view or the page to show, `id` its club or cordée; without it, Fil. */
+export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; vue?: CommunityPlace; id?: string };
 
 /** The five tabs, in the order of the bar. */
 export type TabParams = {
@@ -95,6 +97,13 @@ export type RootParams = {
   Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
   Events: undefined;
+  /** Behind the friends of Communauté. `ami`, `invitation`: what a link brought; `sheet`: opened to invite. */
+  Friends: { ami?: string; invitation?: string; sheet?: "invite" } | undefined;
+  /** The conversation of the team, and its settings. */
+  Team: undefined;
+  /** `rdv`: the code of a meeting's invitation link. */
+  Club: { id: string; rdv?: string };
+  Cordee: { id: string };
   /** `week` : le début d'une semaine. */
   Retro: { year?: number; month?: number; week?: number } | undefined;
   SaveAccount: undefined;
