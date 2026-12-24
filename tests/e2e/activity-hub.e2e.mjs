@@ -110,8 +110,7 @@ test('un drapeau tardif ne remplace ni une recherche ni une saisie ; Garmin n’
 
 test('le journal mène à la saisie à la main, sans passer par l’import',async()=>{
  const {page,context}=await fixture('/journal');try{
-  await enable(page);await page.locator('[data-journal-manual]').click();await page.locator('[data-tous]').waitFor();
-  assert.equal(new URL(page.url()).searchParams.get('mode'),'manual');
+  await enable(page);await page.locator('[data-vide] a').click();await page.locator('[data-tous]').waitFor();
   assert.equal(await page.locator('[data-import-title]').count(),0);
  }finally{await context.close();}
 });

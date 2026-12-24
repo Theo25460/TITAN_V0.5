@@ -77,7 +77,7 @@
 
   /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton. image : du HTML déjà dessiné par un composant. */
   const vide = ({ image = "", phrase, bouton: b = null }) =>
-    `<div class="vide">${image ? `<div class="vide-image" aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>`;
+    `<div class="vide">${image ? `<div class="vide-image" inert aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>`;
 
   /** Le squelette : les formes du contenu, sans texte. La feuille de style ne le montre qu'après 300 ms. */
   function squelette({ forme = "rangees", nombre = 3 } = {}) {

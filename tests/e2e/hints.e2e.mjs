@@ -30,18 +30,18 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 900 }, 
 test("hints: shown on the first visits of a screen, readable, dismissible for good", async () => {
   const context = await fresh();
   try {
-    const { page, errors } = await visit("/records", context);
-    const hint = page.locator("[data-hint=records]");
+    const { page, errors } = await visit("/prevoir", context);
+    const hint = page.locator("[data-hint=planner]");
     await hint.waitFor();
     assert.equal(await hint.getAttribute("role"), "note");
-    assert.match(await hint.innerText(), /bat ta marque précédente/);
+    assert.match(await hint.innerText(), /Place tes séances types sur ta semaine/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await hint.getByRole("button", { name: "Compris" }).click();
-    assert.equal(await page.locator("[data-hint=records]").count(), 0);
+    assert.equal(await page.locator("[data-hint=planner]").count(), 0);
     await page.reload();
     await page.waitForFunction(() => document.getElementById("contenu"));
     await page.waitForTimeout(300);
-    assert.equal(await page.locator("[data-hint=records]").count(), 0, "dismissed for good");
+    assert.equal(await page.locator("[data-hint=planner]").count(), 0, "dismissed for good");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -65,8 +65,11 @@ test("hints: a screen stops showing its hint after three visits even if never di
 test("hints: no hint on other screens", async () => {
   const context = await fresh();
   try {
-    const { page } = await visit("/aujourdhui", context);
-    await page.waitForTimeout(300);
-    assert.equal(await page.locator("[data-hint]").count(), 0);
+    for (const chemin of ["/aujourdhui", "/journal", "/stats", "/records"]) {
+      const { page } = await visit(chemin, context);
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("[data-hint]").count(), 0, chemin);
+      await page.close();
+    }
   } finally { await context.close(); }
 });

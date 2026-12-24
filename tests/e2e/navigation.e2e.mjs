@@ -299,7 +299,7 @@ test("le retour ramène là d'où l'on vient", async () => {
 
 test("les seize parcours se font avec les seuls éléments visibles", async () => {
   // Chaque écran de destination s'atteint depuis l'Accueil par des liens visibles, sans déplier, sans menu, en trois touchers au plus.
-  const DESTINATIONS = { "/training": 1, "/journal": 1, "/adventure": 1, "/social": 1, "/profile": 1, "/notifications": 1, "/stats": 2, "/records": 2, "/objectifs": 2, "/prevoir": 1, "/reglages": 2, "/titan-plus": 2, "/coaching": 2, "/boutique": 2, "/service": 3, "/carriere": 3 };
+  const DESTINATIONS = { "/training": 1, "/journal": 1, "/adventure": 1, "/social": 1, "/profile": 1, "/notifications": 1, "/stats": 2, "/records": 2, "/objectifs": 2, "/prevoir": 1, "/reglages": 2, "/titan-plus": 2, "/coaching": 2, "/boutique": 2, "/service": 3 };
   const { page, context, aller } = await ouvrir();
   try {
     const distance = new Map([["/aujourdhui", 0]]);

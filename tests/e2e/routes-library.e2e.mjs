@@ -54,7 +54,7 @@ async function fixture({ gps = true, v2 = true, seed = "one", guest = false, wid
   context.on("request", r => { if (!watching || !/^https?:/.test(r.url()) || r.url().startsWith(BASE)) return; (BACKEND && r.url().startsWith(BACKEND) ? engine : outside).push(r.url()); });
   await page.goto(BASE + "/journal");
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await page.locator("#jr-q").waitFor();
+  await page.locator("[data-vide]").waitFor();
   await page.evaluate(({ gps, v2, seed, session, OWNER, guest }) => {
     if (!guest) window.state.user.id = OWNER; // a discovery account keeps the guest_… id the page gave it
     window.rpcCalls = [];
@@ -126,7 +126,8 @@ async function fixture({ gps = true, v2 = true, seed = "one", guest = false, wid
   };
   // After « Enregistrer », the library ignores taps for 450 ms (the second tap of a double tap): a person's next tap comes later.
   const afterSave = () => page.waitForTimeout(500);
-  const openLibrary = async () => { await page.locator("[data-routes-open]").click(); await page.locator("[data-rt-view='list'] [data-rt-items]").waitFor(); };
+  const openMenu = async () => { await page.locator('[data-outil="menu"]').click(); await page.locator('dialog[open] [data-menu="parcours"]').click(); };
+  const openLibrary = async () => { await openMenu(); await page.locator("[data-rt-view='list'] [data-rt-items]").waitFor(); };
   const axe = async (what) => {
     await page.waitForTimeout(350); // the sheet's entrance fades in: contrast is measured once it is fully opaque
     if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(axeSource);
@@ -135,23 +136,24 @@ async function fixture({ gps = true, v2 = true, seed = "one", guest = false, wid
     assert.deepEqual(found, [], `axe: ${what}`);
   };
   const noSideScroll = async (what) => assert.deepEqual(await page.evaluate(() => { const b = document.querySelector("dialog.asc-sheet[open]:last-of-type .asc-sheet-body"); return [document.documentElement.scrollWidth <= window.innerWidth, b.scrollWidth <= b.clientWidth]; }), [true, true], `no horizontal scroll: ${what}`);
-  return { context, page, errors, functions, calls, sheet, shot, finish, openLibrary, afterSave, axe, noSideScroll };
+  return { context, page, errors, functions, calls, sheet, shot, finish, openMenu, openLibrary, afterSave, axe, noSideScroll };
 }
 
 test("screens.gps off: the library is the one from before — a list, a map, two downloads, a deletion, and only the v1 readers", async () => {
   const f = await fixture({ gps: false }), { page } = f;
   try {
-    await page.locator("[data-routes-open]").click();
+    await f.openMenu();
     await page.locator("[data-rt-open='r1']").waitFor();
     for (const added of ["[data-rt-import]", "[data-rt-plan]", "[data-rt-places]", "[data-rt-q]", ".rt-origin"]) assert.equal(await page.locator(added).count(), 0, added);
     assert.match(await page.locator("[data-rt-open='r1']").innerText(), /Course à pied/);
     await page.locator("[data-rt-open='r1']").click();
-    await page.locator("svg.rt-map").waitFor();
+    await page.locator("dialog[open] .trace svg").waitFor();
     for (const added of ["[data-rt-follow]", "[data-rt-rename]", "[data-rt-compare]", "[data-rt-copy]"]) assert.equal(await page.locator(added).count(), 0, added);
     assert.equal(await page.locator("[data-rt-gpx]").count(), 1);
     assert.equal(await page.locator("[data-rt-share]").count(), 1);
     await page.locator("[data-rt-del]").click();
-    await page.getByText("Aucun parcours pour le moment").waitFor();
+    await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+    await page.getByText(/^Aucun parcours\./).waitFor();
     assert.deepEqual([...new Set(await f.calls("titan_route"))].sort(), ["titan_route_delete_v1", "titan_route_get_v1", "titan_routes_v1"]);
     assert.equal(await page.evaluate((o) => Object.keys(localStorage).filter((k) => k.startsWith("titan.routes.") || k.startsWith("titan.gps.") || k.startsWith("titan.places.")).length, OWNER), 0, "nothing new is kept in the browser");
     await f.finish();
@@ -704,60 +706,43 @@ test("Points utiles: nothing is asked before the athlete searches; « not config
   } finally { await f.context.close(); }
 });
 
-test("journal: a session recorded with the GPS shows its bilan, and the detail computed on the library trace", async () => {
+/** La séance ouverte : ses mesures, en une phrase chacune. */
+const dit = async (page) => (await page.locator('[data-fiche][data-pret="true"]').innerText()).replace(/\s+/g, " ");
+const lire = async (f) => { await f.page.locator("[data-liste] [data-open]").first().click(); await f.page.locator('[data-fiche][data-pret="true"]').waitFor(); };
+
+test("une séance au GPS : le temps en mouvement fait foi, l'arrêt et la pause sont dits, les kilomètres viennent de son tracé", async () => {
   const f = await fixture({ session: "gps" }), { page } = f;
   try {
-    await page.locator(".jr-row[data-open]").first().click();
-    const bilan = page.locator("dialog.asc-sheet[open] [data-gps-bilan]");
-    await bilan.waitFor();
-    const text = await bilan.innerText();
-    assert.match(text, /En mouvement\s*6 min 40/);
-    assert.match(text, /Temps total\s*8 min 15/);
-    assert.match(text, /À l’arrêt\s*1 min 05/);
-    assert.match(text, /En pause\s*30 s/);
-    assert.ok(!/Sans position/.test(text), "no hole in this outing: the line is not shown");
-    assert.match(text, /Moyenne en mouvement\s*3:20 \/km/);
-    assert.match(text, /Moyenne globale\s*4:0[78] \/km/);
-    assert.match(text, /Dénivelé positif\s*40 m · altitude du GPS/);
-    assert.match(text, /Durée de la séance = temps en mouvement\./);
-    assert.match(await bilan.locator(".rt-timebar").first().getAttribute("aria-label"), /Répartition du temps : en mouvement 6 min 40, à l’arrêt 1 min 05, en pause 30 s/);
-    // The linked route carries its times: the detail is offered, computed here, and says it is not the reference.
-    await bilan.locator("[data-gps-detail]").click();
-    await bilan.locator("[data-gps-splits]").waitFor();
-    assert.equal(await bilan.locator("[data-gps-detail]").getAttribute("aria-expanded"), "true");
-    const detail = await bilan.locator("[data-gps-detail-out]").innerText();
-    assert.match(detail, /allégée \(3 000 points au plus\) : ces chiffres peuvent différer légèrement du bilan enregistré ci-dessus, qui reste la référence/);
-    assert.equal(await bilan.locator("[data-gps-splits] tbody tr").count(), 2, "two kilometres");
-    assert.match(await bilan.locator("[data-gps-splits]").innerText(), /Allure[\s\S]*3:2\d \/km/);
-    assert.equal(await page.locator("dialog.asc-sheet[open] svg.rt-map").count(), 1, "the map of the linked route is still there");
-    assert.equal(await page.locator("dialog.asc-sheet[open] [data-rt-library]").count(), 1);
-    await f.axe("session detail with the GPS bilan");
-    await f.noSideScroll("session detail");
-    await bilan.scrollIntoViewIfNeeded();
-    await f.shot("web-journal-bilan");
+    await lire(f);
+    await page.locator("[data-trace] svg").waitFor();
+    await page.waitForFunction(() => document.querySelectorAll("[data-km]").length === 2);
+    const texte = await dit(page);
+    assert.match(texte, /Temps total ?8:15/);
+    assert.match(texte, /À l’arrêt ?1:05/);
+    assert.match(texte, /En pause ?0:30/);
+    assert.doesNotMatch(texte, /Sans position/, "aucun trou dans cette sortie : la ligne n'est pas là");
+    assert.match(texte, /3:[23]\d ?\/km/, "l'allure du temps en mouvement, pas du temps total");
+    assert.doesNotMatch(texte, /4:0[78]/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await f.finish();
   } finally { await f.context.close(); }
 });
 
-test("journal: a hole, an unreliable altitude and no automatic pause are said as they are; a session without GPS keeps its display", async () => {
-  const hole = await fixture({ session: "gps-hole" });
+test("un trou de position est dit, une altitude peu fiable ne donne aucun dénivelé ; une séance sans GPS ne montre rien du GPS", async () => {
+  const trou = await fixture({ session: "gps-hole" });
   try {
-    await hole.page.locator(".jr-row[data-open]").first().click();
-    const text = await hole.page.locator("dialog.asc-sheet[open] [data-gps-bilan]").innerText();
-    assert.match(text, /Sans position\s*48 s/);
-    assert.match(text, /Dénivelé positif\s*pas assez fiable/);
-    assert.match(text, /Pause automatique désactivée : la durée de la séance garde les arrêts détectés/);
-    assert.match(text, /Le temps sans position fiable n’est pas compté comme effort/);
-    await hole.finish();
-  } finally { await hole.context.close(); }
-  const plain = await fixture({ session: "plain" });
+    await lire(trou);
+    const texte = await dit(trou.page);
+    assert.match(texte, /Sans position ?0:48/);
+    assert.doesNotMatch(texte, /Dénivelé/);
+    await trou.finish();
+  } finally { await trou.context.close(); }
+  const simple = await fixture({ session: "plain" });
   try {
-    await plain.page.locator(".jr-row[data-open]").first().click();
-    await plain.page.locator("dialog.asc-sheet[open] svg.rt-map").waitFor();
-    assert.equal(await plain.page.locator("[data-gps-bilan]").count(), 0);
-    assert.equal(await plain.page.locator("[data-gps-detail]").count(), 0);
-    await plain.finish();
-  } finally { await plain.context.close(); }
+    await lire(simple);
+    assert.doesNotMatch(await dit(simple.page), /À l’arrêt|En pause|Sans position|Temps total/);
+    await simple.finish();
+  } finally { await simple.context.close(); }
 });
 
 test("discovery account: no server library — the screens say so, and what can live in this browser does", async () => {

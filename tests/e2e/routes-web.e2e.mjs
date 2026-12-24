@@ -23,7 +23,7 @@ async function fixture({ flag = true, width = 360 } = {}) {
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   await page.goto(BASE + "/journal");
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await page.locator("#jr-q").waitFor();
+  await page.locator("[data-vide]").waitFor();
   await page.evaluate(({ flag }) => {
     window.state.user.id = "00000000-0000-4000-8000-000000000a91";
     window.rpcCalls = [];
@@ -46,14 +46,18 @@ async function fixture({ flag = true, width = 360 } = {}) {
   return { context, page, errors };
 }
 
-test("flag off: no routes button and no route request", async () => {
+const ouvrir = async (page) => { await page.locator("[data-liste] [data-open]").first().click(); await page.locator('[data-fiche][data-pret="true"]').waitFor(); };
+
+test("drapeau fermé : ni entrée « Mes parcours », ni demande de tracé", async () => {
   const f = await fixture({ flag: false }), { page } = f;
   try {
-    await page.locator('.jr-row[data-open]').first().waitFor();
-    assert.equal(await page.locator("[data-routes-open]").count(), 0);
-    await page.locator('.jr-row[data-open]').first().click();
-    await page.locator("dialog.asc-sheet[open]").waitFor();
-    assert.equal(await page.locator("[data-rt-gpx]").count(), 0);
+    await page.locator('[data-outil="menu"]').click();
+    await page.locator('dialog[open] [data-menu="archives"]').waitFor();
+    assert.equal(await page.locator('[data-menu="parcours"]').count(), 0);
+    await page.locator("dialog[open] [data-fermer]").click();
+    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await ouvrir(page);
+    assert.equal(await page.locator("[data-trace]").count(), 0);
     assert.equal(await page.evaluate(() => window.rpcCalls.filter(c => c.fn.startsWith("titan_route")).length), 0);
   } finally { await f.context.close(); }
 });
@@ -61,11 +65,11 @@ test("flag off: no routes button and no route request", async () => {
 test("library: list, detail with map and figures, full and shareable GPX, deletion", async () => {
   const f = await fixture(), { page } = f;
   try {
-    await page.locator("[data-routes-open]").click();
+    await page.locator('[data-outil="menu"]').click();
+    await page.locator('dialog[open] [data-menu="parcours"]').click();
     await page.locator("[data-rt-open='r1']").click();
-    await page.locator("svg.rt-map").waitFor();
-    assert.ok(await page.locator("svg.rt-map polyline.rt-line").count() >= 1);
-    assert.match(await page.locator("dialog.asc-sheet[open]").innerText(), /2[,.]0+ km|2 km/);
+    await page.locator("dialog[open] .trace svg").waitFor();
+    assert.match((await page.locator("dialog[open]").innerText()).replace(/\s+/g, " "), /2 ?km Distance/);
     const full = page.waitForEvent("download");
     await page.locator("[data-rt-gpx]").click();
     const d1 = await full;
@@ -78,18 +82,20 @@ test("library: list, detail with map and figures, full and shareable GPX, deleti
     assert.ok(!text2.includes("<time>") && !text2.includes("<ele>"));
     assert.ok((text2.match(/<trkpt/g) || []).length < (text1.match(/<trkpt/g) || []).length, "start and end removed");
     await page.locator("[data-rt-del]").click();
-    await page.getByText("Aucun parcours pour le moment").waitFor();
+    await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+    await page.getByText(/^Aucun parcours\./).waitFor();
     assert.ok((await page.evaluate(() => window.rpcCalls)).some(c => c.fn === "titan_route_delete_v1" && c.args.p_id === "r1"));
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
 });
 
-test("session detail shows the linked route and nothing for a session without one", async () => {
+test("la séance montre son tracé ; une séance sans tracé n'en demande pas d'autre", async () => {
   const f = await fixture(), { page } = f;
   try {
-    await page.locator('.jr-row[data-open]').first().click();
-    await page.locator("dialog.asc-sheet[open] svg.rt-map").waitFor();
+    await ouvrir(page);
+    await page.locator("[data-trace] svg").waitFor();
     const calls = await page.evaluate(() => window.rpcCalls.map(c => c.fn));
     assert.ok(calls.includes("titan_route_for_event_v1") && calls.includes("titan_route_get_v1"));
+    assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
 });

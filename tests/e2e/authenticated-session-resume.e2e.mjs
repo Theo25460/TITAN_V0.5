@@ -74,10 +74,10 @@ for(const width of [360,1280])for(const mode of ['unavailable','lost-ack','offli
    assert.equal(await page.evaluate(()=>window.TitanQueue.list().length),1);
    assert.equal(await page.evaluate(()=>window.TitanQueue.list()[0].payload.details.client_event_id),original.item.payload.details.client_event_id);
    assert.equal(await page.evaluate(()=>window.state.history.length),1,'one row across cloud/pending reconciliation');
-   assert.equal(await page.locator('.jr-row[data-open]').count(),1);
+   assert.equal(await page.locator('[data-liste] [data-open]').count(),1);
    await page.reload();await page.waitForFunction(()=>window.titanCloudHistoryLoadedAt&&window.TitanQueue.list().length===1);
    assert.equal(await page.evaluate(()=>window.TitanQueue.list()[0].payload.details.client_event_id),original.item.payload.details.client_event_id);
-   assert.equal(await page.locator('.jr-row[data-open]').count(),1);
+   assert.equal(await page.locator('[data-liste] [data-open]').count(),1);
    outage=false;
    // The app may also resend by itself once the server answers; the button then disappears with the queue, which is the same end state.
    await page.locator('[data-retry]').click({timeout:2000}).catch(async e=>{if(!/Timeout/.test(e.message))throw e;});

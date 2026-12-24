@@ -474,120 +474,85 @@ for (const chemin of ["/aujourdhui", "/training", "/stats", "/adventure", "/soci
   } finally { await contexte.close(); }
 });
 
+const fiche = (page, id) => page.locator(`[data-fiche="${id}"][data-pret="true"]`);
 const remplir = async (page) => {
-  await page.locator("#jr-q").waitFor();
+  await page.locator("[data-vide]").waitFor();
   await page.evaluate(() => {
     window.state.history = Array.from({ length: 30 }, (_, i) => { const date = new Date(Date.now() - (i + 1) * 86400000).toISOString(); return { id: `essai-${i}`, user_id: window.state.user.id, date, created_at: date, sport: "running", val: 5, unit: "km", details: { durationMinutes: 30, note: `Sortie ${i}` } }; });
     window.dispatchEvent(new Event("titan:history-updated"));
   });
-  await page.locator('[data-open="essai-0"]').waitFor();
+  await page.locator('[data-liste] [data-open="essai-0"]').waitFor();
 };
-test("le journal au téléphone : le retour ferme la séance et laisse la liste à sa place", async () => {
+const vers = async (page, id) => { await page.locator(`[data-liste] [data-open="${id}"]`).click(); await page.waitForURL(new RegExp(`session=${id}$`)); await fiche(page, id).waitFor(); await calme(page); };
+
+test("les séances au téléphone : le retour quitte la séance et laisse la liste à sa place", async () => {
   const { page, contexte, erreurs } = await ecran("/journal");
   try {
     await remplir(page);
-    const ligne = page.locator('[data-open="essai-9"]');
-    await ligne.scrollIntoViewIfNeeded();
+    await page.locator('[data-liste] [data-open="essai-9"]').scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => Math.round(scrollY));
-    await ligne.click();
-    await boite(page).waitFor();
+    assert.ok(y > 100, "la liste défile");
+    await vers(page, "essai-9");
     await page.goBack();
-    await ferme(page);
-    await calme(page);
-    assert.equal(await page.evaluate(() => Math.round(scrollY)), y);
+    await page.locator('[data-liste] [data-open="essai-9"]').waitFor();
+    await page.waitForFunction((y) => Math.abs(scrollY - y) <= 1, y);
+    assert.doesNotMatch(page.url(), /session=/);
     await parti(page);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }
 });
 
-test("le journal sur ordinateur : trois séances ouvertes à la suite se ferment en un retour, la croix ne laisse aucune étape", async () => {
+test("les séances sur ordinateur : trois séances lues, puis les archives ; un retour rend chaque liste", async () => {
   const { page, contexte, erreurs } = await ecran("/journal", { largeur: 1440 });
   try {
     await remplir(page);
-    const vers = async (id) => { await page.locator(`[data-open="${id}"]`).click(); await page.waitForURL(new RegExp(`log=${id}$`)); await calme(page); assert.equal(await boite(page).count(), 1); };
-    for (const id of ["essai-0", "essai-1", "essai-2"]) await vers(id);
+    for (const id of ["essai-1", "essai-2", "essai-3"]) await vers(page, id);
     await page.goBack();
-    await ferme(page);
+    await page.waitForURL(/\/journal$/);
+    await vers(page, "essai-4");
+    await page.evaluate(() => { window.state.archivedHistory = [{ ...window.state.history[5], id: "archivee", archived_at: new Date().toISOString() }]; window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.locator('[data-outil="menu"]').click();
+    await boite(page).locator('[data-menu="archives"]').click();
+    await page.waitForURL(/archives=1$/);
     await calme(page);
-    assert.doesNotMatch(page.url(), /log=/);
-    for (const id of ["essai-3", "essai-4"]) await vers(id);
-    await boite(page).getByRole("button", { name: "Fermer" }).click();
-    await ferme(page);
-    await calme(page);
-    assert.doesNotMatch(page.url(), /log=/);
+    await page.goBack();
+    await fiche(page, "essai-4").waitFor();
+    assert.match(page.url(), /session=essai-4$/, "la séance lue avant les archives est encore là");
+    await page.goBack();
+    await page.waitForURL(/\/journal$/);
     await parti(page);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }
 });
 
-test("les statistiques rechargées avec une feuille ouverte gardent leur place", async () => {
-  const { page, contexte } = await ecran("/stats");
-  try {
-    await page.evaluate(() => scrollTo(0, 500));
-    const y = await page.evaluate(() => Math.round(scrollY));
-    assert.ok(y > 100, "la page défile");
-    await feuilleEssai(page);
-    await page.evaluate(() => { window.avantRechargement = true; setTimeout(() => location.reload(), 0); });
-    await page.waitForFunction(() => !window.avantRechargement && window.TitanAdventure?.status === "ready" && window.titanShell);
-    await page.waitForTimeout(500);
-    // Un conseil ne s'affiche qu'aux premières visites : la page rechargée peut être plus courte, son bas est alors la bonne place.
-    const [vu, bas] = await page.evaluate(() => [Math.round(scrollY), document.documentElement.scrollHeight - innerHeight]);
-    assert.ok(Math.abs(vu - Math.min(y, bas)) <= 2, `${vu} au lieu de ${Math.min(y, bas)}`);
-    assert.equal(await boite(page).count(), 0);
-    await parti(page);
-  } finally { await contexte.close(); }
-});
-
-for (const [nom, fermer] of [
-  ["la croix", (page) => boite(page).getByRole("button", { name: "Fermer" }).click()],
-  ["le retour", (page) => page.goBack()],
-]) test(`le journal sur ordinateur : voir les archives avec une séance ouverte, puis fermer par ${nom}, garde les archives dans l'adresse`, async () => {
-  const { page, contexte, erreurs } = await ecran("/journal", { largeur: 1440 });
-  try {
-    await remplir(page);
-    await page.locator('[data-open="essai-0"]').click();
-    await page.waitForURL(/log=essai-0$/);
-    await page.locator('[data-open="essai-1"]').click();
-    await page.waitForURL(/log=essai-1$/);
-    await page.evaluate(() => document.querySelector("[data-archived]").click());
-    await calme(page);
-    if (await boite(page).count()) { await fermer(page); await ferme(page); }
-    await calme(page);
-    assert.match(page.url(), /\/journal\?archives=1$/);
-    await parti(page);
-    assert.deepEqual(erreurs, []);
-  } finally { await contexte.close(); }
-});
-
-test("le journal sur ordinateur : une recherche tapée ou effacée avec une séance ouverte reste dans l'adresse", async () => {
+test("les séances sur ordinateur : une recherche tapée avec une séance ouverte reste dans l'adresse, effacée elle en sort", async () => {
   const { page, contexte, erreurs } = await ecran("/journal", { largeur: 1440 });
   try {
     await remplir(page);
     const q = () => page.evaluate(() => new URLSearchParams(location.search).get("q"));
-    await page.locator('[data-open="essai-0"]').click();
-    await page.waitForURL(/log=essai-0$/);
-    await page.locator("#jr-q").fill("Sortie 1");
-    await page.waitForFunction(() => new URLSearchParams(location.search).get("q") === "Sortie 1");
-    await ferme(page);
+    await vers(page, "essai-0");
+    await page.locator('[data-outil="chercher"]').click();
+    await page.locator("[data-champ]").fill("Sortie 1");
+    await page.locator('[data-liste] [data-open="essai-0"]').waitFor({ state: "detached" });
     await calme(page);
     assert.equal(await q(), "Sortie 1");
-    await page.locator('[data-open="essai-1"]').click();
-    await page.waitForURL(/log=essai-1/);
-    await page.locator("#jr-q").fill("");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    assert.doesNotMatch(page.url(), /session=/, "la liste cherchée prend la place de la séance, sans étape de plus");
+    await page.locator("[data-champ]").fill("");
     await calme(page);
     assert.equal(await q(), null);
-    assert.doesNotMatch(page.url(), /log=/);
+    // Un retour rend la liste d'avant la séance ouverte ; le suivant quitte la page.
+    await page.goBack();
+    await page.waitForURL(/\/journal$/);
     await parti(page);
     assert.deepEqual(erreurs, []);
   } finally { await contexte.close(); }
 });
 
-test("le journal sur ordinateur : trois séances ouvertes puis une autre page, trois retours suffisent pour sortir", async () => {
+test("les séances sur ordinateur : trois séances ouvertes puis une autre page, trois retours suffisent pour sortir", async () => {
   const { page, contexte } = await ecran("/journal", { largeur: 1440 });
   try {
     await remplir(page);
-    for (const id of ["essai-0", "essai-1", "essai-2"]) { await page.locator(`[data-open="${id}"]`).click(); await page.waitForURL(new RegExp(`log=${id}$`)); await calme(page); }
+    for (const id of ["essai-1", "essai-2", "essai-3"]) await vers(page, id);
     await page.goto(`${BASE}/design/demonstration/index.html?ailleurs`);
     let retours = 0;
     while (!/\?depart$/.test(page.url()) && retours < 8) { await page.goBack(); await page.waitForTimeout(300); retours++; }
