@@ -64,7 +64,8 @@ test("a button under the banner is noted when scrolling frees it, and refused wh
     if (statSync(from).isDirectory()) symlinkSync(from, join(dir, name), "dir"); else copyFileSync(from, join(dir, name));
   }
   const band = (top) => `addEventListener("DOMContentLoaded",()=>{const b=document.createElement("div");b.className="essai";b.style.cssText="position:fixed;z-index:2147483647;left:0;right:0;bottom:0;top:${top}";document.body.append(b);});`;
-  writeFileSync(join(dir, "bandeau-bas.js"), band("60vh"));
+  // L9 (ENT-04): the first button of every page is near the top now; the page is pushed down so that a banner can sit on it again.
+  writeFileSync(join(dir, "bandeau-bas.js"), band("60vh") + `addEventListener("DOMContentLoaded",()=>{document.querySelector("main").style.paddingTop="300px";});`);
   writeFileSync(join(dir, "bandeau-plein.js"), band("0"));
   const inject = (file, script) => writeFileSync(join(dir, file), readFileSync(join(dir, file), "utf8").replace("</head>", `<script src="/${script}"></script></head>`));
   const run = async () => {
