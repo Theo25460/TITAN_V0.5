@@ -291,8 +291,7 @@
   "longues": 98
  },
  "mobile/src/i18n/messages/progress.ts": {
-  "bannies": 1,
-  "longues": 41
+  "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
   "longues": 13
