@@ -191,9 +191,9 @@ test("a milestone changed after its preview; a reached milestone offers no chang
   } finally { await context.close(); }
 });
 
-test("the bilan of the week (Progrès › Semaine): the week of the block, the source and the effect of the shift, the milestone reached", async () => {
+test("the bilan of the week (Planning): the week of the block, the source and the effect of the shift, the milestone reached", async () => {
   const res = state("5 —");
-  const { context, page, errors } = await open("/stats", { now: "2026-12-13T17:00:00.000Z", history: res.journal, schedule: res.schedule, pauses: res.pauses });
+  const { context, page, errors } = await open("/prevoir", { now: "2026-12-13T17:00:00.000Z", history: res.journal, schedule: res.schedule, pauses: res.pauses });
   try {
     const ctx = page.locator('[data-block-context="gravel-90"]');
     const text = await until(ctx, /Bloc décalé/);

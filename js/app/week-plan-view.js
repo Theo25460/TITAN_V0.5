@@ -1,5 +1,5 @@
-/* V1.7.2 — Planifié et réalisé: the week as planned on its Monday, the athlete's decisions and the sessions really done, in Séance ›
-   Prévoir (this week) and in Progrès › Semaine (any week kept). Rules and words: js/core/week-plan.js (same module on Android).
+/* V1.7.2 — Planifié et réalisé: the week as planned on its Monday, the athlete's decisions and the sessions really done, in
+   Planning (the week shown, any week kept). Rules and words: js/core/week-plan.js (same module on Android).
    Every change is an explicit action of the athlete; a session is never changed here — it is only tied to an occurrence. */
 (function () {
   "use strict";

@@ -175,3 +175,18 @@ test("Le nombre annoncé par « Voir les N séances » est celui de la liste ouv
     }
   } finally { await context.close(); }
 });
+
+test("Planning : la semaine demandée par l'adresse tient quand le compte arrive, et ne passe pas à un autre compte", async () => {
+  const { page, context } = await ouvrir("regulier", "/prevoir?semaine=1");
+  try {
+    const titre = page.locator("#pv-semaine");
+    await titre.waitFor();
+    await page.waitForTimeout(600);
+    assert.notEqual(await titre.innerText(), "Cette semaine");
+    assert.equal(await page.locator("[data-week-plan]").count(), 1);
+    // Un autre compte sur le même appareil commence par sa semaine en cours.
+    await page.evaluate(() => { window.state.user = { ...window.state.user, id: "00000000-0000-4000-8000-0000000000ff" }; window.dispatchEvent(new Event("titan:account-changing")); window.dispatchEvent(new Event("titan:account-changed")); });
+    await page.waitForFunction(() => document.querySelector("#pv-semaine")?.textContent === "Cette semaine");
+    assert.equal(new URL(page.url()).search, "");
+  } finally { await context.close(); }
+});

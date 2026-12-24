@@ -55,13 +55,13 @@ const review = (page, week) => page.locator(`[data-week-review="${week}"]`);
 const sheet = (page) => page.locator("dialog[open]");
 const settle = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]"));
 const stored = (page) => page.evaluate(() => JSON.stringify({ schedule: window.state.user.schedule, pauses: window.state.user.cadencePauses, history: window.state.history }));
-// Progrès › Semaine redraws when its goals and quests arrive: retry a screenshot on the element drawn again.
+// Planning redraws when a refreshed journal arrives: retry a screenshot on the element drawn again.
 const shot = async (loc, path) => { for (let i = 0; i < 8; i++) { try { await loc.screenshot({ path, timeout: 2000 }); return; } catch (e) { if (i === 7) throw e; await new Promise((r) => setTimeout(r, 250)); } } };
 const noToasts = (page) => page.evaluate(() => document.querySelectorAll(".asc-toast").forEach((t) => t.remove()));
 
 test("two consecutive weeks: the bilan proposes, the athlete tests Wednesday next week, the programme shows it, the next bilan reads it", async () => {
   // Week 1 — Sunday 22 November, bilan of the week of 16 November.
-  const one = await open("/stats", logs(...WEEKS));
+  const one = await open("/prevoir", logs(...WEEKS));
   let carried;
   try {
     const r = review(one.page, "2026-11-16");
@@ -76,8 +76,8 @@ test("two consecutive weeks: the bilan proposes, the athlete tests Wednesday nex
     assert.deepEqual(await r.locator("[data-review-source]").evaluateAll((els) => els.map((e) => e.dataset.reviewSource)), ["run-w2", "run-w4"]);
     assert.match(await flat(r.locator('[data-review-source="run-w4"]')), /Course à pied · mer\. 18 nov\. · 50 min · 9,2 km/);
     assert.equal(await r.locator('[data-review-source="run-w4"] a').getAttribute("href"), "/journal?session=run-w4");
-    // E4.1 (V173-05): the page redraws when the quests or the goals arrive; the list the athlete opened stays open.
-    await one.page.evaluate(() => window.dispatchEvent(new Event("titan:periodic-quests-updated")));
+    // E4.1 (V173-05): the page redraws when the journal is refreshed; the list the athlete opened stays open.
+    await one.page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
     await one.page.waitForTimeout(400);
     assert.equal(await r.locator("[data-review-sources]").evaluate((d) => d.open), true, "still open after a redraw");
     // The actions: the suggestion, keep, move, pause, not now.
@@ -124,7 +124,7 @@ test("two consecutive weeks: the bilan proposes, the athlete tests Wednesday nex
   } finally { await prog.context.close(); }
 
   // Week 2 — Sunday 29 November: the run done on Wednesday; the bilan of the week of 23 November.
-  const two = await open("/stats", logs(...WEEKS, ...WEEK5), { now: SUNDAY_2, schedule: carried });
+  const two = await open("/prevoir", logs(...WEEKS, ...WEEK5), { now: SUNDAY_2, schedule: carried });
   try {
     const plan = two.page.locator('[data-week-plan="2026-11-23"]');
     await plan.waitFor();
@@ -152,7 +152,7 @@ test("two consecutive weeks: the bilan proposes, the athlete tests Wednesday nex
 
 test("history too short: no change is suggested, the bilan offers to enrich the history or keep the plan", async () => {
   const schedule = JSON.parse(JSON.stringify(FIXTURE.cases.find((c) => c.name.startsWith("7 —")).type));
-  const { context, page, errors } = await open("/stats", logs("run-w4", "bloc-w4"), { schedule });
+  const { context, page, errors } = await open("/prevoir", logs("run-w4", "bloc-w4"), { schedule });
   try {
     const r = review(page, "2026-11-16");
     await r.waitFor();
@@ -167,7 +167,7 @@ test("history too short: no change is suggested, the bilan offers to enrich the 
 });
 
 test("refusal: the preview cancelled, then « Pas maintenant » — the schedule, the pauses and the journal stay byte for byte", async () => {
-  const { context, page, errors } = await open("/stats", logs(...WEEKS));
+  const { context, page, errors } = await open("/prevoir", logs(...WEEKS));
   try {
     const r = review(page, "2026-11-16");
     await r.waitFor();
@@ -188,7 +188,7 @@ test("refusal: the preview cancelled, then « Pas maintenant » — the schedule
 });
 
 test("undo from the programme: the next week is back as planned, and the bilan says the choice was undone", async () => {
-  const one = await open("/stats", logs(...WEEKS));
+  const one = await open("/prevoir", logs(...WEEKS));
   let carried;
   try {
     const r = review(one.page, "2026-11-16");
@@ -218,7 +218,7 @@ test("undo from the programme: the next week is back as planned, and the bilan s
     carried = s;
     assert.deepEqual(prog.errors, []);
   } finally { await prog.context.close(); }
-  const back = await open("/stats", logs(...WEEKS), { schedule: carried });
+  const back = await open("/prevoir", logs(...WEEKS), { schedule: carried });
   try {
     const r = review(back.page, "2026-11-16");
     await r.waitFor();
@@ -230,7 +230,7 @@ test("undo from the programme: the next week is back as planned, and the bilan s
 });
 
 test("pause of the next week: the cadence pause of that week only, shown in the programme, undone from there", async () => {
-  const one = await open("/stats", logs(...WEEKS));
+  const one = await open("/prevoir", logs(...WEEKS));
   let carried;
   try {
     const r = review(one.page, "2026-11-16");

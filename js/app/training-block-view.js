@@ -1,5 +1,5 @@
-/* V1.7.4 — Objectifs et blocs d’entraînement: the blocks in Séance › Prévoir (create from a model, milestones, revise one week, copy a
-   week, shift, duplicate, remove — every change through a preview) and the block of a week in Progrès › Semaine (its source and its
+/* V1.7.4 — Objectifs et blocs d’entraînement: the blocks in Planning (create from a model, milestones, revise one week, copy a
+   week, shift, duplicate, remove — every change through a preview) and the block of the week shown (its source and its
    effect). Rules and words: js/core/training-block.js (same module on Android). Nothing is written until the athlete confirms the
    preview; closing a sheet or « Annuler » writes nothing. A session is never changed here. */
 (function () {
@@ -45,7 +45,7 @@
     return `<a class="asc-small" href="/journal?session=${encodeURIComponent(id)}" data-block-session="${esc(id)}">${esc(label(l.sport))} · ${esc(dayShort(WP().sessionDay(l)))}${m ? ` · ${esc(m)}` : ""}</a>`;
   };
 
-  /* ---------- Séance › Prévoir: the blocks ---------- */
+  /* ---------- Planning: the blocks ---------- */
 
   function milestoneRow(v, m) {
     const w = TB().describeMilestone(m, words);
@@ -111,7 +111,7 @@
     </article>`;
   }
 
-  /** The section of Séance › Prévoir. */
+  /** The section of Planning. */
   function html() {
     if (!TB() || !D().blocks) return "";
     const list = D().blocks();
@@ -343,7 +343,7 @@
     });
   }
 
-  /* ---------- Progrès › Semaine: the block of the week, the source and the effect of its changes ---------- */
+  /* ---------- The block of the week shown, the source and the effect of its changes ---------- */
   function contextHtml(day) {
     if (!TB() || !D().blockContext) return "";
     const c = D().blockContext(day);

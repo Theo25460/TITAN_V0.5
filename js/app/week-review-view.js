@@ -1,5 +1,5 @@
-/* V1.7.3 — Bilan et ajustements: the bilan of a week in Progrès › Semaine (one observation, its source sessions, the actions on the
-   week after) and the adjustments it decided in Séance › Prévoir (with their origin and their undo). Rules and words:
+/* V1.7.3 — Bilan et ajustements: the bilan of the week shown in Planning (one observation, its source sessions, the actions on the
+   week after) and the adjustments it decided, on the same page (with their origin and their undo). Rules and words:
    js/core/week-review.js (same module on Android). Nothing is written until the athlete confirms in the preview; closing the bilan,
    « Pas maintenant » or « Annuler » in the preview writes nothing. */
 (function () {
@@ -158,7 +158,7 @@
           return;
         }
         d.close();
-        window.titanShell.toast({ type: "ok", title: "Ajustement enregistré", message: `Visible dans Séance › Prévoir pour la semaine du ${dayLong(r.target)}. Tu peux l’annuler.` });
+        window.titanShell.toast({ type: "ok", title: "Ajustement enregistré", message: `Il se lit plus bas, pour la semaine du ${dayLong(r.target)}. Tu peux l’annuler.` });
         onDone?.();
       }
     });
@@ -188,7 +188,7 @@
     });
   }
 
-  /* ---------- Séance › Prévoir: the adjustments that act on a week, with their origin and their undo ---------- */
+  /* ---------- Planning: the adjustments that act on a week, with their origin and their undo ---------- */
   function adjustmentsHtml(week, { title } = {}) {
     const list = D().adjustments ? D().adjustments(week) : [];
     if (!list.length) return "";
@@ -208,7 +208,7 @@
     return `<section class="asc-section wr-adjustments" data-adjustments="${esc(week)}"><div class="asc-section-head"><h2>${esc(title || "Ajustements du bilan")}</h2></div><div class="asc-list">${rows}</div></section>`;
   }
 
-  /** The days of the programme of a week once the bilan's choice applied (Séance › Prévoir, the week after). */
+  /** The days of the programme of a week once the bilan's choice applied (Planning, the week after). */
   function nextWeekHtml(week) {
     const list = D().adjustments ? D().adjustments(week) : [];
     if (!list.length) return "";

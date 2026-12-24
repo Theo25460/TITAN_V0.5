@@ -390,6 +390,8 @@
 .pv-today .asc-btn-primary:focus-visible { outline-color: var(--space-ink); }
 .pv-none { margin-bottom: var(--s4); }
 .pv-day { cursor: pointer; }
+.pv-choix { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+#pv-semaine:focus:not(:focus-visible) { outline: none; }
 .pv-day-head strong > span + span { font-weight: inherit; }
 .pv-day[data-state="missed"] { opacity: 1; }
 .pv-day[data-state="missed"] .pv-day-status { color: var(--tx-3); }

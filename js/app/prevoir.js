@@ -1,4 +1,5 @@
-/* TITAN 300 — Séance · Prévoir: a typical week as a gentle reference, and this week planned vs done. */
+/* TITAN — Planning (/prevoir) : la semaine montrée (celle-ci, ou l'une des 25 d'avant, ?semaine=N) prévue et réalisée, son bilan, son
+   ajustement et son bloc, comme dans l'application ; puis la semaine type, les blocs et la cadence. */
 (function () {
   "use strict";
   const esc = (s) => window.titanEsc(s);
@@ -10,7 +11,43 @@
   const DAY = 86400000;
   const NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
-  let root = null, account = null, dayDialog = null;
+  let root = null, account = null, dayDialog = null, compteVu = null;
+
+  /* ---------- La semaine montrée ---------- */
+  const LOIN = () => window.TitanWeekPlan.MAX_WEEKS - 1;
+  let recul = Math.max(0, Math.trunc(Number(new URLSearchParams(location.search).get("semaine"))) || 0);
+  const lundi = () => F().addDays(F().weekStart(), -7 * recul);
+  /** « 9 au 15 novembre », « 30 novembre au 6 décembre ». */
+  function nomSemaine() {
+    const jour = (d) => (d.getDate() === 1 ? "1er" : String(d.getDate())), mois = (d) => d.toLocaleDateString("fr-FR", { month: "long" });
+    const du = lundi(), au = F().addDays(du, 6);
+    return `${jour(du)}${du.getMonth() === au.getMonth() ? "" : ` ${mois(du)}`} au ${jour(au)} ${mois(au)}`;
+  }
+  function garderSemaine(n) {
+    recul = Math.min(LOIN(), Math.max(0, n));
+    const q = new URLSearchParams(location.search);
+    if (recul) q.set("semaine", String(recul)); else q.delete("semaine");
+    history.replaceState(history.state, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash}`);
+  }
+  function allerSemaine(n) {
+    garderSemaine(n);
+    render();
+    root.querySelector("#pv-semaine")?.focus();
+  }
+  const bilan = () => (D().weekReview ? D().weekReview(lundi()) : null);
+  /** Le bilan se montre quand il a quelque chose à dire : une semaine prévue, un choix déjà fait ou sa suite. */
+  function bilanHtml(prevue) {
+    const r = bilan();
+    if (!r || !window.TitanWeekReviewView || !(r.actions.decided || r.followUp || (r.actions.open && prevue))) return "";
+    return window.TitanWeekReviewView.html(r, { title: recul ? "Bilan et ajustement" : "Bilan de la semaine et ajustement" });
+  }
+  const blocHtml = () => `${window.TitanTrainingBlockView?.contextHtml(lundi()) || ""}${window.TitanBlockScenarioView?.contextHtml(lundi()) || ""}`;
+  /** Une liste ouverte (séances sources, autres séances) le reste quand le carnet arrive et redessine la page. */
+  function cleOuverte(d) {
+    const hote = d.closest("[data-week-plan], [data-week-review], section");
+    const noms = (el) => (el ? [...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `${a.name}=${a.value}`).join() : "");
+    return `${noms(hote)}|${noms(d)}|${d.querySelector("summary")?.textContent.trim()}`;
+  }
   function current(ctx) {
     return !!ctx && account === ctx && ctx.owner === D().owner() && ctx.data === D() && ctx.client === window.titanClient
       && ctx.epoch === window.titanAccountTransition?.epoch && !window.titanAccountTransition?.active;
@@ -76,21 +113,32 @@
     const ctx = adopt(); if (!ctx || !window.state?.user) return;
     const week = weekState();
     const type = D().plan();
-    const view = D().weekPlan ? D().weekPlan() : null;
+    // L'adresse vaut pour le compte qui arrive ; un autre compte commence par sa semaine en cours.
+    if (compteVu && compteVu !== ctx.owner && recul) garderSemaine(0);
+    compteVu = ctx.owner;
+    recul = Math.min(LOIN(), recul);
+    const view = D().weekPlan ? D().weekPlan(lundi()) : null;
     const planned = week.filter((d) => d.sport).length;
     const { target, pauses } = D().cadenceSettings();
     const paused = pauses.includes(F().dateKey(F().weekStart()));
     const today = week.find((d) => d.isToday);
     const doneDays = week.filter((d) => d.done.length).length;
+    const actif = document.activeElement;
+    const semaineActive = !root.contains(actif) ? null : actif.id === "pv-semaine" ? "#pv-semaine" : actif.dataset?.semaine ? `[data-semaine="${actif.dataset.semaine}"]` : null;
+    const ouvertes = new Set([...root.querySelectorAll("details[open]")].map(cleOuverte));
+    const choix = `<div class="pv-choix" role="group" aria-label="Choisir la semaine">${recul < LOIN() ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-semaine="avant">Semaine d’avant</button>` : ""}${recul ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-semaine="apres">Semaine d’après</button>` : ""}${recul > 1 ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-semaine="ici">Cette semaine</button>` : ""}</div>`;
     root.innerHTML = `
-      ${today?.sport && !today.done.length ? `<section class="asc-slab pv-today"><p class="asc-eyebrow">Prévu aujourd’hui</p><h2 class="pv-today-title">${esc(SP().label(today.sport))}</h2><p class="asc-lead">${today.minutes ? `${esc(F().duration(today.minutes))}` : "Durée libre"}${today.note ? ` · ${esc(today.note)}` : ""}</p><div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training?sport=${encodeURIComponent(today.sport)}">${icon("plus")} Enregistrer cette séance</a></div></section>` : ""}
-      <section class="asc-section"><div class="asc-section-head"><h2>Cette semaine</h2><span class="asc-small asc-muted">${doneDays} jour${doneDays > 1 ? "s" : ""} actif${doneDays > 1 ? "s" : ""} · ${planned} prévu${planned > 1 ? "s" : ""}</span></div>
+      ${recul ? `<section class="asc-section"><div class="asc-section-head"><h2 id="pv-semaine" tabindex="-1">${esc(nomSemaine())}</h2></div>${choix}
+        ${view && window.TitanWeekPlanView ? window.TitanWeekPlanView.html(view, { title: "Prévu et réalisé cette semaine-là" }) : ""}</section>${bilanHtml(view?.occurrences.length)}${blocHtml()}` : `${today?.sport && !today.done.length ? `<section class="asc-slab pv-today"><p class="asc-eyebrow">Prévu aujourd’hui</p><h2 class="pv-today-title">${esc(SP().label(today.sport))}</h2><p class="asc-lead">${today.minutes ? `${esc(F().duration(today.minutes))}` : "Durée libre"}${today.note ? ` · ${esc(today.note)}` : ""}</p><div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training?sport=${encodeURIComponent(today.sport)}">${icon("plus")} Enregistrer cette séance</a></div></section>` : ""}
+      <section class="asc-section"><div class="asc-section-head"><h2 id="pv-semaine" tabindex="-1">Cette semaine</h2><span class="asc-small asc-muted">${doneDays} jour${doneDays > 1 ? "s" : ""} actif${doneDays > 1 ? "s" : ""} · ${planned} prévu${planned > 1 ? "s" : ""}</span></div>
         ${planned ? "" : `<div class="sig-empty pv-none">${icon("calendar")}<h3>Aucune séance prévue</h3><p>Place une séance type sur un jour : l’Accueil te la rappellera ce jour-là. Rien n’est obligatoire, et un jour sauté ne coûte rien.</p><button type="button" class="asc-btn asc-btn-primary" data-day="${today?.key || week[0].key}" data-plan-first>${icon("plus")} Prévoir ${today ? "aujourd’hui" : "un jour"}</button></div>`}
         <div class="pv-week">${week.map(dayCard).join("")}</div>
         ${view && window.TitanWeekPlanView ? window.TitanWeekPlanView.html(view, { title: "Prévu et réalisé cette semaine" }) : ""}
         ${window.TitanWeekReviewView ? window.TitanWeekReviewView.adjustmentsHtml(F().dateKey(F().weekStart()), { title: "Ajustement de cette semaine" }) : ""}
         ${!paused && planned && planned < target ? `<p class="asc-note">${icon("info")}<span>Ta cadence vise ${target} jours actifs par semaine et ta semaine type en prévoit ${planned}. Les jours libres comptent aussi dès que tu bouges.</span></p>` : ""}
+        ${choix}
       </section>
+      ${bilanHtml(planned)}${blocHtml()}`}
       ${nextHtml()}
       <section class="asc-section"><div class="asc-section-head"><h2>Ta semaine type</h2><span class="asc-small asc-muted">Choisis un jour à modifier</span></div>
         <div class="asc-list">${type
@@ -106,7 +154,9 @@
         <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cadence-pause>${paused ? "Reprendre la cadence" : "Mettre la cadence en pause"}</button></div>
         <p class="asc-small asc-muted">La pause met de côté ton repère de jours actifs pour cette semaine. Ton journal et tes acquis restent accessibles.</p>
       </section>`;
+    for (const d of ouvertes.size ? root.querySelectorAll("details") : []) if (ouvertes.has(cleOuverte(d))) d.open = true;
     root.setAttribute("aria-busy", "false");
+    if (current(ctx) && semaineActive) (root.querySelector(semaineActive) || root.querySelector("#pv-semaine"))?.focus({ preventScroll: true });
     if (current(ctx)) restoreDay(focusedDay);
     if (focusedPause) root.querySelector("[data-cadence-pause]")?.focus({ preventScroll: true });
   }
@@ -241,8 +291,8 @@
     if (!booted) {
       booted = true;
       SP().ensure();
-      window.TitanWeekPlanView?.bind(root, () => (current(account) && D().weekPlan ? D().weekPlan() : null));
-      window.TitanWeekReviewView?.bind(root, () => null);
+      window.TitanWeekPlanView?.bind(root, () => (current(account) && D().weekPlan ? D().weekPlan(lundi()) : null));
+      window.TitanWeekReviewView?.bind(root, () => (current(account) ? bilan() : null), () => render());
       window.TitanTrainingBlockView?.bind(root);
       window.TitanBlockScenarioView?.bind(root);
       root.addEventListener("click", (e) => {
@@ -251,6 +301,8 @@
           return;
         }
         if (e.target.closest("[data-occurrence-act], [data-review-undo], [data-block-act], [data-block-declare], [data-block-undeclare], [data-blocks], [data-sc-act], [data-scenarios]")) return;
+        const s = e.target.closest("[data-semaine]");
+        if (s) return allerSemaine(s.dataset.semaine === "avant" ? recul + 1 : s.dataset.semaine === "apres" ? recul - 1 : 0);
         const b = e.target.closest("[data-day]");
         if (b) openDay(b.dataset.day, b);
       });
