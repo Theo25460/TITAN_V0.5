@@ -1,0 +1,49 @@
+/* TITAN · L'écran Réglages (lot L1 : PRF-04, PRF-06). Téléphone : quatre groupes l'un sous l'autre. Dès 1 000 px : les rubriques à
+   gauche, le contenu de la rubrique choisie à droite. Les valeurs viennent de jetons.css. */
+.rg-rubriques { display: none; }
+.rg-groupe { scroll-margin-top: 16px; }
+.rg-groupe + .rg-groupe { margin-top: var(--m-section); }
+.rg-groupe > h2 { margin-bottom: 4px; }
+.rg-groupe > h2 + .t-secondaire { margin-bottom: 8px; }
+.rg-groupes .lig { min-height: 56px; padding-block: 8px; }
+.rg-groupes .lig > .i { color: var(--encre-2); }
+/* La valeur se range à droite et se coupe la première : le nom du réglage reste entier. */
+.rg-groupes .lig:has(.d) .c { flex: 0 1 auto; max-width: 62%; }
+.rg-groupes .lig .d { flex: 1 1 0; text-align: end; }
+.rg-groupes .lig .d > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Sur le plus petit téléphone, la valeur se lit entière sous le nom du réglage. */
+@media (max-width: 359.98px) {
+  .rg-groupes .lig:has(.d) { display: grid; grid-template-columns: auto 1fr auto; row-gap: 2px; }
+  .rg-groupes .lig:has(.d) > * { grid-row: 1 / 3; }
+  .rg-groupes .lig:has(.d) .c { grid-area: 1 / 2; max-width: none; }
+  .rg-groupes .lig .d { grid-area: 2 / 2; align-items: flex-start; text-align: start; }
+  .rg-groupes .lig .d > * { white-space: normal; }
+}
+.titan .rg-groupes .lig[data-danger], .titan .rg-groupes .lig[data-danger] > .i { color: var(--erreur); }
+@media (min-width: 1000px) {
+  #reglages { display: grid; grid-template-columns: 240px minmax(0, var(--lecture)); gap: 48px; align-items: start; }
+  .rg-rubriques { display: grid; gap: 4px; position: sticky; top: 24px; }
+  .rg-rubriques a { display: flex; align-items: center; min-height: var(--m-cible); padding-inline: 12px; border-radius: var(--r-moyen); color: var(--encre-2); font-weight: 600; }
+  .rg-rubriques a[aria-current] { background: var(--creux-2); color: var(--encre); font-weight: 700; box-shadow: inset 3px 0 0 var(--espace); }
+  .rg-groupe:not([data-ouvert]) { display: none; }
+  .rg-groupe + .rg-groupe { margin-top: 0; }
+}
+@media (hover: hover) {
+  .rg-rubriques a:not([aria-current]):hover { background: var(--creux); color: var(--encre); }
+  .titan .rg-groupes .lig:hover .t-ligne { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* Le contenu des feuilles */
+.rg-corps > * + * { margin-top: 12px; }
+.rg-corps .lig { min-height: 60px; }
+.rg-corps > .lig + .lig, .pf-privacy > .lig + .lig { margin-top: 0; }
+.rg-pile { display: grid; gap: 12px; margin-top: 16px; }
+.rg-cherche { display: grid; gap: 6px; }
+.titan .rg-corps .asc-input { min-height: var(--m-bouton); }
+.rg-erreur { color: var(--erreur); }
+.rg-erreur:empty { display: none; }
+.rg-note { padding: 12px 16px; border-radius: var(--r-moyen); background: var(--creux); }
+.rg-source + .rg-source, .rg-garmin { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--trait); }
+.rg-garmin { display: grid; gap: 12px; padding-top: 16px; }
+.rg-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
+@media (forced-colors: active) { .rg-rubriques a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } }

@@ -149,40 +149,22 @@ for (const width of [320, 390, 1440]) {
 }
 
 for (const width of [320, 1440]) {
-  test(`Profil at ${width} px: three ways out of the passport, groups one recognises, a drawn switch, the deletion alone`, async () => {
+  test(`Profil at ${width} px: the rows out of the passport, two groups, and no setting left among them`, async () => {
     const { page, context, errors } = await open("/profile", { width });
     try {
-      await page.locator(".pf-ways").waitFor();
+      await page.locator(".pf-rangees").waitFor();
       assert.equal(await page.locator(".pf-crest.sig-object .crest").isVisible(), true);
-      const ways = page.locator(".pf-ways a");
-      assert.deepEqual((await ways.allInnerTexts()).map(t => t.trim()), ["Mon avatar", "Mon Atelier", "Carte publique"]);
-      assert.equal(await ways.evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
-      assert.equal(await page.locator("[data-profile-atelier]").getAttribute("href"), "/boutique");
-      assert.equal(await page.locator("[data-profile-group] > summary .pf-group-icon").count(), 4);
+      const rows = page.locator("[data-profile-rangee]");
+      assert.deepEqual(await rows.evaluateAll(els => els.map(el => [el.dataset.profileRangee, el.getAttribute("href")])), [["Mon coach", "/coaching"], ["Personnaliser", "/boutique"], ["Carte publique", "#public"], ["TITAN+", "/titan-plus"]]);
+      assert.equal(await rows.evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
+      assert.equal(await page.locator("[data-profile-group] > summary .pf-group-icon").count(), 2);
       assert.equal(await page.locator("[data-profile-group][open]").count(), 0);
       // The public card is opened in place.
-      await page.locator("[data-profile-card]").click();
+      await page.locator('[data-profile-rangee="Carte publique"]').click();
       assert.equal(await page.locator('[data-profile-group="identity"]').getAttribute("open"), "");
       await page.waitForFunction(() => { const r = document.getElementById("public")?.getBoundingClientRect(); return r && r.top < innerHeight && r.bottom > 0; });
-      // The switch is drawn and still does what it did.
-      await page.locator('[data-profile-group="preferences"] > summary').click();
-      const motion = page.locator("#profil [data-motion-toggle]");
-      const knob = () => motion.evaluate(el => getComputedStyle(el, "::after").transform);
-      const off = await knob();
-      await motion.click();
-      assert.equal(await motion.getAttribute("aria-pressed"), "true");
-      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-motion")), "reduced");
-      assert.notEqual(await knob(), off, "the state is drawn, not only announced");
-      await motion.click();
-      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-motion")), null);
-      // The deletion stands alone, after the exports and the privacy switches, and still asks before doing anything.
-      await page.locator('[data-profile-group="account"] > summary').click();
-      assert.equal(await page.locator(".pf-danger-zone [data-delete]").count(), 1);
-      assert.equal(await page.locator(".pf-data [data-delete]").count(), 0);
-      assert.equal(await page.evaluate(() => { const order = (a, b) => !!(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING); return order("[data-export-json]", "[data-delete]") && order("[data-analytics]", "[data-delete]"); }), true);
-      await page.locator("[data-delete]").click();
-      await page.locator('dialog[open] [name="confirm"]').waitFor();
-      await page.keyboard.press("Escape");
+      // PRF-06: the settings, the exports and the deletion live in Réglages.
+      assert.equal(await page.locator("#profil :is([data-reglage], [data-export-json], [data-delete], [data-signout], [data-privacy], [data-source])").count(), 0);
       assert.ok(await sideways(page) <= 1, `sideways scroll at ${width} px`);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }

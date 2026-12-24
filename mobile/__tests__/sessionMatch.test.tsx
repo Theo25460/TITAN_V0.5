@@ -9,6 +9,7 @@ import { SessionMatch } from "../src/core";
 import { buildSession, freshDraft } from "../src/core/session";
 import type { TrainingLog } from "../src/core/types";
 import * as Dialog from "../src/components/Dialog";
+import { matchesQuery } from "../src/data/hooks";
 
 const mockMatches = jest.fn();
 const mockResolve = jest.fn();
@@ -27,9 +28,10 @@ const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
 const WEB = join(__dirname, "../..");
 const FIXTURES = JSON.parse(readFileSync(join(WEB, "tests/fixtures/session-match-annotated.json"), "utf8")).cases as { id: string; expect: string; entry: never; journal: TrainingLog[] }[];
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-const show = (el: React.ReactElement) =>
+const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const show = (el: React.ReactElement, qc = client()) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={qc}>
       <SafeAreaProvider initialMetrics={metrics}>
         <ToastProvider>{el}</ToastProvider>
       </SafeAreaProvider>
@@ -80,7 +82,11 @@ describe("Sources card", () => {
     mockMatches.mockResolvedValue([link({ needs_review: true, reasons: ["duration_gap"], duration_minutes: 40 })]);
     mockResolve.mockResolvedValue(link({ status: "imported", log_id: "split-1", split_log_id: "split-1", decision: "distinct" }));
     const alert = jest.spyOn(Dialog.Alert, "alert");
-    show(<MatchCard log={ride} logs={[ride]} />);
+    // The list the bell reads, asked to the server only by the Séances screen: here nobody has opened it.
+    const qc = client();
+    const other = link({ external_id: "hc-walk", needs_review: true });
+    qc.setQueryData(matchesQuery("owner-a").queryKey, [link({ needs_review: true }), other]);
+    show(<MatchCard log={ride} logs={[ride]} />, qc);
     const card = within(await screen.findByTestId("match-card"));
     expect(card.getByTestId("match-title").props.children).toBe("À vérifier : même séance ?");
     expect(card.getByText("Les durées diffèrent nettement.")).toBeTruthy();
@@ -89,6 +95,7 @@ describe("Sources card", () => {
     expect(mockResolve).not.toHaveBeenCalled();
     await act(async () => { await alert.mock.calls[0][2]![1].onPress!(); });
     await waitFor(() => expect(mockResolve).toHaveBeenCalledWith("owner-a", "health_connect", "hc-ride", "distinct"));
+    await waitFor(() => expect((qc.getQueryData(matchesQuery("owner-a").queryKey) as { needs_review: boolean }[]).map((r) => r.needs_review)).toEqual([false, true]));
     alert.mockRestore();
   });
 

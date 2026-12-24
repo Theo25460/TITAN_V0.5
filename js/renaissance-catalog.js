@@ -23,7 +23,7 @@
         [
           "Le pont des possibles",
           "Deux rives se rejoignent lorsque tu reviens sur le chemin.",
-          "Prépare ton prochain créneau dans le planning du QG. Un rendez-vous réaliste vaut mieux qu’un programme trop chargé.",
+          "Prépare ton prochain créneau dans le Planning. Un rendez-vous réaliste vaut mieux qu’un programme trop chargé.",
           "Bâtisseur de ponts",
         ],
         [

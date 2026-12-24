@@ -19,7 +19,21 @@
 
   let root = null;
   let snapshot = null;
-  let mode = "athlete";
+  let mode = new URLSearchParams(location.search).get("vue") === "coach" ? "coach" : "athlete";
+  let coteDemande = mode; // ce que l'adresse demande, jusqu'à l'arrivée du compte : un visiteur n'a pas d'espace coach
+  /* L1 (NAV-14) : un seul mot de chaque côté, le même dans le lien, dans l'onglet et en titre de page. L'adresse suit le côté
+     affiché : la colonne marque la bonne entrée, et le retour ou un rechargement rouvrent le même. */
+  const COTES = { athlete: "Mon coach", coach: "Espace coach" };
+  function changerCote(cote) {
+    mode = cote;
+    if (!root) return;
+    const titre = document.querySelector(".asc-page-head h1");
+    if (titre && titre.textContent !== COTES[mode]) titre.textContent = COTES[mode];
+    document.title = `${COTES[mode]} — TITAN`;
+    const url = `${location.pathname}${mode === "coach" ? "?vue=coach" : ""}${location.hash}`;
+    if (url !== `${location.pathname}${location.search}${location.hash}`) try { history.replaceState(history.state, "", url); } catch { /* le côté change quand même */ }
+    window.titanShellNav?.avis?.(owner(), {}); // la colonne se redessine : même compte, autre entrée active
+  }
   let selected = "";
   let sessions = null;
   let assignments = null;
@@ -58,7 +72,7 @@
     ++queueSeq;
     ++reviewSeq;
     selected = "";
-    mode = "athlete";
+    changerCote("athlete");
     fromDate = isoDay(Date.now() - 29 * DAY);
     toDate = isoDay();
     error = "";
@@ -160,6 +174,7 @@
       viewContext = job;
       loading = false;
       error = "";
+      window.titanShellNav?.coach?.(owner(), coachAccess().on);
       if (!links().some((l) => l.id === selected)) selected = links()[0]?.id || "";
       if (prev?.id !== current()?.id || prev?.revision !== current()?.revision) {
         sessions = null;
@@ -318,7 +333,7 @@
           onSubmit: async (data, _dialog, job) => {
             const r = await rpc("accept", { token, ...scopeData(data), consent: data.has("consent") }, job);
             if (!sameContext(job)) return;
-            mode = "athlete";
+            changerCote("athlete");
             selected = r.id;
           },
         });
@@ -1082,7 +1097,7 @@
     const list = links();
     const l = current();
     root.innerHTML = `
-      <div class="asc-seg co-mode" role="tablist" aria-label="Mon espace">${[["athlete", "user", "Mes suivis"], ["coach", "group", "J’accompagne"]].map(([id, symbol, label]) => `<button type="button" role="tab" id="co-tab-${id}" data-mode="${id}" aria-controls="co-panel-${id}" aria-selected="${mode === id}" tabindex="${(focusedMode || mode) === id ? 0 : -1}">${icon(symbol)} ${label}</button>`).join("")}</div>
+      <div class="asc-seg co-mode" role="tablist" aria-label="Mon espace">${[["athlete", "user", COTES.athlete], ["coach", "group", COTES.coach]].map(([id, symbol, label]) => `<button type="button" role="tab" id="co-tab-${id}" data-mode="${id}" aria-controls="co-panel-${id}" aria-selected="${mode === id}" tabindex="${(focusedMode || mode) === id ? 0 : -1}">${icon(symbol)} ${label}</button>`).join("")}</div>
       <p class="asc-note">${icon("shield")}<span>Un partage choisi, limité et révocable. Le coach ne modifie jamais ton journal ; les séances partagées ne sont gardées qu’en mémoire.</span></p>
       <div id="co-panel-${mode}" role="tabpanel" aria-labelledby="co-tab-${mode}" tabindex="0" style="display:grid;gap:var(--s5)">
       ${error ? `<p class="asc-note err">${icon("alert")}<span>${esc(error)}</span></p>` : ""}
@@ -1201,7 +1216,7 @@
     if (b.closest(".co-detail") && outsideRoster()) return;
     if (b.dataset.mode) {
       resetWorkspace();
-      mode = b.dataset.mode;
+      changerCote(b.dataset.mode);
       selected = links()[0]?.id || "";
       sessions = null;
       assignments = null;
@@ -1296,12 +1311,18 @@
     if (e.target.matches("[data-queue-link]") && e.type === "change") { queueLink = e.target.value; loadQueue(); return; }
     if (e.target.matches("[data-calendar-status]")) {calendarStatus=e.target.value;refreshSlot("[data-co-calendar-slot]",calendarHtml());}
   }
+  function rendreCote() {
+    changerCote(coteDemande || mode);
+    coteDemande = "";
+  }
   let booted = false;
   function start() {
     root = document.getElementById("coaching");
     if (!root || !window.state?.user) return;
     if (booted) return;
     booted = true;
+    if (guest()) changerCote("athlete");
+    else rendreCote();
     SP()?.ensure?.();
     root.addEventListener("click", onClick);
     root.addEventListener("keydown", onTabKey);
@@ -1314,7 +1335,11 @@
   }
   window.addEventListener("titan:account-changing", () => booted && invalidate());
   window.addEventListener("titan:flags-updated", () => {if(booted){refreshAnalysis();refreshWorkspace();loadQueue();loadReview();}});
-  window.addEventListener("titan:account-changed", () => booted && load());
+  window.addEventListener("titan:account-changed", () => {
+    if (!booted) return;
+    if (!guest() && coteDemande) rendreCote();
+    load();
+  });
   window.addEventListener("online", () => booted && load());
   document.addEventListener("visibilitychange", () => {
     if (!booted) return;

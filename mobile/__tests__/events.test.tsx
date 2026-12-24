@@ -125,7 +125,7 @@ test("the expeditions lived together stay in an archive (AUD-45)", async () => {
 
 // E4.1 (REPO-B1-19): the QG showed the teaser and, just under it, a second door to the same events page. It now shows one or
 // the other, from the same answer (useEventsTeaser), as HomeScreen does.
-test("the QG has one events door: the teaser when there is something to say, otherwise the plain row", async () => {
+test("Accueil has one events door: the teaser when there is something to say, otherwise the plain row", async () => {
   function Door() {
     const teaser = useEventsTeaser();
     return teaser ? <EventsTeaser onPress={jest.fn()} /> : <Text testID="qg-events">Événements</Text>;
@@ -134,5 +134,5 @@ test("the QG has one events door: the teaser when there is something to say, oth
   expect(await screen.findByTestId("events-teaser")).toBeTruthy();
   expect(screen.queryByTestId("qg-events")).toBeNull();
   const src = require("fs").readFileSync(require("path").join(__dirname, "../src/screens/home/HomeScreen.tsx"), "utf8"); // eslint-disable-line @typescript-eslint/no-require-imports
-  expect(src).toMatch(/eventsTeaser \? <EventsTeaser[\s\S]{0,200}: <Access icon="flag"[\s\S]{0,300}testID="qg-events"/);
+  expect(src).toMatch(/eventsTeaser \? <EventsTeaser[\s\S]{0,200}: <Access last icon="flag"[\s\S]{0,300}testID="qg-events"/);
 });

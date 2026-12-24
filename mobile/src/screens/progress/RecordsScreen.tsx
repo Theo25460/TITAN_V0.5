@@ -41,7 +41,7 @@ export function specific(context: string, used: Set<string>) {
 }
 
 /** Records only between comparable values, always linked to the source session (same rules as the website). */
-export function RecordsScreen() {
+export function RecordsScreen({ tab = false }: { /** Shown as a view of the Progrès tab, over the tab bar. */ tab?: boolean } = {}) {
   const navigation = useNavigation();
   useLocale();
   const { active, coverage, isFetching } = useLogs();
@@ -66,13 +66,13 @@ export function RecordsScreen() {
 
   if (!records.length)
     return (
-      <Screen>
+      <Screen tab={tab}>
         <EmptyState brand icon="trophy" title={t("progress.records.emptyTitle")} text={t("progress.records.emptyText")} action={t("progress.shared.recordSession")} onAction={() => navigation.navigate("Tabs", { screen: "Record" })} />
       </Screen>
     );
 
   return (
-    <Screen>
+    <Screen tab={tab}>
       {/* V1.6.6: records of a partial copy are the records of the sessions this phone holds; the note says so. */}
       <CoverageNote coverage={coverage} loading={isFetching} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.s4 }} contentContainerStyle={{ gap: 6, paddingHorizontal: space.s4 }}>

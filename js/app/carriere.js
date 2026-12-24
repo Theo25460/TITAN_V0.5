@@ -84,8 +84,8 @@
      words. Nothing here is computed by the page: level, XP and rank come from TitanData.progression() (the server's answer for
      an account, a labelled estimate in discovery mode). */
   function ascentHtml(P) {
-    const TC = window.TitanCrest, ranks = window.TitanEffort?.RANKS || [];
-    if (!TC || !P?.level || !P.rank || !ranks.length) return '<section class="cr-hero cr-ascent" data-career-hero hidden></section>';
+    const ranks = window.TitanEffort?.RANKS || [];
+    if (!P?.level || !P.rank || !ranks.length) return '<section class="cr-hero cr-ascent" data-career-hero hidden></section>';
     const at = ranks.findIndex((r) => r.id === P.rank.id);
     const next = P.nextRank;
     const pct = P.next > 0 ? Math.max(0, Math.min(100, Math.round((P.xp / P.next) * 100))) : 0;
@@ -94,12 +94,10 @@
       const state = i < at ? "reached" : i === at ? "current" : "ahead";
       const word = state === "reached" ? "atteint" : state === "current" ? "rang actuel" : `à venir, au niveau ${r.level}`;
       return `<li class="cr-step" data-rank="${esc(r.id)}" data-state="${state}" style="--i:${i}"${state === "current" ? ' aria-current="step"' : ""} aria-label="${esc(`${r.name}, niveau ${r.level}, ${word}`)}">
-        <span class="sig-object${state === "ahead" ? " is-locked" : ""}" aria-hidden="true">${TC.svg(r.id, state === "current" ? 96 : 64)}</span>
         <span class="cr-step-text" aria-hidden="true"><strong>${esc(r.name)}</strong><span class="cr-step-level">Niv. ${r.level}</span><span class="cr-step-state">${state === "ahead" ? icon("lock") : state === "reached" ? icon("check") : ""}<span>${state === "reached" ? "Atteint" : state === "current" ? "Rang actuel" : "À venir"}</span></span></span></li>`;
     }).join("");
     return `<section class="cr-hero cr-ascent" data-career-hero aria-labelledby="cr-rank-title">
       <div class="sig-plate is-relief is-cyan cr-rank">
-        <span class="sig-object cr-crest">${TC.svg(P.rank.id, 150)}</span>
         <div class="cr-rank-text">
           <p class="cr-rank-level">Niveau <strong class="asc-num">${P.level}</strong></p>
           <h2 id="cr-rank-title">${esc(P.rank.name)}</h2>

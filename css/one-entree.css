@@ -3,8 +3,6 @@
 
 /* The avatar, rank and crest share one line down to 320px. */
 .qg-rank-name { font-size: 1.125rem; font-weight: 650; }
-.qg-rank-reward { align-self: center; }
-.qg-crest .crest, .qg-crest img.crest { width: 52px; height: auto; }
 @media (max-width: 359px) {
   .qg-rank { gap: var(--s2); }
   .qg-portrait { width: 36px; height: 36px; padding: 2px; }
@@ -54,7 +52,7 @@
 }
 .ob-steps span[data-on="true"] { background: var(--space); }
 .ob-body h1 { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .ob-art {
     position: fixed;
     inset: 0 auto 0 0;
@@ -82,18 +80,13 @@
     line-height: 0.98;
     color: var(--tx);
   }
-  .ob-art-ranks { display: flex; align-items: flex-end; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
-  .ob-art-ranks img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55)); }
-  .ob-art-ranks li:nth-child(2) img { width: 64px; height: 64px; }
-  .ob-art-ranks li:nth-child(3) img { width: 72px; height: 72px; }
-  .ob-art-ranks li:nth-child(4) img { width: 84px; height: 84px; }
   .ob-art-line { margin: 0; color: var(--tx-2); font-size: 15.5px; line-height: 1.5; }
   .ob-main { width: min(56%,640px); margin-left: max(44%, calc(44% + (56% - 640px) / 2)); margin-right: auto; padding-top: var(--s8); }
   .ob-flow { margin-top: var(--s5); }
 }
 
 /* ---------- Sign-in : the valley is there on a phone too ---------- */
-@media (max-width: 959px) {
+@media (max-width: 999px) {
   .auth-page { position: relative; }
   .auth-page::before {
     content: "";
@@ -109,7 +102,7 @@
   .auth-card { align-content: start; padding-top: calc(var(--s6) + var(--safe-t)); }
   .auth-card h1 { margin-top: var(--s9); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
 }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .auth-side::before { opacity: 0.85; background: linear-gradient(180deg, rgba(10, 15, 20, 0.25) 0%, rgba(10, 15, 20, 0.55) 55%, var(--bg-1) 96%), url(/assets/renaissance/valley.webp) center / cover no-repeat; }
 }
 
@@ -157,18 +150,14 @@ a.auth-store svg { fill: var(--cy); }
 .auth-page .auth-msg[data-kind="err"] { color: #ffaba2; }
 
 /* QG · a short landscape, with contrast behind the actual text. */
-.qg-main { --content: 1160px; }
 .qg-head.asc-art-head {
   min-height: clamp(136px, 14vw, 192px);
-  padding-block: calc(var(--topbar) + var(--safe-t) + var(--s3)) var(--s4);
-  margin-bottom: var(--s3);
+  align-items: start;
 }
 .qg-head.asc-art-head::after {
   background: linear-gradient(0deg, var(--bg), transparent 78%), linear-gradient(90deg, #090c10c4, #090c1040);
 }
 .qg-head .asc-art-line { font-size: .875rem; font-weight: 500; }
-#qg-sync:not(:empty)::before { content: " · "; }
-#qg-sync { color: var(--tx-2); }
 .qg-main .qg-hero.is-record :is(.qg-hero-figure,.qg-hero-label) { color: var(--am); }
 .qg-main .qg-hero-actions { gap: var(--s2) var(--s4); }
 .qg-main .qg-glance { grid-column: auto; padding-block: var(--s2); margin: 0; }
@@ -186,9 +175,9 @@ a.auth-store svg { fill: var(--cy); }
 .qg-main .qg-ascent { padding: 0; }
 .qg-ascent-foot { margin-block: 4px; }
 .qg-main .qg-cadence { margin-top: var(--s4); }
-@media (min-width: 760px) {
+@media (min-width: 1000px) {
   .qg-main .qg-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
-@media (min-width: 960px) and (max-width: 1059px) {
+@media (min-width: 1000px) and (max-width: 1059px) {
   .qg-main .qg-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }

@@ -1,4 +1,4 @@
-# Statistiques, journal, campagne de l'Aventure et validation d'un chapitre côté serveur
+# Séances, statistiques, records, campagne de l'Aventure et validation d'un chapitre côté serveur
 appId: fr.titanapp.app
 ---
 - launchApp
@@ -13,6 +13,8 @@ appId: fr.titanapp.app
     timeout: 30000
 - tapOn:
     id: "tab-progress"
+- tapOn:
+    id: "progress-view-stats"
 - extendedWaitUntil:
     visible: "Cette semaine"
     timeout: 20000
@@ -23,7 +25,7 @@ appId: fr.titanapp.app
     direction: DOWN
 - tapOn:
     id: "progress-current-journal"
-- assertVisible: "Voir tout le journal"
+- assertVisible: "Voir toutes les séances"
 - assertVisible: ".*Course à pied.*10 km.*"
 - takeScreenshot: 08b-journal-de-la-semaine
 - back
@@ -34,10 +36,13 @@ appId: fr.titanapp.app
 - takeScreenshot: 09-progres-tendances
 - tapOn: "Maîtrise"
 - takeScreenshot: 10-progres-maitrise
-- tapOn: "Journal"
+- tapOn:
+    id: "progress-view-sessions"
 - assertVisible: ".*Course à pied.*10 km.*"
-- takeScreenshot: 11-journal
-- back
+- takeScreenshot: 11-seances
+- tapOn:
+    id: "progress-view-records"
+- takeScreenshot: 11b-records
 - tapOn:
     id: "tab-adventure"
 # The space opens on the world in progress; the four worlds sit under it and may start below the fold.

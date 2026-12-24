@@ -1,4 +1,4 @@
-/* V1.9.5 — Bilans de cycle partageables, athlete side on Android (Communauté › « Mes suivis de coaching »). Behind screens.coach_cycle_report.
+/* V1.9.5 — Bilans de cycle partageables, athlete side on Android (« Mon coach », from Profil). Behind screens.coach_cycle_report.
    The athlete reads the report their coach proposes, validates it item by item (measures, notes and check-ins ticked one by one — never
    for them —, each decision approved or not, a file allowed or not), then reads exactly what the coach sees, retracts an item or the whole
    access, and shares their own file. Paused and ended shares stay readable (ended: one year). One validation is sent at a time, whatever

@@ -37,11 +37,11 @@ async function shellPage(width = 360, path = "/stats") {
   const errors = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto(BASE + path);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await page.locator("[data-shell-more]").waitFor({ state: "attached" });
+  await page.locator(".asc-topbar .coq-portrait").waitFor({ state: "attached" });
   return { ...fixture, errors };
 }
 async function refresh(page, event = "titan:history-updated") {
-  const old = await page.locator(".asc-topbar [data-shell-more]").elementHandle();
+  const old = await page.locator(".asc-topbar .coq-portrait").elementHandle();
   // The shell no longer replaces markup that did not change (EQ-006); these tests need a replacement to prove focus survives one,
   // so the cached markup of every region is dropped first, as if the level or the sync state had just changed.
   await page.evaluate(event => {
@@ -65,7 +65,7 @@ async function active(locator) {
 test("shell: a refresh whose markup did not change replaces no navigation node (nothing repaints, nothing flickers)", async () => {
   const { page, context, errors } = await shellPage(390);
   try {
-    await page.evaluate(() => { window.__navNodes = [...document.querySelectorAll(".asc-rail a, .asc-topbar a, .asc-tabbar a, [data-subnav] a")]; });
+    await page.evaluate(() => { window.__navNodes = [...document.querySelectorAll(".asc-rail a, .asc-topbar a, .asc-tabbar a, .asc-subnav a")]; });
     for (const event of EVENTS) { await page.evaluate(event => window.dispatchEvent(new Event(event)), event); await page.waitForTimeout(80); }
     const kept = await page.evaluate(() => window.__navNodes.length > 8 && window.__navNodes.every(el => el.isConnected));
     assert.equal(kept, true);
@@ -77,9 +77,10 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
   for (const width of [360, 1280]) {
     const { page, context, errors } = await shellPage(width);
     try {
-      const link = page.locator(width >= 960 ? '.asc-rail a[href="/records"]' : '[data-subnav] a[href="/records"]');
+      const link = page.locator('.asc-page-head .asc-subnav a[href="/records"]');
       assert.equal(await page.locator('nav:visible a[href="/records"]:visible').count(), 1);
-      assert.equal(await page.locator('nav:visible a[href="/journal"]:visible').count(), 1);
+      // « Progrès » in the navigation, « Séances » in the views: two names, one address, never the same words twice.
+      assert.deepEqual((await page.locator('nav:visible a[href="/journal"]:visible').allTextContents()).map(t => t.trim()).sort(), ["Progrès", "Séances"]);
       for (const event of EVENTS) {
         await link.focus(); await refresh(page, event); await active(link);
         assert.equal(await link.getAttribute("href"), "/records");
@@ -90,10 +91,10 @@ test("shell focus: subnavigation survives every refresh event at mobile and desk
   }
 });
 
-test("shell focus: desktop rail retains the exact duplicate Profile link and secondary links", async () => {
+test("shell focus: the desktop column keeps the focus on every one of its links", async () => {
   const { page, context, errors } = await shellPage(1280);
   try {
-    for (const selector of ['.asc-rail-foot', '.asc-rail-nav a[href="/stats"]', '.asc-rail-sub a[href="/service"]', '.asc-rail .asc-brand']) {
+    for (const selector of ['.asc-rail-foot', '.asc-rail-nav a[href="/journal"]', '.asc-rail-sub a[href="/reglages"]', '.asc-rail .coq-nouvelle', '.asc-rail .asc-brand']) {
       const link = page.locator(selector);
       await link.focus(); await refresh(page); await active(link);
     }
@@ -108,28 +109,28 @@ test("shell focus: mobile tabs retain the selected logical destination", async (
       const link = page.locator(`.asc-tabbar a[href="${href}"]`);
       await link.focus(); await refresh(page); await active(link);
     }
-    assert.equal(await page.locator('.asc-tabbar a[href="/journal"]').getAttribute("aria-current"), "page");
+    // On Statistiques, the tab says « you are in Progrès », not « this is this page ».
+    assert.equal(await page.locator('.asc-tabbar a[href="/journal"]').getAttribute("aria-current"), "true");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("shell focus: the mobile More command remains keyboard-operable after refresh", async () => {
+test("shell focus: the bell remains keyboard-operable after refresh", async () => {
   const { page, context, errors } = await shellPage();
   try {
-    const button = page.locator("[data-shell-more]");
-    await button.focus(); await refresh(page); await active(button);
+    const bell = page.locator(".asc-topbar .coq-cloche");
+    await bell.focus(); await refresh(page); await active(bell);
     await page.keyboard.press("Enter");
-    const menu = page.getByRole("dialog", { name: "Plus", exact: true });
-    await menu.waitFor();
-    assert.equal(await menu.locator('a[href="/service"]').count(), 1);
+    await page.waitForURL(BASE + "/notifications");
+    assert.equal(await page.getByRole("heading", { level: 1, name: "Notifications" }).count(), 1);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("shell focus: mobile Profile and home-brand links retain focus", async () => {
+test("shell focus: the mobile portrait and home tab retain focus", async () => {
   const { page, context, errors } = await shellPage(360, "/aujourdhui");
   try {
-    for (const selector of [".asc-topbar .asc-me", ".asc-topbar .asc-brand"]) {
+    for (const selector of [".asc-topbar .coq-portrait", '.asc-tabbar a[href="/aujourdhui"]']) {
       const link = page.locator(selector);
       await link.focus(); await refresh(page); await active(link);
     }
@@ -168,12 +169,13 @@ test("shell focus: a live dialog keeps its input focused while navigation refres
 });
 
 test("shell focus: removing a destination does not focus a different link", async () => {
-  const { page, context, errors } = await shellPage();
+  const { page, context, errors } = await shellPage(1280);
   try {
-    await page.locator('[data-subnav] a[href="/records"]').focus();
-    await page.evaluate(() => { document.body.dataset.territory = "seance"; });
-    await refresh(page);
-    assert.equal(await page.locator('[data-subnav] a[href="/records"]').count(), 0);
+    // « Espace coach » leaves the column when the server says this person coaches nobody any more.
+    await page.evaluate(() => { window.titanShellNav.mount({ id: "fixture-coach", name: "Coach", avatar: "scout" }); window.titanShellNav.coach("fixture-coach", true); });
+    await page.locator('.asc-rail a[href="/coaching?vue=coach"]').focus();
+    await page.evaluate(() => window.titanShellNav.coach("fixture-coach", false));
+    assert.equal(await page.locator('.asc-rail a[href="/coaching?vue=coach"]').count(), 0);
     assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -188,6 +190,6 @@ test("shell focus: updated consumers bypass the previous script resource", async
     const assertCurrent = await watchScriptRevision(page, "/js/app/shell.js", { current: "301.0", previous: "300.10" });
     await page.goto(BASE + "/stats");
     await assertCurrent();
-    await page.locator("[data-shell-more]").waitFor();
+    await page.locator(".asc-topbar .coq-portrait").waitFor();
   } finally { await context.close(); }
 });

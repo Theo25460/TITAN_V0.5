@@ -52,13 +52,13 @@ const suiteOf = (suite) => ({ ...FINISHED, suite: { closesAt: day(12), can: [], 
 const P = (p) => ({ id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: LEA, mine: false, myAnswer: null, yes: 1, no: 0, eligible: 4, waiting: 3,
   accepted: [LEA], others: 0, expiresAt: day(3), createdAt: day(-1), startedId: null, startedAt: null, myStatus: null, joined: null, turn: ["accept", "decline"], ...p });
 
-async function social({ cordees = [], digest = null, flags = ["screens.cordee", "screens.cordee_suite"] } = {}) {
+async function social({ path = "/social", cordees = [], digest = null, flags = ["screens.cordee", "screens.cordee_suite"] } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));
-  await page.goto(BASE + "/social");
-  await page.waitForFunction(() => window.state?.user && window.titanClient && window.TitanCordee && window.TitanCordeeView && window.TitanRetour);
+  await page.goto(BASE + path);
+  await page.waitForFunction((path) => window.state?.user && window.titanClient && (path !== "/social" || (window.TitanCordee && window.TitanCordeeView)), path);
   await page.evaluate(async () => { await window.syncWithSupabase?.(); window.syncWithSupabase = async () => {}; });
   await page.evaluate(({ owner, cordees, digest, flags }) => {
     window.calls = []; window.cordees = cordees; window.digest = digest;
@@ -67,6 +67,7 @@ async function social({ cordees = [], digest = null, flags = ["screens.cordee", 
       window.calls.push([name, args]);
       let out = { data: null, error: { code: "PGRST202", message: "Could not find" } };
       if (name === "titan_cordees_v1") out = { data: { cordees: window.cordees, titles: ["aube"] }, error: null };
+      if (name === "titan_social_overview" && window.digest) out = { data: { requests_in: [], challenges: [] }, error: null };
       if (name === "titan_social_digest_v1" && window.digest) out = { data: window.digest, error: null };
       if (name === "titan_challenge_respond") { window.cordees = window.cordees.map(c => c.id === args.p_id ? { ...c, myStatus: args.p_action === "join" ? "joined" : "declined" } : c); out = { data: { status: "joined" }, error: null }; }
       if (name === "titan_cordee_suite_v1") {
@@ -183,26 +184,19 @@ test("two distinct proposals: an explicit choice; already roped in elsewhere, I 
   } finally { await context.close(); }
 });
 
-test("the flag closed: the story stays, only my own proposal can still be withdrawn; the digest shows the answer the group waits for", async () => {
+test("the flag closed: the story stays, only my own proposal can still be withdrawn; the bell shows the answer the group waits for", async () => {
   const mine = suiteOf({ hint: "mine", proposals: [P({ id: "p3", by: ME, mine: true, myAnswer: "yes", accepted: [ME], turn: ["withdraw"] })] });
   const other = { ...suiteOf({ hint: "answer", proposals: [P({})] }), id: "k2" };
   const digest = { since: day(-3), requestsIn: 0, cheersReceived: 0, friendMoments: { count: 0, latest: [] }, friendsActive: [], duo: null, challengesEnded: [], memories: [], suggestion: null,
     cordees: [{ id: "n1", route: "marees", status: "active", myStatus: "invited", percent: 0, camps: 0, total: 0, target: 10, mine: 0, earned: false, summitedSince: false, follows: "aube" }],
     suites: [{ id: "k2", route: "aube", waiting: 1, choice: false, proposals: [{ id: "p1", route: "forge", pace: "douce", days: 14, status: "open", mine: false, by: "Léa", myAnswer: null, yes: 1, eligible: 4, turn: ["accept", "decline"] }] }] };
-  const { page, context, errors } = await social({ cordees: [mine, other], digest, flags: ["screens.cordee", "screens.digest"] });
+  const { page, context, errors } = await social({ cordees: [mine, other], flags: ["screens.cordee"] });
   try {
     await page.locator("[data-cordee=k1] [data-cordee-story]").waitFor();
     assert.equal(await page.locator("[data-cordee=k2] [data-cordee-suite]").count(), 0, "nothing to answer with the flag closed");
     const k1 = page.locator("[data-cordee=k1] [data-cordee-suite]");
     assert.equal(await k1.getByRole("button", { name: "Retirer ma proposition" }).count(), 1);
     assert.equal(await k1.getByRole("button", { name: "Proposer un nouvel itinéraire" }).count(), 0);
-    const retour = page.locator("[data-retour]");
-    await retour.waitFor();
-    const lines = await retour.innerText();
-    assert.match(lines, /Ton groupe de « Les crêtes de l’Aube » est reparti sur « La passe des Marées », compteurs à zéro\. Tu peux t’encorder ou décliner\./);
-    assert.match(lines, /Léa propose à ta cordée de « Les crêtes de l’Aube » de repartir sur « Les cols d’Obsidienne » · allure douce · 14 jours\. Accepte ou décline quand tu veux\./);
-    assert.equal(await retour.locator("a[href='#cordee']").count(), 2);
-    if (SHOTS) await page.locator("#retour").screenshot({ path: `${SHOTS}/suite-digest.png` });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "no sideways scroll at 390 px");
     await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
     const axe = await page.evaluate(() => window.axe.run(document.querySelector("#cordee"), { runOnly: ["wcag2a", "wcag2aa"] }).then(r => r.violations.map(v => v.id)));
@@ -210,4 +204,17 @@ test("the flag closed: the story stays, only my own proposal can still be withdr
     assert.equal(await page.evaluate(() => window.pwned), undefined);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+  // L1: what waits for an answer is read behind the bell, and leads to the cordée.
+  const bell = await social({ path: "/notifications", digest, flags: ["screens.cordee", "screens.digest"] });
+  try {
+    const list = bell.page.locator("#notifications ul");
+    await list.waitFor();
+    const lines = (await list.innerText()).replace(/\s+/g, " ");
+    assert.match(lines, /Ton groupe de « Les crêtes de l’Aube » est reparti sur « La passe des Marées », compteurs à zéro\. Tu peux t’encorder ou décliner\./);
+    assert.match(lines, /Léa propose à ta cordée de « Les crêtes de l’Aube » de repartir sur « Les cols d’Obsidienne » · allure douce · 14 jours\. Accepte ou décline quand tu veux\./);
+    assert.equal(await list.locator("a[href='/social#cordee']").count(), 2);
+    if (SHOTS) await list.screenshot({ path: `${SHOTS}/suite-digest.png` });
+    assert.equal(await bell.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "no sideways scroll at 390 px");
+    assert.deepEqual(bell.errors, []);
+  } finally { await bell.context.close(); }
 });

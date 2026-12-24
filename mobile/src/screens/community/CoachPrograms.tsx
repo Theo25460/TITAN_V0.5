@@ -1,4 +1,4 @@
-/* V1.9.4 — Programmation multi-semaines, athlete side on Android (Communauté › « Mes suivis de coaching »). Behind screens.coach_programs.
+/* V1.9.4 — Programmation multi-semaines, athlete side on Android (« Mon coach », from Profil). Behind screens.coach_programs.
    The athlete reads each programme of their coach week by week, answers session by session (accept, decline, to discuss with a word),
    accepts a change or keeps their version, and keeps a read-only view of paused or ended shares with their own linked sessions.
    One answer is sent at a time, whatever the number of taps. Nothing here writes the journal. Wording comes from the website's shared

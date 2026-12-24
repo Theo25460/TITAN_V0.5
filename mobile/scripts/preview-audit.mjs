@@ -15,9 +15,9 @@ if (!dist) throw new Error("usage: preview-audit.mjs <exportDir> [largeur ...]")
 const WIDTHS = widths.length ? widths.map(Number) : [320, 360, 412];
 let chromium;
 try { ({ chromium } = createRequire(resolve(process.cwd(), "../package.json"))("playwright")); } catch { ({ chromium } = createRequire(import.meta.url)("playwright")); }
-const SCREENS = ["QG", "QG&state=steps", "QG&state=empty", "Progress", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "Journal", "Records", "Career", "Career&state=empty", "Goals", "Plan", "Adventure", "World?id=aube", "Profile", "Atelier", "Community", "Settings", "Account", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "TitanPlus", "Privacy"];
+const SCREENS = ["QG", "QG&state=steps", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "Journal", "Records", "Career", "Career&state=empty", "Goals", "Plan", "Adventure", "World?id=aube", "Community", "Inbox", "Profile", "MyCoach", "Atelier", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "TitanPlus", "Privacy"];
 
-const TAB_SCREENS = new Set(["QG", "Progress", "Record", "Adventure", "Profile"]);
+const TAB_SCREENS = new Set(["QG", "Progress", "Record", "Adventure", "Community"]);
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
 const server = createServer((req, res) => {
   let file = join(dist, decodeURIComponent(req.url.split("?")[0]));
@@ -70,11 +70,13 @@ const inPage = (atTop) => {
   return out;
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 const problems = [];
 for (const width of WIDTHS)
   for (const screen of SCREENS) {
     const page = await browser.newPage({ viewport: { width, height: 740 } });
+    // Production is the only Supabase project: a preview never leaves this machine.
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
     page.on("pageerror", (e) => problems.push(`${screen} @${width}: erreur ${e.message}`));
     await page.goto(`http://127.0.0.1:${port}/#${screen}`);
     await page.waitForSelector("body[data-preview-ready]", { timeout: 20000 }).catch(() => problems.push(`${screen} @${width}: pas prêt`));

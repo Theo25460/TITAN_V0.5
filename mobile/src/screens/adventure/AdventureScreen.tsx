@@ -1,7 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import { useMemo } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { JourneyPreview } from "../../components/JourneyCard";
 import { useOwner } from "../../data/auth";
 import { useLiveFlag } from "../../data/live";
@@ -46,7 +45,6 @@ function localQuest(q: WeeklyQuest): WeeklyQuest {
 
 export function AdventureScreen() {
   useLocale();
-  const insets = useSafeAreaInsets();
   const owner = useOwner();
   const navigation = useNavigation();
   const q = useAdventure();
@@ -84,10 +82,9 @@ export function AdventureScreen() {
       <Screen tab padded={false} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
         {/* The world being walked through is the page's header: the painting runs edge to edge and dissolves into the ground. */}
         <View testID="adventure-main">
-        <View style={[styles.hero, { paddingTop: insets.top + space.s3 }]} testID="adventure-hero">
+        <View style={styles.hero} testID="adventure-hero">
           <Image source={w ? worldImages[w.image] : heroImage} style={styles.heroArt} resizeMode="cover" accessibilityIgnoresInvertColors />
           <Shade from={0.2} start={0.3} to={1} />
-          <T variant="h3" accessibilityRole="header">{t("adventure.main.title")}</T>
           <View style={{ gap: space.s1 }}>
             {c && w ? (
               <>
@@ -271,7 +268,7 @@ export function AdventureScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { minHeight: 320, paddingHorizontal: space.s5, paddingBottom: space.s2, justifyContent: "space-between", backgroundColor: colors.bg },
+  hero: { minHeight: 320, paddingHorizontal: space.s5, paddingBottom: space.s2, justifyContent: "flex-end", backgroundColor: colors.bg },
   heroArt: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, width: "100%", height: "100%" },
   main: { paddingHorizontal: space.s5, paddingTop: space.s3, gap: space.s4 },
   body: { paddingHorizontal: space.s5, paddingTop: space.s5, gap: space.s5 },

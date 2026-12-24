@@ -14,15 +14,15 @@ const HEADERS: readonly TxtStyle[] = ["screen", "opening", "section"];
 export const LARGE = 1.3;
 /** Widest letter on average in a word of the app, in em, measured in its fonts for the three languages. */
 const LETTER = { title: 0.62, figure: 0.49, text: 0.69 };
-/** How far a text may grow before its longest word no longer fits on a line: beyond, the phone would cut the word in two. */
-function widest(as: TxtStyle, children: ReactNode, width: number) {
+/** How far a text may grow before its longest word no longer fits in `room` points: beyond, the phone would cut the word in two. */
+export function fits(as: TxtStyle, children: ReactNode, room: number) {
   const pieces = Array.isArray(children) ? children : [children];
   const longest = Math.max(1, ...pieces.flatMap((p) => (typeof p === "string" ? p.split(/[ \n-]+/).map((w) => w.length) : [])));
-  const title = HEADERS.includes(as), figure = as.startsWith("figure");
-  // Except for the title of a screen, a mark, a cross or a chevron often shares the line.
-  const room = width - 2 * layout.margin - (as === "screen" || as === "opening" || figure ? 0 : 72);
-  return Math.max(1, room / (longest * textStyles[as].fontSize * LETTER[title ? "title" : figure ? "figure" : "text"]));
+  return room / (longest * textStyles[as].fontSize * LETTER[HEADERS.includes(as) ? "title" : as.startsWith("figure") ? "figure" : "text"]);
 }
+/** The same for a text on its own line. Except for the title of a screen, a mark, a cross or a chevron often shares the line. */
+const widest = (as: TxtStyle, children: ReactNode, width: number) =>
+  Math.max(1, fits(as, children, width - 2 * layout.margin - (as === "screen" || as === "opening" || as.startsWith("figure") ? 0 : 72)));
 
 /** One of the text styles of the charter (design/jetons.json) and nothing else: a screen never writes a size or a weight.
     The text follows the phone's setting up to its largest size, as long as no word is cut; the very large figures stop at +30 %. */

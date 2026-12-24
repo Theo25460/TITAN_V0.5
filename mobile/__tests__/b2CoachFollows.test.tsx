@@ -1,4 +1,4 @@
-/* B2 FF-09: Communauté › Mes suivis de coaching — a share is stopped natively after a confirmation (the website's revoke), and a coach is
+/* B2 FF-09: « Mon coach » — a share is stopped natively after a confirmation (the website's revoke), and a coach is
    joined by their private code: preview first, then what will be shared, then the explicit consent; nothing is accepted before. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";

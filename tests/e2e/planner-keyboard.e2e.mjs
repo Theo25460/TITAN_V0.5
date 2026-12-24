@@ -195,7 +195,7 @@ test("planner keyboard: refresh keeps the current day control and does not steal
       await page.waitForFunction(el => !el.isConnected,old);await old.dispose();
     }
     await day(page).focus(); await refresh(); await focused(day(page));
-    const nav = page.locator('[data-subnav] a').first();
+    const nav = page.locator('.asc-tabbar a').first();
     await nav.focus(); await refresh(); await focused(nav);
     await openDay(page); await search(page).focus(); await refresh(); await focused(search(page));
     assert.deepEqual(errors, []); await intact(page);

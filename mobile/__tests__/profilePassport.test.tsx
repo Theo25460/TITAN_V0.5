@@ -40,10 +40,9 @@ jest.mock("../src/lib/storage", () => ({
   writeJSON: (key: string, value: unknown) => mockWrite(key, value),
 }));
 jest.mock("../src/data/auth", () => ({ useAuth: () => ({ owner: mockOwner, email: "test@example.test", signOut: jest.fn() }) }));
-jest.mock("../src/data/queue", () => ({ useQueue: () => ({ items: [] }) }));
 jest.mock("../src/data/hooks", () => ({
   useProfile: () => ({ data: mockLoading ? undefined : { id: mockOwner, username: NAME, level: 1, xp: 0 }, isLoading: mockLoading, refetch: jest.fn() }),
-  useAdventure: () => ({ data: mockLoading ? undefined : { owner: mockOwner, level: 10, xp: 400, next_level_xp: 1000, avatar: "scout" }, isLoading: mockLoading }),
+  useAdventure: () => ({ data: mockLoading ? undefined : { owner: mockOwner, level: 10, xp: 400, next_level_xp: 1000, avatar: "scout", credits: 1260 }, isLoading: mockLoading }),
   useAdventureAction: () => ({ mutateAsync: mockAvatar, isPending: false }),
   useAtelier: () => ({ data: mockAccess === undefined ? undefined : { plus: { active: mockAccess } }, isLoading: false, refetch: jest.fn() }),
   useSocial: () => ({ data: { me: { friend_code: "TN-TEST" } }, refetch: jest.fn() }),
@@ -83,7 +82,7 @@ test("shows loading instead of a default rank and totals until the data arrives"
   expect(view.getByLabelText("Séances : 12")).toBeTruthy();
 });
 
-test("shows the confirmed rank and three metrics, with two actions to sources and subscription", async () => {
+test("shows the confirmed rank and three metrics, then one row per place that belongs to me (L1)", async () => {
   const view = render(<ProfileScreen />);
   await act(async () => {});
   expect(view.getByText("Niveau 10 · Sentinelle")).toBeTruthy();
@@ -91,30 +90,29 @@ test("shows the confirmed rank and three metrics, with two actions to sources an
   expect(view.getByText(NAME).props.numberOfLines).toBeUndefined();
   expect(view.getByTestId("rank-crest")).toBeTruthy();
   expect(view.getByTestId("profile-metrics").children).toHaveLength(3);
-  for (const title of ["Mon identité", "Mon sport", "Connexions & compte", "Aide & préférences"]) {
-    expect(view.getByLabelText(title).props.accessibilityState.expanded).toBe(false);
-  }
-  // The career milestones are part of « Mon identité » since the profile was shortened (16 November 2026): one tap away, not a panel.
-  expect(view.queryByTestId("career-milestones")).toBeNull();
-  fireEvent.press(view.getByLabelText("Mon identité"));
   expect(view.getByTestId("career-milestones").props.accessibilityLabel).toBe("owner-a");
   fireEvent.press(view.getByTestId("profile-sports"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress" });
-  expect(view.queryByTestId("profile-sources")).toBeNull();
-  fireEvent.press(view.getByLabelText("Connexions & compte"));
-  fireEvent.press(view.getByTestId("profile-sources"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("Sources");
-  expect(view.getByText("Accès TITAN+ actif · origine à consulter")).toBeTruthy();
-  fireEvent.press(view.getByTestId("profile-subscription"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("TitanPlus");
-  fireEvent.press(view.getByTestId("profile-web"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("WebHub");
+  expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "stats" } });
+  for (const [id, said, route] of [["profile-coach", "Mon coach", "MyCoach"], ["profile-atelier", "Personnaliser, 1260 crédits", "Atelier"], ["profile-card", "Carte publique", "PublicCard"], ["profile-subscription", "TITAN+, Actif", "TitanPlus"]] as const) {
+    expect(view.getByTestId(id).props.accessibilityLabel).toBe(said);
+    fireEvent.press(view.getByTestId(id));
+    expect(mockNavigate).toHaveBeenLastCalledWith(route);
+  }
+  fireEvent.press(view.getByTestId("profile-letters"));
+  expect(mockNavigate).toHaveBeenLastCalledWith("Capsules");
+});
+
+test("the settings are behind the gear of the header: Profil repeats none of them (PRF-06, NAV-19)", async () => {
+  const view = render(<ProfileScreen />);
+  await act(async () => {});
+  for (const id of ["logout", "profile-sources", "profile-web", "profile-journal"]) expect(view.queryByTestId(id)).toBeNull();
+  for (const text of ["Confidentialité", "Notifications", "Réglages", "Aide", "Informations légales", "Mes objectifs"]) expect(view.queryByText(text)).toBeNull();
 });
 
 test("personalisation saves exactly three metrics per owner and keeps locked avatars unavailable", async () => {
   const view = render(<ProfileScreen />);
   await act(async () => {});
-  fireEvent.press(view.getByLabelText("Personnaliser"));
+  fireEvent.press(view.getByTestId("profile-character"));
   fireEvent.press(view.getByLabelText("Afficher Sport le plus pratiqué en position 1"));
   await waitFor(() => expect(view.getByLabelText("Sport le plus pratiqué : Natation")).toBeTruthy());
   expect(mockWrite).toHaveBeenCalledWith("titan.profile-metrics.v1:owner-a", ["favorite", "time", "weeks"]);
@@ -128,19 +126,18 @@ test("personalisation saves exactly three metrics per owner and keeps locked ava
   expect(view.queryByLabelText("Sport le plus pratiqué : Natation")).toBeNull();
 });
 
-test("an unavailable entitlement reads as unverified", async () => {
+test("an entitlement that is not known yet is not guessed: the row keeps its name and says nothing more", async () => {
   mockAccess = undefined;
   const view = render(<ProfileScreen />);
   await act(async () => {});
-  fireEvent.press(view.getByLabelText("Connexions & compte"));
-  expect(view.getByText("Accès non vérifié · réessayer dans l’offre")).toBeTruthy();
+  expect(view.getByTestId("profile-subscription").props.accessibilityLabel).toBe("TITAN+");
 });
 
 test("a late storage read cannot undo the metric just selected", async () => {
   let complete!: (value: unknown) => void;
   mockRead.mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
   const view = render(<ProfileScreen />);
-  fireEvent.press(view.getByLabelText("Personnaliser"));
+  fireEvent.press(view.getByTestId("profile-character"));
   fireEvent.press(view.getByLabelText("Afficher Sport le plus pratiqué en position 1"));
   await waitFor(() => expect(view.getByLabelText("Sport le plus pratiqué : Natation")).toBeTruthy());
   await act(async () => { complete(["sessions", "time", "weeks"]); });
@@ -162,7 +159,7 @@ test("a narrow screen at 200% text keeps the full name and rank crest", async ()
   }
 });
 
-test("the profile says who I am without opening a group: my sports, my best record, my distinctions; the journal is one tap away", async () => {
+test("the profile says who I am without opening a group: my sports, my best record, my distinctions", async () => {
   mockActive = [{ id: "l1" }];
   mockRecords = [{ id: "r1", label: "Plus longue distance", sportLabel: "Natation", unit: "m", value: 2000 }];
   const view = render(<ProfileScreen />);
@@ -173,18 +170,10 @@ test("the profile says who I am without opening a group: my sports, my best reco
   expect(view.getByText("Plus longue distance · Natation")).toBeTruthy();
   expect(view.getByText("2000 m")).toBeTruthy();
   fireEvent.press(view.getByTestId("profile-records"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("Records");
-  // Distinctions and rewards: insignia out of 36 (to the Aventure) and credits.
+  expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Progress", params: { tab: "records" } });
+  // Distinctions: insignia out of 36 (to the Aventure). The credits are the value of « Personnaliser ».
   fireEvent.press(view.getByLabelText(/Insignes d’aventure : 0 sur 36/));
   expect(mockNavigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
-  // E4.1 (REPO-B1-19): the credits are shown, the Atelier is reached from « Mon Atelier » only.
-  fireEvent.press(view.getByLabelText(/Crédits : /));
-  expect(mockNavigate).not.toHaveBeenLastCalledWith("Atelier");
-  // The journal belongs to Progrès; from the profile it sits in « Mon sport ».
-  expect(view.queryByTestId("profile-journal")).toBeNull();
-  fireEvent.press(view.getByLabelText("Mon sport"));
-  fireEvent.press(view.getByTestId("profile-journal"));
-  expect(mockNavigate).toHaveBeenLastCalledWith("Journal");
 });
 
 test("a profile without any session shows no empty records block, and says how the sheet fills", async () => {
@@ -194,16 +183,11 @@ test("a profile without any session shows no empty records block, and says how t
   expect(view.getByTestId("profile-sports")).toBeTruthy();
 });
 
-test("E4.1 (REPO-B1-19): the Atelier has one door in the Profile, « Mon atelier »", async () => {
+test("NAV-15: « Personnaliser » is the one door to the looks; the sheet of the character and of the metrics does not repeat it", async () => {
   const view = render(<ProfileScreen />);
   await act(async () => {});
-  mockNavigate.mockClear();
-  // The credits are a figure, not a second door; the personalisation sheet no longer opens the Atelier either.
-  const credits = view.queryByTestId("profile-credits");
-  if (credits) { fireEvent.press(credits); expect(mockNavigate).not.toHaveBeenCalledWith("Atelier"); }
-  fireEvent.press(view.getByLabelText("Personnaliser"));
-  expect(view.queryByText("Cadres et cosmétiques")).toBeNull();
-  fireEvent.press(view.getByLabelText("Mon identité"));
-  fireEvent.press(view.getByText("Mon Atelier"));
-  expect(mockNavigate).toHaveBeenCalledWith("Atelier");
+  fireEvent.press(view.getByTestId("profile-character"));
+  expect(view.getAllByText("Personnaliser")).toHaveLength(1);
+  fireEvent.press(view.getByText("Personnaliser"));
+  expect(mockNavigate).toHaveBeenLastCalledWith("Atelier");
 });

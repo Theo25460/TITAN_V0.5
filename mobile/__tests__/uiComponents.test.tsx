@@ -22,7 +22,7 @@ import { readPlace } from "../demo/Demonstration";
 const flat = (node: { props: { style?: unknown } }) => RN.StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 const Phone = ({ children }: { children: ReactNode }) => <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, bottom: 34, left: 0, right: 0 } }}>{children}</SafeAreaProvider>;
 // The module itself, not the copy that `import *` makes: a spy on the copy never reaches the components.
-const scale = (fontScale: number) => jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 412, height: 915, scale: 2, fontScale });
+const scale = (fontScale: number, width = 412) => jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 915, scale: 2, fontScale });
 afterEach(() => { jest.restoreAllMocks(); setLocaleForTests("fr"); });
 
 describe("button", () => {
@@ -95,6 +95,14 @@ describe("the largest text of the phone", () => {
     expect(flat(screen.getByText("Composants")).flex).toBeUndefined();
     expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
   });
+  it("on a small phone it leaves that line sooner: « Communauté » is never cut in two", () => {
+    for (const [fontScale, width, under] of [[1, 320, false], [1.25, 320, true], [1.25, 412, false]] as const) {
+      scale(fontScale, width);
+      const head = render(<ScreenHead title="Communauté"><IconButton icon="bell" label="Notifications" testID="i" /><IconButton icon="user" label="Profil" testID="p" /></ScreenHead>);
+      expect([fontScale, width, flat(screen.getByText("Communauté")).flex === undefined]).toEqual([fontScale, width, under]);
+      head.unmount();
+    }
+  });
 });
 
 describe("rows", () => {
@@ -103,6 +111,11 @@ describe("rows", () => {
     render(<ListRow title="Course à pied" detail="Mardi 22" value="11,3" unit="km" onPress={open} />);
     fireEvent.press(screen.getByRole("button", { name: "Course à pied, Mardi 22, 11,3 km" }));
     expect(open).toHaveBeenCalledTimes(1);
+  });
+  it("a short text at the end goes under the name when both do not fit, instead of being squeezed", () => {
+    render(<ListRow title="Notifications" note="Désactivées" onPress={() => {}} />);
+    expect(flat(screen.getByTestId("row-names")).flexWrap).toBe("wrap");
+    expect(flat(screen.getByText("Désactivées")).flexShrink).toBeUndefined();
   });
   it("a choice of a list says whether it is chosen", () => {
     render(<><ListRow title="Course" selected onPress={() => {}} /><ListRow title="Yoga" selected={false} onPress={() => {}} /></>);
@@ -133,6 +146,16 @@ describe("controls", () => {
     expect(screen.getByRole("tab", { name: "Déjà faite" }).props.accessibilityState.selected).toBe(true);
     fireEvent.press(screen.getByRole("tab", { name: "Déjà faite" })); fireEvent.press(screen.getByRole("tab", { name: "En direct" }));
     expect(change.mock.calls).toEqual([["b"]]);
+  });
+  it("segments: equal while the words fit, then each as wide as its word, on a second line if it must", () => {
+    for (const [fontScale, width, equal] of [[1, 360, true], [1, 320, false], [1.15, 360, false], [1.3, 390, false]] as const) {
+      scale(fontScale, width);
+      const list = render(<Segmented label="Vue" value="a" onChange={() => {}} options={[{ value: "a", label: "Séances" }, { value: "b", label: "Statistiques" }, { value: "c", label: "Records" }]} />);
+      const one = flat(screen.getByRole("tab", { name: "Statistiques" }));
+      expect([fontScale, width, one.flex === 1, one.flexBasis === "auto"]).toEqual([fontScale, width, equal, !equal]);
+      expect(flat(screen.getByLabelText("Vue")).flexWrap).toBe("wrap");
+      list.unmount();
+    }
   });
   it("a filter says that it is active", () => {
     render(<Chip label="Course" selected opens />);

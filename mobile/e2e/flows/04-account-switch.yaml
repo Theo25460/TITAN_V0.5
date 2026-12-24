@@ -14,19 +14,18 @@ appId: fr.titanapp.app
       - tapOn: "Wait"
 - extendedWaitUntil:
     visible:
-      id: "tab-profile"
+      id: "tab-profile-button"
     timeout: 30000
+# The portrait opens Profil over the tab, whichever it is.
 - tapOn:
-    id: "tab-profile"
+    id: "tab-profile-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-atelier"
+    timeout: 20000
 - takeScreenshot: 19-profil
-- scrollUntilVisible:
-    element: "Mon identité"
-    direction: DOWN
-- tapOn: "Mon identité"
-- scrollUntilVisible:
-    element: "Mon Atelier.*"
-    direction: DOWN
-- tapOn: "Mon Atelier.*"
+- tapOn:
+    id: "profile-atelier"
 - scrollUntilVisible:
     element:
       id: "atelier-preview-cos_frame_neon"
@@ -39,14 +38,16 @@ appId: fr.titanapp.app
 - takeScreenshot: 19a-apercu-atelier
 - back
 - back
+# Three touches from Accueil to a setting: the portrait, the gear, the row.
+- tapOn:
+    id: "profile-settings"
 - scrollUntilVisible:
-    element: "Connexions & compte"
+    element:
+      id: "set-privacy"
     direction: DOWN
-- tapOn: "Connexions & compte"
-- scrollUntilVisible:
-    element: "Confidentialité"
-    direction: DOWN
-- tapOn: "Confidentialité"
+- takeScreenshot: 19c-reglages
+- tapOn:
+    id: "set-privacy"
 - extendedWaitUntil:
     visible:
       id: "privacy-publicProfile"
@@ -57,10 +58,10 @@ appId: fr.titanapp.app
 - back
 - scrollUntilVisible:
     element:
-      id: "logout"
+      id: "set-logout"
     direction: DOWN
 - tapOn:
-    id: "logout"
+    id: "set-logout"
 - tapOn: "(?i)se déconnecter"
 - extendedWaitUntil:
     visible:
@@ -101,5 +102,7 @@ appId: fr.titanapp.app
 - assertNotVisible: ".*Athlete A.*"
 - tapOn:
     id: "tab-progress"
+- tapOn:
+    id: "progress-view-stats"
 - assertVisible: "Tes statistiques commencent ici"
 - takeScreenshot: 20-compte-b-vide

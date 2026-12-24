@@ -151,7 +151,7 @@ test("coaching context: a mismatched authenticated owner clears the old surface 
 test("coaching context: an old invitation response cannot display its private code under a new account",async()=>{
   const f=await fixture({hold:["invite"]}),{page,network}=f;
   try{
-    await page.getByRole("tab",{name:"J’accompagne",exact:true}).click();await page.locator("[data-invite]").click();await f.calls("invite");
+    await page.getByRole("tab",{name:"Espace coach",exact:true}).click();await page.locator("[data-invite]").click();await f.calls("invite");
     await page.evaluate(()=>window.coSwitch());await f.ready("B");network.pending.splice(0).forEach(p=>p.release());await settle(page);
     assert.equal(await page.locator("#co-token").count(),0);assert.equal(await page.getByRole("dialog").count(),0);assert.deepEqual(f.errors,[]);
   }finally{await f.close();}

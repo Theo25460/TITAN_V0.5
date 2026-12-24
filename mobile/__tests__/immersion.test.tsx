@@ -35,10 +35,12 @@ describe("TITAN's voice (immersion)", () => {
   });
 
   test("the banner greets, names the rank and carries the line", () => {
-    render(<SafeAreaProvider initialMetrics={metrics}><QgBanner greeting="Bonjour, Camille" line="Prêt quand tu l’es." level={7} rankName="Sentinelle" avatar="scout" onProfile={jest.fn()} /></SafeAreaProvider>);
+    render(<SafeAreaProvider initialMetrics={metrics}><QgBanner greeting="Bonjour, Camille" line="Prêt quand tu l’es." level={7} rankName="Sentinelle" /></SafeAreaProvider>);
     expect(screen.getByText("Bonjour, Camille")).toBeTruthy();
     expect(screen.getByText("Prêt quand tu l’es.")).toBeTruthy();
-    expect(screen.getByLabelText("Profil, niveau 7, Sentinelle")).toBeTruthy();
+    expect(screen.getByText("Sentinelle")).toBeTruthy();
+    // NAV-13: the portrait is in the bar above, on every tab; the banner no longer has its own.
+    expect(screen.queryByTestId("qg-profile")).toBeNull();
   });
 });
 

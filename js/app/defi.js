@@ -19,7 +19,7 @@
 
   const icon = (n) => window.titanIcon(n);
   const show = (html) => { const el = root(); if (!el) return; el.innerHTML = html; el.setAttribute("aria-busy", "false"); };
-  const invalid = (message = ERRORS.LINK_INVALID) => show(`<div class="sig-empty df-invalid" data-defi-invalid>${icon("link")}<h2>Lien indisponible</h2><p>${esc(message)}</p><a class="asc-btn asc-btn-secondary" href="/aujourdhui">Aller au QG</a></div>`);
+  const invalid = (message = ERRORS.LINK_INVALID) => show(`<div class="sig-empty df-invalid" data-defi-invalid>${icon("link")}<h2>Lien indisponible</h2><p>${esc(message)}</p><a class="asc-btn asc-btn-secondary" href="/aujourdhui">Aller à l’Accueil</a></div>`);
   const signedIn = () => { const id = window.state?.user?.id; return !!id && !String(id).startsWith("guest_"); };
   const when = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); };
   const next = () => encodeURIComponent(`/defi?t=${token}`);

@@ -72,8 +72,8 @@
   "hash": "1f280dd9f730259b"
  },
  "/fonctionnalites": {
-  "date": "2026-12-14",
-  "hash": "dc8d856660dd404a"
+  "date": "2026-12-24",
+  "hash": "b70d44ce2a9b851f"
  },
  "/titan-plus": {
   "date": "2026-12-18",
@@ -92,8 +92,8 @@
   "hash": "2e982f20a397535d"
  },
  "/debuter-titan": {
-  "date": null,
-  "hash": "f8eeb66a4e4e8f70"
+  "date": "2026-12-24",
+  "hash": "760864860887b050"
  },
  "/pour-les-coachs": {
   "date": "2026-12-18",
@@ -160,8 +160,8 @@
   "hash": "9ffbb7cf96be11bc"
  },
  "/service": {
-  "date": "2026-12-18",
-  "hash": "1138f5a943680966"
+  "date": "2026-12-24",
+  "hash": "7d1731a13658b135"
  },
  "/partenariats": {
   "date": null,
@@ -200,8 +200,8 @@
   "hash": "980d4408f966c848"
  },
  "/en/support": {
-  "date": "2026-12-18",
-  "hash": "ea4e3ad5056874c6"
+  "date": "2026-12-24",
+  "hash": "135ae7206e00b9b4"
  },
  "/en/delete-account": {
   "date": null,
@@ -220,8 +220,8 @@
   "hash": "f2f95b3acef5353f"
  },
  "/de/hilfe": {
-  "date": "2026-12-18",
-  "hash": "98ceaaa6604bb7e3"
+  "date": "2026-12-24",
+  "hash": "d2b89b81c14e63b9"
  },
  "/de/konto-loeschen": {
   "date": null,

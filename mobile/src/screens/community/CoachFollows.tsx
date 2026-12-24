@@ -159,7 +159,7 @@ export function CoachFollows({ owner, online, onCoach }: { owner: string; online
     <View style={{ gap: space.s4 }}>
       {notice ? <T variant="small" accessibilityLiveRegion="polite" testID="coach-notice">{notice}</T> : null}
       {/* B2 P0-4: the coach space, only for an account with a Coach offer or an athlete followed (C2-09: paused follows count too). */}
-      {coach && onCoach ? <Button kind="secondary" icon="group" label={t("community.follows.coachSpace")} onPress={onCoach} testID="coach-open" /> : null}
+      {coach && onCoach ? <Button kind="secondary" icon="group" label={t("common.nav.coach")} onPress={onCoach} testID="coach-open" /> : null}
       {!links.length ? <T>{t("community.follows.none")}</T> : links.map((link) => {
         const coaching = owner === link.coach_id;
         const name = (coaching ? link.athlete_name : link.coach_name) || t("community.coach.titanAccount");

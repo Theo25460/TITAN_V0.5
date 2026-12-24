@@ -822,7 +822,7 @@ if (typeof window.triggerLockout !== 'function') window.triggerLockout = functio
 
 /* --- 6. NAVIGATION IMMERSIVE UNIFIEE --- */
 window.TITAN_NAV_LINKS = [
-    { section: 'TON UNIVERS', href: 'aujourdhui.html', match: 'aujourdhui.html', icon: 'ri-home-5-line', label: 'QG', short: 'QG', desc: 'Ton camp de base', mobile: true },
+    { section: 'TON UNIVERS', href: 'aujourdhui.html', match: 'aujourdhui.html', icon: 'ri-home-5-line', label: 'Accueil', short: 'Accueil', desc: 'Ta journée', mobile: true },
     { section: 'TON UNIVERS', href: 'adventure.html', match: 'adventure.html', icon: 'ri-compass-3-line', label: 'Aventure', short: 'Aventure', desc: 'Missions et exploration', mobile: true },
     { section: 'TON UNIVERS', href: 'training.html', match: 'training.html', icon: 'ri-add-circle-line', label: 'Séance', short: 'Séance', desc: 'Ton effort du jour', mobile: true },
     { section: 'TON UNIVERS', href: 'stats.html', match: 'stats.html', icon: 'ri-line-chart-line', label: 'Progrès', short: 'Progrès', desc: 'Comprendre ton parcours', mobile: true },

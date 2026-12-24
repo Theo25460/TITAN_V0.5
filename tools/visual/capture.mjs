@@ -30,7 +30,7 @@ import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
 export const PAGES = {
   // application
   qg: "/aujourdhui", seance: "/training", journal: "/journal", progres: "/stats", records: "/records", carriere: "/carriere",
-  aventure: "/adventure", communaute: "/social", profil: "/profile", atelier: "/boutique", plus: "/titan-plus", coaching: "/coaching",
+  aventure: "/adventure", communaute: "/social", profil: "/profile", reglages: "/reglages", notifications: "/notifications", atelier: "/boutique", plus: "/titan-plus", coaching: "/coaching",
   objectifs: "/objectifs", prevoir: "/prevoir", service: "/service", recours: "/recours", defi: "/defi", athlete: "/athlete",
   // entry
   accueil: "/", connexion: "/login", onboarding: "/onboarding", motdepasse: "/update-password",
@@ -42,13 +42,13 @@ export const PAGES = {
   seoSuivi: "/suivi-sportif", seoAventures: "/aventures-sportives", seoMotivation: "/motivation-sport", seoProgression: "/progression-sportive",
   introuvable: "/cette-page-n-existe-pas", horsligne: "/network-error",
   // states of a page that a signed-in account reaches by a link or a tab (not in the default list: ask for them with --pages)
-  profilIdentite: "/profile#identite", profilSport: "/profile#cadence", profilCompte: "/profile#sources", profilPreferences: "/profile#preferences",
+  profilIdentite: "/profile#identite", profilSport: "/profile#maitrise", reglagesSources: "/reglages#sources", reglagesCompte: "/reglages#compte",
   coachingCoach: "/coaching",
   // the session form itself: an endurance sport (distance, time), strength (exercises and sets) and climbing (attempts)
   seanceCourse: "/training?sport=running", seanceMuscu: "/training?sport=muscu_gym", seanceBloc: "/training?sport=bouldering",
   journalCalendrier: "/journal", aventureAube: "/adventure?world=aube"
 };
-const VARIANTS = new Set(["profilIdentite", "profilSport", "profilCompte", "profilPreferences", "coachingCoach", "seanceCourse", "seanceMuscu", "seanceBloc", "journalCalendrier", "aventureAube"]);
+const VARIANTS = new Set(["profilIdentite", "profilSport", "reglagesSources", "reglagesCompte", "coachingCoach", "seanceCourse", "seanceMuscu", "seanceBloc", "journalCalendrier", "aventureAube"]);
 // A control pressed once the page is ready, for the states no address leads to.
 const PRESS = { coachingCoach: "#co-tab-coach" };
 

@@ -1,4 +1,4 @@
-import { getStateFromPath, type LinkingOptions } from "@react-navigation/native";
+import { getActionFromState, getStateFromPath, type LinkingOptions } from "@react-navigation/native";
 import * as Notifications from "expo-notifications";
 import { Linking } from "react-native";
 import type { RootParams } from "./types";
@@ -15,13 +15,16 @@ const urlOf = (r: Notifications.NotificationResponse | null) => {
 export const linking: LinkingOptions<RootParams> = {
   prefixes: ["titan://", "https://titan-app.fr"],
   config: {
+    // A link that opens a screen of the stack puts the tabs under it: the way back leads to Accueil, not out of the application.
+    initialRouteName: "Tabs",
     screens: {
-      Tabs: { screens: { QG: "qg", Progress: "progres", Record: "seance", Adventure: "aventure", Profile: "profil" } },
+      Tabs: { screens: { QG: "qg", Progress: "progres", Record: "seance", Adventure: "aventure", Community: "communaute" } },
+      Profile: "profil",
+      Inbox: "notifications",
       Journal: "journal",
       Sentiers: "sentiers",
       Goals: "objectifs",
       Plan: "plan",
-      Community: "communaute",
       Events: "evenements",
       Retro: "retro",
       Capsules: "capsules",
@@ -37,6 +40,8 @@ export const linking: LinkingOptions<RootParams> = {
   getStateFromPath(path, options) {
     // A live notification posted by an older version carries no sport: the record tab, where the live session is one tap away.
     if (/^\/?seance-live\/?(?:[?#].*)?$/.test(path)) return getStateFromPath("/seance", options);
+    // The weekly recap and the launcher shortcut have always opened the statistics of the week.
+    if (/^\/?progres\/?(?:#.*)?$/.test(path)) return getStateFromPath("/progres?tab=stats", options);
     const isSentiers = /^\/?aventure\/?(?:\?[^#]*)?#sentiers$/.test(path);
     if (isSentiers) return getStateFromPath("/sentiers", options);
     // The website's community page is the invitation landing: same query, native Community screen.
@@ -47,6 +52,12 @@ export const linking: LinkingOptions<RootParams> = {
     const defi = /^\/?defi(?:\.html)?\/?\?(?:[^#]*&)?t=([^&#]*)/.exec(path);
     if (defi) return getStateFromPath(`/communaute?defi=${encodeURIComponent(decodeURIComponent(defi[1]))}`, options);
     return getStateFromPath(path, options);
+  },
+  // A link or a notification arrives in the middle of anything: a letter being written, a route being drawn, a live session. It is laid above
+  // it, and the way back leads there again. Without this the tabs would come forward by closing every screen above them, text included.
+  getActionFromState(state, options) {
+    const action = getActionFromState(state, options);
+    return action?.type === "NAVIGATE" && action.payload.name === "Tabs" ? { ...action, payload: { ...action.payload, pop: false } } : action;
   },
   async getInitialURL() {
     const url = await Linking.getInitialURL();

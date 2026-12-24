@@ -462,7 +462,6 @@
     return `<div data-activity-hub>
       <header class="asc-page-head seance-field"><div><h1 tabindex="-1" data-hub-title>Importer une sortie</h1>${modeHtml()}<p class="asc-lead">Un fichier GPX ou ton compte Garmin. La saisie à la main reste gratuite, sans montre.</p></div></header>
       ${outingHtml()}
-      <nav class="asc-subnav" data-subnav></nav>
       ${S.step === "form" ? `<section class="asc-note"><span>Brouillon conservé : ${esc(S_().label(S.sport))}.</span><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-act="resume">Reprendre le brouillon</button></section>` : ""}
       <section class="seance-block" aria-labelledby="hub-import-title"><p class="asc-eyebrow cy">Depuis un fichier</p><h2 id="hub-import-title">Importer un GPX</h2>
         <p class="asc-small asc-muted">Distance, temps et altitude selon le fichier. Une route prévue reste un itinéraire, sans séance ni XP automatique.</p>
@@ -478,7 +477,7 @@
         <p class="asc-small" data-hub-status role="status"></p>
       </section>
       <section class="seance-block" aria-labelledby="hub-sources-title"><h2 id="hub-sources-title">Sources connectées</h2>
-        ${garmin ? `<p class="asc-small asc-muted">Consulte les autorisations et la disponibilité de Garmin dans ton profil avant de relier un compte.</p><a class="asc-btn asc-btn-secondary" href="/profile#sources" data-hub-garmin>Gérer Garmin et mes autorisations ${icon("arrow")}</a>` : `<p class="asc-small asc-muted">Garmin est indisponible pour le moment. Tu peux importer un GPX ou saisir ton activité.</p>`}
+        ${garmin ? `<p class="asc-small asc-muted">Garmin se relie depuis les Réglages.</p><a class="asc-btn asc-btn-secondary" href="/reglages#sources" data-hub-garmin>Gérer Garmin et mes autorisations ${icon("arrow")}</a>` : `<p class="asc-small asc-muted">Garmin est indisponible pour le moment. Tu peux importer un GPX ou saisir ton activité.</p>`}
         <p class="asc-small asc-faint">Santé Connect nécessite l’application Android et une autorisation sur l’appareil. Aucun accès depuis ce navigateur.</p>
       </section>
       </div>`;
@@ -589,7 +588,6 @@
         <input id="sport-q" class="asc-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Chercher parmi ${all} sports…" value="${esc(S.query)}" aria-autocomplete="list" aria-controls="sport-results">
       </div></header>
       ${outingHtml()}
-      <nav class="asc-subnav" data-subnav></nav>
       <div id="sport-results" class="seance-results"></div>
       ${liveEntryHtml()}
       ${queueHtml()}
@@ -945,10 +943,10 @@
     const t = timer();
     const fam = S_().familyOf(S.sport);
     return `
-      <header class="asc-page-head seance-head" data-family="${esc(fam)}">
-        <button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-act="back" aria-label="Changer de sport">${icon("chevronLeft")}</button>
-        <div class="seance-head-main"><h1 class="seance-title" tabindex="-1" data-form-title>${esc(S_().label(S.sport))}</h1>
-          <p class="seance-contract">${icon(S_().FAMILY_ICON[fam])}<span>${esc(S_().FAMILY_LABEL[fam])} · ${esc(S_().FORMS[S_().formOf(S.sport)].label.toLowerCase())}</span></p></div>
+      <header class="asc-page-head fille seance-head" data-family="${esc(fam)}">
+        <button type="button" class="coq-retour" data-act="back" aria-label="Changer de sport">${icon("chevronLeft")}</button>
+        <h1 tabindex="-1" data-form-title>${esc(S_().label(S.sport))}</h1>
+        <p class="seance-contract">${icon(S_().FAMILY_ICON[fam])}<span>${esc(S_().FAMILY_LABEL[fam])} · ${esc(S_().FORMS[S_().formOf(S.sport)].label.toLowerCase())}</span></p>
         ${favoriteHtml()}
       </header>
       ${outingHtml()}
@@ -1806,7 +1804,7 @@
     // The live entry follows its own flag without redrawing the page: it is added or removed in place.
     const entry = root.querySelector("[data-live-entry]");
     if (!liveOn()) entry?.remove();
-    else if (!entry && S.step === "pick" && !hubOpen) (root.querySelector("#sport-results") || root.querySelector("[data-subnav]"))?.insertAdjacentHTML("afterend", liveEntryHtml());
+    else if (!entry && S.step === "pick" && !hubOpen) (root.querySelector("#sport-results") || root.querySelector(".asc-page-head"))?.insertAdjacentHTML("afterend", liveEntryHtml());
     placeOuting(); // the ways of the sport follow screens.gps and screens.live in place
   });
   // B2 (B1 § 10.6): the outing marker is written by /sortie, possibly in another tab; the banner follows it without a redraw.

@@ -1,7 +1,6 @@
-/* TITAN 300 — application shell.
-   One navigation for every app page: desktop rail, mobile top bar and tab bar.
-   Also owns toasts, sheets and the sync indicator, and replaces the legacy
-   injectSidebar / showNotification / titanSetSyncStatus globals in place. */
+/* TITAN — application shell.
+   Gives the navigation (js/app/shell-nav.js) the live account, and owns the one-line banner (offline, sends waiting), the keyboard
+   shortcuts, the back link, toasts and sheets. Replaces the legacy injectSidebar / showNotification / titanSetSyncStatus globals. */
 (function () {
   "use strict";
   const icon = (n, c) => (window.titanIcon ? window.titanIcon(n, c) : "");
@@ -23,21 +22,9 @@
 
   /* The navigation model and its markup live in shell-nav.js, which draws them on the first frame of the page. */
   const NAV = window.titanShellNav;
-  const TERRITORIES = NAV.TERRITORIES;
-  const SECONDARY = NAV.SECONDARY;
-  /* Pages of a territory; a page opts in with <nav class="asc-subnav" data-subnav></nav>. */
-  const SUBNAV = {
-    progres: () => NAV.PROGRESS,
-    seance: () => [{ label: "Enregistrer", href: "/training" }, ...NAV.planning()],
-  };
   const AVATARS = NAV.AVATARS;
 
-  let syncState = { state: navigator.onLine ? "local" : "offline", label: "" };
   let explicitSync = null;
-
-  function territory() {
-    return document.body.dataset.territory || "";
-  }
 
   function snapshot() {
     const id = window.state?.user?.id;
@@ -59,10 +46,8 @@
       id: u.id || null,
       guest,
       name: guest ? "Découverte" : u.name || u.username || "Athlète",
-      level: Number(s?.level ?? u.level ?? 1) || 1,
       avatar: AVATARS.includes(s?.avatar) ? s.avatar : "scout",
       frame: guest ? null : look().frame,
-      rank: window.TitanEffort?.rank?.(Number(s?.level ?? u.level ?? 1) || 1)?.id || "eclaireur",
     };
   }
 
@@ -87,31 +72,35 @@
     return out;
   }
 
-  function computeSync() {
-    if (!navigator.onLine) return { state: "offline", label: "Hors ligne — tes séances restent sur cet appareil" };
-    const pending = window.TitanQueue?.list?.().length || 0;
-    if (explicitSync?.state === "error") return explicitSync;
-    if (pending) return { state: "pending", label: `${pending} séance${pending > 1 ? "s" : ""} en attente de synchronisation` };
-    if (user().guest) return { state: "local", label: "Sur cet appareil" };
-    return { state: "cloud", label: "Synchronisé" };
+  /* Ce qui n'est pas encore parti, en une ligne sous l'en-tête. Rien quand tout va bien : personne n'a besoin de le lire. */
+  function etatEnvois() {
+    const n = window.TitanQueue?.list?.().length || 0;
+    const attente = n ? `${n} séance${n > 1 ? "s" : ""} en attente` : "";
+    if (!navigator.onLine) return { etat: "offline", texte: attente ? `Hors ligne, ${attente}` : "Hors ligne. Tu peux continuer, tout reste sur ton appareil." };
+    if (explicitSync) return { etat: "error", texte: attente || explicitSync };
+    return attente && !user().guest ? { etat: "pending", texte: attente } : null;
   }
-
-  // Restore only the exact navigation destination whose node this render replaces.
-  function retainNavigationFocus() {
-    const active = document.activeElement;
-    const region = active?.closest(".asc-rail, .asc-topbar, .asc-tabbar, [data-subnav]");
-    const selector = active?.matches("a[href]") ? "a[href]" : active?.matches("[data-shell-more]") ? "[data-shell-more]" : null;
-    if (!region || !selector) return () => {};
-    const href = active.getAttribute("href");
-    const peers = () => [...region.querySelectorAll(selector)].filter(el => el.getAttribute("href") === href);
-    const position = peers().indexOf(active);
-    return () => {
-      if (active.isConnected || document.activeElement !== document.body || document.querySelector("dialog[open]")) return;
-      peers()[position]?.focus({ preventScroll: true });
-    };
+  /** Pose une ligne sous l'en-tête de la page, ou au début du contenu quand la page n'en a pas. */
+  function sousEntete(el) {
+    const main = document.querySelector("main");
+    const tete = main?.querySelector(":scope > header, :scope > * > header:first-child, .asc-page-head");
+    if (tete) { if (tete.nextElementSibling !== el) tete.after(el); } else if (main && main.firstElementChild !== el) main.prepend(el);
   }
-
-  const put = NAV.put;
+  function bandeau() {
+    let el = document.querySelector("[data-bandeau]");
+    const v = etatEnvois();
+    if (!v) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "coq-bandeau";
+      el.setAttribute("data-bandeau", "");
+      el.setAttribute("role", "status");
+    }
+    el.dataset.etat = v.etat;
+    const detail = v.etat !== "offline" && document.body.dataset.entree !== "reglages";
+    NAV.put(el, `<p>${esc(v.texte)}</p>${detail ? '<a href="/reglages#envois">Voir</a>' : ""}`);
+    sousEntete(el);
+  }
 
   function render() {
     const root = document.body;
@@ -127,12 +116,10 @@
       }
       return;
     }
-    const restoreFocus = retainNavigationFocus();
+    const restoreFocus = NAV.garderFocus();
     const u = user();
-    syncState = computeSync();
-    NAV.mount(u, syncState);
-    const status = document.getElementById("qg-sync");
-    if (status && status.textContent !== syncState.label) status.textContent = syncState.label;
+    NAV.mount(u);
+    bandeau();
     // The account the next page will draw before its scripts are read. A profile still loading keeps what the device remembers.
     if (window.state?.user?.id) NAV.remember(u);
     // Drawn before the content on the first frame, the tab bar goes back to the end of the page, where a keyboard meets it last.
@@ -140,24 +127,6 @@
     if (tabs && document.readyState !== "loading" && !tabs.dataset.placed) {
       tabs.dataset.placed = "1";
       if (tabs.nextElementSibling) root.append(tabs);
-    }
-
-    const sub = document.querySelector("[data-subnav]");
-    // The persistent tab already opens Journal. Static HTML retains all
-    // destinations when JavaScript is unavailable.
-    const pages = SUBNAV[territory()]?.();
-    if (sub && pages) {
-      const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
-      sub.setAttribute("aria-label", "Pages de " + (NAV.model().primary.find((t) => t.id === NAV.territory())?.label || TERRITORIES.find((t) => t.id === territory())?.label || "la section"));
-
-      put(sub, pages.map((p) => `<a href="${p.href}"${here === p.href ? ' aria-current="page"' : ""}>${esc(p.label)}</a>`).join(""));
-      // B3 MAQ-19: on a phone the row scrolls sideways; the current page is brought into the row (never the page itself), so
-      // « Objectifs » no longer reads « Obje… » at the right edge.
-      const cur = sub.querySelector('[aria-current="page"]');
-      if (cur && sub.scrollWidth > sub.clientWidth) {
-        const box = sub.getBoundingClientRect(), at = cur.getBoundingClientRect();
-        if (at.left < box.left || at.right > box.right) sub.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
-      }
     }
 
     if (!document.querySelector(".asc-toasts")) {
@@ -205,7 +174,7 @@
 
   /* ---------- Sheets ---------- */
   function sheet({ title = "", eyebrow = "", body = "", onClose, dock = null } = {}) {
-    const restoreFocus = retainNavigationFocus();
+    const restoreFocus = NAV.garderFocus();
     const d = document.createElement("dialog");
     d.className = "asc-sheet";
     d.setAttribute("aria-label", title);
@@ -295,29 +264,45 @@
     else document.documentElement.removeAttribute("data-motion");
   }
   applyMotion();
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest?.("[data-motion-toggle]");
-    if (!button) return;
-    try { localStorage.setItem(MOTION_KEY, motionReduced() ? "default" : "reduced"); } catch {}
-    applyMotion();
-    button.setAttribute("aria-pressed", String(motionReduced()));
-    const sub = button.querySelector(".asc-row-sub");
-    if (sub) sub.textContent = motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil";
+  /** Le réglage « Animations » (js/app/reglages.js) : réduites sur demande, sinon TITAN suit l'appareil. */
+  const motion = {
+    reduced: motionReduced,
+    set(reduites) {
+      try { if (reduites) localStorage.setItem(MOTION_KEY, "reduced"); else localStorage.removeItem(MOTION_KEY); } catch {}
+      applyMotion();
+    },
+  };
+
+  /* ---------- Revenir ----------
+     Le lien « Retour » d'un écran ouvert depuis un autre ramène là d'où l'on vient. Sans page de TITAN avant lui (lien partagé, nouvel
+     onglet), il suit son adresse : l'écran parent. */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[data-retour]");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    let deTitan = false;
+    try { const d = new URL(document.referrer); deTitan = d.origin === location.origin && d.pathname !== location.pathname; } catch { /* pas de page précédente */ }
+    if (!deTitan || history.length < 2) return;
+    e.preventDefault();
+    if (window.TitanUI?.reculer) window.TitanUI.reculer(); else history.back();
   });
 
-  /* Secondary destinations on mobile: one tap from the top bar, out of the main tab bar. */
-  function openMore() {
-    const links = [...NAV.planning(), ...NAV.PROGRESS, ...NAV.model().secondary, NAV.SETTINGS];
-    const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
-    const body = `<nav class="asc-list asc-more-list" aria-label="Plus">${links.map(t =>
-      `<a class="asc-row" href="${t.href}"${here === t.href || NAV.territory() === t.id ? ' aria-current="page"' : ""}><span class="asc-row-icon">${icon(t.icon)}</span><span class="asc-row-main"><span class="asc-row-title">${esc(t.label)}</span></span>${icon("chevron")}</a>`
-    ).join("")}</nav>
-      <button type="button" class="asc-row asc-more-motion" data-motion-toggle aria-pressed="${motionReduced()}"><span class="asc-row-main"><span class="asc-row-title">Animations réduites</span><span class="asc-row-sub">${motionReduced() ? "Activées : mouvements limités dans TITAN" : "Désactivées : TITAN suit les réglages de ton appareil"}</span></span></button>
-      <p class="asc-small asc-faint asc-more-legal"><a href="/legal_cgu">Conditions</a> · <a href="/legal_privacy">Confidentialité</a> · <a href="/changelog">Nouveautés</a></p>`;
-    sheet({ title: "Plus", body });
-  }
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-shell-more]")) openMore();
+  /* ---------- Clavier ----------
+     N ouvre une séance, « / » va à la recherche de la page. Jamais pendant une saisie, dans une feuille, ni avec une autre touche ;
+     N ne quitte pas non plus une séance commencée. */
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.isComposing || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.body.dataset.shell === "none" || document.body.classList.contains("gps-on") || document.querySelector("dialog[open]")) return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable], [role=slider], [role=listbox], [role=grid]")) return;
+    if (e.key === "n" || e.key === "N") {
+      if (["/training", "/seance-live", "/sortie"].includes(location.pathname.replace(/\.html$/, ""))) return;
+      e.preventDefault();
+      location.assign("/training");
+    } else if (e.key === "/") {
+      const champ = [...document.querySelectorAll('main input[type="search"]')].find((c) => !c.disabled && c.getClientRects().length);
+      if (!champ) return;
+      e.preventDefault();
+      champ.focus();
+    }
   });
 
   /* ---------- Verification request alert (BOT06) ----------
@@ -339,7 +324,7 @@
       el.className = "asc-verify-alert";
       el.setAttribute("role", "alert");
       el.setAttribute("data-verify-alert", "");
-      main.prepend(el);
+      sousEntete(el);
     }
     const text = `${open > 1 ? "Des vérifications te sont demandées" : "Une vérification t’est demandée"} par l’équipe TITAN. Aucune sanction automatique : lis la demande et réponds.`;
     el.innerHTML = `${icon("info")}<span>${esc(text)}</span><a class="asc-btn asc-btn-secondary" href="/recours#verification">Lire et répondre</a>`;
@@ -442,7 +427,7 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshFlags(false); });
 
   /* ---------- Legacy compatibility ---------- */
-  window.titanShell = { refresh, toast, sheet, confirm, user, look, territories: TERRITORIES, esc };
+  window.titanShell = { refresh, toast, sheet, confirm, user, look, motion, sousEntete, esc };
   window.injectSidebar = refresh;
   window.injectMobileHeader = refresh;
   window.injectMobileNav = refresh;
@@ -455,7 +440,10 @@
   };
   window.showToast = (message, type = "info") => toast({ type, message });
   window.titanSetSyncStatus = function (status = "local", message = "") {
-    explicitSync = status === "error" ? { state: "error", label: message || "Synchronisation impossible" } : null;
+    // Une copie hors ligne incomplète (pwa.js, sessions.js) n'est pas un changement perdu : rien à dire ici.
+    if (status === "error" && /hors ligne/i.test(message)) return;
+    // Jamais le message brut d'une erreur : soit la page est en retard sur un autre appareil, soit l'envoi se refera tout seul.
+    explicitSync = status !== "error" ? null : /recharge la page/i.test(message) ? "Modifié sur un autre appareil. Recharge la page." : "Tes derniers changements ne sont pas encore enregistrés";
     refresh();
   };
 

@@ -8,7 +8,7 @@ import { Ledger, SessionMatch, type MatchDecision, type MatchView, type SessionM
 import type { TrainingLog } from "../core/types";
 import * as api from "../data/api";
 import { useOwner } from "../data/auth";
-import { keys } from "../data/hooks";
+import { keys, matchesQuery } from "../data/hooks";
 import { hasMessage, t, useLocale } from "../i18n";
 import { useOnline } from "../lib/network";
 import { space } from "../theme/tokens";
@@ -51,6 +51,8 @@ export function MatchCard({ log, logs }: { log: TrainingLog; logs: TrainingLog[]
           setBusy(true);
           try {
             await api.resolveSessionMatch(owner, row.source, row.external_id, decision);
+            // The bell reads the list of recent imports without asking for it again: the one just settled leaves it now.
+            qc.setQueryData(matchesQuery(owner).queryKey, (list) => (Array.isArray(list) ? list.map((r) => (r.source === row.source && r.external_id === row.external_id ? { ...r, needs_review: false } : r)) : list));
             await Promise.all([qc.invalidateQueries({ queryKey: keys.logs(owner) }), qc.invalidateQueries({ queryKey: ["session-matches", owner] })]);
             toast({ kind: "ok", title: decision === "same" ? t("community.match.same") : t("community.match.distinctDone"), message: t("community.match.saved") });
           } catch (e) {

@@ -6,7 +6,7 @@
   const HINTS = {
     "/records": ["records", "Un record compte seulement s’il bat ta marque précédente, pour le même sport et la même mesure. Chaque record garde la séance qui l’a établi."],
     "/objectifs": ["goals", "Choisis ce que tu veux mesurer (séances, jours actifs, minutes ou kilomètres), une période et une cible : TITAN te montre où tu en es et si ton rythme y mène."],
-    "/prevoir": ["planner", "Place tes séances types sur ta semaine ; le QG te rappelle celles du jour. Rien n’est obligatoire : sauter une séance ne coûte rien."],
+    "/prevoir": ["planner", "Place tes séances types sur ta semaine ; l’Accueil te rappelle celles du jour. Rien n’est obligatoire : sauter une séance ne coûte rien."],
     "/stats": ["week", "Le récap compare ta semaine à tes semaines habituelles. Chaque réponse de « Tes questions » dit sur quelles séances elle repose."],
     "/journal": ["journal", "Touche une séance pour la voir en détail, la corriger ou l’archiver. Une séance archivée sort de tes statistiques."],
   };
@@ -35,10 +35,10 @@
     button.textContent = "Compris";
     button.addEventListener("click", () => { set(`titan.hint.${id}.done`, "1"); note.remove(); });
     note.append(p, button);
-    const anchor = main.querySelector("[data-subnav]") || main.querySelector(".asc-page-head");
+    const anchor = main.querySelector(".asc-page-head");
     if (anchor) anchor.after(note); else main.prepend(note);
   }
 
-  /* The script sits right after the sub-navigation in the page, so the note is in the first paint: nothing below it ever moves. */
+  /* The script sits right after the header of the page, so the note is in the first paint: nothing below it ever moves. */
   show();
 })();

@@ -9,7 +9,7 @@ import { haptic } from "../lib/haptics";
 import { useReducedMotion } from "../lib/motion";
 import { colors, radius, space } from "../theme/tokens";
 import { Button } from "./Button";
-import { RANK_ACCENT, RankCrest, rankIdOf } from "./Crest";
+import { RANK_ACCENT, rankIdOf } from "./Crest";
 import { rankName as localRankName } from "../lib/adventureAccess";
 import { Embers } from "./Embers";
 import { Icon } from "./Icon";
@@ -115,7 +115,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
               </Svg>
               {/* The shock ring of a level-up. */}
               {plan.holds ? <Animated.View pointerEvents="none" style={[styles.shock, { borderColor: accent, opacity: shock.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: shock.interpolate({ inputRange: [0, 1], outputRange: [0.7, 2.1] }) }] }]} /> : null}
-              {/* Centre: the XP of the session, then (level-up) the crest. */}
+              {/* Centre: the XP of the session, then (level-up) the new level. */}
               <Animated.View style={{ alignItems: "center", opacity: plan.holds ? crest.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: "clamp" }) : 1, position: plan.holds && struck ? "absolute" : "relative" }}>
                 <T variant="numLarge" accessibilityLabel={`${Format.number(input.xp)} XP`}>
                   +{Format.number(input.xp)}
@@ -126,7 +126,7 @@ export function ProgressReveal({ input, onDone }: { input: RevealInput; onDone: 
               </Animated.View>
               {plan.holds ? (
                 <Animated.View style={{ position: "absolute", opacity: crest, transform: [{ scale: crest.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }, { rotate: crest.interpolate({ inputRange: [0, 1], outputRange: ["-12deg", "0deg"] }) }] }}>
-                  <RankCrest rank={plan.rank} size={Math.round(SIZE * 0.78)} />
+                  <T variant="figure" color={accent} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="reveal-level">{input.level}</T>
                 </Animated.View>
               ) : null}
             </View>

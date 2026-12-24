@@ -124,19 +124,23 @@ test("the banner and its button stay inside a phone screen and the banner does n
   } finally { await context.close(); }
 });
 
-test("app screens: the floating button never covers the tab bar; the choice reopens from Profil and the banner sits above the tab bar", async () => {
+test("app screens: the floating button never covers the tab bar; the choice reopens from Réglages and the banner sits above the tab bar", async () => {
   const { page, context } = await visit("/stats", { choice: "denied", width: 360 });
   try {
     await page.locator(".asc-tabbar").waitFor();
     assert.equal(await page.locator(".titan-ga4-settings").isVisible(), false);
-    await page.goto(BASE + "/profile");
-    await page.locator('[data-profile-group="account"] > summary').click();
+    await page.goto(BASE + "/reglages");
+    await page.locator('[data-reglage="confidentialite"]').click();
     await page.locator("[data-ga4-open]").waitFor();
     await page.locator("[data-ga4-open]").click();
     const banner = page.locator(".titan-ga4-banner");
     await banner.waitFor();
     const [b, bar] = await Promise.all([banner.boundingBox(), page.locator(".asc-tabbar").boundingBox()]);
     assert.ok(b.y + b.height <= bar.y + 1, "banner above the tab bar");
+    // L1 : la question s'ouvre depuis une feuille ; elle doit pouvoir recevoir la réponse, au doigt comme au clavier.
+    assert.equal(await page.evaluate(() => document.activeElement.closest(".titan-ga4-banner") !== null), true, "the focus is on the question");
+    await banner.getByRole("button", { name: "Accepter" }).click({ timeout: 3000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_ga4_consent_v1")), "granted");
   } finally { await context.close(); }
 });
 

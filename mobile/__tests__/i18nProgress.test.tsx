@@ -55,7 +55,7 @@ const show = (el: ReactElement) =>
 const journal = () => show(<JournalScreen navigation={mockNav} route={{ key: "j", name: "Journal", params: {} }} />);
 
 /** French texts of these screens that must never remain once English or German is chosen. */
-const FRENCH = [/Cette semaine/, /séances?\b/, /Voir tout le journal/, /Plus longue distance/, /Tous les sports/, /Tendances/, /Ma semaine, mon chapitre/, /Pas encore de record/, /octobre/];
+const FRENCH = [/Cette semaine/, /séances?\b/, /Voir toutes les séances/, /Plus longue distance/, /Tous les sports/, /Tendances/, /Ma semaine, mon chapitre/, /Pas encore de record/, /octobre/];
 const noFrench = () => {
   for (const re of FRENCH) expect(screen.queryAllByText(re)).toHaveLength(0);
 };

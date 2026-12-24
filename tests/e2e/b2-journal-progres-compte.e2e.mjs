@@ -63,7 +63,7 @@ test("journal: the filters in force are shown, removed one at a time, kept in th
     assert.equal(await page.locator(".jr-active").count(), 0, "no filter, no bar");
     assert.match(await page.locator("[data-export]").innerText(), /Exporter les 5 séances du journal \(CSV\)/);
     assert.match(await page.locator("[data-export-all]").innerText(), /tout le journal et ses archives · 6 séances/);
-    assert.equal(await page.locator("[data-export-everything]").getAttribute("href"), "/profile#compte", "the full export of every datum is one link away");
+    assert.equal(await page.locator("[data-export-everything]").getAttribute("href"), "/reglages#exporter", "the full export of every datum is one link away");
 
     await page.locator("#jr-q").fill("fractionne");
     await page.locator('[data-clear-filter="q"]').waitFor();
@@ -351,63 +351,76 @@ async function connected(path, width = 1440, init = null) {
   return { page, context, errors };
 }
 
-test("profil (R-18): the redraws of the loading page keep the nodes that did not change, an open group and the focus", async () => {
+test("profil et réglages (R-18): the redraws of the loading page keep the nodes that did not change, an open group and the focus", async () => {
   const { page, context, errors } = await connected("/profile");
   try {
-    await page.locator(".pf-ways").waitFor();
+    const repeat = async () => {
+      for (const ev of ["titan:history-updated", "titan:pending-changed", "titan:adventure-updated", "titan:history-updated"]) {
+        await page.evaluate(ev => window.dispatchEvent(new Event(ev)), ev);
+        await page.waitForTimeout(60);
+      }
+      await page.waitForTimeout(800);
+    };
+    await page.locator(".pf-rangees").waitFor();
     // Held by reference (an attribute would itself be a difference the redraw puts back).
-    await page.evaluate(() => { window.b2Ways = document.querySelector(".pf-ways"); window.b2Hero = document.querySelector(".pf-hero"); });
-    // The page is drawn again on every history, queue and adventure event: a dozen while it loads, more here on purpose.
-    for (const ev of ["titan:history-updated", "titan:pending-changed", "titan:adventure-updated", "titan:history-updated"]) {
-      await page.evaluate(ev => window.dispatchEvent(new Event(ev)), ev);
-      await page.waitForTimeout(60);
-    }
+    await page.waitForFunction(() => document.querySelector('[data-profile-rangee="TITAN+"]'));
     await page.waitForTimeout(800);
-    assert.equal(await page.evaluate(() => document.querySelector(".pf-ways") === window.b2Ways && window.b2Ways.isConnected), true, "the three ways out are the same nodes, never swapped under a reader");
+    await page.evaluate(() => { window.b2Rows = document.querySelector(".pf-rangees"); window.b2Hero = document.querySelector(".pf-hero"); });
+    // The page is drawn again on every history, queue and adventure event: a dozen while it loads, more here on purpose.
+    await repeat();
+    assert.equal(await page.evaluate(() => document.querySelector(".pf-rangees") === window.b2Rows && window.b2Rows.isConnected), true, "the rows of the Profil are the same nodes, never swapped under a reader");
     assert.equal(await page.evaluate(() => document.querySelector(".pf-hero") === window.b2Hero), true);
     // An open group stays open and its summary keeps the focus through a redraw.
-    const summary = page.locator('[data-profile-group="account"] > summary');
-    await summary.focus();
+    const group = page.locator('[data-profile-group="identity"]');
+    await group.locator("> summary").focus();
     await page.keyboard.press("Enter");
-    assert.equal(await page.locator('[data-profile-group="account"]').getAttribute("open"), "");
+    assert.equal(await group.getAttribute("open"), "");
     await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
     await page.waitForTimeout(120);
-    assert.equal(await page.locator('[data-profile-group="account"]').getAttribute("open"), "");
-    assert.equal(await page.evaluate(() => document.activeElement?.closest("[data-profile-group]")?.dataset.profileGroup), "account");
+    assert.equal(await group.getAttribute("open"), "");
+    assert.equal(await page.evaluate(() => document.activeElement?.closest("[data-profile-group]")?.dataset.profileGroup), "identity");
+    // Réglages: a row under the finger is never replaced.
+    await page.goto(BASE + "/reglages#donnees", { waitUntil: "load" });
+    await page.locator('[data-reglage="exporter"]').waitFor();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { window.b2Row = document.querySelector('[data-reglage="exporter"]'); window.b2Row.focus(); });
+    await repeat();
+    assert.equal(await page.evaluate(() => document.querySelector('[data-reglage="exporter"]') === window.b2Row && document.activeElement === window.b2Row), true, "the row and its focus stay");
     // A switch whose save is refused is still put back by the redraw (its markup wins over the unsaved click).
-    const analytics = page.locator("#profil [data-analytics]");
+    await page.locator('[data-reglage="confidentialite"]').click();
+    const analytics = page.locator("dialog[open] [data-analytics]");
     const was = await analytics.isChecked();
-    await page.evaluate(() => { const box = document.querySelector("#profil [data-analytics]"); box.checked = !box.checked; window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.evaluate(() => { const box = document.querySelector("dialog[open] [data-analytics]"); box.checked = !box.checked; window.dispatchEvent(new Event("titan:history-updated")); });
     await page.waitForTimeout(120);
     assert.equal(await analytics.isChecked(), was);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("profil (SIM-15): eight categories one recognises, each opens its group; data export, recourse, help and the directory are reachable", async () => {
-  const { page, context, errors } = await connected("/profile", 390);
+test("réglages (SIM-15, PRF-06): four groups one recognises; export, privacy, deletion and help are reachable in at most three presses", async () => {
+  const { page, context, errors } = await connected("/reglages", 390);
   try {
-    await page.locator(".pf-categories").waitFor();
-    assert.deepEqual(await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.textContent.trim())),
-      ["Profil public", "Compte et données", "Confidentialité", "Sources", "Rappels", "Personnalisation", "Abonnement", "Aide"]);
-    assert.equal(await page.locator("[data-profile-category]").evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44)), true);
-    // Every category leads to a real place of the page.
-    for (const id of await page.locator("[data-profile-category]").evaluateAll(els => els.map(el => el.dataset.profileCategory))) assert.equal(await page.locator(`#profil #${id}`).count(), 1, `#${id}`);
-    assert.equal(await page.locator("[data-profile-group][open]").count(), 0);
-    await page.locator('[data-profile-category="compte"]').click();
-    assert.equal(await page.locator('[data-profile-group="account"]').getAttribute("open"), "");
-    await page.waitForFunction(() => { const r = document.getElementById("compte")?.getBoundingClientRect(); return r && r.top < innerHeight && r.bottom > 0; });
-    // « Données »: the full export, the journal export, the recourse, help next to what may block.
-    assert.match(await page.locator("#compte [data-export-json]").innerText(), /Exporter toutes mes données/);
-    assert.equal(await page.locator('#compte a[href="/recours"]').count(), 1);
-    assert.equal(await page.locator('#compte [data-profile-help="export"] a[href="/service"]').count(), 1);
-    assert.equal(await page.locator('.pf-danger-zone a[href="/service"]').count(), 1);
-    // The directory has an entry even with the navigation of B1 closed (it is closed in these production flags).
-    assert.equal(await page.evaluate(() => window.titanFlags.enabled("screens.nav_b1", false)), false);
-    await page.locator('[data-profile-category="aide"]').click();
-    assert.equal(await page.locator('[data-profile-group="preferences"]').getAttribute("open"), "");
-    assert.equal(await page.locator('#profil [data-profile-directory]').getAttribute("href"), "/fonctions");
+    await page.locator("[data-groupe]").first().waitFor();
+    assert.deepEqual(await page.locator("[data-groupe] > h2").evaluateAll(els => els.map(el => el.textContent.trim())), ["Sport", "Application", "Mes données", "Compte"]);
+    const targets = await page.locator("[data-groupe] .lig").evaluateAll(els => els.map(el => [el.textContent.trim(), Math.round(el.getBoundingClientRect().height)]));
+    assert.deepEqual(targets.filter(([, h]) => h < 44), []);
+    await page.locator('[data-reglage="exporter"]').click();
+    await page.locator("dialog[open] [data-export-json]").waitFor();
+    assert.equal(await page.locator("dialog[open] [data-export-csv]").count(), 1);
+    await page.locator("dialog[open] [data-fermer]").click();
+    await page.locator('[data-reglage="confidentialite"]').click();
+    assert.equal(await page.locator("dialog[open] [data-privacy]").count() > 0, true);
+    await page.locator("dialog[open] [data-fermer]").click();
+    // The deletion is the last row of the last group, and it asks before doing anything.
+    assert.equal(await page.locator("[data-groupe] [data-reglage]").last().getAttribute("data-reglage"), "supprimer");
+    await page.locator('[data-reglage="supprimer"]').click();
+    await page.locator('dialog[open] [name="confirm"]').waitFor();
+    await page.keyboard.press("Escape");
+    // Help is a page; the recourse is one link away from it.
+    assert.equal(await page.locator('[data-reglage="aide"]').getAttribute("href"), "/service");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth) <= 1);
+    await page.goto(BASE + "/service", { waitUntil: "load" });
+    assert.ok(await page.locator('main a[href="/recours"]').count() >= 1);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -446,18 +459,17 @@ test("export (C2-05): « tout le journal et ses archives » only over a whole hi
     assert.equal(await page.evaluate(() => window.b2Exported), n);
     assert.deepEqual(journal.errors, []);
   } finally { await journal.context.close(); }
-  const profile = await connected("/profile", 390);
+  const profile = await connected("/reglages", 390);
   try {
     const { page } = profile;
-    await page.waitForFunction(() => window.titanCloudHistoryLoadedAt && document.querySelector("[data-export-csv]"));
+    await page.waitForFunction(() => window.titanCloudHistoryLoadedAt && document.querySelector('[data-reglage="exporter"]'));
+    await page.locator('[data-reglage="exporter"]').click();
     await complete(page);
     await page.waitForFunction(() => document.querySelector("[data-export-csv-scope]")?.dataset.exportCsvScope === "complete");
-    assert.match(await page.locator("[data-export-csv-scope]").textContent(), /toutes tes séances, archives comprises/);
+    assert.equal(await page.locator("dialog[open]").getByText(/historique n’est pas entier/).count(), 0);
     await partial(page);
     await page.waitForFunction(() => document.querySelector("[data-export-csv-scope]")?.dataset.exportCsvScope === "partial");
-    const text = await page.locator("[data-export-csv-scope]").textContent();
-    assert.match(text, /séances de cet appareil, historique incomplet\. Pour tout ton journal et ses archives, sois en ligne/);
-    assert.doesNotMatch(text, /toutes tes séances/);
+    assert.equal(await page.locator("dialog[open]").getByText(/historique n’est pas entier sur cet appareil\. Laisse-le se charger d’abord\./).count(), 1);
     assert.equal(await page.locator("[data-export-csv]").count(), 1, "the export is kept");
     assert.deepEqual(profile.errors, []);
   } finally { await profile.context.close(); }

@@ -11,7 +11,6 @@ import { SignupScreen } from "../screens/auth/SignupScreen";
 import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
 import { WorldScreen } from "../screens/adventure/WorldScreen";
 import { SentiersScreen } from "../screens/adventure/SentiersScreen";
-import { CommunityScreen } from "../screens/community/CommunityScreen";
 import { EventsScreen } from "../screens/community/EventsScreen";
 import { RetroScreen } from "../screens/progress/RetroScreen";
 import { SaveAccountScreen } from "../screens/settings/SaveAccountScreen";
@@ -41,7 +40,13 @@ import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
 import { AboutScreen } from "../screens/settings/AboutScreen";
 import { FonctionsScreen } from "../screens/settings/FonctionsScreen";
 import { CoachScreen } from "../screens/community/CoachScreen";
+import { MyCoachScreen } from "../screens/community/MyCoachScreen";
+import { InboxScreen } from "../screens/inbox/InboxScreen";
+import { ProfileScreen } from "../screens/profile/ProfileScreen";
 import { AccountScreen } from "../screens/settings/AccountScreen";
+import { DataExportScreen } from "../screens/settings/DataExportScreen";
+import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
+import { PasswordScreen } from "../screens/settings/PasswordScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
 import { FeedbackScreen } from "../screens/settings/FeedbackScreen";
 import { GuideScreen } from "../screens/settings/GuideScreen";
@@ -62,9 +67,13 @@ import { TourScreen } from "../screens/auth/TourScreen";
 import { useFirstVisit } from "../lib/firstVisit";
 import type { RootParams } from "./types";
 import { t } from "../i18n";
+import { IconButton } from "../ui/Button";
+import { sheetOptions } from "../ui/Sheet";
 
 const Stack = createNativeStackNavigator<RootParams>();
 
+/** The options every pushed screen shares. The stack is the native one on both platforms; on iOS a swipe from the left edge goes back
+    (PLT-02), except on the result of a session, which has its own way out. */
 export const stackOptions: NativeStackNavigationOptions = {
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.tx,
@@ -72,8 +81,19 @@ export const stackOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: "default",
+  gestureEnabled: true,
   headerBackButtonDisplayMode: "minimal",
 };
+
+/** There is one set of tabs. Going to a tab from a deep screen comes back to it instead of piling a second one on top. Two exceptions say
+    `pop: false`: a link (linking.ts) and the guided visit, which are laid above what the person was doing and give it back. */
+type StackRouter = { getStateForAction: (state: never, action: never, options: never) => unknown };
+const oneSetOfTabs = (original: StackRouter) => ({
+  getStateForAction(state: never, action: { type: string; payload?: { name?: string; pop?: boolean } }, options: never) {
+    const toTabs = action.type === "NAVIGATE" && action.payload?.name === "Tabs" && action.payload.pop !== false;
+    return original.getStateForAction(state, (toTabs ? { ...action, payload: { ...action.payload, pop: true } } : action) as never, options);
+  },
+});
 
 export function RootNavigator() {
   const { status, owner } = useAuth();
@@ -109,9 +129,11 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
   return (
     <>
     <ReminderSync />
-    <Stack.Navigator screenOptions={options}>
+    <Stack.Navigator screenOptions={options} UNSTABLE_router={oneSetOfTabs as never}>
       {needsOnboarding ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+      <Stack.Screen name="Profile" component={ProfileScreen} options={({ navigation }) => ({ title: t("common.nav.profile"), headerRight: () => <IconButton icon="settings" label={t("common.nav.settings")} onPress={() => navigation.navigate("Settings")} testID="profile-settings" /> })} />
+      <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: t("common.nav.inbox") }} />
       <Stack.Screen name="Routes" component={RoutesScreen} options={{ title: t("common.nav.routes") }} />
       <Stack.Screen name="Route" component={RouteDetailScreen} options={{ title: t("common.nav.route") }} />
       <Stack.Screen name="RoutePlanner" component={RoutePlannerScreen} options={{ title: t("common.nav.routePlanner") }} />
@@ -133,7 +155,6 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world") }} />
       <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("common.nav.sentiers") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
-      <Stack.Screen name="Community" component={CommunityScreen} options={{ title: t("common.nav.community") }} />
       <Stack.Screen name="Events" component={EventsScreen} options={{ title: t("common.nav.events") }} />
       <Stack.Screen name="Retro" component={RetroScreen} options={{ title: t("common.nav.retro") }} />
       <Stack.Screen name="SaveAccount" component={SaveAccountScreen} options={{ title: t("common.nav.saveAccount") }} />
@@ -142,6 +163,10 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="PublicCard" component={PublicCardScreen} options={{ title: t("common.nav.publicCard") }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t("common.nav.settings") }} />
       <Stack.Screen name="Account" component={AccountScreen} options={{ title: t("common.nav.account") }} />
+      <Stack.Screen name="Password" component={PasswordScreen} options={{ title: t("common.nav.password") }} />
+      <Stack.Screen name="DataExport" component={DataExportScreen} options={{ title: t("common.nav.dataExport") }} />
+      <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
+      <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t("common.nav.notifications") }} />
       <Stack.Screen name="Sports" component={SportsScreen} options={{ title: t("common.nav.sports") }} />
@@ -157,6 +182,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Legal" component={LegalScreen} options={{ title: t("common.nav.legal") }} />
       <Stack.Screen name="About" component={AboutScreen} options={{ title: t("common.nav.about") }} />
       <Stack.Screen name="Fonctions" component={FonctionsScreen} options={{ title: t("common.nav.fonctions") }} />
+      <Stack.Screen name="MyCoach" component={MyCoachScreen} options={{ title: t("common.nav.myCoach") }} />
       <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("common.nav.coach") }} />
       <Stack.Screen name="TitanPlus" component={TitanPlusScreen} options={{ title: "TITAN+" }} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: t("common.nav.deleteAccount") }} />

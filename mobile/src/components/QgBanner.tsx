@@ -1,12 +1,7 @@
 import { Image, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Format } from "../core";
-import { avatarImages, heroImage } from "../core/images";
-import { colors, space, TOUCH } from "../theme/tokens";
-import { Avatar } from "./Avatar";
-import { RankCrest, rankIdOf } from "./Crest";
-import { Brand } from "./Brand";
-import { Tap } from "./Pressable";
+import { heroImage } from "../core/images";
+import { colors, space } from "../theme/tokens";
 import { ProgressBar } from "./Progress";
 import { Shade } from "./Shade";
 import { T } from "./Text";
@@ -14,11 +9,10 @@ import { rich, t } from "../i18n";
 
 const fr = (n: number) => Format.number(Math.round(n));
 
-/** The QG opens on the world the player is walking through: the painting runs edge to edge and under the status bar, then
-    dissolves into the ground, so the page starts in the adventure and continues in the sport. On it: the brand, the greeting set
-    large, the character (crest, level, rank) and the XP towards the next level drawn as one line across the screen. No frame:
-    the picture is the header, not a card inside it. */
-export function QgBanner({ greeting, line, level, rankName, xp, need, avatar, frame, image, accent, onProfile }: {
+/** Accueil opens on the world the player is walking through: the painting runs edge to edge under the top bar, then dissolves into the
+    ground, so the page starts in the adventure and continues in the sport. On it: the greeting set large, the level and rank, and the XP
+    towards the next level drawn as one line across the screen. The portrait is in the top bar, the crest in Profil and Carnet (DES-13). */
+export function QgBanner({ greeting, line, level, rankName, xp, need, image, accent }: {
   greeting: string;
   line: string;
   level?: number;
@@ -26,25 +20,15 @@ export function QgBanner({ greeting, line, level, rankName, xp, need, avatar, fr
   /** XP inside the current level and what the next level asks, both from the server snapshot. Without them the line is not drawn. */
   xp?: number;
   need?: number;
-  avatar?: string;
-  frame?: string;
   image?: number | null;
   /** The world's colour, used once, for the rank. */
   accent?: string;
-  onProfile: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const hasXp = level !== undefined && xp !== undefined && need !== undefined && need > 0;
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top + space.s2 }]} testID="qg-banner">
+    <View style={styles.wrap} testID="qg-banner">
       <Image source={image ?? heroImage} style={styles.art} resizeMode="cover" accessibilityIgnoresInvertColors />
       <Shade from={0.28} start={0.18} to={1} />
-      <View style={styles.top}>
-        <Brand size={26} />
-        <Tap onPress={onProfile} accessibilityLabel={level === undefined ? t("common.tab.profile") : t("home.banner.profileA11y", { level, rank: rankName })} style={styles.me} testID="qg-profile">
-          <Avatar id={avatar && avatarImages[avatar] ? avatar : "scout"} frame={frame} size={38} />
-        </Tap>
-      </View>
       <View style={styles.bottom}>
         <T variant="display">{greeting}</T>
         <T variant="small" tone="default" style={{ opacity: 0.9, maxWidth: 520 }}>{line}</T>
@@ -63,7 +47,6 @@ export function QgBanner({ greeting, line, level, rankName, xp, need, avatar, fr
                 </>
               ) : null}
             </View>
-            <RankCrest rank={rankIdOf(level)} size={72} />
           </View>
         ) : null}
       </View>
@@ -72,10 +55,8 @@ export function QgBanner({ greeting, line, level, rankName, xp, need, avatar, fr
 }
 
 const styles = StyleSheet.create({
-  wrap: { minHeight: 300, paddingHorizontal: space.s5, paddingBottom: space.s2, justifyContent: "space-between", gap: space.s8, backgroundColor: colors.bg },
+  wrap: { minHeight: 260, paddingHorizontal: space.s5, paddingTop: space.s5, paddingBottom: space.s2, justifyContent: "flex-end", backgroundColor: colors.bg },
   art: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, width: "100%", height: "100%" },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
-  me: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", minHeight: TOUCH, minWidth: TOUCH },
   bottom: { gap: space.s2 },
   identity: { flexDirection: "row", gap: space.s4, alignItems: "flex-end", marginTop: space.s3 },
 });

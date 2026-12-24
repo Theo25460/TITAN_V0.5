@@ -155,7 +155,7 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
             onPress={() => Share.share({ message: t("session.share.linkMessage") }).catch(() => {})}
             testID="story-link"
           />
-          <Button small kind="ghost" icon="userPlus" label={t("session.share.invite")} disabled={busy} onPress={() => navigation.navigate("Community", { sheet: "invite" })} testID="story-invite" />
+          <Button small kind="ghost" icon="userPlus" label={t("session.share.invite")} disabled={busy} onPress={() => navigation.navigate("Tabs", { screen: "Community", params: { sheet: "invite" } })} testID="story-invite" />
         </View>
       </Section>
 

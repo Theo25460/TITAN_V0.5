@@ -2,15 +2,19 @@ import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { StoryRequest } from "../core/shareStory";
 import type { TrainingPayload } from "../core/types";
 
+/** The three views of Progrès: Séances, Statistiques, Records. */
+export type ProgressView = "sessions" | "stats" | "records";
+
+/** What an opened link or another screen asks of Communauté. `view`: the part to show; without it, the feed of friends. */
+export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; view?: "friends" | "challenges" };
+
+/** The five tabs, in the order of the bar. */
 export type TabParams = {
   QG: undefined;
-  Progress: { tab?: "week" | "journal" | "records" | "goals" } | undefined;
+  Progress: { tab?: ProgressView } | undefined;
   Record: undefined;
   Adventure: undefined;
-  Profile: undefined;
-  /** B2 navigation A (screens.nav_b1): the Journal and the Communauté as tabs. */
-  JournalTab: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
-  CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
+  Community: CommunityParams | undefined;
 };
 
 export type RootParams = {
@@ -23,6 +27,11 @@ export type RootParams = {
   Forgot: { email?: string } | undefined;
   // Signed in
   Onboarding: undefined;
+  /** Behind the portrait of every tab. */
+  Profile: undefined;
+  /** Behind the bell of every tab: what waits for an answer, and the good news. */
+  Inbox: undefined;
+  MyCoach: undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
   /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1).
       B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle (sheet of a sport). */
@@ -52,7 +61,6 @@ export type RootParams = {
   World: { id: string; focus?: "retour" | "indices" | "chroniques" };
   Sentiers: undefined;
   Atelier: undefined;
-  Community: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
   Events: undefined;
   Retro: { year?: number; month?: number } | undefined;
   SaveAccount: undefined;
@@ -60,7 +68,12 @@ export type RootParams = {
   HistoryImport: undefined;
   Settings: undefined;
   Account: undefined;
+  Password: undefined;
+  DataExport: undefined;
+  Language: undefined;
+  WeekGoal: undefined;
   Privacy: undefined;
+  /** The reminders of this phone; what is received is in Inbox. */
   Notifications: undefined;
   Sports: undefined;
   PublicCard: undefined;

@@ -26,9 +26,9 @@ test("the launcher activity gets the shortcuts meta-data exactly once", () => {
 });
 
 test.each([
-  ["fr", ["Séance", "Nouvelle séance", "Journal", "Mon journal", "Progrès", "Mes progrès"]],
-  ["en", ["Session", "New session", "Log", "My log", "Progress", "My progress"]],
-  ["de", ["Einheit", "Neue Einheit", "Tagebuch", "Mein Tagebuch", "Fortschritt", "Mein Fortschritt"]],
+  ["fr", ["Séance", "Nouvelle séance", "Séances", "Mes séances", "Progrès", "Mes progrès"]],
+  ["en", ["Session", "New session", "Sessions", "My sessions", "Progress", "My progress"]],
+  ["de", ["Einheit", "Neue Einheit", "Einheiten", "Meine Einheiten", "Fortschritt", "Mein Fortschritt"]],
 ])("launcher labels use the app vocabulary in %s", (locale, labels) => {
   const values = Array.from(plugin.stringsXml(locale).matchAll(/<string name="([^"]+)">([^<]+)<\/string>/g)) as RegExpMatchArray[];
   expect(values.map((match) => match[1])).toEqual(plugin.SHORTCUTS.flatMap(({ id }: { id: string }) =>

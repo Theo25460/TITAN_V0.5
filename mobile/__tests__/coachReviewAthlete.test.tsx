@@ -1,5 +1,5 @@
 /* V1.9.3 — Revue de suivi, athlete side on Android. The coach prepared and sent Zoé's next proposal from the weekly review; she finds it in
-   « Mes suivis de coaching », reads where it comes from in its history and answers it there, once. Payloads are the server's own answers
+   « Mon coach », reads where it comes from in its history and answers it there, once. Payloads are the server's own answers
    (tests/fixtures/coach-review.json, printed by tools/db/coach-review/fixtures.sql on PostgreSQL 16). */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

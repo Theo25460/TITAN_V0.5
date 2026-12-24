@@ -488,7 +488,7 @@
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export>${icon("download")} <span>Exporter (CSV)</span></button>
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-export-all>${icon("download")} <span>Exporter tout le journal (CSV)</span></button>
         <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-history-import>${icon("upload")} Importer un historique</button>
-        <a class="asc-btn asc-btn-ghost asc-btn-sm" href="/profile#compte" data-export-everything>${icon("download")} Toutes mes données (profil, objectifs…)</a>
+        <a class="asc-btn asc-btn-ghost asc-btn-sm" href="/reglages#exporter" data-export-everything>${icon("download")} Toutes mes données (profil, objectifs…)</a>
         <p class="asc-small asc-faint" id="jr-export-partial" data-export-partial hidden></p>
       </footer>`;
     exportLabels();

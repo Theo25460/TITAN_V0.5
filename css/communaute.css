@@ -83,5 +83,3 @@
 #clubs .asc-row { flex-wrap: wrap; }
 
 /* Social lot D — « Depuis ta dernière visite »: a short list of what happened, each line leading where it happened. */
-.cm-retour .asc-row { align-items: center; gap: var(--s3); }
-.cm-retour .asc-row-title { white-space: normal; }

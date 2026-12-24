@@ -47,7 +47,7 @@ export function CircleCard() {
   ].filter(Boolean) as string[];
   if (!lines.length && !g) return null;
   return (
-    <Card onPress={() => navigation.navigate("Community")} tone={guildDone ? "amber" : "ruled"} style={{ gap: 6 }} accessibilityLabel={t("community.circle.a11y", { lines: lines.join(". ") })} testID="qg-circle">
+    <Card onPress={() => navigation.navigate("Tabs", { screen: "Community" })} tone={guildDone ? "amber" : "ruled"} style={{ gap: 6 }} accessibilityLabel={t("community.circle.a11y", { lines: lines.join(". ") })} testID="qg-circle">
       <T variant="title" tone={guildDone ? "amber" : "default"}>{t("community.circle.title")}</T>
       {lines.map((l) => <T key={l} variant="small">{l}</T>)}
       {g ? (

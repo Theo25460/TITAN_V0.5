@@ -25,21 +25,21 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, fonts, space, spaces, TOUCH, type SpaceId } from "../../theme/tokens";
 
 /* The guided visit before sign-up: four stops in TITAN's real spaces, under a minute, skippable at every step. Each stop is drawn
-   with the app's own components (the QG banner, the programme, the expedition, the profile field) on demonstration figures that
+   with the app's own components (the banner of Accueil, the programme, the expedition, the profile field) on demonstration figures that
    are labelled as such and never leave this screen: no account, no session, no XP, no permission, no request to the server.
    One element per stop is ringed; touching it (or « Continuer ») moves on. The tab bar under the scene is the real one's twin,
    so the person learns where each space lives before they have an account. */
 
-type Stop = { space: SpaceId; tab: number; title: string; text: string; target: string };
+type Stop = { space: SpaceId; /** Its place in the bar; none for Profil, which is behind the portrait. */ tab: number | null; title: string; text: string; target: string };
 const stops = (): Stop[] => [
   { space: "qg", tab: 0, title: t("auth.tour.stop0Title"), text: t("auth.tour.stop0Text"), target: t("auth.tour.stop0Target") },
   { space: "seance", tab: 2, title: t("auth.tour.stop1Title"), text: t("auth.tour.stop1Text"), target: t("auth.tour.stop1Target") },
   { space: "aventure", tab: 3, title: t("auth.tour.stop2Title"), text: t("auth.tour.stop2Text"), target: t("auth.tour.stop2Target") },
-  { space: "profil", tab: 4, title: t("auth.tour.stop3Title"), text: t("auth.tour.stop3Text"), target: t("auth.tour.stop3Target") },
+  { space: "profil", tab: null, title: t("auth.tour.stop3Title"), text: t("auth.tour.stop3Text"), target: t("auth.tour.stop3Target") },
 ];
 const tabs = (): { key: string; label: string; icon: IconName; space: SpaceId }[] => [
-  { key: "qg", label: t("common.tab.qg"), icon: "home", space: "qg" }, { key: "progres", label: t("common.tab.progress"), icon: "chart", space: "progres" }, { key: "seance", label: t("common.tab.record"), icon: "plus", space: "seance" },
-  { key: "aventure", label: t("common.tab.adventure"), icon: "compass", space: "aventure" }, { key: "profil", label: t("common.tab.profile"), icon: "user", space: "profil" },
+  { key: "qg", label: t("common.tab.home"), icon: "home", space: "qg" }, { key: "progres", label: t("common.tab.progress"), icon: "chart", space: "progres" }, { key: "seance", label: t("common.tab.record"), icon: "plus", space: "seance" },
+  { key: "aventure", label: t("common.tab.adventure"), icon: "compass", space: "aventure" }, { key: "communaute", label: t("common.tab.community"), icon: "group", space: "cercle" },
 ];
 
 // Demonstration figures: the same shapes the real screens receive, built at render so the labels follow the app language.
@@ -97,7 +97,6 @@ function Scene({ index, onTarget, beats, onBeat }: { index: number; onTarget: ()
               <T variant="title">{rich("common.levelRank", { level: 3, rank: <T variant="title" color={colors.cy2}>{t("common.rank.eclaireur")}</T> })}</T>
               <ProgressBar value={0.42} height={4} track="rgba(241,243,239,0.2)" accessibilityLabel={t("auth.tour.demoProgress")} />
             </View>
-            <RankCrest rank="eclaireur" size={56} />
           </View>
         </View>
         <View style={styles.pad}>

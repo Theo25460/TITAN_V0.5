@@ -57,7 +57,6 @@
   border-top: 0;
 }
 /* An entrance belongs to the page, not to a figure: nothing here replays when the period changes. */
-.cr-crest,
 .cr-num { animation: none; }
 
 .cr-rank {
@@ -69,9 +68,6 @@
   background: none;
   border-bottom: var(--rule);
 }
-.cr-rank .cr-crest { --obj: clamp(76px, 23vw, 108px); }
-.cr-rank .cr-crest > img,
-.cr-rank .cr-crest > svg { height: auto; }
 .cr-rank-text { display: grid; gap: 2px; min-width: 0; }
 .cr-rank-level {
   margin: 0;
@@ -117,10 +113,6 @@
   margin-bottom: calc(var(--i) * 7px);
 }
 .cr-step[data-state="current"] { flex-grow: 1.9; }
-.cr-step .sig-object { --obj: 100%; max-width: 76px; }
-.cr-step[data-state="current"] .sig-object { max-width: 112px; }
-.cr-step .sig-object > img,
-.cr-step .sig-object > svg { height: auto; }
 .cr-step-text {
   width: 100%;
   display: grid;
@@ -178,7 +170,6 @@
     align-items: stretch;
   }
   .cr-rank { padding: var(--s6) var(--s6) var(--s7); gap: var(--s5); }
-  .cr-rank .cr-crest { --obj: 168px; }
 }
 
 /* Period: one segmented control, the current one in the colour of the space. */
@@ -375,7 +366,6 @@
   padding: 0 28px 0 10px; font-size: .875rem; font-weight: 550;
   background-color: var(--bg-1);
 }
-.jr-main > .asc-page-head { align-items:center; gap:0 12px; padding-bottom:var(--s2); }
 .jr-main .jr-add:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 12px; margin:0; }
 .jr-main .jr-add[hidden] { display:none; }
 .jr-main .jr-add .asc-btn { min-height:44px; border:0; padding:0; color:var(--space); background:none; }
@@ -452,7 +442,7 @@
   font-weight: 800;
 }
 .sp-keys { display: none; color: var(--tx-3); font-weight: 600; }
-@media (hover: hover) and (min-width: 960px) { .sp-keys { display: inline; } }
+@media (hover: hover) and (min-width: 1000px) { .sp-keys { display: inline; } }
 .sp-result { min-height: 68px; padding-left: var(--s2); padding-right: var(--s2); cursor: pointer; }
 .sp-result .asc-row-icon { color: var(--fam, var(--tx-2)); }
 .sp-result .asc-row-title { font-size: 17px; }
@@ -586,7 +576,7 @@
   .sp-mine { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .sp-sports { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 }
-@media (min-width: 960px) {
+@media (min-width: 1000px) {
   .sp-fams { margin: 0 0 var(--s3); padding: 2px 0; flex-wrap: wrap; overflow: visible; }
 }
 @media (min-width: 1100px) {
@@ -595,12 +585,11 @@
 }
 
 /* ---------- 5. Séance : the form of a sport, and its states ---------- */
-.seance-head { align-items: center; }
 .seance-contract {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13.5px;
   font-weight: 700;
   line-height: 1.25;
@@ -893,7 +882,6 @@
   #seance .seance-intent-text strong { font-size:.875rem; }
   #seance .seance-intent-icon .t-icon { width:16px; height:16px; }
   #seance .seance-intents { margin-block:10px; }
-  #seance .seance-head { margin-bottom:12px; }
   #seance .seance-big, #seance .seance-duration { min-width:0; }
   #seance .asc-scale { grid-template-columns:repeat(10,minmax(0,1fr)); gap:2px; }
   #seance .asc-scale button { min-width:0; padding-inline:0; }

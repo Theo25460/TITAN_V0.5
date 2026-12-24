@@ -166,9 +166,9 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       </div></section>`;
   const HELP = {
     bug: ["Bug or technical problem", "A session waiting to be sent, installation or a measure to correct.", [
-      ["My session says “waiting to be sent”: is it lost?", "No. It is saved on your device and will be sent on its own when the network returns. The sync indicator (at the top of the app) shows its state. Don’t enter it a second time."],
+      ["My session says “waiting to be sent”: is it lost?", "No. It is saved on your device and will be sent on its own when the network returns. You will find it at the top of Progress. Don’t enter it a second time."],
       ["Why did this session give no XP?", "Three possible reasons: the daily or weekly cap was reached, the session was logged more than 30 days after its date (it then counts as history), or it is still waiting for confirmation by the server."],
-      ["How do I correct or delete a session?", "Log, then the session: “Edit” or “Archive”. The analyses and records update; the XP is not given back."],
+      ["How do I correct or delete a session?", "Progress, then the session: “Edit” or “Archive”. The analyses and records update; the XP is not given back."],
       ["How do I install TITAN on my phone?", "Android (Chrome): menu ⋮ then “Install app”. iPhone (Safari): Share button then “Add to Home Screen”."],
     ]],
     account: ["Account and sign-in", "Confirmation, password or access to your account.", [
@@ -179,7 +179,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["How do I stop TITAN+?", "The subscription is managed in Google Play, with the Google account used for the purchase: stop the renewal in your Google Play subscriptions; access stays active until the end of the paid period."],
     ]],
     data: ["Data and privacy", "Export, deletion and personal information.", [
-      ["How do I export or delete my data?", "Profile, Account and data section: full JSON export, CSV export of the log, permanent deletion of the account."],
+      ["How do I export or delete my data?", "Settings, My data: full JSON export, CSV export of the log, permanent deletion of the account."],
     ]],
     community: ["Community and reporting", "Blocking, problematic behaviour or reporting.", [
       ["Someone is harassing me.", "Block the person from Community (the friend’s menu), then write to us with the display name and what happened."],

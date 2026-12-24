@@ -219,13 +219,13 @@ doc({
 
 /* ---------------------------------------------------------------- Help */
 const helpFaq = [
-  ["Ma séance indique « en attente » : est-elle perdue ?", "Non. Elle est enregistrée sur ton appareil et partira toute seule quand le réseau reviendra. Le point de synchronisation (en haut de l’application) indique l’état. Ne la saisis pas une deuxième fois."],
+  ["Ma séance indique « en attente » : est-elle perdue ?", "Non. Elle est enregistrée sur ton appareil et partira toute seule quand le réseau reviendra. Tu la retrouves en haut de Progrès. Ne la saisis pas une deuxième fois."],
   ["Je n’ai pas reçu l’e-mail de confirmation.", "Vérifie les indésirables, puis utilise « Renvoyer l’e-mail » sur l’écran de connexion. Le lien ouvre directement la suite de l’inscription."],
   ["J’ai oublié mon mot de passe.", "Sur l’écran de connexion, « Mot de passe oublié » t’envoie un lien de réinitialisation."],
   ["Pourquoi cette séance n’a-t-elle pas donné d’XP ?", "Trois raisons possibles : le plafond du jour ou de la semaine était atteint, la séance a été saisie plus de 30 jours après sa date (elle compte alors comme historique), ou elle attend encore sa confirmation par le serveur."],
-  ["Comment corriger ou supprimer une séance ?", "Journal, puis la séance : « Modifier » ou « Archiver ». Les analyses et les records se mettent à jour ; l’XP n’est pas redonnée."],
+  ["Comment corriger ou supprimer une séance ?", "Progrès, puis la séance : « Modifier » ou « Archiver ». Les analyses et les records se mettent à jour ; l’XP n’est pas redonnée."],
   ["Comment installer TITAN sur mon téléphone ?", "Android (Chrome) : menu ⋮ puis « Installer l’application ». iPhone (Safari) : bouton Partager puis « Sur l’écran d’accueil »."],
-  ["Comment exporter ou supprimer mes données ?", "Profil, section Compte et données : export JSON complet, export CSV du journal, suppression définitive du compte."],
+  ["Comment exporter ou supprimer mes données ?", "Réglages, Mes données : export JSON complet, export CSV du journal, suppression définitive du compte."],
   ["Comment arrêter TITAN+ ?", "L’abonnement se gère dans Google Play, avec le compte Google utilisé lors de l’achat : arrête le renouvellement dans tes abonnements Google Play ; l’accès reste actif jusqu’à la fin de la période payée."],
   ["Quelqu’un me harcèle.", "Bloque la personne depuis Communauté (menu de l’ami), puis écris-nous avec le nom affiché et ce qui s’est passé."],
 ];
@@ -808,9 +808,9 @@ writeFileSync(
   page({
     route: "/404",
     title: "Page introuvable | TITAN",
-    description: "Cette page n’existe pas ou plus. Retrouve ton QG ou l’accueil de TITAN.",
+    description: "Cette page n’existe pas ou plus. Retrouve ton accueil ou le site de TITAN.",
     indexable: false,
-    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">404</p><h1>Ce chemin<br>ne mène nulle part.</h1><p class="pub-lead">La page a peut-être changé d’adresse. Tes séances, elles, sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/aujourdhui">Ouvrir mon QG</a><a class="asc-btn asc-btn-secondary" href="/">Accueil</a></div></div></header>`,
+    body: `<header class="pub-page-head"><div class="pub-wrap"><p class="pub-eyebrow">404</p><h1>Ce chemin<br>ne mène nulle part.</h1><p class="pub-lead">La page a peut-être changé d’adresse. Tes séances, elles, sont à leur place.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/aujourdhui">Ouvrir TITAN</a><a class="asc-btn asc-btn-secondary" href="/">Voir le site</a></div></div></header>`,
   }),
 );
 console.log("Public docs v300: confidentialité, CGU, mentions, confiance, aide, nouveautés, sports, partenariats, 9 guides, 404.");

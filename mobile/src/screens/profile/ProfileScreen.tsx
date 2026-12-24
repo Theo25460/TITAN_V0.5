@@ -1,8 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Platform, Share, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Alert } from "../../components/Dialog";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { RankCrest, rankIdOf } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
@@ -16,13 +14,13 @@ import { useToast } from "../../components/Toast";
 import { CareerRules, Codex, EffortRules, Format, Progress, Sports } from "../../core";
 import { useAuth } from "../../data/auth";
 import { useAdventure, useAdventureAction, useAtelier, useLogs, usePrefs, useProfile, useSocial } from "../../data/hooks";
-import { useQueue } from "../../data/queue";
 import { errorMessage } from "../../lib/errors";
 import { useOnline } from "../../lib/network";
 import { ownerKey, readJSON, writeJSON } from "../../lib/storage";
 import { Program } from "../../core/program";
 import { ProgramGrid } from "../../components/ProgramGrid";
-import { colors, space, spaces } from "../../theme/tokens";
+import { colors, radius, space, spaces } from "../../theme/tokens";
+import { ListRow } from "../../ui/Rows";
 import { getLocale, t, useLocale } from "../../i18n";
 import { localAvatar, rankName } from "../../lib/adventureAccess";
 import { recordLabel } from "../../lib/recordBook";
@@ -59,25 +57,12 @@ function ProfileRow({ title, subtitle, icon, onPress, testID, disabled, compact 
   );
 }
 
-function PassportGroup({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={styles.group}>
-      <Tap onPress={() => setOpen(!open)} accessibilityLabel={title} accessibilityState={{ expanded: open }} style={styles.groupHead}>
-        <View style={styles.rowText}><T variant="title">{title}</T><T variant="small">{subtitle}</T></View>
-        <Icon name={open ? "minus" : "plus"} size={20} color={colors.tx} />
-      </Tap>
-      {open ? children : null}
-    </View>
-  );
-}
-
+/** Profil: who I am, what my effort earned, then one row per place that belongs to me. The settings are behind the gear of the header. */
 export function ProfileScreen() {
   useLocale();
   const METRIC_LABELS = METRICS();
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { signOut, email, owner, isDiscovery } = useAuth();
+  const { owner } = useAuth();
   const profile = useProfile();
   const adventureQuery = useAdventure();
   const adventure = adventureQuery.data;
@@ -86,7 +71,6 @@ export function ProfileScreen() {
   const online = useOnline();
   const social = useSocial();
   const prefs = usePrefs();
-  const queue = useQueue();
   const toast = useToast();
   const { width, fontScale } = useWindowDimensions();
   const logs = useLogs();
@@ -163,44 +147,15 @@ export function ProfileScreen() {
     }
   }
 
-  // An active entitlement can come from a grant or a subscription.
+  // An active entitlement can come from a grant or a subscription; while it is not known the row says nothing.
   const access = atelier.data?.plus.active;
-  // iOS (C1 decision A1): no mention of Google Play, and no purchase announced while the App Store adapter does not exist.
-  const subscription = access === true ? t("progress.profile.subscriptionActive")
-    : access === false ? (Platform.OS === "ios" ? t("progress.profile.subscriptionInactiveIos") : t("progress.profile.subscriptionOffers"))
-    : atelier.isLoading ? t("progress.profile.subscriptionChecking") : t("progress.profile.subscriptionUnknown");
-
-  function logout() {
-    const pending = queue.items.length;
-    // AUD-33: a discovery account has no e-mail or password: signing out loses it for good, so saving comes first.
-    if (isDiscovery) {
-      Alert.alert(
-        t("progress.profile.discoveryTitle"),
-        t("progress.profile.discoveryText"),
-        [
-          { text: t("progress.profile.discoverySave"), onPress: () => navigation.navigate("SaveAccount") },
-          { text: t("common.cancel"), style: "cancel" },
-          { text: t("progress.profile.discoveryLose"), style: "destructive", onPress: () => signOut().catch(() => toast({ kind: "err", title: t("progress.profile.logoutFailed") })) },
-        ],
-      );
-      return;
-    }
-    Alert.alert(
-      t("progress.profile.logoutTitle"),
-      pending ? t("progress.profile.logoutPending", { count: pending }) : t("progress.profile.logoutText"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t("progress.profile.logout"), style: "destructive", onPress: () => signOut().catch(() => toast({ kind: "err", title: t("progress.profile.logoutFailed") })) },
-      ],
-    );
-  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen tab padded={false} refreshing={profile.isRefetching || adventureQuery.isRefetching || logs.isRefetching || social.isRefetching || atelier.isRefetching}
+      <Screen padded={false} refreshing={profile.isRefetching || adventureQuery.isRefetching || logs.isRefetching || social.isRefetching || atelier.isRefetching}
         onRefresh={() => { profile.refetch(); adventureQuery.refetch(); logs.refetch(); social.refetch(); atelier.refetch(); }}>
         {/* Who I am, on the chalk field of this space: the face, the name, the rank and its crest, and the XP towards the next level. */}
-        <View style={[styles.field, { paddingTop: insets.top + space.s5 }]} testID="profile-identity">
+        <View style={styles.field} testID="profile-identity">
           <View style={[styles.head, stacked && styles.stacked]}>
             <Avatar id={adventure?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={76} />
             <View style={[styles.rowText, stacked && styles.intrinsic]}>
@@ -217,13 +172,21 @@ export function ProfileScreen() {
             </View>
           </View> : null}
           <View style={[styles.actions, stacked && styles.stacked]}>
-            <ProfileRow compact onField fill={!stacked} title={t("progress.profile.personalise")} icon="settings" onPress={() => setPersonalise(true)} />
+            <ProfileRow compact onField fill={!stacked} title={t("progress.profile.myCharacter")} icon="user" onPress={() => setPersonalise(true)} testID="profile-character" />
             {code ? <ProfileRow compact onField fill={!stacked} title={t("progress.profile.friendCode")} subtitle={t("progress.profile.friendCodeShare", { code })} icon="share"
               onPress={() => { Share.share({ message: t("progress.profile.friendCodeMessage", { code }) }).catch(() => {}); }} /> : null}
           </View>
         </View>
 
         <View style={styles.body}>
+        {/* The four places that belong to me, right under the identity. The word of a row is the title of the screen it opens (NAV-14). */}
+        <View style={styles.rows} testID="profile-rows">
+          <ListRow visual={<Icon name="group" size={22} color={colors.tx2} />} title={t("common.nav.myCoach")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
+          <ListRow visual={<Icon name="star" size={22} color={colors.tx2} />} title={t("common.nav.atelier")} note={adventure ? t("progress.profile.creditsShort", { count: Math.round(adventure.credits ?? 0), credits: Format.number(adventure.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
+          <ListRow visual={<Icon name="qr" size={22} color={colors.tx2} />} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" />
+          <ListRow visual={<Icon name="crown" size={22} color={colors.tx2} />} title="TITAN+" note={access ? t("progress.profile.plusOn") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last />
+        </View>
+
         {logs.data !== undefined ? <View testID="profile-metrics" style={[styles.metrics, stacked && styles.stacked]}>
           {choices.map(metric => (
             <View key={metric} style={[styles.metric, stacked && styles.intrinsic]} accessible accessibilityLabel={t("progress.profile.metricA11y", { label: METRIC_LABELS[metric], value: values[metric] })}>
@@ -233,7 +196,7 @@ export function ProfileScreen() {
         </View> : <T variant="small" accessibilityLiveRegion="polite">{logs.isLoading ? t("progress.profile.loadingMetrics") : t("progress.profile.metricsPending")}</T>}
 
         {/* My sports, as my programme of the last eight weeks: which ones, how often. The figures themselves live in Progrès. */}
-        <Tap onPress={() => navigation.navigate("Tabs", { screen: "Progress" })} accessibilityLabel={t("progress.profile.sportsA11y", { list: sports.length ? sports.map(sp => (sp.sessions ? `${sportName(sp.sport, sp.label)}, ${t("common.sessions", { count: sp.sessions })}` : sportName(sp.sport, sp.label))).join(". ") : t("progress.profile.noSessionYet") })} style={styles.block} testID="profile-sports">
+        <Tap onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })} accessibilityLabel={t("progress.profile.sportsA11y", { list: sports.length ? sports.map(sp => (sp.sessions ? `${sportName(sp.sport, sp.label)}, ${t("common.sessions", { count: sp.sessions })}` : sportName(sp.sport, sp.label))).join(". ") : t("progress.profile.noSessionYet") })} style={styles.block} testID="profile-sports">
           <View style={styles.between}>
             <T variant="h3">{t("progress.profile.mySports")}</T>
             <T variant="caption" tone="accent">{t("progress.profile.seeProgress")}</T>
@@ -244,7 +207,7 @@ export function ProfileScreen() {
         {/* What the effort earned, one line each: the best record (amber is the colour of records), the insignia, the credits. */}
         <View style={styles.earned}>
           {records.length ? (
-            <Tap onPress={() => navigation.navigate("Records")} accessibilityLabel={t("progress.profile.recordsA11y", { list: records.map(r => `${recordLabel(r)}, ${sportName(r.sport, r.sportLabel)}`).join(". ") })} style={styles.earnedRow} testID="profile-records">
+            <Tap onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "records" } })} accessibilityLabel={t("progress.profile.recordsA11y", { list: records.map(r => `${recordLabel(r)}, ${sportName(r.sport, r.sportLabel)}`).join(". ") })} style={styles.earnedRow} testID="profile-records">
               <Icon name="trophy" size={20} color={colors.am} />
               <View style={styles.rowText}>
                 <T variant="title">{recordLabel(records[0]!)} · {sportName(records[0]!.sport, records[0]!.sportLabel)}</T>
@@ -259,50 +222,18 @@ export function ProfileScreen() {
                 <T variant="num">{insignia ?? 0}<T variant="small" tone="faint"> / {Codex.worlds?.length ? Codex.worlds.length * 9 : 36}</T></T>
                 <T variant="caption">{t("progress.profile.insignia")}</T>
               </Tap>
-              {/* E4.1 (REPO-B1-19, owner's decision 09/12): one way into the Atelier from the Profile, the « Mon atelier » row below; the
-                  credits are shown here, no longer a second door. */}
-              <View style={styles.distinction} accessible accessibilityLabel={t("progress.profile.creditsA11y", { credits: Format.number(adventure.credits ?? 0) })} testID="profile-credits">
-                <T variant="num">{Format.number(adventure.credits ?? 0)}</T>
-                <T variant="caption">{t("progress.profile.credits")}</T>
-              </View>
             </View>
           ) : null}
         </View>
 
-        <PassportGroup title={t("progress.profile.groupIdentity")} subtitle={t("progress.profile.groupIdentityText")}>
-          <ProfileRow icon="user" title={t("progress.profile.myCharacter")} onPress={() => setPersonalise(true)} />
-          <ProfileRow icon="star" title={t("progress.profile.collection")} subtitle={t("progress.profile.collectionText")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} />
-          <ProfileRow icon="star" title={t("progress.profile.myWorkshop")} subtitle={atelier.data?.items?.filter(item => item.owned && atelier.data.appearance?.[item.slot] === item.cosmetic).map(item => item.name).join(" · ") || t("progress.profile.myWorkshopText")} onPress={() => navigation.navigate("Atelier")} />
-          <ProfileRow icon="qr" title={t("progress.profile.publicCard")} subtitle={t("progress.profile.publicCardText")} onPress={() => navigation.navigate("PublicCard")} />
-          <View style={styles.inGroup}><CareerMilestones owner={owner ?? ""} /></View>
-        </PassportGroup>
-        <PassportGroup title={t("progress.profile.groupSport")} subtitle={t("progress.profile.groupSportText")}>
-          <ProfileRow icon="journal" title={t("progress.profile.myLog")} subtitle={logs.data !== undefined ? t("progress.profile.loggedSessions", { count: dna.sessions }) : undefined} onPress={() => navigation.navigate("Journal")} testID="profile-journal" />
-          <ProfileRow icon="run" title={t("progress.profile.favourites")} subtitle={prefs.favoriteSports.length ? prefs.favoriteSports.map(sport => Sports.label(sport)).join(", ") : t("progress.profile.favouritesText")} onPress={() => navigation.navigate("Sports")} />
-          {/* B2 FF-04: the Progress tab ignored `tab`, so « Mes objectifs » landed on the week: open the Goals screen itself. */}
-          <ProfileRow icon="target" title={t("progress.profile.myGoals")} onPress={() => navigation.navigate("Goals")} />
-          <ProfileRow icon="trophy" title={t("progress.profile.myRecords")} onPress={() => navigation.navigate("Records")} />
-          <ProfileRow icon="group" title={t("progress.profile.myCommunity")} onPress={() => navigation.navigate("Community")} />
-          <ProfileRow icon="send" title={t("progress.profile.letters")} onPress={() => navigation.navigate("Capsules")} />
-        </PassportGroup>
-        <PassportGroup title={t("progress.profile.groupAccount")} subtitle={t("progress.profile.groupAccountText")}>
-          <ProfileRow icon="cloud" title={t("progress.profile.sources")} subtitle={Platform.OS === "ios" ? t("progress.profile.sourcesTextIos") : t("progress.profile.sourcesText")} onPress={() => navigation.navigate("Sources")} testID="profile-sources" />
-          <ProfileRow icon="crown" title={t("progress.profile.subscription")} subtitle={subscription} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" />
-          <ProfileRow icon="user" title={t("progress.profile.account")} subtitle={email ?? undefined} onPress={() => navigation.navigate("Account")} />
-          <ProfileRow icon="lock" title={t("progress.profile.privacy")} onPress={() => navigation.navigate("Privacy")} />
-          <ProfileRow icon="globe" title={t("progress.profile.web")} subtitle={t("progress.profile.webText")} onPress={() => navigation.navigate("WebHub")} testID="profile-web" />
-        </PassportGroup>
-        <PassportGroup title={t("progress.profile.groupHelp")} subtitle={t("progress.profile.groupHelpText")}>
-          <ProfileRow icon="bell" title={t("progress.profile.reminders")} onPress={() => navigation.navigate("Notifications")} />
-          <ProfileRow icon="settings" title={t("progress.profile.display")} onPress={() => navigation.navigate("Settings")} />
-          <ProfileRow icon="help" title={t("progress.profile.help")} onPress={() => navigation.navigate("Help")} />
-          <ProfileRow icon="shield" title={t("progress.profile.legal")} onPress={() => navigation.navigate("Legal")} />
-          <ProfileRow icon="info" title={t("progress.profile.about")} onPress={() => navigation.navigate("About")} />
-        </PassportGroup>
-        <ProfileRow compact title={t("progress.profile.logout")} icon="logout" onPress={logout} testID="logout" />
+        <View>
+          <ListRow visual={<Icon name="medal" size={22} color={colors.tx2} />} title={t("progress.profile.collection")} detail={t("progress.profile.collectionText")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="profile-collection" />
+          <ListRow visual={<Icon name="send" size={22} color={colors.tx2} />} title={t("common.nav.capsules")} onPress={() => navigation.navigate("Capsules")} testID="profile-letters" last />
+        </View>
+        <CareerMilestones owner={owner ?? ""} />
         </View>
       </Screen>
-      <Sheet visible={personalise} onClose={() => setPersonalise(false)} title={t("progress.profile.personaliseTitle")}>
+      <Sheet visible={personalise} onClose={() => setPersonalise(false)} title={t("progress.profile.myCharacter")}>
         <T variant="h3">{t("progress.profile.threeMetrics")}</T>
         <T variant="small">{t("progress.profile.threeMetricsText")}</T>
         {choices.map((metric, slot) => (
@@ -332,7 +263,8 @@ export function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  field: { backgroundColor: spaces.profil.accent, paddingHorizontal: space.s5, paddingBottom: space.s5, gap: space.s4 },
+  field: { backgroundColor: spaces.profil.accent, padding: space.s5, gap: space.s4 },
+  rows: { backgroundColor: colors.bg2, borderRadius: radius.r3, paddingHorizontal: 16 },
   body: { paddingHorizontal: space.s5, paddingTop: space.s5, gap: space.s5 },
   head: { flexDirection: "row", alignItems: "center", gap: space.s4 },
   stacked: { flexDirection: "column", alignItems: "stretch", flexWrap: "nowrap" },
@@ -352,7 +284,4 @@ const styles = StyleSheet.create({
   earnedRow: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3, borderBottomWidth: 1, borderBottomColor: colors.line },
   distinctions: { flexDirection: "row", gap: space.s5 },
   distinction: { flex: 1, minHeight: 68, justifyContent: "center", gap: 2, paddingVertical: space.s3 },
-  group: { borderTopWidth: 1, borderTopColor: colors.line2 },
-  groupHead: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3 },
-  inGroup: { paddingVertical: space.s3, borderTopWidth: 1, borderTopColor: colors.line },
 });

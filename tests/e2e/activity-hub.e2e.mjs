@@ -83,7 +83,7 @@ test('late flags never replace a sport search or a manual form; source UI is hon
   await page.locator('#sport-results [data-sport]').first().click();await enable(page);assert.equal(await page.locator('[data-act="save"]').count(),1);
   await page.locator('[data-act="hub"]').click();assert.equal(await page.locator('[data-hub-garmin]').count(),0);
   assert.match(await page.locator('[data-activity-hub]').innerText(),/Garmin.*indisponible/s);
-  await enable(page,true);assert.equal(await page.locator('[data-hub-garmin]').getAttribute('href'),'/profile#sources');
+  await enable(page,true);assert.equal(await page.locator('[data-hub-garmin]').getAttribute('href'),'/reglages#sources');
  }finally{await context.close();}
 });
 

@@ -1,8 +1,10 @@
-# Start on QG, signed in. End there so repetitions have the same warm starting state.
+# Start on Accueil, signed in. End there so repetitions have the same warm starting state.
 appId: fr.titanapp.app
 ---
 - tapOn:
     id: "tab-progress"
+- tapOn:
+    id: "progress-view-stats"
 - assertVisible: "Tes statistiques commencent ici"
 - tapOn:
     id: "tab-record"
@@ -11,7 +13,7 @@ appId: fr.titanapp.app
 - tapOn:
     id: "tab-adventure"
 - tapOn:
-    id: "tab-profile"
+    id: "tab-community"
 - tapOn:
     id: "tab-qg"
 - assertVisible:

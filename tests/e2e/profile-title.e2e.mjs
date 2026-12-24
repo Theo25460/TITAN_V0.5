@@ -67,7 +67,6 @@ async function profilePage({ holdTitle = false } = {}) {
     dispatchEvent(new CustomEvent("titan:history-updated"));
   }, { owner: OWNER, holdTitle });
   await page.locator('[data-profile-group="identity"] > summary').click();
-  await page.locator('[data-profile-group="account"] > summary').click();
   return f;
 }
 
@@ -79,7 +78,7 @@ test('an earned insignia or expedition title can be worn, shown on the profile a
     assert.doesNotMatch(await plus.textContent(), /campagnes/);
     const block = page.locator('[data-title-block]');
     await block.waitFor();
-    assert.ok(await page.locator('#profil a[href="/service"]').count() >= 1, 'Assistance is reachable from the profile settings (UX12)');
+    assert.equal(await page.locator('.asc-topbar a[href="/reglages"]').isVisible(), true, 'Réglages, where the help is (UX12), is one touch away');
     assert.match(await block.locator('[data-worn-title]').innerText(), /Aucun titre porté/);
     const buttons = block.locator('[data-wear-title]:not([data-wear-title=""])');
     assert.equal(await buttons.count(), 2, 'one insignia and one expedition title');

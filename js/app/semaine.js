@@ -483,7 +483,8 @@
     const periods = any && window.TitanMonthReport;
     // The week and its programme, then the practice over the period, then the answers side by side, then the month and the year.
     root.innerHTML = `${coverageNote()}${heroHtml(r)}
-      ${analysis || periods ? `<nav class="wk-jump" aria-label="Analyses et bilans">
+      ${any ? `<nav class="wk-jump" aria-label="Analyses et bilans">
+        <a href="/carriere">Depuis le début</a>
         ${analysis ? '<a id="wk-to-analysis" href="#da-title">Par discipline</a>' : ""}
         ${periods ? '<a id="wk-to-month" href="#wk-month-title">Bilan du mois</a><a id="wk-to-year" href="#wk-year-title">Bilan annuel</a>' : ""}
       </nav>` : ""}

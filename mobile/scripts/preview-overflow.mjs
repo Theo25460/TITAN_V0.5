@@ -17,7 +17,7 @@ try {
 } catch {
   ({ chromium } = createRequire(import.meta.url)("playwright"));
 }
-const SCREENS = ["QG", "QG&state=steps", "QG&state=empty", "Progress", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record", "Journal", "Records", "Goals", "Plan", "Adventure", "World?id=aube", "Profile", "Atelier", "Community", "Settings", "Account", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "Onboarding&state=new", "TitanPlus", "Privacy"];
+const SCREENS = ["QG", "QG&state=steps", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record", "Journal", "Records", "Goals", "Plan", "Adventure", "World?id=aube", "Community", "Inbox", "Profile", "MyCoach", "Atelier", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "Onboarding&state=new", "TitanPlus", "Privacy"];
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
 const server = createServer((req, res) => {
@@ -27,11 +27,13 @@ const server = createServer((req, res) => {
   createReadStream(file).pipe(res);
 }).listen(0);
 const port = server.address().port;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
 const problems = [];
 for (const width of WIDTHS)
   for (const screen of SCREENS) {
     const page = await browser.newPage({ viewport: { width, height: width >= 600 ? 900 : 740 } });
+    // Production is the only Supabase project: a preview never leaves this machine.
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
     page.on("pageerror", (e) => problems.push(`${screen} @${width}: erreur ${e.message}`));
     await page.goto(`http://127.0.0.1:${port}/#${screen}`);
     await page.waitForSelector("body[data-preview-ready]", { timeout: 20000 }).catch(() => problems.push(`${screen} @${width}: pas prêt`));

@@ -1,7 +1,4 @@
 {
- "aujourdhui.html": {
-  "bannies": 1
- },
  "js/app/analyses.js": {
   "bannies": 4,
   "longues": 4,
@@ -103,7 +100,6 @@
   "longues": 2
  },
  "js/app/defi.js": {
-  "bannies": 1,
   "longues": 7
  },
  "js/app/discipline-analysis-view.js": {
@@ -119,7 +115,6 @@
   "longues": 2
  },
  "js/app/hints.js": {
-  "bannies": 1,
   "longues": 3
  },
  "js/app/journal.js": {
@@ -156,13 +151,12 @@
   "longues": 1
  },
  "js/app/objectifs.js": {
-  "bannies": 1,
   "longues": 3,
   "volets": 1,
   "choix": 1
  },
  "js/app/onboarding.js": {
-  "bannies": 4,
+  "bannies": 1,
   "longues": 8
  },
  "js/app/pantheon.js": {
@@ -181,17 +175,15 @@
   "choix": 3
  },
  "js/app/prevoir.js": {
-  "bannies": 1,
   "longues": 5
  },
  "js/app/profil.js": {
-  "bannies": 2,
-  "longues": 30,
+  "bannies": 1,
+  "longues": 7,
   "volets": 1,
   "choix": 1
  },
  "js/app/qg.js": {
-  "bannies": 2,
   "longues": 7,
   "volets": 4
  },
@@ -223,7 +215,7 @@
  },
  "js/app/seance.js": {
   "bannies": 1,
-  "longues": 16,
+  "longues": 15,
   "volets": 1,
   "choix": 3
  },
@@ -237,7 +229,6 @@
   "longues": 3
  },
  "js/app/shell.js": {
-  "bannies": 1,
   "longues": 1
  },
  "js/app/sortie-map.js": {
@@ -260,7 +251,7 @@
   "longues": 3
  },
  "js/app/training-block-view.js": {
-  "bannies": 3,
+  "bannies": 2,
   "longues": 9,
   "volets": 3,
   "choix": 6
@@ -343,8 +334,8 @@
   "longues": 42
  },
  "js/core/directory.js": {
-  "bannies": 6,
-  "longues": 2
+  "bannies": 4,
+  "longues": 1
  },
  "js/core/discipline-analysis.js": {
   "bannies": 2,
@@ -428,15 +419,14 @@
   "longues": 11
  },
  "mobile/src/i18n/messages/adventure.ts": {
-  "bannies": 17,
+  "bannies": 16,
   "longues": 150
  },
  "mobile/src/i18n/messages/auth.ts": {
-  "bannies": 3,
+  "bannies": 1,
   "longues": 10
  },
  "mobile/src/i18n/messages/common.ts": {
-  "bannies": 4,
   "longues": 16
  },
  "mobile/src/i18n/messages/community.ts": {
@@ -444,7 +434,7 @@
   "longues": 51
  },
  "mobile/src/i18n/messages/home.ts": {
-  "bannies": 5,
+  "bannies": 4,
   "longues": 25
  },
  "mobile/src/i18n/messages/live.ts": {
@@ -452,19 +442,16 @@
   "longues": 129
  },
  "mobile/src/i18n/messages/progress.ts": {
-  "bannies": 21,
+  "bannies": 20,
   "longues": 72
  },
  "mobile/src/i18n/messages/session.ts": {
-  "bannies": 8,
+  "bannies": 7,
   "longues": 34
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "bannies": 4,
-  "longues": 109
- },
- "onboarding.html": {
-  "bannies": 1
+  "bannies": 2,
+  "longues": 105
  },
  "social.html": {
   "volets": 5

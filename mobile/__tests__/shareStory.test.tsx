@@ -215,7 +215,7 @@ describe("the preview screen", () => {
     open({ kind: "achievement", input: { type: "milestone", title: "Ma 100e séance", value: "100" } });
     expect(screen.queryByTestId("story-option-route")).toBeNull();
     fireEvent.press(screen.getByTestId("story-invite"));
-    expect(nav.navigate).toHaveBeenCalledWith("Community", { sheet: "invite" });
+    expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Community", params: { sheet: "invite" } });
   });
 });
 

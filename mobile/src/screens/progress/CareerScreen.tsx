@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Card } from "../../components/Card";
 import { ShareBar } from "../../components/Charts";
-import { RANK_ACCENT, RankCrest, rankIdOf } from "../../components/Crest";
+import { RANK_ACCENT, rankIdOf } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -181,7 +181,6 @@ export function CareerScreen() {
     <Screen>
       {rank ? (
         <Card tone="accent" style={styles.hero} testID="career-hero">
-          <RankCrest rank={rank} size={150} />
           <T variant="eyebrow" color={accent}>
             {t("progress.career.levelRank", { level, name: level && c.rpg.name ? rankName(EffortRules.rank(level).level, c.rpg.name) : c.rpg.name ?? "" })}
           </T>

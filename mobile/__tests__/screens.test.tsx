@@ -230,13 +230,12 @@ describe("with account data", () => {
     expect(screen.getByText("Mes 8 dernières semaines")).toBeTruthy();
     expect(screen.getByTestId("repeat-last")).toBeTruthy();
   });
-  test("QG garde l’accès aux événements et à la communauté pendant le chargement (AUD-23/24)", () => {
+  test("Accueil garde l’accès aux événements pendant le chargement ; la Communauté est un onglet (AUD-23/24, NAV-11)", () => {
     mockState.loading = true;
     show(<S.Home />);
     fireEvent.press(screen.getByTestId("qg-events"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Events");
-    fireEvent.press(screen.getByTestId("qg-community"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Community");
+    expect(screen.queryByTestId("qg-community")).toBeNull();
   });
   test("QG ouvre les séances en attente et propose une action locale hors ligne", async () => {
     const online = jest.spyOn(network, "useOnline").mockReturnValue(false);
@@ -276,7 +275,7 @@ describe("with account data", () => {
     expect(screen.getAllByText(/Course à pied/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Natation/)).toBeNull();
     expect(screen.getByText(/2 séances ·/)).toBeTruthy();
-    expect(screen.getByText("Voir tout le journal")).toBeTruthy();
+    expect(screen.getByText("Voir toutes les séances")).toBeTruthy();
   });
   test("Journal, Records, Objectifs, Semaine type", () => {
     show(<S.Journal {...props()} />);
@@ -357,10 +356,12 @@ describe("with account data", () => {
     show(<S.World {...props({ id: "forge" })} />);
     expect(screen.getByText("Disponibilité à confirmer")).toBeTruthy();
   });
-  test("Profil : « Mes objectifs » ouvre les objectifs, pas la semaine (B2 FF-04)", () => {
+  test("Progrès : « Objectifs » ouvre les objectifs, pas la semaine (B2 FF-04)", () => {
     show(<S.Profile />);
-    fireEvent.press(screen.getByLabelText("Mon sport"));
-    fireEvent.press(screen.getByText("Mes objectifs"));
+    // One entry per destination: the goals are in Progrès, Statistiques, and open their own screen; Profil no longer repeats them.
+    expect(screen.queryByText("Mes objectifs")).toBeNull();
+    show(<S.Progress />);
+    fireEvent.press(screen.getByLabelText("Objectifs"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
   });
   test("Profil, Atelier, carte publique", () => {
@@ -404,7 +405,7 @@ describe("with account data", () => {
     fireEvent.press(screen.getByTestId("guide-next"));
     expect(screen.getByText("Enregistrer une séance")).toBeTruthy();
     fireEvent.press(screen.getByTestId("guide-open"));
-    expect(nav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Record" });
+    expect(nav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Record" }, { pop: false }); // the visit stays open underneath
     fireEvent.press(screen.getByTestId("guide-next"));
     expect(screen.getByText("Le suivi GPS")).toBeTruthy();
     expect(screen.getByText(/Il ne demande ta position qu’au moment où tu démarres/)).toBeTruthy();
@@ -560,8 +561,8 @@ describe("V1.3.1 · grand texte et petit écran", () => {
     try {
       show(<S.Home />);
       // The accesses stack instead of squeezing their labels; each keeps its name, its hint and its destination. Since the
-      // consolidation of 16 November they lead where the tab bar does not (events, community): Sport, Aventure and Progrès are tabs.
-      for (const [name, target] of [["Quêtes et événements", "Events"], ["Ma communauté", "Community"]]) {
+      // consolidation of 16 November they lead where the tab bar does not (the events): everything else is a tab.
+      for (const [name, target] of [["Quêtes et événements", "Events"]]) {
         const access = screen.getByRole("button", { name });
         expect(access.props.accessibilityHint).toBeTruthy();
         fireEvent.press(access);

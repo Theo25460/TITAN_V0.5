@@ -61,7 +61,7 @@ test("offered only to a free account that may see ads, behind its own switch, an
 test("the card says what the bonus is and is not; nothing is loaded before the athlete asks", async () => {
   show();
   expect(await screen.findByText("Bonus RPG")).toBeTruthy();
-  expect(screen.getByText(/25 crédits d’Atelier\. Aucun XP, aucun avantage sportif, aucun effet sur les classements\. Tu peux refuser sans rien perdre\./)).toBeTruthy();
+  expect(screen.getByText(/25 crédits\. Aucun XP, aucun avantage sportif, aucun effet sur les classements\. Tu peux refuser sans rien perdre\./)).toBeTruthy();
   expect(screen.getByText("Bonus restants aujourd’hui : 3")).toBeTruthy();
   expect(mockAds).toHaveLength(0);
 });

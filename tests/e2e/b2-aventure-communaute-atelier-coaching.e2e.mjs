@@ -198,51 +198,29 @@ test("communauté: « À traiter » first (request, Cordée, Duo and challenge i
   }
 });
 
-test("communauté, navigation A: the Communauté tab wears the number of answers awaited, and it follows an answer", async () => {
+test("communauté (NAV-13): the bell wears one dot while an answer is awaited, never a number, and it follows an answer", async () => {
   const { page: p, context, errors } = await social({ width: 390 });
   try {
-    const tab = p.locator('.asc-tabbar a[href="/social"]');
-    await p.waitForFunction(() => document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge')?.textContent === "4");
-    assert.equal(await tab.getAttribute("aria-label"), "Communauté, 4 actions en attente");
-    assert.equal(await tab.locator("span:last-child").innerText(), "Communauté");
-    // B2 C2-06: a keyboard is on the Séance tab; the count changes, only the badge changes, the focus and the nodes stay.
-    // The nodes are kept once the shell has drawn the live account: its first frame shows the account the device remembers, and the
-    // rail (name, level, sync state) is drawn again when the live one arrives, sometimes after the badge (measured in E1, 2 runs in 14).
-    await p.waitForFunction(() => document.querySelector(".asc-rail .asc-sync")?.dataset.state === "cloud");
-    await p.evaluate(() => {
-      window.b2Nodes = { tabs: document.querySelector(".asc-tabbar"), seance: document.querySelector('.asc-tabbar a[href="/training"]'), social: document.querySelector('.asc-tabbar a[href="/social"]'), rail: document.querySelector('.asc-rail a[href="/social"]') };
-      window.b2Nodes.seance.focus();
-    });
+    const bell = p.locator(".asc-topbar .coq-cloche");
+    await p.waitForFunction(() => document.querySelector(".asc-topbar .coq-cloche .pt"));
+    assert.equal(await bell.getAttribute("aria-label"), "Notifications, 4 en attente");
+    assert.equal((await bell.innerText()).trim(), "", "a dot, no number to chase");
+    assert.equal(await p.locator(".asc-tab-badge, .asc-nav-badge").count(), 0);
+    // B2 C2-06: a keyboard is on the Séance tab; the count changes, the links and the focus stay.
+    await p.evaluate(() => { window.b2Nodes = { seance: document.querySelector('.asc-tabbar a[href="/training"]'), rail: document.querySelector('.asc-rail a[href="/social"]') }; });
     await p.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
-    await p.waitForFunction(() => document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge')?.textContent === "3");
-    assert.equal(await tab.getAttribute("aria-label"), "Communauté, 3 actions en attente");
-    // « À traiter » and the badge give the same number: one counting rule.
+    await p.waitForFunction(() => document.querySelector(".asc-topbar .coq-cloche").getAttribute("aria-label") === "Notifications, 3 en attente");
+    // « À traiter » and the bell give the same number: one counting rule.
     assert.equal(await p.locator("#a-traiter .cm-todo-count").innerText(), "3");
-    await p.evaluate(() => { window.b2Nodes.seance.focus(); window.dispatchEvent(new CustomEvent("titan:community-updated")); });
-    const kept = () => p.evaluate(() => document.querySelector('.asc-tabbar a[href="/training"]') === window.b2Nodes.seance
-      && document.querySelector('.asc-tabbar a[href="/social"]') === window.b2Nodes.social && document.querySelector('.asc-rail a[href="/social"]') === window.b2Nodes.rail);
-    assert.equal(await kept(), true, "no link of the navigation was redrawn");
-    // Down to nothing awaited, then back: the badge leaves and comes back in place, named in words, without redrawing the bar.
-    await p.evaluate(() => { window.b2Nodes.seance.focus(); window.TitanCommunityPending = () => 0; window.dispatchEvent(new CustomEvent("titan:community-updated")); });
-    await p.waitForFunction(() => !document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge'));
-    assert.equal(await tab.getAttribute("aria-label"), null);
-    assert.equal(await p.locator('.asc-rail a[href="/social"] .asc-nav-badge').count(), 0);
-    assert.equal(await p.evaluate(() => document.activeElement === window.b2Nodes.seance), true, "the focus stays on Séance");
+    await p.evaluate(() => { document.querySelector('.asc-tabbar a[href="/training"]').focus(); window.TitanCommunityPending = () => 0; window.dispatchEvent(new CustomEvent("titan:community-updated")); });
+    await p.waitForFunction(() => !document.querySelector(".asc-topbar .coq-cloche .pt"));
+    assert.equal(await bell.getAttribute("aria-label"), "Notifications");
+    assert.equal(await p.evaluate(() => document.activeElement === window.b2Nodes.seance && document.querySelector('.asc-tabbar a[href="/training"]') === window.b2Nodes.seance && document.querySelector('.asc-rail a[href="/social"]') === window.b2Nodes.rail), true, "no link of the navigation was redrawn, the focus stays on Séance");
     await p.evaluate(() => { window.TitanCommunityPending = () => 12; window.dispatchEvent(new CustomEvent("titan:community-updated")); });
-    await p.waitForFunction(() => document.querySelector('.asc-tabbar a[href="/social"] .asc-tab-badge')?.textContent === "9+");
-    assert.equal(await tab.getAttribute("aria-label"), "Communauté, 12 actions en attente");
-    assert.equal(await tab.evaluate((a) => a.querySelector(".asc-tab-badge").nextElementSibling?.textContent), "Communauté", "between the icon and the name, as drawn");
-    assert.equal(await p.locator('.asc-rail a[href="/social"] .asc-nav-badge').innerText(), "9+");
-    assert.equal(await kept(), true);
-    assert.equal(await p.evaluate(() => document.activeElement === window.b2Nodes.seance), true, "the focus is still on Séance");
+    await p.waitForFunction(() => document.querySelector(".asc-topbar .coq-cloche .pt"));
+    assert.equal(await bell.getAttribute("aria-label"), "Notifications, 12 en attente");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
-  // The closed flag: the former navigation, no badge anywhere.
-  const closed = await social({ width: 390, navB1: false });
-  try {
-    await closed.page.locator("#a-traiter").waitFor();
-    assert.equal(await closed.page.locator(".asc-tab-badge, .asc-nav-badge").count(), 0);
-  } finally { await closed.context.close(); }
 });
 
 test("communauté, visitor: a preview without any member, and the rules one press away", async () => {
@@ -293,11 +271,8 @@ async function atelier({ width = 390, offline = false } = {}) {
 test("atelier: named in full, tried without spending, the reserve before and after, and a double press never debits twice", async () => {
   const { page: p, context, errors } = await atelier();
   try {
-    assert.equal(await p.locator("main h1").innerText(), "Mon Atelier");
-    const access = p.getByRole("navigation", { name: "Personnalisation" });
-    assert.equal(await access.getByText("Changer mon avatar").getAttribute("href"), "/profile#personnage");
-    await access.getByText("Voir la collection").click();
-    assert.equal(await p.evaluate(() => document.activeElement.id), "collection");
+    assert.equal(await p.locator("main h1").innerText(), "Personnaliser");
+    assert.equal(await p.locator(".asc-page-head [data-retour]").getAttribute("href"), "/profile", "a daughter page of the Profil");
     assert.doesNotMatch(await p.locator("main").innerText(), /Boutique/);
     // Trying a piece spends nothing and says so; a piece out of reach says what is missing, and that credits are not sold.
     await p.locator('[data-preview="cos_frame_givre"]').click();
@@ -359,17 +334,17 @@ async function coaching(snapshot, { width = 390 } = {}) {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }).catch(() => {});
   });
   await p.addScriptTag({ path: ROOT + "/js/app/coaching.js" });
-  await p.getByRole("tab", { name: "Mes suivis", exact: true }).waitFor();
+  await p.getByRole("tab", { name: "Mon coach", exact: true }).waitFor();
   return f;
 }
 
-test("coaching: « Mes suivis » names the athlete's side; without an offer or anyone followed, the coach side is « accès limité » with its way out", async () => {
+test("coaching: « Mon coach » names the athlete's side; without an offer or anyone followed, the coach side is « accès limité » with its way out", async () => {
   const { page: p, context, errors, calls } = await coaching({ owner: CO, capacity: 3, plan: null, seatsUsed: 0, invites: [], links: [athleteLink] });
   try {
     assert.equal(await p.getByRole("tab", { name: "Je suis sportif" }).count(), 0);
-    assert.equal(await p.getByRole("tab", { name: "Mes suivis", exact: true }).getAttribute("aria-selected"), "true");
+    assert.equal(await p.getByRole("tab", { name: "Mon coach", exact: true }).getAttribute("aria-selected"), "true");
     assert.equal(await p.locator("[data-co-limited]").count(), 0, "nothing about the coach side on the athlete's side");
-    await p.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await p.getByRole("tab", { name: "Espace coach", exact: true }).click();
     const limited = p.locator("[data-co-limited]");
     await limited.waitFor();
     assert.match(await limited.innerText(), /Accès limité[\s\S]*Accompagner un sportif[\s\S]*jusqu’à 3/);
@@ -387,7 +362,7 @@ test("coaching: an offer that ended pauses the follow-ups beyond the places, say
   const links = [athleteLink, coached(1), coached(2), coached(3), coached(4, true)];
   const { page: p, context, errors } = await coaching({ owner: CO, capacity: 3, plan: null, seatsUsed: 4, invites: [], links });
   try {
-    await p.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await p.getByRole("tab", { name: "Espace coach", exact: true }).click();
     const note = p.locator("[data-co-paused-offer]");
     await note.waitFor();
     assert.match(await note.innerText(), /1 suivi en pause\.[\s\S]*Sans offre Coach active, tu as 3 places[\s\S]*Rien n’est supprimé/);
@@ -400,14 +375,14 @@ test("coaching: an offer that ended pauses the follow-ups beyond the places, say
 test("coaching: an active offer is the coach side even before a first athlete; a proposal names its one recipient before sending", async () => {
   const withPlan = await coaching({ owner: CO, capacity: 5, plan: { plan: "coach", seats: 5, endsAt: null }, seatsUsed: 0, invites: [], links: [athleteLink] });
   try {
-    await withPlan.page.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await withPlan.page.getByRole("tab", { name: "Espace coach", exact: true }).click();
     await withPlan.page.locator("[data-co-plan]").waitFor();
     assert.equal(await withPlan.page.locator("[data-co-limited], [data-co-paused-offer]").count(), 0);
     assert.deepEqual(withPlan.errors, []);
   } finally { await withPlan.context.close(); }
   const { page: p, context, errors } = await coaching({ owner: CO, capacity: 3, plan: null, seatsUsed: 1, invites: [], links: [athleteLink, coached(1)] });
   try {
-    await p.getByRole("tab", { name: "J’accompagne", exact: true }).click();
+    await p.getByRole("tab", { name: "Espace coach", exact: true }).click();
     await p.locator("[data-propose]").click();
     const dialog = p.getByRole("dialog", { name: "Proposer une séance" });
     await dialog.waitFor();

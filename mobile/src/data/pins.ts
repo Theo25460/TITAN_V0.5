@@ -1,7 +1,7 @@
 /* B2 R-8 (decision D-2): up to three functions of « Toutes les fonctions » pinned on this phone, per account, never synchronised —
    the Android side of the website's TitanPins (js/app/fonctions.js: titan_pins_v1:<account>, three at most, in the order pinned, only
    ids the directory still lists for this account). The directory itself is the shared module (src/core/web/directory.js): nothing is
-   duplicated here but the id list. C2-12: the filter is applied when showing; a pin whose flag is closed for a while stays stored. Shown first in Fonctions and, with the navigation of B1 (screens.nav_b1), on the QG. */
+   duplicated here but the id list. C2-12: the filter is applied when showing; a pin whose flag is closed for a while stays stored. Shown first in Fonctions. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Directory, type DirectoryEntry } from "../core";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
@@ -55,7 +55,7 @@ function appCatalogue() {
   return (catalogueIds ??= new Set(Directory.list("app", () => true).map((e) => e.id)));
 }
 
-/* One copy in memory per account, shared by every screen that shows the pins (Fonctions and the QG stay in step). */
+/* One copy in memory per account, shared by every screen that shows the pins (they stay in step). */
 const memory = new Map<string, string[]>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());

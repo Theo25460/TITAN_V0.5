@@ -8,9 +8,10 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | Lot | État | PR | Branche |
 |---|---|---|---|
 | Intégration `design/hd3` → `main` | Brouillon permanent, « Ne pas fusionner » | [175](https://github.com/Theo25460/TITAN_V0.5/pull/175) | `design/hd3` |
-| L0 Fondations | En vérification | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
-| L1 Navigation et réglages | À faire | | |
-| L2 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
+| L0 Fondations | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [176](https://github.com/Theo25460/TITAN_V0.5/pull/176) | `claude/admiring-dirac-ehhfqg` |
+| L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
+| L2 Séance | En cours | | `design/hd3-l2-seance` |
+| L3 à L10 | À faire, dans l'ordre de la section 8 de la mission | | |
 
 ## Décisions du propriétaire
 
@@ -19,7 +20,8 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | D1 | On garde la charte : fond noir, couleurs, Archivo, logo, paysages | 23/12/2026 |
 | D2 | Cinq entrées : Accueil, Progrès, Séance, Aventure, Communauté, partout | 23/12/2026 |
 | D7 | Sans réponse au début de L0. Colonne « Sans réponse » appliquée : les PR 172, 131, 147, 156, 157, 158 et 160 ne sont pas touchées | L0 |
-| D3 à D6, D8 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
+| D8 | Sans réponse au début de L2. Colonne « Sans réponse » appliquée : les emplacements et les règles de publicité restent, dont le plein écran au toucher de « Terminer » sur Android | L2 |
+| D3 à D6 | Pas encore nécessaires. Sans réponse au début du lot concerné : colonne « Sans réponse » | |
 
 Demandent un accord écrit, action par action : fusionner dans `main`, publier sur Netlify ou une boutique, appliquer une migration,
 ouvrir un drapeau de production, changer la charte.
@@ -48,6 +50,48 @@ ouvrir un drapeau de production, changer la charte.
 - **Écran de démarrage natif** : il garde son fond #05070A, qui appartient à l'image du logo.
 - **Profils de l'audit** : l'ancien profil « nouveau » montrait à tort un niveau 14 et des pas. Les mesures de l'audit faites avec lui sont
   à lire avec cette réserve.
+
+## L1 : ce qui existe
+
+| Quoi | Web | Android et iPhone |
+|---|---|---|
+| Cinq entrées | `js/app/shell-nav.js` (`ENTREES`), dessinées avant le contenu ; `css/titan/coquille.css` | `navigation/Tabs.tsx`, sans drapeau |
+| Barre du haut | Cloche, portrait ; la roue sur le Profil | `navigation/TabTop.tsx` ; la roue dans l'en-tête du Profil |
+| Progrès | `/journal`, `/stats`, `/records`, trois liens dans la page | `screens/progress/ProgressTab.tsx`, trois vues gardées en mémoire |
+| Réglages | `/reglages`, `js/app/reglages.js`. `#sources` ou `#cadence` ouvre la feuille | `SettingsScreen.tsx`, puis une page ou une feuille par réglage |
+| Notifications | `/notifications`, `js/app/notifications.js` | `screens/inbox/InboxScreen.tsx`, `data/inbox.ts` |
+| Anciennes adresses | `netlify.toml`, `tools/seo/manifest.json` ; les fragments du Profil dans `js/app/profil-adresses.js` | `navigation/linking.ts`, `navigation/href.ts` |
+
+Essais : `navigation.e2e.mjs` (cinq entrées, titres au même pixel, 75 caractères, les seize parcours), `cloche-reglages.e2e.mjs` (lectures
+ratées, lentes, ou compte arrivé après la page), `tests/reglages.test.mjs`, `tests/notifications.test.mjs` ; dans l'application, `fiveTabs`,
+`linkingRoutes`, `rootNavigation`, `aboveWork`, `settingsGroups`, `inbox`, `navigationWords`.
+
+## Choix faits en L1
+
+- **Réglages du Web** : ni « Notifications » ni « Langue ». Le site n'envoie aucune notification et n'a que le français une fois connecté ;
+  PRF-07 interdit de renvoyer vers un autre appareil.
+- **La cloche** : un point, jamais un nombre. Le nombre est dit aux lecteurs d'écran. Elle ne demande rien au serveur : elle relit ce que
+  l'appareil sait déjà. Les bravos sont dans la liste et n'allument pas le point.
+- **`/fonctions`** : la page existe encore, plus aucun lien de la navigation n'y mène. Elle part en L10, avec ses raccourcis.
+- **La carte publique** garde l'écusson : elle est la face visible du Profil (DES-13).
+- **Une montée de niveau** montre le chiffre du niveau, sans écusson.
+- **« QG »** reste dans les conditions d'utilisation, le journal des versions et la description de `/debuter-titan` : ce sont des textes datés
+  ou suivis par le bouclier SEO. Les pages « Supprimer mon compte » et « Confidentialité » disent encore « Profil → Compte et données » ;
+  l'ancienne adresse conduit au bon endroit. Leur version, leur date et leur empreinte changent ensemble : à regrouper en L10.
+- **Une lecture ratée n'est jamais « Rien ne t'attend »** : l'écran montre ce qui est arrivé, dit que tout n'a pas pu être chargé et propose de
+  réessayer. La cloche garde ce qu'elle savait. Une lecture sans réponse compte comme ratée après douze secondes.
+- **Une visite dure trente minutes** : ouvrir une nouvelle puis revenir montre encore les autres.
+- **Application, un lien ou la visite guidée s'ouvre par-dessus** ce qui est en cours : le retour y ramène, une saisie n'est pas perdue.
+- **Application** : `webHub.ts` garde `/profile#compte`. L'adresse marche sur le site d'aujourd'hui comme sur celui de `design/hd3`.
+- **`RecordScreen.tsx`** lit encore `screens.nav_b1` pour la feuille d'un sport : à reprendre en L2.
+
+- **Le point de la cloche sur l'Accueil** : il s'allume avec ce que l'appareil a déjà lu (Communauté, Aventure). La lecture de l'Accueil
+  arrive avec l'Accueil lui-même (section 5 de la mission, une seule lecture de `titan_social_overview` partagée).
+
+## À faire le jour de la publication
+
+- Ajouter `reglages` et `notifications` à la liste `APP` de `tools/audit-live.mjs`. Ce contrôle interroge le **site en ligne** et se lance dès
+  qu'une PR touche ce fichier : avant la publication, il échoue forcément, puisque ces deux pages n'existent pas encore sur titan-app.fr.
 
 ## Écarts avec les maquettes
 
@@ -81,6 +125,11 @@ ouvrir un drapeau de production, changer la charte.
 | Parcours Android `02-progress-adventure`, même cause : à 0 h 25, une course de 30 minutes « maintenant » commence la veille | `run-emulator.sh` donne au téléphone un fuseau où c'est encore le soir |
 | HD3-ENT-04, présent aussi dans `main` : à la première visite, le bandeau de mesure d'audience recouvre le premier sport de `/sports` sur téléphone. Selon les polices, `seo-render.e2e.mjs` passait ou échouait | Le bandeau se refait en **L9**. D'ici là, le contrôle juge le bouton après défilement : couvert malgré tout, il bloque (P1) ; couvert seulement au premier regard, il est noté (P2, `render-cta-first-view`) |
 | `csp-browser.e2e.mjs` échouait par moments (3 fois sur 28, machine chargée) : le serveur d'essai fermait une connexion inactive au moment où l'essai la réutilisait, et l'essai taisait l'erreur | Corrigé dans `tools/serve-public.mjs`, puis 32 passages sur 32 |
+
+| L1, trouvé par les deux relectures : vingt et un défauts, dont le lien du mot de passe depuis Réglages (il ne s'ouvrait que dans le navigateur qui l'avait demandé), la question de fréquentation sous une feuille (impossible d'y répondre), et un lien qui fermait une saisie dans l'application | Corrigés, avec un essai vu en échec d'abord. L'invitation après un partage, sur iPhone, attend un essai sur un vrai téléphone |
+| `smoke.e2e.mjs` (« cache confirmation ») échouait par moments : le navigateur annonce la fermeture d'une fenêtre un instant après, et l'essai la rouvrait avant | Essai corrigé, cause prouvée : 0 fenêtre dans la même tâche, 1 après 50 ms |
+| `run-emulator.sh` installait TITAN avant que le téléphone virtuel ait fini de redémarrer | Le script attend le vrai redémarrage |
+| Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
 
@@ -121,6 +170,43 @@ ouvrir un drapeau de production, changer la charte.
 
 6. `coach-group.e2e.mjs` réécrit `docs/v196/*.png` : `git checkout -- docs/v196` avant de valider.
 7. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
+
+## Preuves de L0
+
+Version `b310e28f`, sur GitHub, le 24/12/2026 : tous les contrôles verts.
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires, application | 1 503 et 1 862, aucun échec |
+| Parcours navigateur | 1 453, aucun échec |
+| Moteur de Safari | 66, puis 48 en imitant l'iPhone, aucun échec |
+| PLT-01 sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
+| Applications Android (émulateur) et iPhone (simulateur) | Réussi, photos regardées |
+| Bouclier SEO | P0 0, P1 0 |
+
+## Preuves de L1
+
+Version `2db16003`, sur GitHub, le 24/12/2026 : tous les contrôles verts. L'envoi suivant ne change que ce document et des images.
+
+| Contrôle | Résultat |
+|---|---|
+| Tests unitaires, application | 1 525 et 1 972, aucun échec |
+| Parcours navigateur | 1 482, aucun échec |
+| Moteur de Safari | 66, puis 48 en imitant l'iPhone, aucun échec |
+| Retour sur Chrome Android (deux versions) et Safari iOS (simulateur) | Réussi |
+| Application Android sur émulateur, cinq parcours avec une copie locale du serveur | 5 sur 5 |
+| Application iPhone sur simulateur | Lancement réussi, photos regardées |
+| Base : migrations et essais SQL sur une copie vide | Réussi, aucune migration ajoutée |
+| Bouclier SEO | P0 0, P1 0 |
+
+Images avant et après : `captures/l1/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
+
+**Deux critères restent ouverts, à faire avant la publication** (section 11 de la mission) :
+
+- PLT-02 : la recette sur un iPhone réel (glissé retour, feuille, clavier, zones sûres). Seul le simulateur a été utilisé.
+- NAV-07 : une personne à qui l'on demande « tes statistiques de course » y arrive en deux touchers, sans hésiter.
+
+La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`), à décider en L10.
 
 ## Reste à faire
 

@@ -15,8 +15,16 @@ test("/sortie without a sport falls back to the record tab, never to an unknown 
   expect(n.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Record" });
 });
 
-test("an unknown path still lands on the QG", () => {
+test("an unknown path still lands on Accueil", () => {
   const n = nav();
   navigateHref(n, "/nowhere");
   expect(n.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "QG" });
+});
+
+test("the website's /reglages and /notifications open the same screens here (L1), each anchor its own", () => {
+  const n = nav();
+  for (const [path, screen] of [["/reglages", "Settings"], ["/reglages#sports", "Sports"], ["/reglages#sources", "Sources"], ["/reglages#confidentialite", "Privacy"], ["/reglages#compte", "Account"], ["/reglages#ailleurs", "Settings"], ["/notifications", "Inbox"]] as const) {
+    navigateHref(n, path);
+    expect(n.navigate).toHaveBeenLastCalledWith(screen);
+  }
 });

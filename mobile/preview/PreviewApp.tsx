@@ -17,7 +17,8 @@ import { colors, fonts } from "../src/theme/tokens";
 import { rememberReceipt } from "../src/data/receipts";
 import { _setPedometerForTests, createPedometer } from "../src/lib/pedometer";
 import { localDay } from "../src/lib/steps";
-import { logs } from "./fixtures";
+import { keys } from "../src/data/hooks";
+import { adventure, logs, profile, social } from "./fixtures";
 import { previewState } from "./state";
 
 // #SessionResult?eventId=record (or =levelup): the longest run, with the server receipt it would get.
@@ -53,9 +54,15 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
   ));
 }
 
-const TABS = ["QG", "Progress", "Record", "Adventure", "Profile"];
+const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+// The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
+if (!previewState.empty) {
+  client.setQueryData(keys.profile("owner-a"), profile);
+  client.setQueryData(keys.adventure("owner-a"), adventure);
+  client.setQueryData(keys.social("owner-a"), social);
+}
 const theme: Theme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, primary: colors.cy, background: colors.bg, card: colors.bg1, text: colors.tx, border: colors.line, notification: colors.am },

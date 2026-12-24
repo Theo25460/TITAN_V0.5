@@ -13,7 +13,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { domain: "sport", fr: "dénivelé", en: "elevation gain", de: "Höhenmeter" },
   { domain: "sport", fr: "récap", en: "recap", de: "Rückblick" },
   { domain: "sport", fr: "pas", en: "steps", de: "Schritte" },
-  { domain: "rpg", fr: "QG", en: "HQ", de: "Basis", note: "Name of the home tab." },
+  { domain: "rpg", fr: "Accueil", en: "Home", de: "Start", note: "Name of the first tab; the old names « QG », HQ and Basis are gone from the app." },
   { domain: "rpg", fr: "XP", en: "XP", de: "XP" },
   { domain: "rpg", fr: "niveau", en: "level", de: "Level", avoid: { de: ["Stufe"] } },
   { domain: "rpg", fr: "crédits", en: "credits", de: "Credits", avoid: { de: ["Guthaben", "Münzen"] } },

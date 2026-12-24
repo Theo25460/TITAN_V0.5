@@ -8,15 +8,15 @@ import { t } from "../i18n";
 /* The header of a space: a flat field of its colour, edge to edge and under the status bar, with the title set large in the
    field's own ink. It is what tells the five spaces apart before a word is read: lime is « I record », azure « I measure »,
    chalk « me ». Text on the field is the ink at two strengths, never grey. */
-export function SpaceField({ id, title, lead, children, testID }: { id: SpaceId; title: string; lead?: string; children?: ReactNode; testID?: string }) {
+export function SpaceField({ id, title, lead, children, testID }: { id: SpaceId; /** None inside a tab: the bar above already carries the title, and the status bar. */ title?: string; lead?: string; children?: ReactNode; testID?: string }) {
   const insets = useSafeAreaInsets();
   const theme = spaces[id];
   return (
-    <View style={[styles.field, { backgroundColor: theme.accent, paddingTop: insets.top + space.s5 }]} testID={testID}>
-      <View style={{ gap: space.s1 }}>
+    <View style={[styles.field, { backgroundColor: theme.accent, paddingTop: (title ? insets.top : 0) + space.s5 }]} testID={testID}>
+      {title ? <View style={{ gap: space.s1 }}>
         <T variant="display" color={theme.ink}>{title}</T>
         {lead ? <T color={theme.ink} style={styles.lead}>{lead}</T> : null}
-      </View>
+      </View> : null}
       {children}
     </View>
   );

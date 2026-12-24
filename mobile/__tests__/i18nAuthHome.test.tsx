@@ -56,9 +56,9 @@ const noFrench = () => {
 
 afterEach(() => setLocaleForTests("fr"));
 
-describe.each<[Locale, { welcome: string; signup: string; login: string; submit: string; password: string; forgot: string; send: string; hq: string }]>([
-  ["en", { welcome: "Your efforts become an adventure.", signup: "Create my account", login: "Welcome back", submit: "Sign in", password: "Password", forgot: "Forgotten password", send: "Send the link", hq: "HQ" }],
-  ["de", { welcome: "Deine Anstrengung wird zum Abenteuer.", signup: "Konto erstellen", login: "Willkommen zurück", submit: "Anmelden", password: "Passwort", forgot: "Passwort vergessen", send: "Link senden", hq: "Basis" }],
+describe.each<[Locale, { welcome: string; signup: string; login: string; submit: string; password: string; forgot: string; send: string; home: string }]>([
+  ["en", { welcome: "Your efforts become an adventure.", signup: "Create my account", login: "Welcome back", submit: "Sign in", password: "Password", forgot: "Forgotten password", send: "Send the link", home: "Home" }],
+  ["de", { welcome: "Deine Anstrengung wird zum Abenteuer.", signup: "Konto erstellen", login: "Willkommen zurück", submit: "Anmelden", password: "Passwort", forgot: "Passwort vergessen", send: "Link senden", home: "Start" }],
 ])("auth screens in %s", (locale, want) => {
   beforeEach(() => setLocaleForTests(locale));
 
@@ -88,30 +88,30 @@ describe.each<[Locale, { welcome: string; signup: string; login: string; submit:
     noFrench();
   });
 
-  test("the guided visit: the first stop and the twin of the tab bar (« QG » is translated)", () => {
+  test("the guided visit: the first stop and the twin of the tab bar (Accueil is translated)", () => {
     show(<TourScreen {...props("Tour", { replay: true })} />);
     expect(screen.getAllByText(want.welcome).length).toBeGreaterThan(0);
-    expect(screen.getByText(want.hq, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(want.home, { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText(t("common.tab.record"), { includeHiddenElements: true })).toBeTruthy();
     noFrench();
   });
 
-  test("tab labels and the HQ name of the catalogue", () => {
-    expect(t("common.tab.qg")).toBe(want.hq);
-    for (const key of ["common.tab.home", "common.tab.progress", "common.tab.record", "common.tab.adventure", "common.tab.community", "common.tab.qgA11y", "common.tab.main"] as const) {
+  test("tab labels of the catalogue", () => {
+    expect(t("common.tab.home")).toBe(want.home);
+    for (const key of ["common.tab.home", "common.tab.progress", "common.tab.record", "common.tab.adventure", "common.tab.community", "common.tab.homeA11y", "common.tab.main"] as const) {
       setLocaleForTests("fr");
       const fr = t(key);
       setLocaleForTests(locale);
       expect(t(key)).not.toBe(fr);
     }
-    expect(t("common.tab.pending", { label: t("common.tab.journal"), count: 2 })).toMatch(/2/);
+    expect(t("common.tab.pending", { label: t("common.tab.progress"), count: 2 })).toMatch(/2/);
   });
 });
 
-test("French is unchanged: the same screens still read « QG », « Créer mon compte », « Bon retour »", () => {
+test("French is unchanged: the same screens still read « Accueil », « Créer mon compte », « Bon retour »", () => {
   setLocaleForTests("fr");
   show(<LoginScreen {...props("Login")} />);
   expect(screen.getByText("Bon retour")).toBeTruthy();
   expect(screen.getByText("Mot de passe oublié ?")).toBeTruthy();
-  expect(t("common.tab.qg")).toBe("QG");
+  expect(t("common.tab.home")).toBe("Accueil");
 });

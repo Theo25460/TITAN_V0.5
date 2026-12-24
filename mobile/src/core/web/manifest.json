@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "0bede445436a62ccbbc7a6ab8ccd94937edb53b0",
+  "sha": "d91ece0558fbb5b88de19778a4bd3bc6d98c28be",
   "files": {
     "format.js": "1c9c19b36dec0f389f5e14b23299ff48ca765cc2d63327ef2034c525aa81fcb7",
     "training-store.js": "ca5cf255a3a5875201b9683d1104da12981326a3070e8308ea27298f727fb38e",
@@ -12,7 +12,7 @@
     "sport-insights.js": "e25e743a5fe8f8cfd5ae6285979a97ac28a5c6d2d4bd383550fb5dfb5ad85d38",
     "progress.js": "10427ec410b44ffe51e780ed9b8fa495ffbebbc0722d838c1cb43bdcde075d19",
     "questions.js": "0476b2c22bdce4a4e2528adf6f127dba62bb2e72de453e365527cf87e7c2d748",
-    "renaissance-catalog.js": "a9b08c20e48a71878ad9ea7596ec4cb4aa1c52d41ae5c9e917569dbb030ce41e",
+    "renaissance-catalog.js": "268b2d4a290cd08ad8092349998632035f2289d3b9c9c78d690f61cd74a2ad83",
     "renaissance-engine.js": "7efeb93488f472f26415854d478dd58fa69b0cf72b3ac162a1c9a87a605723fe",
     "campaign-quests.js": "28fc3d4f3c956014ce729f5bd24449d05717e7edd1a13576f43dd60bcdd599d5",
     "campaign-encounters.js": "e3f6d81cb1cb665933702536048d0bf92dd254846cb5ff12fb4be669f4c2d1e2",
@@ -59,6 +59,6 @@
     "club-season.js": "569dfacd46bee72e8a9ecc3f29800bd74dde87e7fba41f5cb7d06b20e883f5dc",
     "club-match.js": "5fbb4feda108a977baeed7636d2c96139d55fd11307d8fa772f8538d08a37c0b",
     "share-story.js": "6648ca39006a11ca232771f249075d9cb632d03777edb5bdbd9f66d38460d254",
-    "directory.js": "a958d29af112844720cce23835a4fa01cdfb800397970e3f3e7ec4988e42048c"
+    "directory.js": "92bc6710d3372c437c8b37baaf28a1b55709db438eafd22b18e1863a2d4a9477"
   }
 }
