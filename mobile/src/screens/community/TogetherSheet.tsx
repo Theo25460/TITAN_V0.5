@@ -48,9 +48,24 @@ export const SharedRow = ({ all, onPress, last = false }: { all: Shared[]; onPre
 export function useShareds(owner: string) {
   const { act, busy, notice, forget } = useAct(owner);
   const take = (k: Shared, on: boolean, sheet = true) => act(k.id, () => (k.id === "common-quest" ? api.commonQuestJoin(owner, k.ref, on) : k.id === "world-goal" ? api.worldGoalJoin(owner, k.ref, on) : api.expeditionJoin(k.ref)), {
-    sheet, social: k.id === "expedition", read: k.id === "common-quest" ? [commonKey(owner), ["events", owner]] : k.id === "world-goal" ? [worldKey(owner), ["events", owner]] : [], done: t(on ? "community.together.joined" : "community.together.left"),
+    sheet, social: k.id === "expedition", read: k.id === "common-quest" ? [commonKey(owner)] : k.id === "world-goal" ? [worldKey(owner)] : [], done: t(on ? "community.together.joined" : "community.together.left"),
   });
   return { take, busy, notice, forget };
+}
+
+/** One of them, whole: how far, my own part, join or leave. `full`: the full button of the screen. */
+export function SharedOne({ k, full, line, busy, onTake }: { k: Shared; full: boolean; line: boolean; busy: string | null; onTake: (on: boolean) => void }) {
+  const button = (on: boolean) => ({ label: t(on ? "community.together.join" : "community.together.leave"), accessibilityLabel: `${t(on ? "community.together.join" : "community.together.leave")}, ${k.title}`, loading: busy === k.id, disabled: !!busy, onPress: () => onTake(on), testID: `${on ? "join" : "leave"}-${k.id}` });
+  return (
+    <View style={[styles.one, line && styles.line]} testID={k.id}>
+      <Txt as="section">{k.title}</Txt>
+      <Txt>{sharedLine(k)}</Txt>
+      <Progress value={k.value} max={Math.max(1, k.goal)} label={t("community.together.bar")} tone="space" />
+      {k.note || k.joined ? <Txt as="secondary">{[k.note, k.joined ? t("community.together.mine", { value: amount("effort_minutes", k.mine) }) : ""].filter(Boolean).join(". ")}</Txt> : null}
+      {k.more ? <Txt as="secondary">{k.more}</Txt> : null}
+      {k.open && !k.joined ? <Button kind={full ? "primary" : "secondary"} {...button(true)} /> : k.open && k.id !== "expedition" ? <Button kind="text" {...button(false)} /> : null}
+    </View>
+  );
 }
 
 export function TogetherSheet({ owner, all, failed, onRetry, visible, onClose }: { owner: string; all: Shared[]; failed: boolean; onRetry: () => void; visible: boolean; onClose: () => void }) {
@@ -61,15 +76,7 @@ export function TogetherSheet({ owner, all, failed, onRetry, visible, onClose }:
     <LocalSheet visible={visible} onClose={onClose} title={t("community.together.name")}>
       <View testID="together-sheet">
         {all.map((k, i) => (
-          <View key={k.id} style={[styles.one, i > 0 && styles.line]} testID={k.id}>
-            <Txt as="section">{k.title}</Txt>
-            <Txt>{sharedLine(k)}</Txt>
-            <Progress value={k.value} max={Math.max(1, k.goal)} label={t("community.together.bar")} tone="space" />
-            {k.note || k.joined ? <Txt as="secondary">{[k.note, k.joined ? t("community.together.mine", { value: amount("effort_minutes", k.mine) }) : ""].filter(Boolean).join(". ")}</Txt> : null}
-            {k.more ? <Txt as="secondary">{k.more}</Txt> : null}
-            {k.open && !k.joined ? <Button kind={k === first ? "primary" : "secondary"} label={t("community.together.join")} accessibilityLabel={`${t("community.together.join")}, ${k.title}`} loading={busy === k.id} disabled={!!busy} onPress={() => take(k, true)} testID={`join-${k.id}`} />
-              : k.open && k.id !== "expedition" ? <Button kind="text" label={t("community.together.leave")} accessibilityLabel={`${t("community.together.leave")}, ${k.title}`} loading={busy === k.id} disabled={!!busy} onPress={() => take(k, false)} testID={`leave-${k.id}`} /> : null}
-          </View>
+          <SharedOne key={k.id} k={k} full={k === first} line={i > 0} busy={busy} onTake={(on) => void take(k, on)} />
         ))}
         {failed ? <Failed text={t("community.together.error")} onRetry={onRetry} /> : null}
         {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Txt> : null}

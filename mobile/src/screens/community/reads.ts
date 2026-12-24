@@ -1,13 +1,12 @@
 /* What Communauté reads besides its main answer (useSocial). Each part has its server flag, closed until the owner opens it: closed,
    nothing is asked. The two shared goals are read when the view that shows them opens, never with the screen. */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import * as api from "../../data/api";
 import { flagsQuery, useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { loadGuildChat } from "../../lib/nativeConnections";
 import { useOnline } from "../../lib/network";
-import { eventsKey } from "./EventsScreen";
 
 /** What is not here yet is on its way, or could not be asked: offline, a part never read is said to be missing, never shown as empty. */
 type Read = { data: unknown; isError: boolean; isPending: boolean };
@@ -36,21 +35,29 @@ export function useCordees(owner: string) {
 
 export const commonKey = (owner: string) => ["common-quest", owner] as const;
 export const worldKey = (owner: string) => ["world-goal", owner] as const;
-/** The quest of the week and the shared goal. An older server without them only hides them. */
+/** An older server without the function: nothing to show, not a failure. */
+const orNone = <V,>(owner: string, name: string) => api.ownerRpc<V>(owner, name, {}).then((v) => v ?? null).catch((e) => { if (api.rpcMissing(e)) return null; throw e; });
+/** The quest of the week and the shared goal. */
 export function useShared(owner: string) {
-  const qc = useQueryClient();
-  const questOn = useServerFlag("screens.commonquest");
-  const goalOn = useServerFlag("screens.worldgoal");
-  const known = () => qc.getQueryState<api.EventsState>(eventsKey(owner));
-  const read = <V,>(name: string) => api.ownerRpc<V>(owner, name, {}).then((v) => v ?? null).catch((e) => { if (api.rpcMissing(e)) return null; throw e; });
-  const quest = useQuery({ queryKey: commonKey(owner), queryFn: () => read<api.CommonQuest>("titan_common_quest_v1"), enabled: questOn, retry: false, staleTime: 60_000, initialData: () => known()?.data?.common ?? undefined, initialDataUpdatedAt: () => known()?.dataUpdatedAt });
-  const goal = useQuery({ queryKey: worldKey(owner), queryFn: () => read<api.WorldGoal>("titan_world_goal_v1"), enabled: goalOn, retry: false, staleTime: 60_000, initialData: () => known()?.data?.goal ?? undefined, initialDataUpdatedAt: () => known()?.dataUpdatedAt });
+  const online = useOnline();
+  const questOn = useServerFlag("screens.commonquest"), goalOn = useServerFlag("screens.worldgoal");
+  const quest = useQuery({ queryKey: commonKey(owner), queryFn: () => orNone<api.CommonQuest>(owner, "titan_common_quest_v1"), enabled: questOn, retry: false, staleTime: 60_000 });
+  const goal = useQuery({ queryKey: worldKey(owner), queryFn: () => orNone<api.WorldGoal>(owner, "titan_world_goal_v1"), enabled: goalOn, retry: false, staleTime: 60_000 });
+  const a = stateOf(quest, online, questOn), b = stateOf(goal, online, goalOn);
   return {
     quest: questOn ? quest.data ?? null : null,
     goal: goalOn ? goal.data ?? null : null,
-    failed: (questOn && quest.isError && !quest.data) || (goalOn && goal.isError && !goal.data),
+    loading: a.loading || b.loading, failed: a.failed || b.failed,
     refetch: () => Promise.all([questOn ? quest.refetch() : null, goalOn ? goal.refetch() : null]),
   };
+}
+
+/** AUD-25: this week and the one before, when they were held and their credits not collected yet. */
+export const cadenceKey = (owner: string) => ["cadence-week", owner] as const;
+export function useHeldWeeks(owner: string) {
+  const q = useQuery({ queryKey: cadenceKey(owner), queryFn: () => orNone<api.CadenceStatus>(owner, "titan_cadence_week_status_v1"), retry: false, staleTime: 60_000 });
+  const weeks = q.data ? [{ ...q.data.current, now: true }, { ...q.data.previous, now: false }].filter((w) => w.held && !w.claimed) : [];
+  return { weeks, ...stateOf(q, useOnline()), refetch: q.refetch };
 }
 
 export const blocksKey = (owner: string) => ["blocks", owner] as const;
