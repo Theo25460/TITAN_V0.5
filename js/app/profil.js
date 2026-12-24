@@ -42,7 +42,8 @@
   const aventure = () => { const s = A()?.snapshot; return s && !s.local && s.owner === root.state?.user?.id ? s : null; };
   const gagnes = () => (guest() || !root.TitanTitles ? [] : root.TitanTitles.earned({ rewards: aventure()?.rewards || A()?.snapshot?.rewards || [], expeditionTitles: S.etat().titres || [], catalog: C() }));
   const nomTitre = (x) => (x?.key ? insigne(x).nom : "");
-  const nomNiveau = (p) => T("niveau", { n: p.level, grade: p.rank.name });
+  /** Sans compte, le niveau est calculé sur l'appareil : il se dit estimé. */
+  const nomNiveau = (p) => (p.guest ? T("niveauEstime", { n: p.level }) : T("niveau", { n: p.level, grade: p.rank.name }));
   const dire = (phrase) => UI.message({ texte: phrase });
   /** Pourquoi une écriture n'est pas passée, avec les mots de l'écran. */
   const refus = (e, sinon = T("refuse")) => {

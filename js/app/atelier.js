@@ -20,7 +20,10 @@
   let essai = null;
   /** Le catalogue lu, à qui il est, et ce qui empêche de le lire (« absent » : ce serveur ne l'a pas). */
   let data = null, dataDe = null, panne = "", absent = false;
-  let demande = null, tour = 0, envoi = false, achat = false;
+  let demande = null, tour = 0, achat = false;
+  /** L'envoi en cours, avec le compte qui l'a demandé : il ne bloque que lui. */
+  let envoi = null;
+  const occupe = () => Boolean(envoi && tient(envoi));
 
   /* ---------- Le catalogue ---------- */
   const manque = (e) => e?.code === "PGRST202" || String(e?.message || "").includes("Could not find");
@@ -81,7 +84,7 @@
   }
   function oublier() { data = null; dataDe = null; panne = ""; absent = false; essai = null; }
   /** Le compte change : rien de l'ancien ne reste, ni à l'écran ni en route. */
-  function changer() { ++tour; arreter(); oublier(); envoi = false; rendre(); }
+  function changer() { ++tour; arreter(); oublier(); envoi = null; rendre(); }
 
   /* ---------- Les objets ---------- */
   const credits = () => Number(data?.credits) || 0;
@@ -156,7 +159,7 @@
     const o = objets(genre).find((x) => x.id === essai);
     if (!o || (o.etat === "porte" && !o.prete)) return "";
     const reste = credits() - o.prix, garder = o.prete && o.vendu && reste >= 0;
-    const b = (libelle, geste, genreBouton = "principal") => bouton({ libelle, genre: genreBouton, inactif: envoi, attrs: { "data-geste": geste } });
+    const b = (libelle, geste, genreBouton = "principal") => bouton({ libelle, genre: genreBouton, inactif: occupe(), attrs: { "data-geste": geste } });
     const choisir = o.etat === "acquis" || o.etat === "prete" ? b(T("choisir"), "choisir") : "";
     let phrase = "", suite = "";
     if (o.prete) { phrase = garder ? T("garderPour", { prix: enCredits(o.prix) }) : T("prete"); suite = garder ? b(T("garder"), "debloquer", choisir ? "second" : "principal") : ""; }
@@ -235,17 +238,17 @@
   /** Un envoi à la fois : le bouton attend, l'aperçu reste libre. */
   async function envoyer(action) {
     const c = contexte();
-    if (envoi || !tient(c)) return;
+    if (occupe() || !tient(c)) return;
     const avait = zone.querySelector('[data-zone="geste"]').contains(document.activeElement), voulu = essai;
-    envoi = true;
+    envoi = c;
     rendre();
     try {
       if ((await action(c)) !== false && tient(c) && essai === voulu) essai = null;
     } catch (e) {
       if (tient(c)) dire(genre === "portrait" && A()?.message && !/ACCOUNT_CHANGED/.test(String(e?.message)) ? A().message(e) : phraseDe(e));
     } finally {
+      if (envoi === c) envoi = null;
       if (tient(c)) {
-        envoi = false;
         rendre();
         if (avait && (document.activeElement === document.body || !document.activeElement)) { const b = zone.querySelector("[data-geste]"); if (b instanceof HTMLElement) b.focus(); else curseur(); }
       }
@@ -261,7 +264,7 @@
   /** Débloquer : une question à la fois, et le serveur décide. Sans réseau, rien ne s'ouvre et rien n'est débité. */
   async function debloquer() {
     const c = contexte(), slot = genre, o = objets(slot).find((x) => x.id === essai);
-    if (!o || achat || envoi || !tient(c) || dataDe !== c.owner) return;
+    if (!o || achat || occupe() || !tient(c) || dataDe !== c.owner) return;
     if (!navigator.onLine) return dire(T("refus.reseauAchat"));
     const reste = credits() - o.prix;
     achat = true;

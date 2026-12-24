@@ -2,7 +2,7 @@
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 
 /* ---------- L'en-tête d'une page ouverte depuis une autre ---------- */
-.pf-main > header { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pf-main > header { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; margin-bottom: 8px; }
 .pf-main > header > h1 { flex: 1 1 auto; }
 .pf-main > header > .pg-outils { display: flex; align-items: center; margin-inline-start: auto; }
 .pf-main > header:has(> .pg-outils:not(:empty)) > h1 { padding-inline-end: 0; }

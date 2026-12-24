@@ -250,6 +250,35 @@ for (const [nom, changer] of [
   assert.deepEqual(await appels(page), []);
 });
 
+// Repris de smoke (« pending avatar intent is discarded after… ») : l'ancienne connexion ne choisit rien pour la suivante, et ne la bloque pas.
+for (const quoi of ["aller-retour de compte", "même compte, autre session", "autre client", "aller-retour de client"]) test(`Portrait envoyé, puis ${quoi} : l'ancienne réponse ne touche à rien et le choix reste possible`, async (t) => {
+  const { page } = await atelier(t, null);
+  await page.evaluate(() => {
+    const action = window.TitanAdventure.action;
+    window.envois = []; window.TitanAdventure.refresh = async () => window.TitanAdventure.snapshot;
+    window.TitanAdventure.action = async (...a) => { window.envois.push(a[1].avatar); if (window.envois.length > 1) return action(...a); await new Promise((r) => { window.lacher = r; }); return window.TitanAdventure.snapshot; };
+  });
+  await objet(page, "ranger").click();
+  await page.locator('[data-geste="choisir"]').click();
+  await page.waitForFunction(() => window.envois.length === 1);
+  await page.evaluate(async (quoi) => {
+    const moi = window.state.user.id, client = window.titanClient;
+    const vu = async () => { dispatchEvent(new CustomEvent("titan:history-updated")); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+    const compte = async (id) => { window.titanInvalidateAccountSession(moi); window.state.user.id = id; window.titanAccountTransition.active = false; dispatchEvent(new CustomEvent("titan:account-changed")); await vu(); };
+    if (quoi === "aller-retour de compte") { await compte("guest_autre_personne"); await compte(moi); }
+    else if (quoi === "même compte, autre session") await compte(moi);
+    else { window.titanClient = {}; await vu(); if (quoi === "aller-retour de client") { window.titanClient = client; await vu(); } }
+    window.lacher();
+  }, quoi);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  assert.deepEqual(await page.evaluate(() => window.envois), ["ranger"], "rien ne repart tout seul");
+  assert.equal(await objet(page, "scout").getAttribute("data-etat"), "porte", "le portrait d'avant l'envoi reste");
+  await objet(page, "ranger").click();
+  await page.locator('[data-geste="choisir"]').click();
+  await page.locator('[data-choix="ranger"][data-etat="porte"]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), ["ranger", "ranger"]);
+});
+
 test("L'ancienne adresse de l'offre conduit au Profil, avec sa provenance", async (t) => {
   const f = await ouvrir("regulier", "/boutique?source=twa#plus");
   t.after(() => f.context.close());

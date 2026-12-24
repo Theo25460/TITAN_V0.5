@@ -324,3 +324,25 @@ test("TITAN+ : sans compte, l'offre se lit et le bouton crée le compte ; sans s
   assert.equal(await page.getByRole("link", { name: "Créer un compte" }).getAttribute("href"), "/login?mode=signup&next=%2Fprofile%23titan-plus");
   assert.equal(await page.locator(".pf-deux svg").count(), 1);
 });
+
+/* ---------- Accessibilité ---------- */
+const axe = async (page) => {
+  await page.addScriptTag({ path: new URL("../../node_modules/axe-core/axe.min.js", import.meta.url).pathname });
+  return page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)));
+};
+for (const [nom, chemin, repere] of [["regulier", "/profile", "[data-annee]"], ["regulier", "/profile#public", "[data-carte-active]"], ["regulier", "/profile#titan-plus", "[data-plus]"], ["abonne", "/profile#titan-plus", '[data-plus="actif"]'], [null, "/profile", "[data-annee]"], [null, "/profile#titan-plus", "[data-plus]"], ["regulier", "/boutique", "[data-objets]"]])
+  test(`Accessibilité, ${nom || "sans compte"} sur ${chemin} : axe sans faute`, async (t) => {
+    const f = await ouvrir(nom, chemin);
+    t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+    await f.page.locator(repere).first().waitFor();
+    await f.page.emulateMedia({ reducedMotion: "reduce" });
+    if (nom && chemin !== "/boutique") await serveurLu(f.page);
+    assert.deepEqual(await axe(f.page), []);
+    for (const ouvre of chemin === "/profile" && nom ? ["[data-niveau]", "[data-titre]", "[data-vitrine-choisir]"] : []) {
+      await f.page.locator(ouvre).click();
+      await feuille(f.page).waitFor();
+      assert.deepEqual(await axe(f.page), [], ouvre);
+      await f.page.keyboard.press("Escape");
+      await ferme(f.page);
+    }
+  });

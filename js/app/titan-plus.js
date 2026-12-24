@@ -204,7 +204,9 @@
   /** L'année de cette personne, en deux moitiés ; sans séance, un dessin d'exemple qui le dit. */
   function dessin() {
     const a = root.TitanProfil.annee(), vraie = a.seances > 0;
-    return `<figure class="pf-deux" aria-hidden="true"><figcaption><span class="t-legende">${ecrire(T("avant"))}</span><span class="t-legende">${ecrire(T("recentes"))}</span></figcaption>${UI.crete({ nom: vraie ? T("dessin") : texte("profil.exemple"), minutes: vraie ? a.minutes : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], tableau: false })}</figure>`;
+    const nom = vraie ? T("dessin") : texte("profil.exemple");
+    // Une image : les valeurs se lisent dans le Profil et les Statistiques, pas ici.
+    return `<figure class="pf-deux" role="img" aria-label="${esc(nom)}"><figcaption><span class="t-legende">${ecrire(T("avant"))}</span><span class="t-legende">${ecrire(T("recentes"))}</span></figcaption><div inert>${UI.crete({ nom, minutes: vraie ? a.minutes : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], tableau: false })}</div></figure>`;
   }
   const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
   const avantages = () => `<div class="pf-avantages">${AVANTAGES.map(([id, dessinIcone]) => rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`), detail: id === "pub" ? "" : T(`avantages.${id}Detail`), attrs: { "data-avantage": id } })).join("")}</div>`;

@@ -3006,12 +3006,11 @@ test("records : 200 sports, chacun s'atteint depuis le filtre, et une marque ram
   await context.close();
 });
 
-async function profileRadioPage(width, chemin = "/profile") {
+async function profileRadioPage(width) {
   const fixture = await newPage(width), { page } = fixture;
-  await page.goto(BASE + chemin, { waitUntil: "load" });
+  await page.goto(BASE + "/reglages", { waitUntil: "load" });
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  if (chemin === "/profile") for (const key of ["identity", "sport"]) await page.locator(`[data-profile-group="${key}"] > summary`).click();
-  else await page.locator('[data-reglage="cadence"]').waitFor();
+  await page.locator('[data-reglage="cadence"]').waitFor();
   return fixture;
 }
 /** L1: a setting lives in a sheet of Réglages, closed again when the account changes. Opens it when it is not already there. */
@@ -3021,10 +3020,10 @@ const inSheet = (page, row, selector) => page.evaluate(({ row, selector }) => {
 }, { row, selector });
 
 // Read fixtures keep the SDK RPC transport and inspect both account-bound requests.
-async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allowWrites = false, allowDeletion = false, chemin = "/profile" } = {}) {
-  const f = await profileRadioPage(360, chemin), { page } = f;
-  // The pair of reads each page starts for an account: its card and titles in the Profil, its sources in Réglages.
-  const pair = chemin === "/profile" ? ["titan_public_card_settings", "titan_expedition_titles"] : ["titan_sources_v1", "titan_source_center_v1"];
+async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allowDeletion = false } = {}) {
+  const f = await profileRadioPage(360), { page } = f;
+  // The pair of reads Réglages starts for an account. The pair of the Profil (card and titles) is played in profil-serveur.e2e.mjs.
+  const pair = ["titan_sources_v1", "titan_source_center_v1"];
   t.after(async () => { await f.context.close(); assert.deepEqual(f.errors, []); });
   const requests = [];
   await page.route(new RegExp(`/rest/v1/rpc/(${pair.join("|")})$`), async route => {
@@ -3035,14 +3034,8 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
     const label = `read-${response.label || request.index}`;
     await route.fulfill({ status: response.status || 200, contentType: "application/json", body: JSON.stringify(response.status ? { code: response.code || "XX000", message: "synthetic failure" } : kind === "titan_public_card_settings" ? { enabled: true, slug: label, show: {} } : kind === "titan_sources_v1" ? [] : kind === "titan_source_center_v1" ? { sources: [] } : [{ title: label, expedition: "Synthetic expedition" }]) });
   });
-  await page.evaluate(({ sessionOwner, rollover, allowWrites, allowDeletion, pair }) => {
+  await page.evaluate(({ sessionOwner, rollover, allowDeletion, pair }) => {
     window.profileReadSettled = 0; window.profileReadSessionCalls = 0;
-    if (allowWrites && window.TitanJourneyPanel) {
-      // This fixture holds one public-card auth preflight. A background career read
-      // must not consume that one-shot hold before the user edits the card.
-      window.TitanJourneyPanel.reset();
-      window.TitanJourneyPanel.mount = () => {};
-    }
     window.readOwnerId = letter => letter === "a" ? "00000000-0000-4000-8000-000000000111" : "00000000-0000-4000-8000-000000000222";
     window.profileReadSessionOwner = sessionOwner;
     const client = window.titanClient, rpc = client.rpc.bind(client);
@@ -3054,9 +3047,9 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
       return { data: { session: { user: { id: window.readOwnerId(letter) }, access_token: `read-${letter}-token` } }, error: null };
     };
     client.rpc = (name, ...args) => {
-      if (!pair.includes(name) && !(allowWrites && name === "titan_public_card_save") && !(allowDeletion && name === "delete_own_account")) { const none = Promise.resolve({ data: null, error: { code: "PGRST202" } }); none.setHeader = () => none; return none; }
+      if (!pair.includes(name) && !(allowDeletion && name === "delete_own_account")) { const none = Promise.resolve({ data: null, error: { code: "PGRST202" } }); none.setHeader = () => none; return none; }
       const builder = rpc(name, ...args), then = builder.then.bind(builder);
-      builder.then = (resolve, reject) => then(value => { if (name === "delete_own_account") window.deleteRpcSettled++; else if (name === "titan_public_card_save") window.profileWriteSettled++; else window.profileReadSettled++; return resolve(value); }, reject);
+      builder.then = (resolve, reject) => then(value => { if (name === "delete_own_account") window.deleteRpcSettled++; else window.profileReadSettled++; return resolve(value); }, reject);
       return builder;
     };
     window.qrcode = () => ({ addData() {}, make() {}, createSvgTag: () => '<svg xmlns="http://www.w3.org/2000/svg"></svg>' });
@@ -3064,7 +3057,7 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
     const snapshot = { ...window.TitanAdventure.snapshot, owner: window.state.user.id };
     window.TitanAdventure = { snapshot, status: "ready", refresh: async () => snapshot };
     dispatchEvent(new CustomEvent("titan:history-updated"));
-  }, { sessionOwner, rollover, allowWrites, allowDeletion, pair });
+  }, { sessionOwner, rollover, allowDeletion, pair });
   f.requests = requests;
   f.waitRequests = async n => { const end = Date.now() + 2500; while (requests.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); assert.equal(requests.length, n, "each account starts its own pair of reads"); };
   f.respond = async (indices, response = {}) => {
@@ -3090,7 +3083,7 @@ async function profileReadsPage(t, { sessionOwner = "a", rollover = false, allow
 // The real local purge runs only against synthetic storage. Reload serves an inert
 // same-origin page so app startup cannot recreate keys and hide a mistaken purge.
 async function cacheConfirmationPage(t, { guest = false } = {}) {
-  const f = await profileReadsPage(t, { chemin: "/reglages" }), { page } = f;
+  const f = await profileReadsPage(t), { page } = f;
   await f.waitRequests(2); await f.respond([0, 1]);
   if (guest) await f.change("guest");
   f.reloads = 0;
@@ -3196,7 +3189,7 @@ test("cache confirmation: an unavailable purge helper never reports success by r
 });
 
 async function deleteAccountPage(t, { holdSession = false, holdQueue = false, rollover = false } = {}) {
-  const f = await profileReadsPage(t, { allowDeletion: true, chemin: "/reglages" }), { page } = f;
+  const f = await profileReadsPage(t, { allowDeletion: true }), { page } = f;
   await f.waitRequests(2); await f.respond([0, 1], { label: "account-a" });
   f.deletions = []; f.effects = [];
   await page.exposeFunction("recordDeletionEffect", effect => { f.effects.push(effect); });
@@ -3395,92 +3388,9 @@ test("account deletion context: silent session change during queue cleanup canno
   assert.equal(new URL(f.page.url()).pathname, "/reglages");
 });
 
-async function publicCardActionsPage(t, { holdSession = false, rollover = false } = {}) {
-  const f = await profileReadsPage(t, { allowWrites: true }), { page } = f;
-  await f.waitRequests(2); await f.respond([0, 1], { label: "account-a" });
-  f.writes = [];
-  await page.route("**/rest/v1/rpc/titan_public_card_save", async route => {
-    const bearer = route.request().headers().authorization;
-    const params = route.request().postDataJSON(), index = f.writes.length;
-    const call = { bearer, params, index }; f.writes.push(call);
-    const reply = await new Promise(resolve => { call.resolve = resolve; });
-    const letter = bearer === "Bearer read-b-token" ? "b" : "a";
-    const data = { enabled: params.p_enabled ?? true, show: params.p_show || {}, slug: `card-${letter}-${index}` };
-    await route.fulfill({ status: reply.status || 200, contentType: "application/json", body: JSON.stringify(reply.status ? { code: reply.code || "XX000", message: "synthetic unavailable" } : data) });
-  });
-  await page.evaluate(({ holdSession, rollover }) => {
-    window.profileWriteSettled = 0; window.cardWriteAuthCalls = 0;
-    window.cardWriteSessionOwner = "a";
-    // The calls are counted from the first press. The page also reads the session on its own (the adventure engine refreshes in the
-    // background): counted, such a read took the held or the first answer in place of the card's preflight, and the scenario shifted
-    // (E1: 3 failures in 10 and 2 in 10 under load). The preflight is asked in the task of the press, so it is always call 1.
-    window.cardWritePressed = false;
-    document.addEventListener("click", () => { window.cardWritePressed = true; }, { capture: true, once: true });
-    window.titanClient.auth.getSession = async () => {
-      const call = window.cardWritePressed ? ++window.cardWriteAuthCalls : 0;
-      const letter = rollover && call > 1 ? "b" : window.cardWriteSessionOwner;
-      const session = { user: { id: window.readOwnerId(letter) }, access_token: `read-${letter}-token` };
-      if (holdSession && call === 1) await new Promise(resolve => { window.releaseCardWriteSession = resolve; });
-      return { data: { session }, error: null };
-    };
-    const reset = window.TitanCard.resetLink;
-    window.cardLinkResets = 0;
-    window.TitanCard.resetLink = (...args) => { window.cardLinkResets++; return reset?.(...args); };
-  }, { holdSession, rollover });
-  f.waitWrites = async n => { const end = Date.now() + 3000; while (f.writes.length < n && Date.now() < end) await new Promise(r => setTimeout(r, 20)); assert.equal(f.writes.length, n); };
-  f.finish = async (index = 0, reply = {}) => {
-    f.writes[index].resolve(reply);
-    f.writeFinished = (f.writeFinished || 0) + 1;
-    await page.waitForFunction(n => window.profileWriteSettled >= n, f.writeFinished);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  };
-  f.switchAccount = async (kind = "owner", letter = "b") => {
-    await page.evaluate(letter => { window.cardWriteSessionOwner = letter; }, letter);
-    const count = f.requests.length;
-    await f.change(kind, letter); await f.waitRequests(count + 2);
-    await f.respond([count, count + 1], { label: `account-${letter}` });
-  };
-  f.settle = async () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  return f;
-}
-
-for (const field of ["enabled", "name"]) {
-  test(`public card actions: ${field} changes reach the server and use its canonical response`, async t => {
-    const f = await publicCardActionsPage(t);
-    await f.page.locator(field === "enabled" ? '[data-card-enabled]' : '[data-card-show="name"]').click(); await f.waitWrites(1);
-    assert.equal(f.writes[0].bearer, "Bearer read-a-token");
-    assert.deepEqual(f.writes[0].params, { p_enabled: field === "enabled" ? false : null, p_show: field === "name" ? { name: false } : {}, p_new_link: false });
-    await f.finish();
-    assert.equal(await f.page.locator(field === "enabled" ? '[data-card-enabled]' : '[data-card-show="name"]').isChecked(), false);
-    assert.equal(await f.page.evaluate(() => window.cardLinkResets), 1);
-  });
-}
-
-for (const change of ["owner", "roundtrip", "epoch", "client"]) {
-  test(`public card actions: discards an old response and notice after ${change}`, async t => {
-    const f = await publicCardActionsPage(t); await f.page.locator('[data-card-enabled]').click(); await f.waitWrites(1);
-    if (change === "roundtrip") { await f.switchAccount(); await f.switchAccount("owner", "a"); }
-    else await f.switchAccount(change, change === "owner" ? "b" : "a");
-    await f.finish();
-    assert.equal(await f.page.locator('[data-card-enabled]').isChecked(), true);
-    assert.doesNotMatch(await f.page.locator('#public input[readonly]').inputValue(), /card-a-0/);
-    assert.equal(await f.page.getByText("Profil public désactivé", { exact: true }).count(), 0);
-    assert.equal(await f.page.evaluate(() => window.cardLinkResets), 0);
-  });
-}
-
-for (const kind of ["epoch", "client"]) {
-  test(`profile reads: a ${kind} change of the same owner invalidates old replies`, async t => {
-    const f = await profileReadsPage(t); await f.waitRequests(2); await f.change(kind, "a"); await f.waitRequests(4);
-    await f.respond([2, 3], { label: "new-context" }); await f.respond([0, 1], { label: "obsolete" });
-    assert.equal(await f.page.locator('#public input[readonly]').inputValue(), "https://titan-app.fr/u/read-new-context");
-    assert.doesNotMatch(await f.page.locator('#collection').innerText(), /read-obsolete/);
-  });
-}
-
 // Synthetic accounts only. Keep the real RPC builder and intercept its HTTP transport.
 async function profileExportPage(t, { hold = true, holdSession = false, rollover = false, mode = "ok", guest = false } = {}) {
-  const f = await profileRadioPage(360, "/reglages"), { page } = f;
+  const f = await profileRadioPage(360), { page } = f;
   t.after(async () => { await f.context.close(); assert.deepEqual(f.errors, []); });
   const releases = [];
   await page.route("**/rest/v1/rpc/export_own_data", async route => {
@@ -3635,7 +3545,7 @@ test("profile export: discovery retains its local export without an RPC", async 
 
 for (const width of [360, 1280]) {
   test(`settings radios: the weekly target wraps, preserves focus through updates and persists at ${width}px`, async t => {
-    const { page, context, errors } = await profileRadioPage(width, "/reglages");
+    const { page, context, errors } = await profileRadioPage(width);
     t.after(() => context.close());
     await page.locator('[data-reglage="cadence"]').click();
     const group = page.getByRole("radiogroup", { name: /^Jours/ });
@@ -3670,85 +3580,6 @@ for (const width of [360, 1280]) {
     assert.equal(await page.evaluate(() => window.state.user.weeklyGoalSessions), 6);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     if (process.env.TITAN_QA_SCREENSHOTS) await page.screenshot({ path: `/tmp/titan-radio-profile-${width}.png`, fullPage: true });
-    assert.deepEqual(errors, []);
-  });
-
-  test(`profile radios: avatars skip locked choices, retain focus and persist through existing actions at ${width}px`, async t => {
-    const { page, context, errors } = await profileRadioPage(width);
-    t.after(() => context.close());
-    const group = page.getByRole("radiogroup", { name: "Personnage", exact: true });
-    assert.equal(await group.locator('[tabindex="0"]').count(), 1);
-    assert.equal(await group.locator('[aria-disabled="true"][tabindex="-1"]').count(), 4);
-    const progression = await page.evaluate(() => ({ xp: window.TitanAdventure.snapshot.xp, level: window.TitanAdventure.snapshot.level }));
-    await page.locator('[data-avatar="scout"]').focus();
-    for (const [key, avatar] of [["ArrowLeft", "ranger"], ["ArrowRight", "scout"], ["ArrowUp", "ranger"], ["ArrowDown", "scout"]]) {
-      await page.keyboard.press(key);
-      await page.locator(`[data-avatar="${avatar}"][aria-checked="true"]`).waitFor();
-      assert.equal(await page.evaluate(avatar => document.activeElement?.dataset.avatar === avatar, avatar), true, key);
-      assert.equal(await group.locator('[tabindex="0"]').count(), 1);
-    }
-    await page.locator('[data-avatar="ranger"]').focus();
-    await page.keyboard.press("Space");
-    await page.locator('[data-avatar="ranger"][aria-checked="true"]').waitFor();
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset.avatar), "ranger");
-    await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement?.closest('[role="radiogroup"][aria-label="Personnage"]') === null), true);
-    await page.keyboard.press("Shift+Tab");
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset.avatar), "ranger");
-    await page.reload({ waitUntil: "load" });
-    await page.locator('[data-profile-group="identity"] > summary').click();
-    await page.locator('[data-avatar="ranger"][aria-checked="true"]').waitFor();
-    assert.deepEqual(await page.evaluate(() => ({ xp: window.TitanAdventure.snapshot.xp, level: window.TitanAdventure.snapshot.level })), progression);
-    assert.deepEqual(errors, []);
-  });
-}
-
-for (const transition of ["owner round trip", "same owner epoch", "client replacement", "client round trip"]) {
-  test(`profile radios: pending avatar intent is discarded after ${transition}`, async t => {
-    const { page, context, errors } = await profileRadioPage(360);
-    t.after(() => context.close());
-    await page.evaluate(() => {
-      const action = window.TitanAdventure.action;
-      window.radioAvatarCalls = [];
-      window.TitanAdventure.refresh = async () => window.TitanAdventure.snapshot;
-      window.TitanAdventure.action = async (...args) => {
-        window.radioAvatarCalls.push(args[1].avatar);
-        await new Promise(resolve => { window.releaseRadioAvatar = resolve; });
-        return action(...args);
-      };
-    });
-    await page.locator('[data-avatar="scout"]').focus();
-    await page.keyboard.press("ArrowRight");
-    await page.waitForFunction(() => window.radioAvatarCalls.length === 1);
-    await page.keyboard.press("ArrowLeft");
-    await page.evaluate(async transition => {
-      const owner = window.state.user.id, client = window.titanClient;
-      const observedRender = async () => {
-        dispatchEvent(new CustomEvent("titan:history-updated"));
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      };
-      if (transition === "owner round trip") {
-        window.state.user.id = "guest_radio_other";
-        await observedRender();
-        window.state.user.id = owner;
-        await observedRender();
-      } else if (transition === "same owner epoch") {
-        window.titanInvalidateAccountSession(owner);
-        window.titanAccountTransition.active = false;
-        dispatchEvent(new CustomEvent("titan:account-changed"));
-      } else {
-        window.titanClient = {};
-        await observedRender();
-        if (transition === "client round trip") {
-          window.titanClient = client;
-          await observedRender();
-        }
-      }
-      window.releaseRadioAvatar();
-    }, transition);
-    await page.locator('[data-avatar="ranger"][aria-checked="true"]').waitFor();
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.deepEqual(await page.evaluate(() => window.radioAvatarCalls), ["ranger"], "the old queued scout intent is not replayed");
     assert.deepEqual(errors, []);
   });
 }

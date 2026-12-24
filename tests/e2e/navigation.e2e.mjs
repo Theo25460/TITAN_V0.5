@@ -299,15 +299,16 @@ test("le retour ramène là d'où l'on vient", async () => {
 
 test("les seize parcours se font avec les seuls éléments visibles", async () => {
   // Chaque écran de destination s'atteint depuis l'Accueil par des liens visibles, sans déplier, sans menu, en trois touchers au plus.
-  const DESTINATIONS = { "/training": 1, "/journal": 1, "/adventure": 1, "/social": 1, "/profile": 1, "/notifications": 1, "/stats": 2, "/records": 2, "/objectifs": 2, "/prevoir": 1, "/reglages": 2, "/titan-plus": 2, "/coaching": 2, "/boutique": 2, "/service": 3 };
+  // TITAN+ est une vue du Profil (L7) : son adresse est /profile#titan-plus ; la page publique /titan-plus en garde le détail.
+  const DESTINATIONS = { "/training": 1, "/journal": 1, "/adventure": 1, "/social": 1, "/profile": 1, "/notifications": 1, "/stats": 2, "/records": 2, "/objectifs": 2, "/prevoir": 1, "/reglages": 2, "/profile#titan-plus": 2, "/titan-plus": 3, "/coaching": 2, "/boutique": 2, "/service": 3 };
   const { page, context, aller } = await ouvrir();
   try {
     const distance = new Map([["/aujourdhui", 0]]);
-    for (const chemin of ["/aujourdhui", "/journal", "/training", "/adventure", "/social", "/profile", "/stats", "/records", "/reglages"]) {
+    for (const chemin of ["/aujourdhui", "/journal", "/training", "/adventure", "/social", "/profile", "/stats", "/records", "/reglages", "/profile#titan-plus"]) {
       if (!distance.has(chemin)) continue;
       await aller(chemin);
       await calme(page);
-      const vus = await page.evaluate(() => [...document.querySelectorAll("a[href]")].filter(a => a.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && a.getBoundingClientRect().width > 1).map(a => new URL(a.href, location.href)).filter(u => u.origin === location.origin).map(u => u.pathname));
+      const vus = await page.evaluate(() => [...document.querySelectorAll("a[href]")].filter(a => a.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && a.getBoundingClientRect().width > 1).map(a => new URL(a.href, location.href)).filter(u => u.origin === location.origin).map(u => u.pathname === "/profile" && u.hash ? u.pathname + u.hash : u.pathname));
       for (const v of vus) distance.set(v, Math.min(distance.get(v) ?? 99, distance.get(chemin) + 1));
     }
     const manques = Object.entries(DESTINATIONS).filter(([d, max]) => (distance.get(d) ?? 99) > max).map(([d, max]) => `${d} : ${distance.get(d) ?? "jamais"} au lieu de ${max}`);
