@@ -78,7 +78,7 @@ export function useAnswers(owner: string) {
   }
   const answer = (x: Asked, status: "accepted" | "declined", read: string[][]) => run(x.id + status, () => portal(owner, "assignment_status", { id: x.id, revision: x.revision, status }), { read });
   return {
-    today: plan.today, active: plan.active, busy, run, say,
+    today: plan.today, active: plan.active, busy, run, say, place, unplace,
     accept: async (x: Asked, read: string[][]) => {
       const refused = await answer(x, "accepted", read);
       if (refused) say({ text: refused });

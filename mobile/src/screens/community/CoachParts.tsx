@@ -7,6 +7,7 @@ import { Format, Sports } from "../../core";
 import { rememberCoach } from "../../data/coachMemory";
 import { t } from "../../i18n";
 import { jourLong, majuscule } from "../../lib/prevoir";
+import { colors } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Chip } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
@@ -20,6 +21,13 @@ import { Chips, Failed } from "./parts";
 /** A name and what it is worth, one per line. */
 export const Values = ({ rows, testID }: { rows: [string, string][]; testID?: string }) => <View testID={testID}>{rows.map(([title, note], i) => <ListRow key={title} title={title} note={note} last={i === rows.length - 1} />)}</View>;
 export const Words = ({ children, testID }: { children: ReactNode; testID?: string }) => <Txt as="secondary" testID={testID}>{children}</Txt>;
+
+/** One thing a coach sent, one under the other: a line between two, never a card. */
+export const Piece = ({ last = false, testID, children }: { last?: boolean; testID?: string; children: ReactNode }) => <View style={[styles.piece, !last && styles.under]} testID={testID}>{children}</View>;
+/** Where it stands: what waits for somebody is in the colour that waits; the word always says it. */
+export const Standing = ({ label, tone, testID }: { label: string; tone?: string; testID?: string }) => <View testID={testID}><Txt as="label" tone={tone === "wait" || tone === "gap" ? "attention" : "default"}>{label}</Txt></View>;
+/** Buttons side by side, one under the other when they no longer fit. */
+export const Actions = ({ children }: { children: ReactNode }) => <View style={styles.actions}>{children}</View>;
 
 /** « Tous les sports, depuis le 20 novembre » */
 export const sharedLine = (l: CoachLink) => [sportName(l.sport), t("coach.partage.depuis", { jour: dayOf(l.since_date) })].join(", ");
@@ -92,4 +100,9 @@ export function useStop(owner: string, side: Side) {
   return { ask, busy: busy === "revoke" };
 }
 
-const styles = StyleSheet.create({ list: { gap: 12 } });
+const styles = StyleSheet.create({
+  list: { gap: 12 },
+  piece: { gap: 8, paddingVertical: 16 },
+  under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+});

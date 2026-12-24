@@ -265,7 +265,8 @@ test("les appels : jamais plus qu'avant ; l'accueil du coach lit cinq sportifs, 
 const CLE = "titan_mon_coach_v1:";
 const memoire = (page) => page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(c)).map((k) => localStorage.getItem(k)), CLE);
 /** Le régulier, avec une séance acceptée demain et une proposée le jour d'après, dont les consignes ne doivent sortir nulle part. */
-const demain = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// Le jour de la page : le navigateur des essais est à l'heure de Paris, la machine peut être à une autre.
+const demain = (n) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + n * 864e5));
 function seancesDuCoach(d) {
   const lien = d.rpc.titan_coach_portal.cases.snapshot.links.find((l) => l.athlete_id === d.owner), t = (id, status, sport, dans, title) => ({ id, status, sport, title, planned_date: demain(dans), created_at: new Date().toISOString(), revision: 1, instructions: "CONSIGNE PRIVÉE" });
   d.rpc.titan_coach_portal.cases.assignments.cases[lien.id] = { revision: lien.revision, total: 2, rows: [t("00000000-0000-4000-8000-00000000c001", "accepted", "rowing", 1, "Rameur du coach"), t("00000000-0000-4000-8000-00000000c002", "proposed", "rowing", 2, "Rameur à accepter")] };

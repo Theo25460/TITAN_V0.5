@@ -9,7 +9,8 @@ import { demarrer, ouvrir } from "./_progres.mjs";
 import { feuilleAvec, fermees, lu, tient } from "./_coaching.mjs";
 demarrer();
 const CODE = "a1b2c3".repeat(8), CLE = "titan_mon_coach_v1:";
-const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// Le jour de la page : le navigateur des essais est à l'heure de Paris, la machine peut être à une autre.
+const jour = (n) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + n * 864e5));
 const portail = (d) => d.rpc.titan_coach_portal.cases, lienDe = (d) => portail(d).snapshot.links.find((l) => l.athlete_id === d.owner);
 const appels = (page, nom = "titan_coach") => page.evaluate((n) => window.__connected.rpcCalls.filter(([x]) => x.startsWith(n)).map(([x, a]) => (a?.p_action ? `${x}:${a.p_action}` : x)), nom);
 const envois = (page, action) => page.evaluate((a) => window.__connected.rpcCalls.filter(([, x]) => x?.p_action === a).map(([, x]) => x.p_data), action);

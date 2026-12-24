@@ -1,20 +1,19 @@
-/* V1.9.2 — Retour sur la séance, athlete side on Android. Behind screens.coach_feedback. Shown on « Mon coach » (every
+/* V1.9.2 — Retour sur la séance, athlete side of the app. Behind screens.coach_feedback, closed in production. Shown on « Mon coach » (every
    feedback, the ones waiting for an answer first) and on the session detail (the feedback of that very session). The observation and the
    proposal are two separate blocks; the proposal changes nothing until the athlete accepts it; the measures shown are exactly what the
    coach can read now. Nothing here writes the journal, the notes or the check-in. Wording comes from the website's shared module. */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
+import { StyleSheet, View } from "react-native";
 import { ask, Alert } from "../../components/Dialog";
-import { T } from "../../components/Text";
 import { CoachFeedback as F, type FeedbackInbox, type FeedbackRow } from "../../core/coachFeedback";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
-import { space } from "../../theme/tokens";
+import { Button, ButtonRow } from "../../ui/Button";
+import { Section } from "../../ui/Rows";
+import { Txt } from "../../ui/Txt";
+import { Piece, Standing, Words } from "./CoachParts";
 
 const key = (owner: string, session?: string) => ["coach-feedback", owner, session ?? "all"] as const;
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
@@ -27,7 +26,7 @@ export function CoachFeedbackList({ owner, online, sessionId }: { owner: string;
   const [busy, setBusy] = useState<string | null>(null);
   const lock = useRef(false);
   if (!enabled || !online) return null;
-  if (q.isError) return sessionId ? null : <T variant="small">{F.message(codeOf(q.error)) || t("community.feedback.unavailable")}</T>;
+  if (q.isError) return sessionId ? null : <Txt>{F.message(codeOf(q.error)) || t("community.feedback.unavailable")}</Txt>;
   if (!q.data || q.data.owner !== owner || !q.data.rows.length) return null;
 
   /** One answer at a time, whatever the number of taps; every list of feedback is read again afterwards. */
@@ -48,58 +47,59 @@ export function CoachFeedbackList({ owner, online, sessionId }: { owner: string;
     }
   }
 
-  function card(row: FeedbackRow) {
+  function card(row: FeedbackRow, i: number, list: FeedbackRow[]) {
     const v = F.forAthlete(row);
     const a = v.adjustment;
     const b = (l: string) => busy === row.id + l;
     return (
-      <Card key={row.id} style={{ gap: space.s2 }} testID={`feedback-${row.id}`}>
-        <T variant="eyebrow">{t("community.feedback.eyebrow", { coach: row.coach_name || t("community.follows.myCoach"), date: v.written })}</T>
-        <T variant="small" tone="muted">{t("community.feedback.about", { title: row.assignment.title })}</T>
-        {v.link ? <T variant="small" tone="muted">{v.link}</T> : null}
-        {v.relinked ? <T variant="small" tone="muted">{v.relinked}</T> : null}
-        <View style={{ gap: space.s1 }} testID={`observation-${row.id}`}>
-          <T variant="bodyStrong">{t("community.feedback.observation")}</T>
-          <T variant="small">{v.observation}</T>
+      <Piece key={row.id} last={i === list.length - 1} testID={`feedback-${row.id}`}>
+        <Txt as="secondary">{t("community.feedback.eyebrow", { coach: row.coach_name || t("coach.mien"), date: v.written })}</Txt>
+        <Txt as="secondary">{t("community.feedback.about", { title: row.assignment.title })}</Txt>
+        {v.link ? <Txt as="secondary">{v.link}</Txt> : null}
+        {v.relinked ? <Txt as="secondary">{v.relinked}</Txt> : null}
+        <View style={styles.lines} testID={`observation-${row.id}`}>
+          <Txt as="row">{t("community.feedback.observation")}</Txt>
+          <Txt>{v.observation}</Txt>
         </View>
         {a ? (
-          <View style={{ gap: space.s1 }} testID={`adjustment-${row.id}`}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2, alignItems: "center" }}>
-              <T variant="bodyStrong">{t("community.feedback.proposal")}</T>
-              <Chip label={a.label} tone={a.tone === "wait" ? "amber" : a.tone === "done" ? "ok" : "default"} testID={`adjustment-state-${row.id}`} />
-            </View>
-            <T variant="small">{a.heading}</T>
-            {a.changes.map((c) => <T key={c.field} variant="small">{t("community.coachTools.change", { label: c.label, value: a.kind === "new" ? c.after : `${c.before} → ${c.after}` })}</T>)}
-            {a.note ? <T variant="small" tone="muted">{t("community.coachTools.coachNote", { note: a.note })}</T> : null}
-            <T variant="small" tone="muted">{a.text}</T>
+          <View style={styles.lines} testID={`adjustment-${row.id}`}>
+            <Txt as="row">{t("community.feedback.proposal")}</Txt>
+            <Standing label={a.label} tone={a.tone} testID={`adjustment-state-${row.id}`} />
+            <Txt>{a.heading}</Txt>
+            {a.changes.map((c) => <Txt key={c.field}>{t("community.coachTools.change", { label: c.label, value: a.kind === "new" ? c.after : `${c.before} → ${c.after}` })}</Txt>)}
+            {a.note ? <Txt as="secondary">{t("community.coachTools.coachNote", { note: a.note })}</Txt> : null}
+            <Txt as="secondary">{a.text}</Txt>
           </View>
         ) : null}
-        <View style={{ gap: space.s1 }} testID={`shared-${row.id}`}>
-          <T variant="bodyStrong">{t("community.feedback.coachSees")}</T>
-          {v.session.text ? <T variant="small">{v.session.text}</T> : <T variant="small">{v.session.heading}</T>}
-          {v.session.measures.length ? <T variant="small">{v.session.measures.map((m) => `${m.label} ${m.text}`).join(" · ")}</T> : null}
-          {v.session.exercises.map((e, i) => <T key={i} variant="small">{e.name}{e.summary ? ` · ${e.summary}` : ""}{e.sets.length ? ` — ${e.sets.join(" · ")}` : ""}</T>)}
-          {v.session.checkin ? <T variant="small">{v.session.checkin}</T> : null}
-          {v.session.hidden ? <T variant="caption" tone="faint">{v.session.hidden}</T> : null}
-          {v.session.corrected ? <T variant="caption" tone="muted">{v.session.corrected}</T> : null}
+        <View style={styles.lines} testID={`shared-${row.id}`}>
+          <Txt as="row">{t("community.feedback.coachSees")}</Txt>
+          {v.session.text ? <Txt>{v.session.text}</Txt> : <Txt>{v.session.heading}</Txt>}
+          {v.session.measures.length ? <Txt>{v.session.measures.map((m) => `${m.label} ${m.text}`).join(", ")}</Txt> : null}
+          {v.session.exercises.map((e, i) => <Txt key={i}>{`${[e.name, e.summary].filter(Boolean).join(", ")}${e.sets.length ? ` : ${e.sets.join(", ")}` : ""}`}</Txt>)}
+          {v.session.checkin ? <Txt>{v.session.checkin}</Txt> : null}
+          {v.session.hidden ? <Txt as="secondary">{v.session.hidden}</Txt> : null}
+          {v.session.corrected ? <Txt as="secondary">{v.session.corrected}</Txt> : null}
         </View>
-        {v.can.includes("accept") ? <View style={{ gap: space.s2 }}>
-          <Button label={t("community.feedback.acceptAdjustment")} loading={b("accept")} onPress={async () => {
-            if (await ask(t("community.feedback.acceptTitle"), a?.kind === "new" ? t("community.feedback.acceptNew") : t("community.feedback.acceptChange"), { confirmLabel: t("community.main.accept") }))
+        {v.can.includes("accept") ? <ButtonRow buttons={[
+          { label: t("community.feedback.acceptAdjustment"), kind: "secondary", loading: b("accept"), onPress: async () => {
+            if (await ask(t("community.feedback.acceptTitle"), a?.kind === "new" ? t("community.feedback.acceptNew") : t("community.feedback.acceptChange"), { confirmLabel: t("coach.seances.accepter") }))
               await run(row, "accept", () => api.coachFeedback(owner, "answer", { id: row.id, revision: row.revision, accept: true }));
-          }} />
-          <Button label={t("community.common.decline")} kind="ghost" loading={b("decline")} onPress={() => run(row, "decline", () => api.coachFeedback(owner, "answer", { id: row.id, revision: row.revision, accept: false }))} />
-        </View> : null}
-        {v.can.includes("read") ? <Button label={t("community.feedback.understood")} kind="secondary" small loading={b("read")} onPress={() => run(row, "read", () => api.coachFeedback(owner, "read", { id: row.id }))} /> : null}
-      </Card>
+          } },
+          { label: t("coach.seances.refuser"), kind: "secondary", loading: b("decline"), onPress: () => run(row, "decline", () => api.coachFeedback(owner, "answer", { id: row.id, revision: row.revision, accept: false })) },
+        ]} /> : null}
+        {v.can.includes("read") ? <Button label={t("community.feedback.understood")} kind="secondary" loading={b("read")} onPress={() => run(row, "read", () => api.coachFeedback(owner, "read", { id: row.id }))} /> : null}
+      </Piece>
     );
   }
 
   return (
-    <View style={{ gap: space.s3 }} testID={sessionId ? "session-coach-feedback" : "coach-feedback"}>
-      <T variant="h3">{sessionId ? t("community.feedback.titleSession") : t("community.feedback.title")}</T>
-      {q.data.rows.map(card)}
-      <T variant="caption" tone="faint">{t("community.feedback.footer")}</T>
+    <View testID={sessionId ? "session-coach-feedback" : "coach-feedback"}>
+      <Section title={sessionId ? t("community.feedback.titleSession") : t("community.feedback.title")}>
+        <View>{q.data.rows.map(card)}</View>
+        <Words>{t("community.feedback.footer")}</Words>
+      </Section>
     </View>
   );
 }
+
+const styles = StyleSheet.create({ lines: { gap: 4 } });

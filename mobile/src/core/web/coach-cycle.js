@@ -32,7 +32,7 @@
     none: { label: "", coach: "", athlete: "" },
     online: {
       label: "Version en ligne",
-      coach: "Tu lis la version que le sportif a validée. Il peut retirer un élément ou l’accès à tout moment.",
+      coach: "Tu lis la version que le sportif a validée. Un élément ou l’accès peut être retiré à tout moment.",
       athlete: "Ton coach lit cette version dans TITAN. Tu peux retirer un élément ou tout l’accès à tout moment.",
     },
     withdrawn: {
@@ -72,7 +72,7 @@
   const CHECKIN = { fatigue: "Fatigue", energy: "Énergie", sleep: "Sommeil", motivation: "Motivation" };
   const DECISION_KINDS = { goal: "Objectif", session: "Séance à proposer" };
   const DECISION_STATES = { approved: "Approuvée", declined: "Non retenue", proposed: "En attente de réponse" };
-  const RETRACTED = { note: "une note", measure: "une mesure", checkin: "un check-in", word: "ton mot" };
+  const RETRACTED = { note: "une note", measure: "une mesure", checkin: "un point de la semaine", word: "ton mot" };
   const MESSAGES = {
     FEATURE_DISABLED: "Les bilans de cycle ne sont pas encore ouverts sur ce compte.",
     SHARING_UNAVAILABLE: "Ce partage a été arrêté ou n’est plus accessible : le bilan n’est plus lisible ici.",
@@ -208,8 +208,8 @@
     const count = (o) => Object.values(o || {}).filter(Boolean).length;
     const offered = Object.keys(choice?.measures || {}).length;
     const m = count(choice?.measures), n = Object.entries(choice?.notes || {}).filter(([k, v]) => v && choice.measures?.[k]).length, c = count(choice?.checkins);
-    return `Ton coach verra : ${m} mesure(s) sur ${offered}, ${n ? plural(n, "note", "notes") : "aucune note"}, ${c ? plural(c, "check-in", "check-ins") : "aucun check-in"}. `
-      + "Les séances proposées, acceptées, reportées et liées font partie du suivi : il les connaît déjà.";
+    return `Ton coach verra : ${plural(m, "mesure", "mesures")} sur ${offered}, ${n ? plural(n, "note", "notes") : "aucune note"}, ${c ? plural(c, "point de la semaine", "points de la semaine") : "aucun point de la semaine"}. `
+      + "Les séances proposées, acceptées, reportées et liées font déjà partie du suivi.";
   }
 
   const EXPORT_NOTICE = {
@@ -230,7 +230,7 @@
     L.push("CHIFFRES DU CYCLE");
     for (const f of t.figures) L.push(`- ${f.label} : ${f.value}${f.count ? ` (${f.count})` : ""} — ${f.period}. ${f.source}`);
     L.push("", "SEMAINE PAR SEMAINE");
-    for (const w of t.weeks) L.push(`- ${w.label} (${w.period}) : ${w.planned} prévue(s), ${w.done} réalisée(s)${w.moved ? `, ${w.moved} reportée(s)` : ""}`);
+    for (const w of t.weeks) L.push(`- ${w.label} (${w.period}) : ${plural(w.planned, "prévue", "prévues")}, ${plural(w.done, "réalisée", "réalisées")}${w.moved ? `, ${plural(w.moved, "reportée", "reportées")}` : ""}`);
     if (t.outside) L.push(`- ${t.outside.text}`);
     L.push("", "SÉANCES");
     for (const s of (r.sessions || []).map(session)) {
@@ -238,7 +238,7 @@
       if (s.note) L.push(`    Note du sportif : ${s.note}`);
     }
     if ((r.checkins || []).length) {
-      L.push("", "CHECK-INS PARTAGÉS");
+      L.push("", "POINTS DE LA SEMAINE PARTAGÉS");
       for (const c of r.checkins.map(checkin)) L.push(`- ${c.label} : ${c.scores}${c.note ? ` — ${c.note}` : ""}`);
     }
     if ((r.observations || []).length) {
@@ -258,7 +258,7 @@
   /** One line of the log of files: who downloaded which version, and how much it held. */
   function exportLine(x) {
     const f = x?.fields || {};
-    return `${x?.role === "coach" ? "Ton coach" : "Toi"} · ${day(x?.at)} · version ${x?.version} · ${f.measures || 0} mesure(s), ${f.notes || 0} note(s), ${f.checkins || 0} check-in(s)`;
+    return `${x?.role === "coach" ? "Ton coach" : "Toi"} · ${day(x?.at)} · version ${x?.version} · ${plural(f.measures || 0, "mesure", "mesures")}, ${plural(f.notes || 0, "note", "notes")}, ${plural(f.checkins || 0, "point de la semaine", "points de la semaine")}`;
   }
   /** One retraction, without the content: « une note retirée le … ». */
   const retractedLine = (x) => `${RETRACTED[x?.kind] || "un élément"} · retiré le ${day(x?.at)}`;

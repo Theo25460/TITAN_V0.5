@@ -3,8 +3,8 @@
    follows somebody. The page reads the follows, then the parts of the one it shows; nothing is written on the phone. */
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, type TextInput, View } from "react-native";
 import { Icon, type IconName } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
@@ -25,7 +25,7 @@ import { CoachCycles } from "./CoachCycles";
 import { AcceptSheet, CodeForm, InviteCoach, type Invited } from "./CoachJoin";
 import { sharedLine, Words } from "./CoachParts";
 import { CoachPrograms } from "./CoachPrograms";
-import { CoachProposals } from "./CoachProposals";
+import { CoachProposals, proposalsQuery } from "./CoachProposals";
 import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
 import { ShareSheet } from "./CoachShare";
 import { Reply, shownOf, Talk } from "./CoachTalk";
@@ -83,7 +83,10 @@ function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space
   const talk = useMessages(owner, link, { focused: useIsFocused() }), tasks = useTasks(owner, link, !followup), week = useCheckins(owner, link);
   const [text, setText] = useState(""), [sheet, setSheet] = useState<"" | "week" | "share">(share ? "share" : "");
   // What the Planning and the Profil know of this coach comes from here: one answer, no other call (data/coachMemory.ts).
-  const rows = tasks.rows;
+  // Behind screens.coach_followup, the list of proposals is the one CoachProposals reads below, under the same key.
+  const inbox = useQuery({ ...proposalsQuery(owner), enabled: followup && online }).data;
+  const followed = useMemo(() => (followup && inbox?.owner === owner ? inbox.rows.filter((r) => r.link_id === link.id && r.link_state === "active") : undefined), [followup, inbox, owner, link.id]);
+  const rows = followup ? followed : tasks.rows;
   useEffect(() => { if (rows) rememberCoach(qc, owner, { links: linksOf(owner, snapshot, "athlete"), tasks: { [link.id]: rows } }); }, [qc, owner, snapshot, link.id, rows]);
   const discuss = talk.open && !link.paused ? (about: string) => { setText((v) => v || about); field.current?.focus(); } : undefined;
   const more = talk.rows && (talk.rows.length > shownOf(talk) || talk.more);
