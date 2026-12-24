@@ -2677,6 +2677,33 @@ async function supportPage(t, { width = 360, enabled = true, user = {}, session 
   if (enabled) await page.waitForFunction(() => ['editing', 'unavailable'].includes(document.querySelector('#help-form').dataset.supportState), { timeout: 2500 });
   return fixture;
 }
+const SIGNALEE = { compte: SUPPORT_USER, seance: 'Course à pied, 3 octobre 2026', reference: 'seance-7' };
+/** Depuis une séance, « Signaler un problème » laisse son nom à l'assistance, pour la page qui suit et elle seule. */
+const signaler = async (page, de) => { await page.evaluate((v) => sessionStorage.setItem('titan_signaler_seance', JSON.stringify(v)), de); await page.reload({ waitUntil: 'load' }); };
+test('assistance : une séance signalée est déjà nommée dans la demande, une seule fois, et jamais pour un autre compte', async t => {
+  const { page } = await supportPage(t), pret = () => page.waitForFunction(() => document.querySelector('#help-form').dataset.supportState === 'editing');
+  await signaler(page, SIGNALEE); await pret();
+  assert.equal(await page.locator('#support-category').inputValue(), 'bug');
+  assert.equal(await page.locator('#support-message').inputValue(), 'Séance : Course à pied, 3 octobre 2026 (seance-7).\n\n');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('titan_signaler_seance')), null);
+  await page.reload({ waitUntil: 'load' }); await pret();
+  assert.equal(await page.locator('#support-message').inputValue(), '');
+  await signaler(page, { ...SIGNALEE, compte: 'aaaaaaaa-0000-4000-8000-000000000009' }); await pret();
+  assert.equal(await page.locator('#support-message').inputValue(), '');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('titan_signaler_seance')), null);
+});
+
+test('assistance : le formulaire fermé, l’e-mail nomme la séance signalée', async t => {
+  const { page } = await supportPage(t, { enabled: false }), mail = page.locator('section:has(> .pub-wrap #help-contact) a[href^="mailto:"]').first();
+  const avant = await mail.getAttribute('href');
+  await signaler(page, SIGNALEE);
+  const apres = new URL(await mail.getAttribute('href'));
+  assert.equal(apres.searchParams.get('body'), 'Séance : Course à pied, 3 octobre 2026 (seance-7).\n\n');
+  assert.equal(apres.pathname, new URL(avant).pathname);
+  await page.reload({ waitUntil: 'load' });
+  assert.equal(await mail.getAttribute('href'), avant);
+});
+
 test('support metrics: granted form openings, explicit category choice and confirmed result are minimal anonymous counters', async t => {
   const f = await supportPage(t, { analyticsConsent: 'granted' });
   await f.page.waitForFunction(() => window.supportMetrics.length === 1);

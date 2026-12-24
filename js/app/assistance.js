@@ -1,6 +1,11 @@
 /* TITAN — voluntary support, prepared behind an explicit deployment flag. No automatic report. */
 (function () {
   'use strict';
+  /* Une séance signalée depuis sa page (js/app/detail-seance.js) : lue une fois, effacée aussitôt, écrite dans la demande. */
+  let signalee = null;
+  try { signalee = JSON.parse(sessionStorage.getItem('titan_signaler_seance')); sessionStorage.removeItem('titan_signaler_seance'); } catch { signalee = null; }
+  if (typeof signalee?.seance !== 'string' || typeof signalee.reference !== 'string') signalee = null;
+  const nommee = () => `Séance : ${signalee.seance.slice(0, 120)} (${signalee.reference.slice(0, 80)}).\n\n`;
   function mount(root, options = {}) {
   if (!root || root.dataset.supportEnabled !== 'true') return null;
   if (root._titanSupportMount) return root._titanSupportMount;
@@ -136,7 +141,9 @@
       const auth = await timed(client.auth.getUser(session.access_token));
       if (sequence !== checks || generation !== epoch || client !== window.titanClient || !usable()) return;
       if (auth?.error || !accountValid(auth?.data?.user) || auth.data.user.id !== id) throw Error('AUTH_UNAVAILABLE');
-      verified = auth.data.user; state.phase = 'editing'; notice(''); render();
+      verified = auth.data.user; state.phase = 'editing'; notice('');
+      if (signalee && !report) { if (signalee.compte === id && !state.draft.message) state.draft = { ...state.draft, category: 'bug', message: nommee() }; signalee = null; }
+      render();
     } catch { if (sequence === checks) { verified = null; render(); } }
   }
   async function sessionFor(job, verify = false) {
@@ -268,5 +275,10 @@
   return root._titanSupportMount;
   }
   window.TitanAssistance = Object.freeze({ mount });
-  mount(document.getElementById('help-form'));
+  const formulaire = document.getElementById('help-form');
+  mount(formulaire);
+  // Le formulaire fermé, l'e-mail de l'équipe porte la même phrase.
+  if (signalee && formulaire?.dataset.supportEnabled !== 'true') document.getElementById('help-contact')?.closest('section')?.querySelectorAll('a[href^="mailto:"]').forEach((lien) => {
+    lien.setAttribute('href', `${lien.getAttribute('href').split('?')[0]}?subject=${encodeURIComponent('TITAN — Assistance — Bug ou problème technique')}&body=${encodeURIComponent(nommee())}`);
+  });
 })();
