@@ -1,7 +1,7 @@
 /* What the result of a session says (L2, SEA-21 to SEA-25), by the same rules and in the same words as the website (js/app/moment.js):
    the measure that tells the session, three others at most, one useful sentence or nothing, the XP, the beacon if it moved.
    Nothing here decides anything: records, comparisons, the week and the beacon come from the shared modules, the XP from the server. */
-import { AdventureRules, EffortRules, Format, Progress, Progression, type ProgressionItem, type RecordEntry } from "../core";
+import { AdventureRules, EffortRules, Format, Progress, Progression, Sports, type ProgressionItem, type RecordEntry } from "../core";
 import { measuresOf, metricName, recordText, sessionRecords, type MetricId } from "../core/moment";
 import type { AdventureSnapshot, TrainingLog } from "../core/types";
 import type { SubmitReceipt } from "../data/api";
@@ -87,10 +87,16 @@ export function resultSentence(log: TrainingLog, { logs, week = null, now = new 
 }
 
 export type XpLine = { state: "confirmed" | "held" | "pending" | "offline" | "historical"; title: string; note: string };
-/** Nothing is shown as gained before the answer of the server: no amount, no « + ». */
+/** What the rules of the effort give for this session; the server decides. The same rules, the same daily limit as the website. */
+export function estimatedXp(log: TrainingLog): number {
+  const e = EffortRules.effort({ sport: log.sport, profile: Sports.conf(log.sport)?.balanceProfile, unit: log.unit, val: Number(log.val), details: (log.details ?? {}) as object });
+  return Math.min(EffortRules.DAILY_XP_CAP || 1800, Math.max(0, Math.round(Number(e?.xp) || 0)));
+}
+export const isOld = (log: TrainingLog, now = new Date()) => Boolean(log.details?.historical) || EffortRules.isHistorical(log.date, now.getTime());
+/** Nothing is shown as gained before the answer of the server: « à confirmer », never a « + ». */
 export function resultXp({ log, status, online, receipt, now = new Date() }: { log: TrainingLog; status: "confirmed" | "pending"; online: boolean; receipt?: SubmitReceipt; now?: Date }): XpLine {
-  if (log.details?.historical) return { state: "historical", title: t("entry.result.noXp"), note: t("entry.result.old") };
-  if (status !== "confirmed") return online ? { state: "pending", title: t("entry.result.toConfirm"), note: "" } : { state: "offline", title: t("entry.result.later"), note: "" };
+  if (isOld(log, now)) return { state: "historical", title: t("entry.result.noXp"), note: t("entry.result.old") };
+  if (status !== "confirmed") return online ? { state: "pending", title: t("entry.result.toConfirm", { xp: Format.number(estimatedXp(log)) }), note: "" } : { state: "offline", title: t("entry.result.later"), note: "" };
   // After the app was restarted the receipt is gone: the journal keeps the amount.
   const kept = log.details?.serverReward;
   const r: Partial<SubmitReceipt> = receipt ?? (kept && typeof kept === "object" ? (kept as Partial<SubmitReceipt>) : { xp: Number(log.xp) || 0, requested_xp: Number(log.details?.requestedXp ?? log.xp) || 0 });

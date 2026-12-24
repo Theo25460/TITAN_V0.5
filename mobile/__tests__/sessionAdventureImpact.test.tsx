@@ -35,9 +35,14 @@ const { SessionResultScreen } = require("../src/screens/session/SessionResultScr
 /* eslint-enable @typescript-eslint/no-require-imports */
 const nav = { navigate: jest.fn(), replace: jest.fn() };
 const refused = { key: "owner-a:event-1", ownerId: "owner-a", status: "error", code: "INVALID_SESSION_VALUE", reason: "Distance trop grande", payload: { sport: "yoga", category: "training", val: 30, unit: "min", date: new Date().toISOString(), details: { duration: 30, client_event_id: "event-1" } } };
-const show = (params: Record<string, unknown> = {}) => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider>);
-const press = (id: string) => act(async () => { fireEvent.press(screen.getByTestId(id)); });
+/** The result has been on screen for a second: the second touch of a double touch is ignored just after it opens. */
+let shift = 0;
+const clock = Date.now;
+const show = (params: Record<string, unknown> = {}) => { const view = open(params); shift += 1000; return view; };
+const open = (params: Record<string, unknown> = {}) => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider>);
+const press = async (id: string) => { const target = await screen.findByTestId(id); await act(async () => { fireEvent.press(target); }); };
 beforeEach(() => {
+  jest.spyOn(Date, "now").mockImplementation(() => clock() + shift);
   Object.assign(mockAd, { shown: false, calls: [] });
   Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, reduced: false });
   mockState.claim = jest.fn(async (_: Send) => ({}));
@@ -58,7 +63,7 @@ test("SEA-23, SEA-24: one filled button, « Terminer », and the share as an ico
   expect(screen.getByTestId("result-done")).toBeTruthy();
   expect(screen.getByLabelText("Partager")).toBe(screen.getByTestId("result-share"));
   await press("result-share");
-  expect(screen.getByTestId("share-friends")).toBeTruthy();
+  expect(await screen.findByTestId("share-friends")).toBeTruthy();
   await press("share-image");
   expect(nav.navigate).toHaveBeenCalledWith("ShareStory", expect.objectContaining({ kind: "session" }));
 });
@@ -110,15 +115,17 @@ test("the session just stored on the phone is shown before the journal is read a
   mockState.status = "pending";
   show({ stored: { owner: "owner-a", payload: { sport: "yoga", category: "training", val: 30, unit: "min", date: new Date().toISOString(), details: { duration: 30, client_event_id: "event-1" } } } });
   expect(screen.getByLabelText("Durée, 30 min")).toBeTruthy();
-  expect(screen.getByText("XP à confirmer")).toBeTruthy();
+  expect(screen.getByText(/^\d+\sXP à confirmer$/)).toBeTruthy();
   await press("result-xp");
   expect(nav.navigate).toHaveBeenCalledWith("Pending");
 });
 
-test("a pending session announces no XP: neither an amount nor a « + »", () => {
+test("a pending session announces no gain: the amount is said « à confirmer », without a « + » or a level", () => {
   mockState.status = "pending";
   show();
-  expect(within(screen.getByTestId("result-xp")).queryByText(/\d|\+/)).toBeNull();
+  const row = within(screen.getByTestId("result-xp"));
+  expect(row.getByText(/^\d+\sXP à confirmer$/)).toBeTruthy();
+  expect(row.queryByText(/\+|Niveau/)).toBeNull();
 });
 
 test("offline: the same screen, and the XP is counted later", () => {
@@ -261,6 +268,32 @@ describe("the beacon that lights up", () => {
     show();
     expect(mockState.claim).not.toHaveBeenCalled();
     expect(screen.getByText("Sans XP")).toBeTruthy();
+  });
+});
+
+describe("a double touch has one effect", () => {
+  test("the second touch of « Enregistrer » does not leave the result that has just opened", async () => {
+    open();
+    await press("result-done");
+    expect(nav.navigate).not.toHaveBeenCalled();
+    shift += 1000;
+    await press("result-done");
+    expect(nav.navigate).toHaveBeenCalledTimes(1);
+  });
+  test("« Terminer » twice: one departure, one decision about the advertisement; during the wait, one moment", async () => {
+    const view = show();
+    await act(async () => { fireEvent.press(screen.getByTestId("result-done")); fireEvent.press(screen.getByTestId("result-done")); });
+    expect(nav.navigate).toHaveBeenCalledTimes(1);
+    expect(mockAd.calls).toHaveLength(1);
+    view.unmount();
+    mockState.days = 2;
+    let answer!: (v: object) => void;
+    mockState.claim = jest.fn((_: Send) => new Promise<object>((r) => { answer = r; }));
+    show();
+    await act(async () => { fireEvent.press(screen.getByTestId("result-done")); fireEvent.press(screen.getByTestId("result-done")); });
+    await act(async () => { answer({}); });
+    await waitFor(() => expect(screen.getAllByTestId("beacon-moment")).toHaveLength(1));
+    expect(nav.navigate).toHaveBeenCalledTimes(1);
   });
 });
 

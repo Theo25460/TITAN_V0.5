@@ -40,6 +40,7 @@ import { Figure, LARGE, Txt } from "../../ui/Txt";
 const autoShared = new Set<string>();
 /** How long « Terminer » leaves a beacon that is being lit. */
 const WAIT_MS = 2500;
+const DOUBLE_MS = 500;
 
 export function SessionResultScreen({ navigation, route }: NativeStackScreenProps<RootParams, "SessionResult">) {
   const { eventId, stored } = route.params;
@@ -135,7 +136,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const lit = useRef<Beacon | null>(null);
   lit.current = claim?.state === "lit" ? { world: claim.step.world, number: claim.step.number } : null;
   const celebrated = useRef(false);
-  const alive = useRef(true);
+  const alive = useRef(true), busy = useRef(false), left = useRef(false), opened = useRef(Date.now());
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   if (!log)
@@ -176,6 +177,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   }
 
   function leave() {
+    if (left.current) return;
+    left.current = true;
     const newRecord = records.some((r) => !r.first);
     const confirmedSessions = logs.filter((l) => l.syncStatus === "confirmed" || !l.syncStatus).length;
     // One overlay at most: no interstitial after a new record or a lit beacon, and no Play rating request when an interstitial was shown
@@ -190,12 +193,16 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   }
 
   async function finish() {
+    // The screen opens under the finger that has just kept the session, and one touch is enough: a second one does nothing.
+    if (busy.current || Date.now() - opened.current < DOUBLE_MS) return;
+    busy.current = true;
     if (waiting.current) {
       setFinishing(true);
       for (const start = Date.now(); waiting.current && alive.current && Date.now() - start < WAIT_MS;) await new Promise((go) => setTimeout(go, 60));
       if (!alive.current) return;
       setFinishing(false);
     }
+    busy.current = false;
     if (!celebrate(true)) leave();
   }
 

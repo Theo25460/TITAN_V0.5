@@ -1,7 +1,7 @@
-/* « Terminer » (L2): the session is stopped, one screen, one touch to keep it. What the phone could not measure is asked for here, filled
-   with the last time; the effort is one gesture. Nothing is released before the session is written in the outbox of this phone. */
+/* « Terminer » (L2): the session is stopped, one screen, one touch to keep it. What the phone could not measure is asked for here, the last
+   time within one touch; the effort is one gesture. Nothing is released before the session is written in the outbox of this phone. */
 import { sportLower } from "../../lib/actionText";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { type TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alert, ask } from "../../components/Dialog";
@@ -17,7 +17,7 @@ import { routeLink, routeSave } from "../../data/api";
 import { saveDraft } from "../../data/drafts";
 import { useLogs, useRecordSession } from "../../data/hooks";
 import { formatDate, getLocale, t } from "../../i18n";
-import { directDraft, effortSeconds, firstEnd, measured, missingOf, type DirectEnd } from "../../lib/directDraft";
+import { directDraft, effortSeconds, measured, missingOf, noEnd, type DirectEnd, type Missing } from "../../lib/directDraft";
 import { forgetEnd, keepEnd, loadEnd } from "../../lib/directEnd";
 import { duplicateText, twinOf } from "../../lib/duplicate";
 import { lastDraft } from "../../lib/entry";
@@ -30,7 +30,7 @@ import { buildPending, flushRoutes, queueRoute } from "../../lib/routeSync";
 import { SpaceProvider } from "../../theme/space";
 import { colors } from "../../theme/tokens";
 import { Button, ButtonRow } from "../../ui/Button";
-import { EffortSlider, MeasureField } from "../../ui/Controls";
+import { Chip, EffortSlider, MeasureField } from "../../ui/Controls";
 import { ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
@@ -52,7 +52,7 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
   const record = useRecordSession();
   const last = logs.find((l) => l.sport === sport) ?? null;
   const missing = missingOf(sport, analysis);
-  const [end, setEnd] = useState<DirectEnd>(() => firstEnd(sport, analysis, last));
+  const [end, setEnd] = useState<DirectEnd>(noEnd);
   const [error, setError] = useState<{ field: string | null; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [detail, setDetail] = useState(false);
@@ -192,6 +192,18 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
   const seen = (field: string) => (error?.field === field ? error.message : undefined);
   const unseen = error && !missing.some((m) => m === error.field) ? error.message : null;
 
+  /** What the phone could not measure. The last time is offered, in grey or with one touch, never filled in the athlete's place. */
+  const measure = (k: Missing) => {
+    const unit = k === "distance" ? "km" : k === "meters" ? "m" : undefined, same = before?.[k];
+    return (
+      <View style={{ gap: 4 }}>
+        <MeasureField label={k === "value" ? t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) }) : t("entry.live.distance")} unit={unit} value={end[k]} placeholder={same || undefined}
+          onChangeText={(v) => change({ [k]: v })} keyboardType={k === "meters" ? "number-pad" : "decimal-pad"} error={seen(k)} inputRef={(r) => { inputs.current[k] = r; }} testID={`end-${k}`} />
+        {same && !end[k] ? <Chip icon="copy" label={t("live.end.same", { value: k === "value" ? same : `${same} ${unit}` })} onPress={() => change({ [k]: same })} testID={`end-${k}-same`} /> : null}
+      </View>
+    );
+  };
+
   const buttons = short ? (
     <View style={{ gap: 4 }}>
       <Button session label={t("live.end.keep")} disabled={busy} onPress={() => setKept(true)} testID="end-keep" />
@@ -219,9 +231,7 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
           </View>
           {short ? null : (
             <>
-              {missing.includes("distance") ? <MeasureField label={t("entry.live.distance")} unit="km" value={end.distance} onChangeText={(distance) => change({ distance })} error={seen("distance")} inputRef={(r) => { inputs.current.distance = r; }} testID="end-distance" /> : null}
-              {missing.includes("meters") ? <MeasureField label={t("entry.live.distance")} unit="m" value={end.meters} onChangeText={(meters) => change({ meters })} keyboardType="number-pad" error={seen("meters")} inputRef={(r) => { inputs.current.meters = r; }} testID="end-meters" /> : null}
-              {missing.includes("value") ? <MeasureField label={t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={end.value} placeholder={before?.value || undefined} onChangeText={(value) => change({ value })} error={seen("value")} inputRef={(r) => { inputs.current.value = r; }} testID="end-value" /> : null}
+              {missing.map((k) => <Fragment key={k}>{measure(k)}</Fragment>)}
               <EffortSlider value={end.rpe} onChange={(rpe) => change({ rpe })} />
               {unseen ? <View style={{ gap: 4 }}><Txt tone="error" accessibilityRole="alert" testID="end-error">{unseen}</Txt><Button kind="text" label={t("live.end.form")} onPress={openForm} testID="end-form" /></View> : null}
               {rec && analysis ? <ListRow title={t("live.end.detail")} detail={t("live.end.detailHint")} onPress={() => setDetail(true)} last testID="end-detail" /> : null}

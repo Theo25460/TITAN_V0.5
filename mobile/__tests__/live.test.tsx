@@ -146,8 +146,9 @@ test("strength: a set in two touches, then « Terminer » keeps the session with
   fireEvent.press(screen.getByTestId("live-log-set"));
   expect(screen.getByTestId("live-last-set").props.children).toMatch(/^Squat, 62,5\skg\s×\s8$/);
   // The next one copies it: one touch to open, one to add.
+  // On an iPhone a sheet that has just closed opens again when the system says that it is gone.
   fireEvent.press(screen.getByTestId("live-set"));
-  fireEvent.press(screen.getByTestId("live-log-set"));
+  fireEvent.press(await screen.findByTestId("live-log-set"));
   await stopHeld();
   expect(kept()!.status).toBe("paused"); // stopped, still on the phone
   fireEvent.press(await screen.findByTestId("end-keep")); // it lasted a few seconds
@@ -241,12 +242,17 @@ test("« Abandonner » names the session before throwing it away, and « Garder 
   expect(kept()).toBeUndefined();
 });
 
-test("« Terminer » asks for what the phone could not measure, filled with the last time; what is written there survives a closed app", async () => {
+test("« Terminer » asks for what the phone could not measure: the last time is offered, never filled; what is written there survives a closed app", async () => {
   mockLogs = [{ id: "l1", sport: "running", val: 7.5, unit: "km", xp: 90, date: new Date(Date.now() - 3 * 86400000).toISOString(), details: { duration: 40 } }];
   await seedLive("running", 30);
   const first = show("running");
   await stopHeld();
+  // In grey, and within one touch: kept with another duration it would give a false record, so nothing is filled in the athlete's place.
+  expect(screen.getByTestId("end-distance").props.value).toBe("");
+  expect(screen.getByTestId("end-distance").props.placeholder).toBe("7,5");
+  await act(async () => { fireEvent.press(screen.getByTestId("end-distance-same")); });
   expect(screen.getByTestId("end-distance").props.value).toBe("7,5");
+  expect(screen.queryByTestId("end-distance-same")).toBeNull();
   fireEvent.changeText(screen.getByTestId("end-distance"), "6,2");
   await waitFor(() => expect(JSON.stringify([...mockStore])).toContain("6,2"));
   first.unmount();
@@ -257,6 +263,16 @@ test("« Terminer » asks for what the phone could not measure, filled with the 
   await act(async () => { fireEvent.press(screen.getByTestId("end-save")); });
   await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("SessionResult", expect.anything()));
   expect(mockRecord.mock.calls[0][0]).toMatchObject({ sport: "running", distance: "6,2", durM: "30" });
+});
+
+test("the distance of the last time is never kept by itself: the session is recorded by its duration alone", async () => {
+  mockLogs = [{ id: "l1", sport: "running", val: 7.5, unit: "km", xp: 90, date: new Date(Date.now() - 3 * 86400000).toISOString(), details: { duration: 40 } }];
+  await seedLive("running", 30);
+  show("running");
+  await stopHeld();
+  await act(async () => { fireEvent.press(screen.getByTestId("end-save")); });
+  await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("SessionResult", expect.anything()));
+  expect(mockRecord.mock.calls[0][0]).toMatchObject({ sport: "running", distance: "", durM: "30" });
 });
 
 test("an interrupted write leaves the finished session on the phone, ready for another try", async () => {

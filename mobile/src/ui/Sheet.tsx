@@ -1,12 +1,13 @@
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { NavigationContext } from "@react-navigation/native";
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../i18n";
 import { useReducedMotion } from "../lib/motion";
 import { colors, layout, radius } from "../theme/tokens";
 import { IconButton } from "./Button";
+import { closed, closes, whenFree } from "./modalTurn";
 import { Txt } from "./Txt";
 
 const DETENTS = [0.5, 0.92];
@@ -52,12 +53,30 @@ export function SheetBody({ title, onClose, children, footer, short = false, loc
   );
 }
 
+/** Its turn to be shown (see modalTurn.ts). */
+function useTurn(visible: boolean) {
+  const sheet = useRef({}).current, shown = useRef(false);
+  const [turn, setTurn] = useState(false);
+  // The sheets that close say it first (layout), those that open ask next (effect), in the same change of screen.
+  useLayoutEffect(() => {
+    if (Platform.OS !== "ios" || !visible) return;
+    return () => { if (shown.current) closes(sheet); shown.current = false; };
+  }, [visible, sheet]);
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !visible) return;
+    const giveUp = whenFree(() => { shown.current = true; setTurn(true); });
+    return () => { giveUp(); setTurn(false); };
+  }, [visible]);
+  return { shown: visible && (turn || Platform.OS !== "ios"), end: useCallback(() => closed(sheet), [sheet]) };
+}
+
 /** A sheet that belongs to one screen and changes what this screen holds (a day, the sets of an exercise): the same inside, closed by the
     cross, the back button or a touch outside. `tall`: a list to search, almost the whole height. */
 export function LocalSheet({ visible, onClose, tall = false, ...body }: { visible: boolean; onClose: () => void; tall?: boolean; title: string; children: ReactNode; footer?: ReactNode }) {
   const reduced = useReducedMotion();
+  const { shown, end } = useTurn(visible);
   return (
-    <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={shown} onDismiss={end} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.local}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={onClose} accessible={false} importantForAccessibility="no-hide-descendants" testID="sheet-outside" />
         <View style={[styles.panel, tall ? styles.tall : { flexShrink: 1 }]}><SheetBody local short={!tall} onClose={onClose} {...body} /></View>

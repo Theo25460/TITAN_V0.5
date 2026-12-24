@@ -24,12 +24,9 @@ export function missingOf(sport: string, a: GpsAnalysis | null): Missing[] {
   return form === "practice" && !["min", "h"].includes(Sports.unitOf(sport)) ? ["value"] : [];
 }
 
-/** Filled with the last time where the session cannot be kept without it; the rest stays a grey suggestion. */
-export function firstEnd(sport: string, a: GpsAnalysis | null, last: TrainingLog | null): DirectEnd {
-  const before = lastDraft(last);
-  const missing = missingOf(sport, a);
-  return { rpe: null, distance: missing.includes("distance") ? before?.distance ?? "" : "", meters: missing.includes("meters") ? before?.meters ?? "" : "", value: "" };
-}
+/** Nothing is filled in the athlete's place: the last time is offered in grey, or taken with one touch. With another duration it would
+    give a false record. */
+export const noEnd = (): DirectEnd => ({ rpe: null, distance: "", meters: "", value: "" });
 
 /** Seconds of effort of a session that is paused or over: the GPS's own reading when it measured, the stopwatch otherwise. */
 export function effortSeconds(rec: Recording | null, a: GpsAnalysis | null, live: LiveState | null): number {

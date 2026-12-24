@@ -89,10 +89,11 @@ test("XP is gained only once the server confirmed it; offline it is counted late
   expect(line({ receipt: { ...receipt, xp: 120 } })).toEqual(["confirmed", "+120 XP", "Plafond atteint"]);
   expect(line({ receipt: { ...receipt, xp: 0 } })).toEqual(["confirmed", "Plafond d’XP atteint", ""]);
   expect(line({ receipt: { ...receipt, xp: 0, reward_held: true, held_xp: 300, release_at: new Date(NOW.getTime() + 86400000).toISOString() } })).toEqual(["held", "300 XP en vérification", "24 h au plus"]);
-  // Before the confirmation: no amount and no « + », whatever this phone could estimate.
-  expect(line({ status: "pending", receipt: undefined })).toEqual(["pending", "XP à confirmer", ""]);
+  // Before the confirmation: the same estimate as the website, said « à confirmer », never with a « + ».
+  expect(line({ status: "pending", receipt: undefined })).toEqual(["pending", expect.stringMatching(/^\d+ XP à confirmer$/), ""]);
   expect(line({ status: "pending", receipt: undefined, online: false })).toEqual(["offline", "XP comptée à la prochaine connexion", ""]);
   const old = run("2026-10-01", 8, 45);
+  expect(line({ log: old })).toEqual(["historical", "Sans XP", "Plus de 30 jours"]);
   expect(line({ log: { ...old, details: { ...old.details, historical: true } } })).toEqual(["historical", "Sans XP", "Plus de 30 jours"]);
   // Opened again after the app was restarted: the receipt is gone, the amount kept in the journal is still said.
   expect(line({ receipt: undefined, log: run("2026-12-23", 8.2, 45, { xp: 88 }) })).toEqual(["confirmed", "+88 XP", ""]);

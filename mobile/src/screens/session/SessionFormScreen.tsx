@@ -33,6 +33,7 @@ import { colors } from "../../theme/tokens";
 import { Button, ButtonRow } from "../../ui/Button";
 import { Chip, DurationField, EffortSlider, FieldRow, MeasureField, Segmented, TextField } from "../../ui/Controls";
 import { Block, ListRow } from "../../ui/Rows";
+import { sheetsClosed } from "../../ui/modalTurn";
 import { LocalSheet } from "../../ui/Sheet";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
@@ -565,7 +566,7 @@ function SessionForm({ navigation, route }: Props) {
           ) : null}
           <LocalSheet visible={listing} onClose={() => setListing(false)} title={t("entry.add.title")}>
             {others.map((a, i) => <ListRow key={a.id} testID={`add-${a.id}`} title={a.label} chevron={false} last={!file && i === others.length - 1} onPress={() => add(a.id, true)} />)}
-            {file ? <ListRow testID="gpx-import" title={t("entry.form.file")} chevron={false} last onPress={() => { setListing(false); return importGpx(); }} /> : null}
+            {file ? <ListRow testID="gpx-import" title={t("entry.form.file")} chevron={false} last onPress={async () => { setListing(false); await sheetsClosed(); return importGpx(); }} /> : null}
           </LocalSheet>
         </>
       )}

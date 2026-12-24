@@ -212,7 +212,7 @@ test("abandoning asks first: « Garder » keeps the trace, only an explicit conf
   await running();
   await walk(90);
   await stop();
-  const question = "Abandonner cette séance de Course à pied ?";
+  const question = "Abandonner cette séance de course à pied ?";
   fireEvent.press(screen.getByTestId("end-abandon"));
   expect(await screen.findByText(question)).toBeTruthy();
   fireEvent.press(screen.getByText("Garder la séance"));
