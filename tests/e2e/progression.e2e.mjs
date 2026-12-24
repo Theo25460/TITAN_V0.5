@@ -1,4 +1,5 @@
-// Lot D (sport excellence): progression answers on the stats page and in the journal sheet. Local history only, nothing is sent.
+// Lot D (sport excellence): progression answers on the stats page and on the page of a session. Local history only, nothing is sent.
+import { plat } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -39,41 +40,23 @@ async function open(path) {
   return { context, page, errors };
 }
 
-test("stats: every discipline on its own figure, and four weeks against the four before, held sessions left out", async () => {
-  const { context, page, errors } = await open("/stats");
+test("Statistiques d'un sport : son allure à distance comparable, une séance en vérification jamais prise pour repère", async () => {
+  const { context, page, errors } = await open("/stats?sport=running&periode=1a");
   try {
-    assert.equal(await page.locator(".wk-questions > *").count(), 0);
-    const summary = page.locator("[data-week-trends] > summary");
-    await summary.focus();
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(() => /Quelles disciplines progressent/.test(document.body.innerText));
-    const old = await summary.elementHandle();
-    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
-    await page.waitForFunction(el => !el.isConnected, old);
-    // Resolve the live summary in the same frame as the focus check.
-    assert.ok(await page.evaluate(() => {
-      const current = document.querySelector("[data-week-trends] > summary");
-      return current?.parentElement.open && document.activeElement === current;
-    }));
-    const text = (await page.locator(".wk-questions").innerText()).replace(/\s+/g, " ");
-    assert.match(text, /Course à pied progresse sur 12 semaines/);
-    assert.match(text, /5:57 \/km → 5:22 \/km · en progrès/);
-    assert.match(text, /Ces 4 semaines par rapport aux 4 précédentes/);
-    assert.doesNotMatch(text, /4:00 \/km/, "the held 40-minute 10 km is not a reference");
+    await page.locator("[data-reponse-id]").first().waitFor();
+    const text = plat(await page.locator(".pg-main").innerText());
+    assert.match(text, /5:\d\d/);
+    assert.doesNotMatch(text, /4:00/, "the held 40-minute 10 km is not a reference");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("journal: a session sheet compares with the last comparable session, measured values only", async () => {
+test("La page d'une séance la compare aux siennes, valeurs mesurées seulement", async () => {
   const { context, page, errors } = await open("/journal");
   try {
-    await page.locator('[data-open="r4"]').first().click();
-    const block = page.locator("[data-comparison]");
-    await block.waitFor();
-    const text = (await block.innerText()).replace(/\s+/g, " ");
-    assert.match(text, /Par rapport à ta séance du 20 octobre/);
-    assert.match(text, /Allure 5:15 \/km avant 5:30 \/km · stable|Allure 5:15 \/km avant 5:30 \/km · en progrès/);
-    assert.match(text, /Distance comparable/);
+    await page.locator('[data-liste] [data-open="r4"]').click();
+    await page.locator('[data-fiche="r4"][data-pret="true"]').waitFor();
+    assert.equal(plat(await page.locator("[data-phrase]").innerText()), "Ta sortie la plus rapide sur cette distance depuis septembre.", "la course de 40 minutes, en vérification, ne compte pas");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
