@@ -5,21 +5,20 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Screen } from "../../components/Screen";
-import { ToggleRow } from "../../components/Toggle";
 import { BlockScenario, Format, TrainingBlock, WeekPlan, type PlanDay, type Schedule, type ScenarioComparison } from "../../core";
 import { formatDate, t, useLocale } from "../../i18n";
 import { dateDe, jourMois, majuscule } from "../../lib/prevoir";
 import { apercuVersion, ouvert, refusVersion } from "../../lib/programmePhrases";
 import { shortSport } from "../../lib/repeat";
 import type { RootParams } from "../../navigation/types";
-import { colors, layout, radius } from "../../theme/tokens";
+import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, Segmented, TextField } from "../../ui/Controls";
 import { ListRow, Table } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
-import { Choisir, Confirmer, Erreur, Puces, RangeeJour, Signe, Tete, useDemande, type DemandeConfirmer } from "./Commun";
+import { Bascule, Choisir, Confirmer, type DemandeConfirmer, Erreur, Page, Puces, RangeeJour, Signe, Tete, useDemande } from "./Commun";
 import { usePlanning, type Planning } from "./donnees";
 import { SemaineJours } from "./SemaineJours";
 
@@ -54,10 +53,10 @@ export function ComparaisonScreen({ navigation, route }: Props) {
   };
   if (!pret || !c) {
     return (
-      <View style={styles.page}>
+      <Page>
         <Tete titre={t("comparer.titre")} />
         {!pret ? <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={4} /></Screen> : id ? null : <Nouvelle plan={plan} de={de} onCree={(neuf) => { setVersion("a"); navigation.setParams({ id: neuf }); }} />}
-      </View>
+      </Page>
     );
   }
   const possibles = c.weeks.filter((w) => w >= c.open), nom = c.plans[version].name, a = c.plans.a.name, b = c.plans.b.name, m = etape ? c.milestones.find((x) => x.id === etape.id) : null;
@@ -76,7 +75,7 @@ export function ComparaisonScreen({ navigation, route }: Props) {
     } });
   };
   return (
-    <View style={styles.page}>
+    <Page>
       <Tete titre={c.title}><IconButton icon="more" label={t("comparer.menu")} onPress={() => setMenu(true)} testID="comparer-menu" /></Tete>
       <Screen contentContainerStyle={{ paddingTop: 4 }}>
         <Contenu c={c} version={version} choix={choix} occupe={plan.occupe} onVersion={setVersion} onSemaine={(i) => setSemaine({ i })} onEtape={(x) => setEtape({ id: x })} onChoisir={choisir}
@@ -91,7 +90,7 @@ export function ComparaisonScreen({ navigation, route }: Props) {
       <JoursPris demande={pris} c={c} occupe={plan.occupe} onClose={() => setPris(null)} onGarder={(week, days, pause) => garder((s, o) => BlockScenario.setAvailability(s, c.id, { week, days, pause }, o), t("comparer.gardee"))} />
       <Renommer demande={renommer} c={c} occupe={plan.occupe} onClose={() => setRenommer(null)} onGarder={(variant, name) => garder((s, o) => BlockScenario.rename(s, c.id, { variant, name }, o), t("comparer.gardee"))} />
       <Confirmer demande={confirmer} occupe={plan.occupe} onClose={() => setConfirmer(null)} />
-    </View>
+    </Page>
   );
 }
 
@@ -136,15 +135,28 @@ function Nouvelle({ plan, de, onCree }: { plan: Planning; de?: string; onCree: (
 /* ---------- La comparaison ---------- */
 const duree = (x: { sessions: number; minutes: number; unknown: number }) => (x.sessions ? (x.minutes ? Format.duration(x.minutes) : t("comparer.sansDuree", { count: x.unknown })) : t("comparer.aucune"));
 function Tableau({ c }: { c: ScenarioComparison }) {
-  const large = useWindowDimensions().fontScale > LARGE, p = c.plans, cols = ["active", "a", "b"] as const;
+  const { fontScale, width } = useWindowDimensions(), p = c.plans, cols = ["active", "a", "b"] as const;
   const ligne = (nom: string, lire: (k: (typeof cols)[number]) => string | number) => [nom, ...cols.map((k) => String(lire(k)))];
   const tete = ["", t("comparer.actuel"), p.a.name, p.b.name], rangs = [
     ...c.rows.map((r) => ligne(shortSport(r.sport), (k) => duree(r[k]))), ligne(t("comparer.total"), (k) => duree(p[k])), ligne(t("comparer.libres"), (k) => p[k].free),
     ...(c.milestones.length ? [ligne(t("comparer.deplacees"), (k) => (k === "active" ? 0 : c.moved[k]))] : []), ...(c.conflicts.active || c.conflicts.a || c.conflicts.b ? [ligne(t("comparer.pris"), (k) => c.conflicts[k])] : []),
   ];
-  if (!large) return <Table head={tete} rows={rangs} testID="comparer-ligne" />;
-  // Un grand texte ne tient pas en quatre colonnes : chaque ligne devient trois phrases courtes.
-  return <View>{rangs.map((r, i) => <View key={i} accessible testID={`comparer-ligne-${i + 1}`} style={styles.haute}><Txt as="row">{r[0]!}</Txt>{[1, 2, 3].map((k) => <Txt key={k} as="secondary">{`${tete[k]} : ${r[k]}`}</Txt>)}</View>)}</View>;
+  // 0,49 em : la plus large de ces durées dans la police de l'app, mesurée dans les trois langues.
+  // Un temps ne se coupe pas en deux, « Aucune séance » le peut. Quatre colonnes si tout tient, sinon le nom de la ligne au-dessus, sinon trois phrases courtes.
+  const tient = (mot: string, place: number) => mot.length * textStyles.label.fontSize * 0.49 * fontScale <= place, dans = Math.min(width, 720) - 2 * layout.margin;
+  const temps = (n: number) => rangs.every((r) => r.slice(1).every((v) => tient(v, ((dans - 12 * (n - 1)) / n) * (/\d/.test(v) ? 1 : 2)))), grand = fontScale > LARGE;
+  if (!grand && temps(4) && rangs.every((r) => tient(r[0]!, (dans - 36) / 2))) return <Table head={tete} rows={rangs} testID="comparer-ligne" />;
+  if (!grand && temps(3)) return (
+    <View testID="comparer-etage">
+      <View style={styles.trois} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{tete.slice(1).map((h, k) => <Txt key={k} as="legend" style={styles.tiers}>{h}</Txt>)}</View>
+      {rangs.map((r, i) => (
+        <View key={i} accessible accessibilityLabel={r.map((v, k) => `${tete[k]} ${v}`.trim()).join(", ")} testID={`comparer-ligne-${i + 1}`} style={styles.haute}>
+          <Txt as="secondary">{r[0]!}</Txt><View style={styles.trois}>{r.slice(1).map((v, k) => <Txt key={k} as="label" style={styles.tiers}>{v}</Txt>)}</View>
+        </View>
+      ))}
+    </View>
+  );
+  return <View testID="comparer-phrases">{rangs.map((r, i) => <View key={i} accessible testID={`comparer-ligne-${i + 1}`} style={styles.haute}><Txt as="row">{r[0]!}</Txt>{[1, 2, 3].map((k) => <Txt key={k} as="secondary">{`${tete[k]} : ${r[k]}`}</Txt>)}</View>)}</View>;
 }
 
 function Contenu({ c, version, choix, occupe, onVersion, onSemaine, onEtape, onChoisir, onAdapter, onAnnuler }: {
@@ -203,7 +215,7 @@ function UneSemaine({ visible, i, c, version, plan, onClose, onPris, onJour }: P
       <Txt as="secondary">{p.name}</Txt>
       <SemaineJours jours={(p.weeks[i]?.days ?? []) as PlanDay[]} sport={sport} plan={plan} onChange={(jour, valeur) => { void onJour(i, jour, valeur, toutes).then(setRefus); }} />
       <Erreur testID="version-erreur">{refus}</Erreur>
-      <ToggleRow label={t("comparer.toutes")} hint={t("comparer.toutesDetail")} value={toutes} onChange={setToutes} testID="version-toutes" />
+      <Bascule label={t("comparer.toutes")} hint={t("comparer.toutesDetail")} value={toutes} onChange={setToutes} testID="version-toutes" />
       <ListRow visual={<Signe icone="calendar" />} title={t("comparer.disponibles")} last onPress={() => onPris(i)} testID="version-pris" />
     </LocalSheet>
   );
@@ -224,7 +236,7 @@ function Pris({ visible, i, c, occupe, onClose, onGarder }: PropsPris & { visibl
       <View style={{ gap: 12 }}>
         <Txt as="secondary">{t("comparer.disponiblesAide")}</Txt>
         <View style={styles.puces}>{libres.map((libre, j) => <Chip key={j} label={majuscule(formatDate(dateDe(WeekPlan.addDays("2026-01-05", j)), { weekday: "short" }).replace(".", ""))} selected={!libre} onPress={() => setLibres(libres.map((x, k) => (k === j ? !x : x)))} testID={`pris-${j}`} />)}</View>
-        <ToggleRow label={t("comparer.semainePause")} value={pause} onChange={setPause} last testID="pris-pause" />
+        <Bascule label={t("comparer.semainePause")} value={pause} onChange={setPause} last testID="pris-pause" />
         <Erreur testID="pris-erreur">{refus}</Erreur>
       </View>
     </LocalSheet>
@@ -247,7 +259,8 @@ function UnNom({ visible, k, c, occupe, onClose, onGarder }: PropsNom & { visibl
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg },
+  trois: { flexDirection: "row", gap: 12 },
+  tiers: { flex: 1 },
   haute: { gap: 2, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line2 },
   choix: { gap: 4, padding: 16, paddingTop: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   puces: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },

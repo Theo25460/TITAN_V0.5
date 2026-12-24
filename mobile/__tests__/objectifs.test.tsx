@@ -219,6 +219,17 @@ test("un objectif qui n'existe plus ramène à la liste", async () => {
   expect(mockNav.setParams).toHaveBeenCalledWith({ objectif: undefined, archives: undefined });
 });
 
+test("en allemand, un nombre de jours s'accorde après « in » et « von »", async () => {
+  await partir(undefined, { logs: COURSES(), goals: [but({ id: "g2", title: "12 Tage", metric: "days", sport: null, target: 12 }), but()] });
+  setLocaleForTests("de");
+  await ouvrir({ objectif: "g2" });
+  expect(textes()).toMatch(/6 von 12 Tagen/);
+  expect(dans("objectif-phrase")).toMatch(/^Noch 6 Tage in 8 Tagen\b/);
+  screen.unmount();
+  await ouvrir({ objectif: "g1" });
+  expect(dans("objectif-phrase")).toMatch(/^Noch 28 km in 8 Tagen\b/);
+});
+
 test("en anglais et en allemand, un nom se propose dans la langue", async () => {
   for (const [langue, attendu] of [["en", /running/i], ["de", /Laufen/]] as const) {
     setLocaleForTests(langue);

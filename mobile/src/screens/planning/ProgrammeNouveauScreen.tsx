@@ -2,7 +2,7 @@
    écrit avant « Créer le programme ». core/web/programme.js propose ; « Régler » garde les réponses avancées pour qui les veut. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { Format, Sports, TrainingBlock, WeekPlan } from "../../core";
 import { Programmes, type But, type Proposition, type Rythme } from "../../core/planning";
@@ -11,7 +11,6 @@ import type { MessageKey } from "../../i18n/messages";
 import { jourMois, majuscule, septSports } from "../../lib/prevoir";
 import { DUREES, enListe, lundiSuivant, mesuresDe, nomJour, nomPropose, refusProgramme, type MesureBut } from "../../lib/programmePhrases";
 import type { RootParams } from "../../navigation/types";
-import { colors } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Bars } from "../../ui/Charts";
 import { MeasureField, TextField } from "../../ui/Controls";
@@ -19,7 +18,7 @@ import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
-import { ecrit, Erreur, nombre, Puces, RangeeJour, Tete, TuilesSports } from "./Commun";
+import { Erreur, Page, Puces, RangeeJour, Tete, TuilesSports, ecrit, nombre } from "./Commun";
 import { usePlanning, type Planning } from "./donnees";
 
 type Reponses = { sport: string; date: string; fois: number; rythme: Rythme | ""; longue: number; but: But | null; nom: string };
@@ -28,10 +27,10 @@ export function ProgrammeNouveauScreen(props: Props) {
   useLocale();
   const plan = usePlanning();
   return (
-    <View style={styles.page}>
+    <Page>
       <Tete titre={t("programme.nouveau")} />
       {plan.pret ? <Questions {...props} plan={plan} /> : <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={4} /></Screen>}
-    </View>
+    </Page>
   );
 }
 
@@ -126,5 +125,3 @@ function Reglages({ visible, r, p, onClose, onValider }: { visible: boolean; r: 
 /** Les mesures d'un but ou d'une étape, une par rangée. */
 export const Mesures = <M extends string>({ mesures, mesure, onChange, testID }: { mesures: M[]; mesure: string; onChange: (m: M) => void; testID: string }) => mesures.map((id, i) => <ListRow key={id} title={t(`programme.mesures.${id}` as MessageKey)} selected={id === mesure} last={i === mesures.length - 1} onPress={() => onChange(id)} testID={`${testID}-${id}`} />);
 export const Valeur = ({ mesure, valeur, erreur, onChange }: { mesure: string; valeur: string; erreur: string; onChange: (v: string) => void }) => <MeasureField label={t("programme.valeur")} unit={t(`programme.unites.${mesure}` as MessageKey)} keyboardType={mesure === "distance" ? "decimal-pad" : "number-pad"} value={valeur} maxLength={7} error={erreur || undefined} onChangeText={onChange} testID="pr-valeur" />;
-
-const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: colors.bg } });

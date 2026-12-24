@@ -1,17 +1,19 @@
 /* Les pièces communes aux écrans du Planning, des objectifs et des programmes (L4) : l'en-tête, une liste de réponses, le choix du sport,
    le jour, la phrase d'un refus. */
 import { useNavigation } from "@react-navigation/native";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "../../components/Icon";
 import { DateSheet } from "../../components/Picker";
 import { Tap } from "../../components/Pressable";
+import { ToggleRow } from "../../components/Toggle";
 import { Format, Sports } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { getLocale, t, useLocale } from "../../i18n";
 import { dateDe, jourLong, majuscule, septSports } from "../../lib/prevoir";
 import { shortSport } from "../../lib/repeat";
+import { SpaceProvider } from "../../theme/space";
 import { colors, familyColors, fonts, layout, radius } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { Chip, SearchField } from "../../ui/Controls";
@@ -19,6 +21,11 @@ import { ListRow, ScreenHead, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { fits, LARGE, Txt } from "../../ui/Txt";
 import { searchSports } from "../session/AllSportsScreen";
+
+/** Un écran du planning et ses feuilles : une feuille est posée hors de la page, elle prend ici la même couleur qu'elle. */
+export const Page = ({ children }: { children: ReactNode }) => <SpaceProvider space="progres"><View style={styles.page}>{children}</View></SpaceProvider>;
+/** L'interrupteur, aligné sur les autres rangées d'une feuille. */
+export const Bascule = (p: ComponentProps<typeof ToggleRow>) => <View style={styles.bascule}><ToggleRow {...p} /></View>;
 
 /** L'en-tête de ces écrans : le retour, le titre, un ou deux boutons. Il reste en place quand la page défile. */
 export function Tete({ titre, children }: { titre: string; children?: ReactNode }) {
@@ -151,6 +158,8 @@ export const nombre = (s: string): number | null => { const net = s.replace(/[\s
 export const ecrit = (v: number | null | undefined): string => (v ? String(v).replace(".", getLocale() === "en" ? "." : ",") : "");
 
 const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg },
+  bascule: { marginHorizontal: -16 },
   colonne: { width: "100%", maxWidth: 720, alignSelf: "center" },
   signe: { width: 32, height: TARGET, alignItems: "center", justifyContent: "center" },
   tuiles: { flexDirection: "row", flexWrap: "wrap", rowGap: 8 },

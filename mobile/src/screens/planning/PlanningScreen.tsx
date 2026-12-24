@@ -14,12 +14,12 @@ import { reste, valeur } from "../../lib/objectifPhrases";
 import { jourLong, dateDe } from "../../lib/prevoir";
 import type { RootParams } from "../../navigation/types";
 import { layout, colors, radius } from "../../theme/tokens";
-import { Button, IconButton } from "../../ui/Button";
+import { Button, IconButton, TARGET } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
 import { Bilan, ChoixDuLundi, type DemandeBilan } from "./Bilan";
-import { Choisir, Signe, Tete } from "./Commun";
+import { Choisir, Page, Signe, Tete } from "./Commun";
 import { usePlanning, useVuLundi } from "./donnees";
 import { Deplacee, Prevoir, type DemandeDeplacee, type DemandePrevoir } from "./Prevoir";
 import { Modeles } from "./Modeles";
@@ -98,7 +98,7 @@ export function PlanningScreen({ navigation, route }: Props) {
   const retour = aujourdhui ? null : <Button kind="text" label={t("planning.retour")} onPress={() => { setSemaine(""); setMois(""); }} testID="planning-ici" />;
   const enLarge = fontScale > LARGE;
   return (
-    <View style={styles.page}>
+    <Page>
       <Tete titre={t("planning.titre")}>
         {pret ? <Button kind="secondary" label={t(enMois ? "planning.vueSemaine" : "planning.vueMois")} onPress={() => { setEnMois(!enMois); setSemaine(""); setMois(""); }} style={styles.vue} testID="planning-vue" /> : null}
         {pret ? <IconButton icon="plus" label={t("planning.ajouter")} onPress={() => setAjout(true)} testID="planning-ajouter" /> : null}
@@ -155,7 +155,7 @@ export function PlanningScreen({ navigation, route }: Props) {
       <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} />
       <Deplacee demande={deplacee} plan={plan} onClose={() => setDeplacee(null)} onReporter={(p) => setPrevoir({ jour: today, prevue: p })} />
       <Bilan demande={bilan} plan={plan} onClose={() => setBilan(null)} onVoir={() => allerA(WeekPlan.addDays(ceLundi, -7))} />
-    </View>
+    </Page>
   );
 }
 
@@ -166,8 +166,7 @@ function RangeeProgramme({ b, onPress }: { b: ReturnType<typeof TrainingBlock.li
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg },
-  vue: { minHeight: 40, paddingHorizontal: 14, paddingVertical: 4, marginRight: 4 },
+  vue: { minHeight: TARGET, paddingHorizontal: 14, paddingVertical: 4, marginRight: 4 },
   barre: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56 },
   fleches: { flexDirection: "row", marginRight: -12 },
   pause: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },

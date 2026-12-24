@@ -18,7 +18,7 @@ import { Banner, ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
-import { Choisir, Confirmer, ecrit, Erreur, nombre, Puces, RangeeJour, Signe, Tete, useDemande, type DemandeConfirmer } from "./Commun";
+import { Choisir, Confirmer, type DemandeConfirmer, Erreur, Page, Puces, RangeeJour, Signe, Tete, ecrit, nombre, useDemande } from "./Commun";
 import { usePlanning, type Planning } from "./donnees";
 import { enHeures, Mesures, reperesSemaines, Valeur } from "./ProgrammeNouveauScreen";
 import { SemaineJours } from "./SemaineJours";
@@ -54,7 +54,7 @@ export function ProgrammeScreen({ navigation, route }: NativeStackScreenProps<Ro
   };
   const comparer = () => navigation.navigate("Comparaison", { de: id });
 
-  if (!v) return <View style={styles.page}><Tete titre="" />{pret ? null : <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={5} /></Screen>}</View>;
+  if (!v) return <Page><Tete titre="" />{pret ? null : <Screen contentContainerStyle={{ paddingTop: 4 }}><Skeleton rows={5} /></Screen>}</Page>;
   const libre = ouvert(v), minutes = v.weeks.map(minutesDe), total = minutes.reduce((a, b) => a + b, 0), suite = v.weeks.find((w) => w.state === "upcoming");
   const sports = new Set(v.weeks.flatMap((w) => w.days.filter(Boolean)));
   const menu = [...(libre && suite ? [{ id: "decaler", libelle: t("programme.decaler") }] : []), { id: "refaire", libelle: t("programme.refaire") }, ...(libre ? [{ id: "comparer", libelle: t("programme.comparer") }] : []), { id: "historique", libelle: t("programme.historique") }, { id: "tous", libelle: t("programme.tous") }, { id: "nouveau", libelle: t("planning.nouveauProgramme") }, ...(libre ? [{ id: "retirer", libelle: t("programme.retirer"), danger: true }] : [])];
@@ -67,7 +67,7 @@ export function ProgrammeScreen({ navigation, route }: NativeStackScreenProps<Ro
     else changer((s, o) => TrainingBlock.remove(s, id, o), { titre: t("programme.retirerTitre"), phrase: t("programme.retirerTexte"), oui: t("programme.oter"), danger: true, fait: t("programme.retireFait") });
   };
   return (
-    <View style={styles.page}>
+    <Page>
       <Tete titre={v.title}><IconButton icon="more" label={t("programme.menu")} onPress={() => setFeuille("menu")} testID="programme-menu" /></Tete>
       <Screen contentContainerStyle={{ paddingTop: 4 }}>
         <View style={{ gap: layout.section }}>
@@ -106,7 +106,7 @@ export function ProgrammeScreen({ navigation, route }: NativeStackScreenProps<Ro
       <EtapeFeuille demande={etape} v={v} occupe={plan.occupe} onClose={() => setEtape(null)} onGarder={(args, fait) => garder((s, o) => TrainingBlock.setMilestone(s, id, args, o), fait)} />
       <RefaireFeuille demande={refaire} v={v} plan={plan} onClose={() => setRefaire(null)} onRefait={(neuf) => navigation.replace("Programme", { id: neuf })} />
       <Confirmer demande={confirmer} occupe={plan.occupe} onClose={() => setConfirmer(null)} />
-    </View>
+    </Page>
   );
 }
 
@@ -258,4 +258,4 @@ function Refaire({ visible, v, plan, onClose, onRefait }: PropsRefaire & { visib
   );
 }
 
-const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: colors.bg }, texte: { alignSelf: "flex-start", marginLeft: -12 }, cocher: { flexDirection: "row", alignItems: "center", gap: 12 }, trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 } });
+const styles = StyleSheet.create({ texte: { alignSelf: "flex-start", marginLeft: -12 }, cocher: { flexDirection: "row", alignItems: "center", gap: 12 }, trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 } });

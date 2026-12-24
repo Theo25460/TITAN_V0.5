@@ -3,7 +3,6 @@
    s'écrit ; un programme utilise la même feuille et garde lui-même la réponse. */
 import { useState } from "react";
 import { View } from "react-native";
-import { ToggleRow } from "../../components/Toggle";
 import { Format, Sports, WeekPlan, type Schedule } from "../../core";
 import { Prevision, type Mesure, type Prevue } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
@@ -16,7 +15,7 @@ import { Chip, FieldRow, MeasureField, TextField } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
-import { Choisir, ecrit, Erreur, nombre, RangeeJour, TuilesSports, useDemande, VisuelSport } from "./Commun";
+import { Bascule, Choisir, Erreur, RangeeJour, TuilesSports, VisuelSport, ecrit, nombre, useDemande } from "./Commun";
 import type { Planning } from "./donnees";
 
 export type SeanceChoisie = Mesure & { sport: string };
@@ -109,7 +108,7 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
         {jourDe ? null : (
           <View>
             <RangeeJour libelle={t("planning.jour")} jour={v.jour} min={today} erreur={fauteDe("jour")} onChange={(jour) => changer({ jour })} testID="pv-jour" />
-            <ToggleRow label={t("planning.chaque")} hint={t("planning.tousLes", { jour: jourNom(v.jour) })} value={v.chaque} onChange={(chaque) => changer({ chaque })} last testID="pv-chaque" />
+            <Bascule label={t("planning.chaque")} hint={t("planning.tousLes", { jour: jourNom(v.jour) })} value={v.chaque} onChange={(chaque) => changer({ chaque })} last testID="pv-chaque" />
           </View>
         )}
         <TextField label={t("planning.nom")} placeholder={t("planning.nomExemple")} value={v.note} onChangeText={(note) => changer({ note })} maxLength={80} testID="pv-note" />

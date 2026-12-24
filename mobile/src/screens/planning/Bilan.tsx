@@ -3,7 +3,6 @@
    (js/app/bilan-semaine.js). */
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { ToggleRow } from "../../components/Toggle";
 import { Format, WeekPlan, WeekReview, type ReviewAction, type ReviewObservation, type WeekReviewView } from "../../core";
 import { formatDate, t } from "../../i18n";
 import { dateDe } from "../../lib/prevoir";
@@ -14,7 +13,7 @@ import { Chip } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Figure, Txt } from "../../ui/Txt";
-import { Erreur, useDemande } from "./Commun";
+import { Bascule, Erreur, useDemande } from "./Commun";
 import type { Planning } from "./donnees";
 
 export type Nombres = { faites: number; sur: number; minutes: number };
@@ -70,7 +69,7 @@ function Feuille({ visible, d, plan, onVoir, onClose }: { visible: boolean; d: D
     if (faute) setRefus(faute); else onClose();
   };
   const reponse = (kind: "keep" | "move" | "pause", libelle: string, last: boolean) => <ListRow key={kind} title={libelle} selected={choix.kind === kind} last={last} onPress={() => choisir(depart(r, kind))} testID={`bilan-${kind}`} />;
-  const nombre = (valeur: string, sous: string) => <View accessible accessibilityLabel={`${valeur} ${sous}`}><Figure value={valeur} size="mid" /><Txt as="secondary">{sous}</Txt></View>;
+  const nombre = (valeur: string, sous: string) => <View accessible accessibilityLabel={`${valeur} ${sous}`} style={{ maxWidth: "100%" }}><Figure value={valeur} size="mid" /><Txt as="secondary">{sous}</Txt></View>;
   return (
     <LocalSheet
       visible={visible} onClose={onClose} title={t("planning.bilan.titre")}
@@ -104,7 +103,7 @@ function Feuille({ visible, d, plan, onVoir, onClose }: { visible: boolean; d: D
             <View style={styles.puces}>{a.move.from.map((i) => <Chip key={i} label={`${sportDe(i)}, ${dayName(i)}`} selected={choix.from === i} onPress={() => choisir({ ...choix, from: i })} testID={`bilan-de-${i}`} />)}</View>
             <Txt as="row">{t("planning.bilan.vers")}</Txt>
             <View style={styles.puces}>{a.move.to.map((i) => <Chip key={i} label={dayTitle(i)} selected={choix.to === i} onPress={() => choisir({ ...choix, to: i })} testID={`bilan-vers-${i}`} />)}</View>
-            <ToggleRow label={t("planning.chaque")} value={choix.scope === "type"} onChange={(v) => choisir({ ...choix, scope: v ? "type" : "next" })} last testID="bilan-chaque" />
+            <Bascule label={t("planning.chaque")} value={choix.scope === "type"} onChange={(v) => choisir({ ...choix, scope: v ? "type" : "next" })} last testID="bilan-chaque" />
           </View>
         ) : null}
         {choix.kind ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="bilan-apercu">{dit || t("planning.bilan.impossible")}</Txt> : null}

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { BlockScenario, TrainingBlock, WeekPlan, type Schedule } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
+import { setLocaleForTests } from "../src/i18n";
 import { attendre, dans, dit, ecrits, JEUDI, mockNav, montrer, partir, seance, textes } from "../test-fixtures/planning";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
@@ -58,6 +59,18 @@ test("les nombres du site : le temps, les jours libres, les séances un jour pri
   expect(dans("comparer-choix")).toMatch(/« Une longue et une courte » est choisie À partir du 30 novembre/);
   // Une version choisie ne se règle plus : on annule d'abord.
   expect(screen.queryByTestId("comparer-choisir")).toBeNull();
+});
+
+test.each([["fr", 390, "table"], ["fr", 320, "etage"], ["de", 390, "etage"], ["de", 320, "phrases"]] as const)("%s, %i points de large : aucun temps coupé en deux (%s)", async (langue, width, forme) => {
+  // Quatre colonnes ne tiennent pas partout : le nom de la ligne passe alors au-dessus, et sur le plus petit écran chaque version a sa phrase.
+  jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 800, scale: 2, fontScale: 1 });
+  await depuisLeSite("1 —", "2026-11-24T12:00:00+01:00");
+  setLocaleForTests(langue);
+  await page();
+  expect([screen.queryByTestId("comparer-etage"), screen.queryByTestId("comparer-phrases")].map(Boolean)).toEqual([forme === "etage", forme === "phrases"]);
+  const actuel = langue === "fr" ? "Actuel" : "Aktuell", heures = langue === "fr" ? "4 h" : "4 Std.";
+  // Les mêmes nombres dans les trois formes, chacun avec le nom de sa colonne.
+  expect(forme === "phrases" ? dans("comparer-ligne-1") : lignes()[0]).toContain(`${actuel}${forme === "phrases" ? " : " : " "}${heures}`);
 });
 
 test("annuler ce choix se lit d'abord, puis le programme d'avant revient", async () => {

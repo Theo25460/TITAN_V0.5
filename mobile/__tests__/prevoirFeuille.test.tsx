@@ -2,9 +2,11 @@
    son planning, ce qui est refusé. Les protections des anciens essais « semaine type », « déplacer » et « bilan » sont rejouées ici. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { WeekPlan, WeekReview, type Schedule } from "../src/core";
 import { Prevision } from "../src/core/planning";
 import { setLocaleForTests } from "../src/i18n";
+import { spaces } from "../src/theme/tokens";
 import { attendre, dans, dit, ecrits, mockNav, monde, montrer, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
@@ -115,6 +117,15 @@ test("changer le jour d'une séance prévue la déplace, sans toucher à la sema
   expect(lire("2026-12-26")).toEqual([expect.objectContaining({ sport: "running", minutes: 45 })]);
   expect(lire("2027-01-01")).toEqual([expect.objectContaining({ sport: "running", minutes: 45 })]);
   expect(WeekPlan.typeDays(planning())[4]).toMatchObject({ sport: "running", minutes: 45 });
+});
+
+test("la feuille garde la couleur du Planning, pas celle de l'Accueil", async () => {
+  // Une feuille est posée hors de la page : sans sa propre couleur, elle prenait celle de l'Accueil.
+  await ouvrir();
+  await toucher("repos-2026-12-25");
+  const fond = (id: string) => JSON.stringify(StyleSheet.flatten(screen.getByTestId(id).props.style));
+  expect(fond("pv-poser")).toContain(spaces.progres.accent);
+  expect(fond("pv-poser")).not.toContain(spaces.qg.accent);
 });
 
 test("les jours passés ne se choisissent pas", async () => {

@@ -2,7 +2,7 @@
    « Annuler ». Les nombres viennent de core/web/insights.js, ce qu'il reste de core/planning.ts ; les phrases sont celles du site. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
@@ -23,9 +23,9 @@ import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
 import { ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
-import { Figure, Txt } from "../../ui/Txt";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
-import { Choisir, Signe, Tete, VisuelSport } from "./Commun";
+import { Choisir, Page, Signe, Tete, VisuelSport } from "./Commun";
 import { CourbeObjectif, phraseCourbe } from "./CourbeObjectif";
 import { usePlanning } from "./donnees";
 import { ObjectifFeuille, recommence, type DemandeObjectif } from "./ObjectifFeuille";
@@ -75,7 +75,7 @@ export function ObjectifsScreen({ navigation, route }: Props) {
     : <Button label={t("objectifs.prevoir")} onPress={() => setPrevoir({ jour: plan.today, sport: g.sport ?? "" })} testID="objectif-prevoir" />;
   const partielle = !HistoryWindow.covers(plan.coverage, g ? Date.parse(`${g.start_date}T00:00:00`) : undefined);
   return (
-    <View style={styles.page}>
+    <Page>
       <Tete titre={g ? g.title : t(archives ? "objectifs.archives" : "objectifs.titre")}>
         {g ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setMenu(true)} testID="objectif-menu" /> : <IconButton icon="plus" label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectifs-nouveau" />}
       </Tete>
@@ -83,7 +83,7 @@ export function ObjectifsScreen({ navigation, route }: Props) {
         {!buts ? (lecture.error ? <ErrorState error={lecture.error} onRetry={() => { void lecture.refetch(); }} /> : <Skeleton rows={3} />) : (
           <View style={{ gap: layout.section }}>
             {partielle ? <CoverageNote coverage={plan.coverage} loading={plan.journal.isFetching} /> : null}
-            {g && etat ? <Page g={g} e={etat} logs={logs} onSeance={(s) => navigation.navigate("SessionDetail", { id: s })} />
+            {g && etat ? <Detail g={g} e={etat} logs={logs} onSeance={(s) => navigation.navigate("SessionDetail", { id: s })} />
               : <Liste buts={buts} logs={logs} favoris={plan.favoris} archives={archives} onObjectif={(x) => navigation.push("Goals", { objectif: x })} onArchives={() => navigation.push("Goals", { archives: true })} onModele={(modele) => setFeuille({ modele })} />}
           </View>
         )}
@@ -95,23 +95,25 @@ export function ObjectifsScreen({ navigation, route }: Props) {
       ) : null}
       <ObjectifFeuille demande={feuille} logs={logs} occupe={enregistrement.isPending} onEnregistrer={enregistrer} onClose={() => setFeuille(null)} />
       <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} />
-    </View>
+    </Page>
   );
 }
 
 /* ---------- La page d'un objectif ---------- */
-function Page({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parameters<typeof Accueil.objectif>[1]; onSeance: (id: string) => void }) {
+function Detail({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parameters<typeof Accueil.objectif>[1]; onSeance: (id: string) => void }) {
   const [toutes, setToutes] = useState(false);
+  // Un grand texte : ce qui suit le nombre passe dessous entier, avec sa propre hauteur de ligne.
+  const grand = useWindowDimensions().fontScale > LARGE;
   const c = useMemo(() => (e.etat === "avenir" ? null : Accueil.cumul(g, logs)), [g, e.etat, logs]), p = useMemo(() => Insights.goalProgress(g, logs, new Date()), [g, logs]);
   const dire = (v: number) => valeur(g.metric, v), court = (v: number) => (g.metric === "minutes" ? (v > 0 ? Format.duration(v) : "0") : Format.number(v, v < 10 ? 1 : 0));
-  const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible) : dire(e.cible);
+  const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible) : valeur(g.metric, e.cible, { apres: true });
   const unite = t("objectifs.sur", { unite: g.metric === "distance" ? coupe?.[2] ?? "km" : "", cible }).trim();
   const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jourMois(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : resteConcret(e);
   const liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), montrees = toutes ? liste : liste.slice(0, DERNIERES), sans = p.sources.length - p.contributors.length;
   return (
     <>
       <View style={{ gap: 12 }}>
-        <Figure value={coupe?.[1] ?? fait} unit={unite} size="huge" />
+        {grand ? <View accessible accessibilityLabel={`${coupe?.[1] ?? fait} ${unite}`} style={styles.nombre}><Figure value={coupe?.[1] ?? fait} size="huge" /><Txt as="screen" accessibilityRole="text">{unite}</Txt></View> : <Figure value={coupe?.[1] ?? fait} unit={unite} size="huge" />}
         <Progress value={e.valeur} max={e.cible} label={g.title} />
         <Txt testID="objectif-phrase">{phrase}</Txt>
       </View>
@@ -129,7 +131,7 @@ function Page({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parame
 
 /* ---------- La liste ---------- */
 function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => void }) {
-  const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible) : valeur(e.mesure, e.cible), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
+  const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible) : valeur(e.mesure, e.cible, { apres: true }), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
   const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : t("objectifs.compte", { fait, cible });
   return (
     <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${phrase}`} style={[styles.rangee, !last && styles.trait]} testID={`objectif-${g.id}`}>
@@ -160,7 +162,7 @@ function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg },
+  nombre: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 12 },
   trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
 });
