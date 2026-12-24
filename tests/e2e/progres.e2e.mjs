@@ -388,3 +388,16 @@ test("Une séance refusée est dans la liste sans être dans les chiffres : le l
     if (meme) assert.equal(await page.locator("[data-liste] [data-open]").count(), 7);
   } finally { await context.close(); }
 });
+
+test("une nouvelle du carnet qui ne change rien aux statistiques laisse la page en place ; une séance de plus la redessine", async () => {
+  const { page, context } = await ouvrir("regulier", "/stats");
+  try {
+    const bouton = await page.locator("[data-choisir-totaux]").elementHandle();
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+    await page.waitForTimeout(150);
+    assert.equal(await bouton.evaluate((e) => e.isConnected), true, "le bouton sous le doigt est resté le même");
+    const avant = plat(await page.locator(".pg-totaux").innerText());
+    await page.evaluate(() => { const l = window.state.history[0]; window.state.history.push({ ...l, id: "neuve", client_event_id: "neuve", date: new Date().toISOString() }); window.dispatchEvent(new Event("titan:history-updated")); });
+    await page.waitForFunction((a) => document.querySelector(".pg-totaux").innerText.replace(/\s+/g, " ").trim() !== a, avant);
+  } finally { await context.close(); }
+});
