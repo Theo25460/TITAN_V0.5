@@ -110,6 +110,9 @@ it("sur la courbe, la première et la dernière valeur s'écrivent sans leur uni
   screen.unmount();
   dessiner([20, 10]);
   expect(haut("20")).toBeLessThan(points()[0]);
+  screen.unmount();
+  dessiner([20, 20, 10]);
+  expect(haut("20")).toBeLessThan(points()[0]);
 });
 
 it("la marge d'une grande échelle grandit avec son nombre : « 16 000 » tient sur une ligne", () => {

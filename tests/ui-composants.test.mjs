@@ -184,6 +184,11 @@ test("la ligne : le dernier point est étiqueté, et une allure plus rapide mont
   const [a, b, c] = y(allure);
   assert.ok(a > b && b > c, "moins de secondes par kilomètre : la courbe monte");
   assert.match(allure, /class="gr-fin"[^>]*>5:29</);
+  // La première valeur s'écrit du côté où la courbe ne va pas : sinon la courbe la barre.
+  const debut = (valeurs) => /class="(gr-debut[^"]*)"/.exec(UI.ligne({ phrase: "Cotation", valeurs, libelles: valeurs.map(String) }))[1];
+  assert.equal(debut([2, 1, 1]), "gr-debut haut", "elle descend : la valeur au-dessus");
+  assert.equal(debut([1, 2, 2]), "gr-debut", "elle monte : la valeur en dessous");
+  assert.equal(debut([2, 2, 1]), "gr-debut haut", "plate puis descend");
   const poids = y(UI.ligne({ phrase: "Plus lourd", valeurs: [60, 80], libelles: ["a", "b"] }));
   assert.ok(poids[0] > poids[1]);
   assert.doesNotMatch(UI.ligne({ phrase: "Une seule", valeurs: [60], libelles: ["a"] }), /NaN|Infinity/);

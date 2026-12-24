@@ -188,6 +188,7 @@
 .gr-fin { inset-inline-end: -52px; width: 40px; margin-top: -.67em; text-align: end; font-weight: 700; color: var(--encre); }
 .gr-fin.attendu { color: var(--encre-2); font-weight: 500; }
 .gr-debut { inset-inline-start: 0; margin-top: 8px; }
+.gr-debut.haut { margin-top: calc(-1.33em - 8px); }
 .gr-x { position: relative; height: 1.33em; margin-top: 6px; }
 .gr-barres > .gr-x { margin-inline-end: 40px; }
 .gr-ligne > .gr-x { margin-inline: 4px 52px; }

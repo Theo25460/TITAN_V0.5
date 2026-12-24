@@ -118,10 +118,13 @@ test("une fois parti, plus aucune requête de plus : la séance suivante fait le
   const compter = async (page, aller, encore = false) => {
     await aller("/training?sport=running");
     await calme(page);
-    await page.evaluate(() => { window.srv.oublier(); window.__connected.rpcCalls.length = 0; });
+    // La carte se relit 150 ms après une séance écrite, puis à sa confirmation ; une relecture demandée pendant une autre n'en fait
+    // qu'une. Le serveur répond ici en 0,5 s et 0,9 s, comme un vrai : l'ordre, donc le nombre, ne dépend plus de la machine.
+    await page.evaluate(() => { window.srv.oublier(); window.__connected.rpcCalls.length = 0; window.srv.mode("seance", 500); window.srv.mode("snapshot", 900); });
     await noter(page, { distance: "6", encore });
     await resultat(page).locator('[data-xp="confirmee"]').waitFor({ timeout: 8000 });
     await calme(page);
+    await page.evaluate(() => { window.srv.mode("seance", 0); window.srv.mode("snapshot", 0); });
     return page.evaluate(() => [...window.srv.appels, ...window.__connected.rpcCalls.map(c => c[0])].sort());
   };
   // Le même compte, la même balise 2 en cours : une fois avec le module, une fois sans lui.

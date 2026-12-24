@@ -8,7 +8,7 @@ import { CATALOGS } from "../src/i18n/messages";
 import { setLocaleForTests } from "../src/i18n";
 import { choisirFiltre, filtreKey, lireFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 import { correspond, jourSeance } from "../src/lib/ligneSeance";
-import { deSport, ecrireValeur, jourLong, jourMois, libelles, phrase, phraseManque, phraseMesure, reperes, sansUnite, traits } from "../src/lib/progresPhrases";
+import { deSport, ecrireValeur, jourLong, jourMois, libelles, phrase, phraseManque, phraseMesure, reperes, reperesDates, sansUnite, traits } from "../src/lib/progresPhrases";
 
 const NOW = new Date(2026, 11, 23, 20);
 const jour = (recul: number) => { const d = new Date(2026, 11, 23, 12); d.setDate(d.getDate() - recul); return d.toISOString(); };
@@ -73,6 +73,14 @@ test("trois repères au plus sous une courbe : des jours, des mois ou des année
   expect(de("3m")).toEqual(["oct.", "nov.", "déc."]);
   expect(de("1a")).toEqual(["janv.", "juin", "déc."]);
   for (const p of Reponses.PERIODES) expect(de(p).length).toBeLessThanOrEqual(3);
+});
+
+test("deux mois qui se touchent sous une courbe : le mois presque fini laisse sa place", () => {
+  const f = Reponses.construire(semaines(20, (r) => course(r + 7, 8, 44)), { now: new Date(2026, 11, 16, 20), sport: "running", periode: "3m" });
+  expect(f.tranches[0].debut.getMonth()).toBe(8);
+  expect(reperes(f).map((m) => plat(m.text))).toEqual(["oct.", "nov.", "déc."]);
+  const dates = [[8, 29], [9, 2], [9, 9], [9, 16], [9, 23], [9, 30], [10, 6], [10, 13], [10, 20], [10, 27], [11, 4], [11, 11]].map(([m, j]) => new Date(2026, m, j, 12));
+  expect(reperesDates(dates).map((m) => plat(m.text))).toEqual(["oct.", "nov.", "déc."]);
 });
 
 test("une ligne donne sa valeur à chaque séance, et son texte propre quand elle en a un", () => {
