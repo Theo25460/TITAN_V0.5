@@ -141,7 +141,7 @@ test("ENT-02 : « Choisir ton nom » en dernière ligne, tant que le nom est cel
   const log = course("2026-12-23", 8.2, 45), etat = globalThis.state;
   const ecran = (nom, { compte = "moi", refus = null, l = log } = {}) => { globalThis.state = { user: { id: compte, name: nom } }; return M.ecran(M.modele(l, { logs: [l], compte, refus, partage: true, maintenant: MAINTENANT })); };
   try {
-    for (const nom of ["Athlète", "Agent"]) {
+    for (const nom of ["Athlète", "Recrue Titan", "Agent"]) {
       const html = ecran(nom);
       assert.match(plat(html), /Choisir ton nom/, nom);
       assert.match(html, /<a class="lig" href="\/reglages#identite"[^>]*data-resultat="nom"/);
@@ -150,7 +150,7 @@ test("ENT-02 : « Choisir ton nom » en dernière ligne, tant que le nom est cel
       assert.ok(place(/data-zone="phrase"/) < place(/data-xp=/) && place(/data-xp=/) < place(/data-resultat="nom"/), "après la phrase et l'XP");
     }
     assert.doesNotMatch(plat(ecran("Camille")), /Choisir ton nom/, "un nom choisi");
-    for (const nom of ["Athlète", "Agent"]) assert.doesNotMatch(plat(ecran(nom, { compte: "guest_1", l: { ...log, syncStatus: "local" } })), /Choisir ton nom/, "un visiteur crée d'abord son compte");
+    for (const nom of ["Athlète", "Recrue Titan", "Agent"]) assert.doesNotMatch(plat(ecran(nom, { compte: "guest_1", l: { ...log, syncStatus: "local" } })), /Choisir ton nom/, "un visiteur crée d'abord son compte");
     assert.doesNotMatch(plat(ecran("Athlète", { l: { ...log, syncStatus: "error" }, refus: { motif: "", corrigible: true } })), /Choisir ton nom/, "un refus passe avant");
   } finally { globalThis.state = etat; }
 });

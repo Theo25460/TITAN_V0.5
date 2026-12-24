@@ -15,7 +15,7 @@
   const idOf = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
   const visiteur = (compte) => String(compte || "").startsWith("guest_");
   /** Les noms posés par défaut à l'inscription et par le serveur : tant que l'un d'eux est là, le résultat propose d'en choisir un (ENT-02). */
-  const NOMS_PROVISOIRES = ["Athlète", "Agent"];
+  const NOMS_PROVISOIRES = ["Athlète", "Recrue Titan", "Agent"];
 
   /* ---------- Les mesures ---------- */
   function metrics(log) {
