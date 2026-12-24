@@ -205,6 +205,7 @@ function UneEtape({ visible, e, v, occupe, onClose, onGarder }: PropsEtape & { v
       visible={visible} onClose={onClose} title={t(e ? "programme.etapeModifier" : "programme.etapeNouvelle")}
       footer={
         <View style={{ gap: 4 }}>
+          <Erreur testID="etape-erreur">{refus.tout}</Erreur>
           <Button label={t("programme.enregistrer")} loading={occupe} onPress={finir} testID="etape-valider" />
           {e ? <Button kind="text" label={t("programme.retirerEtape")} disabled={occupe} onPress={() => garder({ id: e.id, remove: true }, t("programme.etapeRetiree"))} testID="etape-retirer" /> : null}
         </View>
@@ -223,7 +224,6 @@ function UneEtape({ visible, e, v, occupe, onClose, onGarder }: PropsEtape & { v
             <Puces nom={t("programme.etapeSemaine")} options={semaines} actif={String(quand)} onChange={(i) => setQuand(Number(i))} testID="etape-semaine" />
           </View>
         )}
-        <Erreur testID="etape-erreur">{refus.tout}</Erreur>
       </View>
       <Choisir visible={choix} titre={t("programme.etapeSemaine")} options={semaines} actif={String(quand)} onChoisir={(i) => setQuand(Number(i))} onClose={() => setChoix(false)} testID="etape-semaine" />
     </LocalSheet>
@@ -248,11 +248,10 @@ function Refaire({ visible, v, plan, onClose, onRefait }: PropsRefaire & { visib
     onClose(); onRefait(String(r.block.id));
   };
   return (
-    <LocalSheet visible={visible} onClose={onClose} title={t("programme.refaire")} footer={<Button label={t("programme.creer")} loading={plan.occupe} onPress={finir} testID="refaire-valider" />}>
+    <LocalSheet visible={visible} onClose={onClose} title={t("programme.refaire")} footer={<View style={{ gap: 8 }}><Erreur testID="refaire-erreur">{refus}</Erreur><Button label={t("programme.creer")} loading={plan.occupe} onPress={finir} testID="refaire-valider" /></View>}>
       <View style={{ gap: 20 }}>
         <RangeeJour libelle={t("programme.refaireDebut")} jour={debut} min={today} last onChange={(k) => { setRefus(""); setDebut(k); }} testID="refaire-debut" />
         <TextField label={t("programme.nom")} value={nom} maxLength={80} onChangeText={setNom} testID="refaire-nom" />
-        <Erreur testID="refaire-erreur">{refus}</Erreur>
       </View>
     </LocalSheet>
   );

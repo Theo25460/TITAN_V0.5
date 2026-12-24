@@ -47,7 +47,7 @@ function Feuille({ visible, d, logs, occupe, onEnregistrer, onClose }: Props & {
   };
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t(ancien ? "objectifs.modifier" : "objectifs.nouvel")} 
-      footer={<>{/* Un refus se lit au-dessus du bouton : au bas de la forme, il fallait défiler pour le voir. */}<Erreur testID="oj-erreur">{refus && !refus.champ ? refus.phrase : ""}</Erreur><Button label={t(ancien ? "objectifs.enregistrer" : "objectifs.creer")} loading={occupe} onPress={enregistrer} testID="oj-enregistrer" /></>}>
+      footer={<View style={{ gap: 8 }}>{/* Un refus se lit au-dessus du bouton : au bas de la forme, il fallait défiler pour le voir. */}<Erreur testID="oj-erreur">{refus && !refus.champ ? refus.phrase : ""}</Erreur><Button label={t(ancien ? "objectifs.enregistrer" : "objectifs.creer")} loading={occupe} onPress={enregistrer} testID="oj-enregistrer" /></View>}>
       <View style={{ gap: 24 }}>
         <Segmented label={t("objectifs.mesure")} value={v.metric} options={MESURES.map((id) => ({ value: id, label: T(`mesures.${id}`) }))} onChange={(metric) => changer({ metric })} testID="oj-mesure" />
         <MeasureField label={t("objectifs.combien")} unit={T(`unites.${v.metric}`)} size="big" value={cible} maxLength={9} error={faute("target") || undefined} onChangeText={(s) => { setCible(s); changer({ target: nombre(s) ?? NaN }); }} testID="oj-target" />

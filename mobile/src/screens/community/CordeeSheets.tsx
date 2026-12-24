@@ -114,13 +114,17 @@ export function HandoverSheet({ choices, busy, notice, visible, onClose, onSubmi
   const [to, setTo] = useState<string | null>(null);
   useEffect(() => { if (visible) setTo(null); }, [visible]);
   return (
-    <LocalSheet visible={visible} onClose={onClose} title={t("community.cordee.handover")} footer={<Button label={t("community.cordee.handover")} loading={busy} onPress={() => onSubmit(to)} testID={`cordee-handover-submit-${id}`} />}>
+    <LocalSheet visible={visible} onClose={onClose} title={t("community.cordee.handover")} footer={
+      <View style={styles.foot}>
+        {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
+        <Button label={t("community.cordee.handover")} loading={busy} onPress={() => onSubmit(to)} testID={`cordee-handover-submit-${id}`} />
+      </View>
+    }>
       <View style={styles.body}>
         <View accessibilityRole="radiogroup">
           <ListRow title={t("community.cordee.everyone")} detail={t("community.cordee.handoverText")} selected={to === null} onPress={() => setTo(null)} last={!choices.length} testID={`cordee-handover-all-${id}`} />
           {choices.map((m, i) => <ListRow key={m.id} title={m.name} selected={to === m.id} onPress={() => setTo(m.id)} last={i === choices.length - 1} testID={`cordee-handover-to-${m.id}`} />)}
         </View>
-        {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
       </View>
     </LocalSheet>
   );
