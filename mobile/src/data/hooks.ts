@@ -191,6 +191,8 @@ export function useCardSettings() {
 /** Invalidate what a confirmed session changes: journal, XP/credits, campaign evidence, social progress. */
 export function invalidateAfterSession(qc: ReturnType<typeof useQueryClient>, owner: string) {
   for (const k of [keys.logs(owner), keys.profile(owner), keys.adventure(owner), keys.atelier(owner), keys.social(owner), keys.journey(owner)]) qc.invalidateQueries({ queryKey: k });
+  // Read again when the Aventure tab comes back in front, not now (data/periodicQuests.ts).
+  qc.invalidateQueries({ queryKey: ["periodic-quests", owner], refetchType: "none" });
 }
 
 /** Records a session: durable write on the device first, then sending. Resolves once the session is safe locally. */
